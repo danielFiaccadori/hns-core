@@ -1,11 +1,12 @@
 package net.dndats.hackersandslashers.combat.critical.logic;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.assets.effects.ModMobEffects;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.combat.critical.manager.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.CombatUtils;
 import net.dndats.hackersandslashers.utils.EntityUtils;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -36,8 +37,9 @@ public class BackstabLogic implements ICriticalLogic {
         try {
             // Verifies if the source is a player
             if (event.getSource().getEntity() instanceof Player player) {
-                if (canBeApplied(player, event.getEntity())) {
-                    // If the entity is not being actively targeted, applies the backstab effect
+                LivingEntity targetEntity = event.getEntity();
+                if (canBeApplied(player, targetEntity)) {
+                    // If passes the conditional, then applies the critical
                     CombatUtils.dealCriticalDamage(getDamageMultiplier(), event);
                 }
                 SoundEffects.playCriticalSound(event.getEntity());
@@ -59,7 +61,7 @@ public class BackstabLogic implements ICriticalLogic {
      */
 
     @Override
-    public boolean canBeApplied(Player source, Entity target) {
+    public boolean canBeApplied(Player source, LivingEntity target) {
         if (target instanceof Player) {
             EntityUtils.isBehind(source, target);
         }
