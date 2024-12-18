@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
-import net.dndats.hackersandslashers.common.ModPlayerData;
+import net.dndats.hackersandslashers.common.ModData;
 import net.dndats.hackersandslashers.network.NetworkHandler;
 import net.dndats.hackersandslashers.utils.PlayerUtils;
 import net.minecraft.network.FriendlyByteBuf;
@@ -32,12 +32,11 @@ public record PlayerBlockPacket(boolean isBlocking) implements CustomPacketPaylo
 
     private static void handlePlayerBlockPacket(final PlayerBlockPacket packet, final IPayloadContext context) {
         ServerPlayer player = (ServerPlayer) context.player();
+        player.setData(ModData.IS_BLOCKING, packet.isBlocking());
         if (packet.isBlocking()) {
-            player.setData(ModPlayerData.IS_BLOCKING, true);
             PlayerUtils.addSpeedModifier(player);
             SoundEffects.playBlockSwingSound(player);
         } else {
-            player.setData(ModPlayerData.IS_BLOCKING, false);
             PlayerUtils.removeSpeedModifier(player);
         }
     }
@@ -46,7 +45,6 @@ public record PlayerBlockPacket(boolean isBlocking) implements CustomPacketPaylo
     public static void registerMessage(FMLCommonSetupEvent event) {
         NetworkHandler.addNetworkMessage(PlayerBlockPacket.TYPE, PlayerBlockPacket.STREAM_CODEC, PlayerBlockPacket::handlePlayerBlockPacket);
     }
-
 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type() {
