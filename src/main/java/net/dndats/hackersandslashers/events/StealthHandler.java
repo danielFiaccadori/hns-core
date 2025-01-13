@@ -30,7 +30,7 @@ public class StealthHandler {
     @SubscribeEvent
     public static void increaseAlertLevelOnHit(LivingIncomingDamageEvent event) {
         try {
-            Stealth.increaseAlertLevelOnHit(event);
+            Stealth.onHitBehavior(event);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to increase alert level on hit: {}", e.getMessage());
         }
