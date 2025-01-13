@@ -2,12 +2,19 @@ package net.dndats.hackersandslashers.common.data;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
 public class MobDetectabilityData implements INBTSerializable<CompoundTag> {
 
+    private Set<UUID> mobMemory = new HashSet<>();
     private int alertLevel = 0;
     private boolean isAlert = false;
     private String currentTargetUUID = "";
@@ -26,6 +33,11 @@ public class MobDetectabilityData implements INBTSerializable<CompoundTag> {
 
     public void setAlert(boolean alert) {
         isAlert = alert;
+    }
+
+    public void addOnMemory(Player player) {
+        mobMemory.add(player.getUUID());
+        player.sendSystemMessage(Component.literal("I'll remember you..."));
     }
 
     public String getCurrentTargetUUID() {

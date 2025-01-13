@@ -191,12 +191,12 @@ public class Stealth {
     }
 
     /**
-     * This method increases alert level on hit (immediate detection when attacked)
+     * This method manages on hit stealth behaviors
      *
      * @param event: the event responsible by managing the alert state
      */
 
-    public static void increaseAlertLevelOnHit(LivingIncomingDamageEvent event) {
+    public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player && event.getEntity() instanceof Mob mob) {
             if (EntityHelper.getAlertLevel(mob) < 100) {
                 EntityHelper.setAlertLevel(mob, EntityHelper.getAlertLevel(mob) + 100);
