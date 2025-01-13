@@ -39,6 +39,7 @@ public class CriticalManager {
                 float totalDamageMultiplier = processCriticalHit(event, player);
                 if (totalDamageMultiplier > 0) {
                     float finalAmount = CombatHelper.dealCriticalDamage(totalDamageMultiplier, event);
+                    player.sendSystemMessage(Component.literal("Dealt " + finalAmount + " damage, with a multiplier of " + totalDamageMultiplier));
                     return true;
                 }
                 return false;

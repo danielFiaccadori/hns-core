@@ -57,12 +57,27 @@ public class BackstabLogic implements ICriticalLogic {
         ItemStack usedItem = event.getSource().getWeaponItem();
         if (usedItem == null) return 0;
         if (event.getSource().getEntity() instanceof Player player) {
-            float baseDamage = ItemHelper.getAttackDamage(usedItem, player);
             float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
-            float alpha = 2.0f;
-            float beta = 0.5f;
-            float adjustmentFactor = 1.5f;
-            float additionalDamage = (float) (Math.pow(attackSpeed, alpha) * adjustmentFactor - (baseDamage * beta));
+
+            // Tunable parameters
+            float alpha = 6f;  // Exponent for scaling attack speed
+            float gamma = 1.0f;  // Flat bonus for balance
+            float threshold = 1.3f; // Default attack speed threshold
+
+            // Calculate speed multiplier
+            float speedFactor;
+            if (attackSpeed > threshold) {
+                // Reward faster weapons
+                speedFactor = (float) Math.pow((attackSpeed - threshold), alpha);
+            } else {
+                // Penalize slower weapons
+                speedFactor = -(float) Math.pow((threshold - attackSpeed), alpha);
+            }
+
+            // Final backstab bonus
+            float additionalDamage = speedFactor + gamma;
+
+            // Prevent negative or zero values
             return Math.max(additionalDamage, 0);
         }
         return 0;
