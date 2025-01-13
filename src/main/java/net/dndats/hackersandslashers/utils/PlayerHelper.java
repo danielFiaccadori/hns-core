@@ -26,7 +26,7 @@ public class PlayerHelper {
             ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry_heavy_modifier");
     private static final AttributeModifier PARRY_HEAVY_MODIFIER = new AttributeModifier(
             PARRY_HEAVY_MODIFIER_LOCATION,
-            -0.05,
+            -0.045,
             AttributeModifier.Operation.ADD_VALUE
     );
 
@@ -34,7 +34,7 @@ public class PlayerHelper {
             ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry_generic_modifier");
     private static final AttributeModifier PARRY_GENERIC_MODIFIER = new AttributeModifier(
             PARRY_GENERIC_MODIFIER_LOCATION,
-            -0.05,
+            -0.045,
             AttributeModifier.Operation.ADD_VALUE
     );
 
@@ -42,11 +42,15 @@ public class PlayerHelper {
             ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry_light_modifier");
     private static final AttributeModifier PARRY_LIGHT_MODIFIER = new AttributeModifier(
             PARRY_LIGHT_MODIFIER_LOCATION,
-            -0.05,
+            -0.045,
             AttributeModifier.Operation.ADD_VALUE
     );
 
     // Checkers
+
+    public static boolean isAtDarkPlace(Player player) {
+        return lightLevel(player) < 8;
+    }
 
     public static int lightLevel(Player player) {
         Level level = player.level();

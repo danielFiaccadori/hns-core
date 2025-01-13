@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.utils;
 
 import net.dndats.hackersandslashers.api.combat.mechanics.ai.SearchLostPlayerGoal;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
@@ -14,9 +14,9 @@ public class StealthHelper {
         if (mob.goalSelector.getAvailableGoals().stream()
                 .noneMatch(goal -> goal.getGoal() instanceof SearchLostPlayerGoal)
                 && !(mob instanceof Warden)) {
+            player.sendSystemMessage(Component.literal("Assigned to search a target"));
             mob.playAmbientSound();
-            mob.lookAt(EntityAnchorArgument.Anchor.EYES, player.position());
-            mob.goalSelector.addGoal(5, new SearchLostPlayerGoal(mob));
+            mob.goalSelector.addGoal(5, new SearchLostPlayerGoal(mob, player));
         }
     }
 

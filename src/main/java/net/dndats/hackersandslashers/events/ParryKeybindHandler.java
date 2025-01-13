@@ -26,17 +26,17 @@ public class ParryKeybindHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        boolean holdingSword = player.getMainHandItem().getItem() instanceof SwordItem;
+        boolean canBlock = player.getMainHandItem().getItem() instanceof SwordItem && !player.isCrouching();
 
-        if (holdingSword && currentCooldown < Parry.getMaxCooldown()) {
+        if (canBlock && currentCooldown < Parry.getMaxCooldown()) {
             currentCooldown++;
         }
 
         if (ModKeybinds.PARRY.consumeClick()) {
-            if (holdingSword) {
+            if (canBlock) {
                 if (currentCooldown >= Parry.getMaxCooldown()) {
                     currentCooldown = 0;
-                    Parry.triggerDefensive(15, player);
+                    Parry.triggerDefensive(7, player);
                 } else {
                     player.displayClientMessage(Component.literal("Parry is on cooldown!"), true);
                 }
