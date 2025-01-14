@@ -35,34 +35,12 @@ public class RiposteLogic implements ICriticalLogic {
 
     @Override
     public boolean canBeApplied(Entity source, LivingEntity target) {
+        if (!(source instanceof Player player)) return false;
         return target.hasEffect(ModMobEffects.STUN);
     }
 
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
-        ItemStack usedItem = event.getSource().getWeaponItem();
-        if (usedItem == null) return 0;
-
-        if (event.getSource().getEntity() instanceof Player player) {
-            float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
-            float baseDamage = ItemHelper.getAttackDamage(usedItem, player);
-
-            float multiplier = 1.15f;
-            float threshold = 5f;
-            float cap = 3f;
-
-            if (baseDamage <= threshold) {
-                return 0;
-            }
-
-            float baseDamageMultiplier = (float) Math.pow((baseDamage - threshold), multiplier);
-
-            baseDamageMultiplier = Math.min(baseDamageMultiplier, cap);
-
-            float damageMultiplier = (1 + baseDamageMultiplier) * attackSpeed;
-
-            return Math.max(damageMultiplier, 0);
-        }
         return 0;
     }
 

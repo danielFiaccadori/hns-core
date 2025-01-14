@@ -40,9 +40,9 @@ public class HackersAndSlashers {
         NeoForge.EVENT_BUS.register(this);
 
         // Register Critical types
-        CriticalManager.registerCritical(new MeleeCritical("Backstab", new BackstabLogic(1.75F)));
-        CriticalManager.registerCritical(new MeleeCritical("Riposte", new RiposteLogic(1.25F)));
-        CriticalManager.registerCritical(new RangedCritical("Headshot", new HeadshotLogic(1.75F)));
+        CriticalManager.registerCritical(new MeleeCritical("Riposte", new RiposteLogic(1.5F)));
+        CriticalManager.registerCritical(new MeleeCritical("Backstab", new BackstabLogic(1.5F)));
+        CriticalManager.registerCritical(new RangedCritical("Headshot", new HeadshotLogic(2F)));
 
         // Register data
         ModData.ATTACHMENT_TYPES.register(modEventBus);
