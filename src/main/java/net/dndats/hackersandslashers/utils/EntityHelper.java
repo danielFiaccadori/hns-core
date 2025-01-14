@@ -1,16 +1,14 @@
 package net.dndats.hackersandslashers.utils;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.api.combat.mechanics.ai.SearchLostPlayerGoal;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-
-import java.util.UUID;
 
 // UTILITY METHODS RELATED TO ENTITIES AND PLAYERS
 public class EntityHelper {
@@ -23,22 +21,30 @@ public class EntityHelper {
         return false;
     }
 
-//    public static void resetMobTarget(EntityTickEvent event) {
-//        if (event.getEntity() instanceof Mob mob) {
-//            CompoundTag nbt = mob.getPersistentData();
-//            if (nbt.getBoolean("is_alert") && mob.getTarget() == null) {
-//                nbt.remove("is_alert");
-//            }
-//        }
-//    }
-
     private static final String LOST_HEALTH_PERCENT = "lost_health_percent";
+
+    public static boolean isMobSearchingPlayer(Mob mob) {
+        return mob.getData(ModData.MOB_DETECTABILITY).isSearchingTarget();
+    }
+
+    public static void makeMobSearchPlayer(Mob mob, Player player) {
+        mob.goalSelector.addGoal(10, new SearchLostPlayerGoal(mob, player));
+    }
+
+    public static void makeMobRemember(Mob mob, Player player) {
+        mob.getData(ModData.MOB_DETECTABILITY).addOnMemory(player);
+    }
+    public static void makeMobForget(Mob mob, Player player) {
+        mob.getData(ModData.MOB_DETECTABILITY).forgetMemory(player);
+    }
+    public static boolean doMobRemember(Mob mob, Player player) {
+        return mob.getData(ModData.MOB_DETECTABILITY).hasOnMemory(player);
+    }
 
     public static int getMobLostHealth(LivingEntity entity) {
         CompoundTag nbt = entity.getPersistentData();
         return nbt.getInt(LOST_HEALTH_PERCENT);
     }
-
     public static void updateLostHealth(LivingEntity entity) {
         CompoundTag nbt = entity.getPersistentData();
         float maxHealth = entity.getMaxHealth();
@@ -49,29 +55,24 @@ public class EntityHelper {
     }
 
     public static void setCurrentTargetId(Mob mob, Player player) {
-        mob.getData(ModData.MOB_DETECTABILITY).setCurrentTargetUUID(player.getUUID().toString());
+        mob.getData(ModData.MOB_DETECTABILITY).setCurrentTarget(player.getUUID().toString());
     }
-
     public static void resetCurrentTargetId(Mob mob) {
-        mob.getData(ModData.MOB_DETECTABILITY).setCurrentTargetUUID("");
+        mob.getData(ModData.MOB_DETECTABILITY).setCurrentTarget("");
     }
-
     public static String getCurrentTargetId(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).getCurrentTargetUUID();
+        return mob.getData(ModData.MOB_DETECTABILITY).getCurrentTarget();
     }
 
     public static void setAlert(Mob mob, boolean is) {
         mob.getData(ModData.MOB_DETECTABILITY).setAlert(is);
     }
-
     public static boolean isAlert(Mob mob) {
         return mob.getData(ModData.MOB_DETECTABILITY).isAlert();
     }
-
     public static void setAlertLevel(Mob mob, int alertLevel) {
         mob.getData(ModData.MOB_DETECTABILITY).setAlertLevel(alertLevel);
     }
-
     public static int getAlertLevel(Mob mob) {
         return mob.getData(ModData.MOB_DETECTABILITY).getAlertLevel();
     }
@@ -96,7 +97,7 @@ public class EntityHelper {
         return entity.hasLineOfSight(player);
     }
 
-    public static boolean isAwareOf(Player player, LivingEntity entity) {
+    public static boolean isInCombatWithPlayer(Player player, LivingEntity entity) {
         return entity.getLastAttacker() == player;
     }
 

@@ -44,12 +44,12 @@ public class Stealth {
             // CANCELS TARGETING FOR MOBS WHO AREN'T AWARE
 
             if (alertLevel == 0) {
-                if (!EntityHelper.isAwareOf(player, mob)) {
+                if (!EntityHelper.isInCombatWithPlayer(player, mob)) {
                     mob.setTarget(null);
                 }
             }
 
-            // MANAGES OTHER MOB ALERT TAGS
+            // MANAGES MOB DATA
 
             if (EntityHelper.canSee(player, mob)) {
                 if (alertLevel < 100) {
@@ -58,6 +58,9 @@ public class Stealth {
                     EntityHelper.setAlert(mob, true);
                 }
             } else if (PlayerHelper.isOnBush(player) || PlayerHelper.isAtDarkPlace(player) || !EntityHelper.canSee(player, mob)) {
+                if (EntityHelper.doMobRemember(mob, player) && !EntityHelper.isMobSearchingPlayer(mob)) {
+                    EntityHelper.makeMobSearchPlayer(mob, player);
+                }
                 if (EntityHelper.getAlertLevel(mob) == 0) {
                     EntityHelper.resetCurrentTargetId(mob);
                 }
@@ -95,7 +98,7 @@ public class Stealth {
         points -= PlayerHelper.isOnBush(player) ? ON_BUSH_WEIGHT : 0;
         points += PlayerHelper.isMoving(player) ? MOVING_WEIGHT : 0;
         points -= PlayerHelper.isPlayerBehind(mob, player) ? IS_BEHIND_WEIGHT : 0;
-        points += EntityHelper.isAwareOf(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
+        points += EntityHelper.isInCombatWithPlayer(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
         points += StealthHelper.isBeingSeen(player) ? BEING_SEEN_WEIGHT : 0;
         return points;
     }
@@ -105,8 +108,8 @@ public class Stealth {
     private static final int IS_INVISIBLE_WEIGHT = 80; // - (Increased slightly to make invisibility more impactful)
     private static final int ON_BUSH_WEIGHT = 60; // - (Reduced slightly to balance with other cover mechanics)
     private static final int IS_BEHIND_WEIGHT = 70; // - (Kept high but slightly reduce; sneaking behind should be strong but not overpowered)
-    private static final int LAST_ATTACKER_WEIGHT = 40; // + (Lowered slightly to reduce mob persistence on the last attacker)
     private static final int IS_AT_DARK_PLACE = 60; // - (Increased slightly to emphasize the importance of darkness)
+    private static final int LAST_ATTACKER_WEIGHT = 40; // + (Lowered slightly to reduce mob persistence on the last attacker)
     private static final int BEING_SEEN_WEIGHT = 40; // + (Lowered to make being seen less punishing in non-critical moments)
     private static final int DAY_WEIGHT = 20; // + (Lowered to avoid making day too disadvantageous)
     private static final int SPRINTING_WEIGHT = 40; // + (Increased to make sprinting riskier)
@@ -134,8 +137,8 @@ public class Stealth {
                         return data.getAlertLevel() > 0 // <-- Passive mobs contribute if alertLevel > 0
                                 && mob.getLastAttacker() == player;
                     } else {
-                        return !Objects.equals(data.getCurrentTargetUUID(), "")
-                                && data.getCurrentTargetUUID().equals(player.getUUID().toString());
+                        return !Objects.equals(data.getCurrentTarget(), "")
+                                && data.getCurrentTarget().equals(player.getUUID().toString());
                     }
                 })
                 .max((mob1, mob2) -> {
@@ -197,7 +200,8 @@ public class Stealth {
      */
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
-        if (event.getSource().getEntity() instanceof Player && event.getEntity() instanceof Mob mob) {
+        if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
+            EntityHelper.makeMobRemember(mob, player);
             if (EntityHelper.getAlertLevel(mob) < 100) {
                 EntityHelper.setAlertLevel(mob, EntityHelper.getAlertLevel(mob) + 100);
             }

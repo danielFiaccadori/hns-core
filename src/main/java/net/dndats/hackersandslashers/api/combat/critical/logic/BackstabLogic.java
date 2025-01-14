@@ -8,6 +8,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -44,12 +45,13 @@ public class BackstabLogic implements ICriticalLogic {
         if (!(source instanceof Player player)) return false;
         if (target instanceof Player) {
             return PlayerHelper.isPlayerBehind(target, player)
-                    && !EntityHelper.isAwareOf(player, target);
-        } else {
-            return (!EntityHelper.isBeingTargeted(player, target)
-                    && !EntityHelper.isAwareOf(player, target))
-                    || PlayerHelper.isPlayerBehind(target, player);
+                    || !EntityHelper.isInCombatWithPlayer(player, target);
         }
+        if (target instanceof Mob mob) {
+            return PlayerHelper.isPlayerBehind(target, player)
+                    || !EntityHelper.isInCombatWithPlayer(player, target);
+        }
+        return false;
     }
 
     @Override
