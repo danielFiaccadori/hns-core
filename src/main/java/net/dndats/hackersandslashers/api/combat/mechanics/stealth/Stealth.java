@@ -58,9 +58,6 @@ public class Stealth {
                     EntityHelper.setAlert(mob, true);
                 }
             } else if (PlayerHelper.isOnBush(player) || PlayerHelper.isAtDarkPlace(player) || !EntityHelper.canSee(player, mob)) {
-                if (EntityHelper.doMobRemember(mob, player) && !EntityHelper.isMobSearchingPlayer(mob)) {
-                    EntityHelper.makeMobSearchPlayer(mob, player);
-                }
                 if (EntityHelper.getAlertLevel(mob) == 0) {
                     EntityHelper.resetCurrentTargetId(mob);
                 }
@@ -115,7 +112,7 @@ public class Stealth {
     private static final int SPRINTING_WEIGHT = 40; // + (Increased to make sprinting riskier)
     private static final int CROUCHING_WEIGHT = 25; // - (Slightly increased crouching's stealth impact)
     private static final int RAINING_WEIGHT = 15; // - (Increased to make weather slightly more impactful)
-    private static final int MOVING_WEIGHT = 10; // - (Slightly increased to penalize constant movement more)
+    private static final int MOVING_WEIGHT = 10; // + (Slightly increased to penalize constant movement more)
 
     /**
      * This is a method that changes the visibility level data attachment of the player
@@ -205,6 +202,8 @@ public class Stealth {
             if (EntityHelper.getAlertLevel(mob) < 100) {
                 EntityHelper.setAlertLevel(mob, EntityHelper.getAlertLevel(mob) + 100);
             }
+        } else if (event.getSource().getEntity() instanceof Mob mob && event.getEntity() instanceof Player player) {
+            EntityHelper.makeMobRemember(mob, player);
         }
     }
 

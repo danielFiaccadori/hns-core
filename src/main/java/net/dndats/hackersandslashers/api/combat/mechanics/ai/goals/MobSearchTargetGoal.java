@@ -1,0 +1,64 @@
+package net.dndats.hackersandslashers.api.combat.mechanics.ai.goals;
+
+import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.utils.EntityHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+
+public class MobSearchTargetGoal extends Goal {
+
+    private final PathfinderMob mob;
+    private Player target;
+    private BlockPos targetPos;
+    private double searchSpeed;
+
+    public MobSearchTargetGoal(PathfinderMob mob) {
+        this.mob = mob;
+        this.setFlags(EnumSet.of(Flag.MOVE));
+    }
+
+    @Override
+    public boolean canUse() {
+        return EntityHelper.hasMobMemories(mob) && !EntityHelper.isAlert(mob);
+    }
+
+    @Override
+    public boolean isInterruptable() {
+        return false;
+    }
+
+    @Override
+    public void start() {
+        this.target = mob.getData(ModData.MOB_DETECTABILITY).getLastMemory();
+        if (target != null) {
+            searchSpeed = 1;
+            targetPos = target.blockPosition();
+            double offsetX = mob.getRandom().nextInt(-3, 3);
+            double offsetZ = mob.getRandom().nextInt(-3, 3);
+            mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
+        }
+    }
+
+    @Override
+    public void tick() {
+        if (EntityHelper.getDistanceBetweenEntities(mob, target) < 5) {
+            searchSpeed *= 0.5;
+        }
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return !EntityHelper.isAlert(mob);
+    }
+
+    @Override
+    public void stop() {
+        targetPos = null;
+        EntityHelper.makeMobForget(mob, target);
+    }
+
+}
