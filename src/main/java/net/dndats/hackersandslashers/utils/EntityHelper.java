@@ -1,7 +1,6 @@
 package net.dndats.hackersandslashers.utils;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.combat.mechanics.ai.SearchLostPlayerGoal;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
@@ -23,14 +22,9 @@ public class EntityHelper {
 
     private static final String LOST_HEALTH_PERCENT = "lost_health_percent";
 
-    public static boolean isMobSearchingPlayer(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).isSearchingTarget();
+    public static boolean hasMobMemories(Mob mob) {
+        return mob.getData(ModData.MOB_DETECTABILITY).hasMemory();
     }
-
-    public static void makeMobSearchPlayer(Mob mob, Player player) {
-        mob.goalSelector.addGoal(10, new SearchLostPlayerGoal(mob, player));
-    }
-
     public static void makeMobRemember(Mob mob, Player player) {
         mob.getData(ModData.MOB_DETECTABILITY).addOnMemory(player);
     }

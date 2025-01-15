@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.api.manager;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICritical;
 import net.dndats.hackersandslashers.utils.CombatHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -39,7 +38,6 @@ public class CriticalManager {
                 float totalDamageMultiplier = processCriticalHit(event, player);
                 if (totalDamageMultiplier > 0) {
                     float finalAmount = CombatHelper.dealCriticalDamage(totalDamageMultiplier, event);
-                    player.sendSystemMessage(Component.literal("Dealt " + finalAmount + " damage, with a multiplier of " + totalDamageMultiplier));
                     return true;
                 }
                 return false;

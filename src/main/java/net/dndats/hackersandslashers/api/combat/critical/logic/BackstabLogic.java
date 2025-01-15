@@ -49,7 +49,7 @@ public class BackstabLogic implements ICriticalLogic {
         }
         if (target instanceof Mob mob) {
             return PlayerHelper.isPlayerBehind(target, player)
-                    || !EntityHelper.isInCombatWithPlayer(player, target);
+                    || mob.getTarget() != player;
         }
         return false;
     }

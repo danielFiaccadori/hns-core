@@ -7,36 +7,36 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import java.util.LinkedList;
+import java.util.List;
 
 public class MobDetectabilityData implements INBTSerializable<CompoundTag> {
 
-    private Set<UUID> mobMemory = new HashSet<>();
-    private boolean isSearchingTarget = false;
+    private List<Player> mobMemory = new LinkedList<>();
     private int alertLevel = 0;
     private boolean isAlert = false;
     private String currentTarget = "";
 
-    public boolean isSearchingTarget() {
-        return isSearchingTarget;
+    public Player getLastMemory() {
+        return mobMemory.getLast();
     }
 
-    public void setSearchingTarget(boolean searchingTarget) {
-        isSearchingTarget = searchingTarget;
+    public boolean hasMemory() {
+        return !mobMemory.isEmpty();
     }
 
     public void forgetMemory(Player player) {
-        mobMemory.remove(player.getUUID());
+        mobMemory.remove(player);
     }
 
     public void addOnMemory(Player player) {
-        mobMemory.add(player.getUUID());
+        if (!mobMemory.contains(player)) {
+            mobMemory.add(player);
+        }
     }
 
     public boolean hasOnMemory(Player player) {
-        return mobMemory.contains(player.getUUID());
+        return mobMemory.contains(player);
     }
 
     public int getAlertLevel() {
