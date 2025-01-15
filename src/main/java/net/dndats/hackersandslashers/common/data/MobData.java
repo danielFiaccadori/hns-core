@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.common.data;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
@@ -10,28 +11,42 @@ import org.jetbrains.annotations.UnknownNullability;
 import java.util.LinkedList;
 import java.util.List;
 
-public class MobDetectabilityData implements INBTSerializable<CompoundTag> {
+public class MobData implements INBTSerializable<CompoundTag> {
 
     private List<Player> mobMemory = new LinkedList<>();
     private int alertLevel = 0;
     private boolean isAlert = false;
     private String currentTarget = "";
 
+    public List<Player> getMobMemory() {
+        return mobMemory;
+    }
+
     public Player getLastMemory() {
         return mobMemory.getLast();
     }
 
-    public boolean hasMemory() {
+    public boolean hasMemories() {
         return !mobMemory.isEmpty();
     }
 
+    public void clearMemory() {
+        mobMemory.clear();
+    }
+
     public void forgetMemory(Player player) {
+        player.sendSystemMessage(Component.literal("A mob forgotten you!"));
         mobMemory.remove(player);
     }
 
     public void addOnMemory(Player player) {
         if (!mobMemory.contains(player)) {
             mobMemory.add(player);
+            player.sendSystemMessage(Component.literal("A mob remembers you!"));
+            if (mobMemory.size() > 3) {
+                mobMemory.removeFirst();
+                player.sendSystemMessage(Component.literal("A mob forgot someone!"));
+            }
         }
     }
 

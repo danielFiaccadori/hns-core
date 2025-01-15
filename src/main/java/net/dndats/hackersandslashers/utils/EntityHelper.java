@@ -9,6 +9,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 
+import java.util.List;
+
 // UTILITY METHODS RELATED TO ENTITIES AND PLAYERS
 public class EntityHelper {
 
@@ -22,8 +24,14 @@ public class EntityHelper {
 
     private static final String LOST_HEALTH_PERCENT = "lost_health_percent";
 
+    public static List<Player> getMobMemories(Mob mob) {
+        return mob.getData(ModData.MOB_DETECTABILITY).getMobMemory();
+    }
+    public static void clearMobMemories(Mob mob) {
+        mob.getData(ModData.MOB_DETECTABILITY).clearMemory();
+    }
     public static boolean hasMobMemories(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).hasMemory();
+        return mob.getData(ModData.MOB_DETECTABILITY).hasMemories();
     }
     public static void makeMobRemember(Mob mob, Player player) {
         mob.getData(ModData.MOB_DETECTABILITY).addOnMemory(player);
