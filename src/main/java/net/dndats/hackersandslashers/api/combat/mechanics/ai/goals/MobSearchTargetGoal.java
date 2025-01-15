@@ -14,7 +14,7 @@ public class MobSearchTargetGoal extends Goal {
     private final PathfinderMob mob;
     private Player target;
     private BlockPos targetPos;
-    private double searchSpeed;
+    private double searchSpeed = 1;
 
     public MobSearchTargetGoal(PathfinderMob mob) {
         this.mob = mob;
@@ -33,32 +33,31 @@ public class MobSearchTargetGoal extends Goal {
 
     @Override
     public void start() {
+
         this.target = mob.getData(ModData.MOB_DETECTABILITY).getLastMemory();
         if (target != null) {
-            searchSpeed = 1;
             targetPos = target.blockPosition();
             double offsetX = mob.getRandom().nextInt(-3, 3);
             double offsetZ = mob.getRandom().nextInt(-3, 3);
             mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
         }
+
     }
 
     @Override
     public void tick() {
-        if (EntityHelper.getDistanceBetweenEntities(mob, target) < 5) {
-            searchSpeed *= 0.5;
-        }
+
     }
 
     @Override
     public boolean canContinueToUse() {
-        return !EntityHelper.isAlert(mob);
+        return !EntityHelper.isAlert(mob) && mob.getNavigation().isInProgress();
     }
 
     @Override
     public void stop() {
         targetPos = null;
-        EntityHelper.makeMobForget(mob, target);
+        EntityHelper.clearMobMemories(mob);
     }
 
 }

@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.IsParryingData;
-import net.dndats.hackersandslashers.common.data.MobDetectabilityData;
+import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.data.VisibilityLevelData;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -23,7 +23,7 @@ public class ModData {
             AttachmentType.serializable(VisibilityLevelData::new).build());
 
     // Mobs
-    public static final Supplier<AttachmentType<MobDetectabilityData>> MOB_DETECTABILITY = ATTACHMENT_TYPES.register("mob_detectability", () ->
-            AttachmentType.serializable(MobDetectabilityData::new).build());
+    public static final Supplier<AttachmentType<MobData>> MOB_DETECTABILITY = ATTACHMENT_TYPES.register("mob_detectability", () ->
+            AttachmentType.serializable(MobData::new).build());
 
 }

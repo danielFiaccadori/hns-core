@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.stealth;
 
-import net.dndats.hackersandslashers.common.data.MobDetectabilityData;
+import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.EntityHelper;
 import net.dndats.hackersandslashers.utils.PlayerHelper;
@@ -19,7 +19,7 @@ import java.util.Objects;
 public class Stealth {
 
     /**
-     * This method represents the stealth mechanic behavior
+     * This method represents the stealth mechanic behavior.
      *
      * @param event: the event responsible by changing the behavior of aware mobs
      */
@@ -28,9 +28,12 @@ public class Stealth {
         if (event.getEntity() instanceof Mob mob && event.getNewAboutToBeSetTarget() instanceof Player player) {
 
             /*
-
                                                    Welcome to the
                                              --{ STEALTH'O METER :D }--
+
+                           This class and methods tries to simulate a detection system for
+                           Minecraft's vanilla entities. All methods here represents the behavior
+                           of this function.
 
             */
 
@@ -129,7 +132,7 @@ public class Stealth {
         Mob mostAlertMob = player.level().getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32))
                 .stream()
                 .filter(mob -> {
-                    MobDetectabilityData data = mob.getData(ModData.MOB_DETECTABILITY);
+                    MobData data = mob.getData(ModData.MOB_DETECTABILITY);
                     if (mob instanceof AgeableMob) {
                         return data.getAlertLevel() > 0 // <-- Passive mobs contribute if alertLevel > 0
                                 && mob.getLastAttacker() == player;
@@ -191,14 +194,16 @@ public class Stealth {
     }
 
     /**
-     * This method manages on hit stealth behaviors
+     * This method manages what happens with the stealth state when a mob is attacked
      *
      * @param event: the event responsible by managing the alert state
      */
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
-            EntityHelper.makeMobRemember(mob, player);
+            if (PlayerHelper.getVisibilityLevel(player) > 10) {
+                EntityHelper.makeMobRemember(mob, player);
+            }
             if (EntityHelper.getAlertLevel(mob) < 100) {
                 EntityHelper.setAlertLevel(mob, EntityHelper.getAlertLevel(mob) + 100);
             }
