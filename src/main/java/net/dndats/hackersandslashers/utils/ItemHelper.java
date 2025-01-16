@@ -43,6 +43,16 @@ public class ItemHelper {
         }
     }
 
+    public static float getWeaponType(ItemStack item) {
+        if (item == null) return 0;
+        for (var entry : item.getAttributeModifiers().modifiers()) {
+            if (entry.attribute() == Attributes.ATTACK_SPEED) {
+                return (float) entry.modifier().amount();
+            }
+        }
+        return 0;
+    }
+
     public static float getAttackSpeed(ItemStack item, Player player) {
         if (item == null) return 0;
         for (var entry : item.getAttributeModifiers().modifiers()) {

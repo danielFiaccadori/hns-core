@@ -1,6 +1,8 @@
 package net.dndats.hackersandslashers.api.combat.critical.logic;
 
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
+import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
+import net.dndats.hackersandslashers.api.item.WeaponCategory;
 import net.dndats.hackersandslashers.utils.EntityHelper;
 import net.dndats.hackersandslashers.utils.ItemHelper;
 import net.dndats.hackersandslashers.utils.PlayerHelper;
@@ -57,27 +59,25 @@ public class BackstabLogic implements ICriticalLogic {
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
         ItemStack usedItem = event.getSource().getWeaponItem();
+        WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingSwordType(usedItem);
         if (usedItem == null) return 0;
+        if (usedWeaponCategory == WeaponCategory.LIGHT) {
+            if (event.getSource().getEntity() instanceof Player player) {
+                float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
+                float baseDamage = ItemHelper.getAttackDamage(usedItem, player);
 
-        if (event.getSource().getEntity() instanceof Player player) {
-            float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
-            float baseDamage = ItemHelper.getAttackDamage(usedItem, player);
+                float multiplier = 5f;
+                float alpha = 1.9f;
+                float cap = 20f;
 
-            float multiplier = 4f;
-            float threshold = 1.9f;
-            float cap = 20f;
+                float speedMultiplier = (float) Math.pow((attackSpeed - alpha), multiplier);
 
-            if (attackSpeed <= threshold) {
-                return 0;
+                speedMultiplier = Math.min(speedMultiplier, cap);
+
+                float damageMultiplier = (1 + speedMultiplier) * baseDamage;
+
+                return Math.max(Math.round(damageMultiplier), 0);
             }
-
-            float speedMultiplier = (float) Math.pow((attackSpeed - threshold), multiplier);
-
-            speedMultiplier = Math.min(speedMultiplier, cap);
-
-            float damageMultiplier = (1 + speedMultiplier) * baseDamage;
-
-            return Math.max(damageMultiplier, 0);
         }
         return 0;
     }

@@ -1,7 +1,7 @@
 {
 	"format_version": "1.8.0",
 	"animations": {
-		"parry_generic_oh": {
+		"parry_medium_oh": {
 			"animation_length": 0.4167,
 			"bones": {
 				"torso": {

@@ -38,6 +38,7 @@ public class CriticalManager {
                 float totalDamageMultiplier = processCriticalHit(event, player);
                 if (totalDamageMultiplier > 0) {
                     float finalAmount = CombatHelper.dealCriticalDamage(totalDamageMultiplier, event);
+                    HackersAndSlashers.LOGGER.info("Dealt {} with multiplier of {}", finalAmount, totalDamageMultiplier);
                     return true;
                 }
                 return false;

@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.common.data;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
@@ -35,17 +34,14 @@ public class MobData implements INBTSerializable<CompoundTag> {
     }
 
     public void forgetMemory(Player player) {
-        player.sendSystemMessage(Component.literal("A mob forgotten you!"));
         mobMemory.remove(player);
     }
 
     public void addOnMemory(Player player) {
         if (!mobMemory.contains(player)) {
             mobMemory.add(player);
-            player.sendSystemMessage(Component.literal("A mob remembers you!"));
             if (mobMemory.size() > 3) {
                 mobMemory.removeFirst();
-                player.sendSystemMessage(Component.literal("A mob forgot someone!"));
             }
         }
     }
