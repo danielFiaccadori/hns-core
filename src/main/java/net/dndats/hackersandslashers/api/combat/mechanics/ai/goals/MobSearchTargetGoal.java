@@ -46,7 +46,9 @@ public class MobSearchTargetGoal extends Goal {
 
     @Override
     public void tick() {
-
+        if (EntityHelper.getDistanceBetweenEntities(target, mob) < 5) {
+            mob.getNavigation().setSpeedModifier(0.75);
+        }
     }
 
     @Override
