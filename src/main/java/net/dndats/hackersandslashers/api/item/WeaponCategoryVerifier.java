@@ -50,7 +50,7 @@ public class WeaponCategoryVerifier {
 
     //Getter used to verify weapon classes
     private static WeaponCategory getTooltipWeaponCategory(String mainHandName) {
-        if (lightSwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.LIGHT;
+        if (lightSwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.SHORT;
         if (mediumSwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.MEDIUM;
         if (heavySwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.HEAVY;
         if (slimSwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.NIMBLE;

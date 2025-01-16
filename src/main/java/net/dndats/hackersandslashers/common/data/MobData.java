@@ -22,7 +22,10 @@ public class MobData implements INBTSerializable<CompoundTag> {
     }
 
     public Player getLastMemory() {
-        return mobMemory.getLast();
+        if (hasMemories()) {
+            return mobMemory.getLast();
+        }
+        return null;
     }
 
     public boolean hasMemories() {

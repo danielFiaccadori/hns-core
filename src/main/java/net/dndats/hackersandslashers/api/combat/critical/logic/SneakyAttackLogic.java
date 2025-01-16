@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 // CRITICAL ATTACK OF TYPE BACKSTAB
-public class BackstabLogic implements ICriticalLogic {
+public class SneakyAttackLogic implements ICriticalLogic {
 
     private final float DAMAGE_MULTIPLIER;
 
@@ -26,7 +26,7 @@ public class BackstabLogic implements ICriticalLogic {
      * @param damageMultiplier The multiplier of this critical hit.
      */
 
-    public BackstabLogic(float damageMultiplier) {
+    public SneakyAttackLogic(float damageMultiplier) {
         if (damageMultiplier <= 0) {
             throw new IllegalArgumentException("Damage multiplier must be greater than 0");
         }
@@ -61,7 +61,7 @@ public class BackstabLogic implements ICriticalLogic {
         ItemStack usedItem = event.getSource().getWeaponItem();
         WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingSwordType(usedItem);
         if (usedItem == null) return 0;
-        if (usedWeaponCategory == WeaponCategory.LIGHT) {
+        if (usedWeaponCategory == WeaponCategory.SHORT) {
             if (event.getSource().getEntity() instanceof Player player) {
                 float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
                 float baseDamage = ItemHelper.getAttackDamage(usedItem, player);
@@ -93,7 +93,6 @@ public class BackstabLogic implements ICriticalLogic {
                     1,
                     false,
                     false));
-
         }
     }
 
