@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.api.item;
 
 public enum WeaponCategory {
 
-    LIGHT("Light"),
+    SHORT("Short"),
     MEDIUM("Medium"),
     HEAVY("Heavy"),
     NIMBLE("Nimble");

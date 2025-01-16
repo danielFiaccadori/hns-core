@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.common.setup.ModSounds;
-import net.dndats.hackersandslashers.api.combat.critical.logic.BackstabLogic;
+import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.api.manager.MeleeCritical;
@@ -41,7 +41,7 @@ public class HackersAndSlashers {
 
         // Register Critical types
         CriticalManager.registerCritical(new MeleeCritical("Riposte", new RiposteLogic(1.5F)));
-        CriticalManager.registerCritical(new MeleeCritical("Backstab", new BackstabLogic(1.5F)));
+        CriticalManager.registerCritical(new MeleeCritical("Sneaky attack", new SneakyAttackLogic(1.5F)));
         CriticalManager.registerCritical(new RangedCritical("Headshot", new HeadshotLogic(2F)));
 
         // Register data

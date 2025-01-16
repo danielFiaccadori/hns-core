@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.utils;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
@@ -53,7 +52,6 @@ public class EntityHelper {
         float currentHealth = entity.getHealth();
         int lostHealthPercent = (int) ((1 - (currentHealth / maxHealth)) * 100);
         nbt.putInt(LOST_HEALTH_PERCENT, lostHealthPercent);
-        HackersAndSlashers.LOGGER.info("{}% of lost health", nbt.getInt(LOST_HEALTH_PERCENT));
     }
 
     public static void setCurrentTargetId(Mob mob, Player player) {
@@ -80,6 +78,8 @@ public class EntityHelper {
     }
 
     public static int getDistanceBetweenEntities(LivingEntity entity1, LivingEntity entity2) {
+        if (entity1 == null || entity2 == null) return 0;
+
         double x1 = entity1.getX();
         double y1 = entity1.getY();
         double z1 = entity1.getZ();
