@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.api.manager;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICritical;
 import net.dndats.hackersandslashers.utils.CombatHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -11,6 +12,8 @@ import java.util.List;
 
 // MANAGES CRITICAL TYPES REGISTERED
 public class CriticalManager {
+
+    private static final float MULTIPLIER_CAP = 15;
 
     /// To add a new critical hit, create a new logic and an object. After that, register it in the mod constructor.
     /// This class is a registerer and manager for the critical types, putting them at the list above:
@@ -35,9 +38,10 @@ public class CriticalManager {
     public static boolean applyCriticalHit(LivingIncomingDamageEvent event) {
         try {
             if (event.getSource().getEntity() instanceof Player player) {
-                float totalDamageMultiplier = processCriticalHit(event, player);
+                float totalDamageMultiplier = Math.min(processCriticalHit(event, player), MULTIPLIER_CAP);
                 if (totalDamageMultiplier > 0) {
                     float finalAmount = CombatHelper.dealCriticalDamage(totalDamageMultiplier, event);
+                    player.sendSystemMessage(Component.literal("Dealt " + finalAmount + " of damage with a multiplier of " + totalDamageMultiplier + "x"));
                     HackersAndSlashers.LOGGER.info("Dealt {} with multiplier of {}", finalAmount, totalDamageMultiplier);
                     return true;
                 }

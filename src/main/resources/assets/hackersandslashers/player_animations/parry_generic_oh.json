@@ -1,7 +1,7 @@
 {
 	"format_version": "1.8.0",
 	"animations": {
-		"parry_light_oh": {
+		"parry_generic_oh": {
 			"animation_length": 0.4167,
 			"bones": {
 				"torso": {
@@ -22,9 +22,9 @@
 							"vector": [0, 0, 0],
 							"easing": "linear"
 						},
-						"0.125": {
+						"0.2083": {
 							"vector": [-86, -6.5, 60],
-							"easing": "easeOutCirc"
+							"easing": "easeOutQuint"
 						}
 					}
 				},
@@ -34,9 +34,13 @@
 							"vector": [0, 0, 0],
 							"easing": "linear"
 						},
-						"0.0833": {
-							"vector": [2.45, 0.435, -10],
-							"easing": "linear"
+						"0.125": {
+							"vector": [15.79076, 0.25035, -10.83264],
+							"easing": "easeOutQuint"
+						},
+						"0.4167": {
+							"vector": [10.77209, -0.68554, -5.92092],
+							"easing": "easeInQuint"
 						}
 					},
 					"position": {
@@ -44,9 +48,9 @@
 							"vector": [0, 0, 0],
 							"easing": "linear"
 						},
-						"0.0417": {
+						"0.125": {
 							"vector": [0, 0, 0.5],
-							"easing": "linear"
+							"easing": "easeOutQuint"
 						}
 					}
 				},
