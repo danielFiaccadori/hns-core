@@ -84,16 +84,6 @@ public class SneakyAttackLogic implements ICriticalLogic {
 
     @Override
     public void applyOnHitFunction(LivingIncomingDamageEvent event) {
-        Player player = (Player) event.getSource().getEntity();
-        if (player == null) return;
-        LivingEntity target = event.getEntity();
-        if (PlayerHelper.isPlayerBehind(target, player)) {
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                    20,
-                    1,
-                    false,
-                    false));
-        }
     }
 
     @Override

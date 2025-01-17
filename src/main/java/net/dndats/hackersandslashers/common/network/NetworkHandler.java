@@ -32,7 +32,8 @@ public class NetworkHandler {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void registerNetworking(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar(HackersAndSlashers.MODID);
-        MESSAGES.forEach((id, networkMessage) -> registrar.playBidirectional(id, ((NetworkMessage) networkMessage).reader(), ((NetworkMessage) networkMessage).handler()));
+        MESSAGES.forEach((id, networkMessage) ->
+                registrar.playBidirectional(id, ((NetworkMessage) networkMessage).reader(), ((NetworkMessage) networkMessage).handler()));
         networkingRegistered = true;
     }
 

@@ -5,8 +5,6 @@ import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.ItemHelper;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -48,13 +46,19 @@ public class RiposteLogic implements ICriticalLogic {
         ItemStack usedItem = event.getSource().getWeaponItem();
         WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingSwordType(usedItem);
         if (usedItem == null) return 0;
-        if (usedWeaponCategory == WeaponCategory.NIMBLE || usedWeaponCategory == WeaponCategory.MEDIUM) {
+        if (usedWeaponCategory == WeaponCategory.MEDIUM || usedWeaponCategory == WeaponCategory.HEAVY) {
 
             if (event.getSource().getEntity() instanceof Player player) {
                 float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
                 float attackDamage = ItemHelper.getAttackDamage(usedItem, player);
 
-                float multiplier = 0.125f;
+                float multiplier;
+                if (usedWeaponCategory == WeaponCategory.MEDIUM) {
+                    multiplier = 0.25F;
+                } else {
+                    multiplier = 0.125F;
+                }
+
                 float damageMultiplier = (attackSpeed + attackDamage) * multiplier;
 
                 return Math.max(Math.round(damageMultiplier), 0);
@@ -68,19 +72,6 @@ public class RiposteLogic implements ICriticalLogic {
     public void applyOnHitFunction(LivingIncomingDamageEvent event) {
         if (event.getEntity().hasEffect(ModMobEffects.STUN)) {
             event.getEntity().removeEffect(ModMobEffects.STUN);
-            event.setAmount(event.getAmount() + event.getEntity().getMaxHealth() * 0.05F);
-        }
-        if (event.getSource().getEntity() instanceof Player player) {
-            ItemStack usedItem = event.getSource().getWeaponItem();
-            WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingSwordType(usedItem);
-            if (usedItem == null) return;
-            if (usedWeaponCategory == WeaponCategory.HEAVY) {
-                event.getEntity().addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                        60,
-                        1,
-                        false,
-                        false));
-            }
         }
     }
 
