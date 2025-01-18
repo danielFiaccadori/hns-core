@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.api.item;
 
 import net.dndats.hackersandslashers.utils.ItemHelper;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Arrays;
@@ -22,7 +23,7 @@ public class WeaponCategoryVerifier {
     );
 
     public static final Set<String> nimbleSwordWeapons = new HashSet<>(
-            Arrays.asList("rapier", "saber", "foil", "épée", "estoc", "smallsword", "tuck", "quarterstaff")
+            Arrays.asList("rapier", "saber", "foil", "épée", "estoc", "smallsword", "tuck")
     );
 
     public static final Set<String> slicerSwordWeapons = new HashSet<>(
@@ -33,6 +34,10 @@ public class WeaponCategoryVerifier {
             Arrays.asList("hammer", "axe", "mace", "war", "poleaxe", "maul", "flail", "morningstar", "club", "scythe", "spear", "glaive")
     );
 
+    public static final Set<String> staffSwordWeapons = new HashSet<>(
+            Arrays.asList("staff", "quarterstaff", "pole")
+    );
+
     //Getter used exclusively for parry animations
     private static String getParryAnimationName(String mainHandName) {
         if (lightSwordWeapons.stream().anyMatch(mainHandName::contains)) return "parry_short";
@@ -41,6 +46,7 @@ public class WeaponCategoryVerifier {
         if (nimbleSwordWeapons.stream().anyMatch(mainHandName::contains)) return "parry_slim";
         if (slicerSwordWeapons.stream().anyMatch(mainHandName::contains)) return "parry_slicer";
         if (heavySwordWeapons.stream().anyMatch(mainHandName::contains)) return "parry_heavy";
+        if (staffSwordWeapons.stream().anyMatch(mainHandName::contains)) return "parry_staff";
         return "parry_generic";
     }
 
@@ -49,18 +55,31 @@ public class WeaponCategoryVerifier {
     }
 
     //Getter used to verify weapon classes
-    private static WeaponCategory getTooltipWeaponCategory(String mainHandName) {
-        if (lightSwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.SHORT;
-        if (genericSwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.MEDIUM;
-        if (longSwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.HEAVY;
-        if (nimbleSwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.MEDIUM;
-        if (slicerSwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.MEDIUM;
-        if (heavySwordWeapons.stream().anyMatch(mainHandName::contains)) return WeaponCategory.HEAVY;
+    public static WeaponCategory getUsingWeaponCategory(Player player) {
+        ItemStack usedItem = player.getWeaponItem();
+        if (ItemHelper.getAttackSpeed(usedItem, player) >= 2.25) {
+            return WeaponCategory.LIGHT;
+        }
+        if (ItemHelper.getAttackSpeed(usedItem, player) >= 1.5) {
+            return WeaponCategory.MEDIUM;
+        }
+        if (ItemHelper.getAttackSpeed(usedItem, player) < 1.5) {
+            return WeaponCategory.HEAVY;
+        }
         return WeaponCategory.MEDIUM;
     }
 
-    public static WeaponCategory getUsingSwordType(ItemStack itemStack) {
-        return getTooltipWeaponCategory(ItemHelper.getRegistryName(itemStack));
+    public static WeaponCategory getWeaponCategory(ItemStack item) {
+        if (ItemHelper.getBaseAttackSpeed(item) >= 2.25) {
+            return WeaponCategory.LIGHT;
+        }
+        if (ItemHelper.getBaseAttackSpeed(item) >= 1.5) {
+            return WeaponCategory.MEDIUM;
+        }
+        if (ItemHelper.getBaseAttackSpeed(item) < 1.5) {
+            return WeaponCategory.HEAVY;
+        }
+        return WeaponCategory.MEDIUM;
     }
 
 }
