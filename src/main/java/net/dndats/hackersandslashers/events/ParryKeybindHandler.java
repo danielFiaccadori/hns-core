@@ -3,10 +3,10 @@ package net.dndats.hackersandslashers.events;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
+import net.dndats.hackersandslashers.utils.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.SwordItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -26,7 +26,7 @@ public class ParryKeybindHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        boolean canBlock = player.getMainHandItem().getItem() instanceof SwordItem && !player.isCrouching();
+        boolean canBlock = ItemHelper.isHoldingWeaponItem(player) && !player.isCrouching();
 
         if (canBlock && currentCooldown < Parry.getMaxCooldown()) {
             currentCooldown++;

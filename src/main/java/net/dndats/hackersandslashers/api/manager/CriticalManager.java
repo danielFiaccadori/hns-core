@@ -41,7 +41,6 @@ public class CriticalManager {
                 float totalDamageMultiplier = Math.min(processCriticalHit(event, player), MULTIPLIER_CAP);
                 if (totalDamageMultiplier > 0) {
                     float finalAmount = CombatHelper.dealCriticalDamage(totalDamageMultiplier, event);
-                    player.sendSystemMessage(Component.literal("Dealt " + finalAmount + " of damage with a multiplier of " + totalDamageMultiplier + "x"));
                     HackersAndSlashers.LOGGER.info("Dealt {} with multiplier of {}", finalAmount, totalDamageMultiplier);
                     return true;
                 }

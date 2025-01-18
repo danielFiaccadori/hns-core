@@ -43,12 +43,11 @@ public class RiposteLogic implements ICriticalLogic {
 
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
-        ItemStack usedItem = event.getSource().getWeaponItem();
-        WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingSwordType(usedItem);
-        if (usedItem == null) return 0;
-        if (usedWeaponCategory == WeaponCategory.MEDIUM || usedWeaponCategory == WeaponCategory.HEAVY) {
-
-            if (event.getSource().getEntity() instanceof Player player) {
+        if (event.getSource().getEntity() instanceof Player player) {
+            ItemStack usedItem = event.getSource().getWeaponItem();
+            WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingWeaponCategory(player);
+            if (usedItem == null) return 0;
+            if (usedWeaponCategory == WeaponCategory.MEDIUM || usedWeaponCategory == WeaponCategory.HEAVY) {
                 float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
                 float attackDamage = ItemHelper.getAttackDamage(usedItem, player);
 
@@ -63,7 +62,6 @@ public class RiposteLogic implements ICriticalLogic {
 
                 return Math.max(Math.round(damageMultiplier), 0);
             }
-
         }
         return 0;
     }

@@ -6,8 +6,6 @@ import net.dndats.hackersandslashers.api.item.WeaponCategory;
 import net.dndats.hackersandslashers.utils.EntityHelper;
 import net.dndats.hackersandslashers.utils.ItemHelper;
 import net.dndats.hackersandslashers.utils.PlayerHelper;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -58,15 +56,15 @@ public class SneakyAttackLogic implements ICriticalLogic {
 
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
-        ItemStack usedItem = event.getSource().getWeaponItem();
-        WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingSwordType(usedItem);
-        if (usedItem == null) return 0;
-        if (usedWeaponCategory == WeaponCategory.SHORT) {
-            if (event.getSource().getEntity() instanceof Player player) {
+        if (event.getSource().getEntity() instanceof Player player) {
+            ItemStack usedItem = event.getSource().getWeaponItem();
+            WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingWeaponCategory(player);
+            if (usedItem == null) return 0;
+            if (usedWeaponCategory == WeaponCategory.LIGHT) {
                 float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
                 float baseDamage = ItemHelper.getAttackDamage(usedItem, player);
 
-                float multiplier = 5f;
+                float multiplier = 10f;
                 float alpha = 1.9f;
                 float cap = 20f;
 

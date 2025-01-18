@@ -6,6 +6,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.LevelAccessor;
 
 import java.util.Objects;
@@ -43,14 +44,17 @@ public class ItemHelper {
         }
     }
 
-    public static float getWeaponType(ItemStack item) {
-        if (item == null) return 0;
-        for (var entry : item.getAttributeModifiers().modifiers()) {
-            if (entry.attribute() == Attributes.ATTACK_SPEED) {
-                return (float) entry.modifier().amount();
-            }
-        }
-        return 0;
+    public static boolean isHoldingWeaponItem(Player player) {
+        if (player == null) return false;
+        ItemStack item = player.getWeaponItem();
+        return item.getAttributeModifiers().modifiers().stream()
+                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE)
+                && (item.getUseDuration(player) == 0 && item.getUseAnimation() != UseAnim.SPEAR);
+    }
+
+    public static boolean isWeaponItem(ItemStack item) {
+        return item.getAttributeModifiers().modifiers().stream()
+                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
     }
 
     public static float getAttackSpeed(ItemStack item, Player player) {
@@ -62,6 +66,16 @@ public class ItemHelper {
                 double additionalAttackSpeed = entry.modifier().amount();
                 double finalValue = baseAttackSpeed + additionalAttackSpeed;
                 return (float) finalValue;
+            }
+        }
+        return 0;
+    }
+
+    public static float getBaseAttackSpeed(ItemStack item) {
+        if (item == null) return 0;
+        for (var entry : item.getAttributeModifiers().modifiers()) {
+            if (entry.attribute() == Attributes.ATTACK_SPEED) {
+                return (float) (entry.modifier().amount() + 4f);
             }
         }
         return 0;
