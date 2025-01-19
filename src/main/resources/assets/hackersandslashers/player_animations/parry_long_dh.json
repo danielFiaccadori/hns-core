@@ -5,7 +5,7 @@
     "emote":{
         "isLoop": "false",
         "returnTick": 0,
-        "beginTick":7,
+        "beginTick":5,
         "endTick":10,
         "stopTick":15 ,
         "degrees":false,

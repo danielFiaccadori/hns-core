@@ -18,15 +18,15 @@ public class TooltipHandler {
 
     @SubscribeEvent
     public static void renderWeaponClass(ItemTooltipEvent event) {
-        if (event.getEntity() == null) return;
-        ItemStack eventItem = event.getItemStack();
-        if (ItemHelper.isWeaponItem(eventItem)) {
-            WeaponCategory category = WeaponCategoryVerifier.getWeaponCategory(eventItem);
-            List<Component> tooltips = event.getToolTip();
-            if (!tooltips.isEmpty()) {
-                tooltips.add(1, Component.literal("§8 ◇ " + category.getDescription()));
-            }
-        }
+//        if (event.getEntity() == null) return;
+//        ItemStack eventItem = event.getItemStack();
+//        if (ItemHelper.isWeaponItem(eventItem)) {
+//            WeaponCategory category = WeaponCategoryVerifier.getWeaponCategory(eventItem);
+//            List<Component> tooltips = event.getToolTip();
+//            if (!tooltips.isEmpty()) {
+//                tooltips.add(1, Component.literal("§8 ◇ " + category.getDescription()));
+//            }
+//        }
     }
 
 }
