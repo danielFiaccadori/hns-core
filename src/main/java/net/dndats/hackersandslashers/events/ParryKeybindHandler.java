@@ -36,7 +36,7 @@ public class ParryKeybindHandler {
             if (canBlock) {
                 if (currentCooldown >= Parry.getMaxCooldown()) {
                     currentCooldown = 0;
-                    Parry.triggerDefensive(7, player);
+                    Parry.triggerDefensive(10, player);
                 } else {
                     player.displayClientMessage(Component.literal("Parry is on cooldown!"), true);
                 }

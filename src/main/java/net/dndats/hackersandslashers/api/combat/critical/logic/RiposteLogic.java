@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.ItemHelper;
+import net.dndats.hackersandslashers.utils.PlayerHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -18,6 +19,7 @@ public class RiposteLogic implements ICriticalLogic {
 
     /**
      * When created in main class, specify the amount of damage that this critical hit does.
+     *
      * @param damageMultiplier The multiplier of this critical hit.
      */
 
@@ -30,6 +32,7 @@ public class RiposteLogic implements ICriticalLogic {
 
     /**
      * Verifies if the riposte can be applied if an entity has the Stun effect.
+     *
      * @param source The player attempting the riposte.
      * @param target The target entity.
      * @return True if the riposte can be applied, false otherwise.
@@ -37,7 +40,7 @@ public class RiposteLogic implements ICriticalLogic {
 
     @Override
     public boolean canBeApplied(Entity source, LivingEntity target) {
-        if (!(source instanceof Player player)) return false;
+        if (!(source instanceof Player)) return false;
         return target.hasEffect(ModMobEffects.STUN);
     }
 
@@ -53,15 +56,16 @@ public class RiposteLogic implements ICriticalLogic {
 
                 float multiplier;
                 if (usedWeaponCategory == WeaponCategory.MEDIUM) {
-                    multiplier = 0.25F;
+                    multiplier = 0.5F;
                 } else {
-                    multiplier = 0.125F;
+                    multiplier = 0.25F;
                 }
 
-                float damageMultiplier = (attackSpeed + attackDamage) * multiplier;
+                float damageMultiplier = ((attackSpeed + attackDamage) * multiplier) * PlayerHelper.getRiposteFactorAugment(player);
 
-                return Math.max(Math.round(damageMultiplier), 0);
+                return (Math.max(Math.round(damageMultiplier), 0)) * ((PlayerHelper.getRiposteFactorAugment(player) / 100) + 1);
             }
+            return PlayerHelper.getRiposteFactorAugment(player) / 100;
         }
         return 0;
     }

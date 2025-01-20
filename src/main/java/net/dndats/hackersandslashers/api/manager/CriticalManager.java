@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.api.manager;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICritical;
 import net.dndats.hackersandslashers.utils.CombatHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -13,7 +12,7 @@ import java.util.List;
 // MANAGES CRITICAL TYPES REGISTERED
 public class CriticalManager {
 
-    private static final float MULTIPLIER_CAP = 15;
+    private static final float MULTIPLIER_CAP = 50;
 
     /// To add a new critical hit, create a new logic and an object. After that, register it in the mod constructor.
     /// This class is a registerer and manager for the critical types, putting them at the list above:
@@ -38,7 +37,7 @@ public class CriticalManager {
     public static boolean applyCriticalHit(LivingIncomingDamageEvent event) {
         try {
             if (event.getSource().getEntity() instanceof Player player) {
-                float totalDamageMultiplier = Math.min(processCriticalHit(event, player), MULTIPLIER_CAP);
+                float totalDamageMultiplier = Math.min(processCriticalHitMultiplier(event, player), MULTIPLIER_CAP);
                 if (totalDamageMultiplier > 0) {
                     float finalAmount = CombatHelper.dealCriticalDamage(totalDamageMultiplier, event);
                     HackersAndSlashers.LOGGER.info("Dealt {} with multiplier of {}", finalAmount, totalDamageMultiplier);
@@ -60,12 +59,14 @@ public class CriticalManager {
      * @return the final value of the multiplier
      */
 
-    private static float processCriticalHit(LivingIncomingDamageEvent event, Player player) {
+    private static float processCriticalHitMultiplier(LivingIncomingDamageEvent event, Player player) {
         float totalDamageMultiplier = 0;
         for (ICritical critical : criticalTypes) {
             if (critical instanceof RangedCritical rangedCritical) {
                 if (rangedCritical.getLogic().canBeApplied(event.getSource().getDirectEntity(), event.getEntity())) {
                     totalDamageMultiplier += rangedCritical.getLogic().getDamageMultiplier();
+                    totalDamageMultiplier += rangedCritical.getLogic().getAdditionalModifiers(event);
+                    rangedCritical.getLogic().applyOnHitFunction(event);
                 }
             }
             if (critical.getLogic().canBeApplied(player, event.getEntity())) {

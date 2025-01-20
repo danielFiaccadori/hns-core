@@ -1,8 +1,10 @@
 package net.dndats.hackersandslashers.api.combat.critical.logic;
 
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
+import net.dndats.hackersandslashers.utils.PlayerHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -12,6 +14,7 @@ public class HeadshotLogic implements ICriticalLogic {
 
     /**
      * When created in main class, specify the amount of damage that this critical hit does.
+     *
      * @param damageMultiplier The multiplier of this critical hit.
      */
 
@@ -24,8 +27,9 @@ public class HeadshotLogic implements ICriticalLogic {
 
     /**
      * Verifies if the headshot can be applied based on the position of the projectile related to the eye height of the entity.
+     *
      * @param directSourceEntity (important) the PROJECTILE attempting the headshot.
-     * @param target The target entity.
+     * @param target             The target entity.
      * @return True if the headshot can be applied, false otherwise.
      */
 
@@ -43,6 +47,9 @@ public class HeadshotLogic implements ICriticalLogic {
 
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof Player player) {
+            return getDamageMultiplier() * PlayerHelper.getHeadshotFactorAugment(player);
+        }
         return 0;
     }
 

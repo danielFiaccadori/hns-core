@@ -3,6 +3,8 @@
 
   "key.categories.hackersandslashers": "Hackers 'n Slashers",
 
-  "effect.hackersandslashers.stun": "Stun"
+  "effect.hackersandslashers.stun": "Stun",
+
+  "attribute.hackersandslashers.sneakiness": "Sneakiness"
 
 }
