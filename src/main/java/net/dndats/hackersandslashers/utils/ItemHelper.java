@@ -4,9 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.*;
 import net.minecraft.world.level.LevelAccessor;
 
 import java.util.Objects;
@@ -44,17 +42,12 @@ public class ItemHelper {
         }
     }
 
-    public static boolean isHoldingWeaponItem(Player player) {
+    public static boolean isHoldingParryItem(Player player) {
         if (player == null) return false;
         ItemStack item = player.getWeaponItem();
         return item.getAttributeModifiers().modifiers().stream()
                 .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE)
                 && (item.getUseDuration(player) == 0 && item.getUseAnimation() != UseAnim.SPEAR);
-    }
-
-    public static boolean isWeaponItem(ItemStack item) {
-        return item.getAttributeModifiers().modifiers().stream()
-                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
     }
 
     public static float getAttackSpeed(ItemStack item, Player player) {

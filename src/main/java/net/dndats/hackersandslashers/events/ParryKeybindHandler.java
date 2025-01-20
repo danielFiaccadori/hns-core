@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.events;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
-import net.dndats.hackersandslashers.utils.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -19,22 +18,20 @@ public class ParryKeybindHandler {
      * Handles the parry action keybind and its cooldown
      */
 
-    private static int currentCooldown = Parry.getMaxCooldown();
+    private static int currentCooldown = Parry.getCooldown();
 
     @SubscribeEvent
-    public static void onEntityBlock(ClientTickEvent.Pre event) {
+    public static void onEntityParry(ClientTickEvent.Pre event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        boolean canBlock = ItemHelper.isHoldingWeaponItem(player) && !player.isCrouching();
-
-        if (canBlock && currentCooldown < Parry.getMaxCooldown()) {
+        if (Parry.canParry(player) && currentCooldown < Parry.getCooldown()) {
             currentCooldown++;
         }
 
         if (ModKeybinds.PARRY.consumeClick()) {
-            if (canBlock) {
-                if (currentCooldown >= Parry.getMaxCooldown()) {
+            if (Parry.canParry(player)) {
+                if (currentCooldown >= Parry.getCooldown()) {
                     currentCooldown = 0;
                     Parry.triggerDefensive(10, player);
                 } else {

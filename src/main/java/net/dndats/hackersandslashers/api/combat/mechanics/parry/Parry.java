@@ -9,6 +9,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ShieldItem;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -21,7 +22,7 @@ public class Parry {
     private static final Random lostHealthComparator = new Random();
     private static final int MAX_COOLDOWN = 20;
 
-    public static int getMaxCooldown() {
+    public static int getCooldown() {
         return MAX_COOLDOWN;
     }
 
@@ -50,7 +51,7 @@ public class Parry {
     public static void parryBehavior(float damageReduction, LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (damageSourcesAccepted.stream().noneMatch(event.getSource()::is)) return;
-        if (!PlayerHelper.isBlocking(player)) return;
+        if (!PlayerHelper.isParrying(player)) return;
         handleParryEffects(player, event, damageReduction);
     }
 
@@ -90,10 +91,12 @@ public class Parry {
         }
     }
 
-    private static boolean canParry(Player player) {
+    public static boolean canParry(Player player) {
         return  !player.isCrouching()
-                && !PlayerHelper.isBlocking(player)
+                && !PlayerHelper.isParrying(player)
                 && !PlayerHelper.isPointingAtBlockEntity(player)
+                && ItemHelper.isHoldingParryItem(player)
+                && !(player.getOffhandItem().getItem() instanceof ShieldItem)
                 && !player.swinging;
     }
 

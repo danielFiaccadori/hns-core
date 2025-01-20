@@ -104,7 +104,7 @@ public class PlayerHelper {
         return player.getSpeed() > 0;
     }
 
-    public static boolean isBlocking(Player player) {
+    public static boolean isParrying(Player player) {
         return player.getData(ModData.IS_PARRYING).getIsParrying();
     }
 
