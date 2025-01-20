@@ -2,12 +2,13 @@ package net.dndats.hackersandslashers.utils;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.SwordItem;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+import java.util.Objects;
 
 // UTILITY METHODS RELATED TO COMBAT
 public class CombatHelper {
@@ -27,7 +28,7 @@ public class CombatHelper {
 
     public static void stunAttackingEntity(LivingIncomingDamageEvent event) {
         try {
-            if (event.getSource().getEntity() instanceof LivingEntity target && event.getEntity() instanceof Player player) {
+            if (event.getSource().getEntity() instanceof LivingEntity target && event.getEntity() instanceof Player) {
                 EntityHelper.stunTarget(target);
             }
         } catch (Exception e) {
@@ -38,10 +39,9 @@ public class CombatHelper {
 
     public static void spawnCombatParticles(LivingIncomingDamageEvent event, Boolean isCritical) {
         LivingEntity target = event.getEntity();
-        Entity source = event.getSource().getEntity();
 
         if (!isCritical) {
-            if (event.getSource().getWeaponItem().getItem() instanceof SwordItem) {
+            if (Objects.requireNonNull(event.getSource().getWeaponItem()).getItem() instanceof SwordItem) {
                 VisualEffects.spawnAttackParticles(
                         target.level(),
                         target.getX(),
@@ -59,7 +59,7 @@ public class CombatHelper {
                 );
             }
         } else {
-            if (event.getSource().getWeaponItem().getItem() instanceof SwordItem) {
+            if (Objects.requireNonNull(event.getSource().getWeaponItem()).getItem() instanceof SwordItem) {
                 VisualEffects.spawnAttackCritParticles(
                         target.level(),
                         target.getX(),

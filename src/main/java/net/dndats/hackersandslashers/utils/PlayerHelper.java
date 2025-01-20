@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.utils;
 
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -59,6 +60,23 @@ public class PlayerHelper {
                 level.getBrightness(LightLayer.SKY, position),
                 level.getBrightness(LightLayer.BLOCK, position)
         );
+    }
+
+    public static double getSneakiness(Player player) {
+        return Objects.requireNonNull(
+                player.getAttribute(ModAttributes.SNEAKINESS)).getValue();
+    }
+
+    public static float getSneakyAttackFactorAugment(Player player) {
+        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.SNEAKY_ATTACK_FACTOR)).getValue();
+    }
+
+    public static float getRiposteFactorAugment(Player player) {
+        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.RIPOSTE_FACTOR)).getValue();
+    }
+
+    public static float getHeadshotFactorAugment(Player player) {
+        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.HEADSHOT_FACTOR)).getValue();
     }
 
     public static int getArmorLevel(Player player) {

@@ -74,14 +74,16 @@ public class SneakyAttackLogic implements ICriticalLogic {
 
                 float damageMultiplier = (1 + speedMultiplier) * baseDamage;
 
-                return Math.max(Math.round(damageMultiplier), 0);
+                return (Math.max(Math.round(damageMultiplier), 0)) * ((PlayerHelper.getSneakyAttackFactorAugment(player) / 100) + 1);
             }
+            return PlayerHelper.getSneakyAttackFactorAugment(player) / 100;
         }
         return 0;
     }
 
     @Override
     public void applyOnHitFunction(LivingIncomingDamageEvent event) {
+
     }
 
     @Override

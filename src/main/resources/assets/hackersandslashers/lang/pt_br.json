@@ -3,6 +3,8 @@
 
   "key.categories.hackersandslashers": "Hackers 'n Slashers",
 
-  "effect.hackersandslashers.stun": "Atordoar"
+  "effect.hackersandslashers.stun": "Atordoar",
+
+  "attribute.hackersandslashers.sneakiness": "Furtividade"
 
 }

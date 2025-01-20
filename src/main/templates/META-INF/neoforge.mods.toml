@@ -28,6 +28,6 @@ description='''${mod_description}'''
     modId="playeranimator"
     type="required"
     versionRange="[1.0.2,)"
-    reason="Hackers and Slashers uses custom animations, and only works with Player Animator from KosmX!"
+    reason="Hackers and Slashers uses custom animations, and only works with Player Animator!"
     ordering="AFTER"
     side="CLIENT"

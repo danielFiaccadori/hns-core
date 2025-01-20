@@ -1,14 +1,11 @@
 package net.dndats.hackersandslashers;
 
-import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.common.setup.ModParticles;
-import net.dndats.hackersandslashers.common.setup.ModSounds;
+import net.dndats.hackersandslashers.common.setup.*;
 import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.api.manager.MeleeCritical;
 import net.dndats.hackersandslashers.api.manager.CriticalManager;
-import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.api.manager.RangedCritical;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -41,8 +38,8 @@ public class HackersAndSlashers {
 
         // Register Critical types
         CriticalManager.registerCritical(new MeleeCritical("Riposte", new RiposteLogic(1.5F)));
-        CriticalManager.registerCritical(new MeleeCritical("Sneaky attack", new SneakyAttackLogic(1.5F)));
-        CriticalManager.registerCritical(new RangedCritical("Headshot", new HeadshotLogic(2F)));
+        CriticalManager.registerCritical(new MeleeCritical("Sneaky Attack", new SneakyAttackLogic(1.75F)));
+        CriticalManager.registerCritical(new RangedCritical("Headshot", new HeadshotLogic(1.25F)));
 
         // Register data
         ModData.ATTACHMENT_TYPES.register(modEventBus);
@@ -51,6 +48,9 @@ public class HackersAndSlashers {
         ModMobEffects.register(modEventBus);
         ModSounds.register(modEventBus);
         ModParticles.register(modEventBus);
+
+        // Register attributes
+        ModAttributes.register(modEventBus);
 
         LOGGER.info("HackersAndSlashers mod initialized without configuration.");
     }

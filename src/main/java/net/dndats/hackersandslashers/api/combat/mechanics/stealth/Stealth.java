@@ -78,16 +78,17 @@ public class Stealth {
 
     /**
      * This method calculates the probability of the player being targeted based on its environment.
-     * The amount is calculated by points, where the default base punctuation is of 10.
+     * The amount is calculated by points, where the default base score is of 10.
      *
      * @param player : the player in context
      * @param mob: the mob in context
-     * @return the amount of points, or "probability" of the mob being seen
+     * @return the amount of points, or "visibility" of the player to the mob in context
      */
 
     private static int calculateAlertPoints(Player player, Mob mob) {
         int points = 0;
         points -= EntityHelper.getDistanceBetweenEntities(player, mob);
+        points -= (int) PlayerHelper.getSneakiness(player);
         points += PlayerHelper.getArmorLevel(player) + PlayerHelper.lightLevel(player);
         points -= PlayerHelper.isAtDarkPlace(player) ? IS_AT_DARK_PLACE : 0;
         points += player.level().isDay() ? DAY_WEIGHT : 0;
@@ -104,6 +105,7 @@ public class Stealth {
     }
 
     // Environment weights (on the right side, what have I done?)
+    //TODO -> add a config file for changing stealthiness weights
 
     private static final int IS_INVISIBLE_WEIGHT = 80; // - (Increased slightly to make invisibility more impactful)
     private static final int ON_BUSH_WEIGHT = 60; // - (Reduced slightly to balance with other cover mechanics)
@@ -201,13 +203,15 @@ public class Stealth {
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
-            if (PlayerHelper.getVisibilityLevel(player) > 10) {
+            if (PlayerHelper.getVisibilityLevel(player) > 40) {
+                // If a mob slightly saw the player, then it remember of him
                 EntityHelper.makeMobRemember(mob, player);
             }
             if (EntityHelper.getAlertLevel(mob) < 100) {
                 EntityHelper.setAlertLevel(mob, EntityHelper.getAlertLevel(mob) + 100);
             }
         } else if (event.getSource().getEntity() instanceof Mob mob && event.getEntity() instanceof Player player) {
+            // If a player attacked a mob, then the mob will remember of him too
             EntityHelper.makeMobRemember(mob, player);
         }
     }
