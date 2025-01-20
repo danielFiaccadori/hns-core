@@ -26,11 +26,11 @@ public class ParryHandler {
     }
 
     @SubscribeEvent
-    public static void handleBlockBehavior(LivingIncomingDamageEvent event) {
+    public static void handleParryBehavior(LivingIncomingDamageEvent event) {
         try {
             Parry.parryBehavior(25, event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to block damage: {}", e.getMessage());
+            HackersAndSlashers.LOGGER.error("Error while trying to parry an attack: {}", e.getMessage());
         }
     }
 

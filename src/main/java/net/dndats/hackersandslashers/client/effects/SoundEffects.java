@@ -24,7 +24,14 @@ public class SoundEffects {
                 SoundEvents.SHIELD_BLOCK,
                 SoundSource.PLAYERS, 1.0F, 1.0F
         );
+    }
 
+    public static void playBashSound(LivingEntity entity) {
+        entity.level().playSound(null,
+                entity.blockPosition(),
+                SoundEvents.PLAYER_ATTACK_KNOCKBACK,
+                SoundSource.PLAYERS, 1.0F, 1.0F
+        );
     }
 
     public static void playParrySwingSound(LivingEntity entity) {
