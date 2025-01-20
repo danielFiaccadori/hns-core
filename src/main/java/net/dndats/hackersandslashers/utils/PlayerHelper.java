@@ -108,6 +108,10 @@ public class PlayerHelper {
         return player.getData(ModData.IS_PARRYING).getIsParrying();
     }
 
+    public static boolean isBashing(Player player) {
+        return player.getData(ModData.IS_BASHING).isBashing();
+    }
+
     public static int getVisibilityLevel(Player player) {
         if (player == null) return 0;
         return player.getData(ModData.VISIBILITY_LEVEL).getVisibilityLevel();

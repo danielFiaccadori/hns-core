@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.data.IsBashingData;
 import net.dndats.hackersandslashers.common.data.IsParryingData;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.data.VisibilityLevelData;
@@ -21,6 +22,9 @@ public class ModData {
 
     public static final Supplier<AttachmentType<VisibilityLevelData>> VISIBILITY_LEVEL = ATTACHMENT_TYPES.register("visibility_level", () ->
             AttachmentType.serializable(VisibilityLevelData::new).build());
+
+    public static final Supplier<AttachmentType<IsBashingData>> IS_BASHING = ATTACHMENT_TYPES.register("is_bashing", () ->
+            AttachmentType.serializable(IsBashingData::new).build());
 
     // Mobs
     public static final Supplier<AttachmentType<MobData>> MOB_DETECTABILITY = ATTACHMENT_TYPES.register("mob_detectability", () ->

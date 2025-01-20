@@ -55,4 +55,5 @@ public class IsParryingData implements INBTSerializable<CompoundTag> {
             PacketDistributor.sendToPlayer(serverPlayer, new PacketTriggerPlayerParry(this, duration));
         }
     }
+
 }

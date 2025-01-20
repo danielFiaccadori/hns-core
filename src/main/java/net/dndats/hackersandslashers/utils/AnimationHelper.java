@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.client.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.common.network.packets.PacketServerPlayAnimation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -33,6 +34,15 @@ public class AnimationHelper {
 
         } else {
             playAnimation(player, "parry_generic_oh");
+        }
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    public static void playBashAnimation(Player player) {
+        if (player.getMainHandItem().getItem() instanceof ShieldItem) {
+            playAnimation(player, "bash_generic_rh");
+        } else {
+            playAnimation(player, "bash_generic_lh");
         }
     }
 
