@@ -9,6 +9,8 @@ import net.dndats.hackersandslashers.utils.ItemHelper;
 import net.dndats.hackersandslashers.utils.PlayerHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -17,11 +19,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class Bash {
 
-    public static final int COOLDOWN = 20;
+    public static final int MAX_BASH_COOLDOWN = 20;
     public static final double BASH_STRENGTH = 0.5;
 
     public static int getCooldown() {
-        return COOLDOWN;
+        return MAX_BASH_COOLDOWN;
     }
 
     public static double getBashStrength() {
@@ -52,12 +54,11 @@ public class Bash {
 
         attacker.hurtMarked = true;
         attacker.knockback(getBashStrength(), dx, dz);
+        attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2, false, false));
 
-        if (player.getArmorValue() > 0) {
-            // Damages 10%🛡
-            attacker.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
-                    (float) (player.getArmorValue() * 0.1));
-        }
+         // Damages 10%♥ + the absorption
+        attacker.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
+                (float) ((player.getMaxHealth() + player.getAbsorptionAmount()) * 0.1));
     }
 
     public static void triggerBashing(int duration, Player player) {
