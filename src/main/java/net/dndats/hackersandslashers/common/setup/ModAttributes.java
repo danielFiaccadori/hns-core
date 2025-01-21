@@ -25,30 +25,44 @@ public class ModAttributes {
                             .setSyncable(true)
     );
 
-    public static final DeferredHolder<Attribute, Attribute> SNEAKY_ATTACK_FACTOR = ATTRIBUTES.register(
-            "sneaky_attack_factor", () ->
-                    new RangedAttribute("attribute.hackersandslashers.sneaky_attack_factor", 0, -1024, 1024)
+    public static final DeferredHolder<Attribute, Attribute> SNEAKY_ATTACK_POWER = ATTRIBUTES.register(
+            "sneaky_attack_power", () ->
+                    new RangedAttribute("attribute.hackersandslashers.sneaky_attack_power", 0, -1024, 1024)
                             .setSyncable(true)
     );
 
-    public static final DeferredHolder<Attribute, Attribute> RIPOSTE_FACTOR= ATTRIBUTES.register(
-            "riposte_factor", () ->
-                    new RangedAttribute("attribute.hackersandslashers.riposte_factor", 0, -1024, 1024)
+    public static final DeferredHolder<Attribute, Attribute> RIPOSTE_POWER = ATTRIBUTES.register(
+            "riposte_power", () ->
+                    new RangedAttribute("attribute.hackersandslashers.riposte_power", 0, -1024, 1024)
                             .setSyncable(true)
     );
 
-    public static final DeferredHolder<Attribute, Attribute> HEADSHOT_FACTOR = ATTRIBUTES.register(
-            "headshot_factor", () ->
-                    new RangedAttribute("attribute.hackersandslashers.headshot_factor", 0, -1024, 1024)
+    public static final DeferredHolder<Attribute, Attribute> HEADSHOT_POWER = ATTRIBUTES.register(
+            "headshot_power", () ->
+                    new RangedAttribute("attribute.hackersandslashers.headshot_power", 0, -1024, 1024)
+                            .setSyncable(true)
+    );
+
+    public static final DeferredHolder<Attribute, Attribute> BASH_RECHARGE = ATTRIBUTES.register(
+            "bash_recharge", () ->
+                    new RangedAttribute("attribute.hackersandslashers.bash_recharge", 20, 10, 120)
+                            .setSyncable(true)
+    );
+
+    public static final DeferredHolder<Attribute, Attribute> PARRY_RECHARGE = ATTRIBUTES.register(
+            "parry_recharge", () ->
+                    new RangedAttribute("attribute.hackersandslashers.parry_recharge", 20, 0, 120)
                             .setSyncable(true)
     );
 
     @SubscribeEvent
     public static void addAttributes(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, ModAttributes.SNEAKINESS);
-        event.add(EntityType.PLAYER, ModAttributes.SNEAKY_ATTACK_FACTOR);
-        event.add(EntityType.PLAYER, ModAttributes.RIPOSTE_FACTOR);
-        event.add(EntityType.PLAYER, ModAttributes.HEADSHOT_FACTOR);
+        event.add(EntityType.PLAYER, ModAttributes.SNEAKY_ATTACK_POWER);
+        event.add(EntityType.PLAYER, ModAttributes.RIPOSTE_POWER);
+        event.add(EntityType.PLAYER, ModAttributes.HEADSHOT_POWER);
+        event.add(EntityType.PLAYER, ModAttributes.BASH_RECHARGE);
+        event.add(EntityType.PLAYER, ModAttributes.PARRY_RECHARGE);
     }
 
     public static void register(IEventBus eventBus) {

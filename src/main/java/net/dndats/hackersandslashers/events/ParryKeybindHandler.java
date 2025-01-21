@@ -18,20 +18,20 @@ public class ParryKeybindHandler {
      * Handles the parry action keybind and its cooldown
      */
 
-    private static int currentParryCooldown = Parry.getCooldown();
+    private static int currentParryCooldown = 0;
 
     @SubscribeEvent
     public static void onEntityParry(ClientTickEvent.Pre event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        if (Parry.canParry(player) && currentParryCooldown < Parry.getCooldown()) {
+        if (Parry.canParry(player) && currentParryCooldown < Parry.getCooldown(player)) {
             currentParryCooldown++;
         }
 
         if (ModKeybinds.PARRY.consumeClick()) {
             if (Parry.canParry(player)) {
-                if (currentParryCooldown >= Parry.getCooldown()) {
+                if (currentParryCooldown >= Parry.getCooldown(player)) {
                     currentParryCooldown = 0;
                     Parry.triggerDefensive(10, player);
                 } else {

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.api.combat.mechanics.bash;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerBash;
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.AnimationHelper;
 import net.dndats.hackersandslashers.utils.ItemHelper;
@@ -19,11 +20,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class Bash {
 
-    public static final int MAX_BASH_COOLDOWN = 20;
     public static final double BASH_STRENGTH = 0.5;
 
-    public static int getCooldown() {
-        return MAX_BASH_COOLDOWN;
+    public static int getCooldown(Player player) {
+        var cooldown = player.getAttribute(ModAttributes.BASH_RECHARGE);
+        if (cooldown == null) return 0;
+        return (int) cooldown.getValue();
     }
 
     public static double getBashStrength() {
