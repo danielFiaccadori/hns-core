@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.utils;
 
+import net.dndats.hackersandslashers.api.combat.mechanics.bash.Bash;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -48,6 +49,11 @@ public class ItemHelper {
         return item.getAttributeModifiers().modifiers().stream()
                 .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE)
                 && (item.getUseDuration(player) == 0 && item.getUseAnimation() != UseAnim.SPEAR);
+    }
+
+    public static boolean isHoldingBashItem(Player player) {
+        if (player == null) return false;
+        return player.getMainHandItem().getItem() instanceof ShieldItem || player.getOffhandItem().getItem() instanceof ShieldItem;
     }
 
     public static float getAttackSpeed(ItemStack item, Player player) {

@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.client.effects;
 
 import net.dndats.hackersandslashers.common.setup.ModParticles;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -73,6 +74,27 @@ public class VisualEffects {
                     (level.random.nextDouble() - 0.5) * 0.5,
                     (level.random.nextDouble() - 0.5) * 0.5,
                     (level.random.nextDouble() - 0.5) * 0.5
+            );
+        }
+    }
+
+    public static void spawnBashParticles(Level level, double x, double y, double z) {
+        if (level instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(
+                    ParticleTypes.POOF,
+                    x, y, z,
+                    5,
+                    0, 0, 0,
+                    0
+            );
+        }
+        for (int i = 0; i < 5; i++) {
+            level.addParticle(
+                    ParticleTypes.POOF,
+                    x, y, z,
+                    0,
+                    0,
+                    0
             );
         }
     }

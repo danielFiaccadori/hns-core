@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.data.IsBashingData;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.dndats.hackersandslashers.common.setup.ModData;
@@ -45,6 +46,7 @@ public record PacketTriggerPlayerBash(IsBashingData data, int duration) implemen
                         message.data().serializeNBT(context.player().registryAccess()));
                 context.player().setData(ModData.IS_BASHING, message.data());
                 if (message.data.isBashing()) {
+                    SoundEffects.playBashSwingSound(context.player());
                     TickScheduler.schedule(() -> {
                         PlayerHelper.removeSpeedModifier(context.player());
                         Objects.requireNonNull(context.player().setData(ModData.IS_BASHING, message.data())).setBashing(false);
