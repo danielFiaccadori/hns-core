@@ -20,10 +20,10 @@ import java.util.Random;
 public class Parry {
 
     private static final Random lostHealthComparator = new Random();
-    private static final int MAX_COOLDOWN = 20;
+    private static final int MAX_PARRY_COOLDOWN = 15;
 
     public static int getCooldown() {
-        return MAX_COOLDOWN;
+        return MAX_PARRY_COOLDOWN;
     }
 
     /**
