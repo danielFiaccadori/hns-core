@@ -13,12 +13,17 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class BashKeybindHandler {
 
+    /**
+     * Handles the bash action keybind and its cooldown
+     */
+
     private static int currentCooldown = Bash.getCooldown();
 
     @SubscribeEvent
     public static void handleBashBehavior(ClientTickEvent.Pre event) {
-        LocalPlayer player = Minecraft.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;;
         if (player == null) return;
+        if (!Bash.canBash(player)) return;
 
         if (Bash.canBash(player) && currentCooldown < Bash.getCooldown()) {
             currentCooldown++;

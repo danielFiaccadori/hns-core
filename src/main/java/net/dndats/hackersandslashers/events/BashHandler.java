@@ -12,7 +12,7 @@ public class BashHandler {
     @SubscribeEvent
     public static void handleBashBehavior(LivingIncomingDamageEvent event) {
         try {
-            Bash.bashBehavior(event.getAmount(), event);
+            Bash.bashBehavior(event);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to bash an attack: {}", e.getMessage());
         }
