@@ -19,6 +19,7 @@
 I'm actively working on:
 - Adding configuration files for enhanced customization.
 - Implementing more weapon-specific parry animations.
+- Implementing attributes for mod compatibility.
 - Supporting mod developers with new features.
 
 <div align="center">
