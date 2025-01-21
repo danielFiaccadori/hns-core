@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.parry;
 
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerParry;
 import net.dndats.hackersandslashers.utils.*;
@@ -20,10 +21,11 @@ import java.util.Random;
 public class Parry {
 
     private static final Random lostHealthComparator = new Random();
-    private static final int MAX_PARRY_COOLDOWN = 15;
 
-    public static int getCooldown() {
-        return MAX_PARRY_COOLDOWN;
+    public static int getCooldown(Player player) {
+        var cooldown = player.getAttribute(ModAttributes.PARRY_RECHARGE);
+        if (cooldown == null) return 0;
+        return (int) cooldown.getValue();
     }
 
     /**

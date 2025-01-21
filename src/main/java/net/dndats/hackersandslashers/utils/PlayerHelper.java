@@ -68,15 +68,15 @@ public class PlayerHelper {
     }
 
     public static float getSneakyAttackFactorAugment(Player player) {
-        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.SNEAKY_ATTACK_FACTOR)).getValue();
+        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.SNEAKY_ATTACK_POWER)).getValue();
     }
 
     public static float getRiposteFactorAugment(Player player) {
-        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.RIPOSTE_FACTOR)).getValue();
+        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.RIPOSTE_POWER)).getValue();
     }
 
     public static float getHeadshotFactorAugment(Player player) {
-        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.HEADSHOT_FACTOR)).getValue();
+        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.HEADSHOT_POWER)).getValue();
     }
 
     public static int getArmorLevel(Player player) {

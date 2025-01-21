@@ -5,18 +5,19 @@ import net.dndats.hackersandslashers.api.combat.mechanics.bash.Bash;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID)
+@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class BashKeybindHandler {
 
     /**
      * Handles the bash action keybind and its cooldown
      */
 
-    private static int currentBashCooldown = Bash.getCooldown();
+    private static int currentBashCooldown = 0;
 
     @SubscribeEvent
     public static void handleBashBehavior(ClientTickEvent.Pre event) {
@@ -24,13 +25,13 @@ public class BashKeybindHandler {
         if (player == null) return;
         if (!Bash.canBash(player)) return;
 
-        if (Bash.canBash(player) && currentBashCooldown < Bash.getCooldown()) {
+        if (Bash.canBash(player) && currentBashCooldown < Bash.getCooldown(player)) {
             currentBashCooldown++;
         }
 
         if (Minecraft.getInstance().options.keyAttack.consumeClick()) {
             if (Bash.canBash(player)) {
-                if (currentBashCooldown >= Bash.getCooldown()) {
+                if (currentBashCooldown >= Bash.getCooldown(player)) {
                     currentBashCooldown = 0;
                     Bash.triggerBashing(5, player);
                 } else {

@@ -5,6 +5,10 @@
 
   "effect.hackersandslashers.stun": "Stun",
 
-  "attribute.hackersandslashers.sneakiness": "Sneakiness"
-
+  "attribute.hackersandslashers.sneakiness": "Sneakiness",
+  "attribute.hackersandslashers.sneaky_attack_power": "Sneaky attack power",
+  "attribute.hackersandslashers.riposte_power": "Riposte power",
+  "attribute.hackersandslashers.headshot_power": "Headshot power",
+  "attribute.hackersandslashers.parry_recharge": "Parry recharge",
+  "attribute.hackersandslashers.bash_recharge": "Bash recharge"
 }
