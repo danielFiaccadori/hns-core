@@ -4,19 +4,26 @@ import net.dndats.hackersandslashers.utils.OverlayHelper;
 import net.dndats.hackersandslashers.utils.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
+@OnlyIn(Dist.CLIENT)
 public class DetectionOverlay {
 
     /**
-     * This class manages the detection overlay that appears when the player sneaks
-     * @param event: the event triggered to display the overlay
+     * This method renders the detection overlay when the player sneaks.
+     * @param event: The event triggered to display the overlay.
      */
 
     public static void renderDetectionOverlay(RenderGuiEvent.Pre event) {
+        // Get the local player instance (client-side only).
         Player player = Minecraft.getInstance().player;
-        if (player == null) return;
+        if (player == null) return; // Exit if no player instance is available (e.g., in certain menus).
+
+        // Check if the overlay should render.
         if (canRender(player)) {
+            // Get the player's visibility level and render the appropriate overlay texture.
             int visibilityLevel = PlayerHelper.getVisibilityLevel(player);
             if (visibilityLevel > 90) {
                 OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_80.png", player);
@@ -32,8 +39,14 @@ public class DetectionOverlay {
         }
     }
 
+    /**
+     * Determines if the overlay can render based on the player's state.
+     * @param player: The player instance.
+     * @return true if the player is sneaking; false otherwise.
+     */
+
     private static boolean canRender(Player player) {
-        return player.isCrouching();
+        return player.isCrouching(); // Only render the overlay if the player is sneaking.
     }
 
 }

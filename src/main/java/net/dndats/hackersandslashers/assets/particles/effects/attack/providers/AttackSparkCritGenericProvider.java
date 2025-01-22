@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.assets.particles.effects.attack.providers;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.assets.particles.effects.attack.instance.AttackSparkCritGeneric;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -29,6 +30,7 @@ public class AttackSparkCritGenericProvider implements ParticleProvider<SimplePa
 
     @SubscribeEvent
     public static void register(RegisterParticleProvidersEvent event) {
+        HackersAndSlashers.LOGGER.info("Registering particle: Crit generic");
         event.registerSpriteSet(ModParticles.ATTACK_SPARK_CRIT_GENERIC.get(), AttackSparkCritGenericProvider::new);
     }
 

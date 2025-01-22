@@ -67,8 +67,6 @@ public class Bash {
         if (player == null) return;
         if (canBash(player)) {
             applyDash(player);
-            AnimationHelper.playBashAnimation(player);
-            VisualEffects.spawnBashParticles(player.level(), player.getX(), player.getY(), player.getZ());
             var playerData = player.getData(ModData.IS_BASHING);
             playerData.setBashing(true);
             PacketDistributor.sendToServer(new PacketTriggerPlayerBash(playerData, duration));

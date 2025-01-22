@@ -2,6 +2,8 @@ package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.bash.Bash;
+import net.dndats.hackersandslashers.client.effects.VisualEffects;
+import net.dndats.hackersandslashers.utils.AnimationHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -33,6 +35,8 @@ public class BashKeybindHandler {
             if (Bash.canBash(player)) {
                 if (currentBashCooldown >= Bash.getCooldown(player)) {
                     currentBashCooldown = 0;
+                    AnimationHelper.playBashAnimation(player);
+                    VisualEffects.spawnBashParticles(player.level(), player.getX(), player.getY(), player.getZ());
                     Bash.triggerBashing(5, player);
                 } else {
                     player.displayClientMessage(Component.literal("Bash is on cooldown!"), true);

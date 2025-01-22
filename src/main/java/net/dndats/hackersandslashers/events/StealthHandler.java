@@ -14,8 +14,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class StealthHandler {
 
-
-
     @SubscribeEvent
     public static void handleStealthBehavior(LivingChangeTargetEvent event) {
         try {

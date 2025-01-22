@@ -16,19 +16,23 @@ public class CriticalHandler {
     @SubscribeEvent
     public static void dealCriticalHit(LivingIncomingDamageEvent event) {
         try {
-            boolean isCritical = false;
-            if (event.getSource().getEntity() instanceof Player) {
-                isCritical = CriticalManager.applyCriticalHit(event);
-                if (isCritical) {
-                    SoundEffects.playCriticalSound(event.getEntity());
-                    VisualEffects.spawnCriticalParticle(event.getEntity().level(),
-                            event.getEntity().getX(),
-                            event.getEntity().getEyeY() + 1,
-                            event.getEntity().getZ(),
-                            event.getSource());
+            if (event.getSource().getEntity() != null) {
+                boolean isCritical = false;
+                if (event.getSource().getEntity() instanceof Player) {
+                    isCritical = CriticalManager.applyCriticalHit(event);
+                    if (isCritical) {
+                        SoundEffects.playCriticalSound(event.getEntity());
+                        VisualEffects.spawnCriticalParticle(event.getEntity().level(),
+                                event.getEntity().getX(),
+                                event.getEntity().getEyeY() + 1,
+                                event.getEntity().getZ(),
+                                event.getSource());
+                    }
+                }
+                if (event.getSource().getEntity() != null) {
+                    CombatHelper.spawnCombatParticles(event, isCritical);
                 }
             }
-            CombatHelper.spawnCombatParticles(event, isCritical);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to apply a critical hit: {}", e.getMessage());
         }

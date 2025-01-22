@@ -86,7 +86,6 @@ public class Parry {
     public static void triggerDefensive(int duration, Player player) {
         if (player == null) return;
         if (canParry(player)) {
-            AnimationHelper.playBlockAnimation(player);
             var playerData = player.getData(ModData.IS_PARRYING);
             playerData.setIsParrying(true);
             PacketDistributor.sendToServer(new PacketTriggerPlayerParry(playerData, duration));

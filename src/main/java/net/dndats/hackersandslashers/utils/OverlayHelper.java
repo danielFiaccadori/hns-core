@@ -5,9 +5,19 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
+@OnlyIn(Dist.CLIENT)
 public class OverlayHelper {
+
+    /**
+     * Renders an overlay texture on the screen.
+     * @param event: The GUI render event.
+     * @param filepath: The filepath of the texture to render.
+     * @param player: The player instance (used for context, if needed).
+     */
 
     public static void renderOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
 
