@@ -1,8 +1,10 @@
 package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
+import net.dndats.hackersandslashers.utils.AnimationHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -33,6 +35,7 @@ public class ParryKeybindHandler {
             if (Parry.canParry(player)) {
                 if (currentParryCooldown >= Parry.getCooldown(player)) {
                     currentParryCooldown = 0;
+                    AnimationHelper.playBlockAnimation(player);
                     Parry.triggerDefensive(10, player);
                 } else {
                     player.displayClientMessage(Component.literal("Parry is on cooldown!"), true);

@@ -18,6 +18,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -41,33 +43,36 @@ public record PacketPlayAnimationAtPlayer(String animationName, Integer entityId
 
     public static void handleData(final PacketPlayAnimationAtPlayer message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> {
-                Level level = Minecraft.getInstance().level;
-                if (Minecraft.getInstance().player == null || level == null) return;
-                if (level.getEntity(message.entityId()) != null) {
-                    Player player = (Player) level.getEntity(message.entityId());
-                    if (player == Minecraft.getInstance().player) return;
-                    if (player instanceof AbstractClientPlayer clientPlayer) {
-                        Object associatedData = PlayerAnimationAccess.getPlayerAssociatedData(clientPlayer).get(ResourceLocation
-                                .fromNamespaceAndPath(HackersAndSlashers.MODID, "player_animations"));
-                        if (associatedData instanceof ModifierLayer<?> modifierLayer) {
-                            @SuppressWarnings("unchecked")
-                            var animation = (ModifierLayer<IAnimation>) modifierLayer;
-                            animation.replaceAnimationWithFade(
-                                    AbstractFadeModifier.functionalFadeIn(20, (modelName, type, value) -> value),
-                                    Objects.requireNonNull(PlayerAnimationRegistry.getAnimation(ResourceLocation.fromNamespaceAndPath
-                                                    (HackersAndSlashers.MODID, message.animationName())))
-                                            .playAnimation()
-                                            .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
-                                            .setFirstPersonConfiguration(new FirstPersonConfiguration().setShowRightArm(false).setShowLeftItem(true)));
-                        }
-                    }
-                }
-            }).exceptionally(e -> {
+            context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
                 return null;
             });
 
+        }
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    private static void handleClientData(PacketPlayAnimationAtPlayer message) {
+        Level level = Minecraft.getInstance().level;
+        if (Minecraft.getInstance().player == null || level == null) return;
+        if (level.getEntity(message.entityId()) != null) {
+            Player player = (Player) level.getEntity(message.entityId());
+            if (player == Minecraft.getInstance().player) return;
+            if (player instanceof AbstractClientPlayer clientPlayer) {
+                Object associatedData = PlayerAnimationAccess.getPlayerAssociatedData(clientPlayer).get(ResourceLocation
+                        .fromNamespaceAndPath(HackersAndSlashers.MODID, "player_animations"));
+                if (associatedData instanceof ModifierLayer<?> modifierLayer) {
+                    @SuppressWarnings("unchecked")
+                    var animation = (ModifierLayer<IAnimation>) modifierLayer;
+                    animation.replaceAnimationWithFade(
+                            AbstractFadeModifier.functionalFadeIn(20, (modelName, type, value) -> value),
+                            Objects.requireNonNull(PlayerAnimationRegistry.getAnimation(ResourceLocation.fromNamespaceAndPath
+                                            (HackersAndSlashers.MODID, message.animationName())))
+                                    .playAnimation()
+                                    .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
+                                    .setFirstPersonConfiguration(new FirstPersonConfiguration().setShowRightArm(false).setShowLeftItem(true)));
+                }
+            }
         }
     }
 

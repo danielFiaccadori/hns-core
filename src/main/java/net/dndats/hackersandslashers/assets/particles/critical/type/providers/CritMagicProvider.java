@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.assets.particles.critical.type.providers;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.assets.particles.critical.type.instance.CritMagic;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -30,6 +31,7 @@ public class CritMagicProvider implements ParticleProvider<SimpleParticleType> {
 
     @SubscribeEvent
     public static void register(RegisterParticleProvidersEvent event) {
+        HackersAndSlashers.LOGGER.info("Registering particle: Crit magic");
         event.registerSpriteSet(ModParticles.CRIT_MAGIC.get(), CritMagicProvider::new);
     }
 

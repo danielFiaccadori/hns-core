@@ -11,6 +11,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+@OnlyIn(Dist.CLIENT)
 public class AnimationHelper {
 
     private static void playAnimation(Player player, String animationKey) {
@@ -18,7 +19,6 @@ public class AnimationHelper {
         PacketDistributor.sendToServer(new PacketServerPlayAnimation(animationKey));
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void playBlockAnimation(Player player) {
         if (ModList.get().isLoaded("bettercombat")) {
             String weaponCategory = WeaponCategoryVerifier.getUsingSwordParryAnimation(player.getMainHandItem());
@@ -37,7 +37,6 @@ public class AnimationHelper {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void playBashAnimation(Player player) {
         if (player.getMainHandItem().getItem() instanceof ShieldItem) {
             playAnimation(player, "bash_generic_rh");

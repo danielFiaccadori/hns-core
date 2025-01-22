@@ -14,6 +14,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -60,17 +62,20 @@ public record PacketTriggerPlayerParry(IsParryingData data, int duration) implem
             });
         }
         if (context.flow().isClientbound() && message.data() != null) {
-            context.enqueueWork(() -> {
-                Player player = Minecraft.getInstance().player;
-                if (player != null) {
-                    var parryingData = player.getData(ModData.IS_PARRYING);
-                    parryingData.deserializeNBT(player.registryAccess(), message.data().serializeNBT(player.registryAccess()));
-                    player.setData(ModData.IS_PARRYING, parryingData);
-                }
-            }).exceptionally(e -> {
+            context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
                 return null;
             });
+        }
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    private static void handleClientData(PacketTriggerPlayerParry message) {
+        Player player = Minecraft.getInstance().player;
+        if (player != null) {
+            var parryingData = player.getData(ModData.IS_PARRYING);
+            parryingData.deserializeNBT(player.registryAccess(), message.data().serializeNBT(player.registryAccess()));
+            player.setData(ModData.IS_PARRYING, parryingData);
         }
     }
 
