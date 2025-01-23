@@ -5,10 +5,10 @@ import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-
-import java.util.Objects;
 
 // UTILITY METHODS RELATED TO COMBAT
 public class CombatHelper {
@@ -40,43 +40,50 @@ public class CombatHelper {
     public static void spawnCombatParticles(LivingIncomingDamageEvent event, Boolean isCritical) {
         LivingEntity target = event.getEntity();
 
+        ItemStack weaponItemStack = event.getSource().getWeaponItem();
+        Item usedItem = (weaponItemStack != null) ? weaponItemStack.getItem() : null;
+
         if (!isCritical) {
-            if (Objects.requireNonNull(event.getSource().getWeaponItem()).getItem() instanceof SwordItem) {
+            if (usedItem instanceof SwordItem) {
                 VisualEffects.spawnAttackParticles(
                         target.level(),
                         target.getX(),
                         target.getY() + 0.25 + target.getBbHeight() / 2,
                         target.getZ(),
-                        (int)event.getAmount()
-                );
-            } else if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
-                VisualEffects.spawnAttackParticles(
-                        projectile.level(),
-                        projectile.getX(),
-                        projectile.getY(),
-                        projectile.getZ(),
-                        (int)event.getAmount()
+                        (int) event.getAmount()
                 );
             }
-        } else {
-            if (Objects.requireNonNull(event.getSource().getWeaponItem()).getItem() instanceof SwordItem) {
+            else if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
+                VisualEffects.spawnAttackParticles(
+                        projectile.level(),
+                        projectile.getX(),
+                        projectile.getY(),
+                        projectile.getZ(),
+                        (int) event.getAmount()
+                );
+            }
+        }
+        else {
+            if (usedItem instanceof SwordItem) {
                 VisualEffects.spawnAttackCritParticles(
                         target.level(),
                         target.getX(),
                         target.getY() + 0.25 + target.getBbHeight() / 2,
                         target.getZ(),
-                        (int)event.getAmount()
+                        (int) event.getAmount()
                 );
-            } else if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
+            }
+            else if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
                 VisualEffects.spawnAttackCritParticles(
                         projectile.level(),
                         projectile.getX(),
                         projectile.getY(),
                         projectile.getZ(),
-                        (int)event.getAmount()
+                        (int) event.getAmount()
                 );
             }
         }
     }
+
 
 }
