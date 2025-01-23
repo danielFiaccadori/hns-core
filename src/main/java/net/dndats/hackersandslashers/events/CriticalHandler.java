@@ -4,11 +4,14 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.api.manager.CriticalManager;
+import net.dndats.hackersandslashers.common.network.packets.PacketPlayCameraShake;
 import net.dndats.hackersandslashers.utils.CombatHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class CriticalHandler {
@@ -18,9 +21,10 @@ public class CriticalHandler {
         try {
             if (event.getSource().getEntity() != null) {
                 boolean isCritical = false;
-                if (event.getSource().getEntity() instanceof Player) {
+                if (event.getSource().getEntity() instanceof Player player) {
                     isCritical = CriticalManager.applyCriticalHit(event);
                     if (isCritical) {
+                        PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1));
                         SoundEffects.playCriticalSound(event.getEntity());
                         VisualEffects.spawnCriticalParticle(event.getEntity().level(),
                                 event.getEntity().getX(),

@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.client.overlay;
+package net.dndats.hackersandslashers.client.viewport;
 
 import net.dndats.hackersandslashers.utils.OverlayHelper;
 import net.dndats.hackersandslashers.utils.PlayerHelper;
