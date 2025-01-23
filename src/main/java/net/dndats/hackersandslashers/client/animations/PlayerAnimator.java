@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -77,12 +78,21 @@ public class PlayerAnimator {
                             Objects.requireNonNull(PlayerAnimationRegistry.getAnimation(
                                             ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationName)))
                                     .playAnimation()
-                                    .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
+                                    .setFirstPersonMode(getFirstPersonAlternatives())
                                     .setFirstPersonConfiguration(new FirstPersonConfiguration()
                                             .setShowRightArm(false)
                                             .setShowLeftItem(true)));
                 }
             }
+        }
+    }
+
+    // Used to specify if a first person changing mod is installed
+    private static FirstPersonMode getFirstPersonAlternatives() {
+        if (ModList.get().isLoaded("firstperson")) {
+            return FirstPersonMode.DISABLED;
+        } else {
+            return FirstPersonMode.THIRD_PERSON_MODEL;
         }
     }
 
