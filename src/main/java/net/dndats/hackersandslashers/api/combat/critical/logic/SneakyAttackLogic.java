@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.api.item.WeaponCategory;
 import net.dndats.hackersandslashers.utils.EntityHelper;
 import net.dndats.hackersandslashers.utils.ItemHelper;
 import net.dndats.hackersandslashers.utils.PlayerHelper;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -48,6 +49,10 @@ public class SneakyAttackLogic implements ICriticalLogic {
                     || !EntityHelper.isInCombatWithPlayer(player, target);
         }
         if (target instanceof Mob mob) {
+            if (mob instanceof AgeableMob ageableMob) {
+                return !ageableMob.isPanicking()
+                        && ageableMob.getLastAttacker() != player;
+            }
             return PlayerHelper.isPlayerBehind(target, player)
                     || mob.getTarget() != player;
         }
