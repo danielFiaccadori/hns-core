@@ -10,7 +10,6 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.PacketPlayAnimationAtPlayer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -55,34 +54,42 @@ public class PlayerAnimator {
 
     public static void playAnimation(LevelAccessor world, Entity entity, String animationName) {
         try {
-            if (entity == null) return;
             if (world.isClientSide()) {
-                if (Minecraft.getInstance().player == null) return;
-                if (entity instanceof AbstractClientPlayer) {
-                    Object associatedData = PlayerAnimationAccess.getPlayerAssociatedData(Minecraft.getInstance().player).get(ResourceLocation
-                            .fromNamespaceAndPath(HackersAndSlashers.MODID, "player_animations"));
-                    if (associatedData instanceof ModifierLayer<?> modifierLayer) {
-                        @SuppressWarnings("unchecked")
-                        var animation = (ModifierLayer<IAnimation>) modifierLayer;
-                        if (!animation.isActive()) {
-                            animation.replaceAnimationWithFade(
-                                    AbstractFadeModifier.functionalFadeIn(20, (modelName, type, value) -> value),
-                                    Objects.requireNonNull(PlayerAnimationRegistry.getAnimation(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationName)))
-                                            .playAnimation()
-                                            .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
-                                            .setFirstPersonConfiguration(new FirstPersonConfiguration().setShowRightArm(false).setShowLeftItem(true)));
-                        }
-                    }
-                }
-            }
-            if (!world.isClientSide()) {
-                if (entity instanceof Player) {
-//                    PacketDistributor.sendToPlayersInDimension((ServerLevel) entity.level(), new PacketPlayAnimationAtPlayer(animationName, entity.getId(), false));
-                    PacketDistributor.sendToPlayersTrackingEntity(entity, new PacketPlayAnimationAtPlayer(animationName, entity.getId(), false));
-                }
+                playClientAnimation(entity, animationName);
+            } else {
+                playServerAnimation(world, entity, animationName);
             }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::playAnimation: {}", e.getMessage(), e);
+        }
+    }
+
+    private static void playClientAnimation(Entity entity, String animationName) {
+        if (entity instanceof AbstractClientPlayer) {
+            Object associatedData = PlayerAnimationAccess.getPlayerAssociatedData((AbstractClientPlayer) entity)
+                    .get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_animations"));
+            if (associatedData instanceof ModifierLayer<?> modifierLayer) {
+                @SuppressWarnings("unchecked")
+                var animation = (ModifierLayer<IAnimation>) modifierLayer;
+                if (!animation.isActive()) {
+                    animation.replaceAnimationWithFade(
+                            AbstractFadeModifier.functionalFadeIn(20, (modelName, type, value) -> value),
+                            Objects.requireNonNull(PlayerAnimationRegistry.getAnimation(
+                                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationName)))
+                                    .playAnimation()
+                                    .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
+                                    .setFirstPersonConfiguration(new FirstPersonConfiguration()
+                                            .setShowRightArm(false)
+                                            .setShowLeftItem(true)));
+                }
+            }
+        }
+    }
+
+    private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName) {
+        if (!world.isClientSide() && entity instanceof Player) {
+            PacketDistributor.sendToPlayersTrackingEntity(entity,
+                    new PacketPlayAnimationAtPlayer(animationName, entity.getId(), false));
         }
     }
 
