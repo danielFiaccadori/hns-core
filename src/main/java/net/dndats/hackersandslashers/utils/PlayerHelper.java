@@ -3,8 +3,10 @@ package net.dndats.hackersandslashers.utils;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -13,44 +15,40 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
+import java.util.Map;
 import java.util.Objects;
 
-// UTILITY METHODS RELATED TO PLAYERS
 public class PlayerHelper {
 
-    private static final ResourceLocation PARRY_HEAVY_MODIFIER_LOCATION =
-            ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry_heavy_modifier");
-    private static final AttributeModifier PARRY_HEAVY_MODIFIER = new AttributeModifier(
-            PARRY_HEAVY_MODIFIER_LOCATION,
-            -0.045,
-            AttributeModifier.Operation.ADD_VALUE
-    );
+    private static final int DARK_PLACE_THRESHOLD = 8;
+    private static final double HEAVY_ATTACK_SPEED = 1.4;
+    private static final double LIGHT_ATTACK_SPEED = 1.9;
 
-    private static final ResourceLocation PARRY_GENERIC_MODIFIER_LOCATION =
-            ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry_generic_modifier");
-    private static final AttributeModifier PARRY_GENERIC_MODIFIER = new AttributeModifier(
-            PARRY_GENERIC_MODIFIER_LOCATION,
-            -0.045,
-            AttributeModifier.Operation.ADD_VALUE
-    );
-
-    private static final ResourceLocation PARRY_LIGHT_MODIFIER_LOCATION =
-            ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry_light_modifier");
-    private static final AttributeModifier PARRY_LIGHT_MODIFIER = new AttributeModifier(
-            PARRY_LIGHT_MODIFIER_LOCATION,
-            -0.045,
-            AttributeModifier.Operation.ADD_VALUE
+    private static final Map<String, AttributeModifier> PARRY_MODIFIERS = Map.of(
+            "heavy", new AttributeModifier(
+                    ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry_heavy_modifier"),
+                    -0.045, AttributeModifier.Operation.ADD_VALUE),
+            "generic", new AttributeModifier(
+                    ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry_generic_modifier"),
+                    -0.045, AttributeModifier.Operation.ADD_VALUE),
+            "light", new AttributeModifier(
+                    ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry_light_modifier"),
+                    -0.045, AttributeModifier.Operation.ADD_VALUE)
     );
 
     // Checkers
 
     public static boolean isAtDarkPlace(Player player) {
-        return lightLevel(player) < 8;
+        return lightLevel(player) < DARK_PLACE_THRESHOLD;
     }
 
     public static int lightLevel(Player player) {
@@ -63,20 +61,19 @@ public class PlayerHelper {
     }
 
     public static double getSneakiness(Player player) {
-        return Objects.requireNonNull(
-                player.getAttribute(ModAttributes.SNEAKINESS)).getValue();
+        return getAttributeValue(player, ModAttributes.SNEAKINESS);
     }
 
     public static float getSneakyAttackFactorAugment(Player player) {
-        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.SNEAKY_ATTACK_POWER)).getValue();
+        return (float) getAttributeValue(player, ModAttributes.SNEAKY_ATTACK_POWER);
     }
 
     public static float getRiposteFactorAugment(Player player) {
-        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.RIPOSTE_POWER)).getValue();
+        return (float) getAttributeValue(player, ModAttributes.RIPOSTE_POWER);
     }
 
     public static float getHeadshotFactorAugment(Player player) {
-        return (float) Objects.requireNonNull(player.getAttribute(ModAttributes.HEADSHOT_POWER)).getValue();
+        return (float) getAttributeValue(player, ModAttributes.HEADSHOT_POWER);
     }
 
     public static int getArmorLevel(Player player) {
@@ -90,8 +87,7 @@ public class PlayerHelper {
                 player.getY() - target.getY(),
                 player.getZ() - target.getZ()
         ).normalize();
-        double dotProduct = mobForward.dot(mobToPlayer);
-        double angle = Math.acos(dotProduct) * (180 / Math.PI);
+        double angle = Math.acos(mobForward.dot(mobToPlayer)) * (180 / Math.PI);
         return angle > 90;
     }
 
@@ -113,18 +109,30 @@ public class PlayerHelper {
     }
 
     public static int getVisibilityLevel(Player player) {
-        if (player == null) return 0;
-        return player.getData(ModData.VISIBILITY_LEVEL).getVisibilityLevel();
+        return player == null ? 0 : player.getData(ModData.VISIBILITY_LEVEL).getVisibilityLevel();
     }
 
-    public static boolean isPointingAtBlockEntity(Player player) {
-        HitResult block = player.pick(5, 0, false);
-        if (block.getType() == HitResult.Type.BLOCK) {
-            BlockHitResult blockHitResult = (BlockHitResult) block;
+    public static void updateVisibilityLevel(Player player, int newVisibilityLevel) {
+        if (PlayerHelper.getVisibilityLevel(player) != newVisibilityLevel) {
+            player.getData(ModData.VISIBILITY_LEVEL).setVisibilityLevel(newVisibilityLevel);
+            player.getData(ModData.VISIBILITY_LEVEL).syncData(player);
+            if (newVisibilityLevel == 100) {
+                player.displayClientMessage(Component.literal("Detected"), true);
+            } else if (newVisibilityLevel == 0) {
+                player.displayClientMessage(Component.literal("Hidden"), true);
+            }
+        }
+    }
+
+    public static boolean isPointingAtInteractable(Player player) {
+        HitResult hit = player.pick(5, 0, false);
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            BlockHitResult blockHitResult = (BlockHitResult) hit;
             BlockPos blockPos = blockHitResult.getBlockPos();
             Level world = player.level();
+            BlockState blockState = world.getBlockState(blockPos);
             BlockEntity blockEntity = world.getBlockEntity(blockPos);
-            return blockEntity != null;
+            return blockEntity != null || blockState.getBlock() instanceof DoorBlock || blockState.getBlock() instanceof TrapDoorBlock;
         }
         return false;
     }
@@ -134,27 +142,25 @@ public class PlayerHelper {
     public static void addSpeedModifier(Player player, ItemStack item) {
         if (!player.level().isClientSide) {
             double attackSpeed = ItemHelper.getAttackSpeed(item, player);
-            if (attackSpeed <= 1.4) {
-                applyModifier(player, PARRY_HEAVY_MODIFIER, PARRY_HEAVY_MODIFIER_LOCATION);
-            } else if (attackSpeed >= 1.9) {
-                applyModifier(player, PARRY_LIGHT_MODIFIER, PARRY_LIGHT_MODIFIER_LOCATION);
+            if (attackSpeed <= HEAVY_ATTACK_SPEED) {
+                applyModifier(player, PARRY_MODIFIERS.get("heavy"));
+            } else if (attackSpeed >= LIGHT_ATTACK_SPEED) {
+                applyModifier(player, PARRY_MODIFIERS.get("light"));
             } else {
-                applyModifier(player, PARRY_GENERIC_MODIFIER, PARRY_GENERIC_MODIFIER_LOCATION);
+                applyModifier(player, PARRY_MODIFIERS.get("generic"));
             }
         }
     }
 
     public static void removeSpeedModifier(Player player) {
         if (!player.level().isClientSide) {
-            removeModifier(player, PARRY_HEAVY_MODIFIER_LOCATION);
-            removeModifier(player, PARRY_GENERIC_MODIFIER_LOCATION);
-            removeModifier(player, PARRY_LIGHT_MODIFIER_LOCATION);
+            PARRY_MODIFIERS.values().forEach(modifier -> removeModifier(player, modifier.id()));
         }
     }
 
-    private static void applyModifier(Player player, AttributeModifier modifier, ResourceLocation location) {
+    private static void applyModifier(Player player, AttributeModifier modifier) {
         var attribute = Objects.requireNonNull(player.getAttribute(Attributes.MOVEMENT_SPEED));
-        if (!attribute.hasModifier(location)) {
+        if (!attribute.hasModifier(modifier.id())) {
             attribute.addTransientModifier(modifier);
         }
     }
@@ -166,4 +172,7 @@ public class PlayerHelper {
         }
     }
 
+    private static double getAttributeValue(Player player, DeferredHolder<Attribute, Attribute> attribute) {
+        return Objects.requireNonNull(player.getAttribute(attribute)).getValue();
+    }
 }

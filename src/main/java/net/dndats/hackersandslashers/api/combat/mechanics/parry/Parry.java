@@ -39,7 +39,7 @@ public class Parry {
                     DamageTypes.ARROW,
                     DamageTypes.MOB_ATTACK_NO_AGGRO,
                     DamageTypes.EXPLOSION,
-                    DamageTypes.SONIC_BOOM
+                    DamageTypes.MOB_PROJECTILE
             )
     );
 
@@ -95,7 +95,7 @@ public class Parry {
     public static boolean canParry(Player player) {
         return  !player.isCrouching()
                 && !PlayerHelper.isParrying(player)
-                && !PlayerHelper.isPointingAtBlockEntity(player)
+                && !PlayerHelper.isPointingAtInteractable(player)
                 && ItemHelper.isHoldingParryItem(player)
                 && !(player.getOffhandItem().getItem() instanceof ShieldItem)
                 && !player.swinging;

@@ -25,19 +25,32 @@ public class DetectionOverlay {
         if (canRender(player)) {
             // Get the player's visibility level and render the appropriate overlay texture.
             int visibilityLevel = PlayerHelper.getVisibilityLevel(player);
+
+            // Render overlays based on visibility level in increments of 10.
             if (visibilityLevel > 90) {
+                OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_90.png", player);
+            } else if (visibilityLevel > 80) {
                 OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_80.png", player);
+            } else if (visibilityLevel > 70) {
+                OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_70.png", player);
             } else if (visibilityLevel > 60) {
                 OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_60.png", player);
+            } else if (visibilityLevel > 50) {
+                OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_50.png", player);
             } else if (visibilityLevel > 40) {
                 OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_40.png", player);
-            } else if (visibilityLevel > 0) {
+            } else if (visibilityLevel > 30) {
+                OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_30.png", player);
+            } else if (visibilityLevel > 20) {
                 OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_20.png", player);
+            } else if (visibilityLevel > 10) {
+                OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_10.png", player);
             } else {
-                OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_0.png", player);
+                OverlayHelper.renderOverlay(event, "hackersandslashers:textures/screens/alert_10.png", player);
             }
         }
     }
+
 
     /**
      * Determines if the overlay can render based on the player's state.
