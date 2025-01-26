@@ -18,6 +18,20 @@ import java.util.Objects;
 
 public class Stealth {
 
+    // Environment weights: on the right side, what have I done? (in comparison to the last update)
+    //TODO -> add a config file for changing stealthiness weights
+
+    private static final int IS_INVISIBLE_WEIGHT = 80; // - (Increased slightly to make invisibility more impactful)
+    private static final int IS_BEHIND_WEIGHT = 70; // - (Kept high but slightly reduce; sneaking behind should be strong but not overpowered)
+    private static final int IS_AT_DARK_PLACE = 50; // - (Increased slightly to emphasize the importance of darkness)
+    private static final int SPRINTING_WEIGHT = 70; // + (Increased to make sprinting riskier)
+    private static final int ON_BUSH_WEIGHT = 60; // - (Reduced slightly to balance with other cover mechanics)
+    private static final int LAST_ATTACKER_WEIGHT = 40; // + (Lowered slightly to reduce mob persistence on the last attacker)
+    private static final int BEING_SEEN_WEIGHT = 40; // + (Lowered to make being seen less punishing in non-critical moments)
+    private static final int CROUCHING_WEIGHT = 25; // - (Slightly increased crouching's stealth impact)
+    private static final int RAINING_WEIGHT = 15; // - (Increased to make weather slightly more impactful)
+    private static final int MOVING_WEIGHT = 10; // + (Slightly increased to penalize constant movement more)
+
     /**
      * This method represents the stealth mechanic behavior.
      *
@@ -91,7 +105,6 @@ public class Stealth {
         points -= (int) PlayerHelper.getSneakiness(player);
         points += PlayerHelper.getArmorLevel(player) + PlayerHelper.lightLevel(player);
         points -= PlayerHelper.isAtDarkPlace(player) ? IS_AT_DARK_PLACE : 0;
-        points += player.level().isDay() ? DAY_WEIGHT : 0;
         points -= (player.level().isRaining() || player.level().isThundering()) ? RAINING_WEIGHT : 0;
         points += player.isSprinting() ? SPRINTING_WEIGHT : 0;
         points -= player.isCrouching() ? CROUCHING_WEIGHT : 0;
@@ -104,21 +117,6 @@ public class Stealth {
         return points;
     }
 
-    // Environment weights (on the right side, what have I done?)
-    //TODO -> add a config file for changing stealthiness weights
-
-    private static final int IS_INVISIBLE_WEIGHT = 80; // - (Increased slightly to make invisibility more impactful)
-    private static final int ON_BUSH_WEIGHT = 60; // - (Reduced slightly to balance with other cover mechanics)
-    private static final int IS_BEHIND_WEIGHT = 70; // - (Kept high but slightly reduce; sneaking behind should be strong but not overpowered)
-    private static final int IS_AT_DARK_PLACE = 60; // - (Increased slightly to emphasize the importance of darkness)
-    private static final int LAST_ATTACKER_WEIGHT = 40; // + (Lowered slightly to reduce mob persistence on the last attacker)
-    private static final int BEING_SEEN_WEIGHT = 40; // + (Lowered to make being seen less punishing in non-critical moments)
-    private static final int DAY_WEIGHT = 20; // + (Lowered to avoid making day too disadvantageous)
-    private static final int SPRINTING_WEIGHT = 40; // + (Increased to make sprinting riskier)
-    private static final int CROUCHING_WEIGHT = 25; // - (Slightly increased crouching's stealth impact)
-    private static final int RAINING_WEIGHT = 15; // - (Increased to make weather slightly more impactful)
-    private static final int MOVING_WEIGHT = 10; // + (Slightly increased to penalize constant movement more)
-
     /**
      * This is a method that changes the visibility level data attachment of the player
      * The data attachment is purely used for a visual feedback of the detection overlay, although it needs a server side behavior too
@@ -129,19 +127,20 @@ public class Stealth {
     public static void updatePlayerVisibility(Player player) {
         if (player == null) return;
         StealthHelper.mobAlertSetter(player);
-        var playerData = player.getData(ModData.VISIBILITY_LEVEL);
         final Vec3 surroundings = new Vec3(player.getX(), player.getY(), player.getZ());
         Mob mostAlertMob = player.level().getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32))
                 .stream()
                 .filter(mob -> {
                     MobData data = mob.getData(ModData.MOB_DETECTABILITY);
-                    if (mob instanceof AgeableMob) {
-                        return data.getAlertLevel() > 0 // <-- Passive mobs contribute if alertLevel > 0
-                                && mob.getLastAttacker() == player;
-                    } else {
-                        return !Objects.equals(data.getCurrentTarget(), "")
-                                && data.getCurrentTarget().equals(player.getUUID().toString());
+                    if (data.getAlertLevel() > 0) {
+                        if (mob instanceof AgeableMob) {
+                            return mob.getLastAttacker() == player;
+                        } else {
+                            return !Objects.equals(data.getCurrentTarget(), "")
+                                    && data.getCurrentTarget().equals(player.getUUID().toString());
+                        }
                     }
+                    return false;
                 })
                 .max((mob1, mob2) -> {
                     int alertMob1 = EntityHelper.getAlertLevel(mob1);
@@ -151,17 +150,10 @@ public class Stealth {
         if (mostAlertMob != null) {
             int alertLevel = EntityHelper.getAlertLevel(mostAlertMob);
             int newVisibilityLevel = calculateVisibilityLevel(alertLevel);
-
-            if (PlayerHelper.getVisibilityLevel(player) != newVisibilityLevel) {
-                playerData.setVisibilityLevel(newVisibilityLevel);
-                playerData.syncData(player);
-            }
+            PlayerHelper.updateVisibilityLevel(player, newVisibilityLevel);
 
         } else {
-            if (PlayerHelper.getVisibilityLevel(player) != 0) {
-                playerData.setVisibilityLevel(0);
-                playerData.syncData(player);
-            }
+            PlayerHelper.updateVisibilityLevel(player, 0);
         }
     }
 

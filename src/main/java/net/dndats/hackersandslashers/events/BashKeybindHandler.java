@@ -6,7 +6,6 @@ import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.utils.AnimationHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -38,8 +37,6 @@ public class BashKeybindHandler {
                     AnimationHelper.playBashAnimation(player);
                     VisualEffects.spawnBashParticles(player.level(), player.getX(), player.getY(), player.getZ());
                     Bash.triggerBashing(5, player);
-                } else {
-                    player.displayClientMessage(Component.literal("Bash is on cooldown!"), true);
                 }
             }
         }

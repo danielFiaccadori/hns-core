@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.utils;
 
+import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
@@ -10,42 +11,49 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 
-// UTILITY METHODS RELATED TO ENTITIES AND PLAYERS
 public class EntityHelper {
 
+    private static final String LOST_HEALTH_PERCENT = "lost_health_percent";
+    private static final int STUN_DURATION_TICKS = 60; // 3 seconds (20 ticks per second)
+
+    // Targeting
+
     public static boolean isBeingTargeted(Player target, LivingEntity source) {
-        if (source instanceof Mob mob) {
-            // Returns if an entity is the target or null
-            return mob.getTarget() != null && mob.getTarget().is(target);
-        }
-        return false;
+        return source instanceof Mob mob && mob.getTarget() != null && mob.getTarget().is(target);
     }
 
-    private static final String LOST_HEALTH_PERCENT = "lost_health_percent";
+    // Memory Management
 
     public static List<Player> getMobMemories(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).getMobMemory();
-    }
-    public static void clearMobMemories(Mob mob) {
-        mob.getData(ModData.MOB_DETECTABILITY).clearMemory();
-    }
-    public static boolean hasMobMemories(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).hasMemories();
-    }
-    public static void makeMobRemember(Mob mob, Player player) {
-        mob.getData(ModData.MOB_DETECTABILITY).addOnMemory(player);
-    }
-    public static void makeMobForget(Mob mob, Player player) {
-        mob.getData(ModData.MOB_DETECTABILITY).forgetMemory(player);
-    }
-    public static boolean doMobRemember(Mob mob, Player player) {
-        return mob.getData(ModData.MOB_DETECTABILITY).hasOnMemory(player);
+        return getDetectabilityData(mob).getMobMemory();
     }
 
-    public static int getMobLostHealth(LivingEntity entity) {
-        CompoundTag nbt = entity.getPersistentData();
-        return nbt.getInt(LOST_HEALTH_PERCENT);
+    public static void clearMobMemories(Mob mob) {
+        getDetectabilityData(mob).clearMemory();
     }
+
+    public static boolean hasMobMemories(Mob mob) {
+        return getDetectabilityData(mob).hasMemories();
+    }
+
+    public static void makeMobRemember(Mob mob, Player player) {
+        getDetectabilityData(mob).addOnMemory(player);
+    }
+
+    public static void makeMobForget(Mob mob, Player player) {
+        getDetectabilityData(mob).forgetMemory(player);
+    }
+
+    public static boolean doMobRemember(Mob mob, Player player) {
+        return getDetectabilityData(mob).hasOnMemory(player);
+    }
+
+    // Health Tracking
+
+    public static int getMobLostHealth(LivingEntity entity) {
+        return entity.getPersistentData().getInt(LOST_HEALTH_PERCENT);
+    }
+
     public static void updateLostHealth(LivingEntity entity) {
         CompoundTag nbt = entity.getPersistentData();
         float maxHealth = entity.getMaxHealth();
@@ -54,50 +62,57 @@ public class EntityHelper {
         nbt.putInt(LOST_HEALTH_PERCENT, lostHealthPercent);
     }
 
+    // Target Management
+
     public static void setCurrentTargetId(Mob mob, Player player) {
-        mob.getData(ModData.MOB_DETECTABILITY).setCurrentTarget(player.getUUID().toString());
-    }
-    public static void resetCurrentTargetId(Mob mob) {
-        mob.getData(ModData.MOB_DETECTABILITY).setCurrentTarget("");
-    }
-    public static String getCurrentTargetId(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).getCurrentTarget();
+        getDetectabilityData(mob).setCurrentTarget(player.getUUID().toString());
     }
 
-    public static void setAlert(Mob mob, boolean is) {
-        mob.getData(ModData.MOB_DETECTABILITY).setAlert(is);
+    public static void resetCurrentTargetId(Mob mob) {
+        getDetectabilityData(mob).setCurrentTarget("");
     }
+
+    public static String getCurrentTargetId(Mob mob) {
+        return getDetectabilityData(mob).getCurrentTarget();
+    }
+
+    // Alert Management
+
+    public static void setAlert(Mob mob, boolean isAlert) {
+        getDetectabilityData(mob).setAlert(isAlert);
+    }
+
     public static boolean isAlert(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).isAlert();
+        return getDetectabilityData(mob).isAlert();
     }
+
     public static void setAlertLevel(Mob mob, int alertLevel) {
-        mob.getData(ModData.MOB_DETECTABILITY).setAlertLevel(alertLevel);
+        getDetectabilityData(mob).setAlertLevel(alertLevel);
     }
+
     public static int getAlertLevel(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).getAlertLevel();
+        return getDetectabilityData(mob).getAlertLevel();
     }
+
+    // Distance Calculation
 
     public static int getDistanceBetweenEntities(LivingEntity entity1, LivingEntity entity2) {
         if (entity1 == null || entity2 == null) return 0;
 
-        double x1 = entity1.getX();
-        double y1 = entity1.getY();
-        double z1 = entity1.getZ();
+        double dx = entity2.getX() - entity1.getX();
+        double dy = entity2.getY() - entity1.getY();
+        double dz = entity2.getZ() - entity1.getZ();
 
-        double x2 = entity2.getX();
-        double y2 = entity2.getY();
-        double z2 = entity2.getZ();
-
-        return (int) Math.sqrt(
-                Math.pow(x2 - x1, 2) +
-                        Math.pow(y2 - y1, 2) +
-                        Math.pow(z2 - z1, 2)
-        );
+        return (int) Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
+
+    // Line of Sight
 
     public static boolean canSee(Player player, LivingEntity entity) {
         return entity.hasLineOfSight(player);
     }
+
+    // Combat Status
 
     public static boolean isInCombatWithPlayer(Player player, LivingEntity entity) {
         return entity.getLastAttacker() == player;
@@ -106,7 +121,15 @@ public class EntityHelper {
     // Modifiers
 
     public static void stunTarget(LivingEntity entity) {
-        entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, 60, 1, false, false));
+        if (entity == null) {
+            throw new IllegalArgumentException("Entity cannot be null.");
+        }
+        entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, STUN_DURATION_TICKS, 1, false, false));
     }
 
+    // Helper for ModData Access
+
+    private static MobData getDetectabilityData(Mob mob) {
+        return mob.getData(ModData.MOB_DETECTABILITY);
+    }
 }

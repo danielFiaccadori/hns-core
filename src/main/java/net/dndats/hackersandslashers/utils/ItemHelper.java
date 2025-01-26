@@ -11,39 +11,50 @@ import java.util.Objects;
 
 public class ItemHelper {
 
+    private static final float BASE_ATTACK_SPEED_ADJUSTMENT = 4.0f;
+
+    // Damage Methods
+
     public static void damageBlockWeapon(LivingEntity livingEntity, int amount) {
-        if (livingEntity.getOffhandItem().getItem() instanceof SwordItem &&
-                livingEntity.getMainHandItem().getItem() instanceof SwordItem) {
-            ItemHelper.damageAndDistribute(livingEntity.level(),
-                    livingEntity.getMainHandItem(),
-                    livingEntity.getOffhandItem(),
-                    amount);
+        if (livingEntity == null) return;
+
+        ItemStack mainHand = livingEntity.getMainHandItem();
+        ItemStack offHand = livingEntity.getOffhandItem();
+
+        if (mainHand.getItem() instanceof SwordItem && offHand.getItem() instanceof SwordItem) {
+            damageAndDistribute(livingEntity.level(), mainHand, offHand, amount);
         } else {
-            ItemHelper.damage(livingEntity.level(),
-                    livingEntity.getMainHandItem(),
-                    amount);
+            damage(livingEntity.level(), mainHand, amount);
         }
     }
 
     private static void damage(LevelAccessor world, ItemStack item, int amount) {
-        if (item == null || world == null)
-            return;
+        if (isNullOrInvalid(world, item)) return;
+
         if (world instanceof ServerLevel level) {
             item.hurtAndBreak(amount, level, null, stackProvider -> {});
         }
     }
 
     private static void damageAndDistribute(LevelAccessor world, ItemStack item1, ItemStack item2, int amount) {
-        if ((item1 == null || item2 == null) || world == null)
-            return;
+        if (isNullOrInvalid(world, item1) || isNullOrInvalid(world, item2)) return;
+
         if (world instanceof ServerLevel level) {
-            item1.hurtAndBreak(amount/2, level, null, stackProvider -> {});
-            item2.hurtAndBreak(amount/2, level, null, stackProvider -> {});
+            int halfAmount = amount / 2;
+            item1.hurtAndBreak(halfAmount, level, null, stackProvider -> {});
+            item2.hurtAndBreak(halfAmount, level, null, stackProvider -> {});
         }
     }
 
+    private static boolean isNullOrInvalid(LevelAccessor world, ItemStack item) {
+        return world == null || item == null || item.isEmpty();
+    }
+
+    // Item Checks
+
     public static boolean isHoldingParryItem(Player player) {
         if (player == null) return false;
+
         ItemStack item = player.getWeaponItem();
         return item.getAttributeModifiers().modifiers().stream()
                 .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE)
@@ -52,45 +63,52 @@ public class ItemHelper {
 
     public static boolean isHoldingBashItem(Player player) {
         if (player == null) return false;
-        return player.getMainHandItem().getItem() instanceof ShieldItem || player.getOffhandItem().getItem() instanceof ShieldItem;
+
+        return player.getMainHandItem().getItem() instanceof ShieldItem ||
+                player.getOffhandItem().getItem() instanceof ShieldItem;
     }
 
+    // Attribute Getters
+
     public static float getAttackSpeed(ItemStack item, Player player) {
-        if (item == null) return 0;
-        for (var entry : item.getAttributeModifiers().modifiers()) {
-            if (entry.attribute() == Attributes.ATTACK_SPEED) {
-                double baseAttackSpeed = Objects.requireNonNull(
-                        player.getAttribute(Attributes.ATTACK_SPEED)).getBaseValue();
-                double additionalAttackSpeed = entry.modifier().amount();
-                double finalValue = baseAttackSpeed + additionalAttackSpeed;
-                return (float) finalValue;
-            }
-        }
-        return 0;
+        if (item == null || player == null) return 0;
+
+        return item.getAttributeModifiers().modifiers().stream()
+                .filter(entry -> entry.attribute() == Attributes.ATTACK_SPEED)
+                .map(entry -> {
+                    double baseAttackSpeed = Objects.requireNonNull(player.getAttribute(Attributes.ATTACK_SPEED)).getBaseValue();
+                    double additionalAttackSpeed = entry.modifier().amount();
+                    return (float) (baseAttackSpeed + additionalAttackSpeed);
+                })
+                .findFirst()
+                .orElse(0f);
     }
 
     public static float getBaseAttackSpeed(ItemStack item) {
         if (item == null) return 0;
-        for (var entry : item.getAttributeModifiers().modifiers()) {
-            if (entry.attribute() == Attributes.ATTACK_SPEED) {
-                return (float) (entry.modifier().amount() + 4f);
-            }
-        }
-        return 0;
+
+        return item.getAttributeModifiers().modifiers().stream()
+                .filter(entry -> entry.attribute() == Attributes.ATTACK_SPEED)
+                .map(entry -> (float) (entry.modifier().amount() + BASE_ATTACK_SPEED_ADJUSTMENT))
+                .findFirst()
+                .orElse(0f);
     }
 
     public static float getAttackDamage(ItemStack item, Player player) {
-        if (item == null) return 0;
-        for (var entry : item.getAttributeModifiers().modifiers()) {
-            if (entry.attribute() == Attributes.ATTACK_DAMAGE) {
-                return (float) entry.modifier().amount();
-            }
-        }
-        return 0;
+        if (item == null || player == null) return 0;
+
+        return item.getAttributeModifiers().modifiers().stream()
+                .filter(entry -> entry.attribute() == Attributes.ATTACK_DAMAGE)
+                .map(entry -> (float) entry.modifier().amount())
+                .findFirst()
+                .orElse(0f);
     }
+
+    // Utility
 
     public static String getRegistryName(ItemStack itemStack) {
+        if (itemStack == null || itemStack.isEmpty()) return "unknown_item";
+
         return itemStack.getItem().toString().toLowerCase();
     }
-
 }

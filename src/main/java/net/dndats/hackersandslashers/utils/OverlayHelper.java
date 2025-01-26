@@ -1,7 +1,9 @@
 package net.dndats.hackersandslashers.utils;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -13,18 +15,19 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 public class OverlayHelper {
 
     /**
-     * Renders an overlay texture on the screen.
-     * @param event: The GUI render event.
-     * @param filepath: The filepath of the texture to render.
-     * @param player: The player instance (used for context, if needed).
+     * Renders an overlay texture on the screen with a "negative color" effect,
+     * similar to the crosshair effect in Minecraft.
+     *
+     * @param event   The GUI render event.
+     * @param filepath The filepath of the texture to render.
+     * @param player   The player instance (used for context, if needed).
      */
-
     public static void renderOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
 
-        int width = event.getGuiGraphics().guiWidth();
-        int height = event.getGuiGraphics().guiHeight();
-
-        double x, y, z;
+        Window window = Minecraft.getInstance().getWindow();
+        double scale = window.getGuiScale();
+        int width = (int) (window.getScreenWidth() / scale);
+        int height = (int) (window.getScreenHeight() / scale);
 
         if (player != null) {
 
@@ -33,37 +36,33 @@ public class OverlayHelper {
             RenderSystem.enableBlend();
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
 
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                    GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                    GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
                     GlStateManager.SourceFactor.ONE,
                     GlStateManager.DestFactor.ZERO);
 
-            RenderSystem.setShaderColor(1, 1, 1, 1);
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 0.75f); // Full brightness, 50% transparency.
 
-                int textureSize = 16;
-                int halfTexture = textureSize / 2;
-                int gap = 2;
+            int textureSize = 15;
+            int halfTexture = textureSize / 2;
 
-                int posX = (width / 2) - halfTexture;
-                int posY = ((height / 2) - textureSize - gap) - 30;
+            int posX = (width / 2) - halfTexture - 1;
+            int posY = (height / 2) - textureSize + 7;
 
-                event.getGuiGraphics().blit(
-                        ResourceLocation.parse(filepath),
-                        posX,
-                        posY,
-                        0, 0,
-                        textureSize, textureSize,
-                        textureSize, textureSize
-                    );
-                }
+            event.getGuiGraphics().blit(
+                    ResourceLocation.parse(filepath), // The texture to render.
+                    posX, // X position on the screen.
+                    posY, // Y position on the screen.
+                    0, 0, // Texture coordinates (start at top-left of the texture).
+                    textureSize, textureSize, // Width and height of the texture.
+                    textureSize, textureSize // Texture atlas size (for scaling).
+            );
 
             RenderSystem.depthMask(true);
             RenderSystem.defaultBlendFunc();
             RenderSystem.enableDepthTest();
             RenderSystem.disableBlend();
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-
+            RenderSystem.setShaderColor(1, 1, 1, 1); // Reset shader color.
+        }
     }
-
 }
-

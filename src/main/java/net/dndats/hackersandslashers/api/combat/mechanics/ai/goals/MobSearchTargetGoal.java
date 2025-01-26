@@ -24,7 +24,7 @@ public class MobSearchTargetGoal extends Goal {
     @Override
     public boolean canUse() {
         return (mob.hasData(ModData.MOB_DETECTABILITY) && EntityHelper.hasMobMemories(mob) && !EntityHelper.isAlert(mob))
-                || (EntityHelper.getAlertLevel(mob) > 60 && mob.getRandom().nextBoolean());
+                || (EntityHelper.getAlertLevel(mob) > 40);
     }
 
     @Override
@@ -47,8 +47,13 @@ public class MobSearchTargetGoal extends Goal {
 
     @Override
     public void tick() {
-        if (EntityHelper.getDistanceBetweenEntities(target, mob) < 5 || !EntityHelper.doMobRemember(mob, target)) {
-            mob.getNavigation().setSpeedModifier(0.75);
+        double distance = EntityHelper.getDistanceBetweenEntities(target, mob);
+        if (distance > 15) {
+            mob.getNavigation().setSpeedModifier(1.1); // Fast speed
+        } else if (distance > 5) {
+            mob.getNavigation().setSpeedModifier(1.0); // Normal speed
+        } else {
+            mob.getNavigation().setSpeedModifier(0.8); // Slow speed (sneaking)
         }
     }
 
