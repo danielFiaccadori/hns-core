@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.utils;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -116,11 +115,6 @@ public class PlayerHelper {
         if (PlayerHelper.getVisibilityLevel(player) != newVisibilityLevel) {
             player.getData(ModData.VISIBILITY_LEVEL).setVisibilityLevel(newVisibilityLevel);
             player.getData(ModData.VISIBILITY_LEVEL).syncData(player);
-            if (newVisibilityLevel == 100) {
-                player.displayClientMessage(Component.literal("Detected"), true);
-            } else if (newVisibilityLevel == 0) {
-                player.displayClientMessage(Component.literal("Hidden"), true);
-            }
         }
     }
 
