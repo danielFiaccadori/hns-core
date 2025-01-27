@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.stealth;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.EntityHelper;
@@ -18,20 +19,16 @@ import java.util.Objects;
 
 public class Stealth {
 
-    // Environment weights: on the right side, what have I done? (in comparison to the last update)
-    //TODO -> add a config file for changing stealthiness weights
-
-    private static final int IS_INVISIBLE_WEIGHT = 80; // - (Increased slightly to make invisibility more impactful)
-    private static final int IS_BEHIND_WEIGHT = 70; // - (Kept high but slightly reduce; sneaking behind should be strong but not overpowered)
-    private static final int IS_AT_DARK_PLACE = 50; // - (Increased slightly to emphasize the importance of darkness)
-    private static final int SPRINTING_WEIGHT = 70; // + (Increased to make sprinting riskier)
-    private static final int ON_BUSH_WEIGHT = 60; // - (Reduced slightly to balance with other cover mechanics)
-    private static final int LAST_ATTACKER_WEIGHT = 40; // + (Lowered slightly to reduce mob persistence on the last attacker)
-    private static final int BEING_SEEN_WEIGHT = 40; // + (Lowered to make being seen less punishing in non-critical moments)
-    private static final int CROUCHING_WEIGHT = 25; // - (Slightly increased crouching's stealth impact)
-    private static final int RAINING_WEIGHT = 15; // - (Increased to make weather slightly more impactful)
-    private static final int MOVING_WEIGHT = 10; // + (Slightly increased to penalize constant movement more)
-
+    private static final int IS_INVISIBLE_WEIGHT = HackersAndSlashers.serverConfig.IS_INVISIBLE_WEIGHT;
+    private static final int IS_BEHIND_WEIGHT = HackersAndSlashers.serverConfig.IS_BEHIND_WEIGHT;
+    private static final int IS_AT_DARK_PLACE = HackersAndSlashers.serverConfig.IS_AT_DARK_PLACE;
+    private static final int SPRINTING_WEIGHT = HackersAndSlashers.serverConfig.SPRINTING_WEIGHT;
+    private static final int ON_BUSH_WEIGHT = HackersAndSlashers.serverConfig.ON_BUSH_WEIGHT;
+    private static final int LAST_ATTACKER_WEIGHT = HackersAndSlashers.serverConfig.LAST_ATTACKER_WEIGHT;
+    private static final int BEING_SEEN_WEIGHT = HackersAndSlashers.serverConfig.BEING_SEEN_WEIGHT;
+    private static final int CROUCHING_WEIGHT = HackersAndSlashers.serverConfig.CROUCHING_WEIGHT;
+    private static final int RAINING_WEIGHT = HackersAndSlashers.serverConfig.RAINING_WEIGHT;
+    private static final int MOVING_WEIGHT = HackersAndSlashers.serverConfig.MOVING_WEIGHT;
     /**
      * This method represents the stealth mechanic behavior.
      *
