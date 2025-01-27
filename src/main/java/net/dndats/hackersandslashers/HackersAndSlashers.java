@@ -1,5 +1,8 @@
 package net.dndats.hackersandslashers;
 
+import me.shedaniel.autoconfig.AutoConfig;
+import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
+import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
 import net.dndats.hackersandslashers.common.setup.*;
 import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
@@ -7,6 +10,8 @@ import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.api.manager.MeleeCritical;
 import net.dndats.hackersandslashers.api.manager.CriticalManager;
 import net.dndats.hackersandslashers.api.manager.RangedCritical;
+import net.dndats.hackersandslashers.config.ServerConfig;
+import net.dndats.hackersandslashers.config.ServerConfigWrapper;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -14,14 +19,10 @@ import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
-import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -30,16 +31,21 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 public class HackersAndSlashers {
     public static final String MODID = "hackersandslashers";
     public static final Logger LOGGER = LogUtils.getLogger();
+    public static ServerConfig serverConfig;
 
     public HackersAndSlashers(IEventBus modEventBus, ModContainer modContainer) {
         // Mod event register
         modEventBus.addListener(this::commonSetup);
         NeoForge.EVENT_BUS.register(this);
 
+        // Register server configs
+        AutoConfig.register(ServerConfigWrapper.class, PartitioningSerializer.wrap(JanksonConfigSerializer::new));
+        serverConfig = AutoConfig.getConfigHolder(ServerConfigWrapper.class).get().serverConfig;
+
         // Register Critical types
-        CriticalManager.registerCritical(new MeleeCritical("Riposte", new RiposteLogic(1.25F)));
-        CriticalManager.registerCritical(new MeleeCritical("Sneaky Attack", new SneakyAttackLogic(1.5F)));
-        CriticalManager.registerCritical(new RangedCritical("Headshot", new HeadshotLogic(1.75F)));
+        CriticalManager.registerCritical(new MeleeCritical("Riposte", new RiposteLogic(HackersAndSlashers.serverConfig.base_riposte_multiplier)));
+        CriticalManager.registerCritical(new MeleeCritical("Sneaky Attack", new SneakyAttackLogic(HackersAndSlashers.serverConfig.base_sneaky_attack_multiplier)));
+        CriticalManager.registerCritical(new RangedCritical("Headshot", new HeadshotLogic(HackersAndSlashers.serverConfig.base_headshot_multiplier)));
 
         // Register data
         ModData.ATTACHMENT_TYPES.register(modEventBus);
@@ -80,15 +86,6 @@ public class HackersAndSlashers {
     public void removeInvisibilityPotionOnHit(LivingIncomingDamageEvent event) {
         if (event.getEntity().hasEffect(MobEffects.INVISIBILITY)) {
             event.getEntity().removeEffect(MobEffects.INVISIBILITY);
-        }
-    }
-
-    @EventBusSubscriber(modid = MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static class ClientModEvents {
-        @SubscribeEvent
-        public static void onClientSetup(FMLClientSetupEvent event) {
-            LOGGER.info("Client setup executed.");
-            LOGGER.info("Logged in as: {}", Minecraft.getInstance().getUser().getName());
         }
     }
 

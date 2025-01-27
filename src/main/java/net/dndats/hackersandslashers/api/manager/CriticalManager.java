@@ -65,13 +65,17 @@ public class CriticalManager {
             if (critical instanceof RangedCritical rangedCritical) {
                 if (rangedCritical.getLogic().canBeApplied(event.getSource().getDirectEntity(), event.getEntity())) {
                     totalDamageMultiplier += rangedCritical.getLogic().getDamageMultiplier();
-                    totalDamageMultiplier += rangedCritical.getLogic().getAdditionalModifiers(event);
+                    if (HackersAndSlashers.serverConfig.enable_additional_multipliers) {
+                        totalDamageMultiplier += critical.getLogic().getAdditionalModifiers(event);
+                    }
                     rangedCritical.getLogic().applyOnHitFunction(event);
                 }
             }
             if (critical.getLogic().canBeApplied(player, event.getEntity())) {
                 totalDamageMultiplier += critical.getLogic().getDamageMultiplier();
-                totalDamageMultiplier += critical.getLogic().getAdditionalModifiers(event);
+                if (HackersAndSlashers.serverConfig.enable_additional_multipliers) {
+                    totalDamageMultiplier += critical.getLogic().getAdditionalModifiers(event);
+                }
                 critical.getLogic().applyOnHitFunction(event);
             }
         }
