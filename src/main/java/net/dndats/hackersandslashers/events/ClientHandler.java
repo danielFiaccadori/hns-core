@@ -2,8 +2,10 @@ package net.dndats.hackersandslashers.events;
 
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
 import net.dndats.hackersandslashers.client.viewport.DetectionOverlay;
+import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -29,9 +31,11 @@ public class ClientHandler {
     @SubscribeEvent
     public static void cancelCrosshairRender(RenderGuiLayerEvent.Pre event) {
         if (Minecraft.getInstance().player == null) return;
-        if (Minecraft.getInstance().player.isCrouching()) {
-            if (event.getName() == VanillaGuiLayers.CROSSHAIR) {
-                event.setCanceled(true);
+        if (HackersAndSlashersClient.config.stealtho_meter_style == StealthoMeterStyle.CROSSHAIR) {
+            if (Minecraft.getInstance().player.isCrouching()) {
+                if (event.getName() == VanillaGuiLayers.CROSSHAIR) {
+                    event.setCanceled(true);
+                }
             }
         }
     }
