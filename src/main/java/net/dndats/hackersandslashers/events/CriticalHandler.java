@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.api.manager.CriticalManager;
@@ -24,7 +25,9 @@ public class CriticalHandler {
                 if (event.getSource().getEntity() instanceof Player player) {
                     isCritical = CriticalManager.applyCriticalHit(event);
                     if (isCritical) {
-                        PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1));
+                        if (HackersAndSlashersClient.config.enable_critical_burst) {
+                            PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1));
+                        }
                         SoundEffects.playCriticalSound(event.getEntity());
                         VisualEffects.spawnCriticalParticle(event.getEntity().level(),
                                 event.getEntity().getX(),

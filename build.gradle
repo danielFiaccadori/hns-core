@@ -15,6 +15,7 @@ group = mod_group_id
 repositories {
     mavenLocal()
     maven { url 'https://maven.kosmx.dev/' }
+    maven { url "https://maven.shedaniel.me/" }
 }
 
 base {
@@ -79,6 +80,7 @@ configurations {
 dependencies {
 
     implementation("dev.kosmx.player-anim:player-animation-lib-forge:${project.player_anim_version}")
+    implementation("me.shedaniel.cloth:cloth-config-neoforge:${project.cloth_config_version}")
 
 }
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

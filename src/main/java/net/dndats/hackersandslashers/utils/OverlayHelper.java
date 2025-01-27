@@ -3,6 +3,8 @@ package net.dndats.hackersandslashers.utils;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -46,8 +48,16 @@ public class OverlayHelper {
             int textureSize = 15;
             int halfTexture = textureSize / 2;
 
-            int posX = (width / 2) - halfTexture - 1;
-            int posY = (height / 2) - textureSize + 7;
+            int posX;
+            int posY;
+
+            if (HackersAndSlashersClient.config.stealtho_meter_style == StealthoMeterStyle.CROSSHAIR) {
+                posX = (width / 2) - halfTexture - 1;
+                posY = (height / 2) - textureSize + 7;
+            } else {
+                posX = (width / 2) - halfTexture;
+                posY = ((height / 2) - textureSize) - 30;
+            }
 
             event.getGuiGraphics().blit(
                     ResourceLocation.parse(filepath), // The texture to render.
