@@ -131,6 +131,12 @@ public class PlayerHelper {
         return false;
     }
 
+    // Setters
+
+    public static void alignPlayerAxis(Player player) {
+        player.setYBodyRot(player.getYHeadRot());
+    }
+
     // Modifiers
 
     public static void addSpeedModifier(Player player, ItemStack item) {
@@ -169,4 +175,5 @@ public class PlayerHelper {
     private static double getAttributeValue(Player player, DeferredHolder<Attribute, Attribute> attribute) {
         return Objects.requireNonNull(player.getAttribute(attribute)).getValue();
     }
+
 }

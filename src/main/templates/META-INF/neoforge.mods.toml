@@ -31,3 +31,11 @@ description='''${mod_description}'''
     reason="Hackers and Slashers uses custom animations, and only works with Player Animator!"
     ordering="AFTER"
     side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="cloth_config"
+type="required"
+versionRange="[15.0.0,)"
+reason="Hackers and Slashers requires Cloth Config API!"
+ordering="AFTER"
+side="BOTH"

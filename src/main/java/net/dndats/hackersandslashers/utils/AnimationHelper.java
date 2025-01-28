@@ -17,6 +17,7 @@ public class AnimationHelper {
     private static void playAnimation(Player player, String animationKey) {
         PlayerAnimator.playAnimation(player.level(), player, animationKey);
         PacketDistributor.sendToServer(new PacketServerPlayAnimation(animationKey));
+        PlayerHelper.alignPlayerAxis(player);
     }
 
     public static void playBlockAnimation(Player player) {
