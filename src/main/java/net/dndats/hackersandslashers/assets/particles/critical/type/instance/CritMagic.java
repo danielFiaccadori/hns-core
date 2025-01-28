@@ -25,7 +25,7 @@ public class CritMagic extends TextureSheetParticle {
         this.yd = vy * 1;
         this.zd = vz * 1;
         this.rCol = 1;
-        this.gCol = 0.5F;
+        this.gCol = 0.75F;
         this.bCol = 1;
         this.pickSprite(spriteSet);
     }

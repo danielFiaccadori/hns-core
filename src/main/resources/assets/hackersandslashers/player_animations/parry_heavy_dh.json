@@ -4,7 +4,7 @@
     "description": "parry_heavy",
     "emote":{
         "isLoop": "false",
-        "returnTick": 0,
+        "returnTick": 2,
         "beginTick":7,
         "endTick":10,
         "stopTick":15,

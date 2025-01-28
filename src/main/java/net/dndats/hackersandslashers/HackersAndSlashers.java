@@ -57,8 +57,6 @@ public class HackersAndSlashers {
 
         // Register attributes
         ModAttributes.register(modEventBus);
-
-        LOGGER.info("HackersAndSlashers mod initialized without configuration.");
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

@@ -4,7 +4,7 @@
     "description": "bash_generic",
     "emote":{
         "isLoop": "false",
-        "returnTick": 0,
+        "returnTick": 2,
         "beginTick":5,
         "endTick":15,
         "stopTick":20,

@@ -1,0 +1,22 @@
+{
+
+  "key.hackersandslashers.parry": "Парирование",
+
+  "key.categories.hackersandslashers": "Hackers 'n Slashers",
+
+  "effect.hackersandslashers.stun": "Оглушение",
+
+  "attribute.hackersandslashers.sneakiness": "Скрытность",
+  "attribute.hackersandslashers.sneaky_attack_power": "Сила скрытной атаки",
+  "attribute.hackersandslashers.riposte_power": "Сила контр-атаки",
+  "attribute.hackersandslashers.headshot_power": "Сила выстрела в голову",
+  "attribute.hackersandslashers.parry_recharge": "Перезарядка парирования",
+  "attribute.hackersandslashers.bash_recharge": "Таран",
+
+  "text.autoconfig.hackersandslashers.title": "Hackers 'n Slashers",
+  "text.autoconfig.hackersandslashers.option.clientConfig.stealtho_meter_style.@Tooltip": "Изменяет стиль индикатора скрытности по умолчанию.\n(Измените это, если необходимо, чтобы избежать проблем с совместимостью перекрестия)",
+  "text.autoconfig.hackersandslashers.option.clientConfig.stealtho_meter_style": "Стиль индикатора скрытности",
+  "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst.@Tooltip": "Включает эффект рывка камеры при критическом ударе.",
+  "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst": "Включить рывок при крит. ударе"
+
+}

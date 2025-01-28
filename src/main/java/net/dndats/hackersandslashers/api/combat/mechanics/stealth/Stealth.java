@@ -40,7 +40,7 @@ public class Stealth {
 
             /*
                                                    Welcome to the
-                                             --{ STEALTH'O METER :D }--
+                                           --{ STEALTH'O METER HEART:D }--
 
                            This class and methods tries to simulate a detection system for
                            Minecraft's vanilla entities. All methods here represents the behavior
