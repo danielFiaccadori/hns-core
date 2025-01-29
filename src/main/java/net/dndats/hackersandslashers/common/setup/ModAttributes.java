@@ -51,7 +51,7 @@ public class ModAttributes {
 
     public static final DeferredHolder<Attribute, Attribute> PARRY_RECHARGE = ATTRIBUTES.register(
             "parry_recharge", () ->
-                    new RangedAttribute("attribute.hackersandslashers.parry_recharge", 20, 10, 120)
+                    new RangedAttribute("attribute.hackersandslashers.parry_recharge", 10, 10, 120)
                             .setSyncable(true)
     );
 

@@ -6,12 +6,18 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+
+import java.awt.*;
+
+import static java.awt.Color.white;
 
 @OnlyIn(Dist.CLIENT)
 public class OverlayHelper {

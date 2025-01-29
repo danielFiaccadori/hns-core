@@ -25,16 +25,19 @@ public class ServerConfig implements ConfigData {
     @Comment("\nDisables the weapon type based critical modifier:")
     public boolean enable_additional_multipliers = true;
 
+    @Comment("\nSets mobs field of view: ")
+    public int mob_fov = 90;
+
     @Comment("\nChanges the Stealth system environmental weights:")
     public int IS_INVISIBLE_WEIGHT = 80;
     public int IS_BEHIND_WEIGHT = 70;
-    public int SPRINTING_WEIGHT = 70;
+    public int SPRINTING_WEIGHT = 50;
     public int ON_BUSH_WEIGHT = 60;
-    public int LAST_ATTACKER_WEIGHT = 40;
-    public int IN_SIGHT_WEIGHT = 40;
-    public int CROUCHING_WEIGHT = 20;
-    public int RAINING_WEIGHT = 15;
-    public int MOVING_WEIGHT = 10;
+    public int LAST_ATTACKER_WEIGHT = 50;
+    public int IN_SIGHT_WEIGHT = 50;
+    public int RAINING_WEIGHT = 20;
+    public int MOVING_WEIGHT = 30;
+    public int CROUCHING_WEIGHT = 25;
 
     // Used to validate the stealth blacklist
     public boolean isBlacklisted(Entity entity) {

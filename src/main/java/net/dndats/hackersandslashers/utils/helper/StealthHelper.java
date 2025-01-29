@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class StealthHelper {
 
-    public static boolean isBeingSeen(Player player) {
+    public static boolean isInSight(Player player) {
         if (player == null) return false;
         final Vec3 surroundings = new Vec3(player.getX(), player.getY(), player.getZ());
         for (Mob mob : player.level().getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32))) {
