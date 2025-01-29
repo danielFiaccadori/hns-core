@@ -15,7 +15,16 @@ public class MobData implements INBTSerializable<CompoundTag> {
     private List<Player> mobMemory = new LinkedList<>();
     private int alertLevel = 0;
     private boolean isAlert = false;
+    private boolean isPatrolling = false;
     private String currentTarget = "";
+
+    public boolean isPatrolling() {
+        return isPatrolling;
+    }
+
+    public void setPatrolling(boolean patrolling) {
+        isPatrolling = patrolling;
+    }
 
     public List<Player> getMobMemory() {
         return mobMemory;
@@ -82,6 +91,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
         CompoundTag tag = new CompoundTag();
         tag.putInt("alertLevel", alertLevel);
         tag.putBoolean("isAlert", isAlert);
+        tag.putBoolean("isPatrolling", isPatrolling);
         tag.putString("currentTarget", currentTarget);
         return tag;
     }
@@ -90,6 +100,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag tag) {
         alertLevel = tag.getInt("alertLevel");
         isAlert = tag.getBoolean("isAlert");
+        isPatrolling = tag.getBoolean("isPatrolling");
         currentTarget = tag.getString("currentTarget");
     }
 

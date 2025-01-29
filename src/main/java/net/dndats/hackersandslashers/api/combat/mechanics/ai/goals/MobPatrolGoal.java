@@ -9,14 +9,14 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.EnumSet;
 
-public class MobSearchTargetGoal extends Goal {
+public class MobPatrolGoal extends Goal {
 
     private final PathfinderMob mob;
     private Player target;
     private BlockPos targetPos;
     private double searchSpeed = 1;
 
-    public MobSearchTargetGoal(PathfinderMob mob) {
+    public MobPatrolGoal(PathfinderMob mob) {
         this.mob = mob;
         this.setFlags(EnumSet.of(Flag.MOVE));
     }
@@ -40,6 +40,7 @@ public class MobSearchTargetGoal extends Goal {
             targetPos = target.blockPosition();
             double offsetX = mob.getRandom().nextInt(-3, 3);
             double offsetZ = mob.getRandom().nextInt(-3, 3);
+            EntityHelper.setIsPatrolling(mob, true);
             mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
         }
 
@@ -66,6 +67,7 @@ public class MobSearchTargetGoal extends Goal {
     public void stop() {
         targetPos = null;
         EntityHelper.clearMobMemories(mob);
+        EntityHelper.setIsPatrolling(mob, false);
     }
 
 }

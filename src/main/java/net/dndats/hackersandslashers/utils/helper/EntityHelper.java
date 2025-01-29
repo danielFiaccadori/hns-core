@@ -69,6 +69,14 @@ public class EntityHelper {
 
     // Target Management
 
+    public static void setIsPatrolling(Mob mob, boolean is) {
+        getDetectabilityData(mob).setPatrolling(is);
+    }
+
+    public static boolean getIsPatrolling(Mob mob) {
+        return getDetectabilityData(mob).isPatrolling();
+    }
+
     public static void setCurrentTargetId(Mob mob, Player player) {
         getDetectabilityData(mob).setCurrentTarget(player.getUUID().toString());
     }
