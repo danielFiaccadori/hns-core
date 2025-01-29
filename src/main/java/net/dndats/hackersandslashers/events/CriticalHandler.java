@@ -6,7 +6,7 @@ import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.api.manager.CriticalManager;
 import net.dndats.hackersandslashers.common.network.packets.PacketPlayCameraShake;
-import net.dndats.hackersandslashers.utils.CombatHelper;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;

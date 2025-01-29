@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.events;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.bash.Bash;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
-import net.dndats.hackersandslashers.utils.AnimationHelper;
+import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;

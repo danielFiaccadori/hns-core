@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.api.item;
 
-import net.dndats.hackersandslashers.utils.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 

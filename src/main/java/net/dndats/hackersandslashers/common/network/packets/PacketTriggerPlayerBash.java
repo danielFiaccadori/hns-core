@@ -5,7 +5,7 @@ import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.data.IsBashingData;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.dndats.hackersandslashers.common.setup.ModData;
-import net.dndats.hackersandslashers.utils.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.TickScheduler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;

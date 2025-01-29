@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.ai.goals;
 
 import net.dndats.hackersandslashers.common.setup.ModData;
-import net.dndats.hackersandslashers.utils.EntityHelper;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;

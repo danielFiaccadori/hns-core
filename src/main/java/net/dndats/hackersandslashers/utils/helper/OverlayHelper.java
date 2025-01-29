@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.utils;
+package net.dndats.hackersandslashers.utils.helper;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;

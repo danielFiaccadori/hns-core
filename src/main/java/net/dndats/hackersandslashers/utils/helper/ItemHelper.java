@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.utils;
+package net.dndats.hackersandslashers.utils.helper;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
