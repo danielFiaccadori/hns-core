@@ -52,7 +52,7 @@ public class StealthHandler {
         try {
             if (!event.getEntity().level().isClientSide) {
                 scheduledTracker++;
-                if (scheduledTracker >= 5) {
+                if (scheduledTracker >= HackersAndSlashers.serverConfig.scheduled_tracker_timing) {
                     scheduledTracker = 0;
                     for (Player player : event.getEntity().level().players()) {
                         Stealth.updatePlayerVisibility(player);

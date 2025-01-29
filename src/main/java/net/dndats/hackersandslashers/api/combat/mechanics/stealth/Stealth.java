@@ -121,14 +121,15 @@ public class Stealth {
 
         // Maleficial scaling
         int positivePoints = 0;
+        positivePoints += EntityHelper.getIsPatrolling(mob) ? 50 : 0;
         positivePoints += PlayerHelper.getDynamicLightWeight(player);
+        positivePoints += EntityHelper.isInCombatWithPlayer(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
         positivePoints += player.isSprinting() ? SPRINTING_WEIGHT : 0;
         positivePoints += PlayerHelper.isMoving(player) ? MOVING_WEIGHT : 0;
-        positivePoints += EntityHelper.isInCombatWithPlayer(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
         positivePoints += StealthHelper.isInSight(player) ? IN_SIGHT_WEIGHT : 0;
 
         float armorPenalty = PlayerHelper.getArmorStealthReductionFactor(player);
-        points = (int) ((negativePoints / armorPenalty) + positivePoints);
+        points = (int) (negativePoints / armorPenalty) + positivePoints;
 
         return Math.min(points, 100);
     }
