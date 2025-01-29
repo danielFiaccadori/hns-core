@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.api.manager;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICritical;
-import net.dndats.hackersandslashers.utils.CombatHelper;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 

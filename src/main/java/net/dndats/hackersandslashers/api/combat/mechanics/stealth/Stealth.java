@@ -3,9 +3,9 @@ package net.dndats.hackersandslashers.api.combat.mechanics.stealth;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
-import net.dndats.hackersandslashers.utils.EntityHelper;
-import net.dndats.hackersandslashers.utils.PlayerHelper;
-import net.dndats.hackersandslashers.utils.StealthHelper;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -25,7 +25,7 @@ public class Stealth {
     private static final int SPRINTING_WEIGHT = HackersAndSlashers.serverConfig.SPRINTING_WEIGHT;
     private static final int ON_BUSH_WEIGHT = HackersAndSlashers.serverConfig.ON_BUSH_WEIGHT;
     private static final int LAST_ATTACKER_WEIGHT = HackersAndSlashers.serverConfig.LAST_ATTACKER_WEIGHT;
-    private static final int BEING_SEEN_WEIGHT = HackersAndSlashers.serverConfig.BEING_SEEN_WEIGHT;
+    private static final int BEING_SEEN_WEIGHT = HackersAndSlashers.serverConfig.IN_SIGHT_WEIGHT;
     private static final int CROUCHING_WEIGHT = HackersAndSlashers.serverConfig.CROUCHING_WEIGHT;
     private static final int RAINING_WEIGHT = HackersAndSlashers.serverConfig.RAINING_WEIGHT;
     private static final int MOVING_WEIGHT = HackersAndSlashers.serverConfig.MOVING_WEIGHT;
@@ -36,9 +36,8 @@ public class Stealth {
      */
 
     public static void stealthBehavior(LivingChangeTargetEvent event) {
-        if (event.getEntity() instanceof Mob mob && event.getNewAboutToBeSetTarget() instanceof Player player) {
 
-            /*
+        /*
                                                    Welcome to the
                                            --{ STEALTH'O METER HEART:D }--
 
@@ -47,6 +46,8 @@ public class Stealth {
                            of this function.
 
             */
+
+        if ((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player) {
 
             // CALCULATE ALERT POINTS AND GET MOBS ALERT LEVEL
 
@@ -65,23 +66,30 @@ public class Stealth {
 
             // MANAGES MOB DATA
 
-            if (EntityHelper.canSee(player, mob)) {
+            if (!HackersAndSlashers.serverConfig.isBlacklisted(mob)) {
+                if (EntityHelper.canSee(player, mob)) {
+                    if (alertLevel < 100) {
+                        int newAlertLevel = Math.min(100, Math.max(0, alertLevel + alertPoints));
+                        EntityHelper.setAlertLevel(mob, newAlertLevel);
+                        EntityHelper.setAlert(mob, true);
+                    }
+                } else if (PlayerHelper.isOnBush(player) || PlayerHelper.isAtDarkPlace(player, mob) || !EntityHelper.canSee(player, mob)) {
+                    if (EntityHelper.getAlertLevel(mob) == 0) {
+                        EntityHelper.resetCurrentTargetId(mob);
+                    }
+                    EntityHelper.setAlert(mob, false);
+                }
+
+                // CANCELS TARGETING FOR MOBS WHO AREN'T AWARE (before targeting)
+
                 if (alertLevel < 100) {
-                    int newAlertLevel = Math.min(100, Math.max(0, alertLevel + alertPoints));
-                    EntityHelper.setAlertLevel(mob, newAlertLevel);
+                    event.setCanceled(true);
+                }
+            } else {
+                if (alertLevel < 100) {
+                    EntityHelper.setAlertLevel(mob, 100);
                     EntityHelper.setAlert(mob, true);
                 }
-            } else if (PlayerHelper.isOnBush(player) || PlayerHelper.isAtDarkPlace(player) || !EntityHelper.canSee(player, mob)) {
-                if (EntityHelper.getAlertLevel(mob) == 0) {
-                    EntityHelper.resetCurrentTargetId(mob);
-                }
-                EntityHelper.setAlert(mob, false);
-            }
-
-            // CANCELS TARGETING FOR MOBS WHO AREN'T AWARE
-
-            if (alertLevel < 100) {
-                event.setCanceled(true);
             }
 
         }
@@ -101,7 +109,7 @@ public class Stealth {
         points -= EntityHelper.getDistanceBetweenEntities(player, mob);
         points -= (int) PlayerHelper.getSneakiness(player);
         points += PlayerHelper.getArmorLevel(player) + PlayerHelper.lightLevel(player);
-        points -= PlayerHelper.isAtDarkPlace(player) ? IS_AT_DARK_PLACE : 0;
+        points -= PlayerHelper.isAtDarkPlace(player, mob) ? IS_AT_DARK_PLACE : 0;
         points -= (player.level().isRaining() || player.level().isThundering()) ? RAINING_WEIGHT : 0;
         points += player.isSprinting() ? SPRINTING_WEIGHT : 0;
         points -= player.isCrouching() ? CROUCHING_WEIGHT : 0;
@@ -111,7 +119,7 @@ public class Stealth {
         points -= PlayerHelper.isPlayerBehind(mob, player) ? IS_BEHIND_WEIGHT : 0;
         points += EntityHelper.isInCombatWithPlayer(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
         points += StealthHelper.isBeingSeen(player) ? BEING_SEEN_WEIGHT : 0;
-        return points;
+        return Math.min(points, 100);
     }
 
     /**

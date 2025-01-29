@@ -1,13 +1,11 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.bash;
 
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
-import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerBash;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
-import net.dndats.hackersandslashers.utils.AnimationHelper;
-import net.dndats.hackersandslashers.utils.ItemHelper;
-import net.dndats.hackersandslashers.utils.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;

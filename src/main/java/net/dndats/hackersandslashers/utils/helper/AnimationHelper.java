@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.utils;
+package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.client.animations.PlayerAnimator;

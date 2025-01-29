@@ -1,10 +1,9 @@
 package net.dndats.hackersandslashers.client.viewport;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
-import net.dndats.hackersandslashers.utils.OverlayHelper;
-import net.dndats.hackersandslashers.utils.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;

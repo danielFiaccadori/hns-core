@@ -1,10 +1,12 @@
-package net.dndats.hackersandslashers.utils;
+package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -28,7 +30,7 @@ import java.util.Objects;
 
 public class PlayerHelper {
 
-    private static final int DARK_PLACE_THRESHOLD = 8;
+    private static final int DARK_PLACE_THRESHOLD = 5;
     private static final double HEAVY_ATTACK_SPEED = 1.4;
     private static final double LIGHT_ATTACK_SPEED = 1.9;
 
@@ -46,13 +48,18 @@ public class PlayerHelper {
 
     // Checkers
 
-    public static boolean isAtDarkPlace(Player player) {
-        return lightLevel(player) < DARK_PLACE_THRESHOLD;
+    public static boolean isAtDarkPlace(Player player, Mob mob) {
+        boolean playerInDark = lightLevel(player) < DARK_PLACE_THRESHOLD;
+        boolean mobInDark = lightLevel(mob) < DARK_PLACE_THRESHOLD;
+        boolean hasLineOfSight = mob.hasLineOfSight(player);
+
+        return playerInDark && (!hasLineOfSight || mobInDark);
     }
 
-    public static int lightLevel(Player player) {
-        Level level = player.level();
-        BlockPos position = player.blockPosition();
+    public static int lightLevel(Entity entity) {
+        Level level = entity.level();
+        BlockPos position = entity.blockPosition();
+
         return Math.max(
                 level.getBrightness(LightLayer.SKY, position),
                 level.getBrightness(LightLayer.BLOCK, position)
