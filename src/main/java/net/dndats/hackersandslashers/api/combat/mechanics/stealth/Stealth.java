@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -21,7 +22,6 @@ public class Stealth {
 
     private static final int IS_INVISIBLE_WEIGHT = HackersAndSlashers.serverConfig.IS_INVISIBLE_WEIGHT;
     private static final int IS_BEHIND_WEIGHT = HackersAndSlashers.serverConfig.IS_BEHIND_WEIGHT;
-    private static final int IS_AT_DARK_PLACE = HackersAndSlashers.serverConfig.IS_AT_DARK_PLACE;
     private static final int SPRINTING_WEIGHT = HackersAndSlashers.serverConfig.SPRINTING_WEIGHT;
     private static final int ON_BUSH_WEIGHT = HackersAndSlashers.serverConfig.ON_BUSH_WEIGHT;
     private static final int LAST_ATTACKER_WEIGHT = HackersAndSlashers.serverConfig.LAST_ATTACKER_WEIGHT;
@@ -56,6 +56,13 @@ public class Stealth {
 
             EntityHelper.setCurrentTargetId(mob, player);
 
+            // MAKES THE MOB REMEMBER PLAYERS THAT HAVE BEEN SLIGHTLY SEEN
+
+            if (PlayerHelper.getVisibilityLevel(player) > 60) {
+                // If a mob slightly saw the player, then it remember of him
+                EntityHelper.makeMobRemember(mob, player);
+            }
+
             // CANCELS TARGETING FOR MOBS WHO AREN'T AWARE
 
             if (alertLevel == 0) {
@@ -73,7 +80,7 @@ public class Stealth {
                         EntityHelper.setAlertLevel(mob, newAlertLevel);
                         EntityHelper.setAlert(mob, true);
                     }
-                } else if (PlayerHelper.isOnBush(player) || PlayerHelper.isAtDarkPlace(player, mob) || !EntityHelper.canSee(player, mob)) {
+                } else if (!EntityHelper.canSee(player, mob)) {
                     if (EntityHelper.getAlertLevel(mob) == 0) {
                         EntityHelper.resetCurrentTargetId(mob);
                     }
@@ -106,19 +113,29 @@ public class Stealth {
 
     private static int calculateAlertPoints(Player player, Mob mob) {
         int points = 0;
-        points -= EntityHelper.getDistanceBetweenEntities(player, mob);
-        points -= (int) PlayerHelper.getSneakiness(player);
-        points += PlayerHelper.getArmorLevel(player) + PlayerHelper.lightLevel(player);
-        points -= PlayerHelper.isAtDarkPlace(player, mob) ? IS_AT_DARK_PLACE : 0;
-        points -= (player.level().isRaining() || player.level().isThundering()) ? RAINING_WEIGHT : 0;
-        points += player.isSprinting() ? SPRINTING_WEIGHT : 0;
-        points -= player.isCrouching() ? CROUCHING_WEIGHT : 0;
-        points -= player.isInvisible() ? IS_INVISIBLE_WEIGHT : 0;
-        points -= PlayerHelper.isOnBush(player) ? ON_BUSH_WEIGHT : 0;
-        points += PlayerHelper.isMoving(player) ? MOVING_WEIGHT : 0;
-        points -= PlayerHelper.isPlayerBehind(mob, player) ? IS_BEHIND_WEIGHT : 0;
-        points += EntityHelper.isInCombatWithPlayer(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
-        points += StealthHelper.isBeingSeen(player) ? BEING_SEEN_WEIGHT : 0;
+
+        // Beneficial scaling
+        int negativePoints = 0;
+        negativePoints -= EntityHelper.getDistanceBetweenEntities(player, mob);
+        negativePoints -= (int) PlayerHelper.getSneakiness(player);
+        negativePoints -= (player.level().isRaining() || player.level().isThundering()) ? RAINING_WEIGHT : 0;
+        negativePoints -= player.isCrouching() ? CROUCHING_WEIGHT : 0;
+        negativePoints -= player.isInvisible() ? IS_INVISIBLE_WEIGHT : 0;
+        negativePoints -= PlayerHelper.isOnBush(player) ? ON_BUSH_WEIGHT : 0;
+        negativePoints -= PlayerHelper.isPlayerBehind(mob, player) ? IS_BEHIND_WEIGHT : 0;
+
+        // Maleficial scaling
+        int positivePoints = 0;
+        positivePoints += PlayerHelper.getDynamicLightWeight(player);
+        positivePoints += player.isSprinting() ? SPRINTING_WEIGHT : 0;
+        positivePoints += PlayerHelper.isMoving(player) ? MOVING_WEIGHT : 0;
+        positivePoints += EntityHelper.isInCombatWithPlayer(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
+        positivePoints += StealthHelper.isBeingSeen(player) ? BEING_SEEN_WEIGHT : 0;
+
+        float armorPenalty = PlayerHelper.getArmorStealthReductionFactor(player);
+        points = (int) ((negativePoints / armorPenalty) + positivePoints);
+
+        player.sendSystemMessage(Component.literal("Now you are " + Math.min(points, 100) + "% visible"));
         return Math.min(points, 100);
     }
 
@@ -199,17 +216,10 @@ public class Stealth {
      */
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
-        if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
-            if (PlayerHelper.getVisibilityLevel(player) > 40) {
-                // If a mob slightly saw the player, then it remember of him
-                EntityHelper.makeMobRemember(mob, player);
-            }
+        if (event.getSource().getEntity() instanceof Player && event.getEntity() instanceof Mob mob) {
             if (EntityHelper.getAlertLevel(mob) < 100) {
                 EntityHelper.setAlertLevel(mob, EntityHelper.getAlertLevel(mob) + 100);
             }
-        } else if (event.getSource().getEntity() instanceof Mob mob && event.getEntity() instanceof Player player) {
-            // If a player attacked a mob, then the mob will remember of him too
-            EntityHelper.makeMobRemember(mob, player);
         }
     }
 

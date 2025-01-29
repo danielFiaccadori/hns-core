@@ -28,7 +28,6 @@ public class ServerConfig implements ConfigData {
     @Comment("\nChanges the Stealth system environmental weights:")
     public int IS_INVISIBLE_WEIGHT = 80;
     public int IS_BEHIND_WEIGHT = 70;
-    public int IS_AT_DARK_PLACE = 50;
     public int SPRINTING_WEIGHT = 70;
     public int ON_BUSH_WEIGHT = 60;
     public int LAST_ATTACKER_WEIGHT = 40;

@@ -3,10 +3,10 @@ package net.dndats.hackersandslashers.utils.helper;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -30,7 +30,6 @@ import java.util.Objects;
 
 public class PlayerHelper {
 
-    private static final int DARK_PLACE_THRESHOLD = 5;
     private static final double HEAVY_ATTACK_SPEED = 1.4;
     private static final double LIGHT_ATTACK_SPEED = 1.9;
 
@@ -48,15 +47,22 @@ public class PlayerHelper {
 
     // Checkers
 
-    public static boolean isAtDarkPlace(Player player, Mob mob) {
-        boolean playerInDark = lightLevel(player) < DARK_PLACE_THRESHOLD;
-        boolean mobInDark = lightLevel(mob) < DARK_PLACE_THRESHOLD;
-        boolean hasLineOfSight = mob.hasLineOfSight(player);
+    public static int getDynamicLightWeight(Entity entity) {
+        int light = lightLevel(entity);
 
-        return playerInDark && (!hasLineOfSight || mobInDark);
+        // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
+        int weight = (int) (100 / (1 + Math.exp(-0.4 * (light - 7.5))) - 50);
+
+        if (entity.level().isNight() && entity.level().getBrightness(LightLayer.SKY, entity.blockPosition()) > 10) {
+            if (weight > 0) {
+                weight /= 2;
+            }
+        }
+
+        return weight;
     }
 
-    public static int lightLevel(Entity entity) {
+    private static int lightLevel(Entity entity) {
         Level level = entity.level();
         BlockPos position = entity.blockPosition();
 
@@ -82,8 +88,9 @@ public class PlayerHelper {
         return (float) getAttributeValue(player, ModAttributes.HEADSHOT_POWER);
     }
 
-    public static int getArmorLevel(Player player) {
-        return player.getArmorValue();
+    public static float getArmorStealthReductionFactor(Player player) {
+        int armor = player.getArmorValue();
+        return 1.0f + (armor / 20.0f);
     }
 
     public static boolean isPlayerBehind(LivingEntity target, Player player) {
