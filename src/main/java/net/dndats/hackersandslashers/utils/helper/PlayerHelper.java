@@ -1,9 +1,9 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -101,7 +101,7 @@ public class PlayerHelper {
                 player.getZ() - target.getZ()
         ).normalize();
         double angle = Math.acos(mobForward.dot(mobToPlayer)) * (180 / Math.PI);
-        return angle > 90;
+        return angle > HackersAndSlashers.serverConfig.mob_fov;
     }
 
     public static boolean isOnBush(Player player) {
