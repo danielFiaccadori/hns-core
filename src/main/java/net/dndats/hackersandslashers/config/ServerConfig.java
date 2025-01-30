@@ -28,19 +28,18 @@ public class ServerConfig implements ConfigData {
     @Comment("\nSets mobs field of view: ")
     public int mob_fov = 90;
 
-    @Comment("\nHow many ticks does takes for the server update the stealth level (low numbers can cause performance issues):")
-    public int scheduled_tracker_timing= 5;
+    @Comment("\nHow many ticks does takes for the server update the stealth level (lower values can cause performance issues, i recommend from 5 to 10):")
+    public int scheduled_tracker_timing= 10;
 
     @Comment("\nChanges the Stealth system environmental weights:")
     public int IS_INVISIBLE_WEIGHT = 80;
-    public int IS_BEHIND_WEIGHT = 70;
-    public int SPRINTING_WEIGHT = 60;
+    public int SPRINTING_WEIGHT = 40;
     public int ON_BUSH_WEIGHT = 60;
-    public int LAST_ATTACKER_WEIGHT = 50;
-    public int IN_SIGHT_WEIGHT = 40;
+    public int LAST_ATTACKER_WEIGHT = 40;
+    public int IN_SIGHT_WEIGHT = 30;
     public int RAINING_WEIGHT = 20;
     public int MOVING_WEIGHT = 10;
-    public int CROUCHING_WEIGHT = 25;
+    public int CROUCHING_WEIGHT = 30;
 
     // Used to validate the stealth blacklist
     public boolean isBlacklisted(Entity entity) {

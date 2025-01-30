@@ -19,15 +19,14 @@ import java.util.Objects;
 
 public class Stealth {
 
-    private static final int IS_INVISIBLE_WEIGHT = HackersAndSlashers.serverConfig.IS_INVISIBLE_WEIGHT;
-    private static final int IS_BEHIND_WEIGHT = HackersAndSlashers.serverConfig.IS_BEHIND_WEIGHT;
-    private static final int SPRINTING_WEIGHT = HackersAndSlashers.serverConfig.SPRINTING_WEIGHT;
-    private static final int ON_BUSH_WEIGHT = HackersAndSlashers.serverConfig.ON_BUSH_WEIGHT;
-    private static final int LAST_ATTACKER_WEIGHT = HackersAndSlashers.serverConfig.LAST_ATTACKER_WEIGHT;
-    private static final int IN_SIGHT_WEIGHT = HackersAndSlashers.serverConfig.IN_SIGHT_WEIGHT;
-    private static final int CROUCHING_WEIGHT = HackersAndSlashers.serverConfig.CROUCHING_WEIGHT;
-    private static final int RAINING_WEIGHT = HackersAndSlashers.serverConfig.RAINING_WEIGHT;
-    private static final int MOVING_WEIGHT = HackersAndSlashers.serverConfig.MOVING_WEIGHT;
+    private static final int IS_INVISIBLE_WEIGHT = 80;
+    private static final int SPRINTING_WEIGHT = 30;
+    private static final int ON_BUSH_WEIGHT = 60;
+    private static final int LAST_ATTACKER_WEIGHT = 40;
+    private static final int IN_SIGHT_WEIGHT = 30;
+    private static final int CROUCHING_WEIGHT = 30;
+    private static final int RAINING_WEIGHT = 20;
+    private static final int MOVING_WEIGHT = 5;
 
     /**
      * This method represents the stealth mechanic behavior.
@@ -59,7 +58,7 @@ public class Stealth {
 
                 // MAKES THE MOB REMEMBER PLAYERS THAT HAVE BEEN SLIGHTLY SEEN
 
-                if (PlayerHelper.getVisibilityLevel(player) > 60) {
+                if (PlayerHelper.getVisibilityLevel(player) > 40) {
                     // If a mob slightly saw the player, then it remember of him
                     EntityHelper.makeMobRemember(mob, player);
                 }
@@ -108,6 +107,7 @@ public class Stealth {
 
     private static int calculateAlertPoints(Player player, Mob mob) {
         int points;
+        int fovPenalty = 0;
 
         // Beneficial scaling
         int negativePoints = 0;
@@ -117,19 +117,20 @@ public class Stealth {
         negativePoints -= player.isCrouching() ? CROUCHING_WEIGHT : 0;
         negativePoints -= player.isInvisible() ? IS_INVISIBLE_WEIGHT : 0;
         negativePoints -= PlayerHelper.isOnBush(player) ? ON_BUSH_WEIGHT : 0;
-        negativePoints -= PlayerHelper.isPlayerBehind(mob, player) ? IS_BEHIND_WEIGHT : 0;
 
         // Maleficial scaling
         int positivePoints = 0;
-        positivePoints += EntityHelper.getIsPatrolling(mob) ? 50 : 0;
         positivePoints += PlayerHelper.getDynamicLightWeight(player);
+        positivePoints += EntityHelper.getIsPatrolling(mob) ? 20 : 0;
         positivePoints += EntityHelper.isInCombatWithPlayer(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
         positivePoints += player.isSprinting() ? SPRINTING_WEIGHT : 0;
         positivePoints += PlayerHelper.isMoving(player) ? MOVING_WEIGHT : 0;
         positivePoints += StealthHelper.isInSight(player) ? IN_SIGHT_WEIGHT : 0;
 
+        fovPenalty += PlayerHelper.isPlayerBehind(mob, player) ? 1 : 2;
+
         float armorPenalty = PlayerHelper.getArmorStealthReductionFactor(player);
-        points = (int) (negativePoints / armorPenalty) + positivePoints;
+        points = (int) (negativePoints / armorPenalty) + positivePoints * fovPenalty;
 
         return Math.min(points, 100);
     }
