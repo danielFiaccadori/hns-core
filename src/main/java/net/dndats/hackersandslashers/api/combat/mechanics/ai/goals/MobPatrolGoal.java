@@ -23,8 +23,7 @@ public class MobPatrolGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return (mob.hasData(ModData.MOB_DETECTABILITY) && EntityHelper.hasMobMemories(mob) && !EntityHelper.isAlert(mob))
-                || (EntityHelper.getAlertLevel(mob) > 40);
+        return EntityHelper.hasMobMemories(mob);
     }
 
     @Override
