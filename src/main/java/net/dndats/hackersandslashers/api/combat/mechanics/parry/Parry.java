@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.parry;
 
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
+import net.dndats.hackersandslashers.common.network.packets.PacketSetPlayerParry;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerParry;
@@ -102,6 +103,13 @@ public class Parry {
                 && ItemHelper.isHoldingParryItem(player)
                 && !(player.getOffhandItem().getItem() instanceof ShieldItem)
                 && !player.swinging;
+    }
+
+    public static void cancel(Player player) {
+        if (player == null) return;
+        var playerData = player.getData(ModData.IS_PARRYING);
+        playerData.setIsParrying(false);
+        PacketDistributor.sendToServer(new PacketSetPlayerParry(playerData));
     }
 
 }

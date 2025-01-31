@@ -5,15 +5,11 @@ import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.player.Player;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class EntityHelper {
@@ -29,7 +25,7 @@ public class EntityHelper {
 
     // Memory Management
 
-    public static List<Player> getMobMemories(Mob mob) {
+    public static List<Entity> getMobMemories(Mob mob) {
         return getDetectabilityData(mob).getMobMemory();
     }
 
@@ -41,8 +37,8 @@ public class EntityHelper {
         return getDetectabilityData(mob).hasMemories();
     }
 
-    public static void makeMobRemember(Mob mob, Player player) {
-        getDetectabilityData(mob).addOnMemory(player);
+    public static void makeMobRemember(Mob mob, Entity target) {
+        getDetectabilityData(mob).addOnMemory(target);
     }
 
     public static void makeMobForget(Mob mob, Player player) {
@@ -99,17 +95,17 @@ public class EntityHelper {
         return getDetectabilityData(mob).isAlert();
     }
 
-    public static void setAlertLevel(Mob mob, int alertLevel) {
-        getDetectabilityData(mob).setAlertLevel(alertLevel);
+    public static void setSightLevel(Mob mob, double alertLevel) {
+        getDetectabilityData(mob).setSightLevel(alertLevel);
     }
 
-    public static int getAlertLevel(Mob mob) {
-        return getDetectabilityData(mob).getAlertLevel();
+    public static double getSightLevel(Mob mob) {
+        return getDetectabilityData(mob).getSightLevel();
     }
 
     // Distance Calculation
 
-    public static int getDistanceBetweenEntities(LivingEntity entity1, LivingEntity entity2) {
+    public static int getDistanceBetweenEntities(Entity entity1, Entity entity2) {
         if (entity1 == null || entity2 == null) return 0;
 
         double dx = entity2.getX() - entity1.getX();

@@ -3,20 +3,21 @@ package net.dndats.hackersandslashers.api.combat.mechanics.ai.goals;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 
 import java.util.EnumSet;
 
-public class MobPatrolGoal extends Goal {
+public class PatrolGoal extends Goal {
 
     private final PathfinderMob mob;
-    private Player target;
+    private Entity target;
     private BlockPos targetPos;
     private double searchSpeed = 1;
 
-    public MobPatrolGoal(PathfinderMob mob) {
+    public PatrolGoal(PathfinderMob mob) {
         this.mob = mob;
         this.setFlags(EnumSet.of(Flag.MOVE));
     }
@@ -48,12 +49,16 @@ public class MobPatrolGoal extends Goal {
     @Override
     public void tick() {
         double distance = EntityHelper.getDistanceBetweenEntities(target, mob);
-        if (distance > 15) {
-            mob.getNavigation().setSpeedModifier(1.1); // Fast speed
-        } else if (distance > 5) {
-            mob.getNavigation().setSpeedModifier(1.0); // Normal speed
+        if (target instanceof Projectile) {
+            mob.getNavigation().setSpeedModifier(0.75);
         } else {
-            mob.getNavigation().setSpeedModifier(0.8); // Slow speed (sneaking)
+            if (distance > 15) {
+                mob.getNavigation().setSpeedModifier(0.9); // Fast speed
+            } else if (distance > 5) {
+                mob.getNavigation().setSpeedModifier(0.8); // Normal speed
+            } else {
+                mob.getNavigation().setSpeedModifier(0.7); // Slow speed (sneaking)
+            }
         }
     }
 

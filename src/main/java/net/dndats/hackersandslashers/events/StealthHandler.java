@@ -5,9 +5,11 @@ import net.dndats.hackersandslashers.api.combat.mechanics.stealth.Stealth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -20,6 +22,24 @@ public class StealthHandler {
             Stealth.stealthBehavior(event);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to cancel entity target: {}", e.getMessage());
+        }
+    }
+
+    @SubscribeEvent
+    public static void handleBlockBreakBehavior(BlockEvent.BreakEvent event) {
+        try {
+            Stealth.blockBreakBehavior(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs: {}", e.getMessage());
+        }
+    }
+
+    @SubscribeEvent
+    public static void handleProjectileImpactBehavior(ProjectileImpactEvent event) {
+        try {
+            Stealth.projectileImpactBehavior(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to alert a mob from a projectile impact: {}", e.getMessage());
         }
     }
 
@@ -52,7 +72,7 @@ public class StealthHandler {
         try {
             if (!event.getEntity().level().isClientSide) {
                 scheduledTracker++;
-                if (scheduledTracker >= HackersAndSlashers.serverConfig.scheduled_tracker_timing) {
+                if (scheduledTracker >= 5) {
                     scheduledTracker = 0;
                     for (Player player : event.getEntity().level().players()) {
                         Stealth.updatePlayerVisibility(player);

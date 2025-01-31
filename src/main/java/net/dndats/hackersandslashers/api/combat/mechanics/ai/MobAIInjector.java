@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.api.combat.mechanics.ai;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.ai.goals.LookAtVisiblePlayerGoal;
-import net.dndats.hackersandslashers.api.combat.mechanics.ai.goals.MobPatrolGoal;
+import net.dndats.hackersandslashers.api.combat.mechanics.ai.goals.PatrolGoal;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
@@ -26,7 +26,7 @@ public class MobAIInjector {
             }
 
             mob.goalSelector.addGoal(100, new LookAtVisiblePlayerGoal(mob, Player.class, 20));
-            mob.goalSelector.addGoal(100, new MobPatrolGoal(mob));
+            mob.goalSelector.addGoal(100, new PatrolGoal(mob));
         }
     }
 
