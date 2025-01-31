@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -30,13 +31,24 @@ public class ParryKeybindHandler {
         }
 
         if (ModKeybinds.PARRY.consumeClick()) {
-            if (Parry.canParry(player)) {
+            if (Parry.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
                 if (currentParryCooldown >= Parry.getCooldown(player)) {
                     currentParryCooldown = 0;
                     AnimationHelper.playBlockAnimation(player);
                     Parry.triggerDefensive(10, player);
                 }
             }
+        }
+    }
+
+    @SubscribeEvent
+    public static void cancelParryOnAttack(ClientTickEvent.Pre event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+
+        if (PlayerHelper.isParrying(player)
+                && (Minecraft.getInstance().options.keyAttack.consumeClick() || Minecraft.getInstance().options.keyAttack.isDown())) {
+            Parry.cancel(player);
         }
     }
 

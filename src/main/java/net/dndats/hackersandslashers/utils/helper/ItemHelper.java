@@ -56,6 +56,14 @@ public class ItemHelper {
         if (player == null) return false;
 
         ItemStack item = player.getWeaponItem();
+
+        if (item.getItem() instanceof HoeItem
+                || item.getItem() instanceof PickaxeItem
+                || item.getItem() instanceof ShovelItem
+                || item.getItem() instanceof AxeItem) {
+            return false;
+        }
+
         return item.getAttributeModifiers().modifiers().stream()
                 .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE)
                 && (item.getUseDuration(player) == 0 && item.getUseAnimation() != UseAnim.SPEAR);

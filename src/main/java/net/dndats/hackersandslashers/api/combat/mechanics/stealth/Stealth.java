@@ -7,26 +7,31 @@ import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
+import java.util.Comparator;
 import java.util.Objects;
+import java.util.Optional;
 
 public class Stealth {
 
-    private static final int IS_INVISIBLE_WEIGHT = 80;
-    private static final int SPRINTING_WEIGHT = 30;
-    private static final int ON_BUSH_WEIGHT = 60;
-    private static final int LAST_ATTACKER_WEIGHT = 40;
-    private static final int IN_SIGHT_WEIGHT = 30;
-    private static final int CROUCHING_WEIGHT = 30;
-    private static final int RAINING_WEIGHT = 20;
-    private static final int MOVING_WEIGHT = 5;
+    private static final double IS_INVISIBLE_WEIGHT = 80;
+    private static final double ON_BUSH_WEIGHT = 60;
+    private static final double LAST_ATTACKER_WEIGHT = 60;
+    private static final double IN_SIGHT_WEIGHT = 30;
+    private static final double CROUCHING_WEIGHT = 25;
+    private static final double RAINING_WEIGHT = 20;
+    private static final double USING_ITEM_WEIGHT = 10;
 
     /**
      * This method represents the stealth mechanic behavior.
@@ -51,8 +56,9 @@ public class Stealth {
 
                 // CALCULATE ALERT POINTS AND GET MOBS ALERT LEVEL
 
-                int alertPoints = calculateAlertPoints(player, mob);
-                int alertLevel = EntityHelper.getAlertLevel(mob);
+                double alertPoints = calculateAlertPoints(player, mob);
+                double alertLevel = EntityHelper.getSightLevel(mob);
+                boolean isBeingSeen = EntityHelper.canSee(player, mob);
 
                 EntityHelper.setCurrentTargetId(mob, player);
 
@@ -73,14 +79,14 @@ public class Stealth {
 
                 // MANAGES MOB DATA
 
-                if (EntityHelper.canSee(player, mob)) {
+                if (isBeingSeen) {
                     if (alertLevel < 100) {
-                        int newAlertLevel = Math.min(100, Math.max(0, alertLevel + alertPoints));
-                        EntityHelper.setAlertLevel(mob, newAlertLevel);
+                        double newAlertLevel = Math.min(100, Math.max(0, alertLevel + alertPoints));
+                        EntityHelper.setSightLevel(mob, newAlertLevel);
                         EntityHelper.setAlert(mob, true);
                     }
-                } else if (!EntityHelper.canSee(player, mob)) {
-                    if (EntityHelper.getAlertLevel(mob) == 0) {
+                } else {
+                    if (EntityHelper.getSightLevel(mob) == 0) {
                         EntityHelper.resetCurrentTargetId(mob);
                     }
                     EntityHelper.setAlert(mob, false);
@@ -105,32 +111,35 @@ public class Stealth {
      * @return the amount of points, or "visibility" of the player to the mob in context
      */
 
-    private static int calculateAlertPoints(Player player, Mob mob) {
-        int points;
-        int fovPenalty = 0;
+    private static double calculateAlertPoints(Player player, Mob mob) {
+        double points;
+        double fovPenalty = 0;
+        double distance = EntityHelper.getDistanceBetweenEntities(player, mob);
 
         // Beneficial scaling
-        int negativePoints = 0;
-        negativePoints -= EntityHelper.getDistanceBetweenEntities(player, mob);
-        negativePoints -= (int) PlayerHelper.getSneakiness(player);
+        double negativePoints = 0;
+        negativePoints -= (int) distance;
+        negativePoints -= (int) StealthHelper.getSneakiness(player);
         negativePoints -= (player.level().isRaining() || player.level().isThundering()) ? RAINING_WEIGHT : 0;
+        negativePoints -= !EntityHelper.getIsPatrolling(mob) ? 20 : 0;
         negativePoints -= player.isCrouching() ? CROUCHING_WEIGHT : 0;
         negativePoints -= player.isInvisible() ? IS_INVISIBLE_WEIGHT : 0;
-        negativePoints -= PlayerHelper.isOnBush(player) ? ON_BUSH_WEIGHT : 0;
+        negativePoints -= StealthHelper.isOnBush(player) ? ON_BUSH_WEIGHT : 0;
 
         // Maleficial scaling
-        int positivePoints = 0;
-        positivePoints += PlayerHelper.getDynamicLightWeight(player);
-        positivePoints += EntityHelper.getIsPatrolling(mob) ? 20 : 0;
+        double positivePoints = 0;
+        positivePoints += StealthHelper.getDynamicLightWeight(player);
+        positivePoints += EntityHelper.getIsPatrolling(mob) ? 10 : 0;
+        positivePoints += !player.isCrouching() ? 10 : 0;
         positivePoints += EntityHelper.isInCombatWithPlayer(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
-        positivePoints += player.isSprinting() ? SPRINTING_WEIGHT : 0;
-        positivePoints += PlayerHelper.isMoving(player) ? MOVING_WEIGHT : 0;
+        positivePoints += StealthHelper.getMovementFactor(player);
         positivePoints += StealthHelper.isInSight(player) ? IN_SIGHT_WEIGHT : 0;
+        positivePoints += player.isUsingItem() ? USING_ITEM_WEIGHT : 0;
 
-        fovPenalty += PlayerHelper.isPlayerBehind(mob, player) ? 1 : 2;
+        fovPenalty += StealthHelper.isPlayerBehind(mob, player) ? 1 : 2;
 
-        float armorPenalty = PlayerHelper.getArmorStealthReductionFactor(player);
-        points = (int) (negativePoints / armorPenalty) + positivePoints * fovPenalty;
+        float armorPenalty = StealthHelper.getArmorStealthReductionFactor(player);
+        points = (negativePoints / armorPenalty) + positivePoints * fovPenalty;
 
         return Math.min(points, 100);
     }
@@ -144,39 +153,30 @@ public class Stealth {
 
     public static void updatePlayerVisibility(Player player) {
         if (player == null) return;
-        StealthHelper.mobAlertSetter(player);
-        final Vec3 surroundings = new Vec3(player.getX(), player.getY(), player.getZ());
-        Mob mostAlertMob = player.level().getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32))
-                .stream()
-                .filter(mob -> {
-                    MobData data = mob.getData(ModData.MOB_DETECTABILITY);
-                    if (data.getAlertLevel() > 0) {
-                        if (mob instanceof AgeableMob) {
-                            return mob.getLastAttacker() == player;
-                        } else {
-                            return !Objects.equals(data.getCurrentTarget(), "")
-                                    && data.getCurrentTarget().equals(player.getUUID().toString());
-                        }
-                    }
-                    return false;
-                })
-                .max((mob1, mob2) -> {
-                    int alertMob1 = EntityHelper.getAlertLevel(mob1);
-                    int alertMob2 = EntityHelper.getAlertLevel(mob2);
-                    return Integer.compare(alertMob1, alertMob2);
-                }).orElse(null);
-        if (mostAlertMob != null) {
-            int alertLevel = EntityHelper.getAlertLevel(mostAlertMob);
-            int newVisibilityLevel = calculateVisibilityLevel(alertLevel);
-            PlayerHelper.updateVisibilityLevel(player, newVisibilityLevel);
 
-        } else {
-            PlayerHelper.updateVisibilityLevel(player, 0);
-        }
+        StealthHelper.mobAlertSetter(player);
+        Vec3 surroundings = player.position();
+
+        Optional<Mob> mostAlertMob = player.level()
+                .getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32),
+                        mob -> isMobTrackingPlayer(mob, player))
+                .stream()
+                .max(Comparator.comparingDouble(EntityHelper::getSightLevel));
+
+        PlayerHelper.updateVisibilityLevel(player, mostAlertMob.map(EntityHelper::getSightLevel).orElse(0.0));
     }
 
-    private static int calculateVisibilityLevel(int alertLevel) {
-        return (alertLevel / 10) * 10;
+    /**
+     * Ensures that only mobs tracking this specific player are considered.
+     * Prevents multiplayer stealth interference.
+     */
+
+    private static boolean isMobTrackingPlayer(Mob mob, Player player) {
+        MobData data = mob.getData(ModData.MOB_DETECTABILITY);
+        return data.getSightLevel() > 0 && (
+                (mob instanceof AgeableMob ageableMob && Objects.equals(ageableMob.getLastAttacker(), player)) ||
+                        (!data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString()))
+        );
     }
 
     /**
@@ -187,33 +187,78 @@ public class Stealth {
 
     public static void mobAlert(EntityTickEvent event) {
         if (event.getEntity() instanceof Mob mob) {
-            if (EntityHelper.getAlertLevel(mob) > 0) {
-                EntityHelper.setAlertLevel(mob, EntityHelper.getAlertLevel(mob) - 1);
+            if (EntityHelper.getSightLevel(mob) > 0) {
+                EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) - 1);
             }
         } else {
             if (event.getEntity() instanceof AgeableMob ageableMob) {
                 if (ageableMob.isPanicking()) {
                     EntityHelper.setAlert(ageableMob, true);
-                    EntityHelper.setAlertLevel(ageableMob, 100);
+                    EntityHelper.setSightLevel(ageableMob, 100);
                 } else {
                     EntityHelper.setAlert(ageableMob, false);
-                    EntityHelper.setAlertLevel(ageableMob, 0);
+                    EntityHelper.setSightLevel(ageableMob, 0);
                 }
             }
         }
     }
 
     /**
-     * This method manages what happens with the stealth state when a mob is attacked
+     * Those methods manage multiple behaviors related to stealth
      *
-     * @param event: the event responsible by managing the alert state
      */
 
+    private static final double HIT_RADIUS = 12.0;
+    private static final double BREAK_RADIUS = 6.0;
+    private static final double IMPACT_RADIUS = 6.0;
+    private static final AABB REUSABLE_AABB = new AABB(Vec3.ZERO, Vec3.ZERO).inflate(HIT_RADIUS);
+
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
-        if (event.getSource().getEntity() instanceof Player && event.getEntity() instanceof Mob mob) {
-            if (EntityHelper.getAlertLevel(mob) < 100) {
-                EntityHelper.setAlertLevel(mob, EntityHelper.getAlertLevel(mob) + 100);
+        if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
+            if (EntityHelper.getSightLevel(mob) < 100) {
+                EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) + 100);
+                if (mob.getTarget() == player) {
+                    AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ());
+                    mob.level().getEntitiesOfClass(mob.getClass(), searchBox)
+                            .forEach(assignedMob -> {
+                                if (assignedMob.hasLineOfSight(player)) {
+                                    EntityHelper.makeMobRemember(mob, player);
+                                }
+                            });
+                }
             }
+        } else if (event.getSource().getEntity() instanceof Mob mob && event.getEntity() instanceof Player player) {
+            AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ());
+            mob.level().getEntitiesOfClass(mob.getClass(), searchBox)
+                    .forEach(assignedMob -> {
+                        if (assignedMob.hasLineOfSight(player)) {
+                            EntityHelper.makeMobRemember(mob, player);
+                        }
+                    });
+        }
+    }
+
+    public static void blockBreakBehavior(BlockEvent.BreakEvent event) {
+        Player player = event.getPlayer();
+        AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(BREAK_RADIUS);
+        player.level().getEntitiesOfClass(PathfinderMob.class, searchBox)
+                .forEach(listenerMob -> {
+                    if (listenerMob.hasLineOfSight(player)) {
+                        EntityHelper.makeMobRemember(listenerMob, player);
+                    }
+                });
+    }
+
+    public static void projectileImpactBehavior(ProjectileImpactEvent event) {
+        if (event.getProjectile().getOwner() instanceof Player) {
+            Entity target = event.getProjectile();
+            AABB searchBox = REUSABLE_AABB.move(target.getX(), target.getY(), target.getZ()).inflate(IMPACT_RADIUS);
+            target.level().getEntitiesOfClass(PathfinderMob.class, searchBox)
+                    .forEach(listenerMob -> {
+                        if (listenerMob.hasLineOfSight(target)) {
+                            EntityHelper.makeMobRemember(listenerMob, target);
+                        }
+                    });
         }
     }
 

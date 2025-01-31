@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.common.data;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
@@ -12,8 +13,8 @@ import java.util.List;
 
 public class MobData implements INBTSerializable<CompoundTag> {
 
-    private List<Player> mobMemory = new LinkedList<>();
-    private int alertLevel = 0;
+    private List<Entity> mobMemory = new LinkedList<>();
+    private double sightLevel = 0;
     private boolean isAlert = false;
     private boolean isPatrolling = false;
     private String currentTarget = "";
@@ -26,11 +27,11 @@ public class MobData implements INBTSerializable<CompoundTag> {
         isPatrolling = patrolling;
     }
 
-    public List<Player> getMobMemory() {
+    public List<Entity> getMobMemory() {
         return mobMemory;
     }
 
-    public Player getLastMemory() {
+    public Entity getLastMemory() {
         if (hasMemories()) {
             return mobMemory.getLast();
         }
@@ -49,25 +50,25 @@ public class MobData implements INBTSerializable<CompoundTag> {
         mobMemory.remove(player);
     }
 
-    public void addOnMemory(Player player) {
-        if (!mobMemory.contains(player)) {
-            mobMemory.add(player);
+    public void addOnMemory(Entity target) {
+        if (!mobMemory.contains(target)) {
+            mobMemory.add(target);
             if (mobMemory.size() > 3) {
                 mobMemory.removeFirst();
             }
         }
     }
 
-    public boolean hasOnMemory(Player player) {
-        return mobMemory.contains(player);
+    public boolean hasOnMemory(Entity target) {
+        return mobMemory.contains(target);
     }
 
-    public int getAlertLevel() {
-        return alertLevel;
+    public double getSightLevel() {
+        return sightLevel;
     }
 
-    public void setAlertLevel(int alertLevel) {
-        this.alertLevel = alertLevel;
+    public void setSightLevel(double sightLevel) {
+        this.sightLevel = sightLevel;
     }
 
     public boolean isAlert() {
@@ -89,7 +90,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
     @Override
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();
-        tag.putInt("alertLevel", alertLevel);
+        tag.putDouble("sightLevel", sightLevel);
         tag.putBoolean("isAlert", isAlert);
         tag.putBoolean("isPatrolling", isPatrolling);
         tag.putString("currentTarget", currentTarget);
@@ -98,7 +99,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
     @Override
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag tag) {
-        alertLevel = tag.getInt("alertLevel");
+        sightLevel = tag.getInt("sightLevel");
         isAlert = tag.getBoolean("isAlert");
         isPatrolling = tag.getBoolean("isPatrolling");
         currentTarget = tag.getString("currentTarget");

@@ -28,9 +28,6 @@ public class ServerConfig implements ConfigData {
     @Comment("\nSets mobs field of view: ")
     public int mob_fov = 90;
 
-    @Comment("\nHow many ticks does takes for the server update the stealth level (lower values can cause performance issues, i recommend from 5 to 10):")
-    public int scheduled_tracker_timing= 10;
-
     @Comment("\nChanges the Stealth system environmental weights:")
     public int IS_INVISIBLE_WEIGHT = 80;
     public int SPRINTING_WEIGHT = 40;

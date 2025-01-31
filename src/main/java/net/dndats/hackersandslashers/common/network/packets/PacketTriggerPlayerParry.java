@@ -28,7 +28,7 @@ import java.util.Objects;
 public record PacketTriggerPlayerParry(IsParryingData data, int duration) implements CustomPacketPayload {
 
     public static final Type<PacketTriggerPlayerParry> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_parry_sync"));
+            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_trigger_parry_sync"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PacketTriggerPlayerParry> STREAM_CODEC = StreamCodec
             .of((RegistryFriendlyByteBuf buffer, PacketTriggerPlayerParry packet) -> {
@@ -51,9 +51,11 @@ public record PacketTriggerPlayerParry(IsParryingData data, int duration) implem
                     SoundEffects.playParrySwingSound(context.player());
                     PlayerHelper.addSpeedModifier(context.player(), context.player().getMainHandItem());
                     TickScheduler.schedule(() -> {
-                        PlayerHelper.removeSpeedModifier(context.player());
-                        Objects.requireNonNull(context.player().setData(ModData.IS_PARRYING, message.data())).setIsParrying(false);
-                        context.player().getData(ModData.IS_PARRYING).syncData(context.player());
+                        if (context.player().getData(ModData.IS_PARRYING).getIsParrying()) {
+                            PlayerHelper.removeSpeedModifier(context.player());
+                            Objects.requireNonNull(context.player().setData(ModData.IS_PARRYING, message.data())).setIsParrying(false);
+                            context.player().getData(ModData.IS_PARRYING).syncData(context.player());
+                        }
                     }, message.duration());
                 }
             }).exceptionally(e -> {

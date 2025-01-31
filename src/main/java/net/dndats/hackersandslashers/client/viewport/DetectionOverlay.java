@@ -23,7 +23,7 @@ public class DetectionOverlay {
             Player player = Minecraft.getInstance().player;
             if (player == null || !canRender(player)) return;
 
-            int visibilityLevel = PlayerHelper.getVisibilityLevel(player);
+            double visibilityLevel = PlayerHelper.getVisibilityLevel(player);
             String texturePath = getOverlayTexture(visibilityLevel);
             OverlayHelper.renderOverlay(event, texturePath, player);
         }
@@ -45,7 +45,7 @@ public class DetectionOverlay {
      * @return The texture path for the overlay.
      */
 
-    private static String getOverlayTexture(int visibilityLevel) {
+    private static String getOverlayTexture(double visibilityLevel) {
         int[] thresholds = {10, 20, 30, 40, 50, 60, 70, 80, 90};
         String basePath;
 

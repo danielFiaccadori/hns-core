@@ -16,20 +16,20 @@ public class VisibilityLevelData implements INBTSerializable<CompoundTag> {
      * This class stores the data related to the stealth mechanic for players, specifically the visibility
      */
 
-    private int visibilityLevel = 0;
+    private double visibilityLevel = 0;
 
-    public int getVisibilityLevel() {
+    public double getVisibilityLevel() {
         return visibilityLevel;
     }
 
-    public void setVisibilityLevel(int visibilityLevel) {
+    public void setVisibilityLevel(double visibilityLevel) {
         this.visibilityLevel = visibilityLevel;
     }
 
     @Override
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();
-        tag.putInt("visibilityLevel", visibilityLevel);
+        tag.putDouble("visibilityLevel", visibilityLevel);
         return tag;
     }
 
