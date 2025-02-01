@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ShieldItem;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -78,8 +79,15 @@ public class Parry {
         if (!event.getSource().isDirect() || !(event.getSource().getEntity() instanceof LivingEntity source)) {
             return false;
         }
+
         int chance = lostHealthComparator.nextInt(100);
-        return EntityHelper.getMobLostHealth(source) >= chance;
+
+        if (event.getEntity() instanceof Mob) {
+            return EntityHelper.getLostHealth(source) >= chance;
+        } else if (event.getEntity() instanceof Player player) {
+            return player.getHealth() <= chance;
+        }
+        return false;
     }
 
     /**

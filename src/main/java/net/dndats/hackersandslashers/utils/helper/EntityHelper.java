@@ -51,7 +51,7 @@ public class EntityHelper {
 
     // Health Tracking
 
-    public static int getMobLostHealth(LivingEntity entity) {
+    public static int getLostHealth(LivingEntity entity) {
         return entity.getPersistentData().getInt(LOST_HEALTH_PERCENT);
     }
 

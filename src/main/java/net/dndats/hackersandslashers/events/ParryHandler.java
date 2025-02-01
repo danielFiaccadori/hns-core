@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerP
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,8 +21,8 @@ public class ParryHandler {
     @SubscribeEvent
     public static void updateLostHealth(LivingIncomingDamageEvent event) {
         try {
-            if (event.getEntity() instanceof Mob mob && event.getSource().getEntity() instanceof Player) {
-                EntityHelper.updateLostHealth(mob);
+            if (event.getEntity() instanceof Mob target && event.getSource().getEntity() instanceof Player) {
+                EntityHelper.updateLostHealth(target);
             }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to update entity lost health data: {}", e.getMessage());

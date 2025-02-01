@@ -39,10 +39,10 @@ public class PatrolGoal extends Goal {
 
         this.target = mob.getData(ModData.MOB_DETECTABILITY).getLastMemory();
         if (target != null) {
+            mob.setAggressive(true);
             targetPos = target.blockPosition();
             double offsetX = mob.getRandom().nextInt(-2, 2);
             double offsetZ = mob.getRandom().nextInt(-2, 2);
-            EntityHelper.setIsPatrolling(mob, true);
             mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
         }
 
