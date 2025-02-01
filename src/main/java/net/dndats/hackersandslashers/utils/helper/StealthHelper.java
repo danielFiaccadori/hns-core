@@ -47,7 +47,7 @@ public class StealthHelper {
                 weight += 10;
             }
 
-            if (EntityHelper.getIsPatrolling(mob)) weight += 20;
+            if (EntityHelper.getIsPatrolling(mob)) weight += 25;
             
             // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
             if (Objects.equals(HackersAndSlashers.serverConfig.stealth_difficulty, "HARD")) {
