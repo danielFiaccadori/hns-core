@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.ai.goals;
 
-import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
@@ -49,7 +48,7 @@ public class LookAtVisiblePlayerGoal extends Goal {
     }
 
     public boolean canUse() {
-        if (!EntityHelper.hasMobMemories(mob)) return false;
+        if (this.lookAtType == Player.class && PlayerHelper.getVisibilityLevel((Player) lookAt) < 50) return false;
         if (this.mob.getRandom().nextFloat() >= this.probability) {
             return false;
         } else {

@@ -49,16 +49,13 @@ public class PatrolGoal extends Goal {
     @Override
     public void tick() {
         double distance = EntityHelper.getDistanceBetweenEntities(target, mob);
-        if (target instanceof Projectile) {
-            mob.getNavigation().setSpeedModifier(0.75);
+        if (distance > 15) {
+            mob.getNavigation().setSpeedModifier(0.9); // Fast speed
+        } else if (distance > 5) {
+            mob.getNavigation().setSpeedModifier(0.8); // Normal speed
         } else {
-            if (distance > 15) {
-                mob.getNavigation().setSpeedModifier(0.9); // Fast speed
-            } else if (distance > 5) {
-                mob.getNavigation().setSpeedModifier(0.8); // Normal speed
-            } else {
-                mob.getNavigation().setSpeedModifier(0.7); // Slow speed (sneaking)
-            }
+            mob.getNavigation().setSpeedModifier(0.7); // Slow speed (sneaking)
+            //mob.setAggressive(true); <- for the aggressive pose
         }
     }
 

@@ -25,14 +25,6 @@ import java.util.Optional;
 
 public class Stealth {
 
-    private static final double IS_INVISIBLE_WEIGHT = 80;
-    private static final double ON_BUSH_WEIGHT = 60;
-    private static final double LAST_ATTACKER_WEIGHT = 60;
-    private static final double IN_SIGHT_WEIGHT = 30;
-    private static final double CROUCHING_WEIGHT = 25;
-    private static final double RAINING_WEIGHT = 20;
-    private static final double USING_ITEM_WEIGHT = 10;
-
     /**
      * This method represents the stealth mechanic behavior.
      *
@@ -112,34 +104,13 @@ public class Stealth {
      */
 
     private static double calculateAlertPoints(Player player, Mob mob) {
-        double points;
-        double fovPenalty = 0;
-        double distance = EntityHelper.getDistanceBetweenEntities(player, mob);
+        double points = 0;
 
-        // Beneficial scaling
-        double negativePoints = 0;
-        negativePoints -= (int) distance;
-        negativePoints -= (int) StealthHelper.getSneakiness(player);
-        negativePoints -= (player.level().isRaining() || player.level().isThundering()) ? RAINING_WEIGHT : 0;
-        negativePoints -= !EntityHelper.getIsPatrolling(mob) ? 20 : 0;
-        negativePoints -= player.isCrouching() ? CROUCHING_WEIGHT : 0;
-        negativePoints -= player.isInvisible() ? IS_INVISIBLE_WEIGHT : 0;
-        negativePoints -= StealthHelper.isOnBush(player) ? ON_BUSH_WEIGHT : 0;
+        points -= StealthHelper.getSneakiness(player);
 
-        // Maleficial scaling
-        double positivePoints = 0;
-        positivePoints += StealthHelper.getDynamicLightWeight(player);
-        positivePoints += EntityHelper.getIsPatrolling(mob) ? 10 : 0;
-        positivePoints += !player.isCrouching() ? 10 : 0;
-        positivePoints += EntityHelper.isInCombatWithPlayer(player, mob) ? LAST_ATTACKER_WEIGHT : 0;
-        positivePoints += StealthHelper.getMovementFactor(player);
-        positivePoints += StealthHelper.isInSight(player) ? IN_SIGHT_WEIGHT : 0;
-        positivePoints += player.isUsingItem() ? USING_ITEM_WEIGHT : 0;
-
-        fovPenalty += StealthHelper.isPlayerBehind(mob, player) ? 1 : 2;
-
-        float armorPenalty = StealthHelper.getArmorStealthReductionFactor(player);
-        points = (negativePoints / armorPenalty) + positivePoints * fovPenalty;
+        points += StealthHelper.getDynamicMovementFactor(player);
+        points += StealthHelper.getDynamicSightWeight(player, mob);
+        points += StealthHelper.getDynamicLightWeight(player);
 
         return Math.min(points, 100);
     }
