@@ -1,12 +1,12 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.ai.goals;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.projectile.Projectile;
 
 import java.util.EnumSet;
 
@@ -24,7 +24,9 @@ public class PatrolGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return EntityHelper.hasMobMemories(mob);
+        return EntityHelper.hasMobMemories(mob)
+                && HackersAndSlashers.serverConfig.should_mobs_patrol
+                && !HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob);
     }
 
     @Override
@@ -38,8 +40,8 @@ public class PatrolGoal extends Goal {
         this.target = mob.getData(ModData.MOB_DETECTABILITY).getLastMemory();
         if (target != null) {
             targetPos = target.blockPosition();
-            double offsetX = mob.getRandom().nextInt(-3, 3);
-            double offsetZ = mob.getRandom().nextInt(-3, 3);
+            double offsetX = mob.getRandom().nextInt(-2, 2);
+            double offsetZ = mob.getRandom().nextInt(-2, 2);
             EntityHelper.setIsPatrolling(mob, true);
             mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
         }
@@ -49,13 +51,15 @@ public class PatrolGoal extends Goal {
     @Override
     public void tick() {
         double distance = EntityHelper.getDistanceBetweenEntities(target, mob);
+
+        if (mob.hasLineOfSight(target)) mob.getLookControl().setLookAt(target);
+
         if (distance > 15) {
-            mob.getNavigation().setSpeedModifier(0.9); // Fast speed
+            mob.getNavigation().setSpeedModifier(0.8); // Fast speed
         } else if (distance > 5) {
-            mob.getNavigation().setSpeedModifier(0.8); // Normal speed
+            mob.getNavigation().setSpeedModifier(0.75); // Normal speed
         } else {
             mob.getNavigation().setSpeedModifier(0.7); // Slow speed (sneaking)
-            //mob.setAggressive(true); <- for the aggressive pose
         }
     }
 

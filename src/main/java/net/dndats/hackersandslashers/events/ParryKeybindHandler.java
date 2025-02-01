@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.events;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -49,6 +50,17 @@ public class ParryKeybindHandler {
         if (PlayerHelper.isParrying(player)
                 && (Minecraft.getInstance().options.keyAttack.consumeClick() || Minecraft.getInstance().options.keyAttack.isDown())) {
             Parry.cancel(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void cancelStunnedPlayerAttack(ClientTickEvent.Pre event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+        if (player.hasEffect(ModMobEffects.STUN)) {
+            if (Minecraft.getInstance().options.keyAttack.consumeClick()) {
+
+            }
         }
     }
 

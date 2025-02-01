@@ -1,8 +1,8 @@
 {
-  "player_critical": {
-    "subtitle": "sounds.hackersandslashers.player_critical",
+  "player_parry": {
+    "subtitle": "sounds.hackersandslashers.player_parry",
     "sounds": [
-      "hackersandslashers:player_critical"
+      "hackersandslashers:player_parry"
     ]
   }
 }
