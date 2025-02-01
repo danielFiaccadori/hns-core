@@ -22,6 +22,53 @@ public class StealthHelper {
         return PlayerHelper.getAttributeValue(player, ModAttributes.SNEAKINESS);
     }
 
+    public static double getDynamicSightWeight(Player player, Mob mob) {
+        if (player == null) return 0;
+
+        if (isInSight(player)) {
+            double weight;
+            int lightLevel = lightLevel(player);
+            boolean isNight = player.level().isNight();
+            boolean isRaining = player.level().isRaining();
+            boolean isThundering = player.level().isThundering();
+
+            weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
+
+            if (isNight) weight -= 5;              // Night increases visibility weight
+            if (isRaining) weight -= 10;            // Rain makes it harder to stay unseen
+            if (isThundering) weight -= 15;         // Thunderstorms make visibility even worse
+            if (isOnBush(player)) weight -= 15;     // Staying on bushes makes player harder to see
+
+            if (isPlayerBehind(mob, player)) {
+                weight -= 20;
+            } else {
+                weight += 10;
+            }
+
+            if (EntityHelper.getIsPatrolling(mob)) weight += 20;
+            
+            // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
+            return Math.max(-50, Math.min(50, weight));
+        }
+        return 0;
+    }
+
+    private static boolean isOnBush(Player player) {
+        Block block = player.level().getBlockState(player.blockPosition()).getBlock();
+        return block instanceof BushBlock;
+    }
+
+    private static boolean isInSight(Player player) {
+        if (player == null) return false;
+        final Vec3 surroundings = new Vec3(player.getX(), player.getY(), player.getZ());
+        for (Mob mob : player.level().getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32))) {
+            if (EntityHelper.canSee(player, mob)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static int getDynamicLightWeight(Entity entity) {
         int light = lightLevel(entity);
 
@@ -47,20 +94,14 @@ public class StealthHelper {
         );
     }
 
-    public static boolean isOnBush(Player player) {
-        Block block = player.level().getBlockState(player.blockPosition()).getBlock();
-        return block instanceof BushBlock;
-    }
-
-    public static int getMovementFactor(Player player) {
-        int movementFactor = 0;
-
+    public static double getDynamicMovementFactor(Player player) {
         if (player.getSpeed() > 0) {
-            movementFactor = player.isSprinting() ? 30 : (player.isCrouching() ? 10 : 20);
-        }
-        if (hasMuffledMovement(player)) movementFactor /= 2;
+            double movementFactor = player.isSprinting() ? 50 : (player.isCrouching() ? 20 : 30);
+            if (hasMuffledMovement(player)) movementFactor /= 2;
 
-        return movementFactor;
+            return movementFactor * getArmorSound(player);
+        }
+        return 0;
     }
 
     private static boolean hasMuffledMovement(Player player) {
@@ -71,9 +112,9 @@ public class StealthHelper {
         return soundType == SoundType.WOOL;
     }
 
-    public static float getArmorStealthReductionFactor(Player player) {
-        int armor = player.getArmorValue();
-        return 1.0f + (armor / 20.0f);
+    private static double getArmorSound(Player player) {
+        double armor = player.getArmorValue();
+        return 1.0 + (armor / 100);
     }
 
     public static boolean isPlayerBehind(LivingEntity target, Player player) {
@@ -85,17 +126,6 @@ public class StealthHelper {
         ).normalize();
         double angle = Math.acos(mobForward.dot(mobToPlayer)) * (180 / Math.PI);
         return angle > HackersAndSlashers.serverConfig.mob_fov;
-    }
-
-    public static boolean isInSight(Player player) {
-        if (player == null) return false;
-        final Vec3 surroundings = new Vec3(player.getX(), player.getY(), player.getZ());
-        for (Mob mob : player.level().getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32))) {
-            if (EntityHelper.canSee(player, mob)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public static void mobAlertSetter(Player player) {

@@ -47,7 +47,7 @@ public class SneakyAttackLogic implements ICriticalLogic {
         if (!(source instanceof Player player)) return false;
         if (target instanceof Player) {
             return StealthHelper.isPlayerBehind(target, player)
-                    || !EntityHelper.isInCombatWithPlayer(player, target);
+                    || source.isInvisible();
         }
         if (target instanceof Mob mob) {
             if (mob instanceof AgeableMob ageableMob) {
