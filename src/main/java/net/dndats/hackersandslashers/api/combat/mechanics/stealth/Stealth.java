@@ -44,7 +44,7 @@ public class Stealth {
             */
 
         if ((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player) {
-            if (!HackersAndSlashers.serverConfig.isBlacklisted(mob)) {
+            if (!HackersAndSlashers.serverConfig.isStealthBlacklisted(mob)) {
 
                 // CALCULATE ALERT POINTS AND GET MOBS ALERT LEVEL
 

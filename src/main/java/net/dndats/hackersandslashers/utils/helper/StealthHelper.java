@@ -16,6 +16,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Objects;
+
 public class StealthHelper {
 
     public static double getSneakiness(Player player) {
@@ -48,7 +50,13 @@ public class StealthHelper {
             if (EntityHelper.getIsPatrolling(mob)) weight += 20;
             
             // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
-            return Math.max(-50, Math.min(50, weight));
+            if (Objects.equals(HackersAndSlashers.serverConfig.stealth_difficulty, "HARD")) {
+                return Math.max(-50, Math.min(50, weight)) + 20;
+            } else if (Objects.equals(HackersAndSlashers.serverConfig.stealth_difficulty, "MEDIUM")) {
+                return Math.max(-50, Math.min(50, weight)) + 10;
+            } else {
+                return Math.max(-50, Math.min(50, weight));
+            }
         }
         return 0;
     }
@@ -114,7 +122,11 @@ public class StealthHelper {
 
     private static double getArmorSound(Player player) {
         double armor = player.getArmorValue();
-        return 1.0 + (armor / 100);
+        if (HackersAndSlashers.serverConfig.armor_impact_stealthiness) {
+            return 1.0 + (armor / 100);
+        } else {
+            return 1;
+        }
     }
 
     public static boolean isPlayerBehind(LivingEntity target, Player player) {

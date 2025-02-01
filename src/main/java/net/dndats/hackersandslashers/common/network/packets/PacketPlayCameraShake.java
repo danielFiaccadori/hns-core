@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -40,7 +41,9 @@ public record PacketPlayCameraShake(int duration, float intensity) implements Cu
 
     @OnlyIn(Dist.CLIENT)
     private static void handleClientData(PacketPlayCameraShake message) {
-        CameraShake.triggerCameraShake(message.duration, message.intensity);
+        if (HackersAndSlashersClient.config.enable_critical_burst) {
+            CameraShake.triggerCameraShake(message.duration, message.intensity);
+        }
     }
 
     @SubscribeEvent

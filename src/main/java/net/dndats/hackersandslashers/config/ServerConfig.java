@@ -28,18 +28,28 @@ public class ServerConfig implements ConfigData {
     @Comment("\nSets mobs field of view: ")
     public int mob_fov = 90;
 
-    @Comment("\nChanges the Stealth system environmental weights:")
-    public int IS_INVISIBLE_WEIGHT = 80;
-    public int SPRINTING_WEIGHT = 40;
-    public int ON_BUSH_WEIGHT = 60;
-    public int LAST_ATTACKER_WEIGHT = 40;
-    public int IN_SIGHT_WEIGHT = 30;
-    public int RAINING_WEIGHT = 20;
-    public int MOVING_WEIGHT = 10;
-    public int CROUCHING_WEIGHT = 30;
+    @Comment("\nShould armor impact in stealthiness?")
+    public boolean armor_impact_stealthiness = true;
+
+    @Comment("Should mobs patrol when detect suspicious action? (also baiting system)")
+    public boolean should_mobs_patrol = true;
 
     // Used to validate the stealth blacklist
-    public boolean isBlacklisted(Entity entity) {
+    public boolean isPatrolBlacklisted(Entity entity) {
+        String mobRegistry = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
+        Set<String> blacklist = Arrays.stream(patrol_blacklist.split("\\s*,\\s*"))
+                .collect(Collectors.toSet());
+        return blacklist.contains(mobRegistry);
+    }
+
+    @Comment("Mob patrol blacklist(format = 'mod_id:mob_id, '):")
+
+    public String patrol_blacklist = "minecraft:enderman";
+    @Comment("\nStealth system difficulty(DEFAULT, MEDIUM, HARD)")
+    public String stealth_difficulty = "DEFAULT";
+
+    // Used to validate the stealth blacklist
+    public boolean isStealthBlacklisted(Entity entity) {
         String mobRegistry = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
         Set<String> blacklist = Arrays.stream(stealth_blacklist.split("\\s*,\\s*"))
                 .collect(Collectors.toSet());

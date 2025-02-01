@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -25,9 +26,7 @@ public class CriticalHandler {
                 if (event.getSource().getEntity() instanceof Player player) {
                     isCritical = CriticalManager.applyCriticalHit(event);
                     if (isCritical) {
-                        if (HackersAndSlashersClient.config.enable_critical_burst) {
-                            PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1));
-                        }
+                        PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1));
                         SoundEffects.playCriticalSound(event.getEntity());
                         VisualEffects.spawnCriticalParticle(event.getEntity().level(),
                                 event.getEntity().getX(),
