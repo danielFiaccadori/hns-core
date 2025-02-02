@@ -47,8 +47,8 @@ public class ParryKeybindHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        if (PlayerHelper.isParrying(player)
-                && (Minecraft.getInstance().options.keyAttack.consumeClick() || Minecraft.getInstance().options.keyAttack.isDown())) {
+        if (PlayerHelper.isParrying(player) && (Minecraft.getInstance().options.keyAttack.consumeClick()
+                || Minecraft.getInstance().options.keyAttack.isDown())) {
             Parry.cancel(player);
         }
     }

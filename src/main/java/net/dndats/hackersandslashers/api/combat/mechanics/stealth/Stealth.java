@@ -28,6 +28,8 @@ import java.util.Optional;
 
 public class Stealth {
 
+    private static final AABB REUSABLE_AABB = new AABB(Vec3.ZERO, Vec3.ZERO).inflate(0);
+
     /**
      * This method represents the stealth mechanic behavior.
      *
@@ -92,6 +94,7 @@ public class Stealth {
                 if (alertLevel < 90) {
                     event.setCanceled(true);
                 }
+
             }
         }
 
@@ -184,7 +187,6 @@ public class Stealth {
      */
 
     private static final double LISTENING_RADIUS = HackersAndSlashers.serverConfig.mobs_listening_radius;
-    private static final AABB REUSABLE_AABB = new AABB(Vec3.ZERO, Vec3.ZERO).inflate(0);
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
@@ -195,14 +197,14 @@ public class Stealth {
             // Check if the mob was seen before deciding alert propagation
             boolean wasSeen = wasMobSeen(mob, player);
 
-            if (EntityHelper.getSightLevel(mob) < 100 && PlayerHelper.getVisibilityLevel(player) > 0) {
+            if (EntityHelper.getSightLevel(mob) < 100) {
                 EntityHelper.setSightLevel(mob, 100);
                 EntityHelper.makeMobRemember(mob, player);
 
                 if (HackersAndSlashers.serverConfig.should_mobs_alert_others) {
                     {
                         // If it was an unseen instakill, don't propagate alert
-                        if (isInstakill && !wasSeen) {
+                        if (isInstakill && !wasSeen && PlayerHelper.getVisibilityLevel(player) < 10) {
                             return;
                         }
 
@@ -226,15 +228,11 @@ public class Stealth {
         AABB visionCheckBox = REUSABLE_AABB.move(victim.getX(), victim.getY(), victim.getZ()).inflate(HackersAndSlashers.serverConfig.mobs_alert_others_radius);
         List<Mob> nearbyMobs = victim.level().getEntitiesOfClass(Mob.class, visionCheckBox);
 
-        for (Mob observer : nearbyMobs) {
-            if (observer == victim) continue; // Ignore the victim itself
-
-            // Check if the observer has line-of-sight to the victim
-            if (observer.hasLineOfSight(victim) && !StealthHelper.isBehind(observer, attacker)) {
-                return true; // Someone saw the kill!
-            }
-        }
-        return false; // No one saw it, so alert won't spread
+        // Ignore the victim itself
+        // Check if the observer has line-of-sight to the victim
+        // Someone saw the kill!
+        return nearbyMobs.stream().filter(observer -> observer != victim)
+                .anyMatch(observer -> observer.hasLineOfSight(victim) && !StealthHelper.isBehind(observer, attacker)); // No one saw it, so alert won't spread
     }
 
     public static void blockBreakBehavior(BlockEvent.BreakEvent event) {
@@ -242,9 +240,7 @@ public class Stealth {
             Player player = event.getPlayer();
             AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(LISTENING_RADIUS);
             player.level().getEntitiesOfClass(Monster.class, searchBox)
-                    .forEach(listenerMob -> {
-                        EntityHelper.makeMobRemember(listenerMob, player);
-                    });
+                    .forEach(listenerMob -> EntityHelper.makeMobRemember(listenerMob, player));
         }
     }
 

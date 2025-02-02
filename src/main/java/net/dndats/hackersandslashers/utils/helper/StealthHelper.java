@@ -36,9 +36,9 @@ public class StealthHelper {
 
             weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
 
-            if (isNight) weight -= 5;              // Night increases visibility weight
-            if (isRaining) weight -= 10;            // Rain makes it harder to stay unseen
-            if (isThundering) weight -= 15;         // Thunderstorms make visibility even worse
+            if (isNight) weight -= 5;               // Night increases visibility weight
+            if (isRaining) weight -= 7;             // Rain makes it harder to stay unseen
+            if (isThundering) weight -= 10;         // Thunderstorms make visibility even worse
             if (isOnBush(player)) weight -= 15;     // Staying on bushes makes player harder to see
 
             if (isBehind(mob, player)) {

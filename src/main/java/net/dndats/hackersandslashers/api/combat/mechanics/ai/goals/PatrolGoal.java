@@ -43,7 +43,7 @@ public class PatrolGoal extends Goal {
 
         if (target != null) {
             if (target instanceof Projectile projectile && projectile.getOwner() instanceof Player player)  {
-                if (PlayerHelper.getVisibilityLevel(player) < 20) {
+                if (PlayerHelper.getVisibilityLevel(player) < 10) {
                     targetPos = target.blockPosition();
                     double offsetX = mob.getRandom().nextInt(-2, 2);
                     double offsetZ = mob.getRandom().nextInt(-2, 2);

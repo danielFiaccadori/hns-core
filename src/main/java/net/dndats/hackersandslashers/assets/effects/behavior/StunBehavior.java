@@ -2,7 +2,9 @@ package net.dndats.hackersandslashers.assets.effects.behavior;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
@@ -29,6 +31,8 @@ public class StunBehavior {
         if (event.getEffectInstance().getEffect().equals(ModMobEffects.STUN)) {
             if (event.getEntity() instanceof Mob mob) {
                 mob.setNoAi(false);
+            } else if (event.getEntity() instanceof Player player) {
+                PlayerHelper.removeStunModifiers(player);
             }
         }
     }
@@ -39,6 +43,8 @@ public class StunBehavior {
         if (event.getEffectInstance().getEffect().equals(ModMobEffects.STUN)) {
             if (event.getEntity() instanceof Mob mob) {
                 mob.setNoAi(false);
+            } else if (event.getEntity() instanceof Player player) {
+                PlayerHelper.removeStunModifiers(player);
             }
         }
     }
