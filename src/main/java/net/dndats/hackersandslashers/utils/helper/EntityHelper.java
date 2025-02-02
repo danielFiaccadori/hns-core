@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
@@ -16,7 +17,7 @@ import java.util.List;
 public class EntityHelper {
 
     private static final String LOST_HEALTH_PERCENT = "lost_health_percent";
-    private static final int STUN_DURATION_TICKS = 60; // 3 seconds (20 ticks per second)
+    private static final int STUN_DURATION_TICKS = 40; // 2 seconds (20 ticks per second)
 
     // Targeting
 
@@ -134,6 +135,10 @@ public class EntityHelper {
         if (entity == null) {
             throw new IllegalArgumentException("Entity cannot be null.");
         }
+        VisualEffects.spawnStunParticle(entity.level(),
+                entity.getX(),
+                entity.getEyeY() + 1,
+                entity.getZ());
         entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, STUN_DURATION_TICKS, 1, false, false));
     }
 

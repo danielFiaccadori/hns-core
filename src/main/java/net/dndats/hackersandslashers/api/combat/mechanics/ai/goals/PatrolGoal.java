@@ -3,10 +3,13 @@ package net.dndats.hackersandslashers.api.combat.mechanics.ai.goals;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 
 import java.util.EnumSet;
 
@@ -39,25 +42,42 @@ public class PatrolGoal extends Goal {
         this.target = mob.getData(ModData.MOB_DETECTABILITY).getLastMemory();
 
         if (target != null) {
-            targetPos = target.blockPosition();
-            double offsetX = mob.getRandom().nextInt(-2, 2);
-            double offsetZ = mob.getRandom().nextInt(-2, 2);
-            mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
+            if (target instanceof Projectile projectile && projectile.getOwner() instanceof Player player)  {
+                if (PlayerHelper.getVisibilityLevel(player) < 20) {
+                    targetPos = target.blockPosition();
+                    double offsetX = mob.getRandom().nextInt(-2, 2);
+                    double offsetZ = mob.getRandom().nextInt(-2, 2);
+                    mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
+                } else {
+                    targetPos = player.blockPosition();
+                    double offsetX = mob.getRandom().nextInt(-10, 10);
+                    double offsetZ = mob.getRandom().nextInt(-10, 10);
+                    mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
+                }
+            } else {
+                targetPos = target.blockPosition();
+                double offsetX = mob.getRandom().nextInt(-2, 2);
+                double offsetZ = mob.getRandom().nextInt(-2, 2);
+                mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
+            }
         }
     }
 
     @Override
     public void tick() {
+        if (target == null) return;
         double distance = EntityHelper.getDistanceBetweenEntities(target, mob);
 
-        if (mob.hasLineOfSight(target)) mob.getLookControl().setLookAt(target);
+        if (target instanceof Projectile) {
+            if (mob.hasLineOfSight(target)) mob.getLookControl().setLookAt(target);
+        }
 
         if (distance > 15) {
-            mob.getNavigation().setSpeedModifier(1); // Fast speed
+            mob.getNavigation().setSpeedModifier(0.8); // Fast speed
         } else if (distance > 5) {
-            mob.getNavigation().setSpeedModifier(0.9); // Normal speed
+            mob.getNavigation().setSpeedModifier(0.75); // Normal speed
         } else {
-            mob.getNavigation().setSpeedModifier(0.8); // Slow speed (sneaking)
+            mob.getNavigation().setSpeedModifier(0.7); // Slow speed (sneaking)
         }
 
     }

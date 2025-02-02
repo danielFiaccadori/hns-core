@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.parry;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.network.packets.PacketSetPlayerParry;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
@@ -111,6 +112,7 @@ public class Parry {
                 && !PlayerHelper.isPointingAtInteractable(player)
                 && ItemHelper.isHoldingParryItem(player)
                 && !(player.getOffhandItem().getItem() instanceof ShieldItem)
+                && (overrideUsable(player))
                 && !player.swinging;
     }
 
@@ -119,6 +121,13 @@ public class Parry {
         var playerData = player.getData(ModData.IS_PARRYING);
         playerData.setIsParrying(false);
         PacketDistributor.sendToServer(new PacketSetPlayerParry(playerData));
+    }
+
+    private static boolean overrideUsable(Player player) {
+        if (HackersAndSlashers.serverConfig.should_parry_override_usable_items) {
+            return true;
+        }
+        return !(player.getOffhandItem().getUseDuration(player) > 0);
     }
 
 }

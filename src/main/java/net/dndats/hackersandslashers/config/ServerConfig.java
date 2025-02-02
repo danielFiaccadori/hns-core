@@ -21,9 +21,9 @@ public class ServerConfig implements ConfigData {
             
             https://discord.gg/fvCuvYsB6C
             
-            ==========================
-             Critical Hit Multipliers
-            ==========================
+            ============================
+             ⚔ Critical Hit Multipliers
+            ============================
             
             """)
 
@@ -38,10 +38,11 @@ public class ServerConfig implements ConfigData {
 
     @Comment("""
             
-            =========================
-             Stealth System settings
-            =========================
+            ============================
+             👁 Stealth System settings 
+            ============================
             
+            Allowed difficulties -> (DEFAULT, MEDIUM, HARD)
             """)
 
     public String stealth_difficulty = "DEFAULT";
@@ -66,13 +67,18 @@ public class ServerConfig implements ConfigData {
 
     @Comment("""
             
-            ========================
-             Patrol System settings
-            ========================
+            ===========================
+             👁 Patrol System settings
+            ===========================
             
             """)
 
     public boolean should_mobs_patrol = true;
+    public boolean should_mobs_listen = true;
+    public boolean should_mobs_alert_others = true;
+
+    public int mobs_listening_radius = 6;
+    public int mobs_alert_others_radius = 12;
 
     @Comment("(format: 'mod_id:mob_id, ...')")
     public String patrol_blacklist = "minecraft:enderman, minecraft:warden";
@@ -89,9 +95,20 @@ public class ServerConfig implements ConfigData {
 
     @Comment("""
             
-            ===============
-             Miscellaneous
-            ===============
+            =========================
+             ⚔ Parry System settings
+            =========================
+            
+            """)
+
+    public boolean should_parry_override_usable_items = false;
+
+
+    @Comment("""
+            
+            =================
+             ⚙ Miscellaneous
+            =================
             
             """)
 
