@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.utils.helper;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -96,12 +97,30 @@ public class PlayerHelper {
         if (!player.level().isClientSide) {
             double attackSpeed = ItemHelper.getAttackSpeed(item, player);
             if (attackSpeed <= HEAVY_ATTACK_SPEED) {
-                applyModifier(player, PARRY_MODIFIERS.get("heavy"));
+                applyModifier(player, Attributes.MOVEMENT_SPEED, PARRY_MODIFIERS.get("heavy"));
             } else if (attackSpeed >= LIGHT_ATTACK_SPEED) {
-                applyModifier(player, PARRY_MODIFIERS.get("light"));
+                applyModifier(player, Attributes.MOVEMENT_SPEED, PARRY_MODIFIERS.get("light"));
             } else {
-                applyModifier(player, PARRY_MODIFIERS.get("generic"));
+                applyModifier(player, Attributes.MOVEMENT_SPEED, PARRY_MODIFIERS.get("generic"));
             }
+        }
+    }
+
+    public static void addStunModifiers(Player player) {
+        if (!player.level().isClientSide()) {
+            applyModifier(player, Attributes.ATTACK_SPEED, new AttributeModifier(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_attack_modifier"),
+                    -100, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            applyModifier(player, Attributes.MOVEMENT_SPEED, new AttributeModifier(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_movement_modifier"),
+                    -100, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+        }
+    }
+
+    public static void removeStunModifiers(Player player) {
+        if (!player.level().isClientSide) {
+            removeModifier(player, Attributes.ATTACK_SPEED,ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_attack_modifier"));
+            removeModifier(player, Attributes.MOVEMENT_SPEED,ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_movement_modifier"));
+
         }
     }
 
@@ -111,21 +130,26 @@ public class PlayerHelper {
 
     public static void removeSpeedModifier(Player player) {
         if (!player.level().isClientSide) {
-            PARRY_MODIFIERS.values().forEach(modifier -> removeModifier(player, modifier.id()));
+            PARRY_MODIFIERS.values().forEach(modifier -> removeModifier(player, Attributes.MOVEMENT_SPEED, modifier.id()));
         }
     }
 
-    private static void applyModifier(Player player, AttributeModifier modifier) {
-        var attribute = Objects.requireNonNull(player.getAttribute(Attributes.MOVEMENT_SPEED));
-        if (!attribute.hasModifier(modifier.id())) {
-            attribute.addTransientModifier(modifier);
+    private static void applyModifier(Player player, Holder<Attribute> attribute, AttributeModifier modifier) {
+        // Get the attribute instance from the player
+        var attributeInstance = Objects.requireNonNull(player.getAttribute(attribute));
+
+        // Ensure the modifier isn't already applied before adding it
+        if (!attributeInstance.hasModifier(modifier.id())) {
+            attributeInstance.addTransientModifier(modifier);
         }
     }
 
-    private static void removeModifier(Player player, ResourceLocation location) {
-        var attribute = Objects.requireNonNull(player.getAttribute(Attributes.MOVEMENT_SPEED));
-        if (attribute.hasModifier(location)) {
-            attribute.removeModifier(location);
+
+
+    private static void removeModifier(Player player, Holder<Attribute> attribute, ResourceLocation location) {
+        var attributeInstance = Objects.requireNonNull(player.getAttribute(attribute));
+        if (attributeInstance.hasModifier(location)) {
+            attributeInstance.removeModifier(location);
         }
     }
 

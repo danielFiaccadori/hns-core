@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.assets.effects.instance;
 
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,17 +21,12 @@ public class Stun extends MobEffect {
     @Override
     public void onEffectStarted(@NotNull LivingEntity entity, int amplifier) {
         super.onEffectStarted(entity, amplifier);
+        if (entity instanceof Player player) {
+            PlayerHelper.addStunModifiers(player);
+        }
         if (entity instanceof Mob mob) {
             mob.setNoAi(true);
         }
-    }
-
-    @Override
-    public boolean applyEffectTick(@NotNull LivingEntity entity, int amplifier) {
-        if (entity instanceof Player player) {
-            player.setDeltaMovement(0, 0, 0);
-        }
-        return true;
     }
 
     @Override

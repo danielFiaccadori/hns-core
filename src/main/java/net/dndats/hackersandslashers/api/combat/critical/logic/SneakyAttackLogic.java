@@ -51,7 +51,8 @@ public class SneakyAttackLogic implements ICriticalLogic {
         if (target instanceof Mob mob) {
             if (mob instanceof AgeableMob ageableMob) {
                 return !ageableMob.isPanicking()
-                        && ageableMob.getLastAttacker() != player;
+                        && ageableMob.getLastAttacker() != player
+                        && !mob.isAggressive();
             }
             return StealthHelper.isBehind(target, player)
                     || mob.getTarget() != player;
