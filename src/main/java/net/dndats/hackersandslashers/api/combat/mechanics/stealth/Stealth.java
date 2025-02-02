@@ -183,10 +183,8 @@ public class Stealth {
      *
      */
 
-    private static final double HIT_RADIUS = 12.0;
-    private static final double BREAK_RADIUS = 6.0;
-    private static final double IMPACT_RADIUS = 6.0;
-    private static final AABB REUSABLE_AABB = new AABB(Vec3.ZERO, Vec3.ZERO).inflate(HIT_RADIUS);
+    private static final double LISTENING_RADIUS = HackersAndSlashers.serverConfig.mobs_listening_radius;
+    private static final AABB REUSABLE_AABB = new AABB(Vec3.ZERO, Vec3.ZERO).inflate(0);
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
@@ -197,30 +195,35 @@ public class Stealth {
             // Check if the mob was seen before deciding alert propagation
             boolean wasSeen = wasMobSeen(mob, player);
 
-            if (EntityHelper.getSightLevel(mob) < 100) {
+            if (EntityHelper.getSightLevel(mob) < 100 && PlayerHelper.getVisibilityLevel(player) > 0) {
                 EntityHelper.setSightLevel(mob, 100);
                 EntityHelper.makeMobRemember(mob, player);
 
-                // If it was an unseen instakill, don't propagate alert
-                if (isInstakill && !wasSeen) {
-                    return;
-                }
+                if (HackersAndSlashers.serverConfig.should_mobs_alert_others) {
+                    {
+                        // If it was an unseen instakill, don't propagate alert
+                        if (isInstakill && !wasSeen) {
+                            return;
+                        }
 
-                // Propagate alert to nearby mobs ONLY if the kill was seen
-                AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(12);
-                mob.level().getEntitiesOfClass(mob.getClass(), searchBox)
-                        .forEach(assignedMob -> {
-                            if (assignedMob.hasLineOfSight(player)) {
-                                EntityHelper.makeMobRemember(assignedMob, player);
-                                EntityHelper.setSightLevel(assignedMob, 100);
-                            }
-                        });
+                        // Propagate alert to nearby mobs ONLY if the kill was seen
+                        AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(HackersAndSlashers.serverConfig.mobs_alert_others_radius);
+                        mob.level().getEntitiesOfClass(mob.getClass(), searchBox)
+                                .forEach(assignedMob -> {
+                                    if (assignedMob.hasLineOfSight(player)) {
+                                        EntityHelper.makeMobRemember(assignedMob, player);
+                                        EntityHelper.setSightLevel(assignedMob, 100);
+                                    }
+                                });
+
+                    }
+                }
             }
         }
     }
 
     private static boolean wasMobSeen(Mob victim, Player attacker) {
-        AABB visionCheckBox = REUSABLE_AABB.move(victim.getX(), victim.getY(), victim.getZ()).inflate(12); // 12-block radius
+        AABB visionCheckBox = REUSABLE_AABB.move(victim.getX(), victim.getY(), victim.getZ()).inflate(HackersAndSlashers.serverConfig.mobs_alert_others_radius);
         List<Mob> nearbyMobs = victim.level().getEntitiesOfClass(Mob.class, visionCheckBox);
 
         for (Mob observer : nearbyMobs) {
@@ -235,26 +238,28 @@ public class Stealth {
     }
 
     public static void blockBreakBehavior(BlockEvent.BreakEvent event) {
-        Player player = event.getPlayer();
-        AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(BREAK_RADIUS);
-        player.level().getEntitiesOfClass(Monster.class, searchBox)
-                .forEach(listenerMob -> {
-                    if (listenerMob.hasLineOfSight(player)) {
+        if (HackersAndSlashers.serverConfig.should_mobs_listen) {
+            Player player = event.getPlayer();
+            AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(LISTENING_RADIUS);
+            player.level().getEntitiesOfClass(Monster.class, searchBox)
+                    .forEach(listenerMob -> {
                         EntityHelper.makeMobRemember(listenerMob, player);
-                    }
-                });
+                    });
+        }
     }
 
     public static void projectileImpactBehavior(ProjectileImpactEvent event) {
-        if (event.getProjectile().getOwner() instanceof Player) {
-            Entity projectile = event.getProjectile();
-            AABB searchBox = REUSABLE_AABB.move(projectile.getX(), projectile.getY(), projectile.getZ()).inflate(IMPACT_RADIUS);
-            projectile.level().getEntitiesOfClass(PathfinderMob.class, searchBox)
-                    .forEach(listenerMob -> {
-                        if (listenerMob.hasLineOfSight(projectile) && !event.getRayTraceResult().getType().equals(HitResult.Type.ENTITY)) {
-                            EntityHelper.makeMobRemember(listenerMob, projectile);
-                        }
-                    });
+        if (HackersAndSlashers.serverConfig.should_mobs_listen) {
+            if (event.getProjectile().getOwner() instanceof Player) {
+                Entity projectile = event.getProjectile();
+                AABB searchBox = REUSABLE_AABB.move(projectile.getX(), projectile.getY(), projectile.getZ()).inflate(LISTENING_RADIUS);
+                projectile.level().getEntitiesOfClass(PathfinderMob.class, searchBox)
+                        .forEach(listenerMob -> {
+                            if (listenerMob.hasLineOfSight(projectile) && !event.getRayTraceResult().getType().equals(HitResult.Type.ENTITY)) {
+                                EntityHelper.makeMobRemember(listenerMob, projectile);
+                            }
+                        });
+            }
         }
     }
 

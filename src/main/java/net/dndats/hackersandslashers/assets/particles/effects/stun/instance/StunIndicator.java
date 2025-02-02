@@ -17,7 +17,7 @@ public class StunIndicator extends TextureSheetParticle {
         this.spriteSet = spriteSet;
         this.setSize(2f, 2f);
         this.quadSize *= 2F;
-        this.lifetime = 90;
+        this.lifetime = 40;
         this.gravity = 0f;
         this.hasPhysics = false;
         this.xd = vx * 1;
@@ -27,15 +27,11 @@ public class StunIndicator extends TextureSheetParticle {
         this.gCol = 1;
         this.bCol = 1;
         this.pickSprite(spriteSet);
-        this.oRoll = 0.5f;
     }
 
     @Override
     public int getLightColor(float partialTick) {
-        int baseLight = 15728880;
-        float fadeFactor = 1.0f - ((float) this.age / (float) this.lifetime);
-        int fadedLight = (int) (baseLight * fadeFactor);
-        return fadedLight;
+        return 15728880;
     }
 
     @Override
@@ -46,9 +42,11 @@ public class StunIndicator extends TextureSheetParticle {
     @Override
     public void tick() {
         super.tick();
-        if (this.age < this.lifetime) {
+        if (this.age > 10) {
             this.quadSize *= 1.0f - ((float) this.age / (float) this.lifetime);
         }
+        this.roll += 0.25f;
+        this.oRoll += 0.25f;
     }
 
 }

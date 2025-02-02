@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.assets.effects.instance;
 
-import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,10 +20,6 @@ public class Stun extends MobEffect {
     @Override
     public void onEffectStarted(@NotNull LivingEntity entity, int amplifier) {
         super.onEffectStarted(entity, amplifier);
-        VisualEffects.spawnStunParticle(entity.level(),
-                entity.getX(),
-                entity.getEyeY() + 1,
-                entity.getZ());
         if (entity instanceof Mob mob) {
             mob.setNoAi(true);
         }
