@@ -5,19 +5,19 @@ import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.monster.Monster;
 
 import java.util.EnumSet;
 
 public class PatrolGoal extends Goal {
 
-    private final PathfinderMob mob;
+    private final Monster mob;
     private Entity target;
     private BlockPos targetPos;
     private double searchSpeed = 1;
 
-    public PatrolGoal(PathfinderMob mob) {
+    public PatrolGoal(Monster mob) {
         this.mob = mob;
         this.setFlags(EnumSet.of(Flag.MOVE));
     }
@@ -36,16 +36,14 @@ public class PatrolGoal extends Goal {
 
     @Override
     public void start() {
-
         this.target = mob.getData(ModData.MOB_DETECTABILITY).getLastMemory();
+
         if (target != null) {
-            mob.setAggressive(true);
             targetPos = target.blockPosition();
             double offsetX = mob.getRandom().nextInt(-2, 2);
             double offsetZ = mob.getRandom().nextInt(-2, 2);
             mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
         }
-
     }
 
     @Override
@@ -55,12 +53,13 @@ public class PatrolGoal extends Goal {
         if (mob.hasLineOfSight(target)) mob.getLookControl().setLookAt(target);
 
         if (distance > 15) {
-            mob.getNavigation().setSpeedModifier(0.8); // Fast speed
+            mob.getNavigation().setSpeedModifier(1); // Fast speed
         } else if (distance > 5) {
-            mob.getNavigation().setSpeedModifier(0.75); // Normal speed
+            mob.getNavigation().setSpeedModifier(0.9); // Normal speed
         } else {
-            mob.getNavigation().setSpeedModifier(0.7); // Slow speed (sneaking)
+            mob.getNavigation().setSpeedModifier(0.8); // Slow speed (sneaking)
         }
+
     }
 
     @Override

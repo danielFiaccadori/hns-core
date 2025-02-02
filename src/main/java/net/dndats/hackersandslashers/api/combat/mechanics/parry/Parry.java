@@ -82,10 +82,11 @@ public class Parry {
 
         int chance = lostHealthComparator.nextInt(100);
 
-        if (event.getEntity() instanceof Mob) {
-            return EntityHelper.getLostHealth(source) >= chance;
-        } else if (event.getEntity() instanceof Player player) {
-            return player.getHealth() <= chance;
+        if (event.getSource().getEntity() instanceof Mob mob) {
+            return EntityHelper.getLostHealth(mob) >= chance;
+        } else if (event.getSource().getEntity() instanceof Player player) {
+            double healthPercentage = (player.getHealth() / player.getMaxHealth()) * 100;
+            return (100 - healthPercentage) >= chance;
         }
         return false;
     }

@@ -38,10 +38,6 @@ public class PlayerHelper {
                     -0.045, AttributeModifier.Operation.ADD_VALUE)
     );
 
-    public static void cancelParry(Player player) {
-
-    }
-
     // Checkers
 
     public static float getSneakyAttackFactorAugment(Player player) {

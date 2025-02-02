@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
@@ -51,14 +52,14 @@ public class EntityHelper {
 
     // Health Tracking
 
-    public static int getLostHealth(LivingEntity entity) {
-        return entity.getPersistentData().getInt(LOST_HEALTH_PERCENT);
+    public static int getLostHealth(Mob target) {
+        return target.getPersistentData().getInt(LOST_HEALTH_PERCENT);
     }
 
-    public static void updateLostHealth(LivingEntity entity) {
-        CompoundTag nbt = entity.getPersistentData();
-        float maxHealth = entity.getMaxHealth();
-        float currentHealth = entity.getHealth();
+    public static void updateLostHealth(Mob target) {
+        CompoundTag nbt = target.getPersistentData();
+        float maxHealth = target.getMaxHealth();
+        float currentHealth = target.getHealth();
         int lostHealthPercent = (int) ((1 - (currentHealth / maxHealth)) * 100);
         nbt.putInt(LOST_HEALTH_PERCENT, lostHealthPercent);
     }

@@ -31,7 +31,6 @@ public class AttackSparkProvider implements ParticleProvider<SimpleParticleType>
 
     @SubscribeEvent
     public static void register(RegisterParticleProvidersEvent event) {
-        HackersAndSlashers.LOGGER.info("Registering particle: Crit generic");
         event.registerSpriteSet(ModParticles.ATTACK_SPARK.get(), AttackSparkProvider::new);
     }
 
