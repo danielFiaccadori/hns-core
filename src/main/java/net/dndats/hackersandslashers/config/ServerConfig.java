@@ -13,50 +13,112 @@ import java.util.stream.Collectors;
 @Config(name = "server")
 public class ServerConfig implements ConfigData {
 
-    @Comment("Changes the base riposte critical multiplier:")
+    @Comment("""
+            
+            Hey there :D are you having problems with balancement?
+            If those configs aren't sufficient, feel free to 
+            report your issue on Discord!
+            
+            https://discord.gg/fvCuvYsB6C
+            
+            ==========================
+             Critical Hit Multipliers
+            ==========================
+            
+            """)
+
     public float base_riposte_multiplier = 1.25F;
 
-    @Comment("Changes the base sneaky attack critical multiplier:")
     public float base_sneaky_attack_multiplier = 1.5F;
 
-    @Comment("Changes the base headshot critical multiplier:")
     public float base_headshot_multiplier = 1.75F;
 
-    @Comment("\nDisables the weapon type based critical modifier:")
+    @Comment("Enables weapon type-based critical multipliers")
     public boolean enable_additional_multipliers = true;
 
-    @Comment("\nSets mobs field of view: ")
-    public int mob_fov = 90;
+    @Comment("""
+            
+            =========================
+             Stealth System settings
+            =========================
+            
+            """)
 
-    @Comment("\nShould armor impact in stealthiness?")
-    public boolean armor_impact_stealthiness = true;
-
-    @Comment("Should mobs patrol when detect suspicious action? (also baiting system)")
-    public boolean should_mobs_patrol = true;
-
-    // Used to validate the stealth blacklist
-    public boolean isPatrolBlacklisted(Entity entity) {
-        String mobRegistry = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
-        Set<String> blacklist = Arrays.stream(patrol_blacklist.split("\\s*,\\s*"))
-                .collect(Collectors.toSet());
-        return blacklist.contains(mobRegistry);
-    }
-
-    @Comment("Mob patrol blacklist(format = 'mod_id:mob_id, '):")
-
-    public String patrol_blacklist = "minecraft:enderman";
-    @Comment("\nStealth system difficulty(DEFAULT, MEDIUM, HARD)")
     public String stealth_difficulty = "DEFAULT";
 
-    // Used to validate the stealth blacklist
+    public boolean armor_impact_stealthiness = true;
+
+    public boolean invisibility_impact_stealthiness = true;
+
+    @Comment("(format: 'mod_id:mob_id, ...')")
+    public String stealthBlacklist = "minecraft:enderman, minecraft:warden, minecraft:spider";
+
+    /**
+     * Checks if a given entity is blacklisted from stealth interactions.
+     *
+     * @param entity The entity to check.
+     * @return True if the entity is in the stealth blacklist, false otherwise.
+     */
+
     public boolean isStealthBlacklisted(Entity entity) {
-        String mobRegistry = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
-        Set<String> blacklist = Arrays.stream(stealth_blacklist.split("\\s*,\\s*"))
-                .collect(Collectors.toSet());
-        return blacklist.contains(mobRegistry);
+        return parseBlacklist(stealthBlacklist).contains(getEntityRegistryKey(entity));
     }
 
-    @Comment("\nMob stealth blacklist(format = 'mod_id:mob_id, '):")
-    public String stealth_blacklist = "minecraft:enderman, minecraft:warden, minecraft:spider";
+    @Comment("""
+            
+            ========================
+             Patrol System settings
+            ========================
+            
+            """)
 
+    public boolean should_mobs_patrol = true;
+
+    @Comment("(format: 'mod_id:mob_id, ...')")
+    public String patrol_blacklist = "minecraft:enderman, minecraft:warden";
+
+    /**
+     * Checks if a given entity is blacklisted from patrolling.
+     *
+     * @param entity The entity to check.
+     * @return True if the entity is in the patrol blacklist, false otherwise.
+     */
+    public boolean isPatrolBlacklisted(Entity entity) {
+        return parseBlacklist(patrol_blacklist).contains(getEntityRegistryKey(entity));
+    }
+
+    @Comment("""
+            
+            ===============
+             Miscellaneous
+            ===============
+            
+            """)
+
+    public int mob_fov = 90;
+
+    // ==========================
+    // Helper Methods
+    // ==========================
+
+    /**
+     * Parses a comma-separated blacklist string into a Set of registry keys.
+     *
+     * @param blacklistStr The blacklist string to parse.
+     * @return A Set of entity registry keys.
+     */
+    private Set<String> parseBlacklist(String blacklistStr) {
+        return Arrays.stream(blacklistStr.split("\\s*,\\s*"))
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Retrieves the registry key for a given entity.
+     *
+     * @param entity The entity to retrieve the registry key for.
+     * @return The entity's registry key as a string.
+     */
+    private String getEntityRegistryKey(Entity entity) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
+    }
 }

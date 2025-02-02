@@ -123,4 +123,22 @@ public class VisualEffects {
         }
     }
 
+    public static void spawnStunParticle(Level level, double x, double y, double z) {
+        if (level instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(
+                    ModParticles.STUN_INDICATOR.get(),
+                    x, y, z, 1,
+                    0, 0, 0,
+                    0
+            );
+        }
+        level.addParticle(
+                ModParticles.STUN_INDICATOR.get(),
+                x, y, z,
+                0,
+                0,
+                0
+        );
+    }
+
 }

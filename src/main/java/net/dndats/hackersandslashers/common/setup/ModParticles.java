@@ -38,6 +38,11 @@ public class ModParticles {
             () -> new SimpleParticleType(false)
     );
 
+    public static final Supplier<SimpleParticleType> STUN_INDICATOR = PARTICLES.register(
+            "stun_indicator",
+            () -> new SimpleParticleType(false)
+    );
+
     public static void register(IEventBus eventBus) {
         PARTICLES.register(eventBus);
     }

@@ -41,7 +41,7 @@ public class StealthHelper {
             if (isThundering) weight -= 15;         // Thunderstorms make visibility even worse
             if (isOnBush(player)) weight -= 15;     // Staying on bushes makes player harder to see
 
-            if (isPlayerBehind(mob, player)) {
+            if (isBehind(mob, player)) {
                 weight -= 20;
             } else {
                 weight += 10;
@@ -129,12 +129,12 @@ public class StealthHelper {
         }
     }
 
-    public static boolean isPlayerBehind(LivingEntity target, Player player) {
+    public static boolean isBehind(LivingEntity target, LivingEntity behind) {
         Vec3 mobForward = Vec3.directionFromRotation(0, target.getYRot());
         Vec3 mobToPlayer = new Vec3(
-                player.getX() - target.getX(),
-                player.getY() - target.getY(),
-                player.getZ() - target.getZ()
+                behind.getX() - target.getX(),
+                behind.getY() - target.getY(),
+                behind.getZ() - target.getZ()
         ).normalize();
         double angle = Math.acos(mobForward.dot(mobToPlayer)) * (180 / Math.PI);
         return angle > HackersAndSlashers.serverConfig.mob_fov;

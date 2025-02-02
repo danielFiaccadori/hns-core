@@ -10,8 +10,10 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
@@ -20,6 +22,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -37,9 +40,9 @@ public class Stealth {
                                                    Welcome to the
                                            --{ STEALTH'O METER HEART:D }--
 
-                           This class and methods tries to simulate a detection system for
-                           Minecraft's vanilla entities. All methods here represents the behavior
-                           of this function.
+                         This class and methods tries to simulate a detection system for
+                         Minecraft's vanilla entities. All methods here represents the behavior
+                         of this function.
 
             */
 
@@ -111,6 +114,7 @@ public class Stealth {
         points += StealthHelper.getDynamicMovementFactor(player);
         points += StealthHelper.getDynamicSightWeight(player, mob);
         points += StealthHelper.getDynamicLightWeight(player);
+        points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 75 : 0;
 
         return Math.min(points, 100);
     }
@@ -186,33 +190,54 @@ public class Stealth {
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
+            double damage = event.getAmount(); // Damage from the attack
+            double health = mob.getHealth();  // Mob's current health before hit
+            boolean isInstakill = damage >= health; // Check if the attack is lethal in one hit
+
+            // Check if the mob was seen before deciding alert propagation
+            boolean wasSeen = wasMobSeen(mob, player);
+
             if (EntityHelper.getSightLevel(mob) < 100) {
-                EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) + 100);
-                if (mob.getTarget() == player) {
-                    AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ());
-                    mob.level().getEntitiesOfClass(mob.getClass(), searchBox)
-                            .forEach(assignedMob -> {
-                                if (assignedMob.hasLineOfSight(player)) {
-                                    EntityHelper.makeMobRemember(mob, player);
-                                }
-                            });
+                EntityHelper.setSightLevel(mob, 100);
+                EntityHelper.makeMobRemember(mob, player);
+
+                // If it was an unseen instakill, don't propagate alert
+                if (isInstakill && !wasSeen) {
+                    return;
                 }
+
+                // Propagate alert to nearby mobs ONLY if the kill was seen
+                AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(12);
+                mob.level().getEntitiesOfClass(mob.getClass(), searchBox)
+                        .forEach(assignedMob -> {
+                            if (assignedMob.hasLineOfSight(player)) {
+                                EntityHelper.makeMobRemember(assignedMob, player);
+                                EntityHelper.setSightLevel(assignedMob, 100);
+                            }
+                        });
             }
-        } else if (event.getSource().getEntity() instanceof Mob mob && event.getEntity() instanceof Player player) {
-            AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ());
-            mob.level().getEntitiesOfClass(mob.getClass(), searchBox)
-                    .forEach(assignedMob -> {
-                        if (assignedMob.hasLineOfSight(player)) {
-                            EntityHelper.makeMobRemember(mob, player);
-                        }
-                    });
         }
+    }
+
+    private static boolean wasMobSeen(Mob victim, Player attacker) {
+        AABB visionCheckBox = REUSABLE_AABB.move(victim.getX(), victim.getY(), victim.getZ()).inflate(12); // 12-block radius
+        List<Mob> nearbyMobs = victim.level().getEntitiesOfClass(Mob.class, visionCheckBox);
+
+        for (Mob observer : nearbyMobs) {
+            if (observer == victim) continue; // Ignore the victim itself
+
+            // Check if the observer has line-of-sight to the victim
+            if (observer.hasLineOfSight(victim) && !StealthHelper.isBehind(observer, attacker)) {
+                return true; // Someone saw the kill!
+            }
+        }
+        return false; // No one saw it, so alert won't spread
     }
 
     public static void blockBreakBehavior(BlockEvent.BreakEvent event) {
         Player player = event.getPlayer();
         AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(BREAK_RADIUS);
-        player.level().getEntitiesOfClass(PathfinderMob.class, searchBox)
+        player.level().getEntitiesOfClass(Monster.class, searchBox)
                 .forEach(listenerMob -> {
                     if (listenerMob.hasLineOfSight(player)) {
                         EntityHelper.makeMobRemember(listenerMob, player);
@@ -222,12 +247,12 @@ public class Stealth {
 
     public static void projectileImpactBehavior(ProjectileImpactEvent event) {
         if (event.getProjectile().getOwner() instanceof Player) {
-            Entity target = event.getProjectile();
-            AABB searchBox = REUSABLE_AABB.move(target.getX(), target.getY(), target.getZ()).inflate(IMPACT_RADIUS);
-            target.level().getEntitiesOfClass(PathfinderMob.class, searchBox)
+            Entity projectile = event.getProjectile();
+            AABB searchBox = REUSABLE_AABB.move(projectile.getX(), projectile.getY(), projectile.getZ()).inflate(IMPACT_RADIUS);
+            projectile.level().getEntitiesOfClass(PathfinderMob.class, searchBox)
                     .forEach(listenerMob -> {
-                        if (listenerMob.hasLineOfSight(target)) {
-                            EntityHelper.makeMobRemember(listenerMob, target);
+                        if (listenerMob.hasLineOfSight(projectile) && !event.getRayTraceResult().getType().equals(HitResult.Type.ENTITY)) {
+                            EntityHelper.makeMobRemember(listenerMob, projectile);
                         }
                     });
         }
