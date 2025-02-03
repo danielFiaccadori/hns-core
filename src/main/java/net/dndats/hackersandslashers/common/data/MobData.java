@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.common.data;
 
+import net.dndats.hackersandslashers.api.combat.mechanics.targeting.AggroStats;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
@@ -8,16 +9,30 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 
 public class MobData implements INBTSerializable<CompoundTag> {
 
     private List<Entity> mobMemory = new LinkedList<>();
+    private HashMap<Player, AggroStats> aggroSelector = new HashMap<>();
     private double sightLevel = 0;
     private boolean isAlert = false;
     private boolean isPatrolling = false;
     private String currentTarget = "";
+
+    public void addTarget(Player player) {
+        aggroSelector.put(player, new AggroStats());
+    }
+
+    public void removeTarget(Player player) {
+        aggroSelector.remove(player);
+    }
+
+    public HashMap<Player, AggroStats> queryTargets() {
+        return aggroSelector;
+    }
 
     public boolean isPatrolling() {
         return isPatrolling;
@@ -44,10 +59,11 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
     public void clearMemory() {
         mobMemory.clear();
+        aggroSelector.clear();
     }
 
-    public void forgetMemory(Player player) {
-        mobMemory.remove(player);
+    public void forgetMemory(Entity target) {
+        mobMemory.remove(target);
     }
 
     public void addOnMemory(Entity target) {
