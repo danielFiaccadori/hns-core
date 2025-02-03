@@ -6,6 +6,8 @@ import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,13 +15,14 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
+import java.util.Objects;
 
 public class EntityHelper {
 
     private static final String LOST_HEALTH_PERCENT = "lost_health_percent";
     private static final int STUN_DURATION_TICKS = 40; // 2 seconds (20 ticks per second)
 
-    // Targeting
+    // DynamicTargeting
 
     public static boolean isBeingTargeted(Player target, LivingEntity source) {
         return source instanceof Mob mob && mob.getTarget() != null && mob.getTarget().is(target);
@@ -43,8 +46,8 @@ public class EntityHelper {
         getDetectabilityData(mob).addOnMemory(target);
     }
 
-    public static void makeMobForget(Mob mob, Player player) {
-        getDetectabilityData(mob).forgetMemory(player);
+    public static void makeMobForget(Mob mob, Entity target) {
+        getDetectabilityData(mob).forgetMemory(target);
     }
 
     public static boolean doMobRemember(Mob mob, Player player) {
@@ -76,7 +79,12 @@ public class EntityHelper {
     }
 
     public static void setCurrentTargetId(Mob mob, Player player) {
-        getDetectabilityData(mob).setCurrentTarget(player.getUUID().toString());
+        if (!Objects.equals(getCurrentTargetId(mob), player.getUUID().toString())) {
+            for (Player players : player.level().players()) {
+                players.sendSystemMessage(Component.literal("Target set to player with UUID " + player.getUUID()));
+            }
+            getDetectabilityData(mob).setCurrentTarget(player.getUUID().toString());
+        }
     }
 
     public static void resetCurrentTargetId(Mob mob) {
