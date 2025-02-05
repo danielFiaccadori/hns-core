@@ -46,10 +46,6 @@ public class CombatHelper {
 
     public static void spawnCombatParticles(LivingIncomingDamageEvent event, boolean isCritical) {
         LivingEntity target = event.getEntity();
-        if (target == null) {
-            HackersAndSlashers.LOGGER.warn("Target entity is null for particle spawning.");
-            return;
-        }
 
         ItemStack weaponItemStack = event.getSource().getWeaponItem();
         Item usedItem = (weaponItemStack != null) ? weaponItemStack.getItem() : null;
@@ -71,4 +67,5 @@ public class CombatHelper {
             VisualEffects.spawnAttackParticles(level, x, y, z, amount);
         }
     }
+
 }

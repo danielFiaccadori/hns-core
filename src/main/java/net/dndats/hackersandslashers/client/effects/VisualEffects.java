@@ -57,7 +57,7 @@ public class VisualEffects {
 
     public static void spawnAttackParticles(Level level, double x, double y, double z, int damageAmount) {
         if (damageAmount > 20) damageAmount = 20;
-        if (damageAmount < 5) damageAmount = 5;
+        if (damageAmount < 7) damageAmount = 7;
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(
                     ModParticles.ATTACK_SPARK.get(),

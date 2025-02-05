@@ -8,30 +8,37 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
 import javax.annotation.Nullable;
 
-public class DealCriticalHitEvent extends LivingEvent implements ICancellableEvent {
+public class PlayerAttackCriticalEvent extends LivingEvent implements ICancellableEvent {
 
-    private final float amount;
+    private float amount;
     private final float multiplier;
-    private float originalAmount;
+    private final LivingEntity target;
+    private final float originalAmount;
     private final @Nullable Entity directEntity;
     private final ICriticalLogic criticalLogic;
 
-    public DealCriticalHitEvent(LivingEntity entity, float amount, float multiplier, float originalAmount, @Nullable Entity directEntity, ICriticalLogic condition) {
-        super(entity);
+    public PlayerAttackCriticalEvent(LivingEntity source, LivingEntity target,float amount, float multiplier, float originalAmount, @Nullable Entity directEntity, ICriticalLogic condition) {
+        super(source);
         this.amount = amount;
         this.multiplier = multiplier;
+        this.target = target;
         this.originalAmount = originalAmount;
         this.directEntity = directEntity;
         this.criticalLogic = condition;
     }
 
-    public DealCriticalHitEvent(LivingEntity entity, float amount, float multiplier, float originalAmount, ICriticalLogic condition) {
-        super(entity);
+    public PlayerAttackCriticalEvent(LivingEntity source, LivingEntity target, float amount, float multiplier, float originalAmount, ICriticalLogic condition) {
+        super(source);
         this.amount = amount;
         this.multiplier = multiplier;
+        this.target = target;
         this.originalAmount = originalAmount;
         this.directEntity = null;
         this.criticalLogic = condition;
+    }
+
+    public LivingEntity getTarget() {
+        return target;
     }
 
     public boolean isRanged() {
@@ -52,8 +59,8 @@ public class DealCriticalHitEvent extends LivingEvent implements ICancellableEve
         return originalAmount;
     }
 
-    public void setOriginalAmount(float originalAmount) {
-        this.originalAmount = originalAmount;
+    public void setAmount(float amount) {
+        this.amount = amount;
     }
 
     public float getMultiplier() {

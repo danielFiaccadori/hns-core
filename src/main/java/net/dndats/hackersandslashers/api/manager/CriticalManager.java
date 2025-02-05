@@ -1,18 +1,15 @@
 package net.dndats.hackersandslashers.api.manager;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.events.DealCriticalHitEvent;
+import net.dndats.hackersandslashers.api.events.PlayerAttackCriticalEvent;
 import net.dndats.hackersandslashers.api.interfaces.ICritical;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,56 +66,59 @@ public class CriticalManager {
 
     private static float processCriticalHitMultiplier(LivingIncomingDamageEvent event, Player player) {
         float totalDamageMultiplier = 0;
+
         for (ICritical critical : criticalTypes) {
             ICriticalLogic logic = critical.getLogic();
 
-            if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
-                if (!logic.canBeApplied(projectile, event.getEntity())) continue;
+            Entity sourceEntity = event.getSource().getDirectEntity();
+            boolean applied = sourceEntity != null && logic.canBeApplied(sourceEntity, event.getEntity());
+
+            if (logic.canBeApplied(player, event.getEntity())) {
+                applied = true;
+                sourceEntity = player;
             }
-            if (!logic.canBeApplied(player, event.getEntity())) continue;
+
+            if (!applied) continue;
 
             float baseMultiplier = logic.getDamageMultiplier();
-            float additionalMultiplier = HackersAndSlashers.serverConfig.enable_additional_multipliers ? logic.getAdditionalModifiers(event) : 0;
+            float additionalMultiplier = HackersAndSlashers.serverConfig.enable_additional_multipliers
+                    ? logic.getAdditionalModifiers(event)
+                    : 0;
+
             float finalMultiplier = baseMultiplier + additionalMultiplier;
 
-            DealCriticalHitEvent triggeredEvent;
+            PlayerAttackCriticalEvent triggeredEvent = triggerCriticalEvent(
+                    player, event.getEntity(), event.getAmount(), finalMultiplier, event.getAmount(), logic, sourceEntity
+            );
 
-            if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
-                triggeredEvent = triggerCriticalEvent(event.getEntity(),
-                        event.getAmount(), finalMultiplier, event.getAmount(), logic, projectile);
-            } else {
-                triggeredEvent = triggerCriticalEvent(event.getEntity(),
-                        event.getAmount(), finalMultiplier, event.getAmount(), logic, null);
-            }
-
-            if (triggeredEvent.isCanceled()) {
-                continue;
-            }
+            if (triggeredEvent.isCanceled()) continue;
 
             totalDamageMultiplier += triggeredEvent.getMultiplier();
-            logic.applyOnHitFunction(event);
 
+            logic.applyOnHitFunction(event);
         }
 
         return Math.min(totalDamageMultiplier, MULTIPLIER_CAP);
     }
 
-    private static DealCriticalHitEvent triggerCriticalEvent(LivingEntity sourceEntity,
-                                             float amount,
-                                             float multiplier,
-                                             float finalAmount,
-                                             ICriticalLogic condition,
-                                             Entity directSourceEntity) {
 
-        DealCriticalHitEvent event;
+    private static PlayerAttackCriticalEvent triggerCriticalEvent(LivingEntity sourceEntity,
+                                                                  LivingEntity targetEntity,
+                                                                  float amount,
+                                                                  float multiplier,
+                                                                  float finalAmount,
+                                                                  ICriticalLogic condition,
+                                                                  Entity directSourceEntity) {
+
+        PlayerAttackCriticalEvent event;
 
         if (directSourceEntity != null) {
-            event = new DealCriticalHitEvent(
-                    sourceEntity, amount, multiplier, finalAmount, directSourceEntity, condition
+            event = new PlayerAttackCriticalEvent(
+                    sourceEntity, targetEntity, amount, multiplier, finalAmount, directSourceEntity, condition
             );
         } else {
-            event = new DealCriticalHitEvent(
-                    sourceEntity, amount, multiplier, finalAmount, condition
+            event = new PlayerAttackCriticalEvent(
+                    sourceEntity, targetEntity, amount, multiplier, finalAmount, condition
             );
         }
 
