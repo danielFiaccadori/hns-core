@@ -67,6 +67,18 @@ public class ServerConfig implements ConfigData {
 
     @Comment("""
             
+            =================
+             ⚔ DTS settings
+            =================
+            
+            As hierarchy, higher numbers make mobs prioritize the 
+            higher value parameters in combat! (default values recommended)
+            """)
+
+    public double damage_dealt_weight = 2;
+
+    @Comment("""
+            
             ===========================
              👁 Patrol System settings
             ===========================

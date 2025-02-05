@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.critical.logic;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.Entity;
