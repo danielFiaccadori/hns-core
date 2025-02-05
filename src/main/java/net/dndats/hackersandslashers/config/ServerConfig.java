@@ -27,6 +27,12 @@ public class ServerConfig implements ConfigData {
             
             """)
 
+    public boolean enable_headshot = true;
+
+    public boolean enable_riposte = true;
+
+    public boolean enable_sneaky_attack = true;
+
     public float base_riposte_multiplier = 1.25F;
 
     public float base_sneaky_attack_multiplier = 1.5F;
