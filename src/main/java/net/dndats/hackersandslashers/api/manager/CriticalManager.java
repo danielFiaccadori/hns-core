@@ -1,10 +1,18 @@
 package net.dndats.hackersandslashers.api.manager;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.api.events.DealCriticalHitEvent;
 import net.dndats.hackersandslashers.api.interfaces.ICritical;
+import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,13 +45,13 @@ public class CriticalManager {
     public static boolean applyCriticalHit(LivingIncomingDamageEvent event) {
         try {
             if (event.getSource().getEntity() instanceof Player player) {
-                float totalDamageMultiplier = Math.min(processCriticalHitMultiplier(event, player), MULTIPLIER_CAP);
-                if (totalDamageMultiplier > 0) {
-                    float finalAmount = CombatHelper.dealCriticalDamage(totalDamageMultiplier, event);
-                    HackersAndSlashers.LOGGER.info("Dealt {} with multiplier of {}", finalAmount, totalDamageMultiplier);
-                    return true;
-                }
-                return false;
+                float totalDamageMultiplier = processCriticalHitMultiplier(event, player);
+
+                if (totalDamageMultiplier <= 0) return false;
+
+                float finalAmount = CombatHelper.dealCriticalDamage(totalDamageMultiplier, event);
+                HackersAndSlashers.LOGGER.info("Dealt {} with multiplier of {}", finalAmount, totalDamageMultiplier);
+                return true;
             }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to process critical: {}", e.getMessage());
@@ -62,24 +70,61 @@ public class CriticalManager {
     private static float processCriticalHitMultiplier(LivingIncomingDamageEvent event, Player player) {
         float totalDamageMultiplier = 0;
         for (ICritical critical : criticalTypes) {
-            if (critical instanceof RangedCritical rangedCritical) {
-                if (rangedCritical.getLogic().canBeApplied(event.getSource().getDirectEntity(), event.getEntity())) {
-                    totalDamageMultiplier += rangedCritical.getLogic().getDamageMultiplier();
-                    if (HackersAndSlashers.serverConfig.enable_additional_multipliers) {
-                        totalDamageMultiplier += critical.getLogic().getAdditionalModifiers(event);
-                    }
-                    rangedCritical.getLogic().applyOnHitFunction(event);
-                }
+            ICriticalLogic logic = critical.getLogic();
+
+            if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
+                if (!logic.canBeApplied(projectile, event.getEntity())) continue;
             }
-            if (critical.getLogic().canBeApplied(player, event.getEntity())) {
-                totalDamageMultiplier += critical.getLogic().getDamageMultiplier();
-                if (HackersAndSlashers.serverConfig.enable_additional_multipliers) {
-                    totalDamageMultiplier += critical.getLogic().getAdditionalModifiers(event);
-                }
-                critical.getLogic().applyOnHitFunction(event);
+            if (!logic.canBeApplied(player, event.getEntity())) continue;
+
+            float baseMultiplier = logic.getDamageMultiplier();
+            float additionalMultiplier = HackersAndSlashers.serverConfig.enable_additional_multipliers ? logic.getAdditionalModifiers(event) : 0;
+            float finalMultiplier = baseMultiplier + additionalMultiplier;
+
+            DealCriticalHitEvent triggeredEvent;
+
+            if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
+                triggeredEvent = triggerCriticalEvent(event.getEntity(),
+                        event.getAmount(), finalMultiplier, event.getAmount(), logic, projectile);
+            } else {
+                triggeredEvent = triggerCriticalEvent(event.getEntity(),
+                        event.getAmount(), finalMultiplier, event.getAmount(), logic, null);
             }
+
+            if (triggeredEvent.isCanceled()) {
+                continue;
+            }
+
+            totalDamageMultiplier += triggeredEvent.getMultiplier();
+            logic.applyOnHitFunction(event);
+
         }
-        return totalDamageMultiplier;
+
+        return Math.min(totalDamageMultiplier, MULTIPLIER_CAP);
+    }
+
+    private static DealCriticalHitEvent triggerCriticalEvent(LivingEntity sourceEntity,
+                                             float amount,
+                                             float multiplier,
+                                             float finalAmount,
+                                             ICriticalLogic condition,
+                                             Entity directSourceEntity) {
+
+        DealCriticalHitEvent event;
+
+        if (directSourceEntity != null) {
+            event = new DealCriticalHitEvent(
+                    sourceEntity, amount, multiplier, finalAmount, directSourceEntity, condition
+            );
+        } else {
+            event = new DealCriticalHitEvent(
+                    sourceEntity, amount, multiplier, finalAmount, condition
+            );
+        }
+
+        NeoForge.EVENT_BUS.post(event);
+
+        return event;
     }
 
 }

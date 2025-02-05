@@ -9,6 +9,10 @@ import java.util.HashMap;
 
 public class TargetSelectorHelper {
 
+    public static void generateThreat(Player player, Mob mob, double amount, double reductionFactor) {
+        mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player).generateThreat(amount, reductionFactor);
+    }
+
     public static void addTarget(Player player, Mob mob) {
         mob.getData(ModData.MOB_DETECTABILITY).addTarget(player);
     }

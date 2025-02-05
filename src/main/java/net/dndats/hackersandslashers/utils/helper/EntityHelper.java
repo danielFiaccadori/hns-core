@@ -1,13 +1,10 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -80,9 +77,6 @@ public class EntityHelper {
 
     public static void setCurrentTargetId(Mob mob, Player player) {
         if (!Objects.equals(getCurrentTargetId(mob), player.getUUID().toString())) {
-            for (Player players : player.level().players()) {
-                players.sendSystemMessage(Component.literal("Target set to player with UUID " + player.getUUID()));
-            }
             getDetectabilityData(mob).setCurrentTarget(player.getUUID().toString());
         }
     }

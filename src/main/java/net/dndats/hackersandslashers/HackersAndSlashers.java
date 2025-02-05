@@ -7,13 +7,11 @@ import net.dndats.hackersandslashers.common.setup.*;
 import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
-import net.dndats.hackersandslashers.api.manager.MeleeCritical;
+import net.dndats.hackersandslashers.api.manager.CriticalHit;
 import net.dndats.hackersandslashers.api.manager.CriticalManager;
-import net.dndats.hackersandslashers.api.manager.RangedCritical;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.config.ServerConfigWrapper;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import org.slf4j.Logger;
@@ -43,9 +41,9 @@ public class HackersAndSlashers {
         serverConfig = AutoConfig.getConfigHolder(ServerConfigWrapper.class).get().serverConfig;
 
         // Register Critical types
-        CriticalManager.registerCritical(new MeleeCritical("Riposte", new RiposteLogic(HackersAndSlashers.serverConfig.base_riposte_multiplier)));
-        CriticalManager.registerCritical(new MeleeCritical("Sneaky Attack", new SneakyAttackLogic(HackersAndSlashers.serverConfig.base_sneaky_attack_multiplier)));
-        CriticalManager.registerCritical(new RangedCritical("Headshot", new HeadshotLogic(HackersAndSlashers.serverConfig.base_headshot_multiplier)));
+        CriticalManager.registerCritical(new CriticalHit("Riposte", new RiposteLogic(HackersAndSlashers.serverConfig.base_riposte_multiplier)));
+        CriticalManager.registerCritical(new CriticalHit("Sneaky Attack", new SneakyAttackLogic(HackersAndSlashers.serverConfig.base_sneaky_attack_multiplier)));
+        CriticalManager.registerCritical(new CriticalHit("Headshot", new HeadshotLogic(HackersAndSlashers.serverConfig.base_headshot_multiplier)));
 
         // Register data
         ModData.ATTACHMENT_TYPES.register(modEventBus);
@@ -71,13 +69,6 @@ public class HackersAndSlashers {
     @SubscribeEvent
     public void removeVanillaCritical(CriticalHitEvent event) {
         event.setCriticalHit(false);
-    }
-
-    @SubscribeEvent
-    public void removeInvulnerabilityTicks(LivingIncomingDamageEvent event) {
-        if (event.getSource().getEntity() instanceof Player player) {
-            event.setInvulnerabilityTicks(0);
-        }
     }
 
     @SubscribeEvent

@@ -22,10 +22,19 @@ public class TargetSelectorHandler {
     @SubscribeEvent
     public static void updateTargetSelector(LivingIncomingDamageEvent event) {
         try {
-            TargetSelector.updateTargets(event);
+            TargetSelector.generateDamageThreat(event);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to update target selector: {}", e.getMessage());
         }
     }
+
+//    @SubscribeEvent
+//    public static void updateTargetSelector(LivingDeathEvent event) {
+//        try {
+//            TargetSelector.distributeExp(event);
+//        } catch (Exception e) {
+//            HackersAndSlashers.LOGGER.error("Error while trying to distribute rewards: {}", e.getMessage());
+//        }
+//    }
 
 }
