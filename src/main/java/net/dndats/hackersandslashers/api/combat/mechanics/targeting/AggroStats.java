@@ -8,6 +8,12 @@ public class AggroStats {
 
     protected double threat;
 
+    protected double mitigatedDamage;
+    protected double damageDealt;
+    protected double fightDuration;
+
+    protected int combatDuration;
+
     public double getThreatLevel() {
         return threat;
     }
@@ -15,4 +21,5 @@ public class AggroStats {
     public void generateThreat(double amount, double reductionFactor) {
         threat += (amount - reductionFactor);
     }
+
 }

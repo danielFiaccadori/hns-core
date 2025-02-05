@@ -68,9 +68,11 @@ public class Parry {
                 event.getSource().getEntity(), damageReduction
         );
 
-        handleParryEffects(player, event, triggeredEvent.getDamageReductionPercent());
-
         NeoForge.EVENT_BUS.post(triggeredEvent);
+
+        if (triggeredEvent.isCanceled()) return;
+
+        handleParryEffects(player, event, triggeredEvent.getDamageReductionPercent());
     }
 
     private static void handleParryEffects(Player player, LivingIncomingDamageEvent event, float damageReduction) {
