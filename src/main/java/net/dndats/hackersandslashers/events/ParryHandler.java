@@ -2,21 +2,22 @@ package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
-import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerParry;
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
-import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class ParryHandler {
+
+    @SubscribeEvent
+    public static void test(PlayerParryEvent event) {
+        event.getEntity().sendSystemMessage(Component.literal("You mitigated " + event.getMitigatedDamage() + " of damage!"));
+    }
 
     @SubscribeEvent
     public static void updateLostHealth(LivingIncomingDamageEvent event) {
