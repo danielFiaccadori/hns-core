@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.parry;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.network.packets.PacketSetPlayerParry;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ShieldItem;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -60,7 +62,15 @@ public class Parry {
         if (!(event.getEntity() instanceof Player player)) return;
         if (damageSourcesAccepted.stream().noneMatch(event.getSource()::is)) return;
         if (!PlayerHelper.isParrying(player)) return;
-        handleParryEffects(player, event, damageReduction);
+
+        PlayerParryEvent triggeredEvent = new PlayerParryEvent(
+                player, calculateReducedDamage(event.getAmount(), damageReduction),
+                event.getSource().getEntity(), damageReduction
+        );
+
+        handleParryEffects(player, event, triggeredEvent.getDamageReductionPercent());
+
+        NeoForge.EVENT_BUS.post(triggeredEvent);
     }
 
     private static void handleParryEffects(Player player, LivingIncomingDamageEvent event, float damageReduction) {
@@ -77,7 +87,7 @@ public class Parry {
     }
 
     private static boolean shouldStunAttacker(LivingIncomingDamageEvent event) {
-        if (!event.getSource().isDirect() || !(event.getSource().getEntity() instanceof LivingEntity source)) {
+        if (!event.getSource().isDirect() || !(event.getSource().getEntity() instanceof LivingEntity)) {
             return false;
         }
 

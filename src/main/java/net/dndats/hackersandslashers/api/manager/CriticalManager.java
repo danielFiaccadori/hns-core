@@ -102,7 +102,7 @@ public class CriticalManager {
     }
 
 
-    private static PlayerAttackCriticalEvent triggerCriticalEvent(LivingEntity sourceEntity,
+    private static PlayerAttackCriticalEvent triggerCriticalEvent(Player sourceEntity,
                                                                   LivingEntity targetEntity,
                                                                   float amount,
                                                                   float multiplier,
@@ -110,21 +110,21 @@ public class CriticalManager {
                                                                   ICriticalLogic condition,
                                                                   Entity directSourceEntity) {
 
-        PlayerAttackCriticalEvent event;
+        PlayerAttackCriticalEvent triggeredEvent;
 
         if (directSourceEntity != null) {
-            event = new PlayerAttackCriticalEvent(
+            triggeredEvent = new PlayerAttackCriticalEvent(
                     sourceEntity, targetEntity, amount, multiplier, finalAmount, directSourceEntity, condition
             );
         } else {
-            event = new PlayerAttackCriticalEvent(
+            triggeredEvent = new PlayerAttackCriticalEvent(
                     sourceEntity, targetEntity, amount, multiplier, finalAmount, condition
             );
         }
 
-        NeoForge.EVENT_BUS.post(event);
+        NeoForge.EVENT_BUS.post(triggeredEvent);
 
-        return event;
+        return triggeredEvent;
     }
 
 }
