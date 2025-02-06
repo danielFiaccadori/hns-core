@@ -9,18 +9,18 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 public class PlayerParryEvent extends PlayerEvent implements ICancellableEvent {
 
     private float mitigatedDamage;
-    private Entity damageSource;
+    private Entity damagingEntity;
     private float damageReductionPercent;
 
-    public PlayerParryEvent(Player player, float mitigatedDamage, Entity damageSource, float damageReductionPercent) {
+    public PlayerParryEvent(Player player, float mitigatedDamage, Entity damagingEntity, float damageReductionPercent) {
         super(player);
         this.mitigatedDamage = mitigatedDamage;
-        this.damageSource = damageSource;
+        this.damagingEntity = damagingEntity;
         this.damageReductionPercent = damageReductionPercent;
     }
 
-    public void setDamageSource(Entity damageSource) {
-        this.damageSource = damageSource;
+    public void setDamagingEntity(Entity damagingEntity) {
+        this.damagingEntity = damagingEntity;
     }
 
     public float getDamageReductionPercent() {
@@ -39,12 +39,12 @@ public class PlayerParryEvent extends PlayerEvent implements ICancellableEvent {
         this.mitigatedDamage = mitigatedDamage;
     }
 
-    public Entity getDamageSource() {
-        return damageSource;
+    public Entity getDamagingEntity() {
+        return damagingEntity;
     }
 
     public void setDamageSource(LivingEntity damageSource) {
-        this.damageSource = damageSource;
+        this.damagingEntity = damageSource;
     }
 
 }

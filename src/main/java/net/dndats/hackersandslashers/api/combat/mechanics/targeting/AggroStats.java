@@ -6,20 +6,33 @@ public class AggroStats {
      * This class stores the data about each player on fights
      */
 
-    protected double threat;
-
-    protected double mitigatedDamage;
     protected double damageDealt;
-    protected double fightDuration;
+    protected double mitigatedDamage;
 
-    protected int combatDuration;
-
-    public double getThreatLevel() {
-        return threat;
+    public String getStats() {
+        return "---THREAT STATS---\n" + "\nDamage dealt: " + damageDealt + "\nMitigated damage: " + mitigatedDamage;
     }
 
-    public void generateThreat(double amount, double reductionFactor) {
-        threat += (amount - reductionFactor);
+    public double getMitigatedDamage() {
+        return mitigatedDamage;
+    }
+
+    public void addMitigatedDamage(double mitigatedDamage) {
+        this.mitigatedDamage += mitigatedDamage;
+    }
+
+    public double getDamageDealt() {
+        return damageDealt;
+    }
+
+    public void addDamageDealt(double damageDealt) {
+        this.damageDealt += damageDealt;
+    }
+
+    public double getThreatLevel() {
+        return
+                getDamageDealt() * 2 +
+                getMitigatedDamage() * 1.5;
     }
 
 }
