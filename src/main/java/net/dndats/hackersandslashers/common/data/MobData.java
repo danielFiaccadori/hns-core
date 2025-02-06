@@ -30,6 +30,10 @@ public class MobData implements INBTSerializable<CompoundTag> {
         aggroSelector.remove(player);
     }
 
+    public void clearTargets() {
+        aggroSelector.clear();
+    }
+
     public HashMap<Player, AggroStats> queryTargets() {
         return aggroSelector;
     }
@@ -59,7 +63,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
     public void clearMemory() {
         mobMemory.clear();
-        aggroSelector.clear();
+//        aggroSelector.clear();
     }
 
     public void forgetMemory(Entity target) {

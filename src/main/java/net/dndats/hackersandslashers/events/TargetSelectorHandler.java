@@ -2,9 +2,11 @@ package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.targeting.TargetSelector;
+import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
@@ -20,21 +22,39 @@ public class TargetSelectorHandler {
     }
 
     @SubscribeEvent
-    public static void updateTargetSelector(LivingIncomingDamageEvent event) {
+    public static void generateDamageThreat(LivingIncomingDamageEvent event) {
         try {
-            TargetSelector.generateDamageThreat(event);
+            TargetSelector.updateDamageAggroStats(event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to update target selector: {}", e.getMessage());
+            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from damage: {}", e.getMessage());
         }
     }
 
-//    @SubscribeEvent
-//    public static void updateTargetSelector(LivingDeathEvent event) {
-//        try {
-//            TargetSelector.distributeExp(event);
-//        } catch (Exception e) {
-//            HackersAndSlashers.LOGGER.error("Error while trying to distribute rewards: {}", e.getMessage());
-//        }
-//    }
+    @SubscribeEvent
+    public static void generateArmorMitigationThreat(LivingIncomingDamageEvent event) {
+        try {
+            TargetSelector.updateReducedDamageAggroStats(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from armor reduction: {}", e.getMessage());
+        }
+    }
+
+    @SubscribeEvent
+    public static void generateBlockingThreat(LivingShieldBlockEvent event) {
+        try {
+            TargetSelector.updateBlockAggroStats(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from blocking: {}", e.getMessage());
+        }
+    }
+
+    @SubscribeEvent
+    public static void generateParryThreat(PlayerParryEvent event) {
+        try {
+            TargetSelector.updateParryAggroStats(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from parry: {}", e.getMessage());
+        }
+    }
 
 }
