@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.api.combat.mechanics.targeting;
 
 import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -83,10 +84,13 @@ public class TargetSelector {
         if (stats != null) {
             if (parameter == AggroParameter.DAMAGE_DEALT) {
                 stats.addDamageDealt(amount);
+                stats.generateThreat(amount * 1.5F, player, mob);
             }
             if (parameter == AggroParameter.MITIGATED_DAMAGE) {
                 stats.addMitigatedDamage(amount);
+                stats.generateThreat(amount * 0.5F, player, mob);
             }
+            player.sendSystemMessage(Component.literal(stats.getStats()));
         }
     }
 

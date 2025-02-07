@@ -18,7 +18,7 @@ public class AttackSpark extends TextureSheetParticle {
         super(world, x, y, z);
         this.spriteSet = spriteSet;
         this.setSize(0.1F, 0.1F);
-        this.quadSize = 0.15F;
+        this.quadSize = 0.1F;
         this.lifetime = 15;
         this.gravity = 0.1F;
         this.hasPhysics = false;
@@ -48,6 +48,11 @@ public class AttackSpark extends TextureSheetParticle {
     @Override
     public void tick() {
         super.tick();
+        if (this.age < this.lifetime / 2) {
+            this.xd *= 1.05;
+            this.yd *= 1.05;
+            this.zd *= 1.05;
+        }
         if (this.age < this.lifetime) {
             this.quadSize *= 1f - ((float) this.age / (float) this.lifetime);
             float progress = (float) this.age / (float) this.lifetime;

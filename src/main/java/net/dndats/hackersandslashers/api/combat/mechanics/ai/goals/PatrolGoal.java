@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -84,7 +85,7 @@ public class PatrolGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return !EntityHelper.isAlert(mob) && mob.getNavigation().isInProgress();
+        return mob.getTarget() == null && mob.getNavigation().isInProgress();
     }
 
     @Override
