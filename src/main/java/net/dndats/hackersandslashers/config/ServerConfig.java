@@ -58,7 +58,7 @@ public class ServerConfig implements ConfigData {
     public boolean invisibility_impact_stealthiness = true;
 
     @Comment("(format: 'mod_id:mob_id, ...')")
-    public String stealthBlacklist = "minecraft:enderman, minecraft:warden, minecraft:spider";
+    public String true_vision_mobs = "minecraft:enderman, minecraft:warden, minecraft:spider";
 
     /**
      * Checks if a given entity is blacklisted from stealth interactions.
@@ -67,15 +67,15 @@ public class ServerConfig implements ConfigData {
      * @return True if the entity is in the stealth blacklist, false otherwise.
      */
 
-    public boolean isStealthBlacklisted(Entity entity) {
-        return parseBlacklist(stealthBlacklist).contains(getEntityRegistryKey(entity));
+    public boolean hasTrueVision(Entity entity) {
+        return parseBlacklist(true_vision_mobs).contains(getEntityRegistryKey(entity));
     }
 
     @Comment("""
             
-            =================
-             ⚔ DTS settings
-            =================
+            ==================
+             ⚔ Aggro settings
+            ==================
             
             As hierarchy, higher numbers make mobs prioritize the 
             higher value parameters in combat! (default values recommended)
@@ -92,7 +92,8 @@ public class ServerConfig implements ConfigData {
             """)
 
     public boolean should_mobs_patrol = true;
-    public boolean should_mobs_listen = true;
+    public boolean should_mobs_listen_player_actions = true;
+    public boolean should_mobs_listen_player_interactions = true;
     public boolean should_mobs_alert_others = true;
 
     public int mobs_listening_radius = 6;

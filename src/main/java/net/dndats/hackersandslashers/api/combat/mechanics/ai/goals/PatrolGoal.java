@@ -73,11 +73,11 @@ public class PatrolGoal extends Goal {
         }
 
         if (distance > 15) {
-            mob.getNavigation().setSpeedModifier(0.8); // Fast speed
+            mob.getNavigation().setSpeedModifier(0.9); // Fast speed
         } else if (distance > 5) {
-            mob.getNavigation().setSpeedModifier(0.75); // Normal speed
+            mob.getNavigation().setSpeedModifier(0.85); // Normal speed
         } else {
-            mob.getNavigation().setSpeedModifier(0.7); // Slow speed (sneaking)
+            mob.getNavigation().setSpeedModifier(0.8); // Slow speed (sneaking)
         }
 
     }

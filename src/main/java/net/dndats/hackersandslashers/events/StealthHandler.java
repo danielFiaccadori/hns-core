@@ -9,6 +9,7 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -31,6 +32,15 @@ public class StealthHandler {
             Stealth.blockBreakBehavior(event);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs: {}", e.getMessage());
+        }
+    }
+
+    @SubscribeEvent
+    public static void handlePlayerInteractionBehavior(PlayerInteractEvent.RightClickBlock event) {
+        try {
+            Stealth.playerInteractWithInteractableBlockBehavior(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs(player interaction): {}", e.getMessage());
         }
     }
 
@@ -72,7 +82,7 @@ public class StealthHandler {
         try {
             if (!event.getEntity().level().isClientSide) {
                 scheduledTracker++;
-                if (scheduledTracker >= 5) {
+                if (scheduledTracker >= 10) {
                     scheduledTracker = 0;
                     for (Player player : event.getEntity().level().players()) {
                         Stealth.updatePlayerVisibility(player);

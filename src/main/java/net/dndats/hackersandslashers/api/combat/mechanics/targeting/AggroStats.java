@@ -31,8 +31,8 @@ public class AggroStats {
 
     public double getThreatLevel() {
         return
-                getDamageDealt() * 2 +
-                getMitigatedDamage() * 1.5;
+                getDamageDealt() * 1.5 +
+                getMitigatedDamage() * 0.5;
     }
 
 }
