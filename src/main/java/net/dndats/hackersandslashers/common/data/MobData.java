@@ -18,7 +18,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
     private List<Entity> mobMemory = new LinkedList<>();
     private HashMap<Player, AggroStats> aggroSelector = new HashMap<>();
     private double sightLevel = 0;
-    private boolean isAlert = false;
     private boolean isPatrolling = false;
     private String currentTarget = "";
 
@@ -91,14 +90,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
         this.sightLevel = sightLevel;
     }
 
-    public boolean isAlert() {
-        return isAlert;
-    }
-
-    public void setAlert(boolean alert) {
-        isAlert = alert;
-    }
-
     public String getCurrentTarget() {
         return currentTarget;
     }
@@ -111,7 +102,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();
         tag.putDouble("sightLevel", sightLevel);
-        tag.putBoolean("isAlert", isAlert);
         tag.putBoolean("isPatrolling", isPatrolling);
         tag.putString("currentTarget", currentTarget);
         return tag;
@@ -120,7 +110,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
     @Override
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag tag) {
         sightLevel = tag.getInt("sightLevel");
-        isAlert = tag.getBoolean("isAlert");
         isPatrolling = tag.getBoolean("isPatrolling");
         currentTarget = tag.getString("currentTarget");
     }

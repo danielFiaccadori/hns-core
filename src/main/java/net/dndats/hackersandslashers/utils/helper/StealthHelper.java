@@ -29,15 +29,20 @@ public class StealthHelper {
 
         if (isInSight(player)) {
             double weight;
+
             int lightLevel = lightLevel(player);
-            boolean isRaining = player.level().isRaining();
-            boolean isThundering = player.level().isThundering();
+            boolean isRaining = player.level().isRainingAt(player.blockPosition());
 
             weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
 
-            if (isRaining) weight -= 5;             // Rain makes it harder to stay unseen
-            if (isThundering) weight -= 10;         // Thunderstorms make visibility even worse
-            if (isOnBush(player)) weight -= 15;     // Staying on bushes makes player harder to see
+            if (isRaining) weight -= 10;             // Rain makes it harder to stay unseen
+            if (isOnBush(player)) weight -= 20;     // Staying on bushes makes player harder to see
+
+            // Walls nearby reduce visibility
+            if (player.level().getBlockState(player.blockPosition().west()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above()) ||
+                    player.level().getBlockState(player.blockPosition().east()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above()) ||
+                    player.level().getBlockState(player.blockPosition().north()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above()) ||
+                    player.level().getBlockState(player.blockPosition().south()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above())) weight -= 10;
 
             if (isBehind(mob, player)) {
                 weight -= 5 + EntityHelper.getDistanceBetweenEntities(player, mob);
@@ -136,17 +141,6 @@ public class StealthHelper {
         ).normalize();
         double angle = Math.acos(mobForward.dot(mobToPlayer)) * (180 / Math.PI);
         return angle > HackersAndSlashers.serverConfig.mob_fov;
-    }
-
-    public static void mobAlertSetter(Player player) {
-        if (player == null) return;
-        final Vec3 surroundings = new Vec3(player.getX(), player.getY(), player.getZ());
-        player.level().getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32)).forEach(mob -> {
-            if (mob.getPersistentData().contains("is_alert")) {
-                EntityHelper.setAlert(mob, EntityHelper.canSee(player, mob));
-            }
-        });
-
     }
 
 }

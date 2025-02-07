@@ -82,13 +82,11 @@ public class Stealth {
                     if (alertLevel < 100) {
                         double newAlertLevel = Math.min(100, Math.max(0, alertLevel + alertPoints));
                         EntityHelper.setSightLevel(mob, newAlertLevel);
-                        EntityHelper.setAlert(mob, true);
                     }
                 } else {
                     if (EntityHelper.getSightLevel(mob) == 0) {
                         EntityHelper.resetCurrentTargetId(mob);
                     }
-                    EntityHelper.setAlert(mob, false);
                 }
 
                 // CANCELS TARGETING FOR MOBS WHO AREN'T AWARE (before targeting)
@@ -140,7 +138,6 @@ public class Stealth {
     public static void updatePlayerVisibility(Player player) {
         if (player == null) return;
 
-        StealthHelper.mobAlertSetter(player);
         Vec3 surroundings = player.position();
 
         Optional<Mob> mostAlertMob = player.level()
@@ -185,10 +182,8 @@ public class Stealth {
         } else {
             if (event.getEntity() instanceof AgeableMob ageableMob) {
                 if (ageableMob.isPanicking()) {
-                    EntityHelper.setAlert(ageableMob, true);
                     EntityHelper.setSightLevel(ageableMob, 100);
                 } else {
-                    EntityHelper.setAlert(ageableMob, false);
                     EntityHelper.setSightLevel(ageableMob, 0);
                 }
             }

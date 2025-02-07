@@ -91,14 +91,6 @@ public class EntityHelper {
 
     // Alert Management
 
-    public static void setAlert(Mob mob, boolean isAlert) {
-        getDetectabilityData(mob).setAlert(isAlert);
-    }
-
-    public static boolean isAlert(Mob mob) {
-        return getDetectabilityData(mob).isAlert();
-    }
-
     public static void setSightLevel(Mob mob, double alertLevel) {
         getDetectabilityData(mob).setSightLevel(alertLevel);
     }
