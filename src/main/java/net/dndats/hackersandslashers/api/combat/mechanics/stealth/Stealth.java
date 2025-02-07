@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
+import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -18,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
@@ -49,7 +51,7 @@ public class Stealth {
             */
 
         if ((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player) {
-            if (!HackersAndSlashers.serverConfig.isStealthBlacklisted(mob)) {
+            if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
 
                 // CALCULATE ALERT POINTS AND GET MOBS ALERT LEVEL
 
@@ -94,7 +96,13 @@ public class Stealth {
                 if (alertLevel < 90) {
                     event.setCanceled(true);
                 }
-
+            } else {
+                double alertLevel = EntityHelper.getSightLevel(mob);
+                EntityHelper.setSightLevel(mob, Math.min(100, Math.max(0, alertLevel + 20)));
+                EntityHelper.setCurrentTargetId(mob, player);
+                if (!HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob)) {
+                    EntityHelper.makeMobRemember(mob, player);
+                }
             }
         }
 
@@ -152,8 +160,8 @@ public class Stealth {
     private static boolean isMobTrackingPlayer(Mob mob, Player player) {
         MobData data = mob.getData(ModData.MOB_DETECTABILITY);
         return data.getSightLevel() > 0 && (
-                (mob instanceof AgeableMob ageableMob && Objects.equals(ageableMob.getLastAttacker(), player)) ||
-                        (!data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString()))
+                (mob instanceof AgeableMob ageableMob && (Objects.equals(ageableMob.getLastAttacker(), player)) ||
+                        (!data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString()) || TargetSelectorHelper.containsTarget(player, mob)))
         );
     }
 
@@ -165,8 +173,14 @@ public class Stealth {
 
     public static void mobAlert(EntityTickEvent event) {
         if (event.getEntity() instanceof Mob mob) {
-            if (EntityHelper.getSightLevel(mob) > 0) {
-                EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) - 1);
+            if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
+                if (EntityHelper.getSightLevel(mob) > 0) {
+                    EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) - 1);
+                }
+            } else {
+                if (EntityHelper.getSightLevel(mob) > 0 && mob.getTarget() == null) {
+                    EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) - 1);
+                }
             }
         } else {
             if (event.getEntity() instanceof AgeableMob ageableMob) {
@@ -235,8 +249,19 @@ public class Stealth {
                 .anyMatch(observer -> observer.hasLineOfSight(victim) && !StealthHelper.isBehind(observer, attacker)); // No one saw it, so alert won't spread
     }
 
+    public static void playerInteractWithInteractableBlockBehavior(PlayerInteractEvent.RightClickBlock event) {
+        if (HackersAndSlashers.serverConfig.should_mobs_listen_player_interactions) {
+            Player player = event.getEntity();
+            if (PlayerHelper.isPointingAtInteractable(player)) {
+                AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(LISTENING_RADIUS);
+                player.level().getEntitiesOfClass(Monster.class, searchBox)
+                        .forEach(listenerMob -> EntityHelper.makeMobRemember(listenerMob, player));
+            }
+        }
+    }
+
     public static void blockBreakBehavior(BlockEvent.BreakEvent event) {
-        if (HackersAndSlashers.serverConfig.should_mobs_listen) {
+        if (HackersAndSlashers.serverConfig.should_mobs_listen_player_actions) {
             Player player = event.getPlayer();
             AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(LISTENING_RADIUS);
             player.level().getEntitiesOfClass(Monster.class, searchBox)
@@ -245,7 +270,7 @@ public class Stealth {
     }
 
     public static void projectileImpactBehavior(ProjectileImpactEvent event) {
-        if (HackersAndSlashers.serverConfig.should_mobs_listen) {
+        if (HackersAndSlashers.serverConfig.should_mobs_listen_player_actions) {
             if (event.getProjectile().getOwner() instanceof Player) {
                 Entity projectile = event.getProjectile();
                 AABB searchBox = REUSABLE_AABB.move(projectile.getX(), projectile.getY(), projectile.getZ()).inflate(LISTENING_RADIUS);

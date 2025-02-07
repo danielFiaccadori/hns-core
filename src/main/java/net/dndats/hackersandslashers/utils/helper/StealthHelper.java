@@ -30,21 +30,19 @@ public class StealthHelper {
         if (isInSight(player)) {
             double weight;
             int lightLevel = lightLevel(player);
-            boolean isNight = player.level().isNight();
             boolean isRaining = player.level().isRaining();
             boolean isThundering = player.level().isThundering();
 
             weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
 
-            if (isNight) weight -= 5;               // Night increases visibility weight
-            if (isRaining) weight -= 7;             // Rain makes it harder to stay unseen
+            if (isRaining) weight -= 5;             // Rain makes it harder to stay unseen
             if (isThundering) weight -= 10;         // Thunderstorms make visibility even worse
             if (isOnBush(player)) weight -= 15;     // Staying on bushes makes player harder to see
 
             if (isBehind(mob, player)) {
-                weight -= 20;
+                weight -= 5 + EntityHelper.getDistanceBetweenEntities(player, mob);
             } else {
-                weight += 10;
+                weight += 20;
             }
 
             if (EntityHelper.getIsPatrolling(mob)) weight += 25;

@@ -11,7 +11,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -80,7 +82,11 @@ public class PlayerHelper {
             Level world = player.level();
             BlockState blockState = world.getBlockState(blockPos);
             BlockEntity blockEntity = world.getBlockEntity(blockPos);
-            return blockEntity != null || blockState.getBlock() instanceof DoorBlock || blockState.getBlock() instanceof TrapDoorBlock;
+            return blockEntity != null
+                    || blockState.getBlock() instanceof DoorBlock
+                    || blockState.getBlock() instanceof TrapDoorBlock
+                    || blockState.getBlock() instanceof LeverBlock
+                    || blockState.getBlock() instanceof ButtonBlock;
         }
         return false;
     }
