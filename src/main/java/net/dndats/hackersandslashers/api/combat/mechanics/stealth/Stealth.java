@@ -63,7 +63,7 @@ public class Stealth {
 
                 // MAKES THE MOB REMEMBER PLAYERS THAT HAVE BEEN SLIGHTLY SEEN
 
-                if (PlayerHelper.getVisibilityLevel(player) > 40) {
+                if (PlayerHelper.getVisibilityLevel(player) > 60) {
                     // If a mob slightly saw the player, then it remember of him
                     EntityHelper.makeMobRemember(mob, player);
                 }
@@ -171,8 +171,20 @@ public class Stealth {
     public static void mobAlert(EntityTickEvent event) {
         if (event.getEntity() instanceof Mob mob) {
             if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
-                if (EntityHelper.getSightLevel(mob) > 0) {
-                    EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) - 1);
+                if (EntityHelper.hasMobMemories(mob)) {
+                    // If sight level is below 50, reset it to 50
+                    if (EntityHelper.getSightLevel(mob) < 50) {
+                        EntityHelper.setSightLevel(mob, 50);
+                    }
+                    // Otherwise, let it decay normally but not below 50
+                    else {
+                        EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) - 1);
+                    }
+                } else {
+                    // If no memories, let sight level drop to 0 normally
+                    if (EntityHelper.getSightLevel(mob) > 0) {
+                        EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) - 1);
+                    }
                 }
             } else {
                 if (EntityHelper.getSightLevel(mob) > 0 && mob.getTarget() == null) {

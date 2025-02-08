@@ -82,7 +82,7 @@ public class StealthHandler {
         try {
             if (!event.getEntity().level().isClientSide) {
                 scheduledTracker++;
-                if (scheduledTracker >= 10) {
+                if (scheduledTracker >= 5) {
                     scheduledTracker = 0;
                     for (Player player : event.getEntity().level().players()) {
                         Stealth.updatePlayerVisibility(player);
