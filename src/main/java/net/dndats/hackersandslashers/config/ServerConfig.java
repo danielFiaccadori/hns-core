@@ -118,10 +118,23 @@ public class ServerConfig implements ConfigData {
              ⚔ Parry System settings
             =========================
             
+            (cooldown has a min value of 10 ticks)
             """)
 
+    public int base_parry_cooldown = 20;
     public boolean should_parry_override_usable_items = false;
 
+    @Comment("""
+            
+            ========================
+             ⚔ Bash System settings
+            ========================
+            
+            (cooldown has a min value of 10 ticks)
+            """)
+
+    public int base_bash_cooldown = 20;
+    public boolean should_bash_deal_damage = true;
 
     @Comment("""
             

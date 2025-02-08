@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.bash;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerBash;
@@ -71,8 +72,10 @@ public class Bash {
         attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2, false, false));
 
          // Damages 10%♥ + the absorption
-        attacker.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
-                (float) ((player.getMaxHealth() + player.getAbsorptionAmount()) * 0.1));
+        if (HackersAndSlashers.serverConfig.should_bash_deal_damage) {
+            attacker.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
+                    (float) ((player.getMaxHealth() + player.getAbsorptionAmount()) * 0.1));
+        }
     }
 
     public static void triggerBashing(int duration, Player player) {

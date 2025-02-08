@@ -19,12 +19,19 @@ public class TargetSelector {
         if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
             if (mob.isAggressive()) {
                 getPrioritizedTarget(mob).ifPresent(mob::setTarget);
+
+                TargetSelectorHelper.getTargets(mob).values().forEach(stats -> {
+                    stats.updateDPS();
+                    stats.decayThreat(0.5);
+                });
             }
+
             if (mob.getTarget() == null) {
                 TargetSelectorHelper.clearTargets(mob);
             }
         }
     }
+
 
     public static Optional<Player> getPrioritizedTarget(Mob mob) {
         return TargetSelectorHelper.getTargets(mob).entrySet().stream()
@@ -38,10 +45,10 @@ public class TargetSelector {
                 TargetSelectorHelper.addTarget(player, mob);
             }
 
-            float multiplier = !TargetSelectorHelper.hasTargets(mob) ? 1.25F : 1;
-            updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount() * multiplier, mob, player);
+            updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount(), mob, player);
         }
     }
+
 
     public static void updateReducedDamageAggroStats(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof Player player && event.getSource().getEntity() instanceof Mob mob) {
@@ -83,12 +90,12 @@ public class TargetSelector {
         AggroStats stats = TargetSelectorHelper.getTarget(player, mob);
         if (stats != null) {
             if (parameter == AggroParameter.DAMAGE_DEALT) {
-                stats.addDamageDealt(amount);
+                stats.recordDamage(amount);
                 stats.generateThreat(amount * 1.5F, player, mob);
             }
             if (parameter == AggroParameter.MITIGATED_DAMAGE) {
                 stats.addMitigatedDamage(amount);
-                stats.generateThreat(amount * 0.5F, player, mob);
+                stats.generateThreat(amount * 0.75F, player, mob);
             }
             player.sendSystemMessage(Component.literal(stats.getStats()));
         }
