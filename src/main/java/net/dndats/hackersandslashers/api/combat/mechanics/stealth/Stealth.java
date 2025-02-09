@@ -70,7 +70,7 @@ public class Stealth {
 
                 // CANCELS TARGETING FOR MOBS WHO AREN'T AWARE
 
-                if (alertLevel == 0) {
+                if (alertLevel < 50) {
                     if (!EntityHelper.isInCombatWithPlayer(player, mob)) {
                         mob.setTarget(null);
                     }
@@ -94,6 +94,7 @@ public class Stealth {
                 if (alertLevel < 90) {
                     event.setCanceled(true);
                 }
+
             } else {
                 double alertLevel = EntityHelper.getSightLevel(mob);
                 EntityHelper.setSightLevel(mob, Math.min(100, Math.max(0, alertLevel + 20)));
@@ -218,7 +219,7 @@ public class Stealth {
             // Check if the mob was seen before deciding alert propagation
             boolean wasSeen = wasMobSeen(mob, player);
 
-            if (EntityHelper.getSightLevel(mob) < 100) {
+            if (EntityHelper.getSightLevel(mob) < 100 && !(event.getAmount() >= mob.getHealth())) {
                 EntityHelper.setSightLevel(mob, 100);
                 EntityHelper.makeMobRemember(mob, player);
 
@@ -278,7 +279,7 @@ public class Stealth {
 
     public static void projectileImpactBehavior(ProjectileImpactEvent event) {
         if (HackersAndSlashers.serverConfig.should_mobs_listen_player_actions) {
-            if (event.getProjectile().getOwner() instanceof Player) {
+            if (event.getProjectile().getOwner() instanceof Player player) {
                 Entity projectile = event.getProjectile();
                 AABB searchBox = REUSABLE_AABB.move(projectile.getX(), projectile.getY(), projectile.getZ()).inflate(LISTENING_RADIUS);
                 projectile.level().getEntitiesOfClass(PathfinderMob.class, searchBox)

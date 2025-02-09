@@ -2,8 +2,8 @@ package net.dndats.hackersandslashers.api.combat.mechanics.targeting;
 
 import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
@@ -16,22 +16,28 @@ import java.util.Optional;
 public class TargetSelector {
 
     public static void targetSelectorBehavior(EntityTickEvent.Pre event) {
-        if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
-            if (mob.isAggressive()) {
-                getPrioritizedTarget(mob).ifPresent(mob::setTarget);
 
-                TargetSelectorHelper.getTargets(mob).values().forEach(stats -> {
-                    stats.updateDPS();
-                    stats.decayThreat(0.5);
-                });
+        if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
+
+            if (mob.isAggressive()) {
+                Optional<Player> target = getPrioritizedTarget(mob);
+
+                if (target.isPresent()) {
+                    Player newTarget = target.get();
+                    mob.setTarget(newTarget);
+                }
             }
+
+            TargetSelectorHelper.getTargets(mob).values().forEach(stats -> {
+                stats.updateDPS();
+                stats.decayThreat(0.5);
+            });
 
             if (mob.getTarget() == null) {
                 TargetSelectorHelper.clearTargets(mob);
             }
         }
     }
-
 
     public static Optional<Player> getPrioritizedTarget(Mob mob) {
         return TargetSelectorHelper.getTargets(mob).entrySet().stream()
@@ -49,18 +55,27 @@ public class TargetSelector {
         }
     }
 
-
     public static void updateReducedDamageAggroStats(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof Player player && event.getSource().getEntity() instanceof Mob mob) {
             if (!TargetSelectorHelper.containsTarget(player, mob)) {
                 TargetSelectorHelper.addTarget(player, mob);
             }
+
             float rawDamage = event.getOriginalAmount();
             float finalDamage = event.getAmount();
             float blockedDamage = rawDamage - finalDamage;
 
-            float multiplier = !TargetSelectorHelper.hasTargets(mob) ? 1.25F : 1;
-            updateStats(AggroParameter.MITIGATED_DAMAGE, blockedDamage * multiplier, mob, player);
+            if (blockedDamage <= 0) {
+                float armor = (float) player.getAttributeValue(Attributes.ARMOR);
+                float armorToughness = (float) player.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
+                rawDamage = finalDamage / (1 - (armor * 0.04f / (1 + 0.2f * armorToughness)));
+                blockedDamage = rawDamage - finalDamage;
+            }
+
+            if (blockedDamage > 0) {
+                float multiplier = !TargetSelectorHelper.hasTargets(mob) ? 1.25F : 1;
+                updateStats(AggroParameter.MITIGATED_DAMAGE, blockedDamage * multiplier, mob, player);
+            }
         }
     }
 
@@ -97,7 +112,7 @@ public class TargetSelector {
                 stats.addMitigatedDamage(amount);
                 stats.generateThreat(amount * 0.75F, player, mob);
             }
-            player.sendSystemMessage(Component.literal(stats.getStats()));
+
         }
     }
 

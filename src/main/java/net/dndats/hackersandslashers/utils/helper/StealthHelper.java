@@ -35,8 +35,8 @@ public class StealthHelper {
 
             weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
 
-            if (isRaining) weight -= 10;             // Rain makes it harder to stay unseen
-            if (isOnBush(player)) weight -= 20;     // Staying on bushes makes player harder to see
+            if (isRaining) weight -= 10;            // Rain reduces sight
+            if (isOnBush(player)) weight -= 30;     // Bush reduces sight
 
             // Walls nearby reduce visibility
             if (player.level().getBlockState(player.blockPosition().west()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above()) ||
@@ -107,7 +107,7 @@ public class StealthHelper {
 
     public static double getDynamicMovementFactor(Player player) {
         if (player.getSpeed() > 0) {
-            double movementFactor = player.isSprinting() ? 50 : (player.isCrouching() ? 20 : 30);
+            double movementFactor = player.isSprinting() ? 50 : (player.isCrouching() ? 10 : 30);
             if (hasMuffledMovement(player)) movementFactor /= 2;
 
             return movementFactor * getArmorSound(player);

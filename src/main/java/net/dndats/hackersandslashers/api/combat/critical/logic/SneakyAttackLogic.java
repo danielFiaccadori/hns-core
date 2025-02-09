@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.api.combat.critical.logic;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.api.item.WeaponCategory;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
@@ -54,8 +55,7 @@ public class SneakyAttackLogic implements ICriticalLogic {
                         && ageableMob.getLastAttacker() != player
                         && !mob.isAggressive();
             }
-            return StealthHelper.isBehind(target, player)
-                    || mob.getTarget() != player;
+            return EntityHelper.getSightLevel(mob) < 60;
         }
         return false;
     }
