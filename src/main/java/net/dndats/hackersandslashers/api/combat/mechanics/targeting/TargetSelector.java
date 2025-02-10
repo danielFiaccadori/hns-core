@@ -1,7 +1,9 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.targeting;
 
+import net.dndats.hackersandslashers.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +21,12 @@ public class TargetSelector {
 
         if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
 
+            if (mob.getTarget() instanceof Player player) {
+                AggroStats stats = TargetSelectorHelper.getTarget(player, mob);
+                mob.setCustomNameVisible(true);
+                mob.setCustomName(Component.literal(stats.getThreatStats()));
+            }
+
             if (mob.isAggressive()) {
                 Optional<Player> target = getPrioritizedTarget(mob);
 
@@ -30,7 +38,7 @@ public class TargetSelector {
 
             TargetSelectorHelper.getTargets(mob).values().forEach(stats -> {
                 stats.updateDPS();
-                stats.decayThreat(0.5);
+                stats.decayThreat(0.1);
             });
 
             if (mob.getTarget() == null) {
@@ -51,7 +59,8 @@ public class TargetSelector {
                 TargetSelectorHelper.addTarget(player, mob);
             }
 
-            updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount(), mob, player);
+            float multiplier = !TargetSelectorHelper.hasTargets(mob) ? 3F : 1;
+            updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount() * multiplier, mob, player);
         }
     }
 
@@ -73,8 +82,7 @@ public class TargetSelector {
             }
 
             if (blockedDamage > 0) {
-                float multiplier = !TargetSelectorHelper.hasTargets(mob) ? 1.25F : 1;
-                updateStats(AggroParameter.MITIGATED_DAMAGE, blockedDamage * multiplier, mob, player);
+                updateStats(AggroParameter.MITIGATED_DAMAGE, blockedDamage * 1.25F, mob, player);
             }
         }
     }
@@ -87,6 +95,18 @@ public class TargetSelector {
 
             float multiplier = !TargetSelectorHelper.hasTargets(mob) ? 1.25F : 1;
             updateStats(AggroParameter.MITIGATED_DAMAGE, event.getBlockedDamage() * multiplier, mob, player);
+        }
+    }
+
+    public static void updateBashAggroStats(PlayerBashEvent event) {
+        if (event.getTarget() instanceof Mob mob) {
+            if (!TargetSelectorHelper.containsTarget(event.getEntity(), mob)) {
+                TargetSelectorHelper.addTarget(event.getEntity(), mob);
+            }
+
+            float multiplier = !TargetSelectorHelper.hasTargets(mob) ? 1.25F : 1;
+            updateStats(AggroParameter.MITIGATED_DAMAGE, (event.getEntity().getMaxHealth()
+                    + event.getEntity().getArmorValue() * 0.25F) * multiplier, mob, event.getEntity());
         }
     }
 
@@ -106,13 +126,12 @@ public class TargetSelector {
         if (stats != null) {
             if (parameter == AggroParameter.DAMAGE_DEALT) {
                 stats.recordDamage(amount);
-                stats.generateThreat(amount * 1.5F, player, mob);
+                stats.generateThreat(amount * 1.25F, player, mob);
             }
             if (parameter == AggroParameter.MITIGATED_DAMAGE) {
                 stats.addMitigatedDamage(amount);
-                stats.generateThreat(amount * 0.75F, player, mob);
+                stats.generateThreat(amount * 0.5F, player, mob);
             }
-
         }
     }
 

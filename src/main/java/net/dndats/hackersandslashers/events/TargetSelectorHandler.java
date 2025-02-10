@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.targeting.TargetSelector;
+import net.dndats.hackersandslashers.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -45,6 +46,15 @@ public class TargetSelectorHandler {
             TargetSelector.updateBlockAggroStats(event);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to generate threat from blocking: {}", e.getMessage());
+        }
+    }
+
+    @SubscribeEvent
+    public static void generateBashThreat(PlayerBashEvent event) {
+        try {
+            TargetSelector.updateBashAggroStats(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from bash: {}", e.getMessage());
         }
     }
 

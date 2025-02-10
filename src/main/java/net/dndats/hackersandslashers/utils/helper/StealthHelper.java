@@ -105,9 +105,9 @@ public class StealthHelper {
         );
     }
 
-    public static double getDynamicMovementFactor(Player player) {
+    public static float getDynamicMovementFactor(Player player) {
         if (player.getSpeed() > 0) {
-            double movementFactor = player.isSprinting() ? 50 : (player.isCrouching() ? 10 : 30);
+            float movementFactor = player.isSprinting() ? 50 : (player.isCrouching() ? 10 : 30);
             if (hasMuffledMovement(player)) movementFactor /= 2;
 
             return movementFactor * getArmorSound(player);
@@ -123,10 +123,10 @@ public class StealthHelper {
         return soundType == SoundType.WOOL;
     }
 
-    private static double getArmorSound(Player player) {
-        double armor = player.getArmorValue();
+    private static float getArmorSound(Player player) {
+        float armor = player.getArmorValue();
         if (HackersAndSlashers.serverConfig.armor_impact_stealthiness) {
-            return 1.0 + (armor / 100);
+            return 1 + (armor * 1.5F / 100);
         } else {
             return 1;
         }

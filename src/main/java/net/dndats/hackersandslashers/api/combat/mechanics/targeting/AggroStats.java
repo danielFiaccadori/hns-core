@@ -63,11 +63,15 @@ public class AggroStats {
         return threat;
     }
 
-    public String getStats() {
+    public String getCombatStats() {
         return "---TOTAL THREAT: " + getThreatLevel() + "---\n"
                 + "\nDamage dealt: " + getDamageDealt()
                 + "\nMitigated damage: " + getMitigatedDamage()
                 + "\nDPS: " + getDPS();
+    }
+
+    public String getThreatStats() {
+        return "---TOTAL THREAT: " + getThreatLevel() + "---";
     }
 
     public double getMitigatedDamage() {

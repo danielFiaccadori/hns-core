@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.api.events.PlayerAttackCriticalEvent;
 import net.dndats.hackersandslashers.api.interfaces.ICritical;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -41,7 +42,7 @@ public class CriticalManager {
 
     public static boolean applyCriticalHit(LivingIncomingDamageEvent event) {
         try {
-            if (event.getSource().getEntity() instanceof Player player) {
+            if (event.getSource().getEntity() instanceof Player player && !event.getSource().is(DamageTypes.MAGIC)) {
                 float totalDamageMultiplier = processCriticalHitMultiplier(event, player);
 
                 if (totalDamageMultiplier <= 0) return false;
