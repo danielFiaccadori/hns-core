@@ -121,7 +121,7 @@ public class ServerConfig implements ConfigData {
             (cooldown has a min value of 10 ticks)
             """)
 
-    public int base_parry_cooldown = 20;
+    public int base_parry_cooldown = 10;
     public boolean should_parry_override_usable_items = false;
 
     @Comment("""
@@ -134,6 +134,7 @@ public class ServerConfig implements ConfigData {
             """)
 
     public int base_bash_cooldown = 20;
+    public float base_bash_strength = 0.25F;
     public boolean should_bash_deal_damage = true;
 
     @Comment("""

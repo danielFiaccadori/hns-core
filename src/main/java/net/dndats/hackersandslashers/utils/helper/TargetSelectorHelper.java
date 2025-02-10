@@ -11,7 +11,7 @@ import java.util.HashMap;
 public class TargetSelectorHelper {
 
     public static void getDebugStats(Player player, Mob mob) {
-        player.sendSystemMessage(Component.literal(mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player).getStats()));
+        player.sendSystemMessage(Component.literal(mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player).getCombatStats()));
     }
 
     public static void addTarget(Player player, Mob mob) {

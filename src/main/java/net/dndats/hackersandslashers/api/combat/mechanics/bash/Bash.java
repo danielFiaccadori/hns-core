@@ -22,8 +22,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class Bash {
 
-    public static final double BASH_STRENGTH = 0.5;
-
     public static int getCooldown(Player player) {
         var cooldown = player.getAttribute(ModAttributes.BASH_RECHARGE);
         if (cooldown == null) return 0;
@@ -31,7 +29,7 @@ public class Bash {
     }
 
     public static double getBashStrength() {
-        return BASH_STRENGTH;
+        return HackersAndSlashers.serverConfig.base_bash_strength;
     }
 
     public static void bashBehavior(LivingIncomingDamageEvent event) {
@@ -68,13 +66,13 @@ public class Bash {
         dz /= distance;
 
         attacker.hurtMarked = true;
-        attacker.knockback(strength, dx, dz);
+        attacker.knockback(strength + (player.getMaxHealth() + player.getAbsorptionAmount()) * 0.01, dx, dz);
         attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2, false, false));
 
-         // Damages 10%♥ + the absorption
+         // Damages 10% of armor
         if (HackersAndSlashers.serverConfig.should_bash_deal_damage) {
             attacker.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
-                    (float) ((player.getMaxHealth() + player.getAbsorptionAmount()) * 0.1));
+                    (float) ((player.getArmorValue() * 0.1)));
         }
     }
 
