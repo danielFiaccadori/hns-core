@@ -72,7 +72,7 @@ public class Bash {
          // Damages 10% of armor
         if (HackersAndSlashers.serverConfig.should_bash_deal_damage) {
             attacker.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
-                    (float) ((player.getArmorValue() * 0.1)));
+                    (float) ((player.getArmorValue() * 0.25)));
         }
     }
 

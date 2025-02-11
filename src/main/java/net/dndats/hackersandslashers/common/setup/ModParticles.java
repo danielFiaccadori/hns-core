@@ -31,7 +31,7 @@ public class ModParticles {
             () -> new SimpleParticleType(false)
     );
 
-    // EFFECT PARTICLES
+    // INTERACTION PARTICLES
 
     public static final Supplier<SimpleParticleType> ATTACK_SPARK = PARTICLES.register(
             "attack_spark",

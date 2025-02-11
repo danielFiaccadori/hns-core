@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.api.combat.mechanics.targeting;
 public enum AggroParameter {
 
     DAMAGE_DEALT,
-    ATTACK_FREQUENCY,
+    INTERACTION,
     MITIGATED_DAMAGE,
 
 }

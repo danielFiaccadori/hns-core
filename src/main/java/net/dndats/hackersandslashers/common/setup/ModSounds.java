@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 
 public class ModSounds {
 
-    // MOD SOUND EFFECT REGISTERER
+    // MOD SOUND INTERACTION REGISTERER
 
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
             DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, HackersAndSlashers.MODID);

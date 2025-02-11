@@ -56,9 +56,9 @@ public class RiposteLogic implements ICriticalLogic {
 
                 float multiplier;
                 if (usedWeaponCategory == WeaponCategory.MEDIUM) {
-                    multiplier = 0.5F;
+                    multiplier = 0.75F;
                 } else {
-                    multiplier = 0.25F;
+                    multiplier = 0.5F;
                 }
 
                 float damageMultiplier = ((attackSpeed + attackDamage) * multiplier) * PlayerHelper.getRiposteFactorAugment(player);
