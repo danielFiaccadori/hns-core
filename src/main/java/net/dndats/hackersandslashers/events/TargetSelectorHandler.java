@@ -8,6 +8,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
@@ -32,11 +34,29 @@ public class TargetSelectorHandler {
     }
 
     @SubscribeEvent
+    public static void generateDebuffThreat(MobEffectEvent.Added event) {
+        try {
+            TargetSelector.effectAppliedAggroStats(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from debuff: {}", e.getMessage());
+        }
+    }
+
+    @SubscribeEvent
     public static void generateArmorMitigationThreat(LivingIncomingDamageEvent event) {
         try {
             TargetSelector.updateReducedDamageAggroStats(event);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to generate threat from armor reduction: {}", e.getMessage());
+        }
+    }
+
+    @SubscribeEvent
+    public static void generatePlayerInteractionThreat(PlayerInteractEvent.EntityInteractSpecific event) {
+        try {
+            TargetSelector.updatePlayerInteractionAggroStats(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from player interaction: {}", e.getMessage());
         }
     }
 

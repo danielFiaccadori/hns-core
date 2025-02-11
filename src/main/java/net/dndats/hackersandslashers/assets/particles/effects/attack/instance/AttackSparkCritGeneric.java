@@ -17,7 +17,7 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
         super(world, x, y, z);
         this.spriteSet = spriteSet;
         this.setSize(0.1F, 0.1F);
-        this.quadSize = 0.1F;
+        this.quadSize = 0.15F;
         this.lifetime = 15;
         this.gravity = 0.1F;
         this.hasPhysics = false;
