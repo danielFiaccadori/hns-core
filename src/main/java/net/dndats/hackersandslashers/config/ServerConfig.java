@@ -35,7 +35,7 @@ public class ServerConfig implements ConfigData {
 
     public float base_riposte_multiplier = 1.25F;
 
-    public float base_sneaky_attack_multiplier = 1.5F;
+    public float base_sneaky_attack_multiplier = 1.85F;
 
     public float base_headshot_multiplier = 1.75F;
 
@@ -71,23 +71,35 @@ public class ServerConfig implements ConfigData {
         return parseBlacklist(true_vision_mobs).contains(getEntityRegistryKey(entity));
     }
 
-    @Comment("""
+    @Comment(value = """
             
             ==================
              ⚔ Aggro settings
             ==================
             
-            As hierarchy, higher numbers make mobs prioritize the 
-            higher value parameters in combat! (default values recommended)
+            • Damage dealt: increases the aggro priority of damaging players
+            • Status effects: increase the aggro priority of applied debuffs
+            • Player action: increase the aggro priority of player interactions (example: using a healing spellbook :D)
+            • Damage absorbed: increase the aggro passively of player armor damage absorption
+            
+            Aggro leader: the person that attacked the mob initially, that generates bonus threat
+            (setting to 1 will remove the aggro leader multiplier)
+            
             """)
 
-    public double damage_dealt_weight = 2;
+    public double aggro_leader_bonus_multiplier = 1.25;
+    public double damage_dealt_weight = 1.5;
+    public double status_effect_applied_weight = 1.25;
+    public double player_action_weight = 1;
+    public double damage_absorbed_weight = 0.25;
+
+
 
     @Comment("""
             
-            ===========================
-             👁 Patrol System settings
-            ===========================
+            ================
+             👁 AI settings
+            ================
             
             """)
 

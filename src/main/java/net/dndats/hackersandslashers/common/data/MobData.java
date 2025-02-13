@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.common.data;
 
-import net.dndats.hackersandslashers.api.combat.mechanics.targeting.AggroStats;
+import net.dndats.hackersandslashers.api.combat.mechanics.targeting.CombatStats;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
@@ -16,13 +16,13 @@ import java.util.List;
 public class MobData implements INBTSerializable<CompoundTag> {
 
     private List<Entity> mobMemory = new LinkedList<>();
-    private HashMap<Player, AggroStats> aggroSelector = new HashMap<>();
+    private HashMap<Player, CombatStats> aggroSelector = new HashMap<>();
     private double sightLevel = 0;
     private boolean isPatrolling = false;
     private String currentTarget = "";
 
     public void addTarget(Player player) {
-        aggroSelector.put(player, new AggroStats());
+        aggroSelector.putIfAbsent(player, new CombatStats());
     }
 
     public void removeTarget(Player player) {
@@ -33,7 +33,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
         aggroSelector.clear();
     }
 
-    public HashMap<Player, AggroStats> queryTargets() {
+    public HashMap<Player, CombatStats> queryTargets() {
         return aggroSelector;
     }
 

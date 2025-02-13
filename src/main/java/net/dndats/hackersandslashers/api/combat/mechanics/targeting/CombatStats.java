@@ -1,11 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.targeting;
 
-import net.dndats.hackersandslashers.utils.helper.EntityHelper;
-import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.player.Player;
-
-public class AggroStats {
+public class CombatStats {
 
     /**
      * This class stores the data about each player in combat.
@@ -14,16 +9,29 @@ public class AggroStats {
     private double threat;
     private double damageDealt;
     private double mitigatedDamage;
+    private boolean isAggroLeader;
 
     private double totalDamageInWindow = 0; // Tracks damage over 20 ticks
     private int tickCounter = 0;            // Resets every 20 ticks
     private double lastDPS = 0;             // Last recorded DPS
     private long lastAttackTime = 0;        // Time of last attack
 
+    public boolean isAggroLeader() {
+        return isAggroLeader;
+    }
+
+    public void setAggroLeader(boolean aggroLeader) {
+        isAggroLeader = aggroLeader;
+    }
+
     public void recordDamage(double damage) {
         damageDealt += damage;
         totalDamageInWindow += damage;
         lastAttackTime = System.currentTimeMillis();
+    }
+
+    public void recordMitigatedDamage(double mitigatedDamage) {
+        this.mitigatedDamage += mitigatedDamage;
     }
 
     public void updateDPS() {
@@ -44,15 +52,8 @@ public class AggroStats {
         return lastDPS;
     }
 
-    public void generateThreat(float amount, Player player, Mob mob) {
-        double dpsMultiplier = 1.0 + (getDPS() / 10.0);
-        float firstAttackerMultiplier = !TargetSelectorHelper.hasTargets(mob) ? 1.25F : 1;
-
-        double distance = EntityHelper.getDistanceBetweenEntities(player, mob);
-        boolean isRanged = distance > 5;
-        double distanceFactor = isRanged ? (distance * 0.5) : 0;
-
-        this.threat += ((amount * dpsMultiplier * firstAttackerMultiplier) - distanceFactor);
+    public void generateThreat(float amount) {
+        this.threat += amount;
     }
 
     public void decayThreat(double decayRate) {
@@ -82,8 +83,5 @@ public class AggroStats {
         return damageDealt;
     }
 
-    public void addMitigatedDamage(double mitigatedDamage) {
-        this.mitigatedDamage += mitigatedDamage;
-    }
 }
 

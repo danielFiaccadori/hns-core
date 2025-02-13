@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.api.combat.mechanics.targeting.AggroStats;
+import net.dndats.hackersandslashers.api.combat.mechanics.targeting.CombatStats;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Mob;
@@ -18,7 +18,7 @@ public class TargetSelectorHelper {
         mob.getData(ModData.MOB_DETECTABILITY).addTarget(player);
     }
 
-    public static AggroStats getTarget(Player player, Mob mob) {
+    public static CombatStats getTarget(Player player, Mob mob) {
         return mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player);
     }
 
@@ -30,8 +30,21 @@ public class TargetSelectorHelper {
         mob.getData(ModData.MOB_DETECTABILITY).clearTargets();
     }
 
-    public static HashMap<Player, AggroStats> getTargets(Mob mob) {
+    public static HashMap<Player, CombatStats> getTargets(Mob mob) {
         return mob.getData(ModData.MOB_DETECTABILITY).queryTargets();
+    }
+
+    public static boolean hasAggroLeader(Mob mob) {
+        return mob.getData(ModData.MOB_DETECTABILITY).queryTargets().entrySet().stream().anyMatch(playerCombatStatsEntry ->
+                playerCombatStatsEntry.getValue().isAggroLeader());
+    }
+
+    public static void setAggroLeader(Player player, Mob mob, boolean is) {
+        mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player).setAggroLeader(is);
+    }
+
+    public static boolean isAggroLeader(Player player, Mob mob) {
+        return mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player).isAggroLeader();
     }
 
     public static boolean hasTargets(Mob mob) {
