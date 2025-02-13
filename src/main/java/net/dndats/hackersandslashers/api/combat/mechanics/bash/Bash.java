@@ -53,7 +53,7 @@ public class Bash {
         if (triggeredEvent.isCanceled()) return;
 
         if (event.getSource().getEntity() instanceof LivingEntity source) {
-            applyKnockback(player, source,triggeredEvent.getKnockbackPower());
+            applyKnockback(player, source, triggeredEvent.getKnockbackPower());
         }
     }
 
@@ -69,7 +69,7 @@ public class Bash {
         attacker.knockback(strength + (player.getMaxHealth() + player.getAbsorptionAmount()) * 0.01, dx, dz);
         attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2, false, false));
 
-         // Damages 10% of armor
+        // Damages 10% of armor
         if (HackersAndSlashers.serverConfig.should_bash_deal_damage) {
             attacker.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
                     (float) ((player.getArmorValue() * 0.25)));
