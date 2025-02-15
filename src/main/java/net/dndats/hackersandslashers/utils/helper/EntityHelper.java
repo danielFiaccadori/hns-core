@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
@@ -131,7 +132,7 @@ public class EntityHelper {
         }
         VisualEffects.spawnStunParticle(entity.level(),
                 entity.getX(),
-                entity.getEyeY() + 1,
+                entity.getEyeY() + 0.75,
                 entity.getZ());
         entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, STUN_DURATION_TICKS, 1, false, false));
     }

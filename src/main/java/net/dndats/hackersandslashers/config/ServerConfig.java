@@ -35,7 +35,7 @@ public class ServerConfig implements ConfigData {
 
     public float base_riposte_multiplier = 1.25F;
 
-    public float base_sneaky_attack_multiplier = 1.85F;
+    public float base_sneaky_attack_multiplier = 1.5F;
 
     public float base_headshot_multiplier = 1.75F;
 

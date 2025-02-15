@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.critical.logic;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.api.item.WeaponCategory;
@@ -7,6 +8,7 @@ import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -53,7 +55,8 @@ public class SneakyAttackLogic implements ICriticalLogic {
             if (mob instanceof AgeableMob ageableMob) {
                 return !ageableMob.isPanicking()
                         && ageableMob.getLastAttacker() != player
-                        && !mob.isAggressive();
+                        && !mob.isAggressive()
+                        && StealthHelper.isBehind(target, player);
             }
             return EntityHelper.getSightLevel(mob) < 60;
         }
