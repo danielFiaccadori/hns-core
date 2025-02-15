@@ -42,7 +42,10 @@ public class CriticalManager {
 
     public static boolean applyCriticalHit(LivingIncomingDamageEvent event) {
         try {
-            if (event.getSource().getEntity() instanceof Player player && !event.getSource().is(DamageTypes.MAGIC)) {
+            if (event.getSource().getEntity() instanceof Player player
+                    && !event.getSource().is(DamageTypes.MAGIC)
+                    && !event.getSource().is(DamageTypes.THROWN)
+                    && !event.getSource().is(DamageTypes.INDIRECT_MAGIC)) {
                 float totalDamageMultiplier = processCriticalHitMultiplier(event, player);
 
                 if (totalDamageMultiplier <= 0) return false;
