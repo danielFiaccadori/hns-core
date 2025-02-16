@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.events;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.stealth.Stealth;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class StealthHandler {
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleStealthBehavior(LivingChangeTargetEvent event) {
         try {
             Stealth.stealthBehavior(event);
@@ -62,7 +63,7 @@ public class StealthHandler {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleMobAlert(EntityTickEvent.Pre event) {
         try {
             Stealth.mobAlert(event);
@@ -71,13 +72,14 @@ public class StealthHandler {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void resetScheduledTracker(PlayerEvent.PlayerLoggedInEvent event) {
         scheduledTracker = 0;
     }
 
     private static int scheduledTracker = 0;
-    @SubscribeEvent
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void mobTargetTracker(PlayerTickEvent.Pre event) {
         try {
             if (!event.getEntity().level().isClientSide) {
