@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.events.PlayerAttackCriticalEvent;
 import net.dndats.hackersandslashers.api.interfaces.ICritical;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
+import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -83,6 +84,8 @@ public class CriticalManager {
             }
 
             if (!applied) continue;
+
+            SoundEffects.playCriticalSound(event.getEntity(), logic);
 
             float baseMultiplier = logic.getDamageMultiplier();
             float additionalMultiplier = HackersAndSlashers.serverConfig.enable_additional_multipliers

@@ -4,7 +4,8 @@ public enum WeaponCategory {
 
     LIGHT("Light"),
     MEDIUM("Medium"),
-    HEAVY("Heavy");
+    HEAVY("Heavy"),
+    NONE("None");
 
     private final String description;
 

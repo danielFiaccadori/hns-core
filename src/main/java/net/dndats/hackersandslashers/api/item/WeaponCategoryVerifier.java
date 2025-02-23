@@ -2,7 +2,9 @@ package net.dndats.hackersandslashers.api.item;
 
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -69,17 +71,32 @@ public class WeaponCategoryVerifier {
         return WeaponCategory.MEDIUM;
     }
 
-    public static WeaponCategory getWeaponCategory(ItemStack item) {
-        if (ItemHelper.getBaseAttackSpeed(item) >= 2.25) {
+    public static boolean isWeapon(ItemStack itemStack) {
+        if (itemStack == null || itemStack.isEmpty()) {
+            return false;
+        }
+
+        WeaponCategory category = getWeaponCategory(itemStack);
+        return category == WeaponCategory.HEAVY ||
+                category == WeaponCategory.MEDIUM ||
+                category == WeaponCategory.LIGHT;
+    }
+
+    private static WeaponCategory getWeaponCategory(ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return WeaponCategory.NONE;
+        }
+
+        double attackSpeed = ItemHelper.getBaseAttackSpeed(item);
+
+        if (attackSpeed >= 2.25) {
             return WeaponCategory.LIGHT;
-        }
-        if (ItemHelper.getBaseAttackSpeed(item) >= 1.5) {
+        } else if (attackSpeed >= 1.5) {
             return WeaponCategory.MEDIUM;
-        }
-        if (ItemHelper.getBaseAttackSpeed(item) < 1.5) {
+        } else {
             return WeaponCategory.HEAVY;
         }
-        return WeaponCategory.MEDIUM;
     }
+
 
 }
