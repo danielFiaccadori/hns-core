@@ -5,7 +5,6 @@ import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
 import net.dndats.hackersandslashers.api.events.PlayerAttackCriticalEvent;
-import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.api.manager.CriticalManager;
 import net.dndats.hackersandslashers.common.network.packets.PacketPlayCameraShake;
@@ -42,8 +41,7 @@ public class CriticalHandler {
                 if (event.getSource().getEntity() instanceof Player player) {
                     isCritical = CriticalManager.applyCriticalHit(event);
                     if (isCritical) {
-                        PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1));
-                        SoundEffects.playCriticalSound(event.getEntity());
+                        PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1 + event.getAmount() / 100));
                         VisualEffects.spawnCriticalParticle(event.getEntity().level(),
                                 event.getEntity().getX(),
                                 event.getEntity().getEyeY() + 1,

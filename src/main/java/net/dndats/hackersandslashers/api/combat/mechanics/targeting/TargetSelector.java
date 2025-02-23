@@ -28,7 +28,8 @@ public class TargetSelector {
             if (mob.isAggressive()) {
                 Optional<Player> target = getPrioritizedTarget(mob);
 
-                if (target.isPresent()) {
+                if (target.isPresent() && target.get().getTeam() != mob.getTeam()) {
+
                     Player newTarget = target.get();
                     Player currentTarget = (Player) mob.getTarget();
 
@@ -43,7 +44,7 @@ public class TargetSelector {
             // Decays aggro for each player
             TargetSelectorHelper.getTargets(mob).values().forEach(stats -> {
                 stats.updateDPS();
-                stats.decayThreat(0.1);
+                stats.decayThreat(HackersAndSlashers.serverConfig.default_tick_threat_decay);
             });
 
             // Assign a new aggro leader if the current one dies
@@ -138,7 +139,7 @@ public class TargetSelector {
             interactor.level().getEntitiesOfClass(Mob.class, interacted.getBoundingBox().inflate(32)).stream().filter(mob ->
                     TargetSelectorHelper.containsTarget(interacted, mob)).forEach(mob -> {
                 TargetSelectorHelper.addTarget(interactor, mob);
-                updateStats(AggroParameter.PLAYER_ACTION, 5, mob, interactor);
+                updateStats(AggroParameter.PLAYER_ACTION, HackersAndSlashers.serverConfig.player_interaction_base_value, mob, interactor);
             });
         }
     }
@@ -148,7 +149,8 @@ public class TargetSelector {
             TargetSelectorHelper.addTarget(player, mob);
 
             if (player.isBlocking()) {
-                updateStats(AggroParameter.DAMAGE_ABSORBED, event.getBlockedDamage(), mob, player);
+                updateStats(AggroParameter.DAMAGE_ABSORBED, (event.getEntity().getMaxHealth()
+                        + event.getEntity().getArmorValue() * HackersAndSlashers.serverConfig.player_action_bonus_value_multiplier) + HackersAndSlashers.serverConfig.player_action_base_value, mob, player);
             }
         }
     }
@@ -158,7 +160,7 @@ public class TargetSelector {
             TargetSelectorHelper.addTarget(event.getEntity(), mob);
 
             updateStats(AggroParameter.PLAYER_ACTION, (event.getEntity().getMaxHealth()
-                    + event.getEntity().getArmorValue() * 0.25F), mob, event.getEntity());
+                    + event.getEntity().getArmorValue() * HackersAndSlashers.serverConfig.player_action_bonus_value_multiplier) + HackersAndSlashers.serverConfig.player_action_base_value, mob, event.getEntity());
         }
     }
 
@@ -166,11 +168,12 @@ public class TargetSelector {
         if (event.getDamagingEntity() instanceof Mob mob) {
             TargetSelectorHelper.addTarget(event.getEntity(), mob);
 
-            updateStats(AggroParameter.DAMAGE_ABSORBED, event.getMitigatedDamage(), mob, event.getEntity());
+            updateStats(AggroParameter.DAMAGE_ABSORBED, (event.getEntity().getMaxHealth()
+                    + event.getEntity().getArmorValue() * HackersAndSlashers.serverConfig.player_action_bonus_value_multiplier) + HackersAndSlashers.serverConfig.player_action_base_value, mob, event.getEntity());
         }
     }
 
-    private static void updateStats(AggroParameter parameter, float amount, Mob mob, Player player) {
+    private static void updateStats(AggroParameter parameter, double amount, Mob mob, Player player) {
         CombatStats stats = TargetSelectorHelper.getTarget(player, mob);
         if (stats != null) {
 
@@ -189,17 +192,16 @@ public class TargetSelector {
                         (((amount * (HackersAndSlashers.serverConfig.damage_dealt_weight)) * dpsMultiplier)) * aggroLeaderMultiplier - distanceFactor));
             }
             if (parameter == AggroParameter.PLAYER_ACTION) {
-                stats.generateThreat((float) ((float)
-                        (((amount * (HackersAndSlashers.serverConfig.player_action_weight)) * dpsMultiplier)) * aggroLeaderMultiplier - distanceFactor));
+                stats.generateThreat((float) (amount * aggroLeaderMultiplier - distanceFactor));
             }
             if (parameter == AggroParameter.STATUS_EFFECT_APPLIED) {
                 stats.generateThreat((float) ((float)
-                        (((amount * (HackersAndSlashers.serverConfig.status_effect_applied_weight)) * dpsMultiplier)) * aggroLeaderMultiplier - distanceFactor));
+                        (((amount * (HackersAndSlashers.serverConfig.status_effect_applied_weight)))) * aggroLeaderMultiplier - distanceFactor));
             }
             if (parameter == AggroParameter.DAMAGE_ABSORBED) {
                 stats.recordMitigatedDamage(amount);
                 stats.generateThreat((float) ((float)
-                        (((amount * (HackersAndSlashers.serverConfig.damage_absorbed_weight)) * dpsMultiplier)) * aggroLeaderMultiplier - distanceFactor));
+                        (((amount * (HackersAndSlashers.serverConfig.damage_absorbed_weight)))) * aggroLeaderMultiplier - distanceFactor));
             }
 
         }

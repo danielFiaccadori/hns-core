@@ -1,13 +1,13 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.api.item.WeaponCategory;
+import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -48,15 +48,14 @@ public class CombatHelper {
         LivingEntity target = event.getEntity();
 
         ItemStack weaponItemStack = event.getSource().getWeaponItem();
-        Item usedItem = (weaponItemStack != null) ? weaponItemStack.getItem() : null;
 
-        if (usedItem instanceof SwordItem) {
+        if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
+            spawnParticles(projectile.level(), projectile.getX(), projectile.getY(), projectile.getZ(),
+                    (int) event.getAmount(), isCritical);
+        } else if (WeaponCategoryVerifier.isWeapon(weaponItemStack)) {
             spawnParticles(target.level(), target.getX(),
                     target.getY() + PARTICLE_Y_OFFSET + target.getBbHeight() / 2,
                     target.getZ(), (int) event.getAmount(), isCritical);
-        } else if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
-            spawnParticles(projectile.level(), projectile.getX(), projectile.getY(), projectile.getZ(),
-                    (int) event.getAmount(), isCritical);
         }
     }
 

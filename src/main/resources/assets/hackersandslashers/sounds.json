@@ -1,8 +1,26 @@
 {
   "player_parry": {
-    "subtitle": "sounds.hackersandslashers.player_parry",
+    "subtitle": "Parry",
     "sounds": [
       "hackersandslashers:player_parry"
+    ]
+  },
+  "player_sneaky_attack_crit": {
+    "subtitle": "Sneaky attack",
+    "sounds": [
+      "hackersandslashers:player_sneaky_attack_crit"
+    ]
+  },
+  "player_riposte_crit": {
+    "subtitle": "Riposte",
+    "sounds": [
+      "hackersandslashers:player_riposte_crit"
+    ]
+  },
+  "player_headshot_crit": {
+    "subtitle": "Headshot",
+    "sounds": [
+      "hackersandslashers:player_headshot_crit"
     ]
   }
 }

@@ -16,11 +16,30 @@ public class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
             DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, HackersAndSlashers.MODID);
 
-    public static final Supplier<SoundEvent> PLAYER_PARRY = registerSoundEvent();
+    public static final Supplier<SoundEvent> PLAYER_PARRY = registerParrySound();
+    public static final Supplier<SoundEvent> PLAYER_SNEAKY_ATTACK_CRIT = registerSneakyAttackSound();
+    public static final Supplier<SoundEvent> PLAYER_RIPOSTE_CRIT = registerRiposteSound();
+    public static final Supplier<SoundEvent> PLAYER_HEADSHOT_CRIT = registerHeadshotSound();
 
-    private static Supplier<SoundEvent> registerSoundEvent() {
+
+    private static Supplier<SoundEvent> registerParrySound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_parry");
         return SOUND_EVENTS.register("player_parry", () -> SoundEvent.createVariableRangeEvent(id));
+    }
+
+    private static Supplier<SoundEvent> registerSneakyAttackSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_sneaky_attack_crit");
+        return SOUND_EVENTS.register("player_sneaky_attack_crit", () -> SoundEvent.createVariableRangeEvent(id));
+    }
+
+    private static Supplier<SoundEvent> registerRiposteSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_riposte_crit");
+        return SOUND_EVENTS.register("player_riposte_crit", () -> SoundEvent.createVariableRangeEvent(id));
+    }
+
+    private static Supplier<SoundEvent> registerHeadshotSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_headshot_crit");
+        return SOUND_EVENTS.register("player_headshot_crit", () -> SoundEvent.createVariableRangeEvent(id));
     }
 
     public static void register(IEventBus eventBus) {

@@ -56,8 +56,8 @@ public class VisualEffects {
     }
 
     public static void spawnAttackParticles(Level level, double x, double y, double z, int damageAmount) {
-        if (damageAmount > 20) damageAmount = 20;
-        if (damageAmount < 7) damageAmount = 7;
+        if (damageAmount > 50) damageAmount = 50;
+        if (damageAmount < 10) damageAmount = 10;
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(
                     ModParticles.ATTACK_SPARK.get(),
@@ -67,7 +67,7 @@ public class VisualEffects {
                     1
             );
         }
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < damageAmount; i++) {
             level.addParticle(
                     ModParticles.ATTACK_SPARK.get(),
                     x, y, z,
@@ -101,7 +101,7 @@ public class VisualEffects {
 
     public static void spawnAttackCritParticles(Level level, double x, double y, double z, int damageAmount) {
         // Limit particle spawn limit
-        if (damageAmount > 20) damageAmount = 20;
+        if (damageAmount > 50) damageAmount = 50;
         if (damageAmount < 10) damageAmount = 10;
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(
@@ -112,7 +112,7 @@ public class VisualEffects {
                     1
             );
         }
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < damageAmount; i++) {
             level.addParticle(
                     ModParticles.ATTACK_SPARK_CRIT_GENERIC.get(),
                     x, y, z,

@@ -1,5 +1,10 @@
 package net.dndats.hackersandslashers.client.effects;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
+import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
+import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
+import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.common.setup.ModSounds;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -14,11 +19,32 @@ public class SoundEffects {
      * @param entity Every method takes an Entity to play the sound.
      */
 
-    public static void playCriticalSound(LivingEntity entity) {
-        entity.level().playSound(null,
-                entity.blockPosition(),
-                SoundEvents.PLAYER_ATTACK_CRIT,
-                SoundSource.PLAYERS, 1.0F, 1.0F);
+    public static void playCriticalSound(LivingEntity entity, ICriticalLogic type) {
+        if (HackersAndSlashers.serverConfig.enable_custom_critical_sounds) {
+            if (type instanceof SneakyAttackLogic) {
+                entity.level().playSound(null,
+                        entity.blockPosition(),
+                        ModSounds.PLAYER_SNEAKY_ATTACK_CRIT.get(),
+                        SoundSource.PLAYERS, 0.5F, (float) ThreadLocalRandom.current().nextDouble(0.9, 1.1));
+            }
+            if (type instanceof HeadshotLogic) {
+                entity.level().playSound(null,
+                        entity.blockPosition(),
+                        ModSounds.PLAYER_HEADSHOT_CRIT.get(),
+                        SoundSource.PLAYERS, 1.0F, (float) ThreadLocalRandom.current().nextDouble(0.9, 1.1));
+            }
+            if (type instanceof RiposteLogic) {
+                entity.level().playSound(null,
+                        entity.blockPosition(),
+                        ModSounds.PLAYER_RIPOSTE_CRIT.get(),
+                        SoundSource.PLAYERS, 1.0F, (float) ThreadLocalRandom.current().nextDouble(0.9, 1.1));
+            }
+        } else {
+            entity.level().playSound(null,
+                    entity.blockPosition(),
+                    SoundEvents.PLAYER_ATTACK_CRIT,
+                    SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
     }
 
     public static void playParrySound(LivingEntity entity) {
