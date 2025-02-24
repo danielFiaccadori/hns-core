@@ -10,6 +10,7 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.PacketPlayAnimationAtPlayer;
+import net.dndats.hackersandslashers.common.network.packets.PacketServerCancelAnimation;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -62,6 +63,37 @@ public class PlayerAnimator {
             }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::playAnimation: {}", e.getMessage(), e);
+        }
+    }
+
+    public static void cancelAnimation(LevelAccessor world, Entity entity) {
+        try {
+            if (world.isClientSide()) {
+                cancelClientAnimation(entity);
+            } else {
+                cancelServerAnimation(world, entity);
+            }
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::cancelAnimation: {}", e.getMessage(), e);
+        }
+    }
+
+    private static void cancelServerAnimation(LevelAccessor world, Entity entity) {
+        if (!world.isClientSide() && entity instanceof Player) {
+            PacketDistributor.sendToPlayersTrackingEntity(entity,
+                    new PacketServerCancelAnimation());
+        }
+    }
+
+    public static void cancelClientAnimation(Entity entity) {
+        if (entity instanceof AbstractClientPlayer) {
+            Object associatedData = PlayerAnimationAccess.getPlayerAssociatedData((AbstractClientPlayer) entity)
+                    .get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_animations"));
+            if (associatedData instanceof ModifierLayer<?> modifierLayer) {
+                @SuppressWarnings("unchecked")
+                var animation = (ModifierLayer<IAnimation>) modifierLayer;
+                animation.setAnimation(null);
+            }
         }
     }
 

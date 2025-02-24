@@ -86,17 +86,21 @@ public class Parry {
     }
 
     private static boolean shouldStunAttacker(LivingIncomingDamageEvent event) {
+        if (HackersAndSlashers.serverConfig.parry_stun_mode.equals("DISABLED")) return false;
         if (!event.getSource().isDirect() || !(event.getSource().getEntity() instanceof LivingEntity)) {
             return false;
         }
+        if (HackersAndSlashers.serverConfig.parry_stun_mode.equals("DEFAULT")) return true;
+        if (HackersAndSlashers.serverConfig.parry_stun_mode.equals("MISSING-HEALTH")) {
+            int chance = lostHealthComparator.nextInt(100);
 
-        int chance = lostHealthComparator.nextInt(100);
-
-        if (event.getSource().getEntity() instanceof Mob mob) {
-            return EntityHelper.getLostHealth(mob) >= chance;
-        } else if (event.getSource().getEntity() instanceof Player player) {
-            double healthPercentage = (player.getHealth() / player.getMaxHealth()) * 100;
-            return (100 - healthPercentage) >= chance;
+            if (event.getSource().getEntity() instanceof Mob mob) {
+                return EntityHelper.getLostHealth(mob) >= chance;
+            } else if (event.getSource().getEntity() instanceof Player player) {
+                double healthPercentage = (player.getHealth() / player.getMaxHealth()) * 100;
+                return (100 - healthPercentage) >= chance;
+            }
+            return false;
         }
         return false;
     }
@@ -121,8 +125,7 @@ public class Parry {
                 && !PlayerHelper.isPointingAtInteractable(player)
                 && ItemHelper.isHoldingParryItem(player)
                 && !(player.getOffhandItem().getItem() instanceof ShieldItem)
-                && (overrideUsable(player))
-                && !player.swinging;
+                && (overrideUsable(player));
     }
 
     public static void cancel(Player player) {
