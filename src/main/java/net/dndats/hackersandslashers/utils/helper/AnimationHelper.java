@@ -20,7 +20,11 @@ public class AnimationHelper {
         PlayerHelper.alignPlayerAxis(player);
     }
 
-    public static void playBlockAnimation(Player player) {
+    public static void cancelAnimation(Player player) {
+        PlayerAnimator.cancelAnimation(player.level(), player);
+    }
+
+    public static void playParryAnimation(Player player) {
         if (ModList.get().isLoaded("bettercombat")) {
             String weaponCategory = WeaponCategoryVerifier.getUsingSwordParryAnimation(player.getMainHandItem());
 

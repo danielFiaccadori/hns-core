@@ -4,7 +4,7 @@ package net.dndats.hackersandslashers.events;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
-import net.dndats.hackersandslashers.client.viewport.DetectionOverlay;
+import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -25,7 +25,8 @@ public class ClientHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void renderOverlay(RenderGuiEvent.Pre event) {
-        DetectionOverlay.renderDetectionOverlay(event);
+        Overlay.renderDetectionOverlay(event);
+        Overlay.renderCooldownOverlay(event);
     }
 
     @SubscribeEvent

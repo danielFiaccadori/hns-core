@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.viewport;
 
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
+import net.dndats.hackersandslashers.events.ParryKeybindHandler;
 import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -11,7 +12,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 @OnlyIn(Dist.CLIENT)
-public class DetectionOverlay {
+public class Overlay {
 
     /**
      * Renders the detection overlay in the Crosshair style (change in the clientConfig menu if necessary).
@@ -24,9 +25,22 @@ public class DetectionOverlay {
             if (player == null || !canRender(player)) return;
 
             double visibilityLevel = PlayerHelper.getVisibilityLevel(player);
-            String texturePath = getOverlayTexture(visibilityLevel);
-            OverlayHelper.renderOverlay(event, texturePath, player);
+            String texturePath = getStealthOMeterOverlayTexture(visibilityLevel);
+            OverlayHelper.renderStealthOMeterOverlay(event, texturePath, player);
         }
+    }
+
+    public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {
+        Player player = Minecraft.getInstance().player;
+
+        double cooldownPercentage = ParryKeybindHandler.getCurrentParryCooldownPercent();
+        if (cooldownPercentage == 100) return;
+
+        String texturePath = getCooldownOverlayTexture(cooldownPercentage);
+        OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
+
+        String baseCdPath = "hackersandslashers:textures/screens/parry/parry_cd_base.png";
+        OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
     }
 
     /**
@@ -39,13 +53,20 @@ public class DetectionOverlay {
         return player.isCrouching();
     }
 
-    /**
-     * Gets the appropriate overlay texture path based on the visibility level.
-     * @param visibilityLevel The player's visibility level.
-     * @return The texture path for the overlay.
-     */
+    private static String getCooldownOverlayTexture(double cooldown) {
+        int[] thresholds = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
+        String basePath = "hackersandslashers:textures/screens/parry/parry_cd_";
 
-    private static String getOverlayTexture(double visibilityLevel) {
+        for (int threshold : thresholds) {
+            if (cooldown <= threshold) {
+                return basePath + threshold + ".png";
+            }
+        }
+
+        return basePath + "100.png";
+    }
+
+    private static String getStealthOMeterOverlayTexture(double visibilityLevel) {
         int[] thresholds = {10, 20, 30, 40, 50, 60, 70, 80, 90};
         String basePath;
 

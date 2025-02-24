@@ -18,7 +18,6 @@ import java.util.Objects;
 public class EntityHelper {
 
     private static final String LOST_HEALTH_PERCENT = "lost_health_percent";
-    private static final int STUN_DURATION_TICKS = 40; // 2 seconds (20 ticks per second)
 
     // DynamicTargeting
 
@@ -134,7 +133,7 @@ public class EntityHelper {
                 entity.getX(),
                 entity.getEyeY() + 0.75,
                 entity.getZ());
-        entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, STUN_DURATION_TICKS, 1, false, false));
+        entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, HackersAndSlashers.serverConfig.stun_duration, 1, false, false));
     }
 
     // Helper for ModData Access

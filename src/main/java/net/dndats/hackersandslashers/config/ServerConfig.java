@@ -150,9 +150,13 @@ public class ServerConfig implements ConfigData {
             =========================
             
             (cooldown has a min value of 10 ticks)
+            
+            Allowed modes -> (DEFAULT, MISSING-HEALTH, DISABLED)
             """)
 
-    public int base_parry_cooldown = 10;
+    public String parry_stun_mode = "DEFAULT";
+    public int base_parry_cooldown = 20;
+    public int stun_duration = 15;
     public boolean should_parry_override_usable_items = false;
 
     @Comment("""

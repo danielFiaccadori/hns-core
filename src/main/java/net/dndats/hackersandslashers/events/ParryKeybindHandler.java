@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.events;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
-import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -35,11 +34,17 @@ public class ParryKeybindHandler {
             if (Parry.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
                 if (currentParryCooldown >= Parry.getCooldown(player)) {
                     currentParryCooldown = 0;
-                    AnimationHelper.playBlockAnimation(player);
-                    Parry.triggerDefensive(10, player);
+                    AnimationHelper.playParryAnimation(player);
+                    Parry.triggerDefensive(7, player);
                 }
             }
         }
+    }
+
+    public static double getCurrentParryCooldownPercent() {
+        if (Minecraft.getInstance().player == null) return 0;
+        int maxCooldown = Parry.getCooldown(Minecraft.getInstance().player);
+        return maxCooldown == 0 ? 0 : (double) currentParryCooldown / maxCooldown * 100;
     }
 
     @SubscribeEvent
@@ -49,19 +54,20 @@ public class ParryKeybindHandler {
 
         if (PlayerHelper.isParrying(player) && (Minecraft.getInstance().options.keyAttack.consumeClick()
                 || Minecraft.getInstance().options.keyAttack.isDown())) {
+            AnimationHelper.cancelAnimation(player);
             Parry.cancel(player);
         }
     }
 
-    @SubscribeEvent
-    public static void cancelStunnedPlayerAttack(ClientTickEvent.Pre event) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) return;
-        if (player.hasEffect(ModMobEffects.STUN)) {
-            if (Minecraft.getInstance().options.keyAttack.consumeClick()) {
-
-            }
-        }
-    }
+//    @SubscribeEvent
+//    public static void cancelStunnedPlayerAttack(ClientTickEvent.Pre event) {
+//        LocalPlayer player = Minecraft.getInstance().player;
+//        if (player == null) return;
+//        if (player.hasEffect(ModMobEffects.STUN)) {
+//            if (Minecraft.getInstance().options.keyAttack.consumeClick()) {
+//
+//            }
+//        }
+//    }
 
 }
