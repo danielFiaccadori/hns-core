@@ -14,8 +14,12 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -72,6 +76,34 @@ public class Parry {
         handleParryEffects(player, event, triggeredEvent.getDamageReductionPercent());
     }
 
+    public static void projectileDeflectBehavior(ProjectileImpactEvent event) {
+        if (HackersAndSlashers.serverConfig.should_parry_deflect_projectiles) {
+            Projectile projectile = event.getProjectile();
+            if (event.getRayTraceResult() instanceof EntityHitResult entityHitResult) {
+                if (entityHitResult.getEntity() instanceof Player player) {
+                    if (PlayerHelper.isParrying(player)) {
+                        deflectProjectile(projectile);
+                        SoundEffects.playParrySound(player);
+                        event.getProjectile().setOwner(player);
+                        event.setCanceled(true);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void deflectProjectile(Projectile projectile) {
+        Vec3 motion = projectile.getDeltaMovement();
+        Vec3 newMotion = new Vec3(
+                -motion.x * (1.2 + (projectile.getRandom().nextDouble() - 0.1)),
+                motion.y * (0.5 + (projectile.getRandom().nextDouble() - 0.1)),
+                -motion.z * (1.2 + (projectile.getRandom().nextDouble() - 0.1))
+        );
+
+        projectile.setDeltaMovement(newMotion);
+        projectile.hasImpulse = true;
+    }
+
     private static void handleParryEffects(Player player, LivingIncomingDamageEvent event, float damageReduction) {
         SoundEffects.playParrySound(player);
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
@@ -87,9 +119,8 @@ public class Parry {
 
     private static boolean shouldStunAttacker(LivingIncomingDamageEvent event) {
         if (HackersAndSlashers.serverConfig.parry_stun_mode.equals("DISABLED")) return false;
-        if (!event.getSource().isDirect() || !(event.getSource().getEntity() instanceof LivingEntity)) {
-            return false;
-        }
+        if (!event.getSource().isDirect() || !(event.getSource().getEntity() instanceof LivingEntity)) return false;
+
         if (HackersAndSlashers.serverConfig.parry_stun_mode.equals("DEFAULT")) return true;
         if (HackersAndSlashers.serverConfig.parry_stun_mode.equals("MISSING-HEALTH")) {
             int chance = lostHealthComparator.nextInt(100);

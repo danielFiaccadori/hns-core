@@ -97,14 +97,14 @@ public class OverlayHelper {
 
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 0.5f); // Full brightness, 50% transparency.
 
-            int textureSize = 15;
+            int textureSize = 8;
             int halfTexture = textureSize / 2;
 
             int posX;
             int posY;
 
             posX = (width / 2) - halfTexture;
-            posY = ((height / 2) - textureSize) - 30;
+            posY = ((height / 2) - textureSize) - 11;
 
             event.getGuiGraphics().blit(
                     ResourceLocation.parse(filepath), // The texture to render.
@@ -141,14 +141,14 @@ public class OverlayHelper {
 
             RenderSystem.setShaderColor(0.8f, 0.8f, 0.8f, 0.25f); // Full brightness, 50% transparency.
 
-            int textureSize = 15;
+            int textureSize = 8;
             int halfTexture = textureSize / 2;
 
             int posX;
             int posY;
 
             posX = (width / 2) - halfTexture;
-            posY = ((height / 2) - textureSize) - 30;
+            posY = ((height / 2) - textureSize) - 11;
 
             event.getGuiGraphics().blit(
                     ResourceLocation.parse(filepath), // The texture to render.
