@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.bash.Bash;
+import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.minecraft.client.Minecraft;
@@ -40,6 +41,12 @@ public class BashKeybindHandler {
                 }
             }
         }
+    }
+
+    public static double getCurrentBashCooldownPercent() {
+        if (Minecraft.getInstance().player == null) return 0;
+        int maxCooldown = Bash.getCooldown(Minecraft.getInstance().player);
+        return maxCooldown == 0 ? 0 : (double) currentBashCooldown / maxCooldown * 100;
     }
 
 }

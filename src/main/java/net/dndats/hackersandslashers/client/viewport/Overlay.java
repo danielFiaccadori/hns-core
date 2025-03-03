@@ -20,7 +20,8 @@ public class Overlay {
      */
 
     public static void renderDetectionOverlay(RenderGuiEvent.Pre event) {
-        if (HackersAndSlashersClient.config.stealtho_meter_style != StealthoMeterStyle.DISABLED) {
+        if (HackersAndSlashersClient.config.stealtho_meter_style != StealthoMeterStyle.DISABLED &&
+                Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
             Player player = Minecraft.getInstance().player;
             if (player == null || !canRender(player)) return;
 
@@ -33,14 +34,16 @@ public class Overlay {
     public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {
         Player player = Minecraft.getInstance().player;
 
-        double cooldownPercentage = ParryKeybindHandler.getCurrentParryCooldownPercent();
-        if (cooldownPercentage == 100) return;
+        if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+            double cooldownPercentage = ParryKeybindHandler.getCurrentParryCooldownPercent();
+            if (cooldownPercentage == 100) return;
 
-        String texturePath = getCooldownOverlayTexture(cooldownPercentage);
-        OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
+            String texturePath = getCooldownOverlayTexture(cooldownPercentage);
+            OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
 
-        String baseCdPath = "hackersandslashers:textures/screens/parry/parry_cd_base.png";
-        OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
+            String baseCdPath = "hackersandslashers:textures/screens/parry/parry_cd_100.png";
+            OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
+        }
     }
 
     /**

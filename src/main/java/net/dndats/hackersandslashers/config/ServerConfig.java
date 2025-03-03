@@ -155,9 +155,10 @@ public class ServerConfig implements ConfigData {
             """)
 
     public String parry_stun_mode = "DEFAULT";
-    public int base_parry_cooldown = 20;
-    public int stun_duration = 15;
+    public int base_parry_cooldown = 40;
+    public int stun_duration = 12;
     public boolean should_parry_override_usable_items = false;
+    public boolean should_parry_deflect_projectiles = true;
 
     @Comment("""
             
