@@ -27,7 +27,7 @@ public class ModData {
             AttachmentType.serializable(IsBashingData::new).build());
 
     // Mobs
-    public static final Supplier<AttachmentType<MobData>> MOB_DETECTABILITY = ATTACHMENT_TYPES.register("mob_detectability", () ->
+    public static final Supplier<AttachmentType<MobData>> MOB_DATA = ATTACHMENT_TYPES.register("mob_data", () ->
             AttachmentType.serializable(MobData::new).build());
 
-}
+}   

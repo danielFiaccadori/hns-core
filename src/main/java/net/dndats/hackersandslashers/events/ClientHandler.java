@@ -31,7 +31,7 @@ public class ClientHandler {
 
     @SubscribeEvent
     public static void cancelCrosshairRender(RenderGuiLayerEvent.Pre event) {
-        if (Minecraft.getInstance().player == null) return;
+        if (Minecraft.getInstance().player == null || !HackersAndSlashers.serverConfig.enable_stealth_system) return;
         if (HackersAndSlashersClient.config.stealtho_meter_style == StealthoMeterStyle.CROSSHAIR) {
             if (Minecraft.getInstance().player.isCrouching()) {
                 if (event.getName() == VanillaGuiLayers.CROSSHAIR) {

@@ -26,11 +26,11 @@ public class ParryKeybindHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        if (Parry.canParry(player) && currentParryCooldown < Parry.getCooldown(player)) {
+        if (currentParryCooldown < Parry.getCooldown(player)) {
             currentParryCooldown++;
         }
 
-        if (ModKeybinds.PARRY.consumeClick()) {
+        if (ModKeybinds.PARRY.consumeClick() && HackersAndSlashers.serverConfig.enable_parry_system) {
             if (Parry.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
                 if (currentParryCooldown >= Parry.getCooldown(player)) {
                     currentParryCooldown = 0;

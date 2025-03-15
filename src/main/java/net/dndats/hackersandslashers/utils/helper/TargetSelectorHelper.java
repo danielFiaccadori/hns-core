@@ -11,44 +11,44 @@ import java.util.HashMap;
 public class TargetSelectorHelper {
 
     public static void getDebugStats(Player player, Mob mob) {
-        player.sendSystemMessage(Component.literal(mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player).getCombatStats()));
+        player.sendSystemMessage(Component.literal(mob.getData(ModData.MOB_DATA).queryTargets().get(player).getCombatStats()));
     }
 
     public static void addTarget(Player player, Mob mob) {
-        mob.getData(ModData.MOB_DETECTABILITY).addTarget(player);
+        mob.getData(ModData.MOB_DATA).addTarget(player);
     }
 
     public static CombatStats getTarget(Player player, Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player);
+        return mob.getData(ModData.MOB_DATA).queryTargets().get(player);
     }
 
     public static boolean containsTarget(Player player, Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).queryTargets().containsKey(player);
+        return mob.getData(ModData.MOB_DATA).queryTargets().containsKey(player);
     }
 
     public static void clearTargets(Mob mob) {
-        mob.getData(ModData.MOB_DETECTABILITY).clearTargets();
+        mob.getData(ModData.MOB_DATA).clearTargets();
     }
 
     public static HashMap<Player, CombatStats> getTargets(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).queryTargets();
+        return mob.getData(ModData.MOB_DATA).queryTargets();
     }
 
     public static boolean hasAggroLeader(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).queryTargets().entrySet().stream().anyMatch(playerCombatStatsEntry ->
+        return mob.getData(ModData.MOB_DATA).queryTargets().entrySet().stream().anyMatch(playerCombatStatsEntry ->
                 playerCombatStatsEntry.getValue().isAggroLeader());
     }
 
     public static void setAggroLeader(Player player, Mob mob, boolean is) {
-        mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player).setAggroLeader(is);
+        mob.getData(ModData.MOB_DATA).queryTargets().get(player).setAggroLeader(is);
     }
 
     public static boolean isAggroLeader(Player player, Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY).queryTargets().get(player).isAggroLeader();
+        return mob.getData(ModData.MOB_DATA).queryTargets().get(player).isAggroLeader();
     }
 
     public static boolean hasTargets(Mob mob) {
-        return !mob.getData(ModData.MOB_DETECTABILITY).queryTargets().isEmpty();
+        return !mob.getData(ModData.MOB_DATA).queryTargets().isEmpty();
     }
 
 }

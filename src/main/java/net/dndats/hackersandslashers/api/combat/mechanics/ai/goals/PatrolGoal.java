@@ -29,7 +29,8 @@ public class PatrolGoal extends Goal {
     public boolean canUse() {
         return EntityHelper.hasMobMemories(mob)
                 && HackersAndSlashers.serverConfig.should_mobs_patrol
-                && !HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob);
+                && !HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob)
+                && HackersAndSlashers.serverConfig.enable_stealth_system;
     }
 
     @Override
@@ -39,7 +40,7 @@ public class PatrolGoal extends Goal {
 
     @Override
     public void start() {
-        this.target = mob.getData(ModData.MOB_DETECTABILITY).getLastMemory();
+        this.target = mob.getData(ModData.MOB_DATA).getLastMemory();
 
         if (target != null) {
             if (target instanceof Projectile projectile && projectile.getOwner() instanceof Player player)  {

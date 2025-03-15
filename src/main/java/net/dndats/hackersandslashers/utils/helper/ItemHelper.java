@@ -1,6 +1,10 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -32,7 +36,10 @@ public class ItemHelper {
         if (isNullOrInvalid(world, item)) return;
 
         if (world instanceof ServerLevel level) {
+            SoundEvent breakSound = item.getBreakingSound();
+
             item.hurtAndBreak(amount, level, null, stackProvider -> {});
+            level.playSound(null, BlockPos.ZERO, breakSound, SoundSource.PLAYERS, 1.0f, 1.0f);
         }
     }
 
