@@ -47,7 +47,8 @@ public class Stealth {
 
             */
 
-        if ((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player) {
+        if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)
+        && HackersAndSlashers.serverConfig.enable_stealth_system) {
             if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
 
                 // CALCULATE ALERT POINTS AND GET MOBS ALERT LEVEL
@@ -153,7 +154,7 @@ public class Stealth {
      */
 
     private static boolean isMobTrackingPlayer(Mob mob, Player player) {
-        MobData data = mob.getData(ModData.MOB_DETECTABILITY);
+        MobData data = mob.getData(ModData.MOB_DATA);
         return data.getSightLevel() > 0 && (
                 (mob instanceof AgeableMob ageableMob && (Objects.equals(ageableMob.getLastAttacker(), player)) ||
                         (!data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString()) || TargetSelectorHelper.containsTarget(player, mob)))

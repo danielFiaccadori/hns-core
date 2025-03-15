@@ -133,13 +133,13 @@ public class EntityHelper {
                 entity.getX(),
                 entity.getEyeY() + 0.75,
                 entity.getZ());
-        entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, HackersAndSlashers.serverConfig.stun_duration, 1, false, false));
+        entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, HackersAndSlashers.serverConfig.stun_duration_ticks, 1, false, false));
     }
 
     // Helper for ModData Access
 
     private static MobData getDetectabilityData(Mob mob) {
-        return mob.getData(ModData.MOB_DETECTABILITY);
+        return mob.getData(ModData.MOB_DATA);
     }
 
 }

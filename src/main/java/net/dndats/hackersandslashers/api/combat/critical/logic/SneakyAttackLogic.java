@@ -58,7 +58,10 @@ public class SneakyAttackLogic implements ICriticalLogic {
                         && !mob.isAggressive()
                         && StealthHelper.isBehind(target, player);
             }
-            return EntityHelper.getSightLevel(mob) < 60;
+            // Only activates sneaky attack on unsuspecting entities if the stealth system is currently active
+            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                return EntityHelper.getSightLevel(mob) < 60;
+            }
         }
         return false;
     }

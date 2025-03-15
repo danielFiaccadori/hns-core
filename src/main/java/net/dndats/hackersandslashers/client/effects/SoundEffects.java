@@ -51,7 +51,7 @@ public class SoundEffects {
         entity.level().playSound(null,
                 entity.blockPosition(),
                 ModSounds.PLAYER_PARRY.get(),
-                SoundSource.PLAYERS, 1.0F, (float)ThreadLocalRandom.current().nextDouble(0.9, 1.1)
+                SoundSource.PLAYERS, 0.75F, (float)ThreadLocalRandom.current().nextDouble(0.9, 1.1)
         );
         entity.level().playSound(null,
                 entity.blockPosition(),

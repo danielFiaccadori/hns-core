@@ -1,8 +1,11 @@
 package net.dndats.hackersandslashers.client.viewport;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
+import net.dndats.hackersandslashers.events.BashKeybindHandler;
 import net.dndats.hackersandslashers.events.ParryKeybindHandler;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -21,7 +24,7 @@ public class Overlay {
 
     public static void renderDetectionOverlay(RenderGuiEvent.Pre event) {
         if (HackersAndSlashersClient.config.stealtho_meter_style != StealthoMeterStyle.DISABLED &&
-                Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+                Minecraft.getInstance().options.getCameraType().isFirstPerson() && HackersAndSlashers.serverConfig.enable_stealth_system) {
             Player player = Minecraft.getInstance().player;
             if (player == null || !canRender(player)) return;
 
@@ -35,14 +38,29 @@ public class Overlay {
         Player player = Minecraft.getInstance().player;
 
         if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-            double cooldownPercentage = ParryKeybindHandler.getCurrentParryCooldownPercent();
-            if (cooldownPercentage == 100) return;
+            if (ItemHelper.isHoldingParryItem(player) && !ItemHelper.isHoldingBashItem(player) && HackersAndSlashers.serverConfig.enable_parry_system) {
 
-            String texturePath = getCooldownOverlayTexture(cooldownPercentage);
-            OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
+                double cooldownPercentage = ParryKeybindHandler.getCurrentParryCooldownPercent();
+                if (cooldownPercentage == 100) return;
 
-            String baseCdPath = "hackersandslashers:textures/screens/parry/parry_cd_100.png";
-            OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
+                String texturePath = getParryCooldownOverlayTexture(cooldownPercentage);
+                OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
+
+                String baseCdPath = "hackersandslashers:textures/screens/parry/parry_cd_100.png";
+                OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
+
+            } else if (ItemHelper.isHoldingBashItem(player) && HackersAndSlashers.serverConfig.enable_bash_system) {
+
+                double cooldownPercentage = BashKeybindHandler.getCurrentBashCooldownPercent();
+                if (cooldownPercentage == 100) return;
+
+                String texturePath = getBashCooldownOverlayTexture(cooldownPercentage);
+                OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
+
+                String baseCdPath = "hackersandslashers:textures/screens/bash/bash_cd_100.png";
+                OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
+
+            }
         }
     }
 
@@ -56,7 +74,7 @@ public class Overlay {
         return player.isCrouching();
     }
 
-    private static String getCooldownOverlayTexture(double cooldown) {
+    private static String getParryCooldownOverlayTexture(double cooldown) {
         int[] thresholds = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
         String basePath = "hackersandslashers:textures/screens/parry/parry_cd_";
 
@@ -68,6 +86,20 @@ public class Overlay {
 
         return basePath + "100.png";
     }
+
+    private static String getBashCooldownOverlayTexture(double cooldown) {
+        int[] thresholds = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
+        String basePath = "hackersandslashers:textures/screens/bash/bash_cd_";
+
+        for (int threshold : thresholds) {
+            if (cooldown <= threshold) {
+                return basePath + threshold + ".png";
+            }
+        }
+
+        return basePath + "100.png";
+    }
+
 
     private static String getStealthOMeterOverlayTexture(double visibilityLevel) {
         int[] thresholds = {10, 20, 30, 40, 50, 60, 70, 80, 90};

@@ -44,7 +44,7 @@ public class TargetSelector {
             // Decays aggro for each player
             TargetSelectorHelper.getTargets(mob).values().forEach(stats -> {
                 stats.updateDPS();
-                stats.decayThreat(HackersAndSlashers.serverConfig.default_tick_threat_decay);
+                stats.decayThreat(HackersAndSlashers.serverConfig.default_per_tick_threat_decay);
             });
 
             // Assign a new aggro leader if the current one dies
@@ -184,7 +184,7 @@ public class TargetSelector {
             double distanceFactor = isRanged ? (distance * 0.5) : 0;
 
             double aggroLeaderMultiplier =
-                    TargetSelectorHelper.isAggroLeader(player, mob) ? HackersAndSlashers.serverConfig.aggro_leader_bonus_multiplier : 1;
+                    TargetSelectorHelper.isAggroLeader(player, mob) ? HackersAndSlashers.serverConfig.aggro_leader_multiplier : 1;
 
             if (parameter == AggroParameter.DAMAGE_DEALT) {
                 stats.recordDamage(amount);

@@ -17,154 +17,122 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 public class OverlayHelper {
 
     /**
-     * Renders an overlay texture on the screen with a "negative color" effect,
-     * similar to the crosshair effect in Minecraft.
+     * Renders an overlay texture with specific blending and shader settings.
      *
-     * @param event   The GUI render event.
-     * @param filepath The filepath of the texture to render.
-     * @param player   The player instance (used for context, if needed).
+     * @param event      The GUI render event.
+     * @param filepath   The texture file path.
+     * @param player     The player instance.
+     * @param posX       X position on screen.
+     * @param posY       Y position on screen.
+     * @param textureSize The size of the texture.
+     * @param alpha      Transparency (0.0f - 1.0f).
+     * @param blendFunc  A functional interface for setting the blending function.
      */
-    public static void renderStealthOMeterOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
 
+    private static void renderOverlay(RenderGuiEvent.Pre event, String filepath, Player player, int posX, int posY, int textureSize, float alpha, Runnable blendFunc) {
+        if (player == null) return;
+
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+
+        blendFunc.run();
+
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
+
+        event.getGuiGraphics().blit(
+                ResourceLocation.parse(filepath),
+                posX, posY, 0, 0,
+                textureSize, textureSize,
+                textureSize, textureSize
+        );
+
+        RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableBlend();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    /**
+     * Renders the Stealth'o Meter overlay on screen
+     */
+
+    public static void renderStealthOMeterOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();
         int width = (int) (window.getScreenWidth() / scale);
         int height = (int) (window.getScreenHeight() / scale);
 
-        if (player != null) {
+        int textureSize = 15;
+        int halfTexture = textureSize / 2;
 
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.enableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        int posX;
+        int posY;
 
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
-                    GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
-                    GlStateManager.SourceFactor.ONE,
-                    GlStateManager.DestFactor.ZERO);
-
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 0.75f); // Full brightness, 50% transparency.
-
-            int textureSize = 15;
-            int halfTexture = textureSize / 2;
-
-            int posX;
-            int posY;
-
-            if (HackersAndSlashersClient.config.stealtho_meter_style == StealthoMeterStyle.CROSSHAIR) {
-                posX = (width / 2) - halfTexture - 1;
-                posY = (height / 2) - textureSize + 7;
-            } else {
-                posX = (width / 2) - halfTexture;
-                posY = ((height / 2) - textureSize) - 30;
-            }
-
-            event.getGuiGraphics().blit(
-                    ResourceLocation.parse(filepath), // The texture to render.
-                    posX, // X position on the screen.
-                    posY, // Y position on the screen.
-                    0, 0, // Texture coordinates (start at top-left of the texture).
-                    textureSize, textureSize, // Width and height of the texture.
-                    textureSize, textureSize // Texture atlas size (for scaling).
-            );
-
-            RenderSystem.depthMask(true);
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.enableDepthTest();
-            RenderSystem.disableBlend();
-            RenderSystem.setShaderColor(1, 1, 1, 1); // Reset shader color.
+        if (HackersAndSlashersClient.config.stealtho_meter_style == StealthoMeterStyle.CROSSHAIR) {
+            posX = (width / 2) - halfTexture - 1;
+            posY = (height / 2) - textureSize + 7;
+        } else {
+            posX = (width / 2) - halfTexture;
+            posY = ((height / 2) - textureSize) - 30;
         }
+
+        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.75f, () ->
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                        GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
+                        GlStateManager.SourceFactor.ONE,
+                        GlStateManager.DestFactor.ZERO
+                )
+        );
     }
+
+    /**
+     * Renders the Upper parry cooldown layer overlay on screen.
+     */
 
     public static void renderUpperCooldownOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
-
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();
         int width = (int) (window.getScreenWidth() / scale);
         int height = (int) (window.getScreenHeight() / scale);
 
-        if (player != null) {
+        int textureSize = 8;
+        int halfTexture = textureSize / 2;
+        int posX = (width / 2) - halfTexture;
+        int posY = ((height / 2) - textureSize) - 11;
 
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.enableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
-                    GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
-                    GlStateManager.SourceFactor.ONE,
-                    GlStateManager.DestFactor.ZERO);
-
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 0.5f); // Full brightness, 50% transparency.
-
-            int textureSize = 8;
-            int halfTexture = textureSize / 2;
-
-            int posX;
-            int posY;
-
-            posX = (width / 2) - halfTexture;
-            posY = ((height / 2) - textureSize) - 11;
-
-            event.getGuiGraphics().blit(
-                    ResourceLocation.parse(filepath), // The texture to render.
-                    posX, // X position on the screen.
-                    posY, // Y position on the screen.
-                    0, 0, // Texture coordinates (start at top-left of the texture).
-                    textureSize, textureSize, // Width and height of the texture.
-                    textureSize, textureSize // Texture atlas size (for scaling).
-            );
-
-            RenderSystem.depthMask(true);
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.enableDepthTest();
-            RenderSystem.disableBlend();
-            RenderSystem.setShaderColor(1, 1, 1, 1); // Reset shader color.
-        }
+        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.25f, () ->
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                        GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
+                        GlStateManager.SourceFactor.ONE,
+                        GlStateManager.DestFactor.ZERO
+                )
+        );
     }
 
+    /**
+     * Renders the base parry cooldown layer overlay on screen.
+     */
     public static void renderBaseCooldownOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
-
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();
         int width = (int) (window.getScreenWidth() / scale);
         int height = (int) (window.getScreenHeight() / scale);
 
-        if (player != null) {
+        int textureSize = 8;
+        int halfTexture = textureSize / 2;
+        int posX = (width / 2) - halfTexture;
+        int posY = ((height / 2) - textureSize) - 11;
 
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.enableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-
-            RenderSystem.setShaderColor(0.8f, 0.8f, 0.8f, 0.25f); // Full brightness, 50% transparency.
-
-            int textureSize = 8;
-            int halfTexture = textureSize / 2;
-
-            int posX;
-            int posY;
-
-            posX = (width / 2) - halfTexture;
-            posY = ((height / 2) - textureSize) - 11;
-
-            event.getGuiGraphics().blit(
-                    ResourceLocation.parse(filepath), // The texture to render.
-                    posX, // X position on the screen.
-                    posY, // Y position on the screen.
-                    0, 0, // Texture coordinates (start at top-left of the texture).
-                    textureSize, textureSize, // Width and height of the texture.
-                    textureSize, textureSize // Texture atlas size (for scaling).
-            );
-
-            RenderSystem.depthMask(true);
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.enableDepthTest();
-            RenderSystem.disableBlend();
-            RenderSystem.setShaderColor(1, 1, 1, 1); // Reset shader color.
-        }
+        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.25f, () ->
+                RenderSystem.blendFunc(
+                        GlStateManager.SourceFactor.SRC_ALPHA,
+                        GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA
+                )
+        );
     }
-
 }

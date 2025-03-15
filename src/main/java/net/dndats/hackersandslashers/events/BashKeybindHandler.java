@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.bash.Bash;
-import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.minecraft.client.Minecraft;
@@ -22,16 +21,17 @@ public class BashKeybindHandler {
     private static int currentBashCooldown = 0;
 
     @SubscribeEvent
-    public static void handleBashBehavior(ClientTickEvent.Pre event) {
+    public static void onEntityBash(ClientTickEvent.Pre event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
-        if (!Bash.canBash(player)) return;
 
-        if (Bash.canBash(player) && currentBashCooldown < Bash.getCooldown(player)) {
+        if (currentBashCooldown < Bash.getCooldown(player)) {
             currentBashCooldown++;
         }
 
-        if (Minecraft.getInstance().options.keyAttack.consumeClick()) {
+        if (!Bash.canBash(player)) return;
+
+        if (Minecraft.getInstance().options.keyAttack.consumeClick() && HackersAndSlashers.serverConfig.enable_bash_system) {
             if (Bash.canBash(player)) {
                 if (currentBashCooldown >= Bash.getCooldown(player)) {
                     currentBashCooldown = 0;
