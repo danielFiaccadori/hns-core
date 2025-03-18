@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.common.network.packets.PacketSetPlayerParry
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerParry;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.*;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageType;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -108,9 +110,21 @@ public class Parry {
         SoundEffects.playParrySound(player);
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
         event.setAmount(calculateReducedDamage(event.getAmount(), damageReduction));
-        if (shouldStunAttacker(event)) {
-            CombatHelper.stunAttackingEntity(event);
+        if (shouldStunAttacker(event) && event.getSource().getEntity() instanceof LivingEntity entity) {
+            EntityHelper.stunTarget(entity, getStunDurationTicks(player.getWeaponItem(), player));
         }
+    }
+
+    public static int getStunDurationTicks(ItemStack usedWeapon, Player player) {
+        float attackSpeed = ItemHelper.getAttackSpeed(usedWeapon, player);
+
+        int baseStunDuration = 40;
+        int minStunDuration = 5;
+
+        double stunDuration = baseStunDuration * Math.pow(0.85, attackSpeed * 2);
+
+        HackersAndSlashers.LOGGER.info("Stun duration: {}", Math.max(minStunDuration, (int) stunDuration));
+        return Math.max(minStunDuration, (int) stunDuration);
     }
 
     private static float calculateReducedDamage(float originalDamage, float reductionPercentage) {
@@ -155,6 +169,7 @@ public class Parry {
                 && !PlayerHelper.isParrying(player)
                 && !PlayerHelper.isPointingAtInteractable(player)
                 && ItemHelper.isHoldingParryItem(player)
+                && !player.hasEffect(ModMobEffects.STUN)
                 && !(player.getOffhandItem().getItem() instanceof ShieldItem)
                 && (overrideUsable(player));
     }

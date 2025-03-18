@@ -32,18 +32,6 @@ public class CombatHelper {
         }
     }
 
-    public static void stunAttackingEntity(LivingIncomingDamageEvent event) {
-        LivingEntity attacker = event.getSource().getEntity() instanceof LivingEntity entity ? entity : null;
-        if (attacker == null || !(event.getEntity() instanceof Player)) {
-            return;
-        }
-        try {
-            EntityHelper.stunTarget(attacker);
-        } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while stunning target: {}", e.getMessage());
-        }
-    }
-
     public static void spawnCombatParticles(LivingIncomingDamageEvent event, boolean isCritical) {
         LivingEntity target = event.getEntity();
 

@@ -125,7 +125,7 @@ public class EntityHelper {
 
     // Modifiers
 
-    public static void stunTarget(LivingEntity entity) {
+    public static void stunTarget(LivingEntity entity, int duration) {
         if (entity == null) {
             throw new IllegalArgumentException("Entity cannot be null.");
         }
@@ -133,7 +133,7 @@ public class EntityHelper {
                 entity.getX(),
                 entity.getEyeY() + 0.75,
                 entity.getZ());
-        entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, HackersAndSlashers.serverConfig.stun_duration_ticks, 1, false, false));
+        entity.addEffect(new MobEffectInstance(ModMobEffects.STUN, duration, 1, false, false));
     }
 
     // Helper for ModData Access

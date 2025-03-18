@@ -3,10 +3,14 @@ package net.dndats.hackersandslashers.assets.effects.behavior;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
@@ -18,12 +22,17 @@ public class StunBehavior {
      * @param event: every method takes an event to trigger an action
      */
 
+    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
-    public static void disablePlayerActions(AttackEntityEvent event) {
-        if (event.getEntity().hasEffect(ModMobEffects.STUN)) {
-            event.setCanceled(true);
+    public static void disablePlayerActions(ClientTickEvent.Pre event) {
+        Player player = Minecraft.getInstance().player;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.keyAttack.isDown() && player.hasEffect(ModMobEffects.STUN)) {
+            mc.options.keyAttack.setDown(false);
+            player.resetAttackStrengthTicker();
         }
     }
+
 
     @SubscribeEvent
     public static void onEffectEnd(MobEffectEvent.Expired event) {

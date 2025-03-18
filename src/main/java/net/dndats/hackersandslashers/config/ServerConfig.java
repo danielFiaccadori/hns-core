@@ -17,9 +17,10 @@ public class ServerConfig implements ConfigData {
             
             Hey there :D are you having problems with balancement?
             If those configs aren't sufficient, feel free to 
-            report your issue on Discord!
+            report your issue on our Discord!
             
             https://discord.gg/fvCuvYsB6C
+            
             
                                                    ===============================
                                                     ⚙ INDIVIDUAL MODULES SETTINGS
@@ -27,14 +28,21 @@ public class ServerConfig implements ConfigData {
             
                                         >> HERE, YOU CAN DISABLE EACH MOD'S SYSTEM AS YOU WISH <<
                                         
+                                        
+            The mod should work properly with individual systems disabled,
+            this makes it modular, and customizable for each type of modpack.
             
-            Dynamic Aggro and Improved AI is part of the STEALTH SYSTEM, so it needs to be active in order to work properly(working on it)!
+            ⚠ Dynamic Targeting and Improved AI is currently part of the STEALTH SYSTEM,
+             so it needs to be active in order to work properly(working on it)!
+             
+            ⚠ Critical system depends on some systems to work
             
             """)
 
     public boolean enable_stealth_system = true;
     public boolean enable_parry_system = true;
     public boolean enable_bash_system = true;
+    public boolean enable_custom_critical_system = true;
 
     @Comment("""
           
@@ -45,15 +53,10 @@ public class ServerConfig implements ConfigData {
             """)
 
     public boolean enable_headshot = true;
-
     public boolean enable_riposte = true;
-
     public boolean enable_sneaky_attack = true;
-
     public float base_riposte_multiplier = 1.25F;
-
     public float base_sneaky_attack_multiplier = 1.5F;
-
     public float base_headshot_multiplier = 1.75F;
 
     @Comment("Enables weapon type-based critical multipliers")
@@ -71,9 +74,7 @@ public class ServerConfig implements ConfigData {
             """)
 
     public String stealth_difficulty = "DEFAULT";
-
     public boolean armor_impact_stealthiness = true;
-
     public boolean invisibility_impact_stealthiness = true;
 
     @Comment("""
@@ -106,7 +107,8 @@ public class ServerConfig implements ConfigData {
             • Damage absorbed weight: increase the aggro priority of the passive player armor damage absorption threat generation
             
             Aggro leader: the person that attacked the mob initially, that generates bonus threat
-            (setting to 1 will remove the aggro leader multiplier and also will make the aggro system to be based on the highest threat generated)
+            (setting to 1 will remove the aggro leader multiplier and also will make the aggro system
+            to be based on the highest threat generated)
             
             Multipliers/weights:
             """)

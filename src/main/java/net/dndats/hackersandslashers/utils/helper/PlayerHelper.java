@@ -114,17 +114,14 @@ public class PlayerHelper {
 
     public static void addStunModifiers(Player player) {
         if (!player.level().isClientSide()) {
-            applyModifier(player, Attributes.ATTACK_SPEED, new AttributeModifier(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_attack_modifier"),
-                    -100, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             applyModifier(player, Attributes.MOVEMENT_SPEED, new AttributeModifier(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_movement_modifier"),
-                    -100, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                    -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
         }
     }
 
     public static void removeStunModifiers(Player player) {
         if (!player.level().isClientSide) {
-            removeModifier(player, Attributes.ATTACK_SPEED,ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_attack_modifier"));
             removeModifier(player, Attributes.MOVEMENT_SPEED,ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_movement_modifier"));
 
         }
