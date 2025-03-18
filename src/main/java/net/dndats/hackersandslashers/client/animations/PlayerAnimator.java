@@ -5,6 +5,8 @@ import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
 import dev.kosmx.playerAnim.api.layered.ModifierLayer;
 import dev.kosmx.playerAnim.api.layered.modifier.AbstractFadeModifier;
+import dev.kosmx.playerAnim.api.layered.modifier.AdjustmentModifier;
+import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
@@ -24,6 +26,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Objects;
+import java.util.Optional;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class PlayerAnimator {
@@ -43,8 +46,39 @@ public class PlayerAnimator {
     }
 
     private static IAnimation registerPlayerAnimation(AbstractClientPlayer player) {
-        return new ModifierLayer<>();
+        ModifierLayer<IAnimation> animationLayer = new ModifierLayer<>();
+
+        AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
+            float rotationX = 0;
+            float rotationY = 0;
+            float rotationZ = 0;
+
+            float pitchRadians = (float) Math.toRadians(player.getXRot() / 2F);
+
+            switch (partName) {
+                case "body" -> {
+                    rotationX = -(pitchRadians * 0.5F);
+                }
+                case "rightArm", "leftArm" -> {
+                    rotationX = pitchRadians;
+                }
+                default -> {
+                    return Optional.empty();
+                }
+            }
+
+            return Optional.of(new AdjustmentModifier.PartModifier(
+                    new Vec3f(rotationX, rotationY, rotationZ),
+                    new Vec3f(0, 0, 0),
+                    new Vec3f(0, 0, 0)
+            ));
+        });
+
+        animationLayer.addModifier(adjustmentModifier, 0);
+
+        return animationLayer;
     }
+
 
     /**
      * This method, when called, plays an animation at the entity passed as parameter.

@@ -36,7 +36,7 @@ public class CriticalHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void dealCriticalHit(LivingIncomingDamageEvent event) {
         try {
-            if (event.getSource().getEntity() != null) {
+            if (event.getSource().getEntity() != null && HackersAndSlashers.serverConfig.enable_custom_critical_system) {
                 boolean isCritical = false;
                 if (event.getSource().getEntity() instanceof Player player) {
                     isCritical = CriticalManager.applyCriticalHit(event);

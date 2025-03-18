@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerBash;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.damagesource.DamageSource;
@@ -93,7 +94,9 @@ public class Bash {
     }
 
     public static boolean canBash(Player player) {
-        return player.isBlocking() && ItemHelper.isHoldingBashItem(player);
+        return player.isBlocking()
+                && !player.hasEffect(ModMobEffects.STUN)
+                && ItemHelper.isHoldingBashItem(player);
     }
 
 }

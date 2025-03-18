@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.events;
 
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.api.item.TooltipBuilder;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientHandler {
@@ -22,6 +24,11 @@ public class ClientHandler {
     /**
      * Handles all events related to the client
      */
+
+    @SubscribeEvent
+    public static void changesItemTooltip(ItemTooltipEvent event) {
+        TooltipBuilder.buildTooltip(event);
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void renderOverlay(RenderGuiEvent.Pre event) {
