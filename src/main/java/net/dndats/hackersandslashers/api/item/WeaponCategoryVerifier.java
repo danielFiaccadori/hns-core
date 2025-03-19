@@ -17,11 +17,11 @@ public class WeaponCategoryVerifier {
     );
 
     public static final Set<String> genericSwordWeapons = new HashSet<>(
-            Arrays.asList("sword", "cutlass", "blade", "gladius", "falchion", "broadsword", "sabre", "backsword")
+            Arrays.asList("sword", "cutlass", "blade", "gladius", "falchion", "broadsword", "sabre", "backsword",  "axe")
     );
 
     public static final Set<String> longSwordWeapons = new HashSet<>(
-            Arrays.asList("claymore", "longsword", "zweihander", "greatsword", "flamberge", "bastard", "broadsword")
+            Arrays.asList("claymore", "longsword", "zweihander", "greatsword", "flamberge", "bastard", "broadsword", "battle")
     );
 
     public static final Set<String> nimbleSwordWeapons = new HashSet<>(
@@ -33,7 +33,7 @@ public class WeaponCategoryVerifier {
     );
 
     public static final Set<String> heavySwordWeapons = new HashSet<>(
-            Arrays.asList("hammer", "axe", "mace", "war", "poleaxe", "maul", "flail", "morningstar", "club", "scythe", "spear", "glaive")
+            Arrays.asList("hammer", "mace", "war", "poleaxe", "maul", "flail", "morningstar", "club", "scythe", "spear", "glaive")
     );
 
     public static final Set<String> staffSwordWeapons = new HashSet<>(
@@ -59,13 +59,17 @@ public class WeaponCategoryVerifier {
     //Getter used to verify weapon classes
     public static WeaponCategory getUsingWeaponCategory(Player player) {
         ItemStack usedItem = player.getWeaponItem();
-        if (ItemHelper.getAttackSpeed(usedItem, player) >= 2.25) {
+        return getThisWeaponCategory(player, usedItem);
+    }
+
+    public static WeaponCategory getThisWeaponCategory(Player player, ItemStack itemStack) {
+        if (ItemHelper.getAttackSpeed(itemStack, player) >= 2.25) {
             return WeaponCategory.LIGHT;
         }
-        if (ItemHelper.getAttackSpeed(usedItem, player) >= 1.5) {
+        if (ItemHelper.getAttackSpeed(itemStack, player) >= 1.5) {
             return WeaponCategory.MEDIUM;
         }
-        if (ItemHelper.getAttackSpeed(usedItem, player) < 1.5) {
+        if (ItemHelper.getAttackSpeed(itemStack, player) < 1.5) {
             return WeaponCategory.HEAVY;
         }
         return WeaponCategory.MEDIUM;

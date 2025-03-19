@@ -1,17 +1,20 @@
 package net.dndats.hackersandslashers.api.item;
 
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
+import net.dndats.hackersandslashers.api.manager.CriticalManager;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
 public class TooltipBuilder {
 
-    public static void buildTooltip(ItemTooltipEvent event) {
+    public static void buildTooltip(@NotNull ItemTooltipEvent event) {
         ItemStack item = event.getItemStack();
         List<Component> tooltip = event.getToolTip();
         Player player = event.getEntity();
@@ -20,15 +23,19 @@ public class TooltipBuilder {
 
         int attributeEndIndex = tooltip.size();
 
-        if (isShiftHeld) {
-            tooltip.add(attributeEndIndex, Component.literal("\n §7§oStun duration: " + getTooltipParameters(item, player) + "s"));
-        } else {
-            tooltip.add(attributeEndIndex, Component.literal("\n §8[Hold Shift for details]"));
+        if (ItemHelper.isMeleeWeapon(item)) {
+            tooltip.add(attributeEndIndex, Component.literal(""));
+            if (isShiftHeld) {
+                if (ItemHelper.isParryItem(item)) {
+                    tooltip.add(attributeEndIndex + 1, Component.literal(" §l§6Staggering:§r§e "
+                            + ((double) Parry.getStunDurationTicks(item, player) / 20) + "s"
+                            + "§8 (⌛" + ((double) Parry.getStunDurationTicks(item, player) * 2) / 20 + "s)"));
+                }
+                tooltip.add(attributeEndIndex + 1, Component.literal(" §l§6Critical power:§r§e " + CriticalManager.getWeaponCriticalMultiplier(item, player) + "x"));
+            } else {
+                tooltip.add(attributeEndIndex + 1, Component.literal("§8§oHold [Shift] for details"));
+            }
         }
-    }
-
-    private static float getTooltipParameters(ItemStack itemStack, Player player) {
-        return (float) Parry.getStunDurationTicks(itemStack, player) / 20;
     }
 
 }

@@ -68,7 +68,9 @@ public class Bash {
 
         attacker.hurtMarked = true;
         attacker.knockback(strength + (player.getMaxHealth() + player.getAbsorptionAmount()) * 0.01, dx, dz);
-        attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0, false, false));
+        if (HackersAndSlashers.serverConfig.should_bash_apply_slowness) {
+            attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, HackersAndSlashers.serverConfig.bash_slowness_duration, 0, false, false));
+        }
 
         // Damages 10% of armor
         if (HackersAndSlashers.serverConfig.should_bash_deal_damage) {

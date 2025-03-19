@@ -1,7 +1,11 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -9,6 +13,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 
 import java.util.Objects;
@@ -66,14 +72,47 @@ public class ItemHelper {
 
         if (item.getItem() instanceof HoeItem
                 || item.getItem() instanceof PickaxeItem
-                || item.getItem() instanceof ShovelItem
-                || item.getItem() instanceof AxeItem) {
+                || item.getItem() instanceof ShovelItem) {
             return false;
         }
 
+        boolean isUsable = switch (item.getUseAnimation()) {
+            case BOW, CROSSBOW, DRINK, EAT, SPEAR, BLOCK -> true;
+            default -> false;
+        };
+
         return item.getAttributeModifiers().modifiers().stream()
                 .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE)
-                && (item.getUseDuration(player) == 0 && item.getUseAnimation() != UseAnim.SPEAR);
+                && !isUsable;
+    }
+
+    public static boolean isMeleeWeapon(ItemStack item) {
+        return item.getAttributeModifiers().modifiers().stream()
+                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
+    }
+
+    public static Holder<Enchantment> getEnchantmentHolder(Level level, String enchantmentName) {
+        Registry<Enchantment> enchantmentRegistry = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        ResourceKey<Enchantment> enchantmentKey = ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse(enchantmentName));
+        return enchantmentRegistry.getHolderOrThrow(enchantmentKey);
+    }
+
+    public static boolean isParryItem(ItemStack item) {
+        boolean isMeleeWeapon = item.getAttributeModifiers().modifiers().stream()
+                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
+
+        boolean isUsable = switch (item.getUseAnimation()) {
+            case BOW, CROSSBOW, DRINK, EAT, SPEAR, BLOCK -> true;
+            default -> false;
+        };
+
+        if (item.getItem() instanceof HoeItem
+                || item.getItem() instanceof PickaxeItem
+                || item.getItem() instanceof ShovelItem) {
+            return false;
+        }
+
+        return isMeleeWeapon && !isUsable;
     }
 
     public static boolean isHoldingBashItem(Player player) {
