@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.client.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.common.network.packets.PacketServerPlayAnimation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
 import net.neoforged.api.distmarker.Dist;
@@ -27,11 +28,12 @@ public class AnimationHelper {
     public static void playParryAnimation(Player player) {
         if (ModList.get().isLoaded("bettercombat")) {
             String weaponCategory = WeaponCategoryVerifier.getUsingSwordParryAnimation(player.getMainHandItem());
+            ItemStack mainHand = player.getMainHandItem();
+            ItemStack offHand = player.getOffhandItem();
 
-            if (player.getMainHandItem().getItem() instanceof SwordItem
-                    && player.getOffhandItem().getItem() instanceof SwordItem) {
+            if (ItemHelper.isParryItem(mainHand) && ItemHelper.isParryItem(offHand)) {
                 playAnimation(player, weaponCategory + "_dh");
-            } else if (player.getMainHandItem().getItem() instanceof SwordItem) {
+            } else if (ItemHelper.isParryItem(mainHand)) {
                 playAnimation(player, weaponCategory + "_oh");
             } else {
                 playAnimation(player, weaponCategory + "_oh");

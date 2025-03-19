@@ -5,10 +5,12 @@ import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -76,17 +78,23 @@ public class PlayerHelper {
 
     public static boolean isPointingAtInteractable(Player player) {
         HitResult hit = player.pick(5, 0, false);
+        ItemStack currentItem = player.getMainHandItem();
         if (hit.getType() == HitResult.Type.BLOCK) {
             BlockHitResult blockHitResult = (BlockHitResult) hit;
             BlockPos blockPos = blockHitResult.getBlockPos();
             Level world = player.level();
             BlockState blockState = world.getBlockState(blockPos);
             BlockEntity blockEntity = world.getBlockEntity(blockPos);
+            boolean isInteractiveBlock = false;
+            if (currentItem.getItem() instanceof AxeItem) {
+                isInteractiveBlock = blockState.is(BlockTags.LOGS);
+            }
             return blockEntity != null
                     || blockState.getBlock() instanceof DoorBlock
                     || blockState.getBlock() instanceof TrapDoorBlock
                     || blockState.getBlock() instanceof LeverBlock
-                    || blockState.getBlock() instanceof ButtonBlock;
+                    || blockState.getBlock() instanceof ButtonBlock
+                    || isInteractiveBlock;
         }
         return false;
     }

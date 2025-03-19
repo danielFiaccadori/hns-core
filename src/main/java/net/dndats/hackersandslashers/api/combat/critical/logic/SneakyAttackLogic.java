@@ -71,24 +71,12 @@ public class SneakyAttackLogic implements ICriticalLogic {
         if (event.getSource().getEntity() instanceof Player player) {
             ItemStack usedItem = event.getSource().getWeaponItem();
             WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingWeaponCategory(player);
+            float additionalModifiers = 0;
             if (usedItem == null) return 0;
             if (usedWeaponCategory == WeaponCategory.LIGHT) {
-                float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
-                float baseDamage = ItemHelper.getAttackDamage(usedItem, player);
-
-                float multiplier = 10f;
-                float alpha = 1.9f;
-                float cap = 20f;
-
-                float speedMultiplier = (float) Math.pow((attackSpeed - alpha), multiplier);
-
-                speedMultiplier = Math.min(speedMultiplier, cap);
-
-                float damageMultiplier = (1 + speedMultiplier) * baseDamage;
-
-                return (Math.max(Math.round(damageMultiplier), 0)) * ((PlayerHelper.getSneakyAttackFactorAugment(player) / 100) + 1);
+                additionalModifiers += 3;
             }
-            return PlayerHelper.getSneakyAttackFactorAugment(player) / 100;
+            return (PlayerHelper.getSneakyAttackFactorAugment(player) / 100) + additionalModifiers;
         }
         return 0;
     }

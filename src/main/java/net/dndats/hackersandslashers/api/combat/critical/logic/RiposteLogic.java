@@ -49,23 +49,14 @@ public class RiposteLogic implements ICriticalLogic {
         if (event.getSource().getEntity() instanceof Player player) {
             ItemStack usedItem = event.getSource().getWeaponItem();
             WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingWeaponCategory(player);
+            float additionalModifiers = 0;
             if (usedItem == null) return 0;
-            if (usedWeaponCategory == WeaponCategory.MEDIUM || usedWeaponCategory == WeaponCategory.HEAVY) {
-                float attackSpeed = ItemHelper.getAttackSpeed(usedItem, player);
-                float attackDamage = ItemHelper.getAttackDamage(usedItem, player);
-
-                float multiplier;
-                if (usedWeaponCategory == WeaponCategory.MEDIUM) {
-                    multiplier = 1.5F;
-                } else {
-                    multiplier = 1F;
-                }
-
-                float damageMultiplier = ((attackSpeed + attackDamage) * multiplier) * PlayerHelper.getRiposteFactorAugment(player);
-
-                return (Math.max(Math.round(damageMultiplier), 0)) * ((PlayerHelper.getRiposteFactorAugment(player) / 100) + 1);
+            if (usedWeaponCategory == WeaponCategory.MEDIUM) {
+                additionalModifiers += 1;
+            } else if (usedWeaponCategory == WeaponCategory.HEAVY) {
+                additionalModifiers += 0.5F;
             }
-            return PlayerHelper.getRiposteFactorAugment(player) / 100;
+            return (PlayerHelper.getRiposteFactorAugment(player) / 100) + additionalModifiers;
         }
         return 0;
     }

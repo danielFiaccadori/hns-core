@@ -4,12 +4,18 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.events.PlayerAttackCriticalEvent;
 import net.dndats.hackersandslashers.api.interfaces.ICritical;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
+import net.dndats.hackersandslashers.api.item.WeaponCategory;
+import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -28,6 +34,7 @@ public class CriticalManager {
 
     /**
      * Registers a critical type at the list
+     *
      * @param critical Carries a Critical hit
      */
 
@@ -38,6 +45,7 @@ public class CriticalManager {
     /**
      * This method is important! It intermediates the critical to the list.
      * It searches for all critical types applicable on that condition and call the applier of the respective critical type.
+     *
      * @param event Triggers at a damage event
      */
 
@@ -61,10 +69,44 @@ public class CriticalManager {
         return false;
     }
 
+    public static float getWeaponCriticalMultiplier(ItemStack itemStack, Player player) {
+
+        float baseMultiplier = 1;
+        float attackSpeed = ItemHelper.getAttackSpeed(itemStack, player);
+        float attackDamage = ItemHelper.getAttackDamage(itemStack, player);
+
+        // Calculates attack speed factor
+        float attackSpeedFactor = (float) (Math.pow(attackSpeed - 1, 2) * 0.8f + Math.log(attackSpeed + 1) * 0.2f);
+        attackSpeedFactor = Math.min(attackSpeedFactor, 6);
+
+        // Calculates attack damage factor
+        float damageFactor = (float) Math.sqrt(attackDamage) * 0.025f;
+
+        // Applies a bonus based on weapon category
+        float categoryBonus;
+        WeaponCategory weaponCategory = WeaponCategoryVerifier.getThisWeaponCategory(player, itemStack);
+
+        categoryBonus = switch (weaponCategory) {
+            case LIGHT -> 1.5f;
+            case MEDIUM -> 0.5f;
+            case HEAVY -> - 0f;
+            default -> 0f;
+        };
+
+        // Applies a bonus if weapon is enchanted with sharpness
+        float sharpnessBonus = 1 + itemStack.getEnchantmentLevel(
+                ItemHelper.getEnchantmentHolder(player.level(), "sharpness")) * 0.05F;
+
+        float weaponTypeBasedMultiplier = (baseMultiplier + attackSpeedFactor + damageFactor + categoryBonus) * sharpnessBonus;
+
+        return Math.max(1, (float) ((int) (weaponTypeBasedMultiplier * 10)) / 10f);
+
+    }
+
     /**
      * This helper method is used to calculate the total damage multiplier of the critical hits.
      *
-     * @param event: the damage event
+     * @param event:  the damage event
      * @param player: the player attempting to deal a critical
      * @return the final value of the multiplier
      */
@@ -87,15 +129,11 @@ public class CriticalManager {
 
             SoundEffects.playCriticalSound(event.getEntity(), logic);
 
-            float baseMultiplier = logic.getDamageMultiplier();
-            float additionalMultiplier = HackersAndSlashers.serverConfig.enable_additional_multipliers
-                    ? logic.getAdditionalModifiers(event)
-                    : 0;
-
-            float finalMultiplier = baseMultiplier + additionalMultiplier;
+            float totalCriticalMultiplier = getWeaponCriticalMultiplier(event.getSource().getWeaponItem(), player)
+                    + logic.getAdditionalModifiers(event);
 
             PlayerAttackCriticalEvent triggeredEvent = triggerCriticalEvent(
-                    player, event.getEntity(), event.getAmount(), finalMultiplier, event.getAmount(), logic, sourceEntity
+                    player, event.getEntity(), event.getAmount(), totalCriticalMultiplier, event.getAmount(), logic, sourceEntity
             );
 
             if (triggeredEvent.isCanceled()) continue;

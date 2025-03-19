@@ -56,6 +56,9 @@ public class PlayerAnimator {
             float pitchRadians = (float) Math.toRadians(player.getXRot() / 2F);
 
             switch (partName) {
+                case "torso" -> {
+                    rotationX = (pitchRadians * 0.75F);
+                }
                 case "body" -> {
                     rotationX = -(pitchRadians * 0.5F);
                 }
@@ -78,7 +81,6 @@ public class PlayerAnimator {
 
         return animationLayer;
     }
-
 
     /**
      * This method, when called, plays an animation at the entity passed as parameter.

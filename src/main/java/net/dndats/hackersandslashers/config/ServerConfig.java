@@ -196,6 +196,8 @@ public class ServerConfig implements ConfigData {
 
     public int base_bash_cooldown = 20;
     public float base_bash_strength = 0.25F;
+    public int bash_slowness_duration = 60;
+    public boolean should_bash_apply_slowness = true;
     public boolean should_bash_deal_damage = true;
 
     @Comment("""
