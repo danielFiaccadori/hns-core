@@ -15,7 +15,6 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 // CRITICAL ATTACK OF TYPE RIPOSTE
 public class RiposteLogic implements ICriticalLogic {
 
-    private final float DAMAGE_MULTIPLIER;
 
     /**
      * When created in main class, specify the amount of damage that this critical hit does.
@@ -23,11 +22,7 @@ public class RiposteLogic implements ICriticalLogic {
      * @param damageMultiplier The multiplier of this critical hit.
      */
 
-    public RiposteLogic(float damageMultiplier) {
-        if (damageMultiplier <= 0) {
-            throw new IllegalArgumentException("Damage multiplier must be greater than 0");
-        }
-        DAMAGE_MULTIPLIER = damageMultiplier;
+    public RiposteLogic() {
     }
 
     /**
@@ -52,7 +47,7 @@ public class RiposteLogic implements ICriticalLogic {
             float additionalModifiers = 0;
             if (usedItem == null) return 0;
             if (usedWeaponCategory == WeaponCategory.MEDIUM) {
-                additionalModifiers += 1;
+                additionalModifiers += 2F;
             } else if (usedWeaponCategory == WeaponCategory.HEAVY) {
                 additionalModifiers += 0.5F;
             }
@@ -66,11 +61,6 @@ public class RiposteLogic implements ICriticalLogic {
         if (event.getEntity().hasEffect(ModMobEffects.STUN)) {
             event.getEntity().removeEffect(ModMobEffects.STUN);
         }
-    }
-
-    @Override
-    public float getDamageMultiplier() {
-        return DAMAGE_MULTIPLIER;
     }
 
 }

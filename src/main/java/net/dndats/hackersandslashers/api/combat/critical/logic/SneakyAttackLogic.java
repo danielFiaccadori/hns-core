@@ -20,7 +20,6 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 // CRITICAL ATTACK OF TYPE BACKSTAB
 public class SneakyAttackLogic implements ICriticalLogic {
 
-    private final float DAMAGE_MULTIPLIER;
 
     /**
      * When created in main class, specify the amount of damage that this critical hit does.
@@ -28,11 +27,7 @@ public class SneakyAttackLogic implements ICriticalLogic {
      * @param damageMultiplier The multiplier of this critical hit.
      */
 
-    public SneakyAttackLogic(float damageMultiplier) {
-        if (damageMultiplier <= 0) {
-            throw new IllegalArgumentException("Damage multiplier must be greater than 0");
-        }
-        DAMAGE_MULTIPLIER = damageMultiplier;
+    public SneakyAttackLogic() {
     }
 
     /**
@@ -74,7 +69,7 @@ public class SneakyAttackLogic implements ICriticalLogic {
             float additionalModifiers = 0;
             if (usedItem == null) return 0;
             if (usedWeaponCategory == WeaponCategory.LIGHT) {
-                additionalModifiers += 3;
+                additionalModifiers += 2.5F;
             }
             return (PlayerHelper.getSneakyAttackFactorAugment(player) / 100) + additionalModifiers;
         }
@@ -84,11 +79,6 @@ public class SneakyAttackLogic implements ICriticalLogic {
     @Override
     public void applyOnHitFunction(LivingIncomingDamageEvent event) {
 
-    }
-
-    @Override
-    public float getDamageMultiplier() {
-        return DAMAGE_MULTIPLIER;
     }
 
 }

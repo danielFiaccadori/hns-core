@@ -41,7 +41,7 @@ public class PlayerAnimator {
         HackersAndSlashers.LOGGER.info("Registering animation factory");
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
                 ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_animations"),
-                42,
+                100,
                 PlayerAnimator::registerPlayerAnimation);
     }
 

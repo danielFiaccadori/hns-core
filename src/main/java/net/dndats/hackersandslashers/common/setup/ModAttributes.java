@@ -43,15 +43,9 @@ public class ModAttributes {
                             .setSyncable(true)
     );
 
-    public static final DeferredHolder<Attribute, Attribute> BASH_RECHARGE = ATTRIBUTES.register(
-            "bash_recharge", () ->
-                    new RangedAttribute("attribute.hackersandslashers.bash_recharge", HackersAndSlashers.serverConfig.base_bash_cooldown, 10, 120)
-                            .setSyncable(true)
-    );
-
-    public static final DeferredHolder<Attribute, Attribute> PARRY_RECHARGE = ATTRIBUTES.register(
-            "parry_recharge", () ->
-                    new RangedAttribute("attribute.hackersandslashers.parry_recharge", HackersAndSlashers.serverConfig.base_parry_cooldown, 10, 120)
+    public static final DeferredHolder<Attribute, Attribute> PARRY_RECHARGE_REDUCTION = ATTRIBUTES.register(
+            "parry_recharge_reduction", () ->
+                    new RangedAttribute("attribute.hackersandslashers.parry_recharge_reduction", HackersAndSlashers.serverConfig.base_parry_cooldown_reduction, 0, 100)
                             .setSyncable(true)
     );
 
@@ -61,8 +55,7 @@ public class ModAttributes {
         event.add(EntityType.PLAYER, ModAttributes.SNEAKY_ATTACK_POWER);
         event.add(EntityType.PLAYER, ModAttributes.RIPOSTE_POWER);
         event.add(EntityType.PLAYER, ModAttributes.HEADSHOT_POWER);
-        event.add(EntityType.PLAYER, ModAttributes.BASH_RECHARGE);
-        event.add(EntityType.PLAYER, ModAttributes.PARRY_RECHARGE);
+        event.add(EntityType.PLAYER, ModAttributes.PARRY_RECHARGE_REDUCTION);
     }
 
     public static void register(IEventBus eventBus) {

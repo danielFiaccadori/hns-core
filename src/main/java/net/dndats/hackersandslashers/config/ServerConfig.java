@@ -180,8 +180,7 @@ public class ServerConfig implements ConfigData {
             """)
 
     public String parry_stun_mode = "DEFAULT";
-    public int base_parry_cooldown = 40;
-    public int stun_duration_ticks = 12;
+    public int base_parry_cooldown_reduction = 0;
     public boolean should_parry_override_usable_items = false;
     public boolean should_parry_deflect_projectiles = true;
 
@@ -194,9 +193,9 @@ public class ServerConfig implements ConfigData {
             (cooldown has a min value of 10 ticks)
             """)
 
-    public int base_bash_cooldown = 20;
+    public int base_bash_cooldown_reduction = 0;
     public float base_bash_strength = 0.25F;
-    public int bash_slowness_duration = 60;
+    public int bash_slowness_duration_ticks = 60;
     public boolean should_bash_apply_slowness = true;
     public boolean should_bash_deal_damage = true;
 
