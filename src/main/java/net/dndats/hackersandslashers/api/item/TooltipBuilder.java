@@ -29,9 +29,16 @@ public class TooltipBuilder {
                 if (ItemHelper.isParryItem(item)) {
                     tooltip.add(attributeEndIndex + 1, Component.literal(" §l§6Staggering:§r§e "
                             + ((double) Parry.getStunDurationTicks(item, player) / 20) + "s"
-                            + "§8 (⌛" + ((double) Parry.getStunDurationTicks(item, player) * 2) / 20 + "s)"));
+                            + "§8 (⌛" + ((double) Parry.getCooldown(player) / 20 + "s)")));
                 }
-                tooltip.add(attributeEndIndex + 1, Component.literal(" §l§6Critical power:§r§e " + CriticalManager.getWeaponCriticalMultiplier(item, player) + "x"));
+                tooltip.add(attributeEndIndex + 1, Component.literal(" §l§6\uD83D\uDDE1 Critical power:§r§e " + CriticalManager.getWeaponCriticalMultiplier(item, player) + "x"));
+            } else {
+                tooltip.add(attributeEndIndex + 1, Component.literal("§8§oHold [Shift] for details"));
+            }
+        } else {
+            tooltip.add(attributeEndIndex, Component.literal(""));
+            if (isShiftHeld) {
+                tooltip.add(attributeEndIndex + 1, Component.literal(" §l§6\uD83C\uDFF9 Critical power:§r§e " + CriticalManager.getWeaponCriticalMultiplier(item, player) + "x"));
             } else {
                 tooltip.add(attributeEndIndex + 1, Component.literal("§8§oHold [Shift] for details"));
             }

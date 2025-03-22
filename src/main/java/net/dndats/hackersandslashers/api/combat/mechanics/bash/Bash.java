@@ -4,7 +4,6 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerBash;
-import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -24,9 +23,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class Bash {
 
     public static int getCooldown(Player player) {
-        var cooldown = player.getAttribute(ModAttributes.BASH_RECHARGE);
-        if (cooldown == null) return 0;
-        return (int) cooldown.getValue();
+
+        int baseCooldown = 120;
+        double reductionPercentage = player.getMaxHealth() + player.getAbsorptionAmount();
+        reductionPercentage = Math.max(0, Math.min(100, reductionPercentage));
+        int modifiedDuration = (int) (baseCooldown * (1 - (reductionPercentage / 100)));
+
+        return Math.max(20, modifiedDuration);
     }
 
     public static double getBashStrength() {
@@ -68,8 +71,9 @@ public class Bash {
 
         attacker.hurtMarked = true;
         attacker.knockback(strength + (player.getMaxHealth() + player.getAbsorptionAmount()) * 0.01, dx, dz);
+
         if (HackersAndSlashers.serverConfig.should_bash_apply_slowness) {
-            attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, HackersAndSlashers.serverConfig.bash_slowness_duration, 0, false, false));
+            attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, HackersAndSlashers.serverConfig.bash_slowness_duration_ticks, 0, false, false));
         }
 
         // Damages 10% of armor

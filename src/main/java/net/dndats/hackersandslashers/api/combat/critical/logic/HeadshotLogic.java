@@ -11,19 +11,13 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 public class HeadshotLogic implements ICriticalLogic {
 
-    private final float DAMAGE_MULTIPLIER;
-
     /**
      * When created in main class, specify the amount of damage that this critical hit does.
      *
      * @param damageMultiplier The multiplier of this critical hit.
      */
 
-    public HeadshotLogic(float damageMultiplier) {
-        if (damageMultiplier <= 0) {
-            throw new IllegalArgumentException("Damage multiplier must be greater than 0");
-        }
-        DAMAGE_MULTIPLIER = damageMultiplier;
+    public HeadshotLogic() {
     }
 
     /**
@@ -49,7 +43,7 @@ public class HeadshotLogic implements ICriticalLogic {
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player) {
-            return getDamageMultiplier() * PlayerHelper.getHeadshotFactorAugment(player);
+            return PlayerHelper.getHeadshotFactorAugment(player);
         }
         return 0;
     }
@@ -57,11 +51,6 @@ public class HeadshotLogic implements ICriticalLogic {
     @Override
     public void applyOnHitFunction(LivingIncomingDamageEvent event) {
 
-    }
-
-    @Override
-    public float getDamageMultiplier() {
-        return DAMAGE_MULTIPLIER;
     }
 
 }

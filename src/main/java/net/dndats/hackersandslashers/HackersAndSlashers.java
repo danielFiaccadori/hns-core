@@ -41,9 +41,9 @@ public class HackersAndSlashers {
         serverConfig = AutoConfig.getConfigHolder(ServerConfigWrapper.class).get().serverConfig;
 
         // Register Critical types
-        CriticalManager.registerCritical(new CriticalHit("Riposte", new RiposteLogic(HackersAndSlashers.serverConfig.base_riposte_multiplier)));
-        CriticalManager.registerCritical(new CriticalHit("Sneaky Attack", new SneakyAttackLogic(HackersAndSlashers.serverConfig.base_sneaky_attack_multiplier)));
-        CriticalManager.registerCritical(new CriticalHit("Headshot", new HeadshotLogic(HackersAndSlashers.serverConfig.base_headshot_multiplier)));
+        CriticalManager.registerCritical(new CriticalHit("Riposte", new RiposteLogic()));
+        CriticalManager.registerCritical(new CriticalHit("Sneaky Attack", new SneakyAttackLogic()));
+        CriticalManager.registerCritical(new CriticalHit("Headshot", new HeadshotLogic()));
 
         // Register data
         ModData.ATTACHMENT_TYPES.register(modEventBus);

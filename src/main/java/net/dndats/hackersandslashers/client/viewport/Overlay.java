@@ -36,25 +36,25 @@ public class Overlay {
 
     public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {
         Player player = Minecraft.getInstance().player;
+        double parryCooldownPercent = ParryKeybindHandler.getCurrentParryCooldownPercent();
+        double bashCooldownPercent = BashKeybindHandler.getCurrentBashCooldownPercent();
 
         if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-            if (ItemHelper.isHoldingParryItem(player) && !ItemHelper.isHoldingBashItem(player) && HackersAndSlashers.serverConfig.enable_parry_system) {
+            if (ItemHelper.isHoldingParryItem(player) && !ItemHelper.isHoldingBashItem(player)
+                    && HackersAndSlashers.serverConfig.enable_parry_system
+                    && parryCooldownPercent < 100) {
 
-                double cooldownPercentage = ParryKeybindHandler.getCurrentParryCooldownPercent();
-                if (cooldownPercentage == 100) return;
-
-                String texturePath = getParryCooldownOverlayTexture(cooldownPercentage);
+                String texturePath = getParryCooldownOverlayTexture(parryCooldownPercent);
                 OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
 
                 String baseCdPath = "hackersandslashers:textures/screens/parry/parry_cd_100.png";
                 OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
 
-            } else if (ItemHelper.isHoldingBashItem(player) && HackersAndSlashers.serverConfig.enable_bash_system) {
+            } else if (ItemHelper.isHoldingBashItem(player)
+                    && HackersAndSlashers.serverConfig.enable_bash_system
+                    && bashCooldownPercent < 100) {
 
-                double cooldownPercentage = BashKeybindHandler.getCurrentBashCooldownPercent();
-                if (cooldownPercentage == 100) return;
-
-                String texturePath = getBashCooldownOverlayTexture(cooldownPercentage);
+                String texturePath = getBashCooldownOverlayTexture(bashCooldownPercent);
                 OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
 
                 String baseCdPath = "hackersandslashers:textures/screens/bash/bash_cd_100.png";
