@@ -85,7 +85,8 @@ public class PatrolGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return mob.getTarget() == null && mob.getNavigation().isInProgress();
+        return mob.getTarget() == null
+                && mob.getNavigation().isInProgress();
     }
 
     @Override
