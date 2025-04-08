@@ -15,9 +15,15 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.ticks.TickPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class Bash {
@@ -66,17 +72,21 @@ public class Bash {
         double dz = player.getZ() - attacker.getZ();
 
         double distance = Math.sqrt(dx * dx + dz * dz);
+        if (distance == 0) return;
+
         dx /= distance;
         dz /= distance;
 
         attacker.hurtMarked = true;
         attacker.knockback(strength + (player.getMaxHealth() + player.getAbsorptionAmount()) * 0.01, dx, dz);
 
+//        attacker.addEffect(new MobEffectInstance(ModMobEffects.AIRBORNE, 60, 1, false, false));
+
         if (HackersAndSlashers.serverConfig.should_bash_apply_slowness) {
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, HackersAndSlashers.serverConfig.bash_slowness_duration_ticks, 0, false, false));
         }
 
-        // Damages 10% of armor
+        // Damage 10% of armor if configured
         if (HackersAndSlashers.serverConfig.should_bash_deal_damage) {
             attacker.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
                     (float) ((player.getArmorValue() * 0.25)));

@@ -23,7 +23,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
-import java.util.*;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 public class Stealth {
 
@@ -47,9 +50,8 @@ public class Stealth {
 
             */
 
-        if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)
-        && HackersAndSlashers.serverConfig.enable_stealth_system) {
-            if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
+        if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)) {
+            if (!HackersAndSlashers.serverConfig.hasTrueVision(mob) ) {
 
                 // CALCULATE ALERT POINTS AND GET MOBS ALERT LEVEL
 

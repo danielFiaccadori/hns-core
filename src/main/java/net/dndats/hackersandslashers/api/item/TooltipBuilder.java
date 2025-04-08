@@ -27,7 +27,7 @@ public class TooltipBuilder {
             tooltip.add(attributeEndIndex, Component.literal(""));
             if (isShiftHeld) {
                 if (ItemHelper.isParryItem(item)) {
-                    tooltip.add(attributeEndIndex + 1, Component.literal(" §l§6Staggering:§r§e "
+                    tooltip.add(attributeEndIndex + 1, Component.literal(" §l§6Stagger:§r§e "
                             + ((double) Parry.getStunDurationTicks(item, player) / 20) + "s"
                             + "§8 (⌛" + ((double) Parry.getCooldown(player) / 20 + "s)")));
                 }
