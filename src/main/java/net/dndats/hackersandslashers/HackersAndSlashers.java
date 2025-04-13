@@ -39,6 +39,7 @@ public class HackersAndSlashers {
         // Register server configs
         AutoConfig.register(ServerConfigWrapper.class, PartitioningSerializer.wrap(JanksonConfigSerializer::new));
         serverConfig = AutoConfig.getConfigHolder(ServerConfigWrapper.class).get().serverConfig;
+        HackersAndSlashers.serverConfig.bake();
 
         // Register Critical types
         CriticalManager.registerCritical(new CriticalHit("Riposte", new RiposteLogic()));
