@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -86,9 +87,21 @@ public class ItemHelper {
                 && !isUsable;
     }
 
+    // HANDLES DATA-DRIVEN CRITICAL ABILITY
+
+    public static final TagKey<Item> RANGED_WEAPONS_TAG =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("hackersandslashers", "ranged_weapons"));
+
+    public static final TagKey<Item> MELEE_WEAPONS_TAG =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("hackersandslashers", "melee_weapons"));
+
     public static boolean isMeleeWeapon(ItemStack item) {
-        return item.getAttributeModifiers().modifiers().stream()
-                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
+        return (item.getAttributeModifiers().modifiers().stream()
+                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE)) || item.is(MELEE_WEAPONS_TAG);
+    }
+
+    public static boolean isRangedWeapon(ItemStack item) {
+        return item.getItem() instanceof ProjectileWeaponItem || item.is(RANGED_WEAPONS_TAG);
     }
 
     public static Holder<Enchantment> getEnchantmentHolder(Level level, String enchantmentName) {

@@ -21,7 +21,7 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
 
         this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
         this.quadSize = 0.175F * randomSizeFactor;
-        this.lifetime = 12 + this.random.nextInt(9); // Lifetime between 12 and 20 ticks
+        this.lifetime = 7 + this.random.nextInt(7); // Lifetime between 12 and 20 ticks
 
         this.gravity = 0.08F; // Slightly lower gravity to keep it floating longer
         this.hasPhysics = false;

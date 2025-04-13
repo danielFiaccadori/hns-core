@@ -21,7 +21,7 @@ public class AttackSpark extends TextureSheetParticle {
 
         this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
         this.quadSize = 0.175F * randomSizeFactor;
-        this.lifetime = 10 + this.random.nextInt(10); // Lifetime between 10 and 20 ticks
+        this.lifetime = 7 + this.random.nextInt(7); // Lifetime between 10 and 20 ticks
 
         this.gravity = 0.1F;
         this.hasPhysics = false;

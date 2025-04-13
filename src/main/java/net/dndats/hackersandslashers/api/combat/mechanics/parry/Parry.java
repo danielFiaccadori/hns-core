@@ -24,6 +24,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -118,13 +119,18 @@ public class Parry {
         }
     }
 
-    public static int getStunDurationTicks(ItemStack usedWeapon, Player player) {
+    public static int getStunDurationTicks(ItemStack usedWeapon, @Nullable Player player) {
         float attackSpeed = ItemHelper.getAttackSpeed(usedWeapon, player);
 
         int baseStunDuration = 40;
         int minStunDuration = 5;
+        double stunDuration;
 
-        double stunDuration = baseStunDuration * Math.pow(0.85, attackSpeed * 2);
+        if (player == null) {
+            stunDuration = baseStunDuration * Math.pow(0.85, 4 * 2);
+        } else {
+            stunDuration = baseStunDuration * Math.pow(0.85, attackSpeed * 2);
+        }
 
         return Math.max(minStunDuration, (int) stunDuration);
     }

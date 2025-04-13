@@ -21,7 +21,9 @@ public class StealthHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleStealthBehavior(LivingChangeTargetEvent event) {
         try {
-            Stealth.stealthBehavior(event);
+            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                Stealth.stealthBehavior(event);
+            }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to cancel entity target: {}", e.getMessage());
         }
@@ -30,7 +32,9 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handleBlockBreakBehavior(BlockEvent.BreakEvent event) {
         try {
-            Stealth.blockBreakBehavior(event);
+            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                Stealth.blockBreakBehavior(event);
+            }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs: {}", e.getMessage());
         }
@@ -39,7 +43,9 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handlePlayerInteractionBehavior(PlayerInteractEvent.RightClickBlock event) {
         try {
-            Stealth.playerInteractWithInteractableBlockBehavior(event);
+            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                Stealth.playerInteractWithInteractableBlockBehavior(event);
+            }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs(player interaction): {}", e.getMessage());
         }
@@ -48,7 +54,9 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handleProjectileImpactBehavior(ProjectileImpactEvent event) {
         try {
-            Stealth.projectileImpactBehavior(event);
+            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                Stealth.projectileImpactBehavior(event);
+            }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to alert a mob from a projectile impact: {}", e.getMessage());
         }
@@ -57,7 +65,9 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handleOnHitBehavior(LivingIncomingDamageEvent event) {
         try {
-            Stealth.onHitBehavior(event);
+            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                Stealth.onHitBehavior(event);
+            }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to increase alert level on hit: {}", e.getMessage());
         }
@@ -66,7 +76,9 @@ public class StealthHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleMobAlert(EntityTickEvent.Pre event) {
         try {
-            Stealth.mobAlert(event);
+            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                Stealth.mobAlert(event);
+            }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to reset entity data (IS_ALERT): {}", e.getMessage());
         }
@@ -82,7 +94,7 @@ public class StealthHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void mobTargetTracker(PlayerTickEvent.Pre event) {
         try {
-            if (!event.getEntity().level().isClientSide) {
+            if (!event.getEntity().level().isClientSide && HackersAndSlashers.serverConfig.enable_stealth_system) {
                 scheduledTracker++;
                 if (scheduledTracker >= 5) {
                     scheduledTracker = 0;

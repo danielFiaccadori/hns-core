@@ -67,48 +67,52 @@ public class CriticalManager {
         return false;
     }
 
-    public static float getWeaponCriticalMultiplier(ItemStack itemStack, Player player) {
+    public static CriticalStats calculateCriticalStats(ItemStack itemStack, Player player) {
+        CriticalStats stats = new CriticalStats();
 
         if (ItemHelper.isMeleeWeapon(itemStack)) {
-            float baseMultiplier = 1;
+            stats.baseMultiplier = 1;
             float attackSpeed = ItemHelper.getAttackSpeed(itemStack, player);
             float attackDamage = ItemHelper.getAttackDamage(itemStack, player);
 
-            // Calculates attack speed factor
-            float attackSpeedFactor = (float) (Math.pow(attackSpeed - 1, 2) * 0.8f + Math.log(attackSpeed + 1) * 0.2f);
-            attackSpeedFactor = Math.min(attackSpeedFactor, 6);
+            // Calculates the base critical
+            stats.attackSpeedFactor = (float) (Math.pow(attackSpeed - 1, 2) * 0.8f + Math.log(attackSpeed + 1) * 0.2f);
+            stats.attackSpeedFactor = Math.min(stats.attackSpeedFactor, 6);
+            stats.damageFactor = (float) Math.sqrt(attackDamage) * 0.025f;
 
-            // Calculates attack damage factor
-            float damageFactor = (float) Math.sqrt(attackDamage) * 0.025f;
-
-            // Applies a bonus based on weapon category
-            float categoryBonus;
+            // Category bonus
             WeaponCategory weaponCategory = WeaponCategoryVerifier.getThisWeaponCategory(player, itemStack);
-
-            categoryBonus = switch (weaponCategory) {
+            stats.categoryBonus = switch (weaponCategory) {
                 case LIGHT -> 1.25f;
                 case MEDIUM -> 0.5f;
                 case HEAVY -> -0f;
                 default -> 0f;
             };
 
-            // Applies a bonus if weapon is enchanted with sharpness (5% by sharpness level)
-            float sharpnessBonus = 1 + itemStack.getEnchantmentLevel(
-                    ItemHelper.getEnchantmentHolder(player.level(), "sharpness")) * 0.05F;
+            // Enchantment bonus
+            int sharpnessLevel = itemStack.getEnchantmentLevel(
+                    ItemHelper.getEnchantmentHolder(player.level(), "sharpness"));
+            stats.sharpnessBonus = 1 + sharpnessLevel * 0.05F;
 
-            float finalMultiplier = (baseMultiplier + attackSpeedFactor + damageFactor + categoryBonus) * sharpnessBonus;
+            // Final multiplier
+            stats.finalMultiplier = (stats.baseMultiplier + stats.attackSpeedFactor + stats.damageFactor + stats.categoryBonus)
+                    * stats.sharpnessBonus;
 
-            return Math.max(1, (float) ((int) (finalMultiplier * 10)) / 10f);
         } else {
-            float baseMultiplier = 1.5F;
+            // Handles ranged
+            stats.baseMultiplier = 1.5f;
+            int powerLevel = itemStack.getEnchantmentLevel(
+                    ItemHelper.getEnchantmentHolder(player.level(), "power"));
+            stats.sharpnessBonus = 1 + powerLevel * 0.075f;
 
-            float powerBonus = 1 + itemStack.getEnchantmentLevel(
-                    ItemHelper.getEnchantmentHolder(player.level(), "power")) * 0.075F;
-
-            float finalMultiplier = baseMultiplier * powerBonus;
-
-            return Math.max(1, (float) ((int) (finalMultiplier * 10)) / 10f);
+            stats.finalMultiplier = stats.baseMultiplier * stats.sharpnessBonus;
         }
+
+        return stats;
+    }
+
+    public static float getTotalWeaponCriticalMultiplier(ItemStack itemStack, Player player) {
+        return calculateCriticalStats(itemStack, player).getFinalRounded();
     }
 
     /**
@@ -137,7 +141,7 @@ public class CriticalManager {
 
             SoundEffects.playCriticalSound(event.getEntity(), logic);
 
-            float totalCriticalMultiplier = getWeaponCriticalMultiplier(event.getSource().getWeaponItem(), player)
+            float totalCriticalMultiplier = getTotalWeaponCriticalMultiplier(event.getSource().getWeaponItem(), player)
                     + logic.getAdditionalModifiers(event);
 
             PlayerAttackCriticalEvent triggeredEvent = triggerCriticalEvent(

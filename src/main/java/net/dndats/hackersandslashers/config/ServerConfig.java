@@ -81,16 +81,21 @@ public class ServerConfig implements ConfigData {
              """)
     public String true_vision_mobs = "minecraft:enderman, minecraft:warden, minecraft:spider, minecraft:wither, minecraft:ender_dragon";
 
-    /**
-     * Checks if a given entity is blacklisted from stealth interactions.
-     *
-     * @param entity The entity to check.
-     * @return True if the entity is in the stealth blacklist, false otherwise.
-     */
-
     public boolean hasTrueVision(Entity entity) {
-        return parseBlacklist(true_vision_mobs).contains(getEntityRegistryKey(entity));
+        if (cachedTrueVisionMobs == null) {
+            bake();
+        }
+        return cachedTrueVisionMobs.contains(getEntityRegistryKey(entity));
     }
+
+    private Set<String> cachedTrueVisionMobs = null;
+
+    public void bake() {
+        this.cachedTrueVisionMobs = Arrays.stream(true_vision_mobs.split("\\s*,\\s*"))
+                .map(String::trim)
+                .collect(Collectors.toSet());
+    }
+
 
     @Comment(value = """
             

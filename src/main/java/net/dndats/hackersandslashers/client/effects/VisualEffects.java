@@ -64,7 +64,7 @@ public class VisualEffects {
                     x, y, z,
                     damageAmount,
                     0, 0, 0,
-                    1
+                    1.2
             );
         }
         for (int i = 0; i < damageAmount; i++) {
@@ -109,7 +109,7 @@ public class VisualEffects {
                     x, y, z,
                     damageAmount,
                     0, 0, 0,
-                    1
+                    1.2
             );
         }
         for (int i = 0; i < damageAmount; i++) {
