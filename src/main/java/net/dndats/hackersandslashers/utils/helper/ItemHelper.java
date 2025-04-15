@@ -1,8 +1,11 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.api.manager.StatOverride;
+import net.dndats.hackersandslashers.api.manager.StatOverrideLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -87,22 +90,31 @@ public class ItemHelper {
                 && !isUsable;
     }
 
-    // HANDLES DATA-DRIVEN CRITICAL ABILITY
-
-    public static final TagKey<Item> RANGED_WEAPONS_TAG =
-            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("hackersandslashers", "ranged_weapons"));
-
-    public static final TagKey<Item> MELEE_WEAPONS_TAG =
-            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("hackersandslashers", "melee_weapons"));
-
-    public static boolean isMeleeWeapon(ItemStack item) {
-        return (item.getAttributeModifiers().modifiers().stream()
-                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE)) || item.is(MELEE_WEAPONS_TAG);
-    }
+    // HANDLES DATA-DRIVEN WEAPON TYPE
 
     public static boolean isRangedWeapon(ItemStack item) {
-        return item.getItem() instanceof ProjectileWeaponItem || item.is(RANGED_WEAPONS_TAG);
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+
+        StatOverride override = StatOverrideLoader.INSTANCE.getOverride(id);
+        if (override != null && override.isRanged != null) {
+            return override.isRanged;
+        }
+
+        return item.getItem() instanceof ProjectileWeaponItem;
     }
+
+    public static boolean isMeleeWeapon(ItemStack item) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+
+        StatOverride override = StatOverrideLoader.INSTANCE.getOverride(id);
+        if (override != null && override.isMelee != null) {
+            return override.isMelee;
+        }
+
+        return item.getAttributeModifiers().modifiers().stream()
+                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
+    }
+
 
     public static Holder<Enchantment> getEnchantmentHolder(Level level, String enchantmentName) {
         Registry<Enchantment> enchantmentRegistry = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);

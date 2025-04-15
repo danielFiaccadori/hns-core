@@ -1,11 +1,9 @@
 package net.dndats.hackersandslashers.api.manager;
 
 public class CriticalStats {
+
     public float baseMultiplier;
-    public float attackSpeedFactor;
-    public float damageFactor;
-    public float categoryBonus;
-    public float sharpnessBonus;
+    public float enchantmentBonus;
     public float finalMultiplier;
 
     public float round(float value) {
@@ -15,4 +13,5 @@ public class CriticalStats {
     public float getFinalRounded() {
         return round(finalMultiplier);
     }
+
 }

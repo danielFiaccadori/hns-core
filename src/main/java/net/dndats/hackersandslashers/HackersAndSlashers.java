@@ -3,15 +3,17 @@ package net.dndats.hackersandslashers;
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
 import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
+import net.dndats.hackersandslashers.api.manager.DamageManager;
+import net.dndats.hackersandslashers.api.manager.StatOverrideLoader;
 import net.dndats.hackersandslashers.common.setup.*;
 import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.api.manager.CriticalHit;
-import net.dndats.hackersandslashers.api.manager.CriticalManager;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.config.ServerConfigWrapper;
 import net.minecraft.world.effect.MobEffects;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import org.slf4j.Logger;
@@ -42,9 +44,9 @@ public class HackersAndSlashers {
         HackersAndSlashers.serverConfig.bake();
 
         // Register Critical types
-        CriticalManager.registerCritical(new CriticalHit("Riposte", new RiposteLogic()));
-        CriticalManager.registerCritical(new CriticalHit("Sneaky Attack", new SneakyAttackLogic()));
-        CriticalManager.registerCritical(new CriticalHit("Headshot", new HeadshotLogic()));
+        DamageManager.registerCritical(new CriticalHit("Riposte", new RiposteLogic()));
+        DamageManager.registerCritical(new CriticalHit("Sneaky Attack", new SneakyAttackLogic()));
+        DamageManager.registerCritical(new CriticalHit("Headshot", new HeadshotLogic()));
 
         // Register data
         ModData.ATTACHMENT_TYPES.register(modEventBus);
@@ -65,6 +67,11 @@ public class HackersAndSlashers {
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
         LOGGER.info("Server is starting...");
+    }
+
+    @SubscribeEvent
+    public void onAddReloadListeners(AddReloadListenerEvent event) {
+        event.addListener(StatOverrideLoader.INSTANCE);
     }
 
     @SubscribeEvent

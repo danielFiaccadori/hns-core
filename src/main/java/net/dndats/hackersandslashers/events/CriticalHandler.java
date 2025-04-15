@@ -6,7 +6,7 @@ import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
 import net.dndats.hackersandslashers.api.events.PlayerAttackCriticalEvent;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
-import net.dndats.hackersandslashers.api.manager.CriticalManager;
+import net.dndats.hackersandslashers.api.manager.DamageManager;
 import net.dndats.hackersandslashers.common.network.packets.PacketPlayCameraShake;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,12 +34,12 @@ public class CriticalHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void dealCriticalHit(LivingIncomingDamageEvent event) {
+    public static void applyDamageModifiers(LivingIncomingDamageEvent event) {
         try {
             if (event.getSource().getEntity() != null && HackersAndSlashers.serverConfig.enable_custom_critical_system) {
                 boolean isCritical = false;
                 if (event.getSource().getEntity() instanceof Player player) {
-                    isCritical = CriticalManager.applyCriticalHit(event);
+                    isCritical = DamageManager.applyDamageModifiers(event);
                     if (isCritical) {
                         PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1 + event.getAmount() / 100));
                         VisualEffects.spawnCriticalParticle(event.getEntity().level(),

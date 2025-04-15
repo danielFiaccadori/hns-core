@@ -34,8 +34,8 @@ public class Parry {
 
     private static final Random lostHealthComparator = new Random();
 
-    public static int getCooldown(Player player) {
-        int baseCooldown = getStunDurationTicks(player.getWeaponItem(), player) * 2;
+    public static int getCooldown(Player player, ItemStack item) {
+        int baseCooldown = getStunDurationTicks(item, player) * 2;
         double reductionPercentage = PlayerHelper.getAttributeValue(player, ModAttributes.PARRY_RECHARGE_REDUCTION);
         reductionPercentage = Math.max(0, Math.min(100, reductionPercentage));
         int modifiedDuration = (int) (baseCooldown * (1 - (reductionPercentage / 100)));
