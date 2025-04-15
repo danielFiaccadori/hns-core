@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.item;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
 import net.dndats.hackersandslashers.api.manager.DamageManager;
 import net.dndats.hackersandslashers.api.manager.CriticalStats;
@@ -48,11 +49,12 @@ public class TooltipBuilder {
         if (ItemHelper.isMeleeWeapon(item) || ItemHelper.isRangedWeapon(item)) {
             CriticalStats stats = DamageManager.calculateCriticalStats(item, player);
             float critMultiplier = stats.getFinalRounded();
-            tooltip.add(Component.literal("§l§6 Critical Power:§r§e " + critMultiplier + "x"));
-
-            if (isShiftHeld) {
-                if (stats.enchantmentBonus != 1) {
-                    tooltip.add(Component.literal("§8└ Enchantment Bonus: " + stats.round(stats.enchantmentBonus) + "x"));
+            if (critMultiplier != 1) {
+                tooltip.add(Component.literal("§l§6 Critical Power:§r§e " + critMultiplier + "x"));
+                if (isShiftHeld) {
+                    if (stats.enchantmentBonus != 1) {
+                        tooltip.add(Component.literal("§8└ Enchantment Bonus: " + stats.round(stats.enchantmentBonus) + "x"));
+                    }
                 }
             }
         }
@@ -60,8 +62,8 @@ public class TooltipBuilder {
 
     public static void addArmorPenetrationInfo(List<Component> tooltip, ItemStack item, Player player) {
         if (ItemHelper.isMeleeWeapon(item) || ItemHelper.isRangedWeapon(item)) {
-            float armorPen = DamageManager.getArmorPenetrationValue(item);
-            float lethality = DamageManager.getLethalityValue(item);
+            float armorPen = DamageManager.getArmorPenetrationValue(item, player);
+            float lethality = DamageManager.getLethalityValue(item, player);
 
             if (armorPen > 0 || lethality > 0) {
 
@@ -79,8 +81,8 @@ public class TooltipBuilder {
 
     public static void addStaggerInfo(List<Component> tooltip, ItemStack item, Player player) {
         if (ItemHelper.isParryItem(item)) {
-            double duration = Parry.getStunDurationTicks(item, player) / 20.0;
-            double cooldown = Parry.getCooldown(player, item) / 20.0;
+            double duration = Parry.getParryStats(item, player).staggerDuration / 20.0;
+            double cooldown = Parry.getParryStats(item, player).parryCooldown / 20.0;
             tooltip.add(Component.literal(" §l§6Stagger:§r§e " + duration + "s" + "§8 (⌛" + cooldown + "s)"));
         }
     }
