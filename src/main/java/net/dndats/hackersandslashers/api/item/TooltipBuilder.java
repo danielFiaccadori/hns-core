@@ -1,9 +1,8 @@
 package net.dndats.hackersandslashers.api.item;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
 import net.dndats.hackersandslashers.api.manager.DamageManager;
-import net.dndats.hackersandslashers.api.manager.CriticalStats;
+import net.dndats.hackersandslashers.api.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;

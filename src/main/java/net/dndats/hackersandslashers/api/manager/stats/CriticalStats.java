@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.api.manager;
+package net.dndats.hackersandslashers.api.manager.stats;
 
 public class CriticalStats {
 
