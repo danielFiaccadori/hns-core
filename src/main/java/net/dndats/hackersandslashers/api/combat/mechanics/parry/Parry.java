@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.api.combat.mechanics.parry;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
-import net.dndats.hackersandslashers.api.manager.StaggerStats;
+import net.dndats.hackersandslashers.api.manager.stats.StaggerStats;
 import net.dndats.hackersandslashers.api.manager.StatOverride;
 import net.dndats.hackersandslashers.api.manager.StatOverrideLoader;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
@@ -47,10 +47,6 @@ public class Parry {
 
         return Math.max(15, modifiedDuration);
     }
-
-    /**
-     * This set stores all damage types that can be blocked
-     */
 
     private static final HashSet<ResourceKey<DamageType>> damageSourcesAccepted = new HashSet<>(
             Arrays.asList(
