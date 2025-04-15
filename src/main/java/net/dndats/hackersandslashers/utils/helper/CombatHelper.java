@@ -15,21 +15,6 @@ public class CombatHelper {
 
     // Modifiers
 
-    public static float dealCriticalDamage(float multiplier, LivingIncomingDamageEvent event) {
-        if (multiplier <= 0) {
-            HackersAndSlashers.LOGGER.warn("Invalid critical damage multiplier: {}", multiplier);
-            return 0;
-        }
-        try {
-            float finalAmount = event.getOriginalAmount() * multiplier;
-            event.setAmount(finalAmount);
-            return finalAmount;
-        } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while applying critical damage: {}", e.getMessage());
-            return 0;
-        }
-    }
-
     public static void spawnCombatParticles(LivingIncomingDamageEvent event, boolean isCritical) {
         LivingEntity target = event.getEntity();
 

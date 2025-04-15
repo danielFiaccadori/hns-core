@@ -2,19 +2,14 @@ package net.dndats.hackersandslashers.api.combat.critical.logic;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
-import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
-import net.dndats.hackersandslashers.api.item.WeaponCategory;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
-import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 // CRITICAL ATTACK OF TYPE BACKSTAB
@@ -23,8 +18,6 @@ public class SneakyAttackLogic implements ICriticalLogic {
 
     /**
      * When created in main class, specify the amount of damage that this critical hit does.
-     *
-     * @param damageMultiplier The multiplier of this critical hit.
      */
 
     public SneakyAttackLogic() {
@@ -64,14 +57,7 @@ public class SneakyAttackLogic implements ICriticalLogic {
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player) {
-            ItemStack usedItem = event.getSource().getWeaponItem();
-            WeaponCategory usedWeaponCategory = WeaponCategoryVerifier.getUsingWeaponCategory(player);
-            float additionalModifiers = 0;
-            if (usedItem == null) return 0;
-            if (usedWeaponCategory == WeaponCategory.LIGHT) {
-                additionalModifiers += 2.5F;
-            }
-            return (PlayerHelper.getSneakyAttackFactorAugment(player) / 100) + additionalModifiers;
+            return (PlayerHelper.getSneakyAttackFactorAugment(player) / 100);
         }
         return 0;
     }

@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.api.combat.critical.logic;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.Entity;
@@ -13,8 +12,6 @@ public class HeadshotLogic implements ICriticalLogic {
 
     /**
      * When created in main class, specify the amount of damage that this critical hit does.
-     *
-     * @param damageMultiplier The multiplier of this critical hit.
      */
 
     public HeadshotLogic() {
@@ -43,7 +40,7 @@ public class HeadshotLogic implements ICriticalLogic {
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player) {
-            return PlayerHelper.getHeadshotFactorAugment(player);
+            return (PlayerHelper.getHeadshotFactorAugment(player) / 100);
         }
         return 0;
     }
