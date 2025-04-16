@@ -67,4 +67,9 @@ public class SneakyAttackLogic implements ICriticalLogic {
 
     }
 
+    @Override
+    public boolean isActive() {
+        return HackersAndSlashers.serverConfig.enable_sneaky_attack;
+    }
+
 }
