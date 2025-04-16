@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.critical.logic;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -46,6 +47,11 @@ public class RiposteLogic implements ICriticalLogic {
         if (event.getEntity().hasEffect(ModMobEffects.STUN)) {
             event.getEntity().removeEffect(ModMobEffects.STUN);
         }
+    }
+
+    @Override
+    public boolean isActive() {
+        return HackersAndSlashers.serverConfig.enable_riposte;
     }
 
 }

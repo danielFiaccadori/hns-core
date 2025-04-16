@@ -137,8 +137,9 @@ public class DamageManager {
 
             switch (category) {
                 case LIGHT -> {
-                    float factor = (float) (Math.pow(attackSpeed, 1.15) / (attackDamage + 2));
-                    stats.lethality = Math.min(factor * 10f, 25f);
+                    float speedFactor = (float) Math.log(attackSpeed + 1.0);
+                    float damageFactor = (float) Math.sqrt(attackDamage) * 0.35f;
+                    stats.lethality = Math.min((speedFactor + damageFactor) * 2.75f, 80f);
                 }
                 case MEDIUM -> {
                     if (attackSpeed >= 1.4f) {
@@ -224,7 +225,9 @@ public class DamageManager {
 
             if (!applied) continue;
 
-            SoundEffects.playCriticalSound(event.getEntity(), logic);
+            if (logic.isActive()) {
+                SoundEffects.playCriticalSound(event.getEntity(), logic);
+            }
 
             float totalCriticalMultiplier = getTotalWeaponCriticalMultiplier(event.getSource().getWeaponItem(), player)
                     + logic.getAdditionalModifiers(event);

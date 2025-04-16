@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.critical.logic;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.Entity;
@@ -48,6 +49,11 @@ public class HeadshotLogic implements ICriticalLogic {
     @Override
     public void applyOnHitFunction(LivingIncomingDamageEvent event) {
 
+    }
+
+    @Override
+    public boolean isActive() {
+        return HackersAndSlashers.serverConfig.enable_headshot;
     }
 
 }

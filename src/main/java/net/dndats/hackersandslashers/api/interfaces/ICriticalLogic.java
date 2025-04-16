@@ -19,5 +19,6 @@ public interface ICriticalLogic {
     // Apply a function when the critical is dealt
     void applyOnHitFunction(LivingIncomingDamageEvent event);
     // Gets the base damage criticalMultiplier without additional modifiers
+    boolean isActive();
 
 }
