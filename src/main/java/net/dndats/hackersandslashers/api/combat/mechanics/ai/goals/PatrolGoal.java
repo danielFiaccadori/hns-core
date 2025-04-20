@@ -6,8 +6,8 @@ import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 
@@ -15,12 +15,12 @@ import java.util.EnumSet;
 
 public class PatrolGoal extends Goal {
 
-    private final Monster mob;
+    private final Mob mob;
     private Entity target;
     private BlockPos targetPos;
     private double searchSpeed = 1;
 
-    public PatrolGoal(Monster mob) {
+    public PatrolGoal(Mob mob) {
         this.mob = mob;
         this.setFlags(EnumSet.of(Flag.MOVE));
     }

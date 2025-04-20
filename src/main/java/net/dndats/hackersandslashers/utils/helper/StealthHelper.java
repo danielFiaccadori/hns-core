@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -37,6 +38,7 @@ public class StealthHelper {
 
             if (isRaining) weight -= 10;            // Rain reduces sight
             if (isOnBush(player)) weight -= 30;     // Bush reduces sight
+            if (mob instanceof FlyingMob) weight += 30; // Flying mobs has better sight
 
             // Walls nearby reduce visibility
             if (player.level().getBlockState(player.blockPosition().west()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above()) ||
@@ -44,7 +46,7 @@ public class StealthHelper {
                     player.level().getBlockState(player.blockPosition().north()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above()) ||
                     player.level().getBlockState(player.blockPosition().south()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above())) weight -= 10;
 
-            if (isBehind(mob, player)) {
+            if (!(mob instanceof FlyingMob) && isBehind(mob, player)) {
                 weight -= 5 + EntityHelper.getDistanceBetweenEntities(player, mob);
             } else {
                 weight += 20;
@@ -72,7 +74,7 @@ public class StealthHelper {
     private static boolean isInSight(Player player) {
         if (player == null) return false;
         final Vec3 surroundings = new Vec3(player.getX(), player.getY(), player.getZ());
-        for (Mob mob : player.level().getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32))) {
+        for (Mob mob : player.level().getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(64))) {
             if (EntityHelper.canSee(player, mob)) {
                 return true;
             }

@@ -21,6 +21,16 @@ public class TooltipBuilder {
             List<Component> tooltip = event.getToolTip();
             Player player = event.getEntity();
 
+            if (!tooltip.isEmpty()) {
+                Component originalName = tooltip.getFirst();
+
+                if (ItemHelper.isRangedWeapon(item)) {
+                    tooltip.set(0, Component.literal("\uD83C\uDFF9 ").append(originalName));
+                } else if (ItemHelper.isMeleeWeapon(item)) {
+                    tooltip.set(0, Component.literal("\uD83D\uDDE1 ").append(originalName));
+                }
+            }
+
             if (player != null) {
                 boolean isShiftHeld = Screen.hasShiftDown();
 

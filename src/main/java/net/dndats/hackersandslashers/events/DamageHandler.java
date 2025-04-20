@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
-public class CriticalHandler {
+public class DamageHandler {
 
     @SubscribeEvent
     public static void disableCritical(PlayerAttackCriticalEvent event) {
@@ -36,13 +36,13 @@ public class CriticalHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void applyDamageModifiers(LivingIncomingDamageEvent event) {
         try {
-            if (event.getSource().getEntity() != null && HackersAndSlashers.serverConfig.enable_custom_critical_system) {
+            if (event.getSource().getEntity() != null && DamageManager.isAnyCriticalEnabled()) {
                 boolean isCritical = false;
                 if (event.getSource().getEntity() instanceof Player player) {
                     isCritical = DamageManager.applyDamageModifiers(event);
                     if (isCritical) {
                         PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1 + event.getAmount() / 100));
-                        VisualEffects.spawnCriticalParticle(event.getEntity().level(),
+                        VisualEffects.spawnCriticalParticle(event.getSource().getEntity().level(),
                                 event.getEntity().getX(),
                                 event.getEntity().getEyeY() + 1,
                                 event.getEntity().getZ(),
