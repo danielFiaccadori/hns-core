@@ -76,7 +76,7 @@ public class HackersAndSlashers {
 
     @SubscribeEvent
     public void removeVanillaCritical(CriticalHitEvent event) {
-        if (HackersAndSlashers.serverConfig.enable_custom_critical_system) {
+        if (HackersAndSlashers.serverConfig.disable_default_critical) {
             event.setCriticalHit(false);
         }
     }

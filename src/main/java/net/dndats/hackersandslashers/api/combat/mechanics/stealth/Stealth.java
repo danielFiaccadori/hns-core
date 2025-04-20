@@ -142,7 +142,7 @@ public class Stealth {
         Vec3 surroundings = player.position();
 
         Optional<Mob> mostAlertMob = player.level()
-                .getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(32),
+                .getEntitiesOfClass(Mob.class, new AABB(surroundings, surroundings).inflate(64),
                         mob -> isMobTrackingPlayer(mob, player))
                 .stream()
                 .max(Comparator.comparingDouble(EntityHelper::getSightLevel));

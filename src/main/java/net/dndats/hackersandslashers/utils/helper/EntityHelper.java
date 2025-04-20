@@ -6,9 +6,7 @@ import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
@@ -113,7 +111,13 @@ public class EntityHelper {
     // Line of Sight
 
     public static boolean canSee(Player player, LivingEntity entity) {
-        return entity.hasLineOfSight(player);
+        if (entity instanceof Mob mob) {
+            if (mob instanceof FlyingMob) {
+                return player.level().canSeeSky(player.blockPosition());
+            }
+            return mob.hasLineOfSight(player);
+        }
+        return false;
     }
 
     // Combat Status

@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.client.effects;
 
 import net.dndats.hackersandslashers.common.setup.ModParticles;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -25,8 +26,8 @@ public class VisualEffects {
                         0, 0, 0,
                         0
                 );
-            } else {
-                level.addParticle(
+            } else if (level instanceof ClientLevel clientLevel) {
+                clientLevel.addParticle(
                         ModParticles.CRIT_GENERIC.get(),
                         x, y, z,
                         0,
@@ -43,8 +44,8 @@ public class VisualEffects {
                         0, 0, 0,
                         0
                 );
-            } else {
-                level.addParticle(
+            } else if (level instanceof ClientLevel clientLevel) {
+                clientLevel.addParticle(
                         ModParticles.CRIT_MAGIC.get(),
                         x, y, z,
                         0,
@@ -66,15 +67,16 @@ public class VisualEffects {
                     0, 0, 0,
                     1.2
             );
-        }
-        for (int i = 0; i < damageAmount; i++) {
-            level.addParticle(
-                    ModParticles.ATTACK_SPARK.get(),
-                    x, y, z,
-                    (level.random.nextDouble() - 0.5) * 0.5,
-                    (level.random.nextDouble() - 0.5) * 0.5,
-                    (level.random.nextDouble() - 0.5) * 0.5
-            );
+        } else if (level instanceof ClientLevel clientLevel) {
+            for (int i = 0; i < damageAmount; i++) {
+                clientLevel.addParticle(
+                        ModParticles.ATTACK_SPARK.get(),
+                        x, y, z,
+                        (level.random.nextDouble() - 0.5) * 0.5,
+                        (level.random.nextDouble() - 0.5) * 0.5,
+                        (level.random.nextDouble() - 0.5) * 0.5
+                );
+            }
         }
     }
 
@@ -87,15 +89,16 @@ public class VisualEffects {
                     0, 0, 0,
                     0
             );
-        }
-        for (int i = 0; i < 5; i++) {
-            level.addParticle(
-                    ParticleTypes.POOF,
-                    x, y, z,
-                    0,
-                    0,
-                    0
-            );
+        } else if (level instanceof ClientLevel clientLevel) {
+            for (int i = 0; i < 5; i++) {
+                clientLevel.addParticle(
+                        ParticleTypes.POOF,
+                        x, y, z,
+                        0,
+                        0,
+                        0
+                );
+            }
         }
     }
 
@@ -111,15 +114,16 @@ public class VisualEffects {
                     0, 0, 0,
                     1.2
             );
-        }
-        for (int i = 0; i < damageAmount; i++) {
-            level.addParticle(
-                    ModParticles.ATTACK_SPARK_CRIT_GENERIC.get(),
-                    x, y, z,
-                    (level.random.nextDouble() - 0.5) * 0.5,
-                    (level.random.nextDouble() - 0.5) * 0.5,
-                    (level.random.nextDouble() - 0.5) * 0.5
-            );
+        } else if (level instanceof ClientLevel clientLevel) {
+            for (int i = 0; i < damageAmount; i++) {
+                clientLevel.addParticle(
+                        ModParticles.ATTACK_SPARK_CRIT_GENERIC.get(),
+                        x, y, z,
+                        (level.random.nextDouble() - 0.5) * 0.5,
+                        (level.random.nextDouble() - 0.5) * 0.5,
+                        (level.random.nextDouble() - 0.5) * 0.5
+                );
+            }
         }
     }
 
@@ -131,14 +135,15 @@ public class VisualEffects {
                     0, 0, 0,
                     0
             );
+        } else if (level instanceof ClientLevel clientLevel) {
+            clientLevel.addParticle(
+                    ModParticles.STUN_INDICATOR.get(),
+                    x, y, z,
+                    0,
+                    0,
+                    0
+            );
         }
-        level.addParticle(
-                ModParticles.STUN_INDICATOR.get(),
-                x, y, z,
-                0,
-                0,
-                0
-        );
     }
 
 }
