@@ -1,5 +1,8 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.targeting;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.minecraft.world.phys.Vec3;
+
 public class CombatStats {
 
     /**
@@ -8,6 +11,9 @@ public class CombatStats {
 
     private double threat;
     private double damageDealt;
+    private double healingDone;
+    private int playerAssistance;
+    private int effectsApplied;
     private double mitigatedDamage;
     private boolean isAggroLeader;
 
@@ -34,6 +40,18 @@ public class CombatStats {
         this.mitigatedDamage += mitigatedDamage;
     }
 
+    public void recordHealingDone(double amount) {
+        this.healingDone += amount;
+    }
+
+    public void addPlayerAssistance() {
+        playerAssistance += 1;
+    }
+
+    public void recordEffectsApplied(int effectStrength) {
+        effectsApplied += effectStrength;
+    }
+
     public void updateDPS() {
         if (totalDamageInWindow > 0) {
             tickCounter++;
@@ -46,6 +64,18 @@ public class CombatStats {
         if (System.currentTimeMillis() - lastAttackTime > 5000) {
             lastDPS = 0;
         }
+    }
+
+    public int getPlayerAssistance() {
+        return playerAssistance;
+    }
+
+    public double getHealingDone() {
+        return healingDone;
+    }
+
+    public int getEffectsApplied() {
+        return effectsApplied;
     }
 
     public double getDPS() {
@@ -68,11 +98,34 @@ public class CombatStats {
         return "---TOTAL THREAT: " + getThreatLevel() + "---\n"
                 + "\nDamage dealt: " + getDamageDealt()
                 + "\nMitigated damage: " + getMitigatedDamage()
-                + "\nDPS: " + getDPS();
+                + "\neffectsApplied: " + getEffectsApplied()
+                + "\nDPS: " + getDPS()
+                + "\nCurrent EXP score: " + getScore();
     }
 
-    public String getThreatStats() {
-        return "---TOTAL THREAT: " + getThreatLevel() + "---";
+    public int getScore() {
+        return (int)(damageDealt * HackersAndSlashers.serverConfig.exp_per_damage
+                + mitigatedDamage * HackersAndSlashers.serverConfig.exp_per_mitigated_damage
+                + effectsApplied * HackersAndSlashers.serverConfig.exp_per_effect_strength
+                + playerAssistance * HackersAndSlashers.serverConfig.exp_per_player_interaction
+                + healingDone * HackersAndSlashers.serverConfig.exp_per_healing_done
+        );
+    }
+
+    public Vec3 getRGBColorWeighted() {
+        double red = this.getDamageDealt();
+        double green = this.getMitigatedDamage();
+        double blue = this.getEffectsApplied() + this.getPlayerAssistance() + this.getHealingDone();
+
+        double total = red + green + blue;
+
+        if (total == 0) return new Vec3(1, 1, 1);
+
+        double r = red / total;
+        double g = green / total;
+        double b = blue / total;
+
+        return new Vec3(r, g, b);
     }
 
     public double getMitigatedDamage() {

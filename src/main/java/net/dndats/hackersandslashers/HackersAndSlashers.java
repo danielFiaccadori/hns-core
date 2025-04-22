@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic
 import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.api.manager.CriticalHit;
+import net.dndats.hackersandslashers.compat.CompatLoader;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.config.ServerConfigWrapper;
 import net.minecraft.world.effect.MobEffects;
@@ -55,9 +56,13 @@ public class HackersAndSlashers {
         ModMobEffects.register(modEventBus);
         ModSounds.register(modEventBus);
         ModParticles.register(modEventBus);
+        ModEntities.register(modEventBus);
 
         // Register attributes
         ModAttributes.register(modEventBus);
+
+        // Compat loader
+        CompatLoader.registerCompat();
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
