@@ -10,7 +10,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class ModMobEffects {
 
-    // MOD MOB PLAYER_ACTION REGISTERER
+    // MOD MOB ASSISTANCE REGISTERER
 
     public static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, HackersAndSlashers.MODID);
 

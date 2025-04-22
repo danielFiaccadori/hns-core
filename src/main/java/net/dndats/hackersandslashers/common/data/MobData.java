@@ -16,25 +16,25 @@ import java.util.List;
 public class MobData implements INBTSerializable<CompoundTag> {
 
     private List<Entity> mobMemory = new LinkedList<>();
-    private HashMap<Player, CombatStats> aggroSelector = new HashMap<>();
+    private HashMap<Player, CombatStats> targets = new HashMap<>();
     private double sightLevel = 0;
     private boolean isPatrolling = false;
     private String currentTarget = "";
 
     public void addTarget(Player player) {
-        aggroSelector.putIfAbsent(player, new CombatStats());
+        targets.putIfAbsent(player, new CombatStats());
     }
 
     public void removeTarget(Player player) {
-        aggroSelector.remove(player);
+        targets.remove(player);
     }
 
     public void clearTargets() {
-        aggroSelector.clear();
+        targets.clear();
     }
 
     public HashMap<Player, CombatStats> queryTargets() {
-        return aggroSelector;
+        return targets;
     }
 
     public boolean isPatrolling() {
@@ -62,7 +62,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
     public void clearMemory() {
         mobMemory.clear();
-//        aggroSelector.clear();
+//        targets.clear();
     }
 
     public void forgetMemory(Entity target) {

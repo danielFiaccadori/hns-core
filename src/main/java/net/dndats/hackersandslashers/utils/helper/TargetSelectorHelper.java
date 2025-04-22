@@ -10,8 +10,12 @@ import java.util.HashMap;
 
 public class TargetSelectorHelper {
 
-    public static void getDebugStats(Player player, Mob mob) {
-        player.sendSystemMessage(Component.literal(mob.getData(ModData.MOB_DATA).queryTargets().get(player).getCombatStats()));
+    public static String getDebugStats(Player player, Mob mob) {
+        try {
+            return mob.getData(ModData.MOB_DATA).queryTargets().get(player).getCombatStats();
+        } catch (NullPointerException e) {
+            return "Any data";
+        }
     }
 
     public static void addTarget(Player player, Mob mob) {

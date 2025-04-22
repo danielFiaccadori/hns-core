@@ -31,7 +31,7 @@ public class ModParticles {
             () -> new SimpleParticleType(false)
     );
 
-    // PLAYER_ACTION PARTICLES
+    // ASSISTANCE PARTICLES
 
     public static final Supplier<SimpleParticleType> ATTACK_SPARK = PARTICLES.register(
             "attack_spark",
