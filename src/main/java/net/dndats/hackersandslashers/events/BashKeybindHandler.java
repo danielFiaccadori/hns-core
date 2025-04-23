@@ -3,6 +3,8 @@ package net.dndats.hackersandslashers.events;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.bash.Bash;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
+import net.dndats.hackersandslashers.common.network.NetworkHandler;
+import net.dndats.hackersandslashers.common.network.packets.PacketServerBashExecute;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -10,6 +12,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class BashKeybindHandler {
@@ -38,6 +41,7 @@ public class BashKeybindHandler {
                     AnimationHelper.playBashAnimation(player);
                     VisualEffects.spawnBashParticles(player.level(), player.getX(), player.getY(), player.getZ());
                     Bash.triggerBashing(5, player);
+                    PacketDistributor.sendToServer(new PacketServerBashExecute());
                 }
             }
         }

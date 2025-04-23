@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.api.combat.mechanics.targeting;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.events.HealingDoneEvent;
 import net.dndats.hackersandslashers.api.events.PlayerBashEvent;
-import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.api.manager.stats.rewards.RewardOrbEntity;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
@@ -16,7 +15,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.Comparator;
@@ -91,9 +89,8 @@ public class TargetSelector {
         if (event.getEntity() instanceof Mob mob && HackersAndSlashers.serverConfig.enable_combat_participation_bonus_exp) {
             if (TargetSelectorHelper.hasTargets(mob) && TargetSelectorHelper.getTargets(mob).size() > 0) {
                 TargetSelectorHelper.getTargets(mob).forEach(
-                        (player, combatStats) -> {
-                            RewardOrbEntity.dropCombatReward(mob.level(), mob.position(), player, combatStats);
-                        });
+                        (player, combatStats) ->
+                                RewardOrbEntity.dropCombatReward(mob.level(), mob.position(), player, combatStats));
             }
             TargetSelectorHelper.clearTargets(mob);
         }
@@ -110,7 +107,6 @@ public class TargetSelector {
             target.level().getEntitiesOfClass(Mob.class, event.getEntity().getBoundingBox().inflate(32)).stream().filter(mob ->
                     TargetSelectorHelper.containsTarget(event.getEntity(), mob)).forEach(mob -> {
                         TargetSelectorHelper.addTarget(event.getEntity(), mob);
-                        event.getEntity().sendSystemMessage(Component.literal("You healed someone in " + event.getHealingAmount()));
                         updateStats(AggroParameter.HEALING_DONE, event.getHealingAmount(), mob, event.getEntity());
                     }
             );
@@ -118,7 +114,6 @@ public class TargetSelector {
     }
 
     public static void effectAppliedAggroStats(MobEffectEvent.Added event) {
-        HackersAndSlashers.LOGGER.info("Effect applied: {}, with source {}", event.getEffectInstance(), event.getEffectSource());
         if (event.getEffectSource() instanceof Player player && event.getEntity() instanceof Mob mob) {
             TargetSelectorHelper.addTarget(player, mob);
             if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(player, mob, true);
@@ -128,8 +123,8 @@ public class TargetSelector {
                     TargetSelectorHelper.addTarget(player, mob);
 
                     if (!mob.hasEffect(event.getEffectInstance().getEffect()) || event.getEffectInstance().getEffect().value().isInstantenous()) {
-                        updateStats(AggroParameter.ASSISTANCE,
-                                event.getEffectInstance().getAmplifier() + event.getEffectInstance().getDuration(), mob, player);
+                        updateStats(AggroParameter.EFFECT_APPLIED,
+                                event.getEffectInstance().getDuration(), mob, player);
                     }
                 }
             }
@@ -139,8 +134,8 @@ public class TargetSelector {
                     if (!targetPlayer.hasEffect(event.getEffectInstance().getEffect()) || event.getEffectInstance().getEffect().value().isInstantenous()) {
                         player.level().getEntitiesOfClass(Mob.class, targetPlayer.getBoundingBox().inflate(32)).stream().filter(mob ->
                                 TargetSelectorHelper.containsTarget(targetPlayer, mob)).forEach(mob ->
-                                updateStats(AggroParameter.ASSISTANCE,
-                                        event.getEffectInstance().getAmplifier() + event.getEffectInstance().getDuration(), mob, player));
+                                updateStats(AggroParameter.EFFECT_APPLIED,
+                                        event.getEffectInstance().getDuration(), mob, player));
                     }
                 }
             }
@@ -156,7 +151,7 @@ public class TargetSelector {
         }
     }
 
-    public static void updateReducedDamageAggroStats(LivingIncomingDamageEvent event) {
+    public static void updateAbsorbedDamageAggroStats(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof Player player && event.getSource().getEntity() instanceof Mob mob) {
             TargetSelectorHelper.addTarget(player, mob);
 
@@ -175,18 +170,6 @@ public class TargetSelector {
         }
     }
 
-    public static void updatePlayerInteractionAggroStats(PlayerInteractEvent.EntityInteractSpecific event) {
-        HackersAndSlashers.LOGGER.info("Player interaction detected!");
-        if (event.getEntity() instanceof Player interactor && event.getTarget() instanceof Player interacted) {
-
-            interactor.level().getEntitiesOfClass(Mob.class, interacted.getBoundingBox().inflate(32)).stream().filter(mob ->
-                    TargetSelectorHelper.containsTarget(interacted, mob)).forEach(mob -> {
-                TargetSelectorHelper.addTarget(interactor, mob);
-                updateStats(AggroParameter.ASSISTANCE, HackersAndSlashers.serverConfig.player_interaction_base_value, mob, interactor);
-            });
-        }
-    }
-
     public static void updateBlockAggroStats(LivingShieldBlockEvent event) {
         if (event.getEntity() instanceof Player player && event.getDamageSource().getEntity() instanceof Mob mob) {
             TargetSelectorHelper.addTarget(player, mob);
@@ -202,15 +185,7 @@ public class TargetSelector {
         if (event.getTarget() instanceof Mob mob) {
             TargetSelectorHelper.addTarget(event.getEntity(), mob);
 
-            updateStats(AggroParameter.ASSISTANCE, (event.getEntity().getMaxHealth()
-                    + event.getEntity().getArmorValue() * HackersAndSlashers.serverConfig.player_action_bonus_value_multiplier) + HackersAndSlashers.serverConfig.player_action_base_value, mob, event.getEntity());
-        }
-    }
-
-    public static void updateParryAggroStats(PlayerParryEvent event) {
-        if (event.getDamagingEntity() instanceof Mob mob) {
-
-            updateStats(AggroParameter.DAMAGE_ABSORBED, (event.getEntity().getMaxHealth()
+            updateStats(AggroParameter.TAUNT_APPLIED, (event.getEntity().getMaxHealth()
                     + event.getEntity().getArmorValue() * HackersAndSlashers.serverConfig.player_action_bonus_value_multiplier) + HackersAndSlashers.serverConfig.player_action_base_value, mob, event.getEntity());
         }
     }
@@ -233,14 +208,10 @@ public class TargetSelector {
                 stats.generateThreat((float) ((float)
                         (((amount * (HackersAndSlashers.serverConfig.damage_dealt_weight)) * dpsMultiplier)) * aggroLeaderMultiplier - distanceFactor));
             }
-            if (parameter == AggroParameter.ASSISTANCE) {
-                if (amount == 1) {
-                    stats.addPlayerAssistance();
-                } else {
-                    stats.recordEffectsApplied((int) amount);
-                }
+            if (parameter == AggroParameter.TAUNT_APPLIED) {
+                stats.recordEffectsApplied((int) amount);
                 stats.generateThreat((float) ((float)
-                        (((amount * (HackersAndSlashers.serverConfig.player_interaction_weight)) * dpsMultiplier)) * aggroLeaderMultiplier - distanceFactor));
+                        (((amount * (HackersAndSlashers.serverConfig.taunt_applied_weight)) * dpsMultiplier)) * aggroLeaderMultiplier - distanceFactor));
             }
             if (parameter == AggroParameter.HEALING_DONE) {
                 stats.recordHealingDone(amount);
@@ -248,11 +219,17 @@ public class TargetSelector {
                         (((amount * (HackersAndSlashers.serverConfig.healing_done_weight)))) * aggroLeaderMultiplier - distanceFactor));
             }
             if (parameter == AggroParameter.DAMAGE_ABSORBED) {
-                stats.recordMitigatedDamage(amount);
+                stats.recordDamageAbsorbed(amount);
                 stats.generateThreat((float) ((float)
                         (((amount * (HackersAndSlashers.serverConfig.damage_absorbed_weight)))) * aggroLeaderMultiplier - distanceFactor));
             }
+            if (parameter == AggroParameter.EFFECT_APPLIED) {
+                stats.recordEffectsApplied((int) amount);
+                stats.generateThreat((float) ((float)
+                        (((amount * (HackersAndSlashers.serverConfig.effect_applied_weight)))) * aggroLeaderMultiplier - distanceFactor));
+            }
 
+            HackersAndSlashers.LOGGER.info("Player {} generated {} threat from {}", player.getName(), amount, parameter.name());
         }
     }
 
