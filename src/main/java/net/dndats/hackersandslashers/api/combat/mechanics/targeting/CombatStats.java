@@ -11,10 +11,9 @@ public class CombatStats {
 
     private double threat;
     private double damageDealt;
+    private double damageAbsorbed;
     private double healingDone;
-    private int playerAssistance;
-    private int effectsApplied;
-    private double mitigatedDamage;
+    private int effectTicksApplied;
     private boolean isAggroLeader;
 
     private double totalDamageInWindow = 0; // Tracks damage over 20 ticks
@@ -36,20 +35,16 @@ public class CombatStats {
         lastAttackTime = System.currentTimeMillis();
     }
 
-    public void recordMitigatedDamage(double mitigatedDamage) {
-        this.mitigatedDamage += mitigatedDamage;
+    public void recordDamageAbsorbed(double damageAbsorbed) {
+        this.damageAbsorbed += damageAbsorbed;
     }
 
     public void recordHealingDone(double amount) {
         this.healingDone += amount;
     }
 
-    public void addPlayerAssistance() {
-        playerAssistance += 1;
-    }
-
-    public void recordEffectsApplied(int effectStrength) {
-        effectsApplied += effectStrength;
+    public void recordEffectsApplied(int effectDuration) {
+        effectTicksApplied += effectDuration;
     }
 
     public void updateDPS() {
@@ -66,16 +61,12 @@ public class CombatStats {
         }
     }
 
-    public int getPlayerAssistance() {
-        return playerAssistance;
-    }
-
     public double getHealingDone() {
         return healingDone;
     }
 
-    public int getEffectsApplied() {
-        return effectsApplied;
+    public int getEffectTicksApplied() {
+        return effectTicksApplied;
     }
 
     public double getDPS() {
@@ -97,25 +88,25 @@ public class CombatStats {
     public String getCombatStats() {
         return "---TOTAL THREAT: " + getThreatLevel() + "---\n"
                 + "\nDamage dealt: " + getDamageDealt()
-                + "\nMitigated damage: " + getMitigatedDamage()
-                + "\neffectsApplied: " + getEffectsApplied()
+                + "\nMitigated damage: " + getDamageAbsorbed()
+                + "\nAssistance ticks: " + getEffectTicksApplied()
+                + "\nHealing done: " + getHealingDone()
                 + "\nDPS: " + getDPS()
                 + "\nCurrent EXP score: " + getScore();
     }
 
     public int getScore() {
         return (int)(damageDealt * HackersAndSlashers.serverConfig.exp_per_damage
-                + mitigatedDamage * HackersAndSlashers.serverConfig.exp_per_mitigated_damage
-                + effectsApplied * HackersAndSlashers.serverConfig.exp_per_effect_strength
-                + playerAssistance * HackersAndSlashers.serverConfig.exp_per_player_interaction
+                + damageAbsorbed * HackersAndSlashers.serverConfig.exp_per_mitigated_damage
+                + effectTicksApplied * HackersAndSlashers.serverConfig.exp_per_buff_tick
                 + healingDone * HackersAndSlashers.serverConfig.exp_per_healing_done
         );
     }
 
     public Vec3 getRGBColorWeighted() {
         double red = this.getDamageDealt();
-        double green = this.getMitigatedDamage();
-        double blue = this.getEffectsApplied() + this.getPlayerAssistance() + this.getHealingDone();
+        double green = this.getDamageAbsorbed();
+        double blue = this.getEffectTicksApplied() + this.getHealingDone();
 
         double total = red + green + blue;
 
@@ -128,8 +119,8 @@ public class CombatStats {
         return new Vec3(r, g, b);
     }
 
-    public double getMitigatedDamage() {
-        return mitigatedDamage;
+    public double getDamageAbsorbed() {
+        return damageAbsorbed;
     }
 
     public double getDamageDealt() {

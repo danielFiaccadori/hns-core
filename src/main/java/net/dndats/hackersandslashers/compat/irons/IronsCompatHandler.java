@@ -17,7 +17,7 @@ public class IronsCompatHandler {
     @SubscribeEvent
     public void onHealing(SpellHealEvent event) {
         if (event.getEntity() instanceof Player player) {
-            HealingDoneEvent healingEvent = new HealingDoneEvent(player, event.getTargetEntity());
+            HealingDoneEvent healingEvent = new HealingDoneEvent(event.getHealAmount(), player, event.getTargetEntity());
             NeoForge.EVENT_BUS.post(healingEvent);
         }
     }

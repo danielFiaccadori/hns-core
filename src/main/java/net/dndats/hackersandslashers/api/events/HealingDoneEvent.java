@@ -9,8 +9,9 @@ public class HealingDoneEvent extends PlayerEvent {
     private Float healingAmount;
     private final LivingEntity targetEntity;
 
-    public HealingDoneEvent(Player player, LivingEntity targetEntity) {
+    public HealingDoneEvent(Float healingAmount, Player player, LivingEntity targetEntity) {
         super(player);
+        this.healingAmount = healingAmount;
         this.targetEntity = targetEntity;
     }
 

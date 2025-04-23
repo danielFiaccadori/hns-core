@@ -29,7 +29,8 @@ public record PacketServerCancelAnimation() implements CustomPacketPayload {
         if (context.flow().isServerbound()) {
             context.enqueueWork(() -> {
                 if (!context.player().level().isClientSide()) {
-                    PlayerAnimator.cancelAnimation(context.player().level(), context.player());                }
+                    PlayerAnimator.cancelAnimation(context.player().level(), context.player());
+                }
             }).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
                 return null;
