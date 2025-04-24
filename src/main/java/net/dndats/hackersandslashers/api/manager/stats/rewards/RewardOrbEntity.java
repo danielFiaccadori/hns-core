@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -172,7 +173,11 @@ public class RewardOrbEntity extends Entity {
 
         player.giveExperiencePoints(stats.getScore());
         level().playSound(null, getX(), getY(), getZ(),
-                net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
+                SoundEvents.EXPERIENCE_ORB_PICKUP,
+                SoundSource.PLAYERS,
+                0.1F, 0.8F + random.nextFloat() * 0.4F);
+        level().playSound(null, getX(), getY(), getZ(),
+                SoundEvents.AMETHYST_BLOCK_STEP,
                 SoundSource.PLAYERS,
                 0.1F, 0.8F + random.nextFloat() * 0.4F);
         discard();
