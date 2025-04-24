@@ -43,7 +43,7 @@ public class CombatStats {
         this.healingDone += amount;
     }
 
-    public void recordEffectsApplied(int effectDuration) {
+    public void recordEffectTicksApplied(int effectDuration) {
         effectTicksApplied += effectDuration;
     }
 
@@ -98,7 +98,7 @@ public class CombatStats {
     public int getScore() {
         return (int)(damageDealt * HackersAndSlashers.serverConfig.exp_per_damage
                 + damageAbsorbed * HackersAndSlashers.serverConfig.exp_per_mitigated_damage
-                + effectTicksApplied * HackersAndSlashers.serverConfig.exp_per_buff_tick
+                + effectTicksApplied * HackersAndSlashers.serverConfig.exp_per_effect_tick
                 + healingDone * HackersAndSlashers.serverConfig.exp_per_healing_done
         );
     }

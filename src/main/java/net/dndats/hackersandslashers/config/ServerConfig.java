@@ -120,11 +120,14 @@ public class ServerConfig implements ConfigData {
             
             The higher the value, the more this parameter will be effective in
             pulling a mob aggro.
+            
+            ⚠ Healing done applies to each HP restored
+            
             """)
-    public double aggro_leader_multiplier = 1.25;
+    public double aggro_leader_multiplier = 2;
 
     public double taunt_applied_weight = 2;
-    public double damage_absorbed_weight = 0.25;
+    public double damage_absorbed_weight = 0.5;
     public double damage_dealt_weight = 1;
     public double healing_done_weight = 1;
     public double effect_applied_weight = 1;
@@ -133,13 +136,11 @@ public class ServerConfig implements ConfigData {
             
                          ⚔ Threat generation values
 
-            • Base values + bonus based on (HP + armor) * multiplier
             • Tick decay = threat fade rate
             
             """)
-    public double player_action_base_value = 5;
-    public double player_action_bonus_value_multiplier = 0.25;
-    public double default_per_tick_threat_decay = 0.1;
+
+    public double default_per_tick_threat_decay = 0.01;
 
     @Comment("""
             
@@ -152,8 +153,7 @@ public class ServerConfig implements ConfigData {
     public boolean enable_combat_participation_bonus_exp = true;
     public int exp_per_damage = 1;
     public int exp_per_mitigated_damage = 1;
-    public double exp_per_buff_tick = 0.05;
-    public double exp_per_debuff_tick = 0.05;
+    public double exp_per_effect_tick = 0.05;
     public int exp_per_healing_done = 1;
 
     // ────────────────────────────────────────────────────────────────

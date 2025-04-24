@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 public class RewardOrbRenderer extends EntityRenderer<RewardOrbEntity> {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/entity/reward_orb.png");
-    private static final RenderType RENDER_TYPE = RenderType.itemEntityTranslucentCull(TEXTURE);
+    private static final RenderType RENDER_TYPE = RenderType.energySwirl(TEXTURE, 0.0F, 0.0F);
 
     public RewardOrbRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -30,22 +30,23 @@ public class RewardOrbRenderer extends EntityRenderer<RewardOrbEntity> {
 
         poseStack.pushPose();
 
-        poseStack.translate(0.0F, 0.1F, 0.0F);
+        float time = (orb.tickCount + partialTicks) / 10.0f;
+        float pulse = 0.95f + 0.25f * Mth.sin(time);
+        float bobOffset = Mth.sin(time) * 0.1F;
+
+        poseStack.translate(0.0F, 0.2F + bobOffset, 0.0F);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        poseStack.scale(0.4F, 0.4F, 0.4F);
+        poseStack.scale(0.2F, 0.2F, 0.2F);
 
         Vec3 baseColor = orb.getRgbColor();
 
-        float time = (orb.tickCount + partialTicks) / 10.0f;
-        float pulse = 0.85f + 0.15f * Mth.sin(time);
-
-        double mixWith = 0.5;
+        double mixWith = 0.1;
         double rMix = Mth.clamp(baseColor.x * pulse, 0.0, 1.0) * (1.0 - mixWith) + mixWith;
         double gMix = Mth.clamp(baseColor.y * pulse, 0.0, 1.0) * (1.0 - mixWith) + mixWith;
         double bMix = Mth.clamp(baseColor.z * pulse, 0.0, 1.0) * (1.0 - mixWith) + mixWith;
 
-        int r = (int) (Mth.clamp(rMix, 0.5, 0.9) * 255);
-        int g = (int) (Mth.clamp(gMix, 0.5, 0.95) * 255);
+        int r = (int) (Mth.clamp(rMix, 0.5, 1.0) * 255);
+        int g = (int) (Mth.clamp(gMix, 0.5, 1.0) * 255);
         int b = (int) (Mth.clamp(bMix, 0.5, 1.0) * 255);
 
         VertexConsumer consumer = buffer.getBuffer(RENDER_TYPE);
@@ -64,7 +65,7 @@ public class RewardOrbRenderer extends EntityRenderer<RewardOrbEntity> {
     private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, int r, int g, int b,
                                float u, float v, int light) {
         consumer.addVertex(pose, x, y, 0.0F)
-                .setColor(r, g, b, 200)
+                .setColor(r, g, b, 255)
                 .setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(light)
