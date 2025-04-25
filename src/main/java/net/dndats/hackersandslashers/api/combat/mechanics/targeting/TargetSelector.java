@@ -27,10 +27,6 @@ public class TargetSelector {
 
         if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
 
-            if (mob.getTarget() instanceof Player player) {
-                player.sendSystemMessage(Component.literal(TargetSelectorHelper.getDebugStats(player, mob)));
-            }
-
             // Sets the target to the highest threat player
             if (mob.isAggressive()) {
                 Optional<Player> target = getPrioritizedTarget(mob);
@@ -86,8 +82,8 @@ public class TargetSelector {
 
     // New
     public static void distributeRewardsOnMobDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof Mob mob && HackersAndSlashers.serverConfig.enable_combat_participation_bonus_exp) {
-            if (TargetSelectorHelper.hasTargets(mob) && TargetSelectorHelper.getTargets(mob).size() > 0) {
+        if (event.getEntity() instanceof Mob mob && HackersAndSlashers.serverConfig.enable_reward_orb) {
+            if (TargetSelectorHelper.hasTargets(mob) && TargetSelectorHelper.getTargets(mob).size() > 1) {
                 TargetSelectorHelper.getTargets(mob).forEach(
                         (player, combatStats) ->
                                 RewardOrbEntity.dropCombatReward(mob.level(), mob.position(), player, combatStats));
@@ -229,7 +225,6 @@ public class TargetSelector {
                 }
             }
 
-            HackersAndSlashers.LOGGER.info("Player {} generated {} threat of type {}", player.getName(), amount, parameter.name());
         }
     }
 

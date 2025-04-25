@@ -36,7 +36,7 @@ public class RewardOrbRenderer extends EntityRenderer<RewardOrbEntity> {
 
         poseStack.translate(0.0F, 0.2F + bobOffset, 0.0F);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        poseStack.scale(0.2F, 0.2F, 0.2F);
+        poseStack.scale(0.3F, 0.3F, 0.3F);
 
         Vec3 baseColor = orb.getRgbColor();
 
