@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.targeting.CombatStats;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.network.chat.Component;
@@ -45,6 +46,7 @@ public class TargetSelectorHelper {
 
     public static void setAggroLeader(Player player, Mob mob, boolean is) {
         mob.getData(ModData.MOB_DATA).queryTargets().get(player).setAggroLeader(is);
+        HackersAndSlashers.LOGGER.info("Aggro leader is now {}", player.getName());
     }
 
     public static boolean isAggroLeader(Player player, Mob mob) {
