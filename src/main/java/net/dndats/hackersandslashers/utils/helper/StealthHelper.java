@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.FlyingMob;
@@ -16,6 +17,8 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.Objects;
 
@@ -31,7 +34,7 @@ public class StealthHelper {
         if (isInSight(player)) {
             double weight;
 
-            int lightLevel = lightLevel(player);
+            int lightLevel = getServerSideLightLevel(player);
             boolean isRaining = player.level().isRainingAt(player.blockPosition());
 
             weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
@@ -83,7 +86,8 @@ public class StealthHelper {
     }
 
     public static int getDynamicLightWeight(Entity entity) {
-        int light = lightLevel(entity);
+        Level level = entity.level();
+        int light = level.isClientSide ? getClientSideLightLevel(entity) : getServerSideLightLevel(entity);
 
         // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
         int weight = (int) (100 / (1 + Math.exp(-0.4 * (light - 7.5))) - 50);
@@ -97,7 +101,7 @@ public class StealthHelper {
         return weight;
     }
 
-    private static int lightLevel(Entity entity) {
+    private static int getServerSideLightLevel(Entity entity) {
         Level level = entity.level();
         BlockPos position = entity.blockPosition();
 
@@ -105,6 +109,20 @@ public class StealthHelper {
                 level.getBrightness(LightLayer.SKY, position),
                 level.getBrightness(LightLayer.BLOCK, position)
         );
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    private static int getClientSideLightLevel(Entity entity) {
+        if (Minecraft.getInstance().player == null || Minecraft.getInstance().level == null || entity == null) return 0;
+        BlockPos pos = entity.blockPosition();
+
+        int blockLight = Minecraft.getInstance().level.getLightEngine()
+                .getLayerListener(LightLayer.BLOCK).getLightValue(pos);
+        int skyLight = Minecraft.getInstance().level.getLightEngine()
+                .getLayerListener(LightLayer.SKY).getLightValue(pos);
+
+        HackersAndSlashers.LOGGER.info("Got {} of light in the client side", Math.max(blockLight, skyLight));
+        return Math.max(blockLight, skyLight);
     }
 
     public static float getDynamicMovementFactor(Player player) {

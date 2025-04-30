@@ -91,7 +91,8 @@ public class Stealth {
 
                 // CANCELS TARGETING FOR MOBS WHO AREN'T AWARE (before targeting)
 
-                if (alertLevel < 90) {
+                // Here changed "!EntityHelper.isInCombatWithPlayer(player, mob)"
+                if (alertLevel < 90 && !EntityHelper.isInCombatWithPlayer(player, mob)) {
                     event.setCanceled(true);
                 }
 
