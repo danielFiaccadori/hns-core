@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -27,21 +28,39 @@ public class TargetSelector {
 
         if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
 
+            if (mob.getTarget() instanceof Player player) {
+                TargetSelectorHelper.getTargets(mob).forEach((target, stats) -> {
+                    target.sendSystemMessage(Component.literal(TargetSelectorHelper.getDebugStats(target, mob)));
+                });
+            }
+
             // Sets the target to the highest threat player
             if (mob.isAggressive()) {
                 Optional<Player> target = getPrioritizedTarget(mob);
 
-                if (target.isPresent() && target.get().getTeam() != mob.getTeam()) {
-
+                if (target.isPresent()) {
                     Player newTarget = target.get();
                     Player currentTarget = (Player) mob.getTarget();
 
-                    if (currentTarget == null ||
-                            TargetSelectorHelper.getTarget(newTarget, mob).getThreatLevel() >
-                                    TargetSelectorHelper.getTarget(currentTarget, mob).getThreatLevel() * 1.05) {
+                    boolean shouldSwitch = currentTarget == null
+                            || TargetSelectorHelper.getTarget(newTarget, mob).getThreatLevel() >
+                            TargetSelectorHelper.getTarget(currentTarget, mob).getThreatLevel() * 1.05;
+
+                    if (shouldSwitch && newTarget != currentTarget) {
+                        mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+                        mob.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
+                        mob.setLastHurtByMob(null);
+                        mob.setTarget(null);
                         mob.setTarget(newTarget);
+                        EntityHelper.setCurrentTargetId(mob, newTarget);
+                        mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, newTarget);
+                        mob.getBrain().setMemory(MemoryModuleType.ANGRY_AT, newTarget.getUUID());
+
+                        HackersAndSlashers.LOGGER.info("Mob {} changed its target to {} due to threat value.",
+                                mob.getName().getString(), newTarget.getName().getString());
                     }
                 }
+
             }
 
             // Decays aggro for each player
@@ -225,6 +244,7 @@ public class TargetSelector {
                 }
             }
 
+            HackersAndSlashers.LOGGER.info("Player {} generated {} threat of type {}", player.getName(), amount, parameter.name());
         }
     }
 

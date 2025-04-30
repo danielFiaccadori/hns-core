@@ -2,22 +2,45 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.targeting.CombatStats;
+import net.dndats.hackersandslashers.api.combat.mechanics.targeting.TargetSelector;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 
 public class TargetSelectorHelper {
 
     public static String getDebugStats(Player player, Mob mob) {
         try {
-            return mob.getData(ModData.MOB_DATA).queryTargets().get(player).getCombatStats();
+            return mob.getData(ModData.MOB_DATA).queryTargets().get(player).getCombatStats() + "\nCurrent targets:\n" +
+                    getTargetAsString(mob);
         } catch (NullPointerException e) {
             return "Any data";
         }
     }
+
+    public static String getTargetAsString(Mob mob) {
+        if (!TargetSelectorHelper.hasTargets(mob)) {
+            return "No targets.";
+        }
+
+        StringBuilder builder = new StringBuilder("Targets:\n");
+
+        TargetSelectorHelper.getTargets(mob).forEach((player, stats) -> {
+            builder.append("• ")
+                    .append(player.getName().getString())
+                    .append(" - Threat: ")
+                    .append(String.format("%.2f", stats.getThreatLevel()))
+                    .append("\n");
+        });
+
+        return builder.toString();
+    }
+
 
     public static void addTarget(Player player, Mob mob) {
         mob.getData(ModData.MOB_DATA).addTarget(player);
