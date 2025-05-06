@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.api.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.api.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -65,6 +66,10 @@ public class DamageManager {
                     }
 
                     return totalDamageMultiplier > 1;
+                }
+
+                if (event.getEntity().hasEffect(ModMobEffects.STUN)) {
+                    event.getEntity().removeEffect(ModMobEffects.STUN);
                 }
             }
         } catch (Exception e) {

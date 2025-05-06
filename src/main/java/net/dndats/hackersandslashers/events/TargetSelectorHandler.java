@@ -4,19 +4,26 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.targeting.TargetSelector;
 import net.dndats.hackersandslashers.api.events.HealingDoneEvent;
 import net.dndats.hackersandslashers.api.events.PlayerBashEvent;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
-import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class TargetSelectorHandler {
 
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void handleTargetSelectorBehavior(EntityTickEvent.Post event) {
+        try {
+            TargetSelector.targetSelectorBehavior(event);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to set target: {}", e.getMessage());
+        }
+    }
+
     @SubscribeEvent
-    public static void handleDistributeExpOnMobDeath(LivingDeathEvent event) {
+    public static void handleDistributeExpOnMobDeath(LivingExperienceDropEvent event) {
         try {
             TargetSelector.distributeRewardsOnMobDeath(event);
         } catch (Exception e) {
@@ -30,15 +37,6 @@ public class TargetSelectorHandler {
             TargetSelector.onHealingDoneAggroStats(event);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to generate threat from healing done: {}", e.getMessage());
-        }
-    }
-
-    @SubscribeEvent
-    public static void handleTargetSelectorBehavior(EntityTickEvent.Pre event) {
-        try {
-            TargetSelector.targetSelectorBehavior(event);
-        } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to set target: {}", e.getMessage());
         }
     }
 

@@ -72,6 +72,14 @@ public class EntityHelper {
         return getDetectabilityData(mob).isPatrolling();
     }
 
+    public static void setIsLookingAround(Mob mob, boolean is) {
+        getDetectabilityData(mob).setLookingAround(is);
+    }
+
+    public static boolean getIsLookingAround(Mob mob) {
+        return getDetectabilityData(mob).isLookingAround();
+    }
+
     public static void setCurrentTargetId(Mob mob, Player player) {
         if (!Objects.equals(getCurrentTargetId(mob), player.getUUID().toString())) {
             getDetectabilityData(mob).setCurrentTarget(player.getUUID().toString());

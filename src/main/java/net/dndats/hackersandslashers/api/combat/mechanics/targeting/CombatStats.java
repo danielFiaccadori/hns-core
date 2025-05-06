@@ -95,7 +95,7 @@ public class CombatStats {
                 + "\nCurrent EXP score: " + getScore();
     }
 
-    public int getScore() {
+    public float getScore() {
         return (int)(damageDealt * HackersAndSlashers.serverConfig.exp_per_damage
                 + damageAbsorbed * HackersAndSlashers.serverConfig.exp_per_mitigated_damage
                 + effectTicksApplied * HackersAndSlashers.serverConfig.exp_per_effect_tick

@@ -43,10 +43,10 @@ public class Bash {
 
         var aabb = player.getBoundingBox().expandTowards(direction.scale(strength)).inflate(1.0);
         var targets = player.level().getEntitiesOfClass(LivingEntity.class, aabb,
-                e -> e != player && e.isAlive() && player.hasLineOfSight(e));
+                e -> e != player && e.isAlive());
 
         for (LivingEntity target : targets) {
-            handleBashHit(player, target, strength);
+            handleBashHit(player, target);
         }
 
         applyDash(player);
@@ -56,14 +56,13 @@ public class Bash {
         PacketDistributor.sendToServer(new PacketTriggerPlayerBash(playerData, duration));
     }
 
-    public static void handleBashHit(Player player, LivingEntity target, double knockbackStrength) {
+    public static void handleBashHit(Player player, LivingEntity target) {
         PlayerBashEvent triggeredEvent = new PlayerBashEvent(
                 player,
                 target,
-                knockbackStrength
+                getBashStrength()
         );
         NeoForge.EVENT_BUS.post(triggeredEvent);
-
         if (triggeredEvent.isCanceled()) return;
 
         double dx = target.getX() - player.getX();
@@ -75,14 +74,15 @@ public class Bash {
         dz /= distance;
 
         target.hurtMarked = true;
-        target.knockback(knockbackStrength * 0.25, dx, dz);
+
+        double strength = getBashStrength() + (player.getMaxHealth() + player.getAbsorptionAmount()) * 0.01;
+        target.knockback(strength, -dx, -dz);
 
         if (HackersAndSlashers.serverConfig.should_bash_apply_slowness) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                     HackersAndSlashers.serverConfig.bash_slowness_duration_ticks, 0, false, false));
         }
 
-        // Optional damage
         if (HackersAndSlashers.serverConfig.should_bash_deal_damage) {
             target.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
                     (float) ((player.getArmorValue() * 0.25)));

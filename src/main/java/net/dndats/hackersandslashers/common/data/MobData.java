@@ -19,6 +19,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
     private HashMap<Player, CombatStats> targets = new HashMap<>();
     private double sightLevel = 0;
     private boolean isPatrolling = false;
+    private boolean isLookingAround = false;
     private String currentTarget = "";
 
     public void addTarget(Player player) {
@@ -43,6 +44,14 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
     public void setPatrolling(boolean patrolling) {
         isPatrolling = patrolling;
+    }
+
+    public boolean isLookingAround() {
+        return isLookingAround;
+    }
+
+    public void setLookingAround(boolean lookingAround) {
+        isLookingAround = lookingAround;
     }
 
     public List<Entity> getMobMemory() {
