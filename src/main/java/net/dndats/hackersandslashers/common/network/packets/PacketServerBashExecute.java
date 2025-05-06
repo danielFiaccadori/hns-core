@@ -42,11 +42,11 @@ public record PacketServerBashExecute() implements CustomPacketPayload {
 
                 List<LivingEntity> targets = player.level().getEntitiesOfClass(
                         LivingEntity.class, aabb,
-                        e -> e != player && e.isAlive() && player.hasLineOfSight(e)
+                        e -> e != player && e.isAlive()
                 );
 
                 for (LivingEntity target : targets) {
-                    Bash.handleBashHit(player, target, dist);
+                    Bash.handleBashHit(player, target);
                 }
             }).exceptionally(e -> {
                 context.connection().disconnect(net.minecraft.network.chat.Component.literal(e.getMessage()));

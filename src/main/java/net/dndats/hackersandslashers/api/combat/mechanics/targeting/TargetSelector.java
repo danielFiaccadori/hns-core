@@ -12,10 +12,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
-import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.Comparator;
@@ -24,15 +21,9 @@ import java.util.Optional;
 
 public class TargetSelector {
 
-    public static void targetSelectorBehavior(EntityTickEvent.Pre event) {
-
+    // Here changed to Post
+    public static void targetSelectorBehavior(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
-
-            if (mob.getTarget() instanceof Player player) {
-                TargetSelectorHelper.getTargets(mob).forEach((target, stats) -> {
-                    target.sendSystemMessage(Component.literal(TargetSelectorHelper.getDebugStats(target, mob)));
-                });
-            }
 
             // Sets the target to the highest threat player
             if (mob.isAggressive()) {
@@ -42,17 +33,18 @@ public class TargetSelector {
                     Player newTarget = target.get();
                     Player currentTarget = (Player) mob.getTarget();
 
-                    boolean shouldSwitch = currentTarget == null
+                    boolean shouldSwitch =
+                            currentTarget == null
                             || TargetSelectorHelper.getTarget(newTarget, mob).getThreatLevel() >
-                            TargetSelectorHelper.getTarget(currentTarget, mob).getThreatLevel() * 1.05;
+                                    TargetSelectorHelper.getTarget(currentTarget, mob).getThreatLevel();
 
                     if (shouldSwitch && newTarget != currentTarget) {
                         mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
                         mob.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
-                        mob.setLastHurtByMob(null);
-                        mob.setTarget(null);
+
                         mob.setTarget(newTarget);
                         EntityHelper.setCurrentTargetId(mob, newTarget);
+
                         mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, newTarget);
                         mob.getBrain().setMemory(MemoryModuleType.ANGRY_AT, newTarget.getUUID());
 
@@ -100,12 +92,15 @@ public class TargetSelector {
     }
 
     // New
-    public static void distributeRewardsOnMobDeath(LivingDeathEvent event) {
+    public static void distributeRewardsOnMobDeath(LivingExperienceDropEvent event) {
         if (event.getEntity() instanceof Mob mob && HackersAndSlashers.serverConfig.enable_reward_orb) {
-            if (TargetSelectorHelper.hasTargets(mob) && TargetSelectorHelper.getTargets(mob).size() > 1) {
+            // TODO: increase the amount of players needed to drop it to at least 2 (> 1)
+            if (TargetSelectorHelper.hasTargets(mob) && TargetSelectorHelper.getTargets(mob).size() > 0) {
+                event.setCanceled(true);
+
                 TargetSelectorHelper.getTargets(mob).forEach(
                         (player, combatStats) ->
-                                RewardOrbEntity.dropCombatReward(mob.level(), mob.position(), player, combatStats));
+                                RewardOrbEntity.dropCombatReward(mob.level(), mob.position(), player, combatStats, event.getOriginalExperience()));
             }
             TargetSelectorHelper.clearTargets(mob);
         }
@@ -162,7 +157,9 @@ public class TargetSelector {
             TargetSelectorHelper.addTarget(player, mob);
             if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(player, mob, true);
 
-            updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount(), mob, player);
+            if (event.getAmount() > 1) {
+                updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount(), mob, player);
+            }
         }
     }
 
@@ -243,8 +240,6 @@ public class TargetSelector {
                     stats.generateThreat((float) (1 * HackersAndSlashers.serverConfig.effect_applied_weight * threatBonusMultiplier));
                 }
             }
-
-            HackersAndSlashers.LOGGER.info("Player {} generated {} threat of type {}", player.getName(), amount, parameter.name());
         }
     }
 

@@ -31,11 +31,20 @@ public class TargetSelectorHelper {
         StringBuilder builder = new StringBuilder("Targets:\n");
 
         TargetSelectorHelper.getTargets(mob).forEach((player, stats) -> {
-            builder.append("• ")
-                    .append(player.getName().getString())
-                    .append(" - Threat: ")
-                    .append(String.format("%.2f", stats.getThreatLevel()))
-                    .append("\n");
+            if (PlayerHelper.getVisibilityLevel(player) > 60) {
+                builder.append("• ")
+                        .append(player.getName().getString())
+                        .append(" - Threat: ")
+                        .append(String.format("%.2f", stats.getThreatLevel()))
+                        .append("\n");
+            } else {
+                builder.append("• ")
+                        .append(player.getName().getString())
+                        .append(" - Threat: ")
+                        .append(String.format("%.2f", stats.getThreatLevel()))
+                        .append("(?)")
+                        .append("\n");
+            }
         });
 
         return builder.toString();

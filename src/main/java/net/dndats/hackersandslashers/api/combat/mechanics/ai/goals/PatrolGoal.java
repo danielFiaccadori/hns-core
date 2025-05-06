@@ -4,6 +4,8 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.StealthHelper;
+import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -30,6 +32,7 @@ public class PatrolGoal extends Goal {
         return EntityHelper.hasMobMemories(mob)
                 && HackersAndSlashers.serverConfig.should_mobs_patrol
                 && !HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob)
+                && TargetSelectorHelper.getTargets(mob).size() <= 1
                 && HackersAndSlashers.serverConfig.enable_stealth_system;
     }
 
@@ -66,6 +69,8 @@ public class PatrolGoal extends Goal {
 
     @Override
     public void tick() {
+        checkForNearbyVisiblePlayers();
+
         if (target == null) return;
         double distance = EntityHelper.getDistanceBetweenEntities(target, mob);
 
@@ -74,13 +79,33 @@ public class PatrolGoal extends Goal {
         }
 
         if (distance > 15) {
-            mob.getNavigation().setSpeedModifier(0.9); // Fast speed
+            mob.setAggressive(true);
+            mob.getNavigation().setSpeedModifier(0.95); // Fast speed
         } else if (distance > 5) {
-            mob.getNavigation().setSpeedModifier(0.85); // Normal speed
+            mob.setAggressive(true);
+            mob.getNavigation().setSpeedModifier(0.9); // Normal speed
         } else {
-            mob.getNavigation().setSpeedModifier(0.8); // Slow speed (sneaking)
+            mob.setAggressive(false);
+            mob.getNavigation().setSpeedModifier(0.85); // Slow speed (sneaking)
         }
 
+    }
+
+    private void checkForNearbyVisiblePlayers() {
+        for (Player player : mob.level().getEntitiesOfClass(Player.class, mob.getBoundingBox().inflate(10))) {
+            if (!player.isAlive() || player.isSpectator()) continue;
+
+            double visibility = PlayerHelper.getVisibilityLevel(player);
+            if (visibility >= 60) {
+
+                mob.setTarget(player);
+                EntityHelper.setCurrentTargetId(mob, player);
+
+                mob.getNavigation().stop();
+                EntityHelper.setIsPatrolling(mob, false);
+                break;
+            }
+        }
     }
 
     @Override
@@ -94,6 +119,9 @@ public class PatrolGoal extends Goal {
         targetPos = null;
         EntityHelper.clearMobMemories(mob);
         EntityHelper.setIsPatrolling(mob, false);
+        if (mob.getRandom().nextBoolean()) {
+            EntityHelper.setIsLookingAround(mob, true);
+        }
     }
 
 }

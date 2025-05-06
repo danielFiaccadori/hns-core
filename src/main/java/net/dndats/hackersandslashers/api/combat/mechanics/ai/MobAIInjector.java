@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.ai;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.api.combat.mechanics.ai.goals.IdleLookAroundGoal;
 import net.dndats.hackersandslashers.api.combat.mechanics.ai.goals.LookAtVisiblePlayerGoal;
 import net.dndats.hackersandslashers.api.combat.mechanics.ai.goals.PatrolGoal;
 import net.minecraft.world.entity.Mob;
@@ -28,6 +29,7 @@ public class MobAIInjector {
 
             mob.goalSelector.addGoal(100, new LookAtVisiblePlayerGoal(mob, Player.class, 20));
             mob.goalSelector.addGoal(100, new PatrolGoal(mob));
+            mob.goalSelector.addGoal(100, new IdleLookAroundGoal(mob));
         }
 //        if (event.getEntity() instanceof AgeableMob mob) {
 //            mob.goalSelector.addGoal(100, new AvoidCombatGoal(mob, 1.5));

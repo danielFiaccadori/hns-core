@@ -126,7 +126,7 @@ public class ServerConfig implements ConfigData {
             """)
     public double aggro_leader_multiplier = 2;
 
-    public double taunt_applied_weight = 2;
+    public double taunt_applied_weight = 5;
     public double damage_absorbed_weight = 0.5;
     public double damage_dealt_weight = 1;
     public double healing_done_weight = 1;
@@ -152,12 +152,17 @@ public class ServerConfig implements ConfigData {
             • Reward orb provides additional EXP for combat participation based on
             team fight and threat parameters. It only drops if a combat had more than two players.
             
+            Each exp per action increases percentually the EXP dropped based on the specified value
+            Example, if dealt 20 of damage and 0.1 of exp_per_damage:
+            
+            Original EXP dropped * 2;
+            
             """)
     public boolean enable_reward_orb = true;
-    public int exp_per_damage = 1;
-    public int exp_per_mitigated_damage = 1;
+    public float exp_per_damage = 0.1F;
+    public float exp_per_mitigated_damage = 0.1F;
     public double exp_per_effect_tick = 0.01;
-    public int exp_per_healing_done = 1;
+    public float exp_per_healing_done = 0.1F;
 
     // ────────────────────────────────────────────────────────────────
     // 🤖 Mob AI Settings

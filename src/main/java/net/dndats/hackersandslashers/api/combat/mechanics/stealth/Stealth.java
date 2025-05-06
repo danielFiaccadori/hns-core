@@ -11,6 +11,7 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -41,19 +42,17 @@ public class Stealth {
     public static void stealthBehavior(LivingChangeTargetEvent event) {
 
         /*
-                                                   Welcome to the
-                                           --{ STEALTH'O METER HEART:D }--
+                                                      Welcome to the
+                                           --{ 🔹 STEALTH'O METER HEART:D 🔹 }--
 
                          This class and methods tries to simulate a detection system for
                          Minecraft's vanilla entities. All methods here represents the behavior
                          of this function.
 
-            */
+         */
 
         if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)) {
             if (!HackersAndSlashers.serverConfig.hasTrueVision(mob) ) {
-
-                // CALCULATE ALERT POINTS AND GET MOBS ALERT LEVEL
 
                 double alertPoints = calculateAlertPoints(player, mob);
                 double alertLevel = EntityHelper.getSightLevel(mob);
@@ -61,39 +60,38 @@ public class Stealth {
 
                 EntityHelper.setCurrentTargetId(mob, player);
 
-                // MAKES THE MOB REMEMBER PLAYERS THAT HAVE BEEN SLIGHTLY SEEN
-
+                // Makes the mob 'remember' the player, then it can search for it later
                 if (PlayerHelper.getVisibilityLevel(player) > 60) {
-                    // If a mob slightly saw the player, then it remember of him
                     EntityHelper.makeMobRemember(mob, player);
                 }
 
-                // CANCELS TARGETING FOR MOBS WHO AREN'T AWARE
-
-                if (alertLevel < 50) {
-                    if (!EntityHelper.isInCombatWithPlayer(player, mob)) {
-                        mob.setTarget(null);
-                    }
+            /*
+                🔸 Reactive targeting: cancels the current target if it isn't alert
+            */
+                if (alertLevel < 60 && !EntityHelper.isInCombatWithPlayer(player, mob)) {
+                    mob.setTarget(null);
                 }
 
-                // MANAGES MOB DATA
-
+            /*
+                🔸Updates the mob's alert level
+            */
                 if (isBeingSeen) {
                     if (alertLevel < 100) {
                         double newAlertLevel = Math.min(100, Math.max(0, alertLevel + alertPoints));
                         EntityHelper.setSightLevel(mob, newAlertLevel);
                     }
                 } else {
-                    if (EntityHelper.getSightLevel(mob) == 0) {
+                    if (alertLevel == 0) {
                         EntityHelper.resetCurrentTargetId(mob);
                     }
                 }
 
-                // CANCELS TARGETING FOR MOBS WHO AREN'T AWARE (before targeting)
+            /*
+                🔸 Preventive: cancels the targeting before it happens
+            */
 
-                // Here changed "!EntityHelper.isInCombatWithPlayer(player, mob)"
-                if (alertLevel < 90 && !EntityHelper.isInCombatWithPlayer(player, mob)) {
-                    event.setCanceled(true);
+                if (alertLevel < 60) {
+                    event.setNewAboutToBeSetTarget(null);
                 }
 
             } else {
@@ -170,7 +168,7 @@ public class Stealth {
      * @param event: the event responsible by managing the alert state
      */
 
-    public static void mobAlert(EntityTickEvent event) {
+    public static void mobAlert(EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof Mob mob) {
             if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
                 if (EntityHelper.hasMobMemories(mob)) {
