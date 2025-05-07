@@ -32,7 +32,6 @@ public class PatrolGoal extends Goal {
         return EntityHelper.hasMobMemories(mob)
                 && HackersAndSlashers.serverConfig.should_mobs_patrol
                 && !HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob)
-                && TargetSelectorHelper.getTargets(mob).size() <= 1
                 && HackersAndSlashers.serverConfig.enable_stealth_system;
     }
 
@@ -92,7 +91,7 @@ public class PatrolGoal extends Goal {
     }
 
     private void checkForNearbyVisiblePlayers() {
-        for (Player player : mob.level().getEntitiesOfClass(Player.class, mob.getBoundingBox().inflate(10))) {
+        for (Player player : mob.level().getEntitiesOfClass(Player.class, mob.getBoundingBox().inflate(20))) {
             if (!player.isAlive() || player.isSpectator()) continue;
 
             double visibility = PlayerHelper.getVisibilityLevel(player);
@@ -119,6 +118,9 @@ public class PatrolGoal extends Goal {
         targetPos = null;
         EntityHelper.clearMobMemories(mob);
         EntityHelper.setIsPatrolling(mob, false);
+        if (mob.getTarget() == null && mob.isAggressive()) {
+            mob.setAggressive(false);
+        }
         if (mob.getRandom().nextBoolean()) {
             EntityHelper.setIsLookingAround(mob, true);
         }

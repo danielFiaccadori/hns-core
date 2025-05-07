@@ -21,27 +21,34 @@ public class IdleLookAroundGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return EntityHelper.getIsLookingAround(mob) && !EntityHelper.hasMobMemories(mob);
+        return EntityHelper.getIsLookingAround(mob)
+                && !EntityHelper.hasMobMemories(mob)
+                && !EntityHelper.getIsPatrolling(mob);
     }
 
     @Override
     public void start() {
-        this.duration = 40 + mob.getRandom().nextInt(40);
+        this.duration = 40 + mob.getRandom().nextInt(100);
         this.ticksPassed = 0;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return ticksPassed < duration && EntityHelper.getIsLookingAround(mob);
+        return ticksPassed < duration
+                && EntityHelper.getIsLookingAround(mob)
+                && !EntityHelper.getIsPatrolling(mob)
+                && mob.getTarget() == null;
     }
 
     @Override
     public void tick() {
         ticksPassed++;
 
-        int phase = (ticksPassed / 20) % 2;
+        int phase = (ticksPassed / 40) % 4;
 
-        float lookOffset = phase == 0 ? 45.0F : -45.0F;
+        float lookOffset = phase
+                == 0 ? 45.0F + mob.getRandom().nextInt(0, 180)
+                : -45.0F - mob.getRandom().nextInt(0, 180);
 
         float targetYaw = mob.getYRot() + lookOffset;
 
