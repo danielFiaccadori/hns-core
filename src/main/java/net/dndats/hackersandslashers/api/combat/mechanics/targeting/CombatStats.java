@@ -96,10 +96,10 @@ public class CombatStats {
     }
 
     public float getScore() {
-        return (int)(damageDealt * HackersAndSlashers.serverConfig.exp_per_damage
-                + damageAbsorbed * HackersAndSlashers.serverConfig.exp_per_mitigated_damage
-                + effectTicksApplied * HackersAndSlashers.serverConfig.exp_per_effect_tick
-                + healingDone * HackersAndSlashers.serverConfig.exp_per_healing_done
+        return (int)(damageDealt * HackersAndSlashers.serverConfig.score_per_damage
+                + damageAbsorbed * HackersAndSlashers.serverConfig.score_per_mitigated_damage
+                + effectTicksApplied * HackersAndSlashers.serverConfig.score_per_effect_tick
+                + healingDone * HackersAndSlashers.serverConfig.score_per_healing_done
         );
     }
 

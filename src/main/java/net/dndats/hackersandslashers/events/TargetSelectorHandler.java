@@ -23,7 +23,7 @@ public class TargetSelectorHandler {
     }
 
     @SubscribeEvent
-    public static void handleDistributeExpOnMobDeath(LivingExperienceDropEvent event) {
+    public static void handleDistributeExpOnMobDeath(LivingDeathEvent event) {
         try {
             TargetSelector.distributeRewardsOnMobDeath(event);
         } catch (Exception e) {

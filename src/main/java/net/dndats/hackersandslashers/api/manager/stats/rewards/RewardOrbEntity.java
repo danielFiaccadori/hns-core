@@ -5,7 +5,6 @@ import net.dndats.hackersandslashers.api.combat.mechanics.targeting.CombatStats;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,7 +25,6 @@ public class RewardOrbEntity extends Entity {
     private Player owner;
     private UUID ownerId;
     private CombatStats stats;
-    private int experienceAmount;
     private Vec3 rgbColor = new Vec3(96, 255, 38);
     private Player followingPlayer;
     private int age;
@@ -39,12 +37,11 @@ public class RewardOrbEntity extends Entity {
             SynchedEntityData.defineId(RewardOrbEntity.class, EntityDataSerializers.FLOAT);
 
 
-    public RewardOrbEntity(Level level, double x, double y, double z, CombatStats stats, Player owner, int experienceAmount) {
+    public RewardOrbEntity(Level level, double x, double y, double z, CombatStats stats, Player owner) {
         super(ModEntities.REWARD_ORB.get(), level);
         this.setPos(x, y, z);
         this.stats = stats;
         this.owner = owner;
-        this.experienceAmount = experienceAmount;
         this.ownerId = owner.getUUID();
         this.rgbColor = stats.getRGBColorWeighted();
         entityData.set(DATA_R, (float) rgbColor.x);
@@ -175,9 +172,6 @@ public class RewardOrbEntity extends Entity {
         double distanceSq = this.distanceToSqr(player);
         if (distanceSq > 1.5 * 1.5) return;
 
-        this.experienceAmount *= (int) stats.getScore();
-
-        player.giveExperiencePoints(experienceAmount);
         level().playSound(null, getX(), getY(), getZ(),
                 SoundEvents.EXPERIENCE_ORB_PICKUP,
                 SoundSource.PLAYERS,
@@ -228,7 +222,7 @@ public class RewardOrbEntity extends Entity {
         return ownerId != null && !player.getUUID().equals(ownerId);
     }
 
-    public static void dropCombatReward(Level level, Vec3 position, Player player, CombatStats stats, int originalExpAmount) {
+    public static void dropCombatReward(Level level, Vec3 position, Player player, CombatStats stats) {
         if (player == null || stats == null || stats.getScore() <= 0) return;
 
         RewardOrbEntity orb = new RewardOrbEntity(
@@ -237,11 +231,8 @@ public class RewardOrbEntity extends Entity {
                 position.y + 0.5,
                 position.z + (level.random.nextDouble() - 0.5),
                 stats,
-                player,
-                originalExpAmount
+                player
         );
-
-        player.sendSystemMessage(Component.literal("Dropped " + orb.experienceAmount + " Exp"));
 
         level.addFreshEntity(orb);
         HackersAndSlashers.LOGGER.info("Dropped a reward orb for {}: {} exp", player.getName().getString(), stats.getScore());

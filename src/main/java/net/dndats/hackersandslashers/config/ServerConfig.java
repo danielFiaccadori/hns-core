@@ -129,7 +129,7 @@ public class ServerConfig implements ConfigData {
     public double taunt_applied_weight = 5;
     public double damage_absorbed_weight = 0.5;
     public double damage_dealt_weight = 1;
-    public double healing_done_weight = 1;
+    public double healing_done_weight = 0.25;
     public double effect_applied_weight = 1;
 
     @Comment("""
@@ -141,28 +141,6 @@ public class ServerConfig implements ConfigData {
             """)
 
     public double default_per_tick_threat_decay = 0.01;
-
-    @Comment("""
-            
-                               ⚔ Combat rewards
-
-            Effect strength = Effect amplifier + Effect tick duration;
-            (non instantaneous effects doesn't stacks!)
-            
-            • Reward orb provides additional EXP for combat participation based on
-            team fight and threat parameters. It only drops if a combat had more than two players.
-            
-            Each exp per action increases percentually the EXP dropped based on the specified value
-            Example, if dealt 20 of damage and 0.1 of exp_per_damage:
-            
-            Original EXP dropped * 2;
-            
-            """)
-    public boolean enable_reward_orb = true;
-    public float exp_per_damage = 0.1F;
-    public float exp_per_mitigated_damage = 0.1F;
-    public double exp_per_effect_tick = 0.01;
-    public float exp_per_healing_done = 0.1F;
 
     // ────────────────────────────────────────────────────────────────
     // 🤖 Mob AI Settings
@@ -224,7 +202,6 @@ public class ServerConfig implements ConfigData {
                                (cooldown ≥ 10 ticks)
             
             """)
-    public int base_bash_cooldown_reduction = 0;
     public float base_bash_strength = 0.25F;
     public int bash_slowness_duration_ticks = 60;
     public boolean should_bash_apply_slowness = true;
@@ -256,4 +233,31 @@ public class ServerConfig implements ConfigData {
     private String getEntityRegistryKey(Entity entity) {
         return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
     }
+
+    @Comment("""
+            
+            ────────────────────────────────────────────────────────────────
+                       ======= 🚧 EXPERIMENTAL 🚧 =======
+            (Things in this section are unfinished and totally unbalanced)
+                          
+                              ⚔ Combat rewards
+                             
+            Effect strength = Effect amplifier + Effect tick duration;
+            (non instantaneous effects doesn't stacks!)
+            
+            • Reward orb will provide rewards for combat participation based on
+            team fight and threat parameters. It will only drop if a combat 
+            had more than two players.
+            
+            It will be possible to change the rewards via datapack. Also, to 
+            specify what each level of thing done can drop, and give specific 
+            mobs that custom reward if needed.
+            
+            """)
+    public boolean enable_reward_orb = false;
+    public float score_per_damage = 0.1F;
+    public float score_per_mitigated_damage = 0.1F;
+    public double score_per_effect_tick = 0.01;
+    public float score_per_healing_done = 0.1F;
+
 }
