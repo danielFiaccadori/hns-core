@@ -21,7 +21,7 @@ public class RiposteLogic implements ICriticalLogic {
     }
 
     /**
-     * Verifies if the riposte can be applied if an entity has the Stun effect.
+     * Verifies if the riposte can be applied if an entity has the Stagger effect.
      *
      * @param source The player attempting the riposte.
      * @param target The target entity.
@@ -31,7 +31,7 @@ public class RiposteLogic implements ICriticalLogic {
     @Override
     public boolean canBeApplied(Entity source, LivingEntity target) {
         if (!(source instanceof Player)) return false;
-        return target.hasEffect(ModMobEffects.STUN);
+        return target.hasEffect(ModMobEffects.STAGGER);
     }
 
     @Override
@@ -44,8 +44,8 @@ public class RiposteLogic implements ICriticalLogic {
 
     @Override
     public void applyOnHitFunction(LivingIncomingDamageEvent event) {
-        if (event.getEntity().hasEffect(ModMobEffects.STUN)) {
-            event.getEntity().removeEffect(ModMobEffects.STUN);
+        if (event.getEntity().hasEffect(ModMobEffects.STAGGER)) {
+            event.getEntity().removeEffect(ModMobEffects.STAGGER);
         }
     }
 

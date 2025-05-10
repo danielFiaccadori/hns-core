@@ -97,7 +97,7 @@ public class Bash {
 
     public static boolean canBash(Player player) {
         return player.isBlocking()
-                && !player.hasEffect(ModMobEffects.STUN)
+                && !player.hasEffect(ModMobEffects.STAGGER)
                 && ItemHelper.isHoldingBashItem(player);
     }
 

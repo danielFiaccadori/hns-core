@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -29,7 +30,7 @@ public class OverlayHelper {
      * @param blendFunc  A functional interface for setting the blending function.
      */
 
-    private static void renderOverlay(RenderGuiEvent.Pre event, String filepath, Player player, int posX, int posY, int textureSize, float alpha, Runnable blendFunc) {
+    private static void renderOverlay(RenderGuiEvent.Pre event, String filepath, Player player, int posX, int posY, int textureSize, float alpha, float[] color, Runnable blendFunc) {
         if (player == null) return;
 
         RenderSystem.disableDepthTest();
@@ -39,7 +40,7 @@ public class OverlayHelper {
 
         blendFunc.run();
 
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
+        RenderSystem.setShaderColor(color[0], color[1], color[2], alpha);
 
         event.getGuiGraphics().blit(
                 ResourceLocation.parse(filepath),
@@ -54,6 +55,7 @@ public class OverlayHelper {
         RenderSystem.disableBlend();
         RenderSystem.setShaderColor(1, 1, 1, 1);
     }
+
 
     /**
      * Renders the Stealth'o Meter overlay on screen
@@ -79,7 +81,9 @@ public class OverlayHelper {
             posY = ((height / 2) - textureSize) - 30;
         }
 
-        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.75f, () ->
+        float[] color = player.hasEffect(ModMobEffects.STAGGER) ? new float[]{1.0f, 0.0f, 0.0f} : new float[]{1.0f, 1.0f, 1.0f};
+
+        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.75f, color, () ->
                 RenderSystem.blendFuncSeparate(
                         GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
                         GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
@@ -88,6 +92,7 @@ public class OverlayHelper {
                 )
         );
     }
+
 
     /**
      * Renders the Upper parry cooldown layer overlay on screen.
@@ -104,7 +109,9 @@ public class OverlayHelper {
         int posX = (width / 2) - halfTexture;
         int posY = ((height / 2) - textureSize) - 11;
 
-        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.25f, () ->
+        float[] color = player.hasEffect(ModMobEffects.STAGGER) ? new float[]{1.0f, 0.0f, 0.0f} : new float[]{1.0f, 1.0f, 1.0f};
+
+        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.25f, color, () ->
                 RenderSystem.blendFuncSeparate(
                         GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
                         GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
@@ -128,7 +135,9 @@ public class OverlayHelper {
         int posX = (width / 2) - halfTexture;
         int posY = ((height / 2) - textureSize) - 11;
 
-        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.25f, () ->
+        float[] color = player.hasEffect(ModMobEffects.STAGGER) ? new float[]{1.0f, 0.0f, 0.0f} : new float[]{1.0f, 1.0f, 1.0f};
+
+        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.25f, color, () ->
                 RenderSystem.blendFunc(
                         GlStateManager.SourceFactor.SRC_ALPHA,
                         GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA

@@ -8,11 +8,11 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
-public class StunIndicator extends TextureSheetParticle {
+public class StaggerIndicator extends TextureSheetParticle {
 
     private final SpriteSet spriteSet;
 
-    public StunIndicator(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
+    public StaggerIndicator(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
         super(world, x, y, z);
         this.spriteSet = spriteSet;
         this.setSize(2f, 2f);

@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -27,7 +28,7 @@ public class ParryKeybindHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        if (currentParryCooldown < Parry.getCooldown(player, player.getWeaponItem())) {
+        if (currentParryCooldown < Parry.getCooldown(player, player.getWeaponItem()) && !player.hasEffect(ModMobEffects.STAGGER)) {
             currentParryCooldown++;
         }
 
@@ -64,7 +65,7 @@ public class ParryKeybindHandler {
 //    public static void cancelStunnedPlayerAttack(ClientTickEvent.Pre event) {
 //        LocalPlayer player = Minecraft.getInstance().player;
 //        if (player == null) return;
-//        if (player.hasEffect(ModMobEffects.STUN)) {
+//        if (player.hasEffect(ModMobEffects.STAGGER)) {
 //            if (Minecraft.getInstance().options.keyAttack.consumeClick()) {
 //
 //            }

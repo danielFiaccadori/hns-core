@@ -38,8 +38,8 @@ public class ModParticles {
             () -> new SimpleParticleType(false)
     );
 
-    public static final Supplier<SimpleParticleType> STUN_INDICATOR = PARTICLES.register(
-            "stun_indicator",
+    public static final Supplier<SimpleParticleType> STAGGER_INDICATOR = PARTICLES.register(
+            "stagger_indicator",
             () -> new SimpleParticleType(false)
     );
 
