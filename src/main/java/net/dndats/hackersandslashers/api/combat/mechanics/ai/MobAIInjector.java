@@ -27,9 +27,9 @@ public class MobAIInjector {
                 }
             }
 
-            mob.goalSelector.addGoal(80, new LookAtVisiblePlayerGoal(mob, Player.class, 20));
+            mob.goalSelector.addGoal(100, new LookAtVisiblePlayerGoal(mob, Player.class, 20));
             mob.goalSelector.addGoal(100, new PatrolGoal(mob));
-            mob.goalSelector.addGoal(90, new IdleLookAroundGoal(mob));
+            mob.goalSelector.addGoal(100, new IdleLookAroundGoal(mob));
         }
 //        if (event.getEntity() instanceof AgeableMob mob) {
 //            mob.goalSelector.addGoal(100, new AvoidCombatGoal(mob, 1.5));

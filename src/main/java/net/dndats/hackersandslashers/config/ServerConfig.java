@@ -184,11 +184,14 @@ public class ServerConfig implements ConfigData {
                     Modes: (DEFAULT, MISSING-HEALTH, DISABLED)
                         ⚠ DISABLED disables stun and riposte
                         
+    Parry success: damage taken < current health + 50% of weapon attack damage.
+                        
             """)
     public String parry_stun_mode = "DEFAULT";
     public int base_parry_cooldown_reduction = 0;
     public boolean should_parry_override_usable_items = false;
     public boolean should_parry_deflect_projectiles = true;
+    public boolean should_parry_fail = true;
 
     // ────────────────────────────────────────────────────────────────
     // 🦾 Bash System

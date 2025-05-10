@@ -80,7 +80,11 @@ public class Parry {
 
         if (triggeredEvent.isCanceled()) return;
 
-        handleParryEffects(player, event, triggeredEvent.getDamageReductionPercent());
+        if (isParrySuccessful(player, event) || !HackersAndSlashers.serverConfig.should_parry_fail) {
+            handleParryEffects(player, event, triggeredEvent.getDamageReductionPercent());
+        } else {
+            handleParryFailEffects(player, event);
+        }
     }
 
     public static void projectileDeflectBehavior(ProjectileImpactEvent event) {
@@ -89,6 +93,10 @@ public class Parry {
             if (event.getRayTraceResult() instanceof EntityHitResult entityHitResult) {
                 if (entityHitResult.getEntity() instanceof Player player) {
                     if (PlayerHelper.isParrying(player)) {
+
+                        int impactForce = (int) calculateProjectileImpactForce(projectile);
+                        ItemHelper.damageBlockWeapon(player, impactForce);
+
                         deflectProjectile(projectile);
                         SoundEffects.playParrySound(player);
                         event.getProjectile().setOwner(player);
@@ -97,6 +105,15 @@ public class Parry {
                 }
             }
         }
+    }
+
+    private static float calculateProjectileImpactForce(Projectile projectile) {
+        Vec3 motion = projectile.getDeltaMovement();
+
+        double speed = motion.length();
+        float forceFactor = 5.0f;
+
+        return (float) (speed * forceFactor);
     }
 
     private static void deflectProjectile(Projectile projectile) {
@@ -109,6 +126,17 @@ public class Parry {
 
         projectile.setDeltaMovement(newMotion);
         projectile.hasImpulse = true;
+    }
+
+    private static boolean isParrySuccessful(Player player, LivingIncomingDamageEvent event) {
+        float parryWeaponAttackDamage = ItemHelper.getAttackDamage(event.getEntity().getWeaponItem(), player);
+        return event.getAmount() < parryWeaponAttackDamage;
+    }
+
+    private static void handleParryFailEffects(Player player, LivingIncomingDamageEvent event) {
+        SoundEffects.playParryFailSound(player);
+        ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
+        cancel(player);
     }
 
     private static void handleParryEffects(Player player, LivingIncomingDamageEvent event, float damageReduction) {

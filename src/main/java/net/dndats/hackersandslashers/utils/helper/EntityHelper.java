@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.api.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
@@ -64,20 +65,28 @@ public class EntityHelper {
 
     // Target Management
 
-    public static void setIsPatrolling(Mob mob, boolean is) {
-        getDetectabilityData(mob).setPatrolling(is);
+    public static void setPatrolling(Mob mob) {
+        getDetectabilityData(mob).setPatrolling();
+    }
+
+    public static void setSearching(Mob mob) {
+        getDetectabilityData(mob).setSearching();
+    }
+
+    public static void setIdling(Mob mob) {
+        getDetectabilityData(mob).setIdling();
     }
 
     public static boolean getIsPatrolling(Mob mob) {
-        return getDetectabilityData(mob).isPatrolling();
+        return getDetectabilityData(mob).getAlertState().equals(AlertState.PATROLLING);
     }
 
-    public static void setIsLookingAround(Mob mob, boolean is) {
-        getDetectabilityData(mob).setLookingAround(is);
+    public static boolean getIsSearching(Mob mob) {
+        return getDetectabilityData(mob).getAlertState().equals(AlertState.SEARCHING);
     }
 
-    public static boolean getIsLookingAround(Mob mob) {
-        return getDetectabilityData(mob).isLookingAround();
+    public static boolean getIsIdling(Mob mob) {
+        return getDetectabilityData(mob).getAlertState().equals(AlertState.IDLING);
     }
 
     public static void setCurrentTargetId(Mob mob, Player player) {

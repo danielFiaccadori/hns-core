@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.ai.goals;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
@@ -13,6 +14,7 @@ public class IdleLookAroundGoal extends Goal {
 
     private int duration;
     private int ticksPassed;
+    private int searchAngle;
 
     public IdleLookAroundGoal(Mob mob) {
         this.mob = mob;
@@ -21,22 +23,23 @@ public class IdleLookAroundGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return EntityHelper.getIsLookingAround(mob)
+        return EntityHelper.getIsSearching(mob)
                 && !EntityHelper.hasMobMemories(mob)
-                && !EntityHelper.getIsPatrolling(mob);
+                && mob.getNavigation().isDone();
     }
 
     @Override
     public void start() {
-        this.duration = 40 + mob.getRandom().nextInt(100);
+        HackersAndSlashers.LOGGER.info("Started looking for the searched target...");
+        this.duration = 80 + mob.getRandom().nextInt(100);
+        this.searchAngle = 45 + mob.getRandom().nextInt(0, 180);
         this.ticksPassed = 0;
     }
 
     @Override
     public boolean canContinueToUse() {
         return ticksPassed < duration
-                && EntityHelper.getIsLookingAround(mob)
-                && !EntityHelper.getIsPatrolling(mob)
+                && EntityHelper.getIsSearching(mob)
                 && mob.getTarget() == null;
     }
 
@@ -44,11 +47,11 @@ public class IdleLookAroundGoal extends Goal {
     public void tick() {
         ticksPassed++;
 
-        int phase = (ticksPassed / 40) % 4;
+        int phase = (ticksPassed / 20) % 2;
 
         float lookOffset = phase
-                == 0 ? 45.0F + mob.getRandom().nextInt(0, 180)
-                : -45.0F - mob.getRandom().nextInt(0, 180);
+                == 0 ? searchAngle
+                : -searchAngle;
 
         float targetYaw = mob.getYRot() + lookOffset;
 
@@ -58,7 +61,8 @@ public class IdleLookAroundGoal extends Goal {
 
     @Override
     public void stop() {
-        EntityHelper.setIsLookingAround(mob, false);
+        HackersAndSlashers.LOGGER.info("Mob don't found nothing.");
+        EntityHelper.setIdling(mob);
     }
 
     @Override
