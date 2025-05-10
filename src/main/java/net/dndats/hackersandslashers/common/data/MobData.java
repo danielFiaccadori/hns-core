@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.common.data;
 
+import net.dndats.hackersandslashers.api.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.api.combat.mechanics.targeting.CombatStats;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -18,8 +19,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
     private List<Entity> mobMemory = new LinkedList<>();
     private HashMap<Player, CombatStats> targets = new HashMap<>();
     private double sightLevel = 0;
-    private boolean isPatrolling = false;
-    private boolean isLookingAround = false;
+    private AlertState alertState = AlertState.IDLING;
     private String currentTarget = "";
 
     public void addTarget(Player player) {
@@ -38,20 +38,20 @@ public class MobData implements INBTSerializable<CompoundTag> {
         return targets;
     }
 
-    public boolean isPatrolling() {
-        return isPatrolling;
+    public void setPatrolling() {
+        alertState = AlertState.PATROLLING;
     }
 
-    public void setPatrolling(boolean patrolling) {
-        isPatrolling = patrolling;
+    public void setIdling() {
+        alertState = AlertState.IDLING;
     }
 
-    public boolean isLookingAround() {
-        return isLookingAround;
+    public void setSearching() {
+        alertState = AlertState.SEARCHING;
     }
 
-    public void setLookingAround(boolean lookingAround) {
-        isLookingAround = lookingAround;
+    public AlertState getAlertState() {
+        return alertState;
     }
 
     public List<Entity> getMobMemory() {
@@ -111,16 +111,29 @@ public class MobData implements INBTSerializable<CompoundTag> {
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();
         tag.putDouble("sightLevel", sightLevel);
-        tag.putBoolean("isPatrolling", isPatrolling);
+        tag.putString("alertState", alertState.name().toUpperCase());
         tag.putString("currentTarget", currentTarget);
         return tag;
     }
 
     @Override
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag tag) {
-        sightLevel = tag.getInt("sightLevel");
-        isPatrolling = tag.getBoolean("isPatrolling");
+        sightLevel = tag.getDouble("sightLevel");
+
+        String state = tag.getString("alertState");
+        if (state.isEmpty()) {
+            alertState = AlertState.IDLING;
+        } else {
+            try {
+                alertState = AlertState.valueOf(state.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                System.err.println("Invalid AlertState: " + state + ". Defaulting to IDLING.");
+                alertState = AlertState.IDLING;
+            }
+        }
+
         currentTarget = tag.getString("currentTarget");
     }
+
 
 }

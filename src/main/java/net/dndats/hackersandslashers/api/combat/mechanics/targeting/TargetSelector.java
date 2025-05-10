@@ -25,12 +25,6 @@ public class TargetSelector {
     public static void targetSelectorBehavior(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
 
-            if (mob.getTarget() instanceof Player) {
-                TargetSelectorHelper.getTargets(mob).forEach((target, stats) -> {
-                    target.sendSystemMessage(Component.literal(TargetSelectorHelper.getDebugStats(target, mob)));
-                });
-            }
-
             // Sets the target to the highest threat player
             if (mob.isAggressive()) {
                 Optional<Player> target = getPrioritizedTarget(mob);

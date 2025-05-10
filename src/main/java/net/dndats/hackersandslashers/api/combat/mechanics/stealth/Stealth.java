@@ -123,7 +123,7 @@ public class Stealth {
         points += StealthHelper.getDynamicMovementFactor(player);
         points += StealthHelper.getDynamicSightWeight(player, mob);
         points += StealthHelper.getDynamicLightWeight(player);
-        points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 75 : 0;
+        points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 50 : 0;
 
         return Math.min(points, 100);
     }
