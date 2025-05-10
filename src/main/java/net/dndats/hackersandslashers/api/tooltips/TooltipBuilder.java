@@ -1,9 +1,11 @@
-package net.dndats.hackersandslashers.api.item;
+package net.dndats.hackersandslashers.api.tooltips;
 
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
 import net.dndats.hackersandslashers.api.manager.DamageManager;
 import net.dndats.hackersandslashers.api.manager.stats.CriticalStats;
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -39,16 +41,23 @@ public class TooltipBuilder {
                 if (ItemHelper.isMeleeWeapon(item)) {
                     tooltip.add(attributeEndIndex, Component.literal(""));
                     addCriticalInfo(tooltip, item, player, isShiftHeld);
-                    addStaggerInfo(tooltip, item, player);
+                    addStaggerInfo(tooltip, item, player, isShiftHeld);
                     addArmorPenetrationInfo(tooltip, item, player);
-                    tooltip.add(Component.literal(""));
-                    tooltip.add(Component.literal("§8§oHold [Shift] for details"));
+
+                    if (!isShiftHeld) {
+                        tooltip.add(Component.literal(""));
+                        tooltip.add(Component.literal("§8§oHold [Shift] for details"));
+                    }
                 } else {
                     tooltip.add(attributeEndIndex, Component.literal(""));
                     addCriticalInfo(tooltip, item, player, isShiftHeld);
                     addArmorPenetrationInfo(tooltip, item, player);
                     tooltip.add(Component.literal(""));
-                    tooltip.add(Component.literal("§8§oHold [Shift] for details"));
+
+                    if (!isShiftHeld) {
+                        tooltip.add(Component.literal(""));
+                        tooltip.add(Component.literal("§8§oHold [Shift] for details"));
+                    }
                 }
             }
         }
@@ -88,11 +97,18 @@ public class TooltipBuilder {
         }
     }
 
-    public static void addStaggerInfo(List<Component> tooltip, ItemStack item, Player player) {
+    public static void addStaggerInfo(List<Component> tooltip, ItemStack item, Player player, boolean isShiftHeld) {
         if (ItemHelper.isParryItem(item)) {
+
             double duration = Parry.getParryStats(item, player).staggerDuration / 20.0;
             double cooldown = Parry.getParryStats(item, player).parryCooldown / 20.0;
+            double posture = PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE);
+            float attackDamage = ItemHelper.getAttackDamage(item, player);
+
             tooltip.add(Component.literal(" §l§6Stagger:§r§e " + duration + "s" + "§8 (⌛" + cooldown + "s)"));
+            if (isShiftHeld) {
+                tooltip.add(Component.literal("§8└ Blocks up to " + (posture + attackDamage) + " damage"));
+            }
         }
     }
 

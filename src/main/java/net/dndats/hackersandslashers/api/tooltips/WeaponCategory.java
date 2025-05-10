@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.api.item;
+package net.dndats.hackersandslashers.api.tooltips;
 
 public enum WeaponCategory {
 

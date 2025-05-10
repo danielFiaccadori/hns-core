@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.events;
 
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.item.TooltipBuilder;
+import net.dndats.hackersandslashers.api.tooltips.TooltipBuilder;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
 import net.dndats.hackersandslashers.client.viewport.Overlay;

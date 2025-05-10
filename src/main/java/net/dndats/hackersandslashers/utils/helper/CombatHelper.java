@@ -1,7 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.item.WeaponCategoryVerifier;
+import net.dndats.hackersandslashers.api.tooltips.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;

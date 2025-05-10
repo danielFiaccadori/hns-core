@@ -11,7 +11,6 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -60,21 +59,20 @@ public class Stealth {
 
                 EntityHelper.setCurrentTargetId(mob, player);
 
-                // Makes the mob 'remember' the player, then it can search for it later
+                //🔸 Makes the mob 'remember' the player, then it can search for it later
+
                 if (PlayerHelper.getVisibilityLevel(player) > 60) {
                     EntityHelper.makeMobRemember(mob, player);
                 }
 
-            /*
-                🔸 Reactive targeting: cancels the current target if it isn't alert
-            */
+                //🔸 Reactive targeting: cancels the current target if it isn't alert
+
                 if (alertLevel < 60 && !EntityHelper.isInCombatWithPlayer(player, mob)) {
                     mob.setTarget(null);
                 }
 
-            /*
-                🔸Updates the mob's alert level
-            */
+                //🔸 Updates the mob's alert level
+
                 if (isBeingSeen) {
                     if (alertLevel < 100) {
                         double newAlertLevel = Math.min(100, Math.max(0, alertLevel + alertPoints));
@@ -86,9 +84,7 @@ public class Stealth {
                     }
                 }
 
-            /*
-                🔸 Preventive: cancels the targeting before it happens
-            */
+                //🔸 Preventive: cancels the targeting before it happens
 
                 if (alertLevel < 60) {
                     event.setNewAboutToBeSetTarget(null);
