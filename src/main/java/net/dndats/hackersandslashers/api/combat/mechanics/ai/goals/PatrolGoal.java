@@ -40,7 +40,7 @@ public class PatrolGoal extends Goal {
     @Override
     public void start() {
         this.target = mob.getData(ModData.MOB_DATA).getLastMemory();
-        HackersAndSlashers.LOGGER.info("Started searching for {}...", target.getName());
+        HackersAndSlashers.LOGGER.info("A mob started investigating for {}...", target.getName().getString());
         EntityHelper.setPatrolling(mob);
 
         if (target != null) {
@@ -96,7 +96,6 @@ public class PatrolGoal extends Goal {
 
         EntityHelper.makeMobForget(mob, target);
         EntityHelper.setSearching(mob);
-        HackersAndSlashers.LOGGER.info("Mob stopped searching for the player position...");
     }
 
 

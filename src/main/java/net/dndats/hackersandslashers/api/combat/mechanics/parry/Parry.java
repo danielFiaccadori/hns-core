@@ -130,7 +130,7 @@ public class Parry {
 
     private static boolean isParrySuccessful(Player player, LivingIncomingDamageEvent event) {
         float parryWeaponAttackDamage = ItemHelper.getAttackDamage(event.getEntity().getWeaponItem(), player);
-        return event.getAmount() < parryWeaponAttackDamage;
+        return event.getAmount() < parryWeaponAttackDamage + PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE);
     }
 
     private static void handleParryFailEffects(Player player, LivingIncomingDamageEvent event) {

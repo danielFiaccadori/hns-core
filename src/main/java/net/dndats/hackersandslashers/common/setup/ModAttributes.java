@@ -43,6 +43,12 @@ public class ModAttributes {
                             .setSyncable(true)
     );
 
+    public static final DeferredHolder<Attribute, Attribute> POSTURE = ATTRIBUTES.register(
+            "posture", () ->
+                    new RangedAttribute("attribute.hackersandslashers.posture", 0, -2048, 2048)
+                            .setSyncable(true)
+    );
+
     public static final DeferredHolder<Attribute, Attribute> PARRY_RECHARGE_REDUCTION = ATTRIBUTES.register(
             "parry_recharge_reduction", () ->
                     new RangedAttribute("attribute.hackersandslashers.parry_recharge_reduction", HackersAndSlashers.serverConfig.base_parry_cooldown_reduction, 0, 100)
@@ -52,10 +58,11 @@ public class ModAttributes {
     @SubscribeEvent
     public static void addAttributes(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, ModAttributes.SNEAKINESS);
+        event.add(EntityType.PLAYER, ModAttributes.POSTURE);
+        event.add(EntityType.PLAYER, ModAttributes.PARRY_RECHARGE_REDUCTION);
         event.add(EntityType.PLAYER, ModAttributes.SNEAKY_ATTACK_POWER);
         event.add(EntityType.PLAYER, ModAttributes.RIPOSTE_POWER);
         event.add(EntityType.PLAYER, ModAttributes.HEADSHOT_POWER);
-        event.add(EntityType.PLAYER, ModAttributes.PARRY_RECHARGE_REDUCTION);
     }
 
     public static void register(IEventBus eventBus) {
