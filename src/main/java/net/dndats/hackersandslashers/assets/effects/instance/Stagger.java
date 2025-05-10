@@ -8,13 +8,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
-public class Stun extends MobEffect {
+public class Stagger extends MobEffect {
 
     /**
     * This class represents the stun effect and it's basic logic
     */
 
-    public Stun() {
+    public Stagger() {
         super(MobEffectCategory.HARMFUL, -1);
     }
 

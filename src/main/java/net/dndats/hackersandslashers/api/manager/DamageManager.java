@@ -68,8 +68,8 @@ public class DamageManager {
                     return totalDamageMultiplier > 1;
                 }
 
-                if (event.getEntity().hasEffect(ModMobEffects.STUN)) {
-                    event.getEntity().removeEffect(ModMobEffects.STUN);
+                if (event.getEntity().hasEffect(ModMobEffects.STAGGER)) {
+                    event.getEntity().removeEffect(ModMobEffects.STAGGER);
                 }
             }
         } catch (Exception e) {

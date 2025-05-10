@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.api.tooltips;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.parry.Parry;
 import net.dndats.hackersandslashers.api.manager.DamageManager;
 import net.dndats.hackersandslashers.api.manager.stats.CriticalStats;
@@ -106,7 +107,7 @@ public class TooltipBuilder {
             float attackDamage = ItemHelper.getAttackDamage(item, player);
 
             tooltip.add(Component.literal(" §l§6Stagger:§r§e " + duration + "s" + "§8 (⌛" + cooldown + "s)"));
-            if (isShiftHeld) {
+            if (isShiftHeld && HackersAndSlashers.serverConfig.should_parry_fail) {
                 tooltip.add(Component.literal("§8└ Blocks up to " + (posture + attackDamage) + " damage"));
             }
         }

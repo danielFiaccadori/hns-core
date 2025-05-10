@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.assets.particles.effects.stun.providers;
 
-import net.dndats.hackersandslashers.assets.particles.effects.stun.instance.StunIndicator;
+import net.dndats.hackersandslashers.assets.particles.effects.stun.instance.StaggerIndicator;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -15,22 +15,22 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 @EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-public class StunIndicatorProvider implements ParticleProvider<SimpleParticleType> {
+public class StaggerIndicatorProvider implements ParticleProvider<SimpleParticleType> {
 
     private final SpriteSet spriteSet;
 
-    public StunIndicatorProvider(SpriteSet spriteSet) {
+    public StaggerIndicatorProvider(SpriteSet spriteSet) {
         this.spriteSet = spriteSet;
     }
 
     @Override
     public @Nullable Particle createParticle(@NotNull SimpleParticleType typeIn, @NotNull ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-        return new StunIndicator(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet);
+        return new StaggerIndicator(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet);
     }
 
     @SubscribeEvent
     public static void register(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(ModParticles.STUN_INDICATOR.get(), StunIndicatorProvider::new);
+        event.registerSpriteSet(ModParticles.STAGGER_INDICATOR.get(), StaggerIndicatorProvider::new);
     }
 
 }
