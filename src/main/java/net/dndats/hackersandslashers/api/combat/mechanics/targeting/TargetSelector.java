@@ -6,7 +6,6 @@ import net.dndats.hackersandslashers.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.api.manager.stats.rewards.RewardOrbEntity;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -94,7 +93,6 @@ public class TargetSelector {
     // New
     public static void distributeRewardsOnMobDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof Mob mob && HackersAndSlashers.serverConfig.enable_reward_orb) {
-            // TODO: increase the amount of players needed to drop it to at least 2 (> 1)
             if (TargetSelectorHelper.hasTargets(mob) && TargetSelectorHelper.getTargets(mob).size() > 1) {
 
                 TargetSelectorHelper.getTargets(mob).forEach(

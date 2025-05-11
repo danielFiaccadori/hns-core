@@ -4,7 +4,7 @@
 
   "key.categories.hackersandslashers": "Hackers 'n Slashers",
 
-  "effect.hackersandslashers.stun": "Оглушение",
+  "effect.hackersandslashers.stagger": "Оглушение",
 
   "attribute.hackersandslashers.sneakiness": "Скрытность",
   "attribute.hackersandslashers.sneaky_attack_power": "Сила скрытной атаки",
