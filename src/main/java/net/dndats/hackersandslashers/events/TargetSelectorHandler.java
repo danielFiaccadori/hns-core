@@ -22,14 +22,14 @@ public class TargetSelectorHandler {
         }
     }
 
-    @SubscribeEvent
-    public static void handleDistributeExpOnMobDeath(LivingDeathEvent event) {
-        try {
-            TargetSelector.distributeRewardsOnMobDeath(event);
-        } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to distribute exp for players: {}", e.getMessage());
-        }
-    }
+//    @SubscribeEvent
+//    public static void handleDistributeExpOnMobDeath(LivingDeathEvent event) {
+//        try {
+//            TargetSelector.distributeRewardsOnMobDeath(event);
+//        } catch (Exception e) {
+//            HackersAndSlashers.LOGGER.error("Error while trying to distribute exp for players: {}", e.getMessage());
+//        }
+//    }
 
     @SubscribeEvent
     public static void generateHealingThreat(HealingDoneEvent event) {

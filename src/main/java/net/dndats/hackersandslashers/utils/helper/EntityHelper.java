@@ -153,7 +153,7 @@ public class EntityHelper {
                 entity.getX(),
                 entity.getEyeY() + 0.75,
                 entity.getZ());
-        entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 1, false, false));
+        entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false));
     }
 
     // Helper for ModData Access

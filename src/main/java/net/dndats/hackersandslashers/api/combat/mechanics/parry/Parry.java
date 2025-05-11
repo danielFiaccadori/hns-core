@@ -134,7 +134,9 @@ public class Parry {
     }
 
     private static void handleParryFailEffects(Player player, LivingIncomingDamageEvent event) {
-        EntityHelper.staggerTarget(player, 40);
+        EntityHelper.staggerTarget(player, (int)
+                ((20 + event.getAmount()) - PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE))
+        );
         SoundEffects.playParryFailSound(player);
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
     }
