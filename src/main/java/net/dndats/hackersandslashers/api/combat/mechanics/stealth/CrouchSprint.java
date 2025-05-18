@@ -21,7 +21,7 @@ public class CrouchSprint {
         boolean isSprinting = mc.options.keySprint.isDown();
         boolean isCrouching = mc.options.keyShift.isDown();
 
-        if (isSprinting && isCrouching) {
+        if (isSprinting && isCrouching && player.onGround()) {
             double sprintWhileCrouchingSpeed = 1.10;
 
             player.setDeltaMovement(
