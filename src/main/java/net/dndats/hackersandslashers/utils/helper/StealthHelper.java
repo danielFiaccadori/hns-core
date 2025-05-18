@@ -128,13 +128,25 @@ public class StealthHelper {
 
     public static float getDynamicMovementFactor(Player player) {
         if (player.getSpeed() > 0) {
-            float movementFactor = player.isSprinting() ? 50 : (player.isCrouching() ? 10 : 30);
+            float movementFactor;
+
+            if (player.isCrouching() && player.isSprinting()) {
+                movementFactor = 15;
+            } else if (player.isSprinting()) {
+                movementFactor = 50;
+            } else if (player.isCrouching()) {
+                movementFactor = 10;
+            } else {
+                movementFactor = 30;
+            }
+
             if (hasMuffledMovement(player)) movementFactor /= 2;
 
             return movementFactor * getArmorSound(player);
         }
         return 0;
     }
+
 
     private static boolean hasMuffledMovement(Player player) {
         Level level = player.level();
