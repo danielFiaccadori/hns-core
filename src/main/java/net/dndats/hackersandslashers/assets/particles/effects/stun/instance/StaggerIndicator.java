@@ -1,13 +1,20 @@
 package net.dndats.hackersandslashers.assets.particles.effects.stun.instance;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.assets.particles.EntityAttachedSheetParticle;
+import net.dndats.hackersandslashers.assets.particles.ModParticleRenderTypes;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.NotNull;
+import org.joml.Quaternionf;
 
 @OnlyIn(Dist.CLIENT)
 public class StaggerIndicator extends EntityAttachedSheetParticle {
@@ -16,7 +23,15 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
         super(world, x, y, z, entity);
         this.setSize(2f, 2f);
         this.quadSize *= 2F;
-        this.lifetime = 40;
+
+        if (entity instanceof LivingEntity livingEntity
+                && livingEntity.hasEffect(ModMobEffects.STAGGER)
+                && livingEntity.getEffect(ModMobEffects.STAGGER) != null) {
+            this.lifetime = livingEntity.getEffect(ModMobEffects.STAGGER).getDuration();
+        } else {
+            this.lifetime = 40;
+        }
+
         this.gravity = 0f;
         this.hasPhysics = false;
         this.xd = vx * 1;
@@ -34,19 +49,32 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
     }
 
     @Override
+    public void render(@NotNull VertexConsumer buffer, @NotNull Camera renderInfo, float partialTicks) {
+        Quaternionf quaternionf = new Quaternionf();
+
+        quaternionf.rotateX((float) Math.toRadians(-90));
+        float rollInterp = Mth.lerp(partialTicks, this.oRoll, this.roll);
+        quaternionf.rotateZ(rollInterp);
+
+        this.renderRotatedQuad(buffer, renderInfo, quaternionf, partialTicks);
+    }
+
+    @Override
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_LIT;
+        return ModParticleRenderTypes.PARTICLE_SHEET_LIT_NO_CULL;
     }
 
     @Override
     public void tick() {
         super.tick();
 
+        this.setPos(entity.getX(), entity.getY() + (entity.getBbHeight() + 0.5), entity.getZ());
+
         if (this.age > 10) {
             this.quadSize *= 1.0f - ((float) this.age / (float) this.lifetime);
         }
-        this.roll += 0.25f;
-        this.oRoll += 0.25f;
+        this.roll += 0.4f;
+        this.oRoll += 0.4f;
     }
 
 }

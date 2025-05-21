@@ -22,7 +22,6 @@ public class EntityAttachedSheetParticle extends TextureSheetParticle {
     @Override
     public void tick() {
         super.tick();
-        this.setPos(entity.getX(), entity.getY() + (entity.getBbHeight() + 0.75), entity.getZ());
     }
 
 }
