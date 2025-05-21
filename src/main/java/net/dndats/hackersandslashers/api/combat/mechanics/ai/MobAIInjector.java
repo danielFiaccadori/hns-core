@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.mixin;
+package net.dndats.hackersandslashers.api.combat.mechanics.ai;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.combat.mechanics.ai.goals.IdleLookAroundGoal;

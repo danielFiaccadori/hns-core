@@ -134,7 +134,7 @@ public class Parry {
     }
 
     private static void handleParryFailEffects(Player player, LivingIncomingDamageEvent event) {
-        EntityHelper.staggerTarget(player, (int)
+        EntityHelper.staggerTarget(player, player, (int)
                 ((20 + event.getAmount()) - PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE))
         );
         SoundEffects.playParryFailSound(player);
@@ -146,7 +146,7 @@ public class Parry {
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
         event.setAmount(calculateReducedDamage(event.getAmount(), damageReduction));
         if (shouldStaggerAttacker(event) && event.getSource().getEntity() instanceof LivingEntity entity) {
-            EntityHelper.staggerTarget(entity, getParryStats(player.getWeaponItem(), player).staggerDuration);
+            EntityHelper.staggerTarget(player, entity, getParryStats(player.getWeaponItem(), player).staggerDuration);
         }
     }
 

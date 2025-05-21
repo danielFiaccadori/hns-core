@@ -17,15 +17,17 @@ import org.jetbrains.annotations.Nullable;
 @EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class StaggerIndicatorProvider implements ParticleProvider<SimpleParticleType> {
 
+    public static SpriteSet SPRITE_SET;
     private final SpriteSet spriteSet;
 
     public StaggerIndicatorProvider(SpriteSet spriteSet) {
         this.spriteSet = spriteSet;
+        StaggerIndicatorProvider.SPRITE_SET = spriteSet;
     }
 
     @Override
     public @Nullable Particle createParticle(@NotNull SimpleParticleType typeIn, @NotNull ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-        return new StaggerIndicator(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet);
+        return new StaggerIndicator(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet, null);
     }
 
     @SubscribeEvent

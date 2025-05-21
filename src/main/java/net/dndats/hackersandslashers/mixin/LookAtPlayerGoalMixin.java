@@ -36,8 +36,6 @@ public class LookAtPlayerGoalMixin {
                 return;
             }
         } else {
-            cir.setReturnValue(true);
-            cir.cancel();
             return;
         }
     }
