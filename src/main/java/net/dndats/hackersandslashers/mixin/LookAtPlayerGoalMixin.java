@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.mixin;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class LookAtPlayerGoalMixin {
 
     @Shadow
-    protected Player lookAt;
+    protected Entity lookAt;
 
     @Final
     @Shadow
@@ -30,7 +31,7 @@ public class LookAtPlayerGoalMixin {
     @Inject(method = "canUse", at = @At("HEAD"), cancellable = true)
     public void canUse(CallbackInfoReturnable<Boolean> cir) {
         if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-            if (this.lookAtType == Player.class && (EntityHelper.getSightLevel(mob) < 50) && PlayerHelper.getVisibilityLevel(lookAt) < 50) {
+            if (this.lookAtType == Player.class && (EntityHelper.getSightLevel(mob) < 50) && PlayerHelper.getVisibilityLevel((Player) lookAt) < 50) {
                 cir.setReturnValue(false);
                 cir.cancel();
                 return;

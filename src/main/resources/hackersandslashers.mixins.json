@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "net.dndats.hackersandslashers.mixin",
   "compatibilityLevel": "JAVA_21",
-  "refmap": "tides_of_mineterra.refmap.json",
+  "refmap": "hackersandslashers.refmap.json",
   "mixins": [
     "LookAtPlayerGoalMixin"
   ],

@@ -35,7 +35,7 @@ public class IdleLookAroundGoal extends Goal {
     @Override
     public void start() {
         HackersAndSlashers.LOGGER.info("Started searching the target...");
-        this.duration = 80 + mob.getRandom().nextInt(100);
+        this.duration = 20 + mob.getRandom().nextInt(100);
         this.searchAngle = 45 + mob.getRandom().nextInt(0, 180);
         this.ticksPassed = 0;
     }
