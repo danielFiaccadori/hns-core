@@ -15,8 +15,12 @@ public class MobAIInjector {
     @SubscribeEvent
     public static void modifyMobAI(EntityJoinLevelEvent event) {
         if (event.getEntity() instanceof Mob mob && mob instanceof Enemy) {
-            mob.goalSelector.addGoal(10, new PatrolGoal(mob));
-            mob.goalSelector.addGoal(3, new IdleLookAroundGoal(mob));
+            if (mob.goalSelector.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof PatrolGoal)) {
+                mob.goalSelector.addGoal(10, new PatrolGoal(mob));
+            }
+            if (mob.goalSelector.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof IdleLookAroundGoal)) {
+                mob.goalSelector.addGoal(3, new IdleLookAroundGoal(mob));
+            }
         }
     }
 

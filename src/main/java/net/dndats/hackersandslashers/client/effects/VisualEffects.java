@@ -33,48 +33,6 @@ public class VisualEffects {
         Minecraft.getInstance().particleEngine.add(particle);
     }
 
-    public static void spawnCriticalParticle(Level level, double x, double y, double z, DamageSource damageSource) {
-        if (damageSource.is(DamageTypes.GENERIC)
-                || damageSource.is(DamageTypes.PLAYER_ATTACK)
-                || damageSource.is(DamageTypes.ARROW)) {
-            if (level instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(
-                        ModParticles.CRIT_GENERIC.get(),
-                        x, y, z,
-                        1,
-                        0, 0, 0,
-                        0
-                );
-            } else if (level instanceof ClientLevel clientLevel) {
-                clientLevel.addParticle(
-                        ModParticles.CRIT_GENERIC.get(),
-                        x, y, z,
-                        0,
-                        0,
-                        0
-                );
-            }
-        } else if (damageSource.getClass().getSimpleName().contains("Spell")) {
-            if (level instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(
-                        ModParticles.CRIT_MAGIC.get(),
-                        x, y, z,
-                        1,
-                        0, 0, 0,
-                        0
-                );
-            } else if (level instanceof ClientLevel clientLevel) {
-                clientLevel.addParticle(
-                        ModParticles.CRIT_MAGIC.get(),
-                        x, y, z,
-                        0,
-                        0,
-                        0
-                );
-            }
-        }
-    }
-
     public static void spawnAttackParticles(Level level, double x, double y, double z, int damageAmount) {
         if (damageAmount > 50) damageAmount = 50;
         if (damageAmount < 10) damageAmount = 10;
@@ -143,25 +101,6 @@ public class VisualEffects {
                         (level.random.nextDouble() - 0.5) * 0.5
                 );
             }
-        }
-    }
-
-    public static void spawnStunParticle(Level level, double x, double y, double z) {
-        if (level instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(
-                    ModParticles.STAGGER_INDICATOR.get(),
-                    x, y, z, 1,
-                    0, 0, 0,
-                    0
-            );
-        } else if (level instanceof ClientLevel clientLevel) {
-            clientLevel.addParticle(
-                    ModParticles.STAGGER_INDICATOR.get(),
-                    x, y, z,
-                    0,
-                    0,
-                    0
-            );
         }
     }
 
