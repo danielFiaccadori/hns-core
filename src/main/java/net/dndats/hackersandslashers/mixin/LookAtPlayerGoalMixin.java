@@ -29,7 +29,7 @@ public class LookAtPlayerGoalMixin {
     protected Class<? extends Player> lookAtType;
 
     @Inject(method = "canUse", at = @At("HEAD"), cancellable = true)
-    public void canUse(CallbackInfoReturnable<Boolean> cir) {
+    public void hackers_and_slashers$canUse(CallbackInfoReturnable<Boolean> cir) {
         if (HackersAndSlashers.serverConfig.enable_stealth_system) {
             if (this.lookAtType == Player.class && (EntityHelper.getSightLevel(mob) < 50) && PlayerHelper.getVisibilityLevel((Player) lookAt) < 50) {
                 cir.setReturnValue(false);
