@@ -1,18 +1,37 @@
 package net.dndats.hackersandslashers.client.effects;
 
+import net.dndats.hackersandslashers.assets.particles.EntityAttachedSheetParticle;
+import net.dndats.hackersandslashers.assets.particles.critical.type.instance.CritGeneric;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+
+import java.util.function.BiFunction;
 
 public class VisualEffects {
 
     /**
      * These methods are responsible to call particle effects easier.
      */
+
+    public static <T extends EntityAttachedSheetParticle> void spawnEntityBoundParticle(
+            Entity entity,
+            BiFunction<ClientLevel, Entity, T> particleFactory
+    ) {
+        if (entity == null || !entity.level().isClientSide()) return;
+        ClientLevel level = (ClientLevel) entity.level();
+
+        T particle = particleFactory.apply(level, entity);
+
+        Minecraft.getInstance().particleEngine.add(particle);
+    }
 
     public static void spawnCriticalParticle(Level level, double x, double y, double z, DamageSource damageSource) {
         if (damageSource.is(DamageTypes.GENERIC)

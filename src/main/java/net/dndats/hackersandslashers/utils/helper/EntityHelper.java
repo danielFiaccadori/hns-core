@@ -3,12 +3,17 @@ package net.dndats.hackersandslashers.utils.helper;
 import net.dndats.hackersandslashers.api.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.common.data.MobData;
+import net.dndats.hackersandslashers.common.network.packets.PacketSpawnCritParticle;
+import net.dndats.hackersandslashers.common.network.packets.PacketSpawnStaggerParticle;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Objects;
@@ -145,14 +150,11 @@ public class EntityHelper {
 
     // Modifiers
 
-    public static void staggerTarget(LivingEntity entity, int duration) {
+    public static void staggerTarget(Player source, LivingEntity entity, int duration) {
         if (entity == null) {
             throw new IllegalArgumentException("Entity cannot be null.");
         }
-        VisualEffects.spawnStunParticle(entity.level(),
-                entity.getX(),
-                entity.getEyeY() + 0.75,
-                entity.getZ());
+        PacketDistributor.sendToPlayersInDimension((ServerLevel) source.level(), new PacketSpawnStaggerParticle(entity.getId()));
         entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false));
     }
 

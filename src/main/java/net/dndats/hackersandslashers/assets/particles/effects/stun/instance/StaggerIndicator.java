@@ -1,20 +1,19 @@
 package net.dndats.hackersandslashers.assets.particles.effects.stun.instance;
 
+import net.dndats.hackersandslashers.assets.particles.EntityAttachedSheetParticle;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
-public class StaggerIndicator extends TextureSheetParticle {
+public class StaggerIndicator extends EntityAttachedSheetParticle {
 
-    private final SpriteSet spriteSet;
-
-    public StaggerIndicator(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
-        super(world, x, y, z);
-        this.spriteSet = spriteSet;
+    public StaggerIndicator(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet, Entity entity) {
+        super(world, x, y, z, entity);
         this.setSize(2f, 2f);
         this.quadSize *= 2F;
         this.lifetime = 40;
@@ -42,6 +41,7 @@ public class StaggerIndicator extends TextureSheetParticle {
     @Override
     public void tick() {
         super.tick();
+
         if (this.age > 10) {
             this.quadSize *= 1.0f - ((float) this.age / (float) this.lifetime);
         }

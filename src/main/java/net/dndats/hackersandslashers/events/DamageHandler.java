@@ -5,10 +5,11 @@ import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
 import net.dndats.hackersandslashers.api.events.PlayerAttackCriticalEvent;
-import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.api.manager.DamageManager;
 import net.dndats.hackersandslashers.common.network.packets.PacketPlayCameraShake;
+import net.dndats.hackersandslashers.common.network.packets.PacketSpawnCritParticle;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
@@ -42,11 +43,7 @@ public class DamageHandler {
                     isCritical = DamageManager.applyDamageModifiers(event);
                     if (isCritical) {
                         PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1 + event.getAmount() / 100));
-                        VisualEffects.spawnCriticalParticle(event.getSource().getEntity().level(),
-                                event.getEntity().getX(),
-                                event.getEntity().getEyeY() + 1,
-                                event.getEntity().getZ(),
-                                event.getSource());
+                        PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new PacketSpawnCritParticle(event.getEntity().getId()));
                     }
                 }
                 if (event.getSource().getEntity() != null) {
