@@ -43,7 +43,9 @@ public class CritGeneric extends EntityAttachedSheetParticle {
     public void tick() {
         super.tick();
 
-        this.setPos(entity.getX(), entity.getY() + (entity.getBbHeight() + 0.75), entity.getZ());
+        if (entity != null) {
+            this.setPos(entity.getX(), entity.getY() + (entity.getBbHeight() + 0.75), entity.getZ());
+        }
 
         if (this.age < this.lifetime) {
             this.quadSize *= 1.0f - ((float) this.age / (float) this.lifetime);

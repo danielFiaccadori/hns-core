@@ -5,8 +5,6 @@ import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
 import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.manager.StatOverrideLoader;
-import net.dndats.hackersandslashers.api.manager.stats.rewards.RewardOrbRenderer;
-import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.config.ClientConfigWrapper;
 import net.neoforged.api.distmarker.Dist;
@@ -14,7 +12,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
@@ -37,11 +34,6 @@ public class HackersAndSlashersClient {
     @SubscribeEvent
     public static void onRegisterReloadListener(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(StatOverrideLoader.INSTANCE);
-    }
-
-    @SubscribeEvent
-    public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.REWARD_ORB.get(), RewardOrbRenderer::new);
     }
 
 

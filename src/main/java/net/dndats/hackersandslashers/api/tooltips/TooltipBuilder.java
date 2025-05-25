@@ -36,26 +36,26 @@ public class TooltipBuilder {
 
             if (player != null) {
                 boolean isShiftHeld = Screen.hasShiftDown();
+                boolean showShiftHint = false;
 
                 int attributeEndIndex = tooltip.size();
+                tooltip.add(attributeEndIndex, Component.literal(""));
 
                 if (ItemHelper.isMeleeWeapon(item)) {
-                    tooltip.add(attributeEndIndex, Component.literal(""));
-                    addCriticalInfo(tooltip, item, player, isShiftHeld);
-                    addStaggerInfo(tooltip, item, player, isShiftHeld);
+                    showShiftHint |= addCriticalInfo(tooltip, item, player, isShiftHeld);
+                    showShiftHint |= addStaggerInfo(tooltip, item, player, isShiftHeld);
                     addArmorPenetrationInfo(tooltip, item, player);
 
-                    if (!isShiftHeld) {
+                    if (!isShiftHeld && showShiftHint) {
                         tooltip.add(Component.literal(""));
                         tooltip.add(Component.literal("§8§oHold [Shift] for details"));
                     }
-                } else {
-                    tooltip.add(attributeEndIndex, Component.literal(""));
-                    addCriticalInfo(tooltip, item, player, isShiftHeld);
-                    addArmorPenetrationInfo(tooltip, item, player);
-                    tooltip.add(Component.literal(""));
 
-                    if (!isShiftHeld) {
+                } else {
+                    showShiftHint |= addCriticalInfo(tooltip, item, player, isShiftHeld);
+                    addArmorPenetrationInfo(tooltip, item, player);
+
+                    if (!isShiftHeld && showShiftHint) {
                         tooltip.add(Component.literal(""));
                         tooltip.add(Component.literal("§8§oHold [Shift] for details"));
                     }
@@ -64,54 +64,60 @@ public class TooltipBuilder {
         }
     }
 
-    public static void addCriticalInfo(List<Component> tooltip, ItemStack item, Player player, boolean isShiftHeld) {
+    public static boolean addCriticalInfo(List<Component> tooltip, ItemStack item, Player player, boolean isShiftHeld) {
         if (ItemHelper.isMeleeWeapon(item) || ItemHelper.isRangedWeapon(item)) {
             CriticalStats stats = DamageManager.calculateCriticalStats(item, player);
             float critMultiplier = stats.getFinalRounded();
+            boolean hasExtra = false;
+
             if (critMultiplier != 1) {
                 tooltip.add(Component.literal("§l§6 Critical Power:§r§e " + critMultiplier + "x"));
-                if (isShiftHeld) {
-                    if (stats.enchantmentBonus != 1) {
-                        tooltip.add(Component.literal("§8└ Enchantment Bonus: " + stats.round(stats.enchantmentBonus) + "x"));
-                    }
+
+                if (isShiftHeld && stats.enchantmentBonus != 1) {
+                    tooltip.add(Component.literal("§8└ Enchantment Bonus: " + stats.round(stats.enchantmentBonus) + "x"));
                 }
+
+                hasExtra = stats.enchantmentBonus != 1;
             }
+
+            return hasExtra;
         }
+        return false;
     }
 
     public static void addArmorPenetrationInfo(List<Component> tooltip, ItemStack item, Player player) {
-        if (ItemHelper.isMeleeWeapon(item) || ItemHelper.isRangedWeapon(item)) {
-            float armorPen = DamageManager.getArmorPenetrationValue(item, player);
-            float lethality = DamageManager.getLethalityValue(item, player);
+        float armorPen = DamageManager.getArmorPenetrationValue(item, player);
+        float lethality = DamageManager.getLethalityValue(item, player);
 
-            if (armorPen > 0 || lethality > 0) {
-
-                if (armorPen > 0) {
-                    tooltip.add(Component.literal("§c Armor Penetration: " + (int) armorPen + "%"));
-                }
-
-                if (lethality > 0) {
-                    tooltip.add(Component.literal("§c Lethality: " + (int) lethality));
-                }
+        if (armorPen > 0 || lethality > 0) {
+            if (armorPen > 0) {
+                tooltip.add(Component.literal("§c Armor Penetration: " + (int) armorPen + "%"));
             }
 
+            if (lethality > 0) {
+                tooltip.add(Component.literal("§c Lethality: " + (int) lethality));
+            }
         }
     }
 
-    public static void addStaggerInfo(List<Component> tooltip, ItemStack item, Player player, boolean isShiftHeld) {
+    public static boolean addStaggerInfo(List<Component> tooltip, ItemStack item, Player player, boolean isShiftHeld) {
         if (ItemHelper.isParryItem(item)) {
+            var stats = Parry.getParryStats(item, player);
 
-            double duration = Parry.getParryStats(item, player).staggerDuration / 20.0;
-            double cooldown = Parry.getParryStats(item, player).parryCooldown / 20.0;
+            double duration = stats.staggerDuration / 20.0;
+            double cooldown = stats.parryCooldown / 20.0;
             double posture = PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE);
             float attackDamage = ItemHelper.getAttackDamage(item, player);
 
-            tooltip.add(Component.literal(" §l§6Stagger:§r§e " + duration + "s" + "§8 (⌛" + cooldown + "s)"));
+            tooltip.add(Component.literal("§l§6 Stagger:§r§e " + duration + "s" + "§8 (⌛" + cooldown + "s)"));
+
             if (isShiftHeld && HackersAndSlashers.serverConfig.should_parry_fail) {
                 tooltip.add(Component.literal("§8└ Blocks up to " + (posture + attackDamage) + " damage"));
+                return true;
             }
+
+            return HackersAndSlashers.serverConfig.should_parry_fail;
         }
+        return false;
     }
-
-
 }

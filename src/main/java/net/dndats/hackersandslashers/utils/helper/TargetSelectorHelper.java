@@ -14,15 +14,6 @@ import java.util.List;
 
 public class TargetSelectorHelper {
 
-    public static String getDebugStats(Player player, Mob mob) {
-        try {
-            return mob.getData(ModData.MOB_DATA).queryTargets().get(player).getCombatStats() + "\nCurrent targets:\n" +
-                    getTargetAsString(mob);
-        } catch (NullPointerException e) {
-            return "Any data";
-        }
-    }
-
     public static String getTargetAsString(Mob mob) {
         if (!TargetSelectorHelper.hasTargets(mob)) {
             return "No targets.";
