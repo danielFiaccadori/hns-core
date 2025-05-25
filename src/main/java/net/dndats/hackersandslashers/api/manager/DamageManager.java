@@ -60,11 +60,6 @@ public class DamageManager {
                     event.setAmount(desiredFinalDamage);
                     injectArmorPenetrationModifier(event, player);
 
-                    if (totalDamageMultiplier > 1) {
-                        HackersAndSlashers.LOGGER.info("[Damage] Base: {} | Critical x{} | PostCrit: {}",
-                                baseDamage, totalDamageMultiplier, desiredFinalDamage);
-                    }
-
                     return totalDamageMultiplier > 1;
                 }
 
@@ -83,14 +78,19 @@ public class DamageManager {
             ItemStack usedItem = player.getWeaponItem();
             if (usedItem.isEmpty()) return;
 
+            PiercingStats generatedStats = calculatePiercingStats(usedItem, player);
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(usedItem.getItem());
-            if (!StatOverrideLoader.INSTANCE.hasOverride(itemId)) return;
-
             StatOverride override = StatOverrideLoader.INSTANCE.getOverride(itemId);
-            if (override == null) return;
 
-            float armorPen = override.armorPenetration != null ? override.armorPenetration : 0f;
-            float lethality = override.lethality != null ? override.lethality : 0f;
+            float armorPen = (override != null && override.armorPenetration != null)
+                    ? override.armorPenetration
+                    : generatedStats.armorPenetration;
+
+            float lethality = (override != null && override.lethality != null)
+                    ? override.lethality
+                    : generatedStats.lethality;
+
+            if (armorPen <= 0f && lethality <= 0f) return;
 
             event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reductionAmount) -> {
                 int baseArmor = event.getEntity().getArmorValue();
@@ -101,20 +101,14 @@ public class DamageManager {
                 float vanillaReduction = Math.min(baseArmor * 0.04f, 0.8f);
                 if (vanillaReduction <= 0f) return 0f;
 
-                float scaledReduction = reductionAmount * (adjustedReduction / vanillaReduction);
-
-                HackersAndSlashers.LOGGER.info(
-                        "[ArmorPen] Armor: {} -> {} | Pen: {}% | Lethality: {} | Adjusted: {} | OrigRed: {} | FinalRed: {}",
-                        baseArmor, finalArmor, armorPen, lethality, adjustedReduction, reductionAmount, scaledReduction
-                );
-
-                return scaledReduction;
+                return reductionAmount * (adjustedReduction / vanillaReduction);
             });
 
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while injecting armor penetration modifier: ", e);
         }
     }
+
 
     // =======================================
     // 🔹 Stat Calculations (Weapon-Based) 🔹

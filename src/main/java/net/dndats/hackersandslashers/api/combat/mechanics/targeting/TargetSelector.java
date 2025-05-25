@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.api.combat.mechanics.targeting;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.api.events.HealingDoneEvent;
 import net.dndats.hackersandslashers.api.events.PlayerBashEvent;
-import net.dndats.hackersandslashers.api.manager.stats.rewards.RewardOrbEntity;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.world.entity.LivingEntity;
@@ -87,19 +86,6 @@ public class TargetSelector {
             if (mob.getTarget() == null) {
                 TargetSelectorHelper.clearTargets(mob);
             }
-        }
-    }
-
-    // New
-    public static void distributeRewardsOnMobDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof Mob mob && HackersAndSlashers.serverConfig.enable_reward_orb) {
-            if (TargetSelectorHelper.hasTargets(mob) && TargetSelectorHelper.getTargets(mob).size() > 1) {
-
-                TargetSelectorHelper.getTargets(mob).forEach(
-                        (player, combatStats) ->
-                                RewardOrbEntity.dropCombatReward(mob.level(), mob.position(), player, combatStats));
-            }
-            TargetSelectorHelper.clearTargets(mob);
         }
     }
 

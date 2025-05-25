@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.targeting;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.minecraft.world.phys.Vec3;
 
 public class CombatStats {
@@ -83,24 +82,6 @@ public class CombatStats {
 
     public double getThreatLevel() {
         return threat;
-    }
-
-    public String getCombatStats() {
-        return "---TOTAL THREAT: " + getThreatLevel() + "---\n"
-                + "\nDamage dealt: " + getDamageDealt()
-                + "\nMitigated damage: " + getDamageAbsorbed()
-                + "\nAssistance ticks: " + getEffectTicksApplied()
-                + "\nHealing done: " + getHealingDone()
-                + "\nDPS: " + getDPS()
-                + "\nCurrent EXP score: " + getScore();
-    }
-
-    public float getScore() {
-        return (int)(damageDealt * HackersAndSlashers.serverConfig.score_per_damage
-                + damageAbsorbed * HackersAndSlashers.serverConfig.score_per_mitigated_damage
-                + effectTicksApplied * HackersAndSlashers.serverConfig.score_per_effect_tick
-                + healingDone * HackersAndSlashers.serverConfig.score_per_healing_done
-        );
     }
 
     public Vec3 getRGBColorWeighted() {

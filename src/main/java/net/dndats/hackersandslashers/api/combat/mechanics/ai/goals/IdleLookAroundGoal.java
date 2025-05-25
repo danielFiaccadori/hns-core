@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.ai.goals;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
@@ -34,9 +33,8 @@ public class IdleLookAroundGoal extends Goal {
 
     @Override
     public void start() {
-        HackersAndSlashers.LOGGER.info("Started searching the target...");
-        this.duration = 20 + mob.getRandom().nextInt(100);
-        this.searchAngle = 45 + mob.getRandom().nextInt(0, 180);
+        this.duration = mob.getRandom().nextInt(100);
+        this.searchAngle = mob.getRandom().nextInt(0, 180);
         this.ticksPassed = 0;
     }
 
@@ -86,7 +84,6 @@ public class IdleLookAroundGoal extends Goal {
 
     @Override
     public void stop() {
-        HackersAndSlashers.LOGGER.info("Mob don't found nothing.");
         EntityHelper.setIdling(mob);
     }
 
