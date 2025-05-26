@@ -69,7 +69,6 @@ public class TargetSelectorHelper {
 
     public static void setAggroLeader(Player player, Mob mob, boolean is) {
         mob.getData(ModData.MOB_DATA).queryTargets().get(player).setAggroLeader(is);
-        HackersAndSlashers.LOGGER.info("Aggro leader is now {}", player.getName().getString());
     }
 
     public static boolean isAggroLeader(Player player, Mob mob) {
