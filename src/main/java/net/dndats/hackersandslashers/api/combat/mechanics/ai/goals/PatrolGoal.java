@@ -78,8 +78,6 @@ public class PatrolGoal extends Goal {
             double searchSpeed = 1;
             int precisionOffset = calculateTargetPrecision(target);
 
-            HackersAndSlashers.LOGGER.info("A mob started investigating for {} with precision {}", target.getName().getString(), precision);
-
             BlockPos targetBasePos = (target instanceof Projectile projectile && projectile.getOwner() instanceof Player player)
                     ? player.blockPosition()
                     : target.blockPosition();

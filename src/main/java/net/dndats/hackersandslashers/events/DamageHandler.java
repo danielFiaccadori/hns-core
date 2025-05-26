@@ -7,11 +7,12 @@ import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic
 import net.dndats.hackersandslashers.api.events.PlayerAttackCriticalEvent;
 import net.dndats.hackersandslashers.api.manager.DamageManager;
 import net.dndats.hackersandslashers.common.network.packets.PacketPlayCameraShake;
+import net.dndats.hackersandslashers.common.network.packets.PacketSpawnAttackParticle;
 import net.dndats.hackersandslashers.common.network.packets.PacketSpawnCritParticle;
-import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -45,10 +46,19 @@ public class DamageHandler {
                         PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1 + event.getAmount() / 100));
                         PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new PacketSpawnCritParticle(event.getEntity().getId()));
                     }
+                    if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
+                        PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(),
+                                new PacketSpawnAttackParticle(projectile.getId(),
+                                        (int) event.getAmount(),
+                                        isCritical));
+                    } else {
+                        PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(),
+                                new PacketSpawnAttackParticle(event.getEntity().getId(),
+                                        (int) event.getAmount(),
+                                        isCritical));
+                    }
                 }
-                if (event.getSource().getEntity() != null) {
-                    CombatHelper.spawnCombatParticles(event, isCritical);
-                }
+
             }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to apply a critical hit: {}", e.getMessage());

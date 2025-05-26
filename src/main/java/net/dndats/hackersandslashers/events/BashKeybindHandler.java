@@ -39,7 +39,6 @@ public class BashKeybindHandler {
                 if (currentBashCooldown >= Bash.getCooldown(player)) {
                     currentBashCooldown = 0;
                     AnimationHelper.playBashAnimation(player);
-                    VisualEffects.spawnBashParticles(player.level(), player.getX(), player.getY(), player.getZ());
                     Bash.triggerBashing(5, player);
                     PacketDistributor.sendToServer(new PacketServerBashExecute());
                 }

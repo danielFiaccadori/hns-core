@@ -47,12 +47,12 @@ public record PacketSpawnStaggerParticle(int entityId) implements CustomPacketPa
 
     @OnlyIn(Dist.CLIENT)
     private static void handleClient(PacketSpawnStaggerParticle message) {
-        ClientLevel level = (ClientLevel) Minecraft.getInstance().level;
+        ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
 
         Entity entity = level.getEntity(message.entityId());
         if (entity != null) {
-            VisualEffects.spawnEntityBoundParticle(
+            VisualEffects.spawnParticles(
                     entity,
                     (thisLevel, ent) -> new StaggerIndicator(
                             thisLevel,

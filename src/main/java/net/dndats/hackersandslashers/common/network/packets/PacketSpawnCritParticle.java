@@ -45,12 +45,13 @@ public record PacketSpawnCritParticle(int entityId) implements CustomPacketPaylo
 
     @OnlyIn(Dist.CLIENT)
     private static void handleClient(PacketSpawnCritParticle message) {
-        ClientLevel level = (ClientLevel) Minecraft.getInstance().level;
+        ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
 
         Entity entity = level.getEntity(message.entityId());
         if (entity != null) {
-            VisualEffects.spawnEntityBoundParticle(
+
+            VisualEffects.spawnParticles(
                     entity,
                     (thisLevel, ent) -> new CritGeneric(
                             thisLevel,

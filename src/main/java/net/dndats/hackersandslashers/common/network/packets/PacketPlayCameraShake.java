@@ -41,7 +41,7 @@ public record PacketPlayCameraShake(int duration, float intensity) implements Cu
 
     @OnlyIn(Dist.CLIENT)
     private static void handleClientData(PacketPlayCameraShake message) {
-        if (HackersAndSlashersClient.config.enable_critical_burst) {
+        if (HackersAndSlashersClient.config != null && HackersAndSlashersClient.config.enable_critical_burst) {
             CameraShake.triggerCameraShake(message.duration, message.intensity);
         }
     }

@@ -18,29 +18,29 @@ public class ModParticles {
 
     public static final Supplier<SimpleParticleType> CRIT_GENERIC = PARTICLES.register(
             "crit_generic",
-            () -> new SimpleParticleType(false)
+            () -> new SimpleParticleType(true)
     );
 
     public static final Supplier<SimpleParticleType> ATTACK_SPARK_CRIT_GENERIC = PARTICLES.register(
             "attack_spark_crit_generic",
-            () -> new SimpleParticleType(false)
+            () -> new SimpleParticleType(true)
     );
 
     public static final Supplier<SimpleParticleType> CRIT_MAGIC = PARTICLES.register(
             "crit_magic",
-            () -> new SimpleParticleType(false)
+            () -> new SimpleParticleType(true)
     );
 
     // PLAYER_ASSISTANCE PARTICLES
 
     public static final Supplier<SimpleParticleType> ATTACK_SPARK = PARTICLES.register(
             "attack_spark",
-            () -> new SimpleParticleType(false)
+            () -> new SimpleParticleType(true)
     );
 
     public static final Supplier<SimpleParticleType> STAGGER_INDICATOR = PARTICLES.register(
             "stagger_indicator",
-            () -> new SimpleParticleType(false)
+            () -> new SimpleParticleType(true)
     );
 
     public static void register(IEventBus eventBus) {

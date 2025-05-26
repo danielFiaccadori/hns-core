@@ -269,7 +269,6 @@ public class Stealth {
 //        HackersAndSlashers.LOGGER.info("Sound event: {} played with volume {}", event.getSound(), event.getOriginalVolume());
     }
 
-    // TODO: apply a filter to listen only specific sounds
     public static void mobSoundListeningAmbient(PlayLevelSoundEvent.AtPosition event) {
         if (!HackersAndSlashers.serverConfig.should_mobs_listen_player) return;
         if (event.getSource() != SoundSource.PLAYERS && event.getSource() != SoundSource.BLOCKS) return;
