@@ -17,11 +17,43 @@ public class PatrolGoal extends Goal {
 
     private final Mob mob;
     private Entity target;
-    private BlockPos targetPos;
+    private int precision;
 
     public PatrolGoal(Mob mob) {
         this.mob = mob;
         this.setFlags(EnumSet.of(Flag.MOVE));
+    }
+
+    private int calculateTargetPrecision(Entity entity) {
+        if (entity instanceof Player player) {
+            double visibilityLevel = PlayerHelper.getVisibilityLevel(player);
+            if (!mob.hasLineOfSight(player)) {
+                precision += 2;
+            }
+
+            if (visibilityLevel < 30) {
+                precision += 1;
+            }
+        } else if (target instanceof Projectile projectile) {
+            Entity owner = projectile.getOwner();
+            if (owner instanceof Player player) {
+                double visibility = PlayerHelper.getVisibilityLevel(player);
+
+                if (!mob.hasLineOfSight(projectile)) {
+                    precision += 1;
+                }
+
+                if (visibility < 10) {
+                    precision += 2;
+                }
+            } else {
+                precision += 4;
+            }
+        } else {
+            precision += 5;
+        }
+
+        return Math.min(Math.max(precision, 1), 16);
     }
 
     @Override
@@ -40,29 +72,28 @@ public class PatrolGoal extends Goal {
     @Override
     public void start() {
         this.target = mob.getData(ModData.MOB_DATA).getLastMemory();
-        HackersAndSlashers.LOGGER.info("A mob started investigating for {}...", target.getName().getString());
         EntityHelper.setPatrolling(mob);
 
         if (target != null) {
             double searchSpeed = 1;
-            if (target instanceof Projectile projectile && projectile.getOwner() instanceof Player player)  {
-                if (PlayerHelper.getVisibilityLevel(player) < 10) {
-                    targetPos = target.blockPosition();
-                    double offsetX = mob.getRandom().nextInt(-2, 2);
-                    double offsetZ = mob.getRandom().nextInt(-2, 2);
-                    mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
-                } else {
-                    targetPos = player.blockPosition();
-                    double offsetX = mob.getRandom().nextInt(-10, 10);
-                    double offsetZ = mob.getRandom().nextInt(-10, 10);
-                    mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
-                }
-            } else {
-                targetPos = target.blockPosition();
-                double offsetX = mob.getRandom().nextInt(-2, 2);
-                double offsetZ = mob.getRandom().nextInt(-2, 2);
-                mob.getNavigation().moveTo(targetPos.getX() + offsetX, targetPos.getY(), targetPos.getZ() + offsetZ, searchSpeed);
-            }
+            int precisionOffset = calculateTargetPrecision(target);
+
+            HackersAndSlashers.LOGGER.info("A mob started investigating for {} with precision {}", target.getName().getString(), precision);
+
+            BlockPos targetBasePos = (target instanceof Projectile projectile && projectile.getOwner() instanceof Player player)
+                    ? player.blockPosition()
+                    : target.blockPosition();
+
+            int offsetX = mob.getRandom().nextInt(-precisionOffset, precisionOffset + 1);
+            int offsetZ = mob.getRandom().nextInt(-precisionOffset, precisionOffset + 1);
+
+            mob.getNavigation().moveTo(
+                    targetBasePos.getX() + offsetX,
+                    targetBasePos.getY(),
+                    targetBasePos.getZ() + offsetZ,
+                    searchSpeed
+            );
+
         }
     }
 
@@ -92,7 +123,7 @@ public class PatrolGoal extends Goal {
 
     @Override
     public void stop() {
-        targetPos = null;
+        precision = 0;
 
         EntityHelper.makeMobForget(mob, target);
         EntityHelper.setSearching(mob);

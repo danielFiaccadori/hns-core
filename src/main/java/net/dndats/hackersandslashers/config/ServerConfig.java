@@ -4,11 +4,12 @@ import me.shedaniel.autoconfig.ConfigData;
 import me.shedaniel.autoconfig.annotation.Config;
 import me.shedaniel.cloth.clothconfig.shadowed.blue.endless.jankson.Comment;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 
-import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Config(name = "server")
 public class ServerConfig implements ConfigData {
@@ -91,18 +92,17 @@ public class ServerConfig implements ConfigData {
     public boolean invisibility_impact_stealthiness = true;
 
     @Comment("True vision mobs: can detect the player even if stealth (format: 'mod_id:mob_id, ...')")
-    public String true_vision_mobs = "minecraft:enderman, minecraft:warden, minecraft:spider, minecraft:wither, minecraft:ender_dragon, minecraft:phantom";
-    private Set<String> cachedTrueVisionMobs = null;
+    public List<String> true_vision_mobs = List.of(
+            "minecraft:enderman",
+            "minecraft:warden",
+            "minecraft:spider",
+            "minecraft:wither",
+            "minecraft:ender_dragon",
+            "minecraft:phantom"
+    );
 
     public boolean hasTrueVision(Entity entity) {
-        if (cachedTrueVisionMobs == null) bake();
-        return cachedTrueVisionMobs.contains(getEntityRegistryKey(entity));
-    }
-
-    public void bake() {
-        this.cachedTrueVisionMobs = Arrays.stream(true_vision_mobs.split("\\s*,\\s*"))
-                .map(String::trim)
-                .collect(Collectors.toSet());
+        return trueVisionMobsSet.contains(getEntityRegistryKey(entity));
     }
 
     // ────────────────────────────────────────────────────────────────
@@ -154,21 +154,55 @@ public class ServerConfig implements ConfigData {
                         
                         """)
     public boolean should_mobs_patrol = true;
-    public boolean should_mobs_listen_player_actions = true;
-    public boolean should_mobs_listen_player_interactions = true;
+    public boolean should_mobs_listen_player = true;
     public boolean should_mobs_alert_others = true;
-    public int mobs_listening_radius = 6;
-    public int mobs_alert_others_radius = 12;
+    public float mobs_listening_radius = 0.2F;
+    public float mobs_perception_radius = 0.2F;
+
+    public List<String> mob_sound_whitelist = List.of(
+            "minecraft:block.wooden_door.open",
+            "minecraft:block.wooden_door.close",
+            "minecraft:block.iron_door.open",
+            "minecraft:block.iron_door.close",
+            "minecraft:block.trapdoor.open",
+            "minecraft:block.trapdoor.close",
+            "minecraft:block.fence_gate.open",
+            "minecraft:block.fence_gate.close",
+            "minecraft:block.lever.click",
+            "minecraft:block.stone_button.click_on",
+            "minecraft:block.stone_button.click_off",
+            "minecraft:block.wooden_button.click_on",
+            "minecraft:block.wooden_button.click_off",
+            "minecraft:block.chest.open",
+            "minecraft:block.chest.close",
+            "minecraft:block.ender_chest.open",
+            "minecraft:block.ender_chest.close"
+            );
+
+    private String getSoundKey(SoundEvent soundEvent) {
+        return BuiltInRegistries.SOUND_EVENT.getKey(soundEvent).toString();
+    }
+
+    public boolean isSoundAllowed(SoundEvent soundEvent) {
+        return mobSoundWhitelistSet.contains(getSoundKey(soundEvent));
+    }
 
     @Comment("""
                        ======= 🛑 Patrol Blacklist =======
             (format: 'mod_id:mob_id, ...')
             
             """)
-    public String patrol_blacklist = "minecraft:enderman, minecraft:warden";
+    public List<String> patrol_blacklist = List.of(
+            "minecraft:enderman",
+            "minecraft:warden"
+    );
 
     public boolean isPatrolBlacklisted(Entity entity) {
-        return parseBlacklist(patrol_blacklist).contains(getEntityRegistryKey(entity));
+        return patrolBlacklistSet.contains(getEntityRegistryKey(entity));
+    }
+
+    private String getEntityRegistryKey(Entity entity) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
     }
 
     // ────────────────────────────────────────────────────────────────
@@ -226,13 +260,14 @@ public class ServerConfig implements ConfigData {
     // 🛠 Helper Methods
     // ────────────────────────────────────────────────────────────────
 
-    private Set<String> parseBlacklist(String blacklistStr) {
-        return Arrays.stream(blacklistStr.split("\\s*,\\s*"))
-                .collect(Collectors.toSet());
-    }
+    public transient Set<String> mobSoundWhitelistSet = Set.of();
+    public transient Set<String> patrolBlacklistSet = Set.of();
+    public transient Set<String> trueVisionMobsSet = Set.of();
 
-    private String getEntityRegistryKey(Entity entity) {
-        return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
+    public void bake() {
+        this.mobSoundWhitelistSet = new HashSet<>(this.mob_sound_whitelist);
+        this.patrolBlacklistSet = new HashSet<>(this.patrol_blacklist);
+        this.trueVisionMobsSet = new HashSet<>(this.true_vision_mobs);
     }
 
 }

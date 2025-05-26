@@ -1,18 +1,17 @@
 package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.combat.mechanics.stealth.CrouchSprint;
 import net.dndats.hackersandslashers.api.combat.mechanics.stealth.Stealth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -31,24 +30,24 @@ public class StealthHandler {
     }
 
     @SubscribeEvent
-    public static void handleBlockBreakBehavior(BlockEvent.BreakEvent event) {
+    public static void handleMobSoundListenEntityBehavior(PlayLevelSoundEvent.AtEntity event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.blockBreakBehavior(event);
+                Stealth.mobSoundListeningEntity(event);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs: {}", e.getMessage());
+            HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs(entity): {}", e.getMessage());
         }
     }
 
     @SubscribeEvent
-    public static void handlePlayerInteractionBehavior(PlayerInteractEvent.RightClickBlock event) {
+    public static void handleMobSoundListenLevelBehavior(PlayLevelSoundEvent.AtPosition event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.playerInteractWithInteractableBlockBehavior(event);
+                Stealth.mobSoundListeningAmbient(event);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs(player interaction): {}", e.getMessage());
+            HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs(ambient): {}", e.getMessage());
         }
     }
 

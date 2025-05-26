@@ -7,15 +7,21 @@ import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -29,8 +35,6 @@ import java.util.Objects;
 import java.util.Optional;
 
 public class Stealth {
-
-    private static final AABB REUSABLE_AABB = new AABB(Vec3.ZERO, Vec3.ZERO).inflate(0);
 
     /**
      * This method represents the stealth mechanic behavior.
@@ -100,6 +104,16 @@ public class Stealth {
             }
         }
 
+    }
+
+    private static AABB getMobListeningRadiusBox(Mob mob) {
+        double mobListeningRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE) * HackersAndSlashers.serverConfig.mobs_listening_radius;
+        return new AABB(mob.position(), mob.position()).inflate(mobListeningRange);
+    }
+
+    private static AABB getMobViewRadiusBox(Mob mob) {
+        double mobViewRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE) * HackersAndSlashers.serverConfig.mobs_perception_radius;
+        return new AABB(mob.position(), mob.position()).inflate(mobViewRange);
     }
 
     /**
@@ -203,8 +217,6 @@ public class Stealth {
      *
      */
 
-    private static final double LISTENING_RADIUS = HackersAndSlashers.serverConfig.mobs_listening_radius;
-
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
             double damage = event.getAmount(); // Damage from the attack
@@ -226,7 +238,7 @@ public class Stealth {
                         }
 
                         // Propagate alert to nearby mobs ONLY if the kill was seen
-                        AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(HackersAndSlashers.serverConfig.mobs_alert_others_radius);
+                        AABB searchBox = getMobListeningRadiusBox(mob);
                         mob.level().getEntitiesOfClass(mob.getClass(), searchBox)
                                 .forEach(assignedMob -> {
                                     if (assignedMob.hasLineOfSight(player)) {
@@ -242,8 +254,8 @@ public class Stealth {
     }
 
     private static boolean wasMobSeen(Mob victim, Player attacker) {
-        AABB visionCheckBox = REUSABLE_AABB.move(victim.getX(), victim.getY(), victim.getZ()).inflate(HackersAndSlashers.serverConfig.mobs_alert_others_radius);
-        List<Mob> nearbyMobs = victim.level().getEntitiesOfClass(Mob.class, visionCheckBox);
+        AABB perceptionBox = getMobViewRadiusBox(victim);
+        List<Mob> nearbyMobs = victim.level().getEntitiesOfClass(Mob.class, perceptionBox);
 
         // Ignore the victim itself
         // Check if the observer has line-of-sight to the victim
@@ -252,39 +264,61 @@ public class Stealth {
                 .anyMatch(observer -> observer.hasLineOfSight(victim) && !StealthHelper.isBehind(observer, attacker)); // No one saw it, so alert won't spread
     }
 
-    public static void playerInteractWithInteractableBlockBehavior(PlayerInteractEvent.RightClickBlock event) {
-        if (HackersAndSlashers.serverConfig.should_mobs_listen_player_interactions) {
-            Player player = event.getEntity();
-            if (PlayerHelper.isPointingAtInteractable(player)) {
-                AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(LISTENING_RADIUS);
-                player.level().getEntitiesOfClass(Monster.class, searchBox)
-                        .forEach(listenerMob -> EntityHelper.makeMobRemember(listenerMob, player));
-            }
-        }
+    public static void mobSoundListeningEntity(PlayLevelSoundEvent.AtEntity event) {
+        if (!HackersAndSlashers.serverConfig.should_mobs_listen_player || !(event.getEntity() instanceof Player)) return;
+//        HackersAndSlashers.LOGGER.info("Sound event: {} played with volume {}", event.getSound(), event.getOriginalVolume());
     }
 
-    public static void blockBreakBehavior(BlockEvent.BreakEvent event) {
-        if (HackersAndSlashers.serverConfig.should_mobs_listen_player_actions) {
-            Player player = event.getPlayer();
-            AABB searchBox = REUSABLE_AABB.move(player.getX(), player.getY(), player.getZ()).inflate(LISTENING_RADIUS);
-            player.level().getEntitiesOfClass(Monster.class, searchBox)
-                    .forEach(listenerMob -> EntityHelper.makeMobRemember(listenerMob, player));
+    // TODO: apply a filter to listen only specific sounds
+    public static void mobSoundListeningAmbient(PlayLevelSoundEvent.AtPosition event) {
+        if (!HackersAndSlashers.serverConfig.should_mobs_listen_player) return;
+        if (event.getSource() != SoundSource.PLAYERS && event.getSource() != SoundSource.BLOCKS) return;
+        if (event.getSound() == null) return;
+
+        SoundEvent sound = event.getSound().value();
+        if (HackersAndSlashers.serverConfig.isSoundAllowed(sound)) {
+
+            AABB playerAroundEvent = new AABB(event.getPosition(), event.getPosition()).inflate(3);
+            List<Player> players = event.getLevel().getEntitiesOfClass(Player.class, playerAroundEvent);
+            if (!players.isEmpty()) {
+                Level level = event.getLevel();
+                List<PathfinderMob> allMobs = level.getEntitiesOfClass(PathfinderMob.class, playerAroundEvent.inflate(10 * event.getOriginalVolume()));
+
+                allMobs.forEach(monster -> {
+                    AABB listeningBox = getMobListeningRadiusBox(monster);
+                    if (listeningBox.contains(event.getPosition())) {
+                        players.forEach(player -> EntityHelper.makeMobRemember(monster, player));
+                    }
+                });
+
+//                //Debug log
+//                players.forEach(player -> Objects.requireNonNull(event.getSound()).unwrapKey().ifPresent(id -> {
+//                    player.sendSystemMessage(Component.literal("Alerted mobs in a distance of " + event.getOriginalVolume() * 10 + " blocks!"));
+//                }));
+            }
+
         }
     }
 
     public static void projectileImpactBehavior(ProjectileImpactEvent event) {
-        if (HackersAndSlashers.serverConfig.should_mobs_listen_player_actions) {
-            if (event.getProjectile().getOwner() instanceof Player player) {
-                Entity projectile = event.getProjectile();
-                AABB searchBox = REUSABLE_AABB.move(projectile.getX(), projectile.getY(), projectile.getZ()).inflate(LISTENING_RADIUS);
-                projectile.level().getEntitiesOfClass(PathfinderMob.class, searchBox)
-                        .forEach(listenerMob -> {
-                            if (listenerMob.hasLineOfSight(projectile) && !event.getRayTraceResult().getType().equals(HitResult.Type.ENTITY)) {
-                                EntityHelper.makeMobRemember(listenerMob, projectile);
-                            }
-                        });
+        if (!HackersAndSlashers.serverConfig.should_mobs_listen_player) return;
+        if (!(event.getProjectile().getOwner() instanceof Player)) return;
+
+        Entity projectile = event.getProjectile();
+        Level level = projectile.level();
+
+        List<PathfinderMob> nearbyMobs = level.getEntitiesOfClass(PathfinderMob.class, projectile.getBoundingBox().inflate(64));
+
+        nearbyMobs.forEach(mob -> {
+            AABB listeningBox = getMobListeningRadiusBox(mob);
+            if (listeningBox.contains(projectile.position()) &&
+                    mob.hasLineOfSight(projectile) &&
+                    !event.getRayTraceResult().getType().equals(HitResult.Type.ENTITY)) {
+
+                EntityHelper.makeMobRemember(mob, projectile);
             }
-        }
+        });
     }
+
 
 }
