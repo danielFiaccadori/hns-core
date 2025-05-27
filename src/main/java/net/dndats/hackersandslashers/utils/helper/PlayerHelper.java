@@ -43,6 +43,12 @@ public class PlayerHelper {
                     -0.045, AttributeModifier.Operation.ADD_VALUE)
     );
 
+    private static final Map<String, AttributeModifier> SNEAK_SPRINT_MODIFIER = Map.of(
+            "sneak_sprint", new AttributeModifier(
+                    ResourceLocation.fromNamespaceAndPath("hackersandslashers", "sneak_sprint_modifier"),
+                    0.025, AttributeModifier.Operation.ADD_VALUE)
+    );
+
     // Checkers
 
     public static float getSneakyAttackFactorAugment(Player player) {
@@ -106,6 +112,19 @@ public class PlayerHelper {
     }
 
     // Modifiers
+
+    public static boolean hasSneakSprintModifier(Player player) {
+        if (player.getAttribute(Attributes.MOVEMENT_SPEED) == null) return false;
+        return player.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(SNEAK_SPRINT_MODIFIER.get("sneak_sprint").id());
+    }
+
+    public static void addSneakSprintModifier(Player player) {
+        applyModifier(player, Attributes.MOVEMENT_SPEED, SNEAK_SPRINT_MODIFIER.get("sneak_sprint"));
+    }
+
+    public static void removeSneakSprintModifier(Player player) {
+        SNEAK_SPRINT_MODIFIER.values().forEach(modifier -> removeModifier(player, Attributes.MOVEMENT_SPEED, modifier.id()));
+    }
 
     public static void addSpeedModifier(Player player, ItemStack item) {
         if (!player.level().isClientSide) {
