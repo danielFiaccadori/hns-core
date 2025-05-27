@@ -1,12 +1,15 @@
 package net.dndats.hackersandslashers.api.combat.mechanics.stealth;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.network.packets.PacketSetSneakSprintModifier;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class CrouchSprint {
@@ -20,18 +23,13 @@ public class CrouchSprint {
 
         boolean isSprinting = mc.options.keySprint.isDown();
         boolean isCrouching = mc.options.keyShift.isDown();
+        boolean wantsModifier = isSprinting && isCrouching;
 
-        if (isSprinting && isCrouching && player.onGround()) {
-            double sprintWhileCrouchingSpeed = 1.10;
+        boolean hasModifier = PlayerHelper.hasSneakSprintModifier(player);
 
-            player.setDeltaMovement(
-                    player.getDeltaMovement().x * sprintWhileCrouchingSpeed,
-                    player.getDeltaMovement().y,
-                    player.getDeltaMovement().z * sprintWhileCrouchingSpeed
-            );
-            player.setSprinting(true);
-        } else if (!isSprinting) {
-            player.setSprinting(false);
+        if (wantsModifier != hasModifier) {
+            PacketDistributor.sendToServer(new PacketSetSneakSprintModifier(wantsModifier));
         }
     }
+
 }

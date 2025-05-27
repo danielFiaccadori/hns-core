@@ -35,7 +35,7 @@ public class WeaponCategoryVerifier {
     );
 
     public static final Set<String> staffSwordWeapons = new HashSet<>(
-            Arrays.asList("staff", "quarterstaff", "pole")
+            Arrays.asList("staff", "quarterstaff", "pole", "battlestaff")
     );
 
     //Getter used exclusively for parry animations
