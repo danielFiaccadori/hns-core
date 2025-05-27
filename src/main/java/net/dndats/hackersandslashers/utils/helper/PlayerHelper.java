@@ -46,7 +46,7 @@ public class PlayerHelper {
     private static final Map<String, AttributeModifier> SNEAK_SPRINT_MODIFIER = Map.of(
             "sneak_sprint", new AttributeModifier(
                     ResourceLocation.fromNamespaceAndPath("hackersandslashers", "sneak_sprint_modifier"),
-                    0.025, AttributeModifier.Operation.ADD_VALUE)
+                    0.3, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
     );
 
     // Checkers

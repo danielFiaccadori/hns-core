@@ -23,13 +23,25 @@ public class CrouchSprint {
 
         boolean isSprinting = mc.options.keySprint.isDown();
         boolean isCrouching = mc.options.keyShift.isDown();
-        boolean wantsModifier = isSprinting && isCrouching;
+
+        boolean isFlying = player.getAbilities().flying;
+        boolean isUsingElytra = player.isFallFlying();
+        boolean isRiding = player.isPassenger();
+
+        boolean wantsModifier = isSprinting && isCrouching && !isFlying && !isUsingElytra && !isRiding;
 
         boolean hasModifier = PlayerHelper.hasSneakSprintModifier(player);
 
         if (wantsModifier != hasModifier) {
+            if (wantsModifier) {
+                PlayerHelper.addSneakSprintModifier(player);
+            } else {
+                PlayerHelper.removeSneakSprintModifier(player);
+            }
+
             PacketDistributor.sendToServer(new PacketSetSneakSprintModifier(wantsModifier));
         }
     }
+
 
 }
