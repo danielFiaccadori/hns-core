@@ -37,7 +37,7 @@ public class RiposteLogic implements ICriticalLogic {
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player) {
-            return (PlayerHelper.getRiposteFactorAugment(player) / 100);
+            return (PlayerHelper.getRiposteFactorAugment(player));
         }
         return 0;
     }

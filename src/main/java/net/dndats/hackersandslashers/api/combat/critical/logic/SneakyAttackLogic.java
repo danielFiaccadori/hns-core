@@ -57,7 +57,7 @@ public class SneakyAttackLogic implements ICriticalLogic {
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player) {
-            return (PlayerHelper.getSneakyAttackFactorAugment(player) / 100);
+            return (PlayerHelper.getSneakyAttackFactorAugment(player));
         }
         return 0;
     }

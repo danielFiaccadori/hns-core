@@ -4,10 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.FlyingMob;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -57,7 +54,10 @@ public class StealthHelper {
 
             if (EntityHelper.getIsPatrolling(mob)) weight += 25;
             if (EntityHelper.getIsSearching(mob)) weight += 35;
-            
+            if (mob instanceof AgeableMob ageableMob) {
+                if (ageableMob.isPanicking()) weight += 40;
+            }
+
             // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
             if (Objects.equals(HackersAndSlashers.serverConfig.stealth_difficulty, "HARD")) {
                 return Math.max(-50, Math.min(50, weight)) + 20;
@@ -122,7 +122,6 @@ public class StealthHelper {
         int skyLight = Minecraft.getInstance().level.getLightEngine()
                 .getLayerListener(LightLayer.SKY).getLightValue(pos);
 
-        HackersAndSlashers.LOGGER.info("Got {} of light in the client side", Math.max(blockLight, skyLight));
         return Math.max(blockLight, skyLight);
     }
 
