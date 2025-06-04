@@ -77,7 +77,6 @@ public class Parry {
         );
 
         NeoForge.EVENT_BUS.post(triggeredEvent);
-
         if (triggeredEvent.isCanceled()) return;
 
         if (isParrySuccessful(player, event) || !HackersAndSlashers.serverConfig.should_parry_fail) {

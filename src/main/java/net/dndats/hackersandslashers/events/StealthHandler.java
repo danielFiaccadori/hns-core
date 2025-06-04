@@ -29,6 +29,17 @@ public class StealthHandler {
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void handleStealthBehaviorPassive(EntityTickEvent.Pre event) {
+        try {
+            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                Stealth.stealthBehaviorPassive(event);
+            }
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error while trying to cancel entity target(passive mob): {}", e.getMessage());
+        }
+    }
+
     @SubscribeEvent
     public static void handleMobSoundListenEntityBehavior(PlayLevelSoundEvent.AtEntity event) {
         try {

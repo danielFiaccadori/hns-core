@@ -15,7 +15,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -25,8 +24,6 @@ import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.Comparator;
@@ -106,6 +103,42 @@ public class Stealth {
 
     }
 
+    public static void stealthBehaviorPassive(EntityTickEvent.Pre event) {
+        if (event.getEntity() instanceof AgeableMob mob) {
+            if (!HackersAndSlashers.serverConfig.hasTrueVision(mob) ) {
+
+                Level level = mob.level();
+                double followRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+                AABB detectionBox = mob.getBoundingBox().inflate(followRange);
+
+                List<Player> nearbyPlayers = level.getEntitiesOfClass(Player.class, detectionBox);
+
+                boolean anyPlayerSeen = false;
+                double maxAlert = 0;
+                double alertLevel = EntityHelper.getSightLevel(mob);
+
+                for (Player player : nearbyPlayers) {
+                    if (EntityHelper.canSee(player, mob)) {
+                        double alertPoints = calculateAlertPoints(player, mob);
+                        maxAlert = Math.max(maxAlert, alertPoints);
+                        anyPlayerSeen = true;
+                    }
+                }
+
+                if (anyPlayerSeen) {
+                    EntityHelper.setSightLevel(mob, Math.min(100, alertLevel + maxAlert));
+                } else {
+                    if (alertLevel > 0) {
+                        EntityHelper.setSightLevel(mob, alertLevel - 1);
+                    } else {
+                        EntityHelper.resetCurrentTargetId(mob);
+                    }
+                }
+
+            }
+        }
+    }
+
     private static AABB getMobListeningRadiusBox(Mob mob) {
         double mobListeningRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE) * HackersAndSlashers.serverConfig.mobs_listening_radius;
         return new AABB(mob.position(), mob.position()).inflate(mobListeningRange);
@@ -167,13 +200,13 @@ public class Stealth {
     private static boolean isMobTrackingPlayer(Mob mob, Player player) {
         MobData data = mob.getData(ModData.MOB_DATA);
         return data.getSightLevel() > 0 && (
-                (mob instanceof AgeableMob ageableMob && (Objects.equals(ageableMob.getLastAttacker(), player)) ||
+                (mob instanceof AgeableMob ||
                         (!data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString()) || TargetSelectorHelper.containsTarget(player, mob)))
         );
     }
 
     /**
-     * This method manages the continuity of alert level to aggressive and passive mobs
+     * This method manages the continuity of alert level to aggressive mobs
      *
      * @param event: the event responsible by managing the alert state
      */
@@ -201,14 +234,6 @@ public class Stealth {
                     EntityHelper.setSightLevel(mob, EntityHelper.getSightLevel(mob) - 1);
                 }
             }
-        } else {
-            if (event.getEntity() instanceof AgeableMob ageableMob) {
-                if (ageableMob.isPanicking()) {
-                    EntityHelper.setSightLevel(ageableMob, 100);
-                } else {
-                    EntityHelper.setSightLevel(ageableMob, 0);
-                }
-            }
         }
     }
 
@@ -219,6 +244,8 @@ public class Stealth {
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
+            if (mob instanceof AgeableMob) return;
+
             double damage = event.getAmount(); // Damage from the attack
             double health = mob.getHealth();  // Mob's current health before hit
             boolean isInstakill = damage >= health; // Check if the attack is lethal in one hit
@@ -318,6 +345,5 @@ public class Stealth {
             }
         });
     }
-
 
 }

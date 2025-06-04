@@ -41,7 +41,7 @@ public class HeadshotLogic implements ICriticalLogic {
     @Override
     public float getAdditionalModifiers(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player) {
-            return (PlayerHelper.getHeadshotFactorAugment(player) / 100);
+            return (PlayerHelper.getHeadshotFactorAugment(player));
         }
         return 0;
     }
