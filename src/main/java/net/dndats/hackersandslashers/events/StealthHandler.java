@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.events;
 
+import net.dndats.api.events.LivingDetectPlayerEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.Stealth;
 import net.minecraft.world.entity.player.Player;
@@ -36,17 +37,6 @@ public class StealthHandler {
             }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to cancel entity target(passive mob): {}", e.getMessage());
-        }
-    }
-
-    @SubscribeEvent
-    public static void handleMobSoundListenEntityBehavior(PlayLevelSoundEvent.AtEntity event) {
-        try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.mobSoundListeningEntity(event);
-            }
-        } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs(entity): {}", e.getMessage());
         }
     }
 

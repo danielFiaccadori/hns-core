@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
 
+import net.dndats.api.events.LivingDetectPlayerEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
@@ -56,21 +58,29 @@ public class Stealth {
                 double alertLevel = EntityHelper.getSightLevel(mob);
                 boolean isBeingSeen = EntityHelper.canSee(player, mob);
 
+                LivingDetectPlayerEvent triggeredEvent = new LivingDetectPlayerEvent(mob, player);
+                NeoForge.EVENT_BUS.post(triggeredEvent);
+                if (triggeredEvent.isCanceled()) {
+                    event.setNewAboutToBeSetTarget(null);
+                    event.setCanceled(true);
+                    return;
+                }
+
                 EntityHelper.setCurrentTargetId(mob, player);
 
-                //🔸 Makes the mob 'remember' the player, then it can search for it later
+                //Makes the mob 'remember' the player, then it can search for it later
 
                 if (PlayerHelper.getVisibilityLevel(player) > 60) {
                     EntityHelper.makeMobRemember(mob, player);
                 }
 
-                //🔸 Reactive targeting: cancels the current target if it isn't alert
+                //Reactive targeting: cancels the current target if it isn't alert
 
                 if (alertLevel < 60 && !EntityHelper.isInCombatWithPlayer(player, mob)) {
                     mob.setTarget(null);
                 }
 
-                //🔸 Updates the mob's alert level
+                //Updates the mob's alert level
 
                 if (isBeingSeen) {
                     if (alertLevel < 100) {
@@ -83,7 +93,7 @@ public class Stealth {
                     }
                 }
 
-                //🔸 Preventive: cancels the targeting before it happens
+                //Preventive: cancels the targeting before it happens
 
                 if (alertLevel < 60) {
                     event.setNewAboutToBeSetTarget(null);
@@ -136,21 +146,6 @@ public class Stealth {
             }
         }
     }
-
-    // TODO: implement stealth logics for players
-//    public static void stealthBehaviorPlayers(EntityTickEvent.Pre event) {
-//        if (event.getEntity() instanceof Player player) {
-//            AABB detectionBox = player.getBoundingBox().inflate(64);
-//
-//            List<Player> nearbyPlayers = player.level().getEntitiesOfClass(Player.class, detectionBox);
-//
-//            for (Player playerInFov : nearbyPlayers) {
-//                if (playerInFov != player && player.hasLineOfSight(playerInFov) && playerInFov.getTeam() != player.getTeam()) {
-//                    PlayerHelper.updateVisibilityLevel(playerInFov, PlayerHelper.getVisibilityLevel(player) + 1);
-//                }
-//            }
-//        }
-//    }
 
     private static AABB getMobListeningRadiusBox(Mob mob) {
         double mobListeningRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE) * HackersAndSlashers.serverConfig.mobs_listening_radius;
@@ -304,11 +299,6 @@ public class Stealth {
                 .anyMatch(observer -> observer.hasLineOfSight(victim) && !StealthHelper.isBehind(observer, attacker)); // No one saw it, so alert won't spread
     }
 
-    public static void mobSoundListeningEntity(PlayLevelSoundEvent.AtEntity event) {
-        if (!HackersAndSlashers.serverConfig.should_mobs_listen_player || !(event.getEntity() instanceof Player)) return;
-//        HackersAndSlashers.LOGGER.info("Sound event: {} played with volume {}", event.getSound(), event.getOriginalVolume());
-    }
-
     public static void mobSoundListeningAmbient(PlayLevelSoundEvent.AtPosition event) {
         if (!HackersAndSlashers.serverConfig.should_mobs_listen_player) return;
         if (event.getSource() != SoundSource.PLAYERS && event.getSource() != SoundSource.BLOCKS) return;
@@ -330,10 +320,6 @@ public class Stealth {
                     }
                 });
 
-//                //Debug log
-//                players.forEach(player -> Objects.requireNonNull(event.getSound()).unwrapKey().ifPresent(id -> {
-//                    player.sendSystemMessage(Component.literal("Alerted mobs in a distance of " + event.getOriginalVolume() * 10 + " blocks!"));
-//                }));
             }
 
         }
