@@ -73,6 +73,15 @@ public class ItemHelper {
 
         ItemStack item = player.getWeaponItem();
 
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+        StatOverride override = StatOverrideLoader.INSTANCE.getOverride(id);
+
+        if (override != null) {
+            if (override.parryCooldown == 0) {
+                return false;
+            }
+        }
+
         if (item.getItem() instanceof HoeItem
                 || item.getItem() instanceof PickaxeItem
                 || item.getItem() instanceof ShovelItem) {
