@@ -1,15 +1,12 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.api.combat.mechanics.ai.AlertState;
-import net.dndats.hackersandslashers.client.effects.VisualEffects;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.common.data.MobData;
-import net.dndats.hackersandslashers.common.network.packets.PacketSpawnCritParticle;
 import net.dndats.hackersandslashers.common.network.packets.PacketSpawnStaggerParticle;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;

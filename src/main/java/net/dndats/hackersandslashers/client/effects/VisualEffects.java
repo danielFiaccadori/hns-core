@@ -1,16 +1,9 @@
 package net.dndats.hackersandslashers.client.effects;
 
-import net.dndats.hackersandslashers.assets.particles.EntityAttachedSheetParticle;
-import net.dndats.hackersandslashers.common.network.packets.PacketSpawnAttackParticle;
-import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.function.BiFunction;
 

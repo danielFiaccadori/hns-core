@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.client.effects;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
-import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
-import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
-import net.dndats.hackersandslashers.api.interfaces.ICriticalLogic;
+import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
+import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
+import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakyAttackLogic;
+import net.dndats.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.common.setup.ModSounds;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
