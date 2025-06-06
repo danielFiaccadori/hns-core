@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.events;
 
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.events.HealingDoneEvent;
+import net.dndats.api.events.HealingDoneEvent;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;

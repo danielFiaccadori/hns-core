@@ -1,9 +1,9 @@
 package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.combat.mechanics.targeting.TargetSelector;
-import net.dndats.hackersandslashers.api.events.HealingDoneEvent;
-import net.dndats.hackersandslashers.api.events.PlayerBashEvent;
+import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.TargetSelector;
+import net.dndats.api.events.HealingDoneEvent;
+import net.dndats.api.events.PlayerBashEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;

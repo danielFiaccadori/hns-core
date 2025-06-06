@@ -1,9 +1,6 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.assets.particles.critical.type.instance.CritGeneric;
-import net.dndats.hackersandslashers.assets.particles.critical.type.providers.CritGenericProvider;
-import net.dndats.hackersandslashers.client.effects.VisualEffects;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

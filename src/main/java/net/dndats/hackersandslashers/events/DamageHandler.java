@@ -1,11 +1,11 @@
 package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.combat.critical.logic.HeadshotLogic;
-import net.dndats.hackersandslashers.api.combat.critical.logic.RiposteLogic;
-import net.dndats.hackersandslashers.api.combat.critical.logic.SneakyAttackLogic;
-import net.dndats.hackersandslashers.api.events.PlayerAttackCriticalEvent;
-import net.dndats.hackersandslashers.api.manager.DamageManager;
+import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
+import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
+import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakyAttackLogic;
+import net.dndats.api.events.PlayerAttackCriticalEvent;
+import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.common.network.packets.PacketPlayCameraShake;
 import net.dndats.hackersandslashers.common.network.packets.PacketSpawnAttackParticle;
 import net.dndats.hackersandslashers.common.network.packets.PacketSpawnCritParticle;

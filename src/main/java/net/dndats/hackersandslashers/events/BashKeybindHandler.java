@@ -1,9 +1,7 @@
 package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.combat.mechanics.bash.Bash;
-import net.dndats.hackersandslashers.client.effects.VisualEffects;
-import net.dndats.hackersandslashers.common.network.NetworkHandler;
+import net.dndats.hackersandslashers.impl.combat.mechanics.bash.Bash;
 import net.dndats.hackersandslashers.common.network.packets.PacketServerBashExecute;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.minecraft.client.Minecraft;

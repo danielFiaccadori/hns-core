@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.common.data;
 
-import net.dndats.hackersandslashers.api.combat.mechanics.ai.AlertState;
-import net.dndats.hackersandslashers.api.combat.mechanics.targeting.CombatStats;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;

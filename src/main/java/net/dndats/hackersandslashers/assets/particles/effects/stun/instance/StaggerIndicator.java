@@ -72,10 +72,10 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
             this.setPos(entity.getX(), entity.getY() + (entity.getBbHeight() + 0.5), entity.getZ());
         }
 
-        float baseSize = 0.4F;
-        baseSize += entity == null ? 0.4F : entity.getBbWidth() / 4;
+        float baseSize = 0.2F;
+        baseSize += entity == null ? 0.2F : entity.getBbWidth() / 4;
 
-        int shrinkStartTicks = 20;
+        int shrinkStartTicks = 30;
 
         if (this.age >= this.lifetime - shrinkStartTicks) {
             float shrinkProgress = (float)(this.age - (this.lifetime - shrinkStartTicks)) / shrinkStartTicks;

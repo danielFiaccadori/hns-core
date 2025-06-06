@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.api.tooltips.WeaponCategoryVerifier;
+import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.client.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.common.network.packets.PacketServerPlayAnimation;
 import net.minecraft.world.entity.player.Player;

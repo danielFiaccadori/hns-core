@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.api.combat.mechanics.stealth.Stealth;
+import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.Stealth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -11,7 +11,6 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -22,7 +21,7 @@ public class StealthHandler {
     public static void handleStealthBehavior(LivingChangeTargetEvent event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.stealthBehavior(event);
+                Stealth.stealthBehaviorEnemies(event);
             }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error while trying to cancel entity target: {}", e.getMessage());

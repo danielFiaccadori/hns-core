@@ -113,6 +113,31 @@ sourceSets.main.resources.srcDir generateModMetadata
 
 neoForge.ideSyncTask generateModMetadata
 
+tasks.register('apiJar', Jar) {
+    group = 'build'
+    description = 'Builds the API jar for this mod.'
+
+    archiveBaseName.set('hackersandslashers-api')
+    archiveVersion.set(version)
+    archiveClassifier.set("")
+
+    from(sourceSets.main.output) {
+        include 'net/dndats/api/**'
+    }
+}
+
+tasks.register('apiSourcesJar', Jar) {
+    group = 'build'
+    description = 'Generates the sources jar for the API.'
+
+    archiveBaseName.set("hackersandslashers-api")
+    archiveVersion.set(version)
+    archiveClassifier.set("sources")
+
+    from sourceSets.main.allSource
+    include 'net/dndats/api/**'
+}
+
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
