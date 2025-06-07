@@ -1,6 +1,6 @@
 package net.dndats.api.events;
 
-import net.dndats.api.interfaces.ICriticalLogic;
+import net.dndats.api.assets.AbstractCriticalHit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -16,9 +16,9 @@ public class PlayerAttackCriticalEvent extends PlayerEvent implements ICancellab
     private final LivingEntity target;
     private final float originalAmount;
     private final @Nullable Entity directEntity;
-    private final ICriticalLogic criticalLogic;
+    private final AbstractCriticalHit criticalLogic;
 
-    public PlayerAttackCriticalEvent(Player source, LivingEntity target, float amount, float multiplier, float originalAmount, @Nullable Entity directEntity, ICriticalLogic condition) {
+    public PlayerAttackCriticalEvent(Player source, LivingEntity target, float amount, float multiplier, float originalAmount, @Nullable Entity directEntity, AbstractCriticalHit condition) {
         super(source);
         this.amount = amount;
         this.multiplier = multiplier;
@@ -28,7 +28,7 @@ public class PlayerAttackCriticalEvent extends PlayerEvent implements ICancellab
         this.criticalLogic = condition;
     }
 
-    public PlayerAttackCriticalEvent(Player source, LivingEntity target, float amount, float multiplier, float originalAmount, ICriticalLogic condition) {
+    public PlayerAttackCriticalEvent(Player source, LivingEntity target, float amount, float multiplier, float originalAmount, AbstractCriticalHit condition) {
         super(source);
         this.amount = amount;
         this.multiplier = multiplier;
@@ -52,7 +52,7 @@ public class PlayerAttackCriticalEvent extends PlayerEvent implements ICancellab
     }
 
 
-    public ICriticalLogic getCriticalLogic() {
+    public AbstractCriticalHit getCriticalLogic() {
         return criticalLogic;
     }
 

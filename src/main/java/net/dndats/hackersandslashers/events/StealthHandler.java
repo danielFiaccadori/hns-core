@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.events;
 import net.dndats.api.events.LivingDetectPlayerEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.Stealth;
+import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -25,7 +26,7 @@ public class StealthHandler {
                 Stealth.stealthBehaviorEnemies(event);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to cancel entity target: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -36,7 +37,7 @@ public class StealthHandler {
                 Stealth.stealthBehaviorPassive(event);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to cancel entity target(passive mob): {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -47,7 +48,7 @@ public class StealthHandler {
                 Stealth.mobSoundListeningAmbient(event);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to alert listener mobs(ambient): {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -58,7 +59,7 @@ public class StealthHandler {
                 Stealth.projectileImpactBehavior(event);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to alert a mob from a projectile impact: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -69,7 +70,7 @@ public class StealthHandler {
                 Stealth.onHitBehavior(event);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to increase alert level on hit: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -80,7 +81,7 @@ public class StealthHandler {
                 Stealth.mobAlert(event);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to reset entity data (IS_ALERT): {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -104,7 +105,7 @@ public class StealthHandler {
                 }
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to change player data: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 

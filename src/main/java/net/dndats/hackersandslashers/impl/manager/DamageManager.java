@@ -1,16 +1,17 @@
 package net.dndats.hackersandslashers.impl.manager;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.api.assets.AbstractCriticalHit;
 import net.dndats.api.events.PlayerAttackCriticalEvent;
-import net.dndats.api.interfaces.ICritical;
-import net.dndats.api.interfaces.ICriticalLogic;
-import net.dndats.hackersandslashers.impl.tooltips.WeaponCategory;
-import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
-import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
-import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
+import net.dndats.api.registry.CriticalRegistries;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
+import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
+import net.dndats.hackersandslashers.impl.tooltips.WeaponCategory;
+import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -22,21 +23,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class DamageManager {
 
     private static final float CRITICAL_MULTIPLIER_CAP = 50;
-    private static final List<ICritical> criticalTypes = new ArrayList<>();
-
-    // =============================
-    // 🔹 Critical Type Registry 🔹
-    // =============================
-
-    public static void registerCritical(ICritical critical) {
-        criticalTypes.add(critical);
-    }
 
     // =====================================
     // 🔹 Damage Application Entry Point 🔹
@@ -148,7 +137,7 @@ public class DamageManager {
                 case MEDIUM -> {
                     if (attackSpeed > 1.7f) {
                         float speedFactor = (float) Math.log(attackSpeed + 3.0);
-                        float damageFactor = (float) Math.sqrt(attackDamage) * 1.0f;
+                        float damageFactor = (float) Math.sqrt(attackDamage);
                         stats.armorPenetration = Math.min((speedFactor + damageFactor) * 2.75f, 80f);
                     }
                 }
@@ -222,35 +211,36 @@ public class DamageManager {
     private static float processCriticalHitMultiplier(LivingIncomingDamageEvent event, Player player) {
         float totalDamageMultiplier = 0;
 
-        for (ICritical critical : criticalTypes) {
-            ICriticalLogic logic = critical.getLogic();
+        Registry<AbstractCriticalHit> criticalRegistry = CriticalRegistries.getRegistry(event.getEntity().level().registryAccess());
+
+        for (AbstractCriticalHit criticalHit : criticalRegistry) {
 
             Entity sourceEntity = event.getSource().getDirectEntity();
-            boolean applied = sourceEntity != null && logic.canBeApplied(sourceEntity, event.getEntity());
+            boolean applied = sourceEntity != null && criticalHit.canBeApplied(sourceEntity, event.getEntity());
 
-            if (logic.canBeApplied(player, event.getEntity())) {
+            if (criticalHit.canBeApplied(player, event.getEntity())) {
                 applied = true;
                 sourceEntity = player;
             }
 
             if (!applied) continue;
 
-            if (logic.isActive()) {
-                SoundEffects.playCriticalSound(event.getEntity(), logic);
+            if (criticalHit.isActive()) {
+                SoundEffects.playCriticalSound(event.getEntity(), criticalHit);
             }
 
             float totalCriticalMultiplier = getTotalWeaponCriticalMultiplier(player.getWeaponItem(), player)
-                    + logic.getAdditionalModifiers(event);
+                    + criticalHit.getAdditionalModifiers(event);
 
             PlayerAttackCriticalEvent triggeredEvent = triggerCriticalEvent(
                     player, event.getEntity(), event.getAmount(),
-                    totalCriticalMultiplier, event.getAmount(), logic, sourceEntity
+                    totalCriticalMultiplier, event.getAmount(), criticalHit, sourceEntity
             );
 
             if (triggeredEvent.isCanceled()) continue;
 
             totalDamageMultiplier += triggeredEvent.getMultiplier();
-            logic.applyOnHitFunction(event);
+            criticalHit.applyOnHitFunction(event);
         }
 
         return Math.min(totalDamageMultiplier, CRITICAL_MULTIPLIER_CAP);
@@ -261,7 +251,7 @@ public class DamageManager {
                                                                   float amount,
                                                                   float multiplier,
                                                                   float finalAmount,
-                                                                  ICriticalLogic condition,
+                                                                  AbstractCriticalHit condition,
                                                                   Entity directSourceEntity) {
         PlayerAttackCriticalEvent triggeredEvent = directSourceEntity != null
                 ? new PlayerAttackCriticalEvent(sourceEntity, targetEntity, amount, multiplier, finalAmount, directSourceEntity, condition)

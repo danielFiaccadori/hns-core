@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.TargetSelector;
 import net.dndats.api.events.HealingDoneEvent;
 import net.dndats.api.events.PlayerBashEvent;
+import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -18,25 +19,16 @@ public class TargetSelectorHandler {
         try {
             TargetSelector.targetSelectorBehavior(event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to set target: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
-
-//    @SubscribeEvent
-//    public static void handleDistributeExpOnMobDeath(LivingDeathEvent event) {
-//        try {
-//            TargetSelector.distributeRewardsOnMobDeath(event);
-//        } catch (Exception e) {
-//            HackersAndSlashers.LOGGER.error("Error while trying to distribute exp for players: {}", e.getMessage());
-//        }
-//    }
 
     @SubscribeEvent
     public static void generateHealingThreat(HealingDoneEvent event) {
         try {
             TargetSelector.onHealingDoneAggroStats(event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from healing done: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -45,7 +37,7 @@ public class TargetSelectorHandler {
         try {
             TargetSelector.updateDamageAggroStats(event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from damage: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -54,7 +46,7 @@ public class TargetSelectorHandler {
         try {
             TargetSelector.effectAppliedAggroStats(event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from debuff: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -63,7 +55,7 @@ public class TargetSelectorHandler {
         try {
             TargetSelector.updateAbsorbedDamageAggroStats(event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from armor reduction: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -72,7 +64,7 @@ public class TargetSelectorHandler {
         try {
             TargetSelector.updateBlockAggroStats(event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from blocking: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -81,7 +73,7 @@ public class TargetSelectorHandler {
         try {
             TargetSelector.updateBashAggroStats(event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to generate threat from bash: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 

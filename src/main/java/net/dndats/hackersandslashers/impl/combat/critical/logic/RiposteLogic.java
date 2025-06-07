@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.critical.logic;
 
+import net.dndats.api.assets.AbstractCriticalHit;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.Entity;
@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 // CRITICAL ATTACK OF TYPE RIPOSTE
-public class RiposteLogic implements ICriticalLogic {
+public class RiposteLogic extends AbstractCriticalHit {
 
 
     /**

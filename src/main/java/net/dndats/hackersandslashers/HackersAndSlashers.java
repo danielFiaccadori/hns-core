@@ -1,32 +1,28 @@
 package net.dndats.hackersandslashers;
 
+import com.mojang.logging.LogUtils;
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
 import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
-import net.dndats.hackersandslashers.impl.manager.DamageManager;
-import net.dndats.hackersandslashers.impl.manager.StatOverrideLoader;
+import net.dndats.api.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.common.setup.*;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakyAttackLogic;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
-import net.dndats.hackersandslashers.impl.manager.CriticalHit;
 import net.dndats.hackersandslashers.compat.CompatLoader;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.config.ServerConfigWrapper;
+import net.dndats.hackersandslashers.impl.manager.StatOverrideLoader;
+import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.world.effect.MobEffects;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
-import org.slf4j.Logger;
-import com.mojang.logging.LogUtils;
-
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import org.slf4j.Logger;
 
 @Mod(HackersAndSlashers.MODID)
 public class HackersAndSlashers {
@@ -37,17 +33,14 @@ public class HackersAndSlashers {
     public HackersAndSlashers(IEventBus modEventBus, ModContainer modContainer) {
         // Mod event register
         modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(CriticalRegistries::registerRegistry);
+
         NeoForge.EVENT_BUS.register(this);
 
         // Register server configs
         AutoConfig.register(ServerConfigWrapper.class, PartitioningSerializer.wrap(JanksonConfigSerializer::new));
         serverConfig = AutoConfig.getConfigHolder(ServerConfigWrapper.class).get().serverConfig;
         HackersAndSlashers.serverConfig.bake();
-
-        // Register Critical types
-        DamageManager.registerCritical(new CriticalHit("Riposte", new RiposteLogic()));
-        DamageManager.registerCritical(new CriticalHit("Sneaky Attack", new SneakyAttackLogic()));
-        DamageManager.registerCritical(new CriticalHit("Headshot", new HeadshotLogic()));
 
         // Register data
         ModData.ATTACHMENT_TYPES.register(modEventBus);
@@ -57,6 +50,9 @@ public class HackersAndSlashers {
         ModSounds.register(modEventBus);
         ModParticles.register(modEventBus);
         ModEntities.register(modEventBus);
+
+        // Register critical hits
+        ModCriticalHits.register(modEventBus);
 
         // Register attributes
         ModAttributes.register(modEventBus);

@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.critical.logic;
 
+import net.dndats.api.assets.AbstractCriticalHit;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
-public class HeadshotLogic implements ICriticalLogic {
+public class HeadshotLogic extends AbstractCriticalHit {
 
     /**
      * When created in main class, specify the amount of damage that this critical hit does.
