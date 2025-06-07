@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.common.network.packets.PacketPlayCameraShake;
 import net.dndats.hackersandslashers.common.network.packets.PacketSpawnAttackParticle;
 import net.dndats.hackersandslashers.common.network.packets.PacketSpawnCritParticle;
+import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -61,7 +62,7 @@ public class DamageHandler {
 
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to apply a critical hit: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 

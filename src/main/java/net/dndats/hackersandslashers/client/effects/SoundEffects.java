@@ -1,11 +1,11 @@
 package net.dndats.hackersandslashers.client.effects;
 
+import net.dndats.api.assets.AbstractCriticalHit;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.setup.ModSounds;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakyAttackLogic;
-import net.dndats.api.interfaces.ICriticalLogic;
-import net.dndats.hackersandslashers.common.setup.ModSounds;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,7 +19,7 @@ public class SoundEffects {
      * @param entity Every method takes an Entity to play the sound.
      */
 
-    public static void playCriticalSound(LivingEntity entity, ICriticalLogic type) {
+    public static void playCriticalSound(LivingEntity entity, AbstractCriticalHit type) {
         if (HackersAndSlashers.serverConfig.enable_custom_critical_sounds) {
             if (type instanceof SneakyAttackLogic) {
                 entity.level().playSound(null,

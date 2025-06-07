@@ -60,15 +60,4 @@ public class ParryKeybindHandler {
         }
     }
 
-//    @SubscribeEvent
-//    public static void cancelStunnedPlayerAttack(ClientTickEvent.Pre event) {
-//        LocalPlayer player = Minecraft.getInstance().player;
-//        if (player == null) return;
-//        if (player.hasEffect(ModMobEffects.STAGGER)) {
-//            if (Minecraft.getInstance().options.keyAttack.consumeClick()) {
-//
-//            }
-//        }
-//    }
-
 }

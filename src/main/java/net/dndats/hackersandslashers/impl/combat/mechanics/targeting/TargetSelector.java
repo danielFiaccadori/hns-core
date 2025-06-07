@@ -27,9 +27,14 @@ public class TargetSelector {
             if (mob.isAggressive()) {
                 Optional<Player> target = getPrioritizedTarget(mob);
 
+                LivingEntity currentTargetEntity = mob.getTarget();
+                Player currentTarget = null;
+                if (currentTargetEntity instanceof Player) {
+                    currentTarget = (Player) currentTargetEntity;
+                }
+
                 if (target.isPresent()) {
                     Player newTarget = target.get();
-                    Player currentTarget = (Player) mob.getTarget();
 
                     boolean shouldSwitch =
                             currentTarget == null

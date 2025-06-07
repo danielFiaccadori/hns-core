@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.critical.logic;
 
+import net.dndats.api.assets.AbstractCriticalHit;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.api.interfaces.ICriticalLogic;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 // CRITICAL ATTACK OF TYPE BACKSTAB
-public class SneakyAttackLogic implements ICriticalLogic {
+public class SneakyAttackLogic extends AbstractCriticalHit {
 
 
     /**

@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.parry.Parry;
+import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +21,7 @@ public class ParryHandler {
                 EntityHelper.updateLostHealth(target);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to update entity lost health data: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -29,7 +30,7 @@ public class ParryHandler {
         try {
             Parry.parryBehavior(25, event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to parry an attack: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
@@ -38,7 +39,7 @@ public class ParryHandler {
         try {
             Parry.projectileDeflectBehavior(event);
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error while trying to deflect a projectile: {}", e.getMessage());
+            FancyLogger.log(e);
         }
     }
 
