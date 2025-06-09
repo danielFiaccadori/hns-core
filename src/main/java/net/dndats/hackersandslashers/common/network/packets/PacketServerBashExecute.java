@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.bash.Bash;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -47,6 +48,7 @@ public record PacketServerBashExecute() implements CustomPacketPayload {
 
                 for (LivingEntity target : targets) {
                     Bash.handleBashHit(player, target);
+                    SoundEffects.playBashSound(target);
                 }
             }).exceptionally(e -> {
                 context.connection().disconnect(net.minecraft.network.chat.Component.literal(e.getMessage()));

@@ -22,5 +22,13 @@
     "sounds": [
       "hackersandslashers:player_headshot_crit"
     ]
+  },
+  "armor_impact": {
+    "subtitle": "Armor impact",
+    "sounds": [
+      "hackersandslashers:armor_impact_1",
+      "hackersandslashers:armor_impact_2",
+      "hackersandslashers:armor_impact_3"
+    ]
   }
 }

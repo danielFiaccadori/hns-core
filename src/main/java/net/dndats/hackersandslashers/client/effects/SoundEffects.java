@@ -68,11 +68,11 @@ public class SoundEffects {
         );
     }
 
-    public static void playImpactSound(LivingEntity entity) {
+    public static void playArmorImpactSound(LivingEntity entity) {
         entity.level().playSound(null,
                 entity.blockPosition(),
-                SoundEvents.PLAYER_ATTACK_STRONG,
-                SoundSource.PLAYERS, 1.0F, 1.0F
+                ModSounds.ARMOR_IMPACT.get(),
+                SoundSource.PLAYERS, 1.0F, (float) ThreadLocalRandom.current().nextDouble(1, 1.5)
         );
     }
 

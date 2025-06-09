@@ -72,6 +72,11 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
             this.setPos(entity.getX(), entity.getY() + (entity.getBbHeight() + 0.5), entity.getZ());
         }
 
+        if (entity instanceof LivingEntity livingEntity) {
+            if (!livingEntity.isAlive())
+                this.remove();
+        }
+
         float baseSize = 0.2F;
         baseSize += entity == null ? 0.2F : entity.getBbWidth() / 4;
 

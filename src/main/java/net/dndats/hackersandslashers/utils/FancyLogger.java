@@ -71,4 +71,25 @@ public class FancyLogger {
         player.sendSystemMessage(Component.literal(""));
     }
 
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(
+                Commands.literal("testerror")
+                        .requires(source -> source.hasPermission(2))
+                        .executes(FancyLogger::run)
+        );
+    }
+
+    private static int run(CommandContext<CommandSourceStack> context) {
+        ServerPlayer player = context.getSource().getPlayer();
+
+        try {
+            throw new NullPointerException("Error command test!");
+        } catch (Exception e) {
+            FancyLogger.log(e, player);
+        }
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+
 }

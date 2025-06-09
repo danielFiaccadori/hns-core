@@ -20,7 +20,7 @@ public class ModSounds {
     public static final Supplier<SoundEvent> PLAYER_SNEAKY_ATTACK_CRIT = registerSneakyAttackSound();
     public static final Supplier<SoundEvent> PLAYER_RIPOSTE_CRIT = registerRiposteSound();
     public static final Supplier<SoundEvent> PLAYER_HEADSHOT_CRIT = registerHeadshotSound();
-
+    public static final Supplier<SoundEvent> ARMOR_IMPACT = registerArmorImpactSound();
 
     private static Supplier<SoundEvent> registerParrySound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_parry");
@@ -41,6 +41,12 @@ public class ModSounds {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_headshot_crit");
         return SOUND_EVENTS.register("player_headshot_crit", () -> SoundEvent.createVariableRangeEvent(id));
     }
+
+    private static Supplier<SoundEvent> registerArmorImpactSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "armor_impact");
+        return SOUND_EVENTS.register("armor_impact", () -> SoundEvent.createVariableRangeEvent(id));
+    }
+
 
     public static void register(IEventBus eventBus) {
         SOUND_EVENTS.register(eventBus);
