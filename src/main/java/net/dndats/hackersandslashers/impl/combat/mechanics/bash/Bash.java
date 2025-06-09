@@ -36,10 +36,8 @@ public class Bash {
         if (player == null) return;
         if (!canBash(player)) return;
 
-        Vec3 start = player.position();
         Vec3 direction = player.getLookAngle().normalize();
         double strength = getBashStrength() + player.getMaxHealth() + player.getAbsorptionAmount();
-        Vec3 end = start.add(direction.scale(strength));
 
         var aabb = player.getBoundingBox().expandTowards(direction.scale(strength)).inflate(1.0);
         var targets = player.level().getEntitiesOfClass(LivingEntity.class, aabb,

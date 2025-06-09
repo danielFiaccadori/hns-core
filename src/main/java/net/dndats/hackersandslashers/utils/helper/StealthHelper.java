@@ -39,6 +39,7 @@ public class StealthHelper {
             if (isRaining) weight -= 10;            // Rain reduces sight
             if (isOnBush(player)) weight -= 30;     // Bush reduces sight
             if (mob instanceof FlyingMob) weight += 20; // Flying mobs has better sight
+            if (mob.isSleeping()) weight -= 50;     // Sleeping mobs are easier to sneak up on
 
             // Walls nearby reduce visibility
             if (player.level().getBlockState(player.blockPosition().west()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above()) ||

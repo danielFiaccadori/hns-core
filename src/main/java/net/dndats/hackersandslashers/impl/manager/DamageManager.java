@@ -11,12 +11,14 @@ import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponCategory;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
@@ -31,6 +33,14 @@ public class DamageManager {
     // 🔹 Damage Application Entry Point 🔹
     // =====================================
 
+    // Test (new)
+    public static void applyIFramesModifier(LivingIncomingDamageEvent event) {
+//        if (event.getSource().getEntity() instanceof Player player) {
+//            double invulnerabilityTicks = 20 / player.getAttributeValue(Attributes.ATTACK_SPEED);
+//            event.setInvulnerabilityTicks((int) invulnerabilityTicks);
+//        }
+    }
+
     public static boolean applyDamageModifiers(LivingIncomingDamageEvent event) {
         try {
             if (event.getSource().getEntity() instanceof Player player
@@ -40,6 +50,21 @@ public class DamageManager {
 
                 boolean isRangedOrMeleeWeapon = ItemHelper.isMeleeWeapon(player.getWeaponItem())
                         || ItemHelper.isRangedWeapon(player.getWeaponItem());
+
+                // Test armor impact sound
+                LivingEntity targetEntity = event.getEntity();
+                boolean isWearingArmor = false;
+
+                for (ItemStack armorPiece : targetEntity.getArmorSlots()) {
+                    if (!armorPiece.isEmpty()) {
+                        isWearingArmor = true;
+                        break;
+                    }
+                }
+
+                if (isWearingArmor && isRangedOrMeleeWeapon) {
+                    SoundEffects.playArmorImpactSound(targetEntity);
+                }
 
                 if (isRangedOrMeleeWeapon) {
                     float baseDamage = event.getAmount();

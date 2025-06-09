@@ -14,7 +14,7 @@ import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class ModAttributeModifierInjector {
 
-    private static final double STEALTH_IMPACT_PER_DEFENSE_POINT = -1;
+    private static final double STEALTH_IMPACT_PER_DEFENSE_POINT = -0.5;
 
     @SubscribeEvent
     public static void injectStealthinessArmorModifiers(ItemAttributeModifierEvent event) {

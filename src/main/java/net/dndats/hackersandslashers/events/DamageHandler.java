@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.network.packets.PacketDamageFlashEffect;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakyAttackLogic;
@@ -36,6 +37,16 @@ public class DamageHandler {
         }
     }
 
+    // Test (new)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void applyIFramesModifier(LivingIncomingDamageEvent event) {
+        try {
+            DamageManager.applyIFramesModifier(event);
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void applyDamageModifiers(LivingIncomingDamageEvent event) {
         try {
@@ -45,7 +56,8 @@ public class DamageHandler {
                     isCritical = DamageManager.applyDamageModifiers(event);
                     if (isCritical) {
                         PacketDistributor.sendToPlayer((ServerPlayer) player, new PacketPlayCameraShake(10, 1 + event.getAmount() / 100));
-                        PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new PacketSpawnCritParticle(event.getEntity().getId()));
+                        PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new PacketSpawnCritParticle(event.getEntity().getId()));
+                        PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new PacketDamageFlashEffect(event.getEntity().getId(), 0xDFD7FC));
                     }
                     if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
                         PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(),

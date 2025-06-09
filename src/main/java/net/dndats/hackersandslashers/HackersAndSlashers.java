@@ -67,6 +67,7 @@ public class HackersAndSlashers {
 
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
+        FancyLogger.register(event.getServer().getCommands().getDispatcher());
         LOGGER.info("Server is starting...");
     }
 

@@ -113,13 +113,17 @@ sourceSets.main.resources.srcDir generateModMetadata
 
 neoForge.ideSyncTask generateModMetadata
 
+java {
+    withSourcesJar()
+}
+
 tasks.register('apiJar', Jar) {
     group = 'build'
     description = 'Builds the API jar for this mod.'
 
     archiveBaseName.set('hackersandslashers-api')
     archiveVersion.set(version)
-    archiveClassifier.set("")
+    archiveClassifier.set("api")
 
     from(sourceSets.main.output) {
         include 'net/dndats/api/**'
@@ -140,13 +144,13 @@ tasks.register('apiSourcesJar', Jar) {
 
 publishing {
     publications {
-        register('api', MavenPublication) {
-            artifact apiJar
-            artifact apiSourcesJar
-
+        register(MavenPublication) {
             groupId = 'com.dndats'
-            artifactId = 'hackersandslashers-api'
+            artifactId = 'hackersandslashers'
             version = mod_version
+            artifact jar
+            artifact apiSourcesJar
+            artifact apiJar
         }
     }
     repositories {
