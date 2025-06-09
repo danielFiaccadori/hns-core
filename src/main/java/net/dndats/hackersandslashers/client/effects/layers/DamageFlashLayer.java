@@ -30,14 +30,23 @@ public class DamageFlashLayer<T extends LivingEntity, M extends EntityModel<T>> 
         FlashInfo flashInfo = DamageFlashManager.getFlashInfo(entity);
         if (flashInfo == null) return;
 
-        final int fadeStartTick = 10;
+
+        final int VIRTUAL_DURATION_TICKS = 4;
+
+        if (entity.hurtTime <= entity.hurtDuration - VIRTUAL_DURATION_TICKS) {
+            return;
+        }
+
+        float virtualTimeLeft = entity.hurtTime - (entity.hurtDuration - VIRTUAL_DURATION_TICKS);
+
+        final float fadeStartTick = VIRTUAL_DURATION_TICKS / 2.0F;
 
         float alphaFactor;
 
-        if (entity.hurtTime > fadeStartTick) {
-            alphaFactor = 1F;
+        if (virtualTimeLeft > fadeStartTick) {
+            alphaFactor = 1.0F;
         } else {
-            alphaFactor = (float) entity.hurtTime / (float) fadeStartTick;
+            alphaFactor = virtualTimeLeft / fadeStartTick;
         }
 
         int baseColorRGB = flashInfo.color();
