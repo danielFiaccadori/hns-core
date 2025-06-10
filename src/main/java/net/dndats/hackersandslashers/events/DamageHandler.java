@@ -37,16 +37,6 @@ public class DamageHandler {
         }
     }
 
-    // Test (new)
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void applyIFramesModifier(LivingIncomingDamageEvent event) {
-        try {
-            DamageManager.applyIFramesModifier(event);
-        } catch (Exception e) {
-            FancyLogger.log(e);
-        }
-    }
-
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void applyDamageModifiers(LivingIncomingDamageEvent event) {
         try {

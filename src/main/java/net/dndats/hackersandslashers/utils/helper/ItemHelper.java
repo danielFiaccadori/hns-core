@@ -1,7 +1,8 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.impl.manager.StatOverride;
-import net.dndats.hackersandslashers.impl.manager.StatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.WeaponCategory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -74,7 +75,7 @@ public class ItemHelper {
         ItemStack item = player.getWeaponItem();
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-        StatOverride override = StatOverrideLoader.INSTANCE.getOverride(id);
+        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
         if (override != null) {
             if (override.parryCooldown == 0) {
@@ -102,10 +103,10 @@ public class ItemHelper {
 
     public static boolean isRangedWeapon(ItemStack item) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
-        StatOverride override = StatOverrideLoader.INSTANCE.getOverride(id);
-        if (override != null && override.isRanged != null) {
-            return override.isRanged;
+        if (override != null && override.weaponCategory != null) {
+            return override.weaponCategory.equals(WeaponCategory.RANGED);
         }
 
         return item.getItem() instanceof ProjectileWeaponItem;
@@ -113,16 +114,15 @@ public class ItemHelper {
 
     public static boolean isMeleeWeapon(ItemStack item) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
-        StatOverride override = StatOverrideLoader.INSTANCE.getOverride(id);
-        if (override != null && override.isMelee != null) {
-            return override.isMelee;
+        if (override != null && override.weaponCategory != null) {
+            return override.weaponCategory.equals(WeaponCategory.MELEE);
         }
 
         return item.getAttributeModifiers().modifiers().stream()
                 .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
     }
-
 
     public static Holder<Enchantment> getEnchantmentHolder(Level level, String enchantmentName) {
         Registry<Enchantment> enchantmentRegistry = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
@@ -131,6 +131,12 @@ public class ItemHelper {
     }
 
     public static boolean isParryItem(ItemStack item) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
+
+        if (override != null && override.parryCooldown != null) {
+            return override.parryCooldown > 0;
+        }
         boolean isMeleeWeapon = item.getAttributeModifiers().modifiers().stream()
                 .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
 
