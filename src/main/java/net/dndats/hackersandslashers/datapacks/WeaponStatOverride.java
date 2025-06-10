@@ -1,19 +1,20 @@
-package net.dndats.hackersandslashers.impl.manager;
+package net.dndats.hackersandslashers.datapacks;
 
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 
-public class StatOverride {
+public class WeaponStatOverride {
 
     public Float criticalMultiplier = null;
     public Float armorPenetration = null;
     public Float lethality = null;
     public Integer stagger = null;
     public Integer parryCooldown = null;
-    public Boolean isRanged = null;
-    public Boolean isMelee = null;
 
-    public static StatOverride fromJson(JsonObject json) {
-        StatOverride override = new StatOverride();
+    public WeaponCategory weaponCategory = null;
+
+    public static WeaponStatOverride fromJson(JsonObject json) {
+        WeaponStatOverride override = new WeaponStatOverride();
 
         if (json.has("criticalMultiplier")) {
             override.criticalMultiplier = json.get("criticalMultiplier").getAsFloat();
@@ -35,16 +36,16 @@ public class StatOverride {
             override.parryCooldown = json.get("parryCooldown").getAsInt();
         }
 
-        if (json.has("isRanged")) {
-            override.isRanged = json.get("isRanged").getAsBoolean();
-        }
-
-        if (json.has("isMelee")) {
-            override.isMelee = json.get("isMelee").getAsBoolean();
+        if (json.has("weaponCategory")) {
+            String categoryName = json.get("weaponCategory").getAsString().toUpperCase();
+            try {
+                override.weaponCategory = WeaponCategory.valueOf(categoryName);
+            } catch (IllegalArgumentException e) {
+                HackersAndSlashers.LOGGER.warn("Invalid weapon category found in datapack: {}", categoryName);
+            }
         }
 
         return override;
     }
-
 
 }

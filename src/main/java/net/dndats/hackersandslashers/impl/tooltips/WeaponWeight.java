@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
-public enum WeaponCategory {
+public enum WeaponWeight {
 
     LIGHT("Light"),
     MEDIUM("Medium"),
@@ -9,7 +9,7 @@ public enum WeaponCategory {
 
     private final String description;
 
-    WeaponCategory(String description) {
+    WeaponWeight(String description) {
         this.description = description;
     }
 

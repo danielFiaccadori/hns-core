@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.impl.combat.mechanics.parry.Parry;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
-import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.gui.screens.Screen;
@@ -43,7 +43,11 @@ public class TooltipBuilder {
 
                 if (ItemHelper.isMeleeWeapon(item)) {
                     showShiftHint |= addCriticalInfo(tooltip, item, player, isShiftHeld);
-                    showShiftHint |= addStaggerInfo(tooltip, item, player, isShiftHeld);
+
+                    if (ItemHelper.isParryItem(item)) {
+                        showShiftHint |= addStaggerInfo(tooltip, item, player, isShiftHeld);
+                    }
+
                     addArmorPenetrationInfo(tooltip, item, player);
 
                     if (!isShiftHeld && showShiftHint) {

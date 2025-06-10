@@ -3,8 +3,8 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.parry;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.impl.manager.stats.StaggerStats;
-import net.dndats.hackersandslashers.impl.manager.StatOverride;
-import net.dndats.hackersandslashers.impl.manager.StatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.client.effects.SoundEffects;
 import net.dndats.hackersandslashers.common.network.packets.PacketSetPlayerParry;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
@@ -153,7 +153,7 @@ public class Parry {
         StaggerStats stats = new StaggerStats();
 
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(usedWeapon.getItem());
-        StatOverride override = StatOverrideLoader.INSTANCE.getOverride(itemId);
+        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(itemId);
 
         boolean appliedOverride = false;
 

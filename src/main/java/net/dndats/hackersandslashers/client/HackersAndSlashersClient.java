@@ -4,7 +4,7 @@ import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
 import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.manager.StatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.config.ClientConfigWrapper;
 import net.neoforged.api.distmarker.Dist;
@@ -33,7 +33,7 @@ public class HackersAndSlashersClient {
 
     @SubscribeEvent
     public static void onRegisterReloadListener(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener(StatOverrideLoader.INSTANCE);
+        event.registerReloadListener(WeaponStatOverrideLoader.INSTANCE);
     }
 
 

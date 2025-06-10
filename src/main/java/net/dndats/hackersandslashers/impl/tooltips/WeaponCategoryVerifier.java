@@ -55,22 +55,22 @@ public class WeaponCategoryVerifier {
     }
 
     //Getter used to verify weapon classes
-    public static WeaponCategory getUsingWeaponCategory(Player player) {
+    public static WeaponWeight getUsingWeaponCategory(Player player) {
         ItemStack usedItem = player.getWeaponItem();
         return getThisWeaponCategory(player, usedItem);
     }
 
-    public static WeaponCategory getThisWeaponCategory(Player player, ItemStack itemStack) {
+    public static WeaponWeight getThisWeaponCategory(Player player, ItemStack itemStack) {
         if (ItemHelper.getAttackSpeed(itemStack, player) >= 2.25) {
-            return WeaponCategory.LIGHT;
+            return WeaponWeight.LIGHT;
         }
         if (ItemHelper.getAttackSpeed(itemStack, player) >= 1.5) {
-            return WeaponCategory.MEDIUM;
+            return WeaponWeight.MEDIUM;
         }
         if (ItemHelper.getAttackSpeed(itemStack, player) < 1.5) {
-            return WeaponCategory.HEAVY;
+            return WeaponWeight.HEAVY;
         }
-        return WeaponCategory.MEDIUM;
+        return WeaponWeight.MEDIUM;
     }
 
     public static boolean isWeapon(ItemStack itemStack) {
@@ -78,25 +78,25 @@ public class WeaponCategoryVerifier {
             return false;
         }
 
-        WeaponCategory category = getWeaponCategory(itemStack);
-        return category == WeaponCategory.HEAVY ||
-                category == WeaponCategory.MEDIUM ||
-                category == WeaponCategory.LIGHT;
+        WeaponWeight category = getWeaponCategory(itemStack);
+        return category == WeaponWeight.HEAVY ||
+                category == WeaponWeight.MEDIUM ||
+                category == WeaponWeight.LIGHT;
     }
 
-    private static WeaponCategory getWeaponCategory(ItemStack item) {
+    private static WeaponWeight getWeaponCategory(ItemStack item) {
         if (item == null || item.isEmpty()) {
-            return WeaponCategory.NONE;
+            return WeaponWeight.NONE;
         }
 
         double attackSpeed = ItemHelper.getBaseAttackSpeed(item);
 
         if (attackSpeed >= 2.25) {
-            return WeaponCategory.LIGHT;
+            return WeaponWeight.LIGHT;
         } else if (attackSpeed >= 1.5) {
-            return WeaponCategory.MEDIUM;
+            return WeaponWeight.MEDIUM;
         } else {
-            return WeaponCategory.HEAVY;
+            return WeaponWeight.HEAVY;
         }
     }
 
