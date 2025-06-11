@@ -29,7 +29,7 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
 
         this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
         this.quadSize = 0.175F * randomSizeFactor;
-        this.lifetime = 7 + this.random.nextInt(7); // Lifetime between 10 and 20 ticks
+        this.lifetime = 3 + this.random.nextInt(5); // Lifetime between 10 and 20 ticks
 
         this.gravity = 0.1F;
         this.hasPhysics = false;
@@ -40,8 +40,8 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
 
-        this.sparkLength = 0.75F + this.random.nextFloat() * 0.2F;
-        this.sparkWidth = 0.25F;
+        this.sparkLength = 0.50F + this.random.nextFloat() * 0.2F;
+        this.sparkWidth = 0.20F;
 
         // Slightly randomized "critical spark" color variations
         this.rCol = 0.9F + this.random.nextFloat() * 0.1F;  // Brighter white range
@@ -100,14 +100,12 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
 
     @Override
     public int getLightColor(float partialTick) {
-        int baseLight = 15728880;
-        float fadeFactor = 1.0f - ((float) this.age / (float) this.lifetime);
-        return (int) (baseLight * fadeFactor);
+        return 15728880;
     }
 
     @Override
     public @NotNull ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_LIT;
+        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
     @Override

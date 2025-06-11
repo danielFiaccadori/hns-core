@@ -11,10 +11,15 @@ import net.dndats.hackersandslashers.common.network.packets.PacketPlayCameraShak
 import net.dndats.hackersandslashers.common.network.packets.PacketSpawnAttackParticle;
 import net.dndats.hackersandslashers.common.network.packets.PacketSpawnCritParticle;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TieredItem;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -54,7 +59,7 @@ public class DamageHandler {
                                 new PacketSpawnAttackParticle(projectile.getId(),
                                         (int) event.getAmount(),
                                         isCritical));
-                    } else {
+                    } else if (ItemHelper.isMeleeWeapon(player.getWeaponItem())){
                         PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(),
                                 new PacketSpawnAttackParticle(event.getEntity().getId(),
                                         (int) event.getAmount(),
