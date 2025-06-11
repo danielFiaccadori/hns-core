@@ -57,7 +57,7 @@ public record PacketSpawnAttackParticle(int entityId, int damageAmount, boolean 
         if (entity != null) {
 
             if (entity instanceof LivingEntity) {
-                for (int i = 0; i < message.damageAmount(); i++) {
+                for (int i = 0; i < 15; i++) {
                     level.addParticle(
                             particleOptions,
                             entity.getX(),
@@ -69,7 +69,7 @@ public record PacketSpawnAttackParticle(int entityId, int damageAmount, boolean 
                     );
                 }
             } else if (entity instanceof Projectile projectile) {
-                for (int i = 0; i < message.damageAmount(); i++) {
+                for (int i = 0; i < 15; i++) {
                     level.addParticle(
                             particleOptions,
                             projectile.getX(), projectile.getY(), projectile.getZ(),
