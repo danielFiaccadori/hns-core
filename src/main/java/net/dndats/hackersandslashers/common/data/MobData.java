@@ -20,7 +20,27 @@ public class MobData implements INBTSerializable<CompoundTag> {
     private HashMap<Player, CombatStats> targets = new HashMap<>();
     private double sightLevel = 0;
     private AlertState alertState = AlertState.IDLING;
+
+    private int visionRangePenalty;
+    private int listeningRangePenalty;
+
     private String currentTarget = "";
+
+    public int getVisionRangePenalty() {
+        return visionRangePenalty;
+    }
+
+    public void setVisionRangePenalty(int visionRangePenalty) {
+        this.visionRangePenalty = visionRangePenalty;
+    }
+
+    public int getListeningRangePenalty() {
+        return listeningRangePenalty;
+    }
+
+    public void setListeningRangePenalty(int hearingRangePenalty) {
+        this.listeningRangePenalty = hearingRangePenalty;
+    }
 
     public void addTarget(Player player) {
         targets.putIfAbsent(player, new CombatStats());
@@ -134,6 +154,5 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
         currentTarget = tag.getString("currentTarget");
     }
-
 
 }

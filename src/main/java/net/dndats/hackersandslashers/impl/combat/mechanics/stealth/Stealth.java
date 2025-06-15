@@ -1,28 +1,19 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
 
-import net.dndats.api.events.LivingDetectPlayerEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
-import net.dndats.hackersandslashers.datapacks.MobBehaviorOverride;
-import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.utils.helper.*;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
@@ -41,7 +32,7 @@ public class Stealth {
      * @param event: the event responsible by changing the behavior of aware mobs
      */
 
-    public static void stealthBehaviorEnemies(LivingChangeTargetEvent event) {
+    public static void stealthBehaviorByTargeting(LivingChangeTargetEvent event) {
 
         /*
                                                       Welcome to the
@@ -55,88 +46,52 @@ public class Stealth {
 
         if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)) {
 
-            ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-            MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+            double alertLevel = EntityHelper.getSightLevel(mob);
 
-            if (!HackersAndSlashers.serverConfig.hasTrueVision(mob) || !override.perception.hasTrueVision) {
-
-                double alertPoints = calculateAlertPoints(player, mob);
-                double alertLevel = EntityHelper.getSightLevel(mob);
-                boolean isBeingSeen = EntityHelper.canSee(player, mob);
-
-                LivingDetectPlayerEvent triggeredEvent = new LivingDetectPlayerEvent(mob, player);
-                NeoForge.EVENT_BUS.post(triggeredEvent);
-                if (triggeredEvent.isCanceled()) {
-                    event.setNewAboutToBeSetTarget(null);
-                    event.setCanceled(true);
-                    return;
-                }
-
-                EntityHelper.setCurrentTargetId(mob, player);
-
-                //Makes the mob 'remember' the player, then it can search for it later
-
-                if (PlayerHelper.getVisibilityLevel(player) > 60) {
-                    EntityHelper.addMobPotentialTarget(mob, player);
-                }
-
-                //Reactive targeting: cancels the current target if it isn't alert
-
-                if (alertLevel < 60 && !EntityHelper.isInCombatWithPlayer(player, mob)) {
-                    mob.setTarget(null);
-                }
-
-                //Updates the mob's alert level
-
-                if (isBeingSeen) {
-                    if (alertLevel < 100) {
-                        double newAlertLevel = Math.min(100, Math.max(0, alertLevel + alertPoints));
-                        EntityHelper.setSightLevel(mob, newAlertLevel);
-                    }
-                } else {
-                    if (alertLevel == 0) {
-                        EntityHelper.resetCurrentTargetId(mob);
-                    }
-                }
-
-                //Preventive: cancels the targeting before it happens
-
-                if (alertLevel < 60) {
-                    event.setNewAboutToBeSetTarget(null);
-                }
-
-            } else {
-                double alertLevel = EntityHelper.getSightLevel(mob);
-                EntityHelper.setSightLevel(mob, Math.min(100, Math.max(0, alertLevel + 20)));
-                EntityHelper.setCurrentTargetId(mob, player);
-                if (!HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob)) {
-                    EntityHelper.addMobPotentialTarget(mob, player);
-                }
+            if (alertLevel == 0) {
+                EntityHelper.resetCurrentTargetId(mob);
             }
+
+            EntityHelper.setCurrentTargetId(mob, player);
+
+            if (alertLevel < 60 && !EntityHelper.isInCombatWithPlayer(player, mob)) {
+                mob.setTarget(null);
+            }
+
+            if (alertLevel < 60) {
+                event.setNewAboutToBeSetTarget(null);
+            }
+
+            if (HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
+                EntityHelper.setSightLevel(mob, Math.min(100, Math.max(0, alertLevel + 20)));
+            }
+
         }
 
     }
 
-    public static void stealthBehaviorPassive(EntityTickEvent.Pre event) {
-        if (event.getEntity() instanceof AgeableMob mob) {
+    public static void mobVisionPerception(EntityTickEvent.Pre event) {
+        if (event.getEntity() instanceof Mob mob) {
+            if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
 
-            if (!HackersAndSlashers.serverConfig.hasTrueVision(mob) ) {
-
-                Level level = mob.level();
-                double followRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
-                AABB detectionBox = mob.getBoundingBox().inflate(followRange);
-
-                List<Player> nearbyPlayers = level.getEntitiesOfClass(Player.class, detectionBox);
+                AABB broadSearchArea = mob.getBoundingBox().inflate(MAX_DETECTION_RANGE);
+                List<Player> nearbyPlayers = mob.level().getEntitiesOfClass(Player.class, broadSearchArea);
 
                 boolean anyPlayerSeen = false;
                 double maxAlert = 0;
                 double alertLevel = EntityHelper.getSightLevel(mob);
 
                 for (Player player : nearbyPlayers) {
-                    if (EntityHelper.canSee(player, mob)) {
+                    int mobVisionRange = DatapackHelper.getMobVisionRange(mob);
+
+                    if (mob.distanceToSqr(player) <= mobVisionRange * mobVisionRange && EntityHelper.canSee(player, mob)) {
                         double alertPoints = calculateAlertPoints(player, mob);
                         maxAlert = Math.max(maxAlert, alertPoints);
                         anyPlayerSeen = true;
+
+                        if (PlayerHelper.getVisibilityLevel(player) > 60) {
+                            EntityHelper.addMobPotentialTarget(mob, player);
+                        }
                     }
                 }
 
@@ -148,22 +103,14 @@ public class Stealth {
                     }
                 }
 
+            } else {
+                double alertLevel = EntityHelper.getSightLevel(mob);
+                EntityHelper.setSightLevel(mob, Math.min(100, Math.max(0, alertLevel + 20)));
             }
         }
     }
 
     private static final Integer MAX_DETECTION_RANGE = HackersAndSlashers.serverConfig.max_detection_range;
-
-    //TODO: agora só é necessário tratar esses dois métodos auxiliares, métodos onHitBehavior, projectileImpact behavior e etc...
-    private static AABB getMobListeningRadiusBox(Mob mob) {
-        double mobListeningRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE) * HackersAndSlashers.serverConfig.mobs_listening_radius;
-        return new AABB(mob.position(), mob.position()).inflate(mobListeningRange);
-    }
-
-    private static AABB getMobViewRadiusBox(Mob mob) {
-        double mobViewRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE) * HackersAndSlashers.serverConfig.mobs_perception_radius;
-        return new AABB(mob.position(), mob.position()).inflate(mobViewRange);
-    }
 
     /**
      * This method calculates the probability of the player being targeted based on its environment.
@@ -256,7 +203,6 @@ public class Stealth {
 
     /**
      * Those methods manage multiple behaviors related to stealth
-     *
      */
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
@@ -281,13 +227,17 @@ public class Stealth {
                             return;
                         }
 
-                        // Propagate alert to nearby mobs ONLY if the kill was seen
-                        AABB searchBox = getMobListeningRadiusBox(mob);
-                        mob.level().getEntitiesOfClass(mob.getClass(), searchBox)
-                                .forEach(assignedMob -> {
-                                    if (assignedMob.hasLineOfSight(player)) {
-                                        EntityHelper.addMobPotentialTarget(assignedMob, player);
-                                        EntityHelper.setSightLevel(assignedMob, 100);
+                        AABB alertArea = mob.getBoundingBox().inflate(MAX_DETECTION_RANGE);
+
+                        mob.level().getEntitiesOfClass(mob.getClass(), alertArea)
+                                .forEach(ally -> {
+                                    if (ally == mob) return;
+
+                                    int allyHearingRange = DatapackHelper.getMobListeningRange(mob);
+
+                                    if (ally.distanceToSqr(mob) <= allyHearingRange * allyHearingRange && ally.hasLineOfSight(player)) {
+                                        EntityHelper.addMobPotentialTarget(ally, player);
+                                        EntityHelper.setSightLevel(ally, 100);
                                     }
                                 });
 
@@ -298,14 +248,21 @@ public class Stealth {
     }
 
     private static boolean wasMobSeen(Mob victim, Player attacker) {
-        AABB perceptionBox = getMobViewRadiusBox(victim);
-        List<Mob> nearbyMobs = victim.level().getEntitiesOfClass(Mob.class, perceptionBox);
+        AABB broadSearchArea = victim.getBoundingBox().inflate(MAX_DETECTION_RANGE);
+        List<Mob> potentialWitnesses = victim.level().getEntitiesOfClass(Mob.class, broadSearchArea);
 
         // Ignore the victim itself
         // Check if the observer has line-of-sight to the victim
         // Someone saw the kill!
-        return nearbyMobs.stream().filter(observer -> observer != victim)
-                .anyMatch(observer -> observer.hasLineOfSight(victim) && !StealthHelper.isOnFov(observer, attacker)); // No one saw it, so alert won't spread
+        return potentialWitnesses.stream()
+                .filter(observer -> observer != victim)
+                .anyMatch(observer -> {
+                    int mobVisionRange = DatapackHelper.getMobVisionRange(observer);
+
+                    return observer.distanceToSqr(victim) <= mobVisionRange * mobVisionRange &&
+                            observer.hasLineOfSight(victim) &&
+                            StealthHelper.isOnFov(observer, attacker);
+                });
     }
 
     public static void mobListenMovement(PlayLevelSoundEvent.AtPosition event) {
@@ -326,9 +283,7 @@ public class Stealth {
             List<Mob> nearbyMobs = player.level().getEntitiesOfClass(Mob.class, broadSearchArea);
 
             for (Mob mob : nearbyMobs) {
-                ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-                MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-                double mobHearingRange = DatapackHelper.getOrDefault(override, o -> o.perception.listeningRange, 16);
+                double mobHearingRange = DatapackHelper.getMobListeningRange(mob);
 
                 double distanceSqr = player.distanceToSqr(mob);
 
@@ -337,9 +292,6 @@ public class Stealth {
                     double currentAlert = EntityHelper.getSightLevel(mob);
 
                     EntityHelper.setSightLevel(mob, Math.min(100, currentAlert + perceivedSound));
-                    if (mob instanceof Monster monster) {
-                        EntityHelper.addMobPotentialTarget(monster, player);
-                    }
                 }
             }
 
@@ -364,9 +316,7 @@ public class Stealth {
             Player closestPlayer = playersNearSound.getFirst();
 
             for (Mob mob : nearbyMobs) {
-                ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-                MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-                double mobHearingRange = DatapackHelper.getOrDefault(override, o -> o.perception.listeningRange, 16);
+                double mobHearingRange = DatapackHelper.getMobListeningRange(mob);
 
                 if (mob.position().distanceToSqr(event.getPosition()) <= mobHearingRange * mobHearingRange) {
                     if (mob instanceof Monster monster) {
@@ -378,25 +328,43 @@ public class Stealth {
     }
 
     public static void projectileImpactBehavior(ProjectileImpactEvent event) {
-        if (!HackersAndSlashers.serverConfig.should_mobs_listen_player) return;
-        if (!(event.getProjectile().getOwner() instanceof Player)) return;
+        if (!HackersAndSlashers.serverConfig.should_mobs_listen_player) {
+            return;
+        }
 
         Entity projectile = event.getProjectile();
-        Level level = projectile.level();
 
-        List<PathfinderMob> nearbyMobs = level.getEntitiesOfClass(PathfinderMob.class, projectile.getBoundingBox().inflate(MAX_DETECTION_RANGE));
+        if (event.getProjectile().getOwner() instanceof Player player) {
 
-        nearbyMobs.forEach(mob -> {
-            AABB listeningBox = getMobListeningRadiusBox(mob);
-            if (listeningBox.contains(projectile.position()) &&
-                    mob.hasLineOfSight(projectile) &&
-                    !event.getRayTraceResult().getType().equals(HitResult.Type.ENTITY)) {
+            final double MAX_SEARCH_RANGE = HackersAndSlashers.serverConfig.max_detection_range;
+            AABB broadSearchArea = projectile.getBoundingBox().inflate(MAX_SEARCH_RANGE);
+            List<Mob> nearbyMobs = projectile.level().getEntitiesOfClass(Mob.class, broadSearchArea);
 
-                if (mob instanceof Monster monster) {
-                    EntityHelper.addMobPotentialTarget(monster, projectile);
+            for (Mob mob : nearbyMobs) {
+                int mobHearingRange = DatapackHelper.getMobListeningRange(mob);
+
+                if (mob.position().distanceToSqr(projectile.position()) <= mobHearingRange * mobHearingRange &&
+                        mob.hasLineOfSight(projectile) &&
+                        !event.getRayTraceResult().getType().equals(HitResult.Type.ENTITY)) {
+
+                    if (mob instanceof Monster monster) {
+                        if (StealthHelper.isOnFov(mob, player)) {
+                            EntityHelper.addMobPotentialTarget(monster, player);
+                        } else {
+                            EntityHelper.addMobPotentialTarget(monster, projectile);
+                        }
+                    }
                 }
             }
-        });
+
+        }
+    }
+
+    public static void calculateMobVisionPenalties(EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof Mob mob) {
+            int totalPenalties = StealthHelper.calculateStealthPenalties(mob);
+            mob.getData(ModData.MOB_DATA).setVisionRangePenalty(totalPenalties);
+        }
     }
 
 }

@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-public class IdleLookAroundGoal extends Goal {
+public class LookForTarget extends Goal {
 
     private final Mob mob;
 
@@ -19,7 +19,7 @@ public class IdleLookAroundGoal extends Goal {
     private int ticksPassed;
     private int searchAngle;
 
-    public IdleLookAroundGoal(Mob mob) {
+    public LookForTarget(Mob mob) {
         this.mob = mob;
         this.setFlags(EnumSet.of(Flag.LOOK, Flag.MOVE));
     }

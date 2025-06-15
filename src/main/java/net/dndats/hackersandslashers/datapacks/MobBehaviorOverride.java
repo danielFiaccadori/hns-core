@@ -15,6 +15,7 @@ public class MobBehaviorOverride {
         public Integer lightSensibility = null;
         public Integer fieldOfView = null;
         public Integer listeningRange = null;
+        public Integer visionRange = null;
 
         public Integer patrollingAwareness = null;
         public Integer searchingAwareness = null;

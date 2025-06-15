@@ -8,7 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -28,6 +30,21 @@ public class StealthHelper {
         return PlayerHelper.getAttributeValue(player, ModAttributes.SNEAKINESS);
     }
 
+    public static int calculateStealthPenalties(Mob mob) {
+        int totalPenalties = 0;
+
+        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+
+        double visionAccuracy = DatapackHelper.getOrDefault(override, o -> o.perception.visualAccuracy, 0.5);
+
+        if (mob.level().isRaining()) {
+            totalPenalties += (int) (10 * (1.0 - visionAccuracy));
+        }
+
+        return totalPenalties;
+    }
+
     public static double getDynamicSightWeight(Player player, Mob mob) {
         if (player == null) return 0;
 
@@ -43,13 +60,14 @@ public class StealthHelper {
         weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
 
         if (mob.isSleeping()) weight -= 50;     // Sleeping is a state, so mobs get globally less aware
+        if (TargetSelectorHelper.containsTarget(player, mob)) weight += 50;
 
         // World-specific sight modifiers ----------------------------------------------------------
 
-        if (isRaining) {
-            double finalRainEffect = -10 * (1.0 - visionAccuracy);
-            weight += finalRainEffect;
-        }
+//        if (isRaining) {
+//            double finalRainEffect = -10 * (1.0 - visionAccuracy);
+//            weight += finalRainEffect;
+//        }
 
         if (isOnBush(player)) {
             double finalBushEffect = -30 * (1.0 - visionAccuracy);
@@ -106,7 +124,7 @@ public class StealthHelper {
 
         double fieldOfView = DatapackHelper.getOrDefault(override, o -> o.perception.fieldOfView.doubleValue(), (double) HackersAndSlashers.serverConfig.mob_fov);
 
-        Vec3 mobForward = Vec3.directionFromRotation(0, target.getYRot());
+        Vec3 mobForward = Vec3.directionFromRotation(0, target.getYHeadRot());
         Vec3 mobToPlayer = new Vec3(
                 behind.getX() - target.getX(),
                 behind.getY() - target.getY(),

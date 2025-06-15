@@ -10,16 +10,17 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-public class PatrolGoal extends Goal {
+public class SearchTargetGoal extends Goal {
 
     private final Mob mob;
     private Entity target;
     private int precision;
 
-    public PatrolGoal(Mob mob) {
+    public SearchTargetGoal(Mob mob) {
         this.mob = mob;
         this.setFlags(EnumSet.of(Flag.MOVE));
     }
@@ -72,27 +73,26 @@ public class PatrolGoal extends Goal {
     @Override
     public void start() {
         this.target = mob.getData(ModData.MOB_DATA).getLastPotentialTarget();
+        if (target == null) {
+            return;
+        }
+
         EntityHelper.setPatrolling(mob);
 
-        if (target != null) {
-            double searchSpeed = 1;
-            int precisionOffset = calculateTargetPrecision(target);
+        BlockPos targetBasePos = target.blockPosition();
 
-            BlockPos targetBasePos = (target instanceof Projectile projectile && projectile.getOwner() instanceof Player player)
-                    ? player.blockPosition()
-                    : target.blockPosition();
+        double searchSpeed = 1;
+        int precisionOffset = calculateTargetPrecision(target);
 
-            int offsetX = mob.getRandom().nextInt(-precisionOffset, precisionOffset + 1);
-            int offsetZ = mob.getRandom().nextInt(-precisionOffset, precisionOffset + 1);
+        int offsetX = mob.getRandom().nextInt(-precisionOffset, precisionOffset + 1);
+        int offsetZ = mob.getRandom().nextInt(-precisionOffset, precisionOffset + 1);
 
-            mob.getNavigation().moveTo(
-                    targetBasePos.getX() + offsetX,
-                    targetBasePos.getY(),
-                    targetBasePos.getZ() + offsetZ,
-                    searchSpeed
-            );
-
-        }
+        mob.getNavigation().moveTo(
+                targetBasePos.getX() + offsetX,
+                targetBasePos.getY(),
+                targetBasePos.getZ() + offsetZ,
+                searchSpeed
+        );
     }
 
     @Override
@@ -101,8 +101,13 @@ public class PatrolGoal extends Goal {
         if (target == null) return;
         double distance = EntityHelper.getDistanceBetweenEntities(target, mob);
 
-        if (target instanceof Projectile) {
-            if (mob.hasLineOfSight(target)) mob.getLookControl().setLookAt(target);
+        Vec3 destination = null;
+        if (mob.getNavigation().getPath() != null) {
+            destination = Vec3.atLowerCornerOf(mob.getNavigation().getPath().getTarget());
+        }
+
+        if (target instanceof Projectile && destination != null) {
+            if (mob.hasLineOfSight(target)) mob.getLookControl().setLookAt(destination);
         }
 
         if (distance > 15) {
@@ -126,6 +131,5 @@ public class PatrolGoal extends Goal {
         EntityHelper.removeMobPotentialTarget(mob, target);
         EntityHelper.setSearching(mob);
     }
-
 
 }
