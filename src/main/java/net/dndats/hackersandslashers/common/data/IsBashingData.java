@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.common.data;
 
-import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerBash;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerBash;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,7 +47,7 @@ public class IsBashingData implements INBTSerializable<CompoundTag> {
 
     public void syncData(Entity entity) {
         if (entity instanceof ServerPlayer serverPlayer) {
-            PacketDistributor.sendToPlayer(serverPlayer, new PacketTriggerPlayerBash(this, duration));
+            PacketDistributor.sendToPlayer(serverPlayer, new C2S_PacketTriggerPlayerBash(this, duration));
         }
     }
 

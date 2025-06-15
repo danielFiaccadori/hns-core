@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.client.animations.PlayerAnimator;
-import net.dndats.hackersandslashers.common.network.packets.PacketServerPlayAnimation;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerPlayAnimation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -16,7 +16,7 @@ public class AnimationHelper {
 
     private static void playAnimation(Player player, String animationKey) {
         PlayerAnimator.playAnimation(player.level(), player, animationKey);
-        PacketDistributor.sendToServer(new PacketServerPlayAnimation(animationKey));
+        PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(animationKey));
         PlayerHelper.alignPlayerAxis(player);
     }
 

@@ -12,6 +12,7 @@ public class WeaponStatOverride {
     public Integer parryCooldown = null;
 
     public WeaponCategory weaponCategory = null;
+    public String weaponDisplayIcon = null;
 
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
@@ -43,6 +44,10 @@ public class WeaponStatOverride {
             } catch (IllegalArgumentException e) {
                 HackersAndSlashers.LOGGER.warn("Invalid weapon category found in datapack: {}", categoryName);
             }
+        }
+
+        if (json.has("weaponDisplayIcon")) {
+            override.weaponDisplayIcon = String.valueOf(json.get("parryDisplayIcon"));
         }
 
         return override;

@@ -29,18 +29,18 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
 
         this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
         this.quadSize = 0.175F * randomSizeFactor;
-        this.lifetime = 3 + this.random.nextInt(5); // Lifetime between 10 and 20 ticks
+        this.lifetime = 3 + this.random.nextInt(6); // Lifetime between 10 and 20 ticks
 
         this.gravity = 0.1F;
         this.hasPhysics = false;
 
         // Randomized velocity spread
-        double spread = 0.7;
+        double spread = 0.6;
         this.xd = (this.random.nextDouble() - 0.5) * spread;
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
 
-        this.sparkLength = 0.50F + this.random.nextFloat() * 0.2F;
+        this.sparkLength = 1.5F + this.random.nextFloat() * 0.2F;
         this.sparkWidth = 0.20F;
 
         // Slightly randomized "critical spark" color variations

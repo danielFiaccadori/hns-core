@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.common.data;
 
-import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerParry;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerParry;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,7 +52,7 @@ public class IsParryingData implements INBTSerializable<CompoundTag> {
 
     public void syncData(Entity entity) {
         if (entity instanceof ServerPlayer serverPlayer) {
-            PacketDistributor.sendToPlayer(serverPlayer, new PacketTriggerPlayerParry(this, duration));
+            PacketDistributor.sendToPlayer(serverPlayer, new C2S_PacketTriggerPlayerParry(this, duration));
         }
     }
 

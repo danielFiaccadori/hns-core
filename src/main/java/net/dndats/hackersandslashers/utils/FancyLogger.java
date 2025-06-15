@@ -66,7 +66,7 @@ public class FancyLogger {
         );
         player.sendSystemMessage(Component.literal(""));
         player.sendSystemMessage(
-                Component.literal("  You can report us this error ❤ ").withStyle(ChatFormatting.DARK_GRAY)
+                Component.literal("  If possible, you can report us this error ❤ ").withStyle(ChatFormatting.DARK_GRAY)
         );
         player.sendSystemMessage(Component.literal(""));
     }

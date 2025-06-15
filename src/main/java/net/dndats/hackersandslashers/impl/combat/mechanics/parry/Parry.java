@@ -2,14 +2,14 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.parry;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.api.events.PlayerParryEvent;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetPlayerParry;
 import net.dndats.hackersandslashers.impl.manager.stats.StaggerStats;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
-import net.dndats.hackersandslashers.client.effects.SoundEffects;
-import net.dndats.hackersandslashers.common.network.packets.PacketSetPlayerParry;
+import net.dndats.api.assets.SoundEffects;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModData;
-import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerParry;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerParry;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.*;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -229,7 +229,7 @@ public class Parry {
         if (canParry(player)) {
             var playerData = player.getData(ModData.IS_PARRYING);
             playerData.setIsParrying(true);
-            PacketDistributor.sendToServer(new PacketTriggerPlayerParry(playerData, duration));
+            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerParry(playerData, duration));
         }
     }
 
@@ -247,7 +247,7 @@ public class Parry {
         if (player == null) return;
         var playerData = player.getData(ModData.IS_PARRYING);
         playerData.setIsParrying(false);
-        PacketDistributor.sendToServer(new PacketSetPlayerParry(playerData));
+        PacketDistributor.sendToServer(new C2S_PacketSetPlayerParry(playerData));
     }
 
     private static boolean overrideUsable(Player player) {

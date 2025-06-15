@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.compat.irons;
 
 import io.redspace.ironsspellbooks.api.events.SpellHealEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.api.events.HealingDoneEvent;
+import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;

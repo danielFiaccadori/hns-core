@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.common.data;
 
-import net.dndats.hackersandslashers.common.network.packets.PacketSetPlayerVisibility;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSetPlayerVisibility;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,7 +40,7 @@ public class VisibilityLevelData implements INBTSerializable<CompoundTag> {
 
     public void syncData(Entity entity) {
         if (entity instanceof ServerPlayer serverPlayer) {
-            PacketDistributor.sendToPlayer(serverPlayer, new PacketSetPlayerVisibility(this));
+            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketSetPlayerVisibility(this));
         }
     }
 

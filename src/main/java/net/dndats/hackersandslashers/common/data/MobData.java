@@ -16,7 +16,7 @@ import java.util.List;
 
 public class MobData implements INBTSerializable<CompoundTag> {
 
-    private List<Entity> mobMemory = new LinkedList<>();
+    private List<Entity> potentialTargets = new LinkedList<>();
     private HashMap<Player, CombatStats> targets = new HashMap<>();
     private double sightLevel = 0;
     private AlertState alertState = AlertState.IDLING;
@@ -54,41 +54,41 @@ public class MobData implements INBTSerializable<CompoundTag> {
         return alertState;
     }
 
-    public List<Entity> getMobMemory() {
-        return mobMemory;
+    public List<Entity> getPotentialTargets() {
+        return potentialTargets;
     }
 
-    public Entity getLastMemory() {
-        if (hasMemories()) {
-            return mobMemory.getLast();
+    public Entity getLastPotentialTarget() {
+        if (hasPotentialTargets()) {
+            return potentialTargets.getLast();
         }
         return null;
     }
 
-    public boolean hasMemories() {
-        return !mobMemory.isEmpty();
+    public boolean hasPotentialTargets() {
+        return !potentialTargets.isEmpty();
     }
 
-    public void clearMemory() {
-        mobMemory.clear();
+    public void clearPotentialTargets() {
+        potentialTargets.clear();
 //        targets.clear();
     }
 
-    public void forgetMemory(Entity target) {
-        mobMemory.remove(target);
+    public void forgetPotentialTarget(Entity target) {
+        potentialTargets.remove(target);
     }
 
-    public void addOnMemory(Entity target) {
-        if (!mobMemory.contains(target)) {
-            mobMemory.add(target);
-            if (mobMemory.size() > 3) {
-                mobMemory.removeFirst();
+    public void addPotentialTarget(Entity target) {
+        if (!potentialTargets.contains(target)) {
+            potentialTargets.add(target);
+            if (potentialTargets.size() > 3) {
+                potentialTargets.removeFirst();
             }
         }
     }
 
-    public boolean hasOnMemory(Entity target) {
-        return mobMemory.contains(target);
+    public boolean hasPotentialTarget(Entity target) {
+        return potentialTargets.contains(target);
     }
 
     public double getSightLevel() {
