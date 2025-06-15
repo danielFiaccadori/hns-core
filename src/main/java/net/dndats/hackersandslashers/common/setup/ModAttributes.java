@@ -56,7 +56,7 @@ public class ModAttributes {
     );
 
     @SubscribeEvent
-    public static void addAttributes(EntityAttributeModificationEvent event) {
+    public static void addAttributesToPlayers(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, ModAttributes.SNEAKINESS);
         event.add(EntityType.PLAYER, ModAttributes.POSTURE);
         event.add(EntityType.PLAYER, ModAttributes.PARRY_RECHARGE_REDUCTION);

@@ -160,8 +160,6 @@ public class ServerConfig implements ConfigData {
     public boolean should_mobs_listen_player = true;
     public boolean should_mobs_alert_others = true;
 
-    public float mobs_listening_radius = 0.2F;
-    public float mobs_perception_radius = 0.2F;
     public int max_detection_range = 64;
 
     public List<String> mob_sound_whitelist = List.of(

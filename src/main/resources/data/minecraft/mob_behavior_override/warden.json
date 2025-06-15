@@ -1,0 +1,10 @@
+{
+  "perception": {
+    "hasTrueVision": true,
+
+    "visualAccuracy": 0,
+    "listeningRange": 16,
+    "auditiveAccuracy": 1.5,
+    "fieldOfView": 0
+  }
+}

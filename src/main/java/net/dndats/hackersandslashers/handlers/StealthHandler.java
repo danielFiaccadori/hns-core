@@ -23,18 +23,24 @@ public class StealthHandler {
     public static void handleStealthBehavior(LivingChangeTargetEvent event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.stealthBehaviorEnemies(event);
+                Stealth.stealthBehaviorByTargeting(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);
         }
     }
 
+    private static int scheduledMobTick = 0;
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void handleStealthBehaviorPassive(EntityTickEvent.Pre event) {
+    public static void handleStealthBehaviorVision(EntityTickEvent.Pre event) {
         try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.stealthBehaviorPassive(event);
+            scheduledMobTick++;
+            if (scheduledMobTick >= 5) {
+                scheduledMobTick = 0;
+                if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                    Stealth.mobVisionPerception(event);
+                }
             }
         } catch (Exception e) {
             FancyLogger.log(e);
@@ -68,6 +74,17 @@ public class StealthHandler {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
                 Stealth.mobListenMovement(event);
+            }
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void handleCalculateMobVisionPenalties(EntityTickEvent.Post event) {
+        try {
+            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+                Stealth.calculateMobVisionPenalties(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);

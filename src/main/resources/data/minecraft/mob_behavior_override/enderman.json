@@ -2,9 +2,8 @@
   "perception": {
     "hasTrueVision": true,
 
-    "visualAccuracy": 0.05,
+    "visualAccuracy": 1.5,
     "listeningRange": 16,
-    "auditiveAccuracy": 0.5,
-    "fieldOfView": 90
+    "fieldOfView": 180
   }
 }
