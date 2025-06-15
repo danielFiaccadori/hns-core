@@ -27,7 +27,7 @@ public class IdleLookAroundGoal extends Goal {
     @Override
     public boolean canUse() {
         return EntityHelper.getIsSearching(mob)
-                && !EntityHelper.hasMobMemories(mob)
+                && !EntityHelper.hasMobPotentialTargets(mob)
                 && mob.getNavigation().isDone();
     }
 

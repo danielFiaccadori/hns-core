@@ -2,13 +2,17 @@ package net.dndats.hackersandslashers.impl.tooltips;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.parry.Parry;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -26,11 +30,17 @@ public class TooltipBuilder {
 
             if (!tooltip.isEmpty()) {
                 Component originalName = tooltip.getFirst();
+                ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item.getItem());
+                WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(itemId);
 
-                if (ItemHelper.isRangedWeapon(item)) {
-                    tooltip.set(0, Component.literal("\uD83C\uDFF9 ").append(originalName));
-                } else if (ItemHelper.isMeleeWeapon(item)) {
-                    tooltip.set(0, Component.literal("\uD83D\uDDE1 ").append(originalName));
+                if (override != null && override.weaponDisplayIcon != null) {
+                    tooltip.set(0, Component.literal(override.weaponDisplayIcon + " ").append(originalName));
+                } else {
+                    if (ItemHelper.isRangedWeapon(item)) {
+                        tooltip.set(0, Component.literal("\uD83C\uDFF9 ").append(originalName));
+                    } else if (ItemHelper.isMeleeWeapon(item)) {
+                        tooltip.set(0, Component.literal("\uD83D\uDDE1 ").append(originalName));
+                    }
                 }
             }
 

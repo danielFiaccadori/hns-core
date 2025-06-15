@@ -91,11 +91,14 @@ public class ServerConfig implements ConfigData {
     public boolean armor_impact_stealthiness = true;
     public boolean invisibility_impact_stealthiness = true;
 
-    @Comment("True vision mobs: can detect the player even if stealth (format: 'mod_id:mob_id, ...')")
+    @Comment("""
+            True vision mobs: can detect the player even if stealth (format: 'mod_id:mob_id, ...')
+            (some mobs can have this enabled by default through datapacks)
+            """)
     public List<String> true_vision_mobs = List.of(
             "minecraft:enderman",
-            "minecraft:warden",
             "minecraft:spider",
+            "minecraft:warden",
             "minecraft:wither",
             "minecraft:ender_dragon",
             "minecraft:phantom"
@@ -156,8 +159,10 @@ public class ServerConfig implements ConfigData {
     public boolean should_mobs_patrol = true;
     public boolean should_mobs_listen_player = true;
     public boolean should_mobs_alert_others = true;
+
     public float mobs_listening_radius = 0.2F;
     public float mobs_perception_radius = 0.2F;
+    public int max_detection_range = 64;
 
     public List<String> mob_sound_whitelist = List.of(
             "minecraft:block.wooden_door.open",

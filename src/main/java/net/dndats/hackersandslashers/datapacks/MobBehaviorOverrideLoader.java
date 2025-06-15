@@ -21,7 +21,7 @@ public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener 
     public final Map<ResourceLocation, MobBehaviorOverride> overrides = new HashMap<>();
 
     public MobBehaviorOverrideLoader() {
-        super(GSON, "stat_override");
+        super(GSON, "mob_behavior_override");
     }
 
     public MobBehaviorOverride getOverride(ResourceLocation id) {

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.utils.helper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
@@ -34,6 +35,24 @@ public class TargetSelectorHelper {
         });
 
         return builder.toString();
+    }
+
+    public static boolean isFriendly(Mob mob, Player player) {
+        if (mob == null || player == null) {
+            return false;
+        }
+
+        if (mob instanceof TamableAnimal tamableAnimal) {
+            if (tamableAnimal.isOwnedBy(player)) {
+                return true;
+            }
+        }
+
+        if (mob.isAlliedTo(player)) {
+            return true;
+        }
+
+        return false;
     }
 
 

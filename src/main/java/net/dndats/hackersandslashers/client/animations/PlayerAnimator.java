@@ -11,8 +11,8 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.network.packets.PacketPlayAnimationAtPlayer;
-import net.dndats.hackersandslashers.common.network.packets.PacketServerCancelAnimation;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketServerCancelAnimation;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -117,7 +117,7 @@ public class PlayerAnimator {
     private static void cancelServerAnimation(LevelAccessor world, Entity entity) {
         if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
-                    new PacketServerCancelAnimation());
+                    new S2C_PacketServerCancelAnimation());
         }
     }
 
@@ -167,7 +167,7 @@ public class PlayerAnimator {
     private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName) {
         if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
-                    new PacketPlayAnimationAtPlayer(animationName, entity.getId(), false));
+                    new S2C_PacketPlayAnimationAtPlayer(animationName, entity.getId(), false));
         }
     }
 

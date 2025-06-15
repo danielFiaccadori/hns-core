@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.common.data.MobData;
-import net.dndats.hackersandslashers.common.network.packets.PacketSpawnStaggerParticle;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
@@ -27,28 +27,24 @@ public class EntityHelper {
 
     // Memory Management
 
-    public static List<Entity> getMobMemories(Mob mob) {
-        return getDetectabilityData(mob).getMobMemory();
+    public static List<Entity> getMobPotentialTargets(Mob mob) {
+        return getDetectabilityData(mob).getPotentialTargets();
     }
 
-    public static void clearMobMemories(Mob mob) {
-        getDetectabilityData(mob).clearMemory();
+    public static void clearMobPotentialTargets(Mob mob) {
+        getDetectabilityData(mob).clearPotentialTargets();
     }
 
-    public static boolean hasMobMemories(Mob mob) {
-        return getDetectabilityData(mob).hasMemories();
+    public static boolean hasMobPotentialTargets(Mob mob) {
+        return getDetectabilityData(mob).hasPotentialTargets();
     }
 
-    public static void makeMobRemember(Mob mob, Entity target) {
-        getDetectabilityData(mob).addOnMemory(target);
+    public static void addMobPotentialTarget(Mob mob, Entity target) {
+        getDetectabilityData(mob).addPotentialTarget(target);
     }
 
-    public static void makeMobForget(Mob mob, Entity target) {
-        getDetectabilityData(mob).forgetMemory(target);
-    }
-
-    public static boolean doMobRemember(Mob mob, Player player) {
-        return getDetectabilityData(mob).hasOnMemory(player);
+    public static void removeMobPotentialTarget(Mob mob, Entity target) {
+        getDetectabilityData(mob).forgetPotentialTarget(target);
     }
 
     // Health Tracking
@@ -85,6 +81,10 @@ public class EntityHelper {
 
     public static boolean getIsSearching(Mob mob) {
         return getDetectabilityData(mob).getAlertState().equals(AlertState.SEARCHING);
+    }
+
+    public static boolean getIsPanicking(Mob mob) {
+        return mob instanceof AgeableMob ageableMob && ageableMob.isPanicking();
     }
 
     public static boolean getIsIdling(Mob mob) {
@@ -151,7 +151,7 @@ public class EntityHelper {
         if (entity == null) {
             throw new IllegalArgumentException("Entity cannot be null.");
         }
-        PacketDistributor.sendToPlayersInDimension((ServerLevel) source.level(), new PacketSpawnStaggerParticle(entity.getId()));
+        PacketDistributor.sendToPlayersInDimension((ServerLevel) source.level(), new S2C_PacketSpawnStaggerParticle(entity.getId()));
         entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false));
     }
 

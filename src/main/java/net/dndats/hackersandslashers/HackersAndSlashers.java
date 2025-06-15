@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.common.setup.*;
 import net.dndats.hackersandslashers.compat.CompatLoader;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.config.ServerConfigWrapper;
+import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.world.effect.MobEffects;
@@ -74,6 +75,7 @@ public class HackersAndSlashers {
     @SubscribeEvent
     public void onAddReloadListeners(AddReloadListenerEvent event) {
         event.addListener(WeaponStatOverrideLoader.INSTANCE);
+        event.addListener(MobBehaviorOverrideLoader.INSTANCE);
     }
 
     @SubscribeEvent

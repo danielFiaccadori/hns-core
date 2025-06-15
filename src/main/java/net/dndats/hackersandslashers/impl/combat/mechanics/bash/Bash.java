@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.bash;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.api.events.PlayerBashEvent;
-import net.dndats.hackersandslashers.common.network.packets.PacketTriggerPlayerBash;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerBash;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -51,7 +51,7 @@ public class Bash {
 
         var playerData = player.getData(ModData.IS_BASHING);
         playerData.setBashing(true);
-        PacketDistributor.sendToServer(new PacketTriggerPlayerBash(playerData, duration));
+        PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerBash(playerData, duration));
     }
 
     public static void handleBashHit(Player player, LivingEntity target) {

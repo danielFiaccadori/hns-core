@@ -55,12 +55,8 @@ public class WeaponCategoryVerifier {
     }
 
     //Getter used to verify weapon classes
-    public static WeaponWeight getUsingWeaponCategory(Player player) {
-        ItemStack usedItem = player.getWeaponItem();
-        return getThisWeaponCategory(player, usedItem);
-    }
 
-    public static WeaponWeight getThisWeaponCategory(Player player, ItemStack itemStack) {
+    public static WeaponWeight getHisWeaponWeight(Player player, ItemStack itemStack) {
         if (ItemHelper.getAttackSpeed(itemStack, player) >= 2.25) {
             return WeaponWeight.LIGHT;
         }
@@ -72,33 +68,5 @@ public class WeaponCategoryVerifier {
         }
         return WeaponWeight.MEDIUM;
     }
-
-    public static boolean isWeapon(ItemStack itemStack) {
-        if (itemStack == null || itemStack.isEmpty()) {
-            return false;
-        }
-
-        WeaponWeight category = getWeaponCategory(itemStack);
-        return category == WeaponWeight.HEAVY ||
-                category == WeaponWeight.MEDIUM ||
-                category == WeaponWeight.LIGHT;
-    }
-
-    private static WeaponWeight getWeaponCategory(ItemStack item) {
-        if (item == null || item.isEmpty()) {
-            return WeaponWeight.NONE;
-        }
-
-        double attackSpeed = ItemHelper.getBaseAttackSpeed(item);
-
-        if (attackSpeed >= 2.25) {
-            return WeaponWeight.LIGHT;
-        } else if (attackSpeed >= 1.5) {
-            return WeaponWeight.MEDIUM;
-        } else {
-            return WeaponWeight.HEAVY;
-        }
-    }
-
 
 }

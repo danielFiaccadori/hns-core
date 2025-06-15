@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.network.packets.PacketSetSneakSprintModifier;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetSneakSprintModifier;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -39,7 +39,7 @@ public class CrouchSprint {
                 PlayerHelper.removeSneakSprintModifier(player);
             }
 
-            PacketDistributor.sendToServer(new PacketSetSneakSprintModifier(wantsModifier));
+            PacketDistributor.sendToServer(new C2S_PacketSetSneakSprintModifier(wantsModifier));
         }
     }
 

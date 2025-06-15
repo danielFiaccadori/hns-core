@@ -36,7 +36,7 @@ public class SneakyAttackLogic extends AbstractCriticalHit {
     public boolean canBeApplied(Entity source, LivingEntity target) {
         if (!(source instanceof Player player)) return false;
         if (target instanceof Player) {
-            return StealthHelper.isBehind(target, player)
+            return StealthHelper.isOnFov(target, player)
                     || source.isInvisible();
         }
         if (target instanceof Mob mob) {
@@ -44,7 +44,7 @@ public class SneakyAttackLogic extends AbstractCriticalHit {
                 return !ageableMob.isPanicking()
                         && ageableMob.getLastAttacker() != player
                         && !mob.isAggressive()
-                        && StealthHelper.isBehind(target, player);
+                        && StealthHelper.isOnFov(target, player);
             }
             // Only activates sneaky attack on unsuspecting entities if the stealth system is currently active
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {

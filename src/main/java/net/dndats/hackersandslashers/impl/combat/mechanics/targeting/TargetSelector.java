@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.targeting;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.api.events.HealingDoneEvent;
+import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
 import net.dndats.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
@@ -36,12 +36,17 @@ public class TargetSelector {
                 if (target.isPresent()) {
                     Player newTarget = target.get();
 
-                    boolean shouldSwitch =
-                            currentTarget == null
-                            || TargetSelectorHelper.getTarget(newTarget, mob).getThreatLevel() >
-                                    TargetSelectorHelper.getTarget(currentTarget, mob).getThreatLevel();
+                    CombatStats newTargetStats = TargetSelectorHelper.getTarget(newTarget, mob);
+                    CombatStats currentTargetStats = (currentTarget != null) ? TargetSelectorHelper.getTarget(currentTarget, mob) : null;
 
-                    if (shouldSwitch && newTarget != currentTarget) {
+                    boolean shouldSwitch = false;
+                    if (currentTarget == null || currentTargetStats == null) {
+                        shouldSwitch = true;
+                    } else if (newTargetStats != null) {
+                        shouldSwitch = newTargetStats.getThreatLevel() > currentTargetStats.getThreatLevel();
+                    }
+
+                    if (shouldSwitch && newTarget != currentTarget && !TargetSelectorHelper.isFriendly(mob, newTarget)) {
                         mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
                         mob.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
 
@@ -53,6 +58,8 @@ public class TargetSelector {
 
                         HackersAndSlashers.LOGGER.info("Mob {} changed its target to {} due to threat value.",
                                 mob.getName().getString(), newTarget.getName().getString());
+                    } else if (!TargetSelectorHelper.isFriendly(mob, newTarget)) {
+                        HackersAndSlashers.LOGGER.info("Mob hasn't changed its target because it is an allied. Gotcha Pitersonix!");
                     }
                 }
 
