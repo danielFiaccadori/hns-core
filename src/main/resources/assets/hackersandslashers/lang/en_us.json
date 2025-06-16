@@ -17,6 +17,10 @@
   "text.autoconfig.hackersandslashers.option.clientConfig.stealtho_meter_style.@Tooltip": "Changes the default Stealth'o meter style.\n(change this if necessary to avoid crosshair compatibility issues)",
   "text.autoconfig.hackersandslashers.option.clientConfig.stealtho_meter_style": "Stealth'o meter style",
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst.@Tooltip": "Enables the critical hit camera burst effect.",
-  "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst": "Enable critical burst"
+  "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst": "Enable critical burst",
+  "text.autoconfig.hackersandslashers.option.clientConfig.debug_mob_detection.@Tooltip": "Enables mob perception visual ranges.",
+  "text.autoconfig.hackersandslashers.option.clientConfig.debug_mob_detection": "Enable mob perception debugger",
+  "text.autoconfig.hackersandslashers.option.clientConfig.critical_effect_color.@Tooltip": "Changes the color of the critical effects.",
+  "text.autoconfig.hackersandslashers.option.clientConfig.critical_effect_color": "Critical effects color"
 
 }

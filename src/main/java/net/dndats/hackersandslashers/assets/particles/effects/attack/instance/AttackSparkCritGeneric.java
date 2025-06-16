@@ -46,8 +46,8 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
 
         // Slightly randomized "critical spark" color variations
         int colorValue = HackersAndSlashersClient.config.critical_effect_color;
-        this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F + this.random.nextFloat() * 0.1F;
-        this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F + this.random.nextFloat() * 0.1F;
+        this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F;
+        this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F;
         this.bCol = (colorValue & 0xFF) / 255.0F; // Keeps a blue tint for the "magical" effect
 
         // Randomly pick a sprite (if multiple textures are available)
