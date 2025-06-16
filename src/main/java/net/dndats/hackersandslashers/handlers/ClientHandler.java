@@ -18,8 +18,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -101,7 +101,7 @@ public class ClientHandler {
             poseStack.pushPose();
             poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
 
-            drawHearingCircle(poseStack, bufferSource, mob, hearingRange);
+            drawListeningRadius(poseStack, bufferSource, mob, hearingRange);
 
             if (fieldOfView > 0) {
                 drawVisionCone(poseStack, bufferSource, mob, visionRange, fieldOfView);
@@ -113,7 +113,7 @@ public class ClientHandler {
         bufferSource.endBatch();
     }
 
-    private static void drawHearingCircle(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Mob mob, double radius) {
+    private static void drawListeningRadius(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Mob mob, double radius) {
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
 
         Matrix4f matrix = poseStack.last().pose();
@@ -139,40 +139,58 @@ public class ClientHandler {
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
         Matrix4f matrix = poseStack.last().pose();
 
-        float eyeY = (float)(mob.getY() + mob.getEyeHeight());
-        float mobX = (float)mob.getX();
-        float mobZ = (float)mob.getZ();
+        Vec3 eyePos = new Vec3(mob.getX(), mob.getY() + mob.getEyeHeight(), mob.getZ());
+
         float yaw = mob.yHeadRot;
 
         float r = 1.0f, g = 0.2f, b = 0.2f, a = 1.0f;
 
         float angleLeft = yaw - (float)fov / 2;
-        float x1 = mobX + (float)(Math.sin(Math.toRadians(-angleLeft)) * visionRange);
-        float z1 = mobZ + (float)(Math.cos(Math.toRadians(-angleLeft)) * visionRange);
+        float x1_theoretical = (float)(eyePos.x + Math.sin(Math.toRadians(-angleLeft)) * visionRange);
+        float z1_theoretical = (float)(eyePos.z + Math.cos(Math.toRadians(-angleLeft)) * visionRange);
+        Vec3 endPointLeft = new Vec3(x1_theoretical, eyePos.y, z1_theoretical);
+
+        Vec3 finalPointLeft = raycastToPoint(mob, eyePos, endPointLeft);
+
+        buffer.addVertex(matrix, (float)eyePos.x, (float)eyePos.y, (float)eyePos.z).setColor(r, g, b, a).setNormal(1, 1, 1);
+        buffer.addVertex(matrix, (float)finalPointLeft.x, (float)finalPointLeft.y, (float)finalPointLeft.z).setColor(r, g, b, a).setNormal(1, 1, 1);
+
 
         float angleRight = yaw + (float)fov / 2;
-        float x2 = mobX + (float)(Math.sin(Math.toRadians(-angleRight)) * visionRange);
-        float z2 = mobZ + (float)(Math.cos(Math.toRadians(-angleRight)) * visionRange);
+        float x2_theoretical = (float)(eyePos.x + Math.sin(Math.toRadians(-angleRight)) * visionRange);
+        float z2_theoretical = (float)(eyePos.z + Math.cos(Math.toRadians(-angleRight)) * visionRange);
+        Vec3 endPointRight = new Vec3(x2_theoretical, eyePos.y, z2_theoretical);
 
-        buffer.addVertex(matrix, mobX, eyeY, mobZ).setColor(r, g, b, a).setNormal(1, 1, 1);
-        buffer.addVertex(matrix, x1, eyeY, z1).setColor(r, g, b, a).setNormal(1, 1, 1);
+        Vec3 finalPointRight = raycastToPoint(mob, eyePos, endPointRight);
 
-        buffer.addVertex(matrix, mobX, eyeY, mobZ).setColor(r, g, b, a).setNormal(1, 1, 1);
-        buffer.addVertex(matrix, x2, eyeY, z2).setColor(r, g, b, a).setNormal(1, 1, 1);
+        buffer.addVertex(matrix, (float)eyePos.x, (float)eyePos.y, (float)eyePos.z).setColor(r, g, b, a).setNormal(1, 1, 1);
+        buffer.addVertex(matrix, (float)finalPointRight.x, (float)finalPointRight.y, (float)finalPointRight.z).setColor(r, g, b, a).setNormal(1, 1, 1);
 
-        for (float i = angleLeft; i <= angleRight - 1; i+=2) {
-            double arcAngle1 = Math.toRadians(-i);
-            double arcAngle2 = Math.toRadians(-(i + 2));
 
-            float arcX1 = mobX + (float)(Math.sin(arcAngle1) * visionRange);
-            float arcZ1 = mobZ + (float)(Math.cos(arcAngle1) * visionRange);
+        Vec3 lastArcPoint = finalPointLeft;
+        for (float i = angleLeft + 2; i <= angleRight; i += 2) {
+            float arcX_theoretical = (float)(eyePos.x + Math.sin(Math.toRadians(-i)) * visionRange);
+            float arcZ_theoretical = (float)(eyePos.z + Math.cos(Math.toRadians(-i)) * visionRange);
+            Vec3 currentArcEndPoint = new Vec3(arcX_theoretical, eyePos.y, arcZ_theoretical);
 
-            float arcX2 = mobX + (float)(Math.sin(arcAngle2) * visionRange);
-            float arcZ2 = mobZ + (float)(Math.cos(arcAngle2) * visionRange);
+            Vec3 currentFinalArcPoint = raycastToPoint(mob, eyePos, currentArcEndPoint);
 
-            buffer.addVertex(matrix, arcX1, eyeY, arcZ1).setColor(r, g, b, 0.5f).setNormal(1, 1, 1);
-            buffer.addVertex(matrix, arcX2, eyeY, arcZ2).setColor(r, g, b, 0.5f).setNormal(1, 1, 1);
+            buffer.addVertex(matrix, (float)lastArcPoint.x, (float)lastArcPoint.y, (float)lastArcPoint.z).setColor(r, g, b, 0.5f).setNormal(1, 1, 1);
+            buffer.addVertex(matrix, (float)currentFinalArcPoint.x, (float)currentFinalArcPoint.y, (float)currentFinalArcPoint.z).setColor(r, g, b, 0.5f).setNormal(1, 1, 1);
+
+            lastArcPoint = currentFinalArcPoint;
         }
+    }
+
+    private static Vec3 raycastToPoint(Mob sourceEntity, Vec3 startPos, Vec3 endPos) {
+        ClipContext context = new ClipContext(
+                startPos,
+                endPos,
+                ClipContext.Block.VISUAL,
+                ClipContext.Fluid.NONE,
+                sourceEntity
+        );
+        return sourceEntity.level().clip(context).getLocation();
     }
 
 }
