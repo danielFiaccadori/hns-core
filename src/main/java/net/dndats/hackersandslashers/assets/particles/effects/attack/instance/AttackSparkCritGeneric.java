@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.assets.particles.effects.attack.instance;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
@@ -40,13 +41,14 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
 
-        this.sparkLength = 1.2F + this.random.nextFloat() * 0.2F;
-        this.sparkWidth = 0.20F;
+        this.sparkLength = 0.50F + this.random.nextFloat() * 0.2F;
+        this.sparkWidth = 0.10F + this.random.nextFloat() * 0.2F;
 
         // Slightly randomized "critical spark" color variations
-        this.rCol = 0.9F + this.random.nextFloat() * 0.1F;  // Brighter white range
-        this.gCol = 0.9F + this.random.nextFloat() * 0.1F;
-        this.bCol = 1.0F;  // Keeps a blue tint for the "magical" effect
+        int colorValue = HackersAndSlashersClient.config.critical_effect_color;
+        this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F + this.random.nextFloat() * 0.1F;
+        this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F + this.random.nextFloat() * 0.1F;
+        this.bCol = (colorValue & 0xFF) / 255.0F; // Keeps a blue tint for the "magical" effect
 
         // Randomly pick a sprite (if multiple textures are available)
         this.pickSprite(spriteSet);
