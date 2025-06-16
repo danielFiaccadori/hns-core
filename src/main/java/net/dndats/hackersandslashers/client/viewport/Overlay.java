@@ -74,7 +74,7 @@ public class Overlay {
         return player.isCrouching();
     }
 
-    private static String getParryCooldownOverlayTexture(double cooldown) {
+    public static String getParryCooldownOverlayTexture(double cooldown) {
         int[] thresholds = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
         String basePath = "hackersandslashers:textures/screens/parry/parry_cd_";
 
@@ -87,7 +87,7 @@ public class Overlay {
         return basePath + "100.png";
     }
 
-    private static String getBashCooldownOverlayTexture(double cooldown) {
+    public static String getBashCooldownOverlayTexture(double cooldown) {
         int[] thresholds = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
         String basePath = "hackersandslashers:textures/screens/bash/bash_cd_";
 
@@ -101,7 +101,7 @@ public class Overlay {
     }
 
 
-    private static String getStealthOMeterOverlayTexture(double visibilityLevel) {
+    public static String getStealthOMeterOverlayTexture(double visibilityLevel) {
         int[] thresholds = {10, 20, 30, 40, 50, 60, 70, 80, 90};
         String basePath;
 

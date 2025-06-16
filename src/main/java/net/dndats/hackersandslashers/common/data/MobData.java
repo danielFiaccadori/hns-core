@@ -147,7 +147,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
             try {
                 alertState = AlertState.valueOf(state.toUpperCase());
             } catch (IllegalArgumentException e) {
-                System.err.println("Invalid AlertState: " + state + ". Defaulting to IDLING.");
                 alertState = AlertState.IDLING;
             }
         }

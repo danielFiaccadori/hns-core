@@ -1,10 +1,12 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketUpdateDebuggerData;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
 

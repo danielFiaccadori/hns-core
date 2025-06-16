@@ -52,6 +52,10 @@ public class Stealth {
                 EntityHelper.resetCurrentTargetId(mob);
             }
 
+            if (alertLevel == 100) {
+                TargetSelectorHelper.addTarget(player, mob);
+            }
+
             EntityHelper.setCurrentTargetId(mob, player);
 
             if (alertLevel < 60 && !EntityHelper.isInCombatWithPlayer(player, mob)) {
