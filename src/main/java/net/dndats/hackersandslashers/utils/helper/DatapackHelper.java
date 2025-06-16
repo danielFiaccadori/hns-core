@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.datapacks.MobBehaviorOverride;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
@@ -23,6 +24,42 @@ public class DatapackHelper {
         return value != null ? value : defaultValue;
     }
 
+    public static double getMobAuditiveAccuracy(Mob mob) {
+        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+
+        Double auditiveAccuracyFromDatapack = getOrDefault(override,
+                o -> (o.perception != null) ? o.perception.auditiveAccuracy : null,
+                null
+        );
+
+        return Objects.requireNonNullElse(auditiveAccuracyFromDatapack, 0.5);
+    }
+
+    public static double getMobLightSensibility(Mob mob) {
+        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+
+        Integer auditiveAccuracyFromDatapack = getOrDefault(override,
+                o -> (o.perception != null) ? o.perception.lightSensibility : null,
+                null
+        );
+
+        return Objects.requireNonNullElse(auditiveAccuracyFromDatapack, 0);
+    }
+
+    public static double getMobVisualAccuracy(Mob mob) {
+        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+
+        Double visualAccuracyFromDatapack = getOrDefault(override,
+                o -> (o.perception != null) ? o.perception.visualAccuracy : null,
+                null
+        );
+
+        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.5);
+    }
+
     public static int getMobVisionRange(Mob mob) {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
@@ -33,8 +70,8 @@ public class DatapackHelper {
                 null
         );
 
-        return Objects.requireNonNullElseGet(visionRangeFromDatapack,
-                () -> (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE) - data.getVisionRangePenalty());
+        return Math.max(0, Objects.requireNonNullElseGet(visionRangeFromDatapack,
+                () -> (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE) - data.getVisionRangePenalty()));
     }
 
     public static int getMobListeningRange(Mob mob) {
@@ -47,11 +84,11 @@ public class DatapackHelper {
                 null
         );
 
-        return Objects.requireNonNullElseGet(listeningRangeFromDatapack,
-                () -> (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE) - data.getListeningRangePenalty());
+        return Math.max(0, Objects.requireNonNullElseGet(listeningRangeFromDatapack,
+                () -> (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE) - data.getListeningRangePenalty()));
     }
 
-    public static double getMobFov(Mob mob) {
+    public static double getMobFov(LivingEntity mob) {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 
@@ -61,9 +98,9 @@ public class DatapackHelper {
         );
 
         if (fovFromDatapack != null) {
-            return fovFromDatapack.doubleValue();
+            return Math.max(0, fovFromDatapack.doubleValue());
         } else {
-            return HackersAndSlashers.serverConfig.mob_fov;
+            return Math.max(0, HackersAndSlashers.serverConfig.mob_fov);
         }
     }
 

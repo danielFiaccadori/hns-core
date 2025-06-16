@@ -62,6 +62,10 @@ public class Stealth {
                 event.setNewAboutToBeSetTarget(null);
             }
 
+            if (PlayerHelper.getVisibilityLevel(player) > 60) {
+                EntityHelper.addMobPotentialTarget(mob, player);
+            }
+
             if (HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
                 EntityHelper.setSightLevel(mob, Math.min(100, Math.max(0, alertLevel + 20)));
             }
@@ -89,9 +93,6 @@ public class Stealth {
                         maxAlert = Math.max(maxAlert, alertPoints);
                         anyPlayerSeen = true;
 
-                        if (PlayerHelper.getVisibilityLevel(player) > 60) {
-                            EntityHelper.addMobPotentialTarget(mob, player);
-                        }
                     }
                 }
 
@@ -362,7 +363,7 @@ public class Stealth {
 
     public static void calculateMobVisionPenalties(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob) {
-            int totalPenalties = StealthHelper.calculateStealthPenalties(mob);
+            int totalPenalties = StealthHelper.calculatePerceptionPenalties(mob);
             mob.getData(ModData.MOB_DATA).setVisionRangePenalty(totalPenalties);
         }
     }

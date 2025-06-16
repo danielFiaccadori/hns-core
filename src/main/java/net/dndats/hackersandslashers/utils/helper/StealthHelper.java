@@ -2,12 +2,8 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
-import net.dndats.hackersandslashers.datapacks.MobBehaviorOverride;
-import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -30,32 +26,25 @@ public class StealthHelper {
         return PlayerHelper.getAttributeValue(player, ModAttributes.SNEAKINESS);
     }
 
-    public static int calculateStealthPenalties(Mob mob) {
-        int totalPenalties = 0;
+    public static int calculatePerceptionPenalties(Mob mob) {
+        int totalPenalty = 0;
 
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-
-        double visionAccuracy = DatapackHelper.getOrDefault(override, o -> o.perception.visualAccuracy, 0.5);
-
+        double visionAccuracy = DatapackHelper.getMobVisualAccuracy(mob);
         if (mob.level().isRaining()) {
-            totalPenalties += (int) (10 * (1.0 - visionAccuracy));
+            double rainPenaltyBase = 10.0;
+            totalPenalty += (int) (rainPenaltyBase * (1.0 - Math.min(1.0, visionAccuracy)));
         }
 
-        return totalPenalties;
+        return totalPenalty;
     }
 
     public static double getDynamicSightWeight(Player player, Mob mob) {
         if (player == null) return 0;
 
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-
-        double visionAccuracy = DatapackHelper.getOrDefault(override, o -> o.perception.visualAccuracy, 0.5);
+        double visionAccuracy = DatapackHelper.getMobVisualAccuracy(mob);
 
         double weight;
         int lightLevel = getServerSideLightLevel(player);
-        boolean isRaining = player.level().isRainingAt(player.blockPosition());
 
         weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
 
@@ -63,11 +52,6 @@ public class StealthHelper {
         if (TargetSelectorHelper.containsTarget(player, mob)) weight += 50;
 
         // World-specific sight modifiers ----------------------------------------------------------
-
-//        if (isRaining) {
-//            double finalRainEffect = -10 * (1.0 - visionAccuracy);
-//            weight += finalRainEffect;
-//        }
 
         if (isOnBush(player)) {
             double finalBushEffect = -30 * (1.0 - visionAccuracy);
@@ -85,21 +69,21 @@ public class StealthHelper {
         // Entity-specific sight modifiers ----------------------------------------------------------
 
         if (isOnFov(mob, player)) {
-            weight += 20;
+            weight += 40;
         } else {
-            weight -= 5 + EntityHelper.getDistanceBetweenEntities(player, mob);
+            weight -= 10 + EntityHelper.getDistanceBetweenEntities(player, mob);
         }
 
         if (EntityHelper.getIsPatrolling(mob)) {
-            weight += DatapackHelper.getOrDefault(override, o -> o.perception.patrollingAwareness, 25);
+            weight += 20;
         }
 
         if (EntityHelper.getIsSearching(mob)) {
-            weight += DatapackHelper.getOrDefault(override, o -> o.perception.searchingAwareness, 35);
+            weight += 30;
         }
 
         if (EntityHelper.getIsPanicking(mob)) {
-            weight += DatapackHelper.getOrDefault(override, o -> o.perception.panickingAwareness, 40);
+            weight += 40;
         }
 
         // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
@@ -119,10 +103,8 @@ public class StealthHelper {
     }
 
     public static boolean isOnFov(LivingEntity target, LivingEntity behind) {
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 
-        double fieldOfView = DatapackHelper.getOrDefault(override, o -> o.perception.fieldOfView.doubleValue(), (double) HackersAndSlashers.serverConfig.mob_fov);
+        double fieldOfView = DatapackHelper.getMobFov(target);
 
         Vec3 mobForward = Vec3.directionFromRotation(0, target.getYHeadRot());
         Vec3 mobToPlayer = new Vec3(
@@ -175,10 +157,7 @@ public class StealthHelper {
     }
 
     public static float getPerceivedMovementFactor(Player player, Mob mob) {
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-
-        double auditiveAccuracy = DatapackHelper.getOrDefault(override, o -> o.perception.auditiveAccuracy, 1.0);
+        double auditiveAccuracy = DatapackHelper.getMobAuditiveAccuracy(mob);
 
         float baseMovementSoundScore;
         if (player.isCrouching() && player.isSprinting()) {
