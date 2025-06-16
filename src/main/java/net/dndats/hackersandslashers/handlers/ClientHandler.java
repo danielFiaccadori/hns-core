@@ -8,15 +8,11 @@ import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
-import net.dndats.hackersandslashers.datapacks.MobBehaviorOverride;
-import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.impl.tooltips.TooltipBuilder;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -71,46 +67,42 @@ public class ClientHandler {
 
     @SubscribeEvent
     public static void renderDetectionRanges(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-            return;
-        }
-
-        Minecraft mc = Minecraft.getInstance();
-
-        if (!mc.getEntityRenderDispatcher().shouldRenderHitBoxes()) {
-            return;
-        }
-
-        Player player = mc.player;
-        Level level = mc.level;
-        if (player == null || level == null) return;
-
-        PoseStack poseStack = event.getPoseStack();
-        MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
-        Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
-
-        level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
-
-            ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-            MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-
-            int visionRange = DatapackHelper.getMobVisionRange(mob);
-            int hearingRange = DatapackHelper.getMobListeningRange(mob);
-            double fieldOfView = DatapackHelper.getMobFov(mob);
-
-            poseStack.pushPose();
-            poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-
-            drawListeningRadius(poseStack, bufferSource, mob, hearingRange);
-
-            if (fieldOfView > 0) {
-                drawVisionCone(poseStack, bufferSource, mob, visionRange, fieldOfView);
+        if (HackersAndSlashersClient.config.debug_mob_detection) {
+            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+                return;
             }
 
-            poseStack.popPose();
-        });
+            Minecraft mc = Minecraft.getInstance();
 
-        bufferSource.endBatch();
+            Player player = mc.player;
+
+            Level level = mc.level;
+            if (player == null || level == null) return;
+
+            PoseStack poseStack = event.getPoseStack();
+            MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
+            Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
+
+            level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
+                
+                int visionRange = DatapackHelper.getMobVisionRange(mob);
+                int hearingRange = DatapackHelper.getMobListeningRange(mob);
+                double fieldOfView = DatapackHelper.getMobFov(mob);
+
+                poseStack.pushPose();
+                poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
+
+                drawListeningRadius(poseStack, bufferSource, mob, hearingRange);
+
+                if (fieldOfView > 0) {
+                    drawVisionCone(poseStack, bufferSource, mob, visionRange, fieldOfView);
+                }
+
+                poseStack.popPose();
+            });
+
+            bufferSource.endBatch();
+        }
     }
 
     private static void drawListeningRadius(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Mob mob, double radius) {
@@ -118,7 +110,7 @@ public class ClientHandler {
 
         Matrix4f matrix = poseStack.last().pose();
 
-        float r = 1.0f, g = 1.0f, b = 0.0f, a = 1.0f;
+        float r = 1.0f, g = 1.0f, b = 0.0f, a = 0.5f;
 
         for (int i = 0; i < 360; i++) {
             double angle1 = Math.toRadians(i);
@@ -143,7 +135,7 @@ public class ClientHandler {
 
         float yaw = mob.yHeadRot;
 
-        float r = 1.0f, g = 0.2f, b = 0.2f, a = 1.0f;
+        float r = 1.0f, g = 0.2f, b = 0.2f, a = 0.75f;
 
         float angleLeft = yaw - (float)fov / 2;
         float x1_theoretical = (float)(eyePos.x + Math.sin(Math.toRadians(-angleLeft)) * visionRange);

@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.assets.particles.critical.type.instance;
 
 import net.dndats.hackersandslashers.assets.particles.EntityAttachedSheetParticle;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
@@ -21,9 +22,12 @@ public class CritGeneric extends EntityAttachedSheetParticle {
         this.xd = vx * 1;
         this.yd = vy * 1;
         this.zd = vz * 1;
-        this.rCol = 0.85F;
-        this.gCol = 0.85F;
-        this.bCol = 1;
+
+        int colorValue = HackersAndSlashersClient.config.critical_effect_color;
+        this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F;
+        this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F;
+        this.bCol = (colorValue & 0xFF) / 255.0F;
+
         this.pickSprite(spriteSet);
     }
 

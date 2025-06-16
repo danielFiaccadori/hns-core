@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.minecraft.client.Minecraft;
@@ -46,7 +47,7 @@ public record S2C_PacketDamageFlashEffect(int targetEntityId, int color) impleme
 
         Entity targetEntity = mc.level.getEntity(message.targetEntityId());
         if (targetEntity != null) {
-            DamageFlashManager.setFlash(targetEntity, message.color());
+            DamageFlashManager.setFlash(targetEntity, HackersAndSlashersClient.config.critical_effect_color);
         }
     }
 
