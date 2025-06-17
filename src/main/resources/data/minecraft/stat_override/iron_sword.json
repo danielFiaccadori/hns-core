@@ -1,6 +1,5 @@
 {
-  "parryCooldown": 15,
-  "criticalMultiplier": 2,
-  "lethality": 2,
-  "weaponDisplayIcon": "\uD83E\uDE93"
+  "lethality": 10,
+  "armorPenetration": 100,
+  "parryCooldown": 20
 }
