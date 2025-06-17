@@ -82,27 +82,6 @@ public class DebugManager {
                         if (fieldOfView > 0) {
                             drawVisionCone(poseStack, bufferSource, mob, visionRange, fieldOfView);
                         }
-
-//                        poseStack.pushPose();
-//                        poseStack.translate(mob.getX(), mob.getY() + mob.getEyeHeight() + 1, mob.getZ());
-//
-//                        drawInfoText(poseStack, bufferSource, mob);
-//                        poseStack.popPose();
-
-                        // Novas coisas
-//                        double alertLevel = EntityHelper.getSightLevel(mob);
-//
-//                        String texturePathStr = getSightOverlay(alertLevel);
-//                        ResourceLocation textureLocation = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/screens/legacy/alert_50");
-//
-//                        poseStack.pushPose();
-//                        poseStack.translate(mob.getX(), mob.getY() + mob.getBbHeight() + 0.75, mob.getZ());
-//                        poseStack.mulPose(mc.gameRenderer.getMainCamera().rotation());
-//                        poseStack.scale(-0.025f, -0.025f, 0.025f);
-//
-//                        drawTextureBillboard(poseStack, bufferSource, textureLocation, 16f);
-
-                        poseStack.popPose();
                     }
                 });
 
