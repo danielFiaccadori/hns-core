@@ -12,14 +12,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
+import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ClientStatTooltipComponent implements ClientTooltipComponent {
 
-    private static final int ICON_SIZE = 11;
+    private static final int ICON_SIZE = 7;
     private static final int PADDING = 1;
-    private final float textScale = 0.70f;
+    private static final int VERTICAL_PADDING = 4;
+    private final float textScale = 0.75f;
 
     private final List<TooltipElement> elements;
 
@@ -29,7 +31,7 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
 
     @Override
     public int getHeight() {
-        return ICON_SIZE;
+        return ICON_SIZE + VERTICAL_PADDING;
     }
 
     @Override
@@ -49,20 +51,21 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
     @Override
     public void renderImage(@NotNull Font font, int x, int y, @NotNull GuiGraphics guiGraphics) {
         int currentX = x;
+        float centeredY = y + (this.getHeight() - ICON_SIZE) / 2f - 1;
 
         for (TooltipElement element : this.elements) {
             if (element instanceof TooltipElement.ImageElement img) {
-                guiGraphics.blit(img.texture(), currentX, y, 0, 0, img.width(), img.height(), img.width(), img.height());
+                guiGraphics.blit(img.texture(), currentX, (int)centeredY, 0, 0, img.width(), img.height(), img.width(), img.height());
                 currentX += img.width() + PADDING;
             } else if (element instanceof TooltipElement.TextElement txt) {
                 guiGraphics.pose().pushPose();
 
-                float yOffset = y + (ICON_SIZE / 2f) - (font.lineHeight * this.textScale / 2f);
+                float yOffsetText = centeredY + (ICON_SIZE / 2f) - (font.lineHeight * this.textScale / 2f);
 
-                guiGraphics.pose().translate(currentX, yOffset, 0);
+                guiGraphics.pose().translate(currentX, yOffsetText, 0);
                 guiGraphics.pose().scale(this.textScale, this.textScale, 1.0f);
 
-                guiGraphics.drawString(font, txt.text(), 0, 0, -1, true);
+                guiGraphics.drawString(font, txt.text(), 0, 0, -1, false);
 
                 guiGraphics.pose().popPose();
 
@@ -83,14 +86,18 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
 
         if (critMultiplier > 1) {
             result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/crit.png"), ICON_SIZE, ICON_SIZE));
-            result.add(new TooltipElement.TextElement(Component.literal(critMultiplier + "x Crit")));
+            if (criticalStats.enchantmentBonus > 1) {
+                result.add(new TooltipElement.TextElement(Component.literal(" " + critMultiplier + "x").withColor(Color.YELLOW.getRGB())));
+            } else {
+                result.add(new TooltipElement.TextElement(Component.literal(" " + critMultiplier + "x")));
+            }
         }
 
         if (armorPenetration > 0) {
             result.add(new TooltipElement.TextElement(Component.literal("§7 | ")));
 
             result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/pen.png"), ICON_SIZE, ICON_SIZE));
-            result.add(new TooltipElement.TextElement(Component.literal(armorPenetration + "%")));
+            result.add(new TooltipElement.TextElement(Component.literal(" " + armorPenetration + "%")));
 
             if (lethality > 0) {
                 result.add(new TooltipElement.TextElement(Component.literal("§7 | ")));

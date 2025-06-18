@@ -84,7 +84,7 @@ public class StealthHandler {
     public static void handleCalculateMobVisionPenalties(EntityTickEvent.Post event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.calculateMobVisionPenalties(event);
+                Stealth.calculateMobPenalties(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);

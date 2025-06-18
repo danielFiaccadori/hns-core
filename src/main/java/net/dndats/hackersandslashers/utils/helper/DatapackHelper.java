@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.datapacks.MobBehaviorOverride;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,7 +34,7 @@ public class DatapackHelper {
                 null
         );
 
-        return Objects.requireNonNullElse(auditiveAccuracyFromDatapack, 0.5);
+        return Objects.requireNonNullElse(auditiveAccuracyFromDatapack, 0.0);
     }
 
     public static double getMobLightSensibility(Mob mob) {
@@ -57,7 +58,7 @@ public class DatapackHelper {
                 null
         );
 
-        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.5);
+        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.0);
     }
 
     public static int getMobVisionRange(Mob mob) {
@@ -65,13 +66,15 @@ public class DatapackHelper {
         MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
         MobData data = mob.getData(ModData.MOB_DATA);
 
+        int defaultVisionRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+
         Integer visionRangeFromDatapack = getOrDefault(override,
                 o -> (o.perception != null) ? o.perception.visionRange : null,
                 null
         );
 
         return Math.max(0, Objects.requireNonNullElseGet(visionRangeFromDatapack,
-                () -> (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE) - data.getVisionRangePenalty()));
+                () -> defaultVisionRange - data.getVisionRangePenalty()));
     }
 
     public static int getMobListeningRange(Mob mob) {
@@ -79,13 +82,15 @@ public class DatapackHelper {
         MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
         MobData data = mob.getData(ModData.MOB_DATA);
 
+        int defaultListeningRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+
         Integer listeningRangeFromDatapack = getOrDefault(override,
                 o -> (o.perception != null) ? o.perception.listeningRange : null,
                 null
         );
 
         return Math.max(0, Objects.requireNonNullElseGet(listeningRangeFromDatapack,
-                () -> (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE) - data.getListeningRangePenalty()));
+                () -> defaultListeningRange - data.getListeningRangePenalty()));
     }
 
     public static double getMobFov(LivingEntity mob) {
