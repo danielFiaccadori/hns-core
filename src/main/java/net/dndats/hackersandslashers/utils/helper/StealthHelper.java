@@ -26,13 +26,23 @@ public class StealthHelper {
         return PlayerHelper.getAttributeValue(player, ModAttributes.SNEAKINESS);
     }
 
-    public static int calculatePerceptionPenalties(Mob mob) {
+    public static int calculateVisionPenalties(Mob mob) {
         int totalPenalty = 0;
 
-        double visionAccuracy = DatapackHelper.getMobVisualAccuracy(mob);
+        double visionRange = DatapackHelper.getMobVisionRange(mob);
         if (mob.level().isRaining()) {
-            double rainPenaltyBase = 10.0;
-            totalPenalty += (int) (rainPenaltyBase * (1.0 - Math.min(1.0, visionAccuracy)));
+            totalPenalty += (int) Math.max(0, visionRange / 3);
+        }
+
+        return totalPenalty;
+    }
+
+    public static int calculateListeningPenalties(Mob mob) {
+        int totalPenalty = 0;
+
+        double listeningRange = DatapackHelper.getMobListeningRange(mob);
+        if (mob.level().isRaining()) {
+            totalPenalty += (int) Math.max(0, listeningRange / 3);
         }
 
         return totalPenalty;
@@ -54,7 +64,7 @@ public class StealthHelper {
         // World-specific sight modifiers ----------------------------------------------------------
 
         if (isOnBush(player)) {
-            double finalBushEffect = -30 * (1.0 - visionAccuracy);
+            double finalBushEffect = -80 * (1.0 - visionAccuracy);
             weight += finalBushEffect;
         }
 

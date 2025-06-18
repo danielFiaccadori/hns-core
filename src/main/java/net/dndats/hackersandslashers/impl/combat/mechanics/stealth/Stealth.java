@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.*;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -115,7 +116,7 @@ public class Stealth {
         }
     }
 
-    private static final Integer MAX_DETECTION_RANGE = HackersAndSlashers.serverConfig.max_detection_range;
+    private static final Integer MAX_DETECTION_RANGE = 64;
 
     /**
      * This method calculates the probability of the player being targeted based on its environment.
@@ -312,11 +313,11 @@ public class Stealth {
         SoundEvent sound = event.getSound().value();
         if (HackersAndSlashers.serverConfig.isSoundAllowed(sound)) {
 
-            double maxSearchRange = HackersAndSlashers.serverConfig.max_detection_range;
+            double maxSearchRange = MAX_DETECTION_RANGE;
             AABB broadSearchArea = new AABB(event.getPosition(), event.getPosition()).inflate(maxSearchRange);
             List<Mob> nearbyMobs = event.getLevel().getEntitiesOfClass(Mob.class, broadSearchArea);
 
-            List<Player> playersNearSound = event.getLevel().getEntitiesOfClass(Player.class, new AABB(event.getPosition(), event.getPosition()).inflate(3));
+            List<Player> playersNearSound = event.getLevel().getEntitiesOfClass(Player.class, new AABB(event.getPosition(), event.getPosition()).inflate(5));
             if (playersNearSound.isEmpty()) return;
             Player closestPlayer = playersNearSound.getFirst();
 
@@ -341,8 +342,7 @@ public class Stealth {
 
         if (event.getProjectile().getOwner() instanceof Player player) {
 
-            final double MAX_SEARCH_RANGE = HackersAndSlashers.serverConfig.max_detection_range;
-            AABB broadSearchArea = projectile.getBoundingBox().inflate(MAX_SEARCH_RANGE);
+            AABB broadSearchArea = projectile.getBoundingBox().inflate(MAX_DETECTION_RANGE);
             List<Mob> nearbyMobs = projectile.level().getEntitiesOfClass(Mob.class, broadSearchArea);
 
             for (Mob mob : nearbyMobs) {
@@ -365,10 +365,13 @@ public class Stealth {
         }
     }
 
-    public static void calculateMobVisionPenalties(EntityTickEvent.Post event) {
+    public static void calculateMobPenalties(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob) {
-            int totalPenalties = StealthHelper.calculatePerceptionPenalties(mob);
-            mob.getData(ModData.MOB_DATA).setVisionRangePenalty(totalPenalties);
+            int totalVisionPenalties = StealthHelper.calculateVisionPenalties(mob);
+            int totalListeningPenalties = StealthHelper.calculateListeningPenalties(mob);
+
+            mob.getData(ModData.MOB_DATA).setVisionRangePenalty(totalVisionPenalties);
+            mob.getData(ModData.MOB_DATA).setListeningRangePenalty(totalListeningPenalties);
         }
     }
 
