@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.viewport.ClientStealthOMeterEasing;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.data.VisibilityLevelData;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
@@ -37,6 +38,9 @@ public record S2C_PacketSetPlayerVisibility(VisibilityLevelData data) implements
                 context.player().getData(ModData.VISIBILITY_LEVEL).deserializeNBT(context.player().registryAccess(),
                     message.data().serializeNBT(context.player().registryAccess()));
                 context.player().setData(ModData.VISIBILITY_LEVEL, message.data());
+
+                // Setups the easing effect
+                ClientStealthOMeterEasing.setTargetVisibility(message.data().getVisibilityLevel());
             }).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
                 return null;

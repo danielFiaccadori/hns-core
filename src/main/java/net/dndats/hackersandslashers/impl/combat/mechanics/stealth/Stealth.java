@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
@@ -33,53 +34,28 @@ public class Stealth {
      * @param event: the event responsible by changing the behavior of aware mobs
      */
 
+    @SubscribeEvent
     public static void stealthBehaviorByTargeting(LivingChangeTargetEvent event) {
-
-        /*
-                                                      Welcome to the
-                                           --{ 🔹 STEALTH'O METER HEART:D 🔹 }--
-
-                         This class and methods tries to simulate a detection system for
-                         Minecraft's vanilla entities. All methods here represents the behavior
-                         of this function.
-
-         */
-
         if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)) {
-
             double alertLevel = EntityHelper.getSightLevel(mob);
-
-            if (alertLevel == 0) {
-                EntityHelper.resetCurrentTargetId(mob);
-            }
-
-            if (alertLevel == 100) {
-                TargetSelectorHelper.addTarget(player, mob);
-            }
 
             EntityHelper.setCurrentTargetId(mob, player);
 
-            if (alertLevel < 60 && !EntityHelper.isInCombatWithPlayer(player, mob)) {
-                mob.setTarget(null);
-            }
+            if (alertLevel == 0) EntityHelper.resetCurrentTargetId(mob);
+            if (alertLevel >= 60) EntityHelper.addMobPotentialTarget(mob, player);
+            if (alertLevel >= 90) TargetSelectorHelper.addTarget(player, mob);
 
-            if (alertLevel < 60) {
-                event.setNewAboutToBeSetTarget(null);
-            }
+            if (alertLevel < 90) {
+                event.setCanceled(true);
 
-            if (PlayerHelper.getVisibilityLevel(player) > 60) {
-                EntityHelper.addMobPotentialTarget(mob, player);
+                if (mob.getTarget() == player) {
+                    mob.setTarget(null);
+                }
             }
-
-            if (HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
-                EntityHelper.setSightLevel(mob, Math.min(100, Math.max(0, alertLevel + 20)));
-            }
-
         }
-
     }
 
-    public static void mobVisionPerception(EntityTickEvent.Pre event) {
+    public static void mobPerception(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob) {
             if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
 

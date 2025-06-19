@@ -5,6 +5,7 @@ import com.mojang.datafixers.util.Either;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
+import net.dndats.hackersandslashers.client.viewport.ClientStealthOMeterEasing;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
@@ -30,20 +32,34 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public class ClientHandler {
 
 
-
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onGatherTooltipComponents(RenderTooltipEvent.GatherComponents event) {
         ItemStack stack = event.getItemStack();
         Player player = Minecraft.getInstance().player;
 
         if (player != null && (ItemHelper.isMeleeWeapon(stack) || ItemHelper.isRangedWeapon(stack))) {
+            var tooltipElements = event.getTooltipElements();
 
-            event.getTooltipElements().add(1, Either.right(new StatTooltipComponent(stack, player)));
+            int insertionIndex;
+
+            if (ModList.get().isLoaded("legendarytooltips")) {
+                // TODO: crashando (out of bounds)
+                insertionIndex = 3;
+            } else {
+                insertionIndex = 1;
+            }
+
+            if (tooltipElements.size() < insertionIndex) {
+                insertionIndex = tooltipElements.size();
+            }
+
+            event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(stack, player)));
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void renderOverlay(RenderGuiEvent.Pre event) {
+        ClientStealthOMeterEasing.updateAnimation();
         Overlay.renderDetectionOverlay(event);
         Overlay.renderCooldownOverlay(event);
     }
