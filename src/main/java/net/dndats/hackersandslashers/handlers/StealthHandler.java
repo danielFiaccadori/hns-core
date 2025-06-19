@@ -33,13 +33,13 @@ public class StealthHandler {
     private static int scheduledMobTick = 0;
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void handleStealthBehaviorVision(EntityTickEvent.Pre event) {
+    public static void handleStealthBehaviorVision(EntityTickEvent.Post event) {
         try {
             scheduledMobTick++;
             if (scheduledMobTick >= 5) {
                 scheduledMobTick = 0;
                 if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                    Stealth.mobVisionPerception(event);
+                    Stealth.mobPerception(event);
                 }
             }
         } catch (Exception e) {

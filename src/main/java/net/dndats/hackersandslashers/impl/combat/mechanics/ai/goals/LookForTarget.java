@@ -42,6 +42,7 @@ public class LookForTarget extends Goal {
     public boolean canContinueToUse() {
         return ticksPassed < duration
                 && EntityHelper.getIsSearching(mob)
+                && !EntityHelper.hasMobPotentialTargets(mob)
                 && mob.getTarget() == null;
     }
 

@@ -28,7 +28,7 @@ public class Overlay {
             Player player = Minecraft.getInstance().player;
             if (player == null || !canRender(player)) return;
 
-            double visibilityLevel = PlayerHelper.getVisibilityLevel(player);
+            double visibilityLevel = ClientStealthOMeterEasing.getCurrentAnimatedVisibility();
             String texturePath = getStealthOMeterOverlayTexture(visibilityLevel);
             OverlayHelper.renderStealthOMeterOverlay(event, texturePath, player);
         }

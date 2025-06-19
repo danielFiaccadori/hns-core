@@ -58,8 +58,9 @@ public class StealthHelper {
 
         weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
 
-        if (mob.isSleeping()) weight -= 50;     // Sleeping is a state, so mobs get globally less aware
-        if (TargetSelectorHelper.containsTarget(player, mob)) weight += 50;
+        if (mob.isSleeping()) weight -= 50;
+        // Prevents loss of target while in combat
+        if (TargetSelectorHelper.containsTarget(player, mob) || EntityHelper.isInCombatWithPlayer(player, mob)) weight += 100;
 
         // World-specific sight modifiers ----------------------------------------------------------
 

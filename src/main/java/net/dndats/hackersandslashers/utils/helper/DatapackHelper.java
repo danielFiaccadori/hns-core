@@ -34,7 +34,7 @@ public class DatapackHelper {
                 null
         );
 
-        return Objects.requireNonNullElse(auditiveAccuracyFromDatapack, 0.0);
+        return Objects.requireNonNullElse(auditiveAccuracyFromDatapack, 0.5);
     }
 
     public static double getMobLightSensibility(Mob mob) {
@@ -58,7 +58,7 @@ public class DatapackHelper {
                 null
         );
 
-        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.0);
+        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.5);
     }
 
     public static int getMobVisionRange(Mob mob) {
