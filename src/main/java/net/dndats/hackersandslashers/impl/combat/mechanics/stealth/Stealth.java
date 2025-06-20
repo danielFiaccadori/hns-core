@@ -4,18 +4,17 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.utils.helper.*;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
@@ -34,7 +33,6 @@ public class Stealth {
      * @param event: the event responsible by changing the behavior of aware mobs
      */
 
-    @SubscribeEvent
     public static void stealthBehaviorByTargeting(LivingChangeTargetEvent event) {
         if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)) {
             double alertLevel = EntityHelper.getSightLevel(mob);
@@ -55,7 +53,7 @@ public class Stealth {
         }
     }
 
-    public static void mobPerception(EntityTickEvent.Post event) {
+    public static void mobPerception(EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof Mob mob) {
             if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
 
@@ -69,7 +67,7 @@ public class Stealth {
                 for (Player player : nearbyPlayers) {
                     int mobVisionRange = DatapackHelper.getMobVisionRange(mob);
 
-                    if (mob.distanceToSqr(player) <= mobVisionRange * mobVisionRange && EntityHelper.canSee(player, mob)) {
+                    if (mob.distanceToSqr(player) <= mobVisionRange * mobVisionRange && EntityHelper.hasLos(player, mob)) {
                         double alertPoints = calculateAlertPoints(player, mob);
                         maxAlert = Math.max(maxAlert, alertPoints);
                         anyPlayerSeen = true;
@@ -109,7 +107,7 @@ public class Stealth {
         points -= StealthHelper.getSneakiness(player);
         points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 50 : 0;
 
-        if (EntityHelper.canSee(player, mob)) {
+        if (EntityHelper.hasLos(player, mob)) {
             points += StealthHelper.getDynamicSightWeight(player, mob);
             points += StealthHelper.getDynamicLightWeight(player);
         }
@@ -145,9 +143,8 @@ public class Stealth {
 
     private static boolean isMobTrackingPlayer(Mob mob, Player player) {
         MobData data = mob.getData(ModData.MOB_DATA);
-        return data.getSightLevel() > 0 && (
-                (mob instanceof AgeableMob ||
-                        (!data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString()) || TargetSelectorHelper.containsTarget(player, mob)))
+        return data.getSightLevel() > 0 &&
+                ((mob instanceof AgeableMob || mob instanceof NeutralMob) || !data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString()) || TargetSelectorHelper.containsTarget(player, mob)
         );
     }
 
@@ -157,7 +154,7 @@ public class Stealth {
      * @param event: the event responsible by managing the alert state
      */
 
-    public static void mobAlert(EntityTickEvent.Pre event) {
+    public static void decayMobAlert(EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof Mob mob) {
             if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
                 if (EntityHelper.hasMobPotentialTargets(mob)) {

@@ -58,7 +58,7 @@ public class StealthHelper {
 
         weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
 
-        if (mob.isSleeping()) weight -= 50;
+        if (mob.isSleeping()) weight -= 20;
         // Prevents loss of target while in combat
         if (TargetSelectorHelper.containsTarget(player, mob) || EntityHelper.isInCombatWithPlayer(player, mob)) weight += 100;
 

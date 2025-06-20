@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle;
 import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -129,7 +129,7 @@ public class EntityHelper {
 
     // Line of Sight
 
-    public static boolean canSee(Player player, LivingEntity entity) {
+    public static boolean hasLos(Player player, LivingEntity entity) {
         if (entity instanceof Mob mob) {
             if (mob instanceof FlyingMob) {
                 return player.level().canSeeSky(player.blockPosition());

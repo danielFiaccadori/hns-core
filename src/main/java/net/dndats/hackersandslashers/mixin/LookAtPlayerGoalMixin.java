@@ -31,10 +31,12 @@ public class LookAtPlayerGoalMixin {
     @Inject(method = "canUse", at = @At("HEAD"), cancellable = true)
     public void hackers_and_slashers$canUse(CallbackInfoReturnable<Boolean> cir) {
         if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-            if (this.lookAtType == Player.class && (EntityHelper.getSightLevel(mob) < 40) && PlayerHelper.getVisibilityLevel((Player) lookAt) < 40) {
-                cir.setReturnValue(false);
-                cir.cancel();
-                return;
+            if (this.lookAt instanceof Player) {
+                if (this.lookAtType == Player.class && (EntityHelper.getSightLevel(mob) < 40) && PlayerHelper.getVisibilityLevel((Player) lookAt) < 40) {
+                    cir.setReturnValue(false);
+                    cir.cancel();
+                    return;
+                }
             }
         } else {
             return;

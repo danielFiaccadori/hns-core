@@ -7,13 +7,13 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public class StealthExtras {
 
     public static void wakeUpSleepingMob(EntityTickEvent.Pre event) {
-        if (event.getEntity() instanceof AgeableMob mob) {
-            if (mob.isSleeping()) {
-                if (EntityHelper.getSightLevel(mob) >= 90) {
-                    mob.stopSleeping();
-                }
-            }
-        }
+//        if (event.getEntity() instanceof AgeableMob mob) {
+//            if (mob.isSleeping()) {
+//                if (EntityHelper.getSightLevel(mob,) >= 90) {
+//                    mob.stopSleeping();
+//                }
+//            }
+//        }
     }
 
 }
