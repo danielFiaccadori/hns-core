@@ -33,7 +33,7 @@ public class StealthHandler {
     private static int scheduledMobTick = 0;
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void handleStealthBehaviorVision(EntityTickEvent.Post event) {
+    public static void handleStealthBehaviorVision(EntityTickEvent.Pre event) {
         try {
             scheduledMobTick++;
             if (scheduledMobTick >= 5) {
@@ -117,7 +117,7 @@ public class StealthHandler {
     public static void handleMobAlert(EntityTickEvent.Pre event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.mobAlert(event);
+                Stealth.decayMobAlert(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);

@@ -18,7 +18,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
     private List<Entity> potentialTargets = new LinkedList<>();
     private HashMap<Player, CombatStats> targets = new HashMap<>();
-    private double sightLevel = 0;
+    private double sightLevel;
     private AlertState alertState = AlertState.IDLING;
 
     private int visionRangePenalty;
