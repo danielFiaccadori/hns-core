@@ -2,7 +2,7 @@
   "perception": {
     "fieldOfView": 200,
     "listeningRange": 6,
-    "lightSensibility": 8,
+    "lightSensibility": 100,
     "visionRange": 6
   }
 }

@@ -54,7 +54,7 @@ public class StealthHelper {
 
         double visionAccuracy = DatapackHelper.getMobVisualAccuracy(mob);
 
-        int actualLightLevel = getServerSideLightLevel(player);
+        int actualLightLevel = getLightLevelAtEntity(player);
         int lightSensibility = DatapackHelper.getMobLightSensibility(mob);
 
         int effectiveLightLevel = Mth.clamp(actualLightLevel + lightSensibility, 0, 15);
@@ -82,10 +82,12 @@ public class StealthHelper {
 
         // Entity-specific sight modifiers ----------------------------------------------------------
 
+//        if (EntityHelper.hasLoS(player, mob)) {
+//            weight *= 1; // <- having LoS, increases the current weight by x%
+//        }
+
         if (isOnFov(mob, player)) {
             weight += 40;
-        } else {
-            weight -= 10 + EntityHelper.getDistanceBetweenEntities(player, mob);
         }
 
         if (EntityHelper.getIsPatrolling(mob)) {
@@ -128,15 +130,18 @@ public class StealthHelper {
         ).normalize();
         double angle = Math.acos(mobForward.dot(mobToPlayer)) * (180 / Math.PI);
 
-        return angle <= (fieldOfView / 2);
+        return angle <= (fieldOfView / 2) && EntityHelper.hasLoS(behind, target);
     }
 
-    public static int getDynamicLightWeight(Entity entity) {
+    public static int getDynamicLightWeight(Entity entity, Mob observer) {
         Level level = entity.level();
-        int light = level.isClientSide ? getClientSideLightLevel(entity) : getServerSideLightLevel(entity);
+        int actualLightLevel = level.isClientSide ? getLightLevelAtEntityClient(entity) : getLightLevelAtEntity(entity);
+        int lightSensibility = DatapackHelper.getMobLightSensibility(observer);
+
+        int effectiveLightLevel = Mth.clamp(actualLightLevel + lightSensibility, 0, 15);
 
         // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
-        int weight = (int) (100 / (1 + Math.exp(-0.4 * (light - 7.5))) - 50);
+        int weight = (int) (100 / (1 + Math.exp(-0.4 * (effectiveLightLevel - 7.5))) - 50);
 
         if (entity.level().isNight() && entity.level().getBrightness(LightLayer.SKY, entity.blockPosition()) > 10) {
             if (weight > 0) {
@@ -147,7 +152,7 @@ public class StealthHelper {
         return weight;
     }
 
-    private static int getServerSideLightLevel(Entity entity) {
+    private static int getLightLevelAtEntity(Entity entity) {
         Level level = entity.level();
         BlockPos position = entity.blockPosition();
 
@@ -158,16 +163,19 @@ public class StealthHelper {
     }
 
     @OnlyIn(Dist.CLIENT)
-    private static int getClientSideLightLevel(Entity entity) {
+    private static int getLightLevelAtEntityClient(Entity entity) {
         if (Minecraft.getInstance().player == null || Minecraft.getInstance().level == null || entity == null) return 0;
-        BlockPos pos = entity.blockPosition();
+        if (entity.level().isClientSide()) {
+            BlockPos pos = entity.blockPosition();
 
-        int blockLight = Minecraft.getInstance().level.getLightEngine()
-                .getLayerListener(LightLayer.BLOCK).getLightValue(pos);
-        int skyLight = Minecraft.getInstance().level.getLightEngine()
-                .getLayerListener(LightLayer.SKY).getLightValue(pos);
+            int blockLight = Minecraft.getInstance().level.getLightEngine()
+                    .getLayerListener(LightLayer.BLOCK).getLightValue(pos);
+            int skyLight = Minecraft.getInstance().level.getLightEngine()
+                    .getLayerListener(LightLayer.SKY).getLightValue(pos);
 
-        return Math.max(blockLight, skyLight);
+            return Math.max(blockLight, skyLight);
+        }
+        return 0;
     }
 
     public static float getPerceivedMovementFactor(Player player, Mob mob) {
@@ -187,8 +195,7 @@ public class StealthHelper {
         if (hasMuffledMovement(player)) baseMovementSoundScore *= 0.5f;
 
         baseMovementSoundScore *= getArmorSound(player);
-
-        return (float) (baseMovementSoundScore * auditiveAccuracy);
+        return Math.max(0, (float) (baseMovementSoundScore * auditiveAccuracy) - EntityHelper.getDistanceBetweenEntities(player, mob));
     }
 
     public static boolean hasMuffledMovement(Player player) {

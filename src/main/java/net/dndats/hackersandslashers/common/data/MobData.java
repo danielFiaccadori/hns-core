@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
@@ -17,7 +18,7 @@ import java.util.List;
 public class MobData implements INBTSerializable<CompoundTag> {
 
     private List<Entity> potentialTargets = new LinkedList<>();
-    private HashMap<Player, CombatStats> targets = new HashMap<>();
+    private HashMap<LivingEntity, CombatStats> targets = new HashMap<>();
     private double sightLevel;
     private AlertState alertState = AlertState.IDLING;
 
@@ -42,11 +43,11 @@ public class MobData implements INBTSerializable<CompoundTag> {
         this.listeningRangePenalty = hearingRangePenalty;
     }
 
-    public void addTarget(Player player) {
+    public void addTarget(LivingEntity player) {
         targets.putIfAbsent(player, new CombatStats());
     }
 
-    public void removeTarget(Player player) {
+    public void removeTarget(LivingEntity player) {
         targets.remove(player);
     }
 
@@ -54,7 +55,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
         targets.clear();
     }
 
-    public HashMap<Player, CombatStats> queryTargets() {
+    public HashMap<LivingEntity, CombatStats> queryTargets() {
         return targets;
     }
 

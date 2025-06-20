@@ -8,7 +8,10 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -91,7 +94,7 @@ public class EntityHelper {
         return getDetectabilityData(mob).getAlertState().equals(AlertState.IDLING);
     }
 
-    public static void setCurrentTargetId(Mob mob, Player player) {
+    public static void setCurrentTargetId(Mob mob, LivingEntity player) {
         if (!Objects.equals(getCurrentTargetId(mob), player.getUUID().toString())) {
             getDetectabilityData(mob).setCurrentTarget(player.getUUID().toString());
         }
@@ -129,20 +132,14 @@ public class EntityHelper {
 
     // Line of Sight
 
-    public static boolean hasLos(Player player, LivingEntity entity) {
-        if (entity instanceof Mob mob) {
-            if (mob instanceof FlyingMob) {
-                return player.level().canSeeSky(player.blockPosition());
-            }
-            return mob.hasLineOfSight(player);
-        }
-        return false;
+    public static boolean hasLoS(LivingEntity observed, LivingEntity observer) {
+        return observer.hasLineOfSight(observed);
     }
 
     // Combat Status
 
-    public static boolean isInCombatWithPlayer(Player player, LivingEntity entity) {
-        return entity.getLastAttacker() == player;
+    public static boolean isInCombatWithPlayer(Player player, Mob mob) {
+        return mob.getTarget() == player;
     }
 
     // Modifiers

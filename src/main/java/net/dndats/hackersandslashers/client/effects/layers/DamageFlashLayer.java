@@ -56,7 +56,7 @@ public class DamageFlashLayer<T extends LivingEntity, M extends EntityModel<T>> 
         M entityModel = this.getParentModel();
         ResourceLocation textureLocation = this.getTextureLocation(entity);
 
-        RenderType renderType = MobRenderTypes.entityDamageFlash(textureLocation);
+        RenderType renderType = ModRenderTypes.entityDamageFlash(textureLocation);
         VertexConsumer vertexConsumer = buffer.getBuffer(renderType);
 
         ColorChangingVertexConsumer colorConsumer = new ColorChangingVertexConsumer(vertexConsumer, finalPackedColor);

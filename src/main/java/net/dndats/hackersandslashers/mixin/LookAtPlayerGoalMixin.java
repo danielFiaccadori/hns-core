@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LookAtPlayerGoal.class)
-public class LookAtPlayerGoalMixin {
+public abstract class LookAtPlayerGoalMixin {
 
     @Shadow
     protected Entity lookAt;

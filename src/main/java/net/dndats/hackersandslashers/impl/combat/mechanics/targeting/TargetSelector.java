@@ -9,7 +9,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -26,16 +25,16 @@ public class TargetSelector {
 
             // Sets the target to the highest threat player
             if (mob.isAggressive()) {
-                Optional<Player> target = getPrioritizedTarget(mob);
+                Optional<LivingEntity> target = getPrioritizedTarget(mob);
 
                 LivingEntity currentTargetEntity = mob.getTarget();
-                Player currentTarget = null;
-                if (currentTargetEntity instanceof Player) {
-                    currentTarget = (Player) currentTargetEntity;
+                LivingEntity currentTarget = null;
+                if (currentTargetEntity instanceof LivingEntity) {
+                    currentTarget = currentTargetEntity;
                 }
 
                 if (target.isPresent()) {
-                    Player newTarget = target.get();
+                    LivingEntity newTarget = target.get();
 
                     CombatStats newTargetStats = TargetSelectorHelper.getTarget(newTarget, mob);
                     CombatStats currentTargetStats = (currentTarget != null) ? TargetSelectorHelper.getTarget(currentTarget, mob) : null;
@@ -56,11 +55,6 @@ public class TargetSelector {
 
                         mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, newTarget);
                         mob.getBrain().setMemory(MemoryModuleType.ANGRY_AT, newTarget.getUUID());
-
-                        HackersAndSlashers.LOGGER.info("Mob {} changed its target to {} due to threat value.",
-                                mob.getName().getString(), newTarget.getName().getString());
-                    } else if (!TargetSelectorHelper.isFriendly(mob, newTarget)) {
-                        HackersAndSlashers.LOGGER.info("Mob hasn't changed its target because it is an allied. Gotcha Pitersonix!");
                     }
                 }
 
@@ -73,12 +67,12 @@ public class TargetSelector {
             });
 
             // Assign a new aggro leader if the current one dies
-            TargetSelectorHelper.getTargets(mob).keySet().forEach(player -> {
-                if (!player.isAlive()) {
-                    if (TargetSelectorHelper.getTarget(player, mob).isAggroLeader()) {
-                        TargetSelectorHelper.setAggroLeader(player, mob, false);
+            TargetSelectorHelper.getTargets(mob).keySet().forEach(target -> {
+                if (!target.isAlive()) {
+                    if (TargetSelectorHelper.getTarget(target, mob).isAggroLeader()) {
+                        TargetSelectorHelper.setAggroLeader(target, mob, false);
 
-                        Optional<Player> newLeader = TargetSelectorHelper.getTargets(mob).entrySet().stream()
+                        Optional<LivingEntity> newLeader = TargetSelectorHelper.getTargets(mob).entrySet().stream()
                                 .filter(entry -> entry.getKey().isAlive())
                                 .max(Comparator.comparingDouble(entry -> entry.getValue().getThreatLevel()))
                                 .map(Map.Entry::getKey);
@@ -89,9 +83,9 @@ public class TargetSelector {
             });
 
             if (TargetSelectorHelper.hasAggroLeader(mob)) {
-                TargetSelectorHelper.getTargets(mob).keySet().forEach(player -> {
-                    if (TargetSelectorHelper.isAggroLeader(player, mob) && TargetSelectorHelper.getTarget(player, mob).getThreatLevel() == 0) {
-                        TargetSelectorHelper.setAggroLeader(player, mob, false);
+                TargetSelectorHelper.getTargets(mob).keySet().forEach(target -> {
+                    if (TargetSelectorHelper.isAggroLeader(target, mob) && TargetSelectorHelper.getTarget(target, mob).getThreatLevel() == 0) {
+                        TargetSelectorHelper.setAggroLeader(target, mob, false);
                     }
                 });
             }
@@ -102,7 +96,7 @@ public class TargetSelector {
         }
     }
 
-    public static Optional<Player> getPrioritizedTarget(Mob mob) {
+    public static Optional<LivingEntity> getPrioritizedTarget(Mob mob) {
         return TargetSelectorHelper.getTargets(mob).entrySet().stream()
                 .max(Comparator.comparingDouble(entry -> entry.getValue().getThreatLevel()))
                 .map(Map.Entry::getKey);
@@ -120,28 +114,28 @@ public class TargetSelector {
     }
 
     public static void effectAppliedAggroStats(MobEffectEvent.Added event) {
-        if (event.getEffectSource() instanceof Player player && event.getEntity() instanceof Mob mob) {
-            TargetSelectorHelper.addTarget(player, mob);
-            if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(player, mob, true);
+        if (event.getEffectSource() instanceof LivingEntity effectApplier && event.getEntity() instanceof Mob mob) {
+            TargetSelectorHelper.addTarget(effectApplier, mob);
+            if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(effectApplier, mob, true);
 
             if (event.getEffectInstance() != null) {
                 if (!event.getEffectInstance().getEffect().value().isBeneficial()) {
-                    TargetSelectorHelper.addTarget(player, mob);
+                    TargetSelectorHelper.addTarget(effectApplier, mob);
 
                     if (!mob.hasEffect(event.getEffectInstance().getEffect()) || event.getEffectInstance().getEffect().value().isInstantenous()) {
                         updateStats(AggroParameter.EFFECT_APPLIED,
-                                event.getEffectInstance().getDuration(), mob, player);
+                                event.getEffectInstance().getDuration(), mob, effectApplier);
                     }
                 }
             }
-        } else if (event.getEffectSource() instanceof Player player && event.getEntity() instanceof Player targetPlayer) {
+        } else if (event.getEffectSource() instanceof LivingEntity effectApplier && event.getEntity() instanceof Player targetPlayer) {
             if (event.getEffectInstance() != null) {
                 if (event.getEffectInstance().getEffect().value().isBeneficial()) {
                     if (!targetPlayer.hasEffect(event.getEffectInstance().getEffect()) || event.getEffectInstance().getEffect().value().isInstantenous()) {
-                        player.level().getEntitiesOfClass(Mob.class, targetPlayer.getBoundingBox().inflate(32)).stream().filter(mob ->
+                        effectApplier.level().getEntitiesOfClass(Mob.class, targetPlayer.getBoundingBox().inflate(32)).stream().filter(mob ->
                                 TargetSelectorHelper.containsTarget(targetPlayer, mob)).forEach(mob ->
                                 updateStats(AggroParameter.EFFECT_APPLIED,
-                                        event.getEffectInstance().getDuration(), mob, player));
+                                        event.getEffectInstance().getDuration(), mob, effectApplier));
                     }
                 }
             }
@@ -149,41 +143,41 @@ public class TargetSelector {
     }
 
     public static void updateDamageAggroStats(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof Mob mob && event.getSource().getEntity() instanceof Player player) {
-            TargetSelectorHelper.addTarget(player, mob);
-            if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(player, mob, true);
+        if (event.getEntity() instanceof Mob mob && event.getSource().getEntity() instanceof LivingEntity attacker) {
+            TargetSelectorHelper.addTarget(attacker, mob);
+            if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(attacker, mob, true);
 
             if (event.getAmount() > 1) {
-                updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount(), mob, player);
+                updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount(), mob, attacker);
             }
         }
     }
 
     public static void updateAbsorbedDamageAggroStats(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof Player player && event.getSource().getEntity() instanceof Mob mob) {
-            TargetSelectorHelper.addTarget(player, mob);
+        if (event.getEntity() instanceof LivingEntity absorber && event.getSource().getEntity() instanceof Mob mob) {
+            TargetSelectorHelper.addTarget(absorber, mob);
 
             float rawDamage = event.getOriginalAmount();
             float finalDamage = event.getAmount();
             float blockedDamage = rawDamage - finalDamage;
 
             if (blockedDamage <= 0) {
-                float armor = (float) player.getAttributeValue(Attributes.ARMOR);
-                float armorToughness = (float) player.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
+                float armor = (float) absorber.getAttributeValue(Attributes.ARMOR);
+                float armorToughness = (float) absorber.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
                 rawDamage = finalDamage / (1 - (armor * 0.04f / (1 + 0.2f * armorToughness)));
                 blockedDamage = rawDamage - finalDamage;
-                updateStats(AggroParameter.DAMAGE_ABSORBED, blockedDamage, mob, player);
+                updateStats(AggroParameter.DAMAGE_ABSORBED, blockedDamage, mob, absorber);
             }
 
         }
     }
 
     public static void updateBlockAggroStats(LivingShieldBlockEvent event) {
-        if (event.getEntity() instanceof Player player && event.getDamageSource().getEntity() instanceof Mob mob) {
-            TargetSelectorHelper.addTarget(player, mob);
+        if (event.getEntity() instanceof LivingEntity blocker && event.getDamageSource().getEntity() instanceof Mob mob) {
+            TargetSelectorHelper.addTarget(blocker, mob);
 
-            if (player.isBlocking()) {
-                updateStats(AggroParameter.DAMAGE_ABSORBED, event.getBlockedDamage(), mob, player);
+            if (blocker.isBlocking()) {
+                updateStats(AggroParameter.DAMAGE_ABSORBED, event.getBlockedDamage(), mob, blocker);
             }
         }
     }
@@ -197,18 +191,18 @@ public class TargetSelector {
         }
     }
 
-    private static void updateStats(AggroParameter parameter, double amount, Mob mob, Player player) {
-        CombatStats stats = TargetSelectorHelper.getTarget(player, mob);
+    private static void updateStats(AggroParameter parameter, double amount, Mob mob, LivingEntity toUpdateStats) {
+        CombatStats stats = TargetSelectorHelper.getTarget(toUpdateStats, mob);
         if (stats != null) {
 
             double dpsMultiplier = 1.0 + (stats.getDPS() / 10.0);
 
-            double distance = EntityHelper.getDistanceBetweenEntities(player, mob);
+            double distance = EntityHelper.getDistanceBetweenEntities(toUpdateStats, mob);
             double maxDistance = 16.0;
             double clampedDistance = Math.min(distance, maxDistance);
             double proximityBonus = 2.0 - (clampedDistance / maxDistance); // <-- from 1.0 up to 2.0
 
-            double aggroLeaderMultiplier = TargetSelectorHelper.isAggroLeader(player, mob)
+            double aggroLeaderMultiplier = TargetSelectorHelper.isAggroLeader(toUpdateStats, mob)
                     ? HackersAndSlashers.serverConfig.aggro_leader_multiplier
                     : 1.0;
 
