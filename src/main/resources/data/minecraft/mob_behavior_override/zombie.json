@@ -1,8 +1,8 @@
 {
   "perception": {
-    "fieldOfView": 200,
-    "listeningRange": 6,
-    "lightSensibility": 100,
-    "visionRange": 6
+    "fieldOfView": 180,
+    "listeningRange": 16,
+    "visionRange": 16,
+    "lightSensibility": 100
   }
 }

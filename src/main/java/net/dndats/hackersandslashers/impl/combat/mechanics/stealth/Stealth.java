@@ -103,7 +103,7 @@ public class Stealth {
         double points = 0;
 
         points -= StealthHelper.getSneakiness(player);
-        points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 50 : 0;
+        points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 80 : 0;
 
         if (StealthHelper.isOnFov(mob, player)) {
             points += StealthHelper.getDynamicSightWeight(player, mob);

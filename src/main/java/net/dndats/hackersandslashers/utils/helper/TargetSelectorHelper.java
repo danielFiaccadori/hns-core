@@ -5,30 +5,28 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
 
 public class TargetSelectorHelper {
 
-    public static boolean isFriendly(Mob mob, LivingEntity player) {
-        if (mob == null || player == null) {
+    public static boolean isFriendly(Mob mob, LivingEntity other) {
+        if (mob == null || other == null) {
             return false;
         }
 
         if (mob instanceof TamableAnimal tamableAnimal) {
-            if (tamableAnimal.isOwnedBy(player)) {
+            if (tamableAnimal.isOwnedBy(other)) {
                 return true;
             }
         }
 
-        if (mob.isAlliedTo(player)) {
+        if (mob.isAlliedTo(other)) {
             return true;
         }
 
         return false;
     }
-
 
     public static void addTarget(LivingEntity player, Mob mob) {
         mob.getData(ModData.MOB_DATA).addTarget(player);
