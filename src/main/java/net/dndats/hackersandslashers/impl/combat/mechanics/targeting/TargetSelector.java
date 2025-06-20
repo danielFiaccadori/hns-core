@@ -23,7 +23,7 @@ public class TargetSelector {
     public static void targetSelectorBehavior(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
 
-            // Sets the target to the highest threat player
+            // Sets the target to the highest threat entity
             if (mob.isAggressive()) {
                 Optional<LivingEntity> target = getPrioritizedTarget(mob);
 
