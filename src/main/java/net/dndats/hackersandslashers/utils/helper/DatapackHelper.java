@@ -57,7 +57,7 @@ public class DatapackHelper {
                 null
         );
 
-        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.5);
+        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.0);
     }
 
     public static int getMobVisionRange(Mob mob) {

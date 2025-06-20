@@ -9,7 +9,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -67,11 +66,10 @@ public class Stealth {
                 for (Player player : nearbyPlayers) {
                     int mobVisionRange = DatapackHelper.getMobVisionRange(mob);
 
-                    if (mob.distanceToSqr(player) <= mobVisionRange * mobVisionRange && EntityHelper.hasLos(player, mob)) {
+                    if (mob.distanceToSqr(player) <= mobVisionRange * mobVisionRange) {
                         double alertPoints = calculateAlertPoints(player, mob);
                         maxAlert = Math.max(maxAlert, alertPoints);
                         anyPlayerSeen = true;
-
                     }
                 }
 
@@ -107,9 +105,9 @@ public class Stealth {
         points -= StealthHelper.getSneakiness(player);
         points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 50 : 0;
 
-        if (EntityHelper.hasLos(player, mob)) {
+        if (StealthHelper.isOnFov(mob, player)) {
             points += StealthHelper.getDynamicSightWeight(player, mob);
-            points += StealthHelper.getDynamicLightWeight(player);
+            points += StealthHelper.getDynamicLightWeight(player, mob);
         }
 
         return Math.min(points, 100);

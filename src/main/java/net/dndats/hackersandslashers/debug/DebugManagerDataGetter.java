@@ -5,8 +5,8 @@ import net.dndats.hackersandslashers.common.network.packets.S2C_PacketUpdateDebu
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -29,7 +29,7 @@ public class DebugManagerDataGetter {
             for (Mob mob : serverPlayer.level().getEntitiesOfClass(Mob.class, serverPlayer.getBoundingBox().inflate(64))) {
 
                 List<Integer> targetIds = TargetSelectorHelper.getTargets(mob).keySet().stream()
-                        .map(Player::getId)
+                        .map(LivingEntity::getId)
                         .toList();
 
                 S2C_PacketUpdateDebuggerData packet = new S2C_PacketUpdateDebuggerData(mob.getId(), targetIds);

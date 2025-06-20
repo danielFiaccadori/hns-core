@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
-import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
@@ -131,7 +130,7 @@ public class DebugManager {
 
         Matrix4f matrix = poseStack.last().pose();
 
-        float r = 1.0f, g = 1.0f, b = 0.0f, a = 0.5f;
+        float r = 1.0f, g = 1.0f, b = 0.0f, a = 0.1f;
 
         for (int i = 0; i < 360; i++) {
             double angle1 = Math.toRadians(i);

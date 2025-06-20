@@ -2,12 +2,13 @@ package net.dndats.hackersandslashers.client.effects.layers;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
-public class MobRenderTypes extends RenderType {
+public class ModRenderTypes extends RenderType {
 
-    public MobRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {
+    public ModRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
     }
 
@@ -25,6 +26,20 @@ public class MobRenderTypes extends RenderType {
         CompositeState compositeState = state.createCompositeState(true);
 
         return create("entity_damage_flash", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
+    }
+
+    public static RenderType visionCone() {
+        CompositeState.CompositeStateBuilder state = CompositeState.builder()
+                .setShaderState(RenderStateShard.RENDERTYPE_LINES_SHADER)
+                .setLineState(new LineStateShard(java.util.OptionalDouble.empty()))
+                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                .setCullState(NO_CULL)
+                .setDepthTestState(LEQUAL_DEPTH_TEST)
+                .setWriteMaskState(COLOR_WRITE);
+
+        CompositeState compositeState = state.createCompositeState(true);
+
+        return create("vision_cone", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
     }
 
 }

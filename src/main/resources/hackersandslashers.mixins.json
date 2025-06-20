@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "hackersandslashers.refmap.json",
   "mixins": [
+    "AvoidEntityGoalMixin",
     "LookAtPlayerGoalMixin"
   ],
   "client": [

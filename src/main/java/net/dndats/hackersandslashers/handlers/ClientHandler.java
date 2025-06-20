@@ -9,11 +9,8 @@ import net.dndats.hackersandslashers.client.viewport.ClientStealthOMeterEasing;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
-import net.dndats.hackersandslashers.impl.tooltips.TooltipBuilder;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -26,7 +23,6 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientHandler {
@@ -40,18 +36,15 @@ public class ClientHandler {
         if (player != null && (ItemHelper.isMeleeWeapon(stack) || ItemHelper.isRangedWeapon(stack))) {
             var tooltipElements = event.getTooltipElements();
 
-            int insertionIndex;
+            int desiredIndex;
 
             if (ModList.get().isLoaded("legendarytooltips")) {
-                // TODO: crashando (out of bounds)
-                insertionIndex = 3;
+                desiredIndex = 3;
             } else {
-                insertionIndex = 1;
+                desiredIndex = 1;
             }
 
-            if (tooltipElements.size() < insertionIndex) {
-                insertionIndex = tooltipElements.size();
-            }
+            int insertionIndex = Math.min(desiredIndex, tooltipElements.size());
 
             event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(stack, player)));
         }
