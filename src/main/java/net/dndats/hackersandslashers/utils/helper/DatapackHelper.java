@@ -36,7 +36,7 @@ public class DatapackHelper {
         return Objects.requireNonNullElse(auditiveAccuracyFromDatapack, 0.5);
     }
 
-    public static double getMobLightSensibility(Mob mob) {
+    public static int getMobLightSensibility(Mob mob) {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 

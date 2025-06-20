@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -53,10 +54,12 @@ public class StealthHelper {
 
         double visionAccuracy = DatapackHelper.getMobVisualAccuracy(mob);
 
-        double weight;
-        int lightLevel = getServerSideLightLevel(player);
+        int actualLightLevel = getServerSideLightLevel(player);
+        int lightSensibility = DatapackHelper.getMobLightSensibility(mob);
 
-        weight = (100 / (1 + Math.exp(0.2 * (lightLevel - 7.5))) - 50);
+        int effectiveLightLevel = Mth.clamp(actualLightLevel + lightSensibility, 0, 15);
+
+        double weight = (100 / (1 + Math.exp(-0.2 * (effectiveLightLevel - 7.5))) - 50);
 
         if (mob.isSleeping()) weight -= 20;
         // Prevents loss of target while in combat
