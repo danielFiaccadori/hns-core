@@ -144,7 +144,10 @@ public class Stealth {
     private static boolean isMobTrackingPlayer(Mob mob, Player player) {
         MobData data = mob.getData(ModData.MOB_DATA);
         return data.getSightLevel() > 0 &&
-                ((mob instanceof AgeableMob || mob instanceof NeutralMob) || !data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString()) || TargetSelectorHelper.containsTarget(player, mob)
+                (!(mob instanceof Monster)
+                        || player.isCreative()
+                        || !data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString())
+                        || TargetSelectorHelper.containsTarget(player, mob)
         );
     }
 
