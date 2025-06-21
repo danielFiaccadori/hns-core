@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverride;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -63,7 +63,7 @@ public class DatapackHelper {
     public static int getMobVisionRange(Mob mob) {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-        MobData data = mob.getData(ModData.MOB_DATA);
+        MobData data = mob.getData(ModDataAttachments.MOB_DATA);
 
         int defaultVisionRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
 
@@ -79,7 +79,7 @@ public class DatapackHelper {
     public static int getMobListeningRange(Mob mob) {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-        MobData data = mob.getData(ModData.MOB_DATA);
+        MobData data = mob.getData(ModDataAttachments.MOB_DATA);
 
         int defaultListeningRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
 

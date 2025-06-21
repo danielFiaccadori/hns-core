@@ -1,5 +1,7 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
+import net.dndats.hackersandslashers.common.data.SoulWeaponData;
+import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
@@ -77,6 +79,7 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
     private List<TooltipElement> buildTooltipElements(ItemStack stack, Player player) {
         CriticalStats criticalStats = DamageManager.calculateCriticalStats(stack, player);
         PiercingStats piercingStats = DamageManager.calculatePiercingStats(stack, player);
+        SoulWeaponData soulData = stack.get(ModDataComponents.SOUL_WEAPON_DATA);
 
         float critMultiplier = criticalStats.getFinalRounded();
         float lethality = piercingStats.getFinalLethalityRounded();
@@ -104,6 +107,13 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
                 result.add(new TooltipElement.TextElement(Component.literal(lethality + "")));
             }
 
+        }
+
+        if (soulData != null) {
+            result.add(new TooltipElement.TextElement(Component.literal("§7 | ")));
+
+            result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/soul.png"), ICON_SIZE, ICON_SIZE));
+            result.add(new TooltipElement.TextElement(Component.literal(" " + soulData.soulCount() + " souls")));
         }
 
         return result;

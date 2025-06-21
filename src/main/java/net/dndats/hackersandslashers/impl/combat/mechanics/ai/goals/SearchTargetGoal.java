@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.ai.goals;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.BlockPos;
@@ -72,7 +72,7 @@ public class SearchTargetGoal extends Goal {
 
     @Override
     public void start() {
-        this.target = mob.getData(ModData.MOB_DATA).getLastPotentialTarget();
+        this.target = mob.getData(ModDataAttachments.MOB_DATA).getLastPotentialTarget();
         if (target == null) {
             return;
         }

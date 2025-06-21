@@ -44,7 +44,8 @@ public class HackersAndSlashers {
         HackersAndSlashers.serverConfig.bake();
 
         // Register data
-        ModData.ATTACHMENT_TYPES.register(modEventBus);
+        ModDataAttachments.register(modEventBus);
+        ModDataComponents.register(modEventBus);
 
         // Register assets
         ModMobEffects.register(modEventBus);

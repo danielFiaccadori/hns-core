@@ -70,7 +70,7 @@ public class SoundEffects {
     public static void playArmorImpactSound(LivingEntity entity) {
         entity.level().playSound(null,
                 entity.blockPosition(),
-                SoundEvents.WOLF_ARMOR_DAMAGE,
+                ModSounds.ARMOR_IMPACT.get(),
                 SoundSource.PLAYERS, 1.0F, (float) ThreadLocalRandom.current().nextDouble(1, 1.5)
         );
     }

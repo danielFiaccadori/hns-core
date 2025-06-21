@@ -1,9 +1,9 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.TickScheduler;
 import net.dndats.api.assets.SoundEffects;
-import net.dndats.hackersandslashers.common.setup.ModData;
 import net.dndats.hackersandslashers.common.data.IsParryingData;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -44,17 +44,17 @@ public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) im
     public static void handleData(final C2S_PacketTriggerPlayerParry message, final IPayloadContext context) {
         if (context.flow().isServerbound() && message.data() != null) {
             context.enqueueWork(() -> {
-                context.player().getData(ModData.IS_PARRYING).deserializeNBT(context.player().registryAccess(),
+                context.player().getData(ModDataAttachments.IS_PARRYING).deserializeNBT(context.player().registryAccess(),
                         message.data().serializeNBT(context.player().registryAccess()));
-                context.player().setData(ModData.IS_PARRYING, message.data());
+                context.player().setData(ModDataAttachments.IS_PARRYING, message.data());
                 if (message.data.getIsParrying()) {
                     SoundEffects.playParrySwingSound(context.player());
                     PlayerHelper.addSpeedModifier(context.player(), context.player().getMainHandItem());
                     TickScheduler.schedule(() -> {
-                        if (context.player().getData(ModData.IS_PARRYING).getIsParrying()) {
+                        if (context.player().getData(ModDataAttachments.IS_PARRYING).getIsParrying()) {
                             PlayerHelper.removeSpeedModifier(context.player());
-                            Objects.requireNonNull(context.player().setData(ModData.IS_PARRYING, message.data())).setIsParrying(false);
-                            context.player().getData(ModData.IS_PARRYING).syncData(context.player());
+                            Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setIsParrying(false);
+                            context.player().getData(ModDataAttachments.IS_PARRYING).syncData(context.player());
                         }
                     }, message.duration());
                 }
@@ -75,9 +75,9 @@ public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) im
     private static void handleClientData(C2S_PacketTriggerPlayerParry message) {
         Player player = Minecraft.getInstance().player;
         if (player != null) {
-            var parryingData = player.getData(ModData.IS_PARRYING);
+            var parryingData = player.getData(ModDataAttachments.IS_PARRYING);
             parryingData.deserializeNBT(player.registryAccess(), message.data().serializeNBT(player.registryAccess()));
-            player.setData(ModData.IS_PARRYING, parryingData);
+            player.setData(ModDataAttachments.IS_PARRYING, parryingData);
         }
     }
 

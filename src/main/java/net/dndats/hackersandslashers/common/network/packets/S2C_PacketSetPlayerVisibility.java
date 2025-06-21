@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.viewport.ClientStealthOMeterEasing;
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.data.VisibilityLevelData;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -35,9 +35,9 @@ public record S2C_PacketSetPlayerVisibility(VisibilityLevelData data) implements
     public static void handleData(final S2C_PacketSetPlayerVisibility message, final IPayloadContext context) {
         if (context.flow().isClientbound() && message.data() != null) {
             context.enqueueWork(() -> {
-                context.player().getData(ModData.VISIBILITY_LEVEL).deserializeNBT(context.player().registryAccess(),
+                context.player().getData(ModDataAttachments.VISIBILITY_LEVEL).deserializeNBT(context.player().registryAccess(),
                     message.data().serializeNBT(context.player().registryAccess()));
-                context.player().setData(ModData.VISIBILITY_LEVEL, message.data());
+                context.player().setData(ModDataAttachments.VISIBILITY_LEVEL, message.data());
 
                 // Setups the easing effect
                 ClientStealthOMeterEasing.setTargetVisibility(message.data().getVisibilityLevel());
