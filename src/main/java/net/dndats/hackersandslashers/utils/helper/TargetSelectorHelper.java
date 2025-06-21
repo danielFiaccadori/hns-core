@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -29,40 +29,40 @@ public class TargetSelectorHelper {
     }
 
     public static void addTarget(LivingEntity player, Mob mob) {
-        mob.getData(ModData.MOB_DATA).addTarget(player);
+        mob.getData(ModDataAttachments.MOB_DATA).addTarget(player);
     }
 
     public static CombatStats getTarget(LivingEntity player, Mob mob) {
-        return mob.getData(ModData.MOB_DATA).queryTargets().get(player);
+        return mob.getData(ModDataAttachments.MOB_DATA).queryTargets().get(player);
     }
 
     public static boolean containsTarget(LivingEntity player, Mob mob) {
-        return mob.getData(ModData.MOB_DATA).queryTargets().containsKey(player);
+        return mob.getData(ModDataAttachments.MOB_DATA).queryTargets().containsKey(player);
     }
 
     public static void clearTargets(Mob mob) {
-        mob.getData(ModData.MOB_DATA).clearTargets();
+        mob.getData(ModDataAttachments.MOB_DATA).clearTargets();
     }
 
     public static HashMap<LivingEntity, CombatStats> getTargets(Mob mob) {
-        return mob.getData(ModData.MOB_DATA).queryTargets();
+        return mob.getData(ModDataAttachments.MOB_DATA).queryTargets();
     }
 
     public static boolean hasAggroLeader(Mob mob) {
-        return mob.getData(ModData.MOB_DATA).queryTargets().entrySet().stream().anyMatch(playerCombatStatsEntry ->
+        return mob.getData(ModDataAttachments.MOB_DATA).queryTargets().entrySet().stream().anyMatch(playerCombatStatsEntry ->
                 playerCombatStatsEntry.getValue().isAggroLeader());
     }
 
     public static void setAggroLeader(LivingEntity player, Mob mob, boolean is) {
-        mob.getData(ModData.MOB_DATA).queryTargets().get(player).setAggroLeader(is);
+        mob.getData(ModDataAttachments.MOB_DATA).queryTargets().get(player).setAggroLeader(is);
     }
 
     public static boolean isAggroLeader(LivingEntity player, Mob mob) {
-        return mob.getData(ModData.MOB_DATA).queryTargets().get(player).isAggroLeader();
+        return mob.getData(ModDataAttachments.MOB_DATA).queryTargets().get(player).isAggroLeader();
     }
 
     public static boolean hasTargets(Mob mob) {
-        return !mob.getData(ModData.MOB_DATA).queryTargets().isEmpty();
+        return !mob.getData(ModDataAttachments.MOB_DATA).queryTargets().isEmpty();
     }
 
 }

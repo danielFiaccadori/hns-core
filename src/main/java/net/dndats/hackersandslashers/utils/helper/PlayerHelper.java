@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -64,21 +64,21 @@ public class PlayerHelper {
     }
 
     public static boolean isParrying(Player player) {
-        return player.getData(ModData.IS_PARRYING).getIsParrying();
+        return player.getData(ModDataAttachments.IS_PARRYING).getIsParrying();
     }
 
     public static boolean isBashing(Player player) {
-        return player.getData(ModData.IS_BASHING).isBashing();
+        return player.getData(ModDataAttachments.IS_BASHING).isBashing();
     }
 
     public static double getVisibilityLevel(Player player) {
-        return player == null ? 0 : player.getData(ModData.VISIBILITY_LEVEL).getVisibilityLevel();
+        return player == null ? 0 : player.getData(ModDataAttachments.VISIBILITY_LEVEL).getVisibilityLevel();
     }
 
     public static void updateVisibilityLevel(Player player, double newVisibilityLevel) {
         if (PlayerHelper.getVisibilityLevel(player) != newVisibilityLevel) {
-            player.getData(ModData.VISIBILITY_LEVEL).setVisibilityLevel(newVisibilityLevel);
-            player.getData(ModData.VISIBILITY_LEVEL).syncData(player);
+            player.getData(ModDataAttachments.VISIBILITY_LEVEL).setVisibilityLevel(newVisibilityLevel);
+            player.getData(ModDataAttachments.VISIBILITY_LEVEL).syncData(player);
         }
     }
 

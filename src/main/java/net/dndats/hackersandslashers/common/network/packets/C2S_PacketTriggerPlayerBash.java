@@ -4,7 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.api.assets.SoundEffects;
 import net.dndats.hackersandslashers.common.data.IsBashingData;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.TickScheduler;
 import net.minecraft.client.Minecraft;
@@ -44,15 +44,15 @@ public record C2S_PacketTriggerPlayerBash(IsBashingData data, int duration) impl
     public static void handleData(final C2S_PacketTriggerPlayerBash message, final IPayloadContext context) {
         if (context.flow().isServerbound() && message.data() != null) {
             context.enqueueWork(() -> {
-                context.player().getData(ModData.IS_BASHING ).deserializeNBT(context.player().registryAccess(),
+                context.player().getData(ModDataAttachments.IS_BASHING ).deserializeNBT(context.player().registryAccess(),
                         message.data().serializeNBT(context.player().registryAccess()));
-                context.player().setData(ModData.IS_BASHING, message.data());
+                context.player().setData(ModDataAttachments.IS_BASHING, message.data());
                 if (message.data.isBashing()) {
                     SoundEffects.playBashSwingSound(context.player());
                     TickScheduler.schedule(() -> {
                         PlayerHelper.removeSpeedModifier(context.player());
-                        Objects.requireNonNull(context.player().setData(ModData.IS_BASHING, message.data())).setBashing(false);
-                        context.player().getData(ModData.IS_BASHING).syncData(context.player());
+                        Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_BASHING, message.data())).setBashing(false);
+                        context.player().getData(ModDataAttachments.IS_BASHING).syncData(context.player());
                     }, message.duration());
                 }
             }).exceptionally(e -> {
@@ -72,9 +72,9 @@ public record C2S_PacketTriggerPlayerBash(IsBashingData data, int duration) impl
     private static void handleClientData(C2S_PacketTriggerPlayerBash message) {
         Player player = Minecraft.getInstance().player;
         if (player != null) {
-            var bashingData = player.getData(ModData.IS_BASHING);
+            var bashingData = player.getData(ModDataAttachments.IS_BASHING);
             bashingData.deserializeNBT(player.registryAccess(), message.data().serializeNBT(player.registryAccess()));
-            player.setData(ModData.IS_BASHING, bashingData);
+            player.setData(ModDataAttachments.IS_BASHING, bashingData);
         }
     }
 

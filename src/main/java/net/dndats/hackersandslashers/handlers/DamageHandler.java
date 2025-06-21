@@ -1,14 +1,17 @@
 package net.dndats.hackersandslashers.handlers;
 
+import net.dndats.api.events.LivingAttackCriticalEvent;
+import net.dndats.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.data.SoulWeaponData;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnAttackParticle;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnCritParticle;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
+import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakyAttackLogic;
-import net.dndats.api.events.LivingAttackCriticalEvent;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;

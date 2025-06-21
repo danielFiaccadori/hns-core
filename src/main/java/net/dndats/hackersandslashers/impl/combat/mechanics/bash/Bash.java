@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.bash;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerBash;
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.world.damagesource.DamageSource;
@@ -49,7 +49,7 @@ public class Bash {
 
         applyDash(player);
 
-        var playerData = player.getData(ModData.IS_BASHING);
+        var playerData = player.getData(ModDataAttachments.IS_BASHING);
         playerData.setBashing(true);
         PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerBash(playerData, duration));
     }

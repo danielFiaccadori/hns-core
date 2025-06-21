@@ -5,13 +5,14 @@ import net.dndats.hackersandslashers.common.data.IsBashingData;
 import net.dndats.hackersandslashers.common.data.IsParryingData;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.data.VisibilityLevelData;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
-public class ModData {
+public class ModDataAttachments {
 
     // Players
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
@@ -29,5 +30,9 @@ public class ModData {
     // Mobs
     public static final Supplier<AttachmentType<MobData>> MOB_DATA = ATTACHMENT_TYPES.register("mob_data", () ->
             AttachmentType.serializable(MobData::new).build());
+
+    public static void register(IEventBus eventBus) {
+        ATTACHMENT_TYPES.register(eventBus);
+    }
 
 }   

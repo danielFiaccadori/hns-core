@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle;
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.minecraft.nbt.CompoundTag;
@@ -152,10 +152,10 @@ public class EntityHelper {
         entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false));
     }
 
-    // Helper for ModData Access
+    // Helper for ModDataAttachments Access
 
     private static MobData getDetectabilityData(Mob mob) {
-        return mob.getData(ModData.MOB_DATA);
+        return mob.getData(ModDataAttachments.MOB_DATA);
     }
 
 }

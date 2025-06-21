@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
-import net.dndats.hackersandslashers.common.setup.ModData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.helper.*;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -140,7 +140,7 @@ public class Stealth {
      */
 
     private static boolean isMobTrackingPlayer(Mob mob, Player player) {
-        MobData data = mob.getData(ModData.MOB_DATA);
+        MobData data = mob.getData(ModDataAttachments.MOB_DATA);
         return data.getSightLevel() > 0 &&
                 (!(mob instanceof Monster)
                         || player.isCreative()
@@ -344,8 +344,8 @@ public class Stealth {
             int totalVisionPenalties = StealthHelper.calculateVisionPenalties(mob);
             int totalListeningPenalties = StealthHelper.calculateListeningPenalties(mob);
 
-            mob.getData(ModData.MOB_DATA).setVisionRangePenalty(totalVisionPenalties);
-            mob.getData(ModData.MOB_DATA).setListeningRangePenalty(totalListeningPenalties);
+            mob.getData(ModDataAttachments.MOB_DATA).setVisionRangePenalty(totalVisionPenalties);
+            mob.getData(ModDataAttachments.MOB_DATA).setListeningRangePenalty(totalListeningPenalties);
         }
     }
 

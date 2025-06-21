@@ -87,7 +87,7 @@ public class StealthHelper {
 //        }
 
         if (isOnFov(mob, player)) {
-            weight += 40;
+            weight += 30;
         }
 
         if (EntityHelper.getIsPatrolling(mob)) {
