@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
@@ -110,12 +111,12 @@ public class EntityHelper {
 
     // Alert Management
 
-    public static void setSightLevel(Mob mob, double alertLevel) {
-        getDetectabilityData(mob).setSightLevel(alertLevel);
+    public static void setSightLevel(Player player, Mob mob, double alertLevel) {
+        getDetectabilityData(mob).setAlertForPlayer(player, alertLevel);
     }
 
-    public static double getSightLevel(Mob mob) {
-        return getDetectabilityData(mob).getSightLevel();
+    public static double getSightLevel(Player player, Mob mob) {
+        return getDetectabilityData(mob).getAlertForPlayer(player);
     }
 
     // Distance Calculation

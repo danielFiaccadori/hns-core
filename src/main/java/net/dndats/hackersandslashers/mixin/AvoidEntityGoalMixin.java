@@ -37,7 +37,7 @@ public abstract class AvoidEntityGoalMixin {
         }
 
         if (this.toAvoid instanceof Player player) {
-            double mobAlert = EntityHelper.getSightLevel(this.mob);
+            double mobAlert = EntityHelper.getSightLevel(player, this.mob);
             double playerVisibility = PlayerHelper.getVisibilityLevel(player);
 
             if (mobAlert < 40 && playerVisibility < 40) {

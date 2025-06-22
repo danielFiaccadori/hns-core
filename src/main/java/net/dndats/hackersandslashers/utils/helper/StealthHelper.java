@@ -82,14 +82,6 @@ public class StealthHelper {
 
         // Entity-specific sight modifiers ----------------------------------------------------------
 
-//        if (EntityHelper.hasLoS(player, mob)) {
-//            weight *= 1; // <- having LoS, increases the current weight by x%
-//        }
-
-        if (isOnFov(mob, player)) {
-            weight += 30;
-        }
-
         if (EntityHelper.getIsPatrolling(mob)) {
             weight += 20;
         }
@@ -101,6 +93,11 @@ public class StealthHelper {
         if (EntityHelper.getIsPanicking(mob)) {
             weight += 40;
         }
+
+//        int mobVisionRange = DatapackHelper.getMobVisionRange(mob);
+//        if (mob.distanceToSqr(player) <= mobVisionRange * mobVisionRange && EntityHelper.hasLoS(player, mob)) {
+//            weight *= 2;
+//        }
 
         // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
 

@@ -4,22 +4,22 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
 
 public class MobData implements INBTSerializable<CompoundTag> {
 
     private List<Entity> potentialTargets = new LinkedList<>();
     private HashMap<LivingEntity, CombatStats> targets = new HashMap<>();
-    private double sightLevel;
+    private HashMap<UUID, Double> sightLevels = new HashMap<>();
     private AlertState alertState = AlertState.IDLING;
 
     private int visionRangePenalty;
@@ -112,14 +112,38 @@ public class MobData implements INBTSerializable<CompoundTag> {
         return potentialTargets.contains(target);
     }
 
-    public double getSightLevel() {
-        return sightLevel;
+    public Map<UUID, Double> getSightedPlayers() {
+        return sightLevels;
     }
 
-    public void setSightLevel(double sightLevel) {
-        this.sightLevel = sightLevel;
+    public double getAlertForPlayer(Player player) {
+        return sightLevels.getOrDefault(player.getUUID(), 0.0);
     }
 
+    public void setAlertForPlayer(Player player, double alertLevel) {
+        double clampedAlert = Mth.clamp(alertLevel, 0, 100);
+
+        if (clampedAlert <= 0) {
+            sightLevels.remove(player.getUUID());
+        } else {
+            sightLevels.put(player.getUUID(), clampedAlert);
+        }
+    }
+
+    public void increaseAlertForPlayer(Player player, double amount) {
+        double currentAlert = getAlertForPlayer(player);
+        setAlertForPlayer(player, currentAlert + amount);
+    }
+
+    public Optional<Player> getHighestAlertTarget(Level level) {
+        if (sightLevels.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return sightLevels.entrySet().stream()
+                .max(Map.Entry.comparingByValue())
+                .map(entry -> level.getPlayerByUUID(entry.getKey()));
+    }
     public String getCurrentTarget() {
         return currentTarget;
     }
@@ -131,7 +155,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
     @Override
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();
-        tag.putDouble("sightLevel", sightLevel);
         tag.putString("alertState", alertState.name().toUpperCase());
         tag.putString("currentTarget", currentTarget);
         return tag;
@@ -139,8 +162,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
     @Override
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag tag) {
-        sightLevel = tag.getDouble("sightLevel");
-
         String state = tag.getString("alertState");
         if (state.isEmpty()) {
             alertState = AlertState.IDLING;
