@@ -95,20 +95,6 @@ public class EntityHelper {
         return getDetectabilityData(mob).getAlertState().equals(AlertState.IDLING);
     }
 
-    public static void setCurrentTargetId(Mob mob, LivingEntity player) {
-        if (!Objects.equals(getCurrentTargetId(mob), player.getUUID().toString())) {
-            getDetectabilityData(mob).setCurrentTarget(player.getUUID().toString());
-        }
-    }
-
-    public static void resetCurrentTargetId(Mob mob) {
-        getDetectabilityData(mob).setCurrentTarget("");
-    }
-
-    public static String getCurrentTargetId(Mob mob) {
-        return getDetectabilityData(mob).getCurrentTarget();
-    }
-
     // Alert Management
 
     public static void setSightLevel(Player player, Mob mob, double alertLevel) {

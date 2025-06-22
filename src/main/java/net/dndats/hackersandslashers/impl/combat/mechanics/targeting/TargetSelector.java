@@ -51,7 +51,6 @@ public class TargetSelector {
                         mob.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
 
                         mob.setTarget(newTarget);
-                        EntityHelper.setCurrentTargetId(mob, newTarget);
 
                         mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, newTarget);
                         mob.getBrain().setMemory(MemoryModuleType.ANGRY_AT, newTarget.getUUID());

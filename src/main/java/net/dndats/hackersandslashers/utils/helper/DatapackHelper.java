@@ -92,19 +92,24 @@ public class DatapackHelper {
                 () -> defaultListeningRange - data.getListeningRangePenalty()));
     }
 
-    public static double getMobFov(LivingEntity mob) {
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+    public static double getMobFov(LivingEntity entity) {
+        ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(entityId);
+        boolean hasMultipleTargets = entity instanceof Mob mob ? TargetSelectorHelper.getTargets(mob).size() > 1 : false;
 
         Integer fovFromDatapack = getOrDefault(override,
                 o -> (o.perception != null) ? o.perception.fieldOfView : null,
                 null
         );
 
-        if (fovFromDatapack != null) {
-            return Math.max(0, fovFromDatapack.doubleValue());
+        if (hasMultipleTargets) {
+            return 360;
         } else {
-            return Math.max(0, HackersAndSlashers.serverConfig.mob_fov);
+            if (fovFromDatapack != null) {
+                return Math.max(0, fovFromDatapack.doubleValue());
+            } else {
+                return Math.max(0, HackersAndSlashers.serverConfig.mob_fov);
+            }
         }
     }
 
