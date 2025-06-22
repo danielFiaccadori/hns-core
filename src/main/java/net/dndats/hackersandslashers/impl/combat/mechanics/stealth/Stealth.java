@@ -33,19 +33,8 @@ public class Stealth {
         if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)) {
             double alertLevel = EntityHelper.getSightLevel(player, mob);
 
-            EntityHelper.setCurrentTargetId(mob, player);
-
-            if (alertLevel == 0) EntityHelper.resetCurrentTargetId(mob);
             if (alertLevel >= 60) EntityHelper.addMobPotentialTarget(mob, player);
             if (alertLevel >= 90) TargetSelectorHelper.addTarget(player, mob);
-
-            if (alertLevel < 90) {
-                event.setCanceled(true);
-
-                if (mob.getTarget() == player) {
-                    mob.setTarget(null);
-                }
-            }
         }
     }
 
@@ -114,22 +103,6 @@ public class Stealth {
     }
 
     /**
-     * Ensures that only mobs tracking this specific player are considered.
-     * Prevents multiplayer stealth interference.
-     */
-
-    @Deprecated
-    private static boolean isMobTrackingPlayer(Mob mob, Player player) {
-        MobData data = mob.getData(ModDataAttachments.MOB_DATA);
-        return data.getAlertForPlayer(player) > 0 &&
-                (!(mob instanceof Monster)
-                        || player.isCreative()
-                        || !data.getCurrentTarget().isEmpty() && data.getCurrentTarget().equals(player.getUUID().toString())
-                        || TargetSelectorHelper.containsTarget(player, mob)
-        );
-    }
-
-    /**
      * This method manages the continuity of alert level to aggressive mobs
      *
      * @param event: the event responsible by managing the alert state
@@ -139,9 +112,6 @@ public class Stealth {
         if (event.getEntity() instanceof Mob mob) {
             MobData data = mob.getData(ModDataAttachments.MOB_DATA);
             Map<UUID, Double> alerts = data.getSightedPlayers();
-
-            AABB broadSearchArea = mob.getBoundingBox().inflate(MAX_DETECTION_RANGE);
-            List<Player> nearbyPlayers = mob.level().getEntitiesOfClass(Player.class, broadSearchArea);
 
             int visionRange = DatapackHelper.getMobVisionRange(mob);
             int listeningRange = DatapackHelper.getMobListeningRange(mob);
@@ -155,9 +125,15 @@ public class Stealth {
             while (iterator.hasNext()) {
                 Map.Entry<UUID, Double> entry = iterator.next();
                 double currentAlert = entry.getValue();
+                Player player = mob.level().getPlayerByUUID(entry.getKey());
+
+                if (player == null) {
+                    iterator.remove();
+                    continue;
+                }
+
                 double decayRate = 1.0;
-                boolean isOutOfBounds = nearbyPlayers.stream().anyMatch(player -> player.getUUID().equals(entry.getKey()) &&
-                        player.distanceToSqr(mob) > maxBounds * maxBounds);
+                boolean isOutOfBounds = player.distanceToSqr(mob) > maxBounds * maxBounds;
 
                 boolean isAlertSensible = EntityHelper.getIsSearching(mob) || EntityHelper.getIsPatrolling(mob);
 

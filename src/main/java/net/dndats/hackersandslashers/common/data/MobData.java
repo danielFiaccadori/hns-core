@@ -4,11 +4,13 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
@@ -24,8 +26,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
     private int visionRangePenalty;
     private int listeningRangePenalty;
-
-    private String currentTarget = "";
 
     public int getVisionRangePenalty() {
         return visionRangePenalty;
@@ -45,10 +45,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
     public void addTarget(LivingEntity player) {
         targets.putIfAbsent(player, new CombatStats());
-    }
-
-    public void removeTarget(LivingEntity player) {
-        targets.remove(player);
     }
 
     public void clearTargets() {
@@ -108,10 +104,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
         }
     }
 
-    public boolean hasPotentialTarget(Entity target) {
-        return potentialTargets.contains(target);
-    }
-
     public Map<UUID, Double> getSightedPlayers() {
         return sightLevels;
     }
@@ -130,50 +122,47 @@ public class MobData implements INBTSerializable<CompoundTag> {
         }
     }
 
-    public void increaseAlertForPlayer(Player player, double amount) {
-        double currentAlert = getAlertForPlayer(player);
-        setAlertForPlayer(player, currentAlert + amount);
-    }
-
-    public Optional<Player> getHighestAlertTarget(Level level) {
-        if (sightLevels.isEmpty()) {
-            return Optional.empty();
-        }
-
-        return sightLevels.entrySet().stream()
-                .max(Map.Entry.comparingByValue())
-                .map(entry -> level.getPlayerByUUID(entry.getKey()));
-    }
-    public String getCurrentTarget() {
-        return currentTarget;
-    }
-
-    public void setCurrentTarget(String currentTarget) {
-        this.currentTarget = currentTarget;
-    }
 
     @Override
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();
+
         tag.putString("alertState", alertState.name().toUpperCase());
-        tag.putString("currentTarget", currentTarget);
+        tag.putInt("visionRangePenalty", this.visionRangePenalty);
+        tag.putInt("listeningRangePenalty", this.listeningRangePenalty);
+
+        CompoundTag sightLevelsTag = new CompoundTag();
+        this.sightLevels.forEach((uuid, alertLevel) -> {
+            sightLevelsTag.putDouble(uuid.toString(), alertLevel);
+        });
+        tag.put("SightLevels", sightLevelsTag);
+
+        ListTag potentialTargetsTag = new ListTag();
+        this.potentialTargets.forEach(entity -> {
+            potentialTargetsTag.add(NbtUtils.createUUID(entity.getUUID()));
+        });
+        tag.put("PotentialTargets", potentialTargetsTag);
+
         return tag;
     }
 
     @Override
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag tag) {
-        String state = tag.getString("alertState");
-        if (state.isEmpty()) {
-            alertState = AlertState.IDLING;
-        } else {
-            try {
-                alertState = AlertState.valueOf(state.toUpperCase());
-            } catch (IllegalArgumentException e) {
-                alertState = AlertState.IDLING;
+        this.sightLevels.clear();
+        this.potentialTargets.clear();
+
+        this.alertState = AlertState.valueOf(tag.getString("alertState"));
+        this.visionRangePenalty = tag.getInt("visionRangePenalty");
+        this.listeningRangePenalty = tag.getInt("listeningRangePenalty");
+
+        if (tag.contains("SightLevels", Tag.TAG_COMPOUND)) {
+            CompoundTag sightLevelsTag = tag.getCompound("SightLevels");
+            for (String key : sightLevelsTag.getAllKeys()) {
+                UUID uuid = UUID.fromString(key);
+                double alertLevel = sightLevelsTag.getDouble(key);
+                this.sightLevels.put(uuid, alertLevel);
             }
         }
-
-        currentTarget = tag.getString("currentTarget");
     }
 
 }

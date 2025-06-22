@@ -31,7 +31,7 @@ public abstract class AvoidEntityGoalMixin {
             ),
             cancellable = true
     )
-    public void hackers_and_slashers$interruptBasedOnStealth(CallbackInfoReturnable<Boolean> cir) {
+    public void HnS$interruptBasedOnStealth(CallbackInfoReturnable<Boolean> cir) {
         if (!HackersAndSlashers.serverConfig.enable_stealth_system) {
             return;
         }

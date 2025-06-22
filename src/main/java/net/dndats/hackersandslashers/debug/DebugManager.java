@@ -66,13 +66,13 @@ public class DebugManager {
 
                 level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
                     if (mob.isAlive()) {
+                        List<Integer> targetIds = DebugManager.getTargetsForMob(mob.getId());
+
                         int hearingRange = DatapackHelper.getMobListeningRange(mob);
-                        double fieldOfView = DatapackHelper.getMobFov(mob);
+                        double fieldOfView = targetIds.size() > 1 ? 360 : DatapackHelper.getMobFov(mob);
                         int visionRange = DatapackHelper.getMobVisionRange(mob);
 
                         drawListeningRadius(poseStack, bufferSource, mob, hearingRange);
-
-                        List<Integer> targetIds = DebugManager.getTargetsForMob(mob.getId());
 
                         if (!targetIds.isEmpty()) {
                             drawThreatLines(poseStack, bufferSource, mob, targetIds);
