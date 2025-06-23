@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.helper.*;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -39,17 +40,15 @@ public class Stealth {
     }
 
     public static void mobPerception(EntityTickEvent.Pre event) {
-        if (event.getEntity() instanceof Mob mob) {
+        if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide()) {
             if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
 
                 AABB broadSearchArea = mob.getBoundingBox().inflate(MAX_DETECTION_RANGE);
                 List<Player> nearbyPlayers = mob.level().getEntitiesOfClass(Player.class, broadSearchArea);
 
                 for (Player player : nearbyPlayers) {
-                    double alertPoints = calculateAlertPoints(player, mob);
-                    int mobVisionRange = DatapackHelper.getMobVisionRange(mob);
-
-                    if (mob.distanceToSqr(player) <= mobVisionRange * mobVisionRange) {
+                    if (StealthHelper.isOnViewRange(mob, player)) {
+                        double alertPoints = calculateAlertPoints(player, mob);
                         EntityHelper.setSightLevel(player, mob, EntityHelper.getSightLevel(player, mob) + alertPoints);
                     }
                 }
@@ -108,7 +107,7 @@ public class Stealth {
      * @param event: the event responsible by managing the alert state
      */
 
-    public static void decayMobAlert(EntityTickEvent.Pre event) {
+    public static void decayMobAlert(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob) {
             MobData data = mob.getData(ModDataAttachments.MOB_DATA);
             Map<UUID, Double> alerts = data.getSightedPlayers();
@@ -145,7 +144,7 @@ public class Stealth {
                     }
                 } else {
                     double newAlert = currentAlert - decayRate;
-                    if (newAlert <= 0 || isOutOfBounds) {
+                    if (isOutOfBounds) {
                         iterator.remove();
                     } else {
                         entry.setValue(newAlert);

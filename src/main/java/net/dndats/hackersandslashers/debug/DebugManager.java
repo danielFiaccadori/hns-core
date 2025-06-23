@@ -69,8 +69,8 @@ public class DebugManager {
                         List<Integer> targetIds = DebugManager.getTargetsForMob(mob.getId());
 
                         int hearingRange = DatapackHelper.getMobListeningRange(mob);
-                        double fieldOfView = targetIds.size() > 1 ? 360 : DatapackHelper.getMobFov(mob);
-                        int visionRange = DatapackHelper.getMobVisionRange(mob);
+                        double fieldOfView = DatapackHelper.getMobFov(mob);
+                        int visionRange = targetIds.size() > 1 ? 360 : DatapackHelper.getMobVisionRange(mob);
 
                         drawListeningRadius(poseStack, bufferSource, mob, hearingRange);
 
