@@ -4,10 +4,9 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -30,9 +29,14 @@ public class StealthHelper {
     public static int calculateVisionPenalties(Mob mob) {
         int totalPenalty = 0;
 
-        double visionRange = DatapackHelper.getMobVisionRange(mob);
+        int visionRange = DatapackHelper.getMobVisionRange(mob);
+
         if (mob.level().isRaining()) {
-            totalPenalty += (int) Math.max(0, visionRange / 3);
+            totalPenalty += Math.max(0, visionRange / 3);
+        }
+
+        if (mob.isSleeping()) {
+            totalPenalty += visionRange;
         }
 
         return totalPenalty;
@@ -61,7 +65,6 @@ public class StealthHelper {
 
         double weight = (100 / (1 + Math.exp(-0.2 * (effectiveLightLevel - 7.5))) - 50);
 
-        if (mob.isSleeping()) weight -= 20;
         // Prevents loss of target while in combat
         if (TargetSelectorHelper.containsTarget(player, mob) || EntityHelper.isInCombatWithPlayer(player, mob)) weight += 100;
 
@@ -94,10 +97,11 @@ public class StealthHelper {
             weight += 40;
         }
 
-//        int mobVisionRange = DatapackHelper.getMobVisionRange(mob);
-//        if (mob.distanceToSqr(player) <= mobVisionRange * mobVisionRange && EntityHelper.hasLoS(player, mob)) {
-//            weight *= 2;
-//        }
+        if (mob instanceof NeutralMob || mob instanceof AgeableMob) {
+            if (isOnViewRange(mob, player) && isOnFov(mob, player)) {
+                weight += 50;
+            }
+        }
 
         // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
 
@@ -115,17 +119,25 @@ public class StealthHelper {
         return block instanceof BushBlock;
     }
 
-    public static boolean isOnFov(LivingEntity target, LivingEntity behind) {
+    public static boolean isOnViewRange(Mob mob, LivingEntity observed) {
+        int mobVisionRange = DatapackHelper.getMobVisionRange(mob);
 
+        return mob.distanceToSqr(observed) <= mobVisionRange * mobVisionRange;
+    }
+
+    public static boolean isOnFov(LivingEntity target, LivingEntity behind) {
         double fieldOfView = DatapackHelper.getMobFov(target);
 
-        Vec3 mobForward = Vec3.directionFromRotation(0, target.getYHeadRot());
-        Vec3 mobToPlayer = new Vec3(
+        Vec3 mobForward3D = Vec3.directionFromRotation(0, target.getYHeadRot());
+        Vec3 mobForward2D = new Vec3(mobForward3D.x, 0, mobForward3D.z).normalize();
+
+        Vec3 mobToPlayer2D = new Vec3(
                 behind.getX() - target.getX(),
-                behind.getY() - target.getY(),
+                0.0,
                 behind.getZ() - target.getZ()
         ).normalize();
-        double angle = Math.acos(mobForward.dot(mobToPlayer)) * (180 / Math.PI);
+
+        double angle = Math.acos(mobForward2D.dot(mobToPlayer2D)) * (180 / Math.PI);
 
         return angle <= (fieldOfView / 2) && EntityHelper.hasLoS(behind, target);
     }

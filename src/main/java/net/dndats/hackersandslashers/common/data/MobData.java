@@ -128,8 +128,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
         CompoundTag tag = new CompoundTag();
 
         tag.putString("alertState", alertState.name().toUpperCase());
-        tag.putInt("visionRangePenalty", this.visionRangePenalty);
-        tag.putInt("listeningRangePenalty", this.listeningRangePenalty);
 
         CompoundTag sightLevelsTag = new CompoundTag();
         this.sightLevels.forEach((uuid, alertLevel) -> {
@@ -152,8 +150,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
         this.potentialTargets.clear();
 
         this.alertState = AlertState.valueOf(tag.getString("alertState"));
-        this.visionRangePenalty = tag.getInt("visionRangePenalty");
-        this.listeningRangePenalty = tag.getInt("listeningRangePenalty");
 
         if (tag.contains("SightLevels", Tag.TAG_COMPOUND)) {
             CompoundTag sightLevelsTag = tag.getCompound("SightLevels");

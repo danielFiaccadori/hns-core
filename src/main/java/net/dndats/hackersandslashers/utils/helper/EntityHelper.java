@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
@@ -18,6 +19,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 public class EntityHelper {
 
@@ -96,6 +99,10 @@ public class EntityHelper {
     }
 
     // Alert Management
+
+    public static Set<UUID> getTrackedPlayers(Mob mob) {
+        return getDetectabilityData(mob).getSightedPlayers().keySet();
+    }
 
     public static void setSightLevel(Player player, Mob mob, double alertLevel) {
         getDetectabilityData(mob).setAlertForPlayer(player, alertLevel);
