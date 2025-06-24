@@ -17,10 +17,6 @@ public class MobBehaviorOverride {
         public Integer listeningRange = null;
         public Integer visionRange = null;
 
-        public Integer patrollingAwareness = null;
-        public Integer searchingAwareness = null;
-        public Integer panickingAwareness = null;
-
         public static PerceptionConfig fromJson(JsonObject json) {
             PerceptionConfig config = new PerceptionConfig();
 

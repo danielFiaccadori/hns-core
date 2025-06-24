@@ -11,7 +11,7 @@ import javax.annotation.Nullable;
 public class LivingAttackCriticalEvent extends LivingEvent implements ICancellableEvent {
 
     private float amount;
-    private final float multiplier;
+    private float multiplier;
     private final LivingEntity target;
     private final float originalAmount;
     private final @Nullable Entity directEntity;
@@ -61,6 +61,10 @@ public class LivingAttackCriticalEvent extends LivingEvent implements ICancellab
 
     public void setAmount(float amount) {
         this.amount = amount;
+    }
+
+    public void setMultiplier(float multiplier) {
+        this.multiplier = multiplier;
     }
 
     public float getMultiplier() {

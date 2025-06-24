@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.layers.DamageFlashLayer;
+import net.dndats.hackersandslashers.client.effects.layers.MarkedTargetLayer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.EntityType;
@@ -28,6 +29,7 @@ public class RendererHandler {
 
     private static <T extends LivingEntity, M extends EntityModel<T>> void addLayerToRenderer(LivingEntityRenderer<T, M> renderer) {
         renderer.addLayer(new DamageFlashLayer<>(renderer));
+        renderer.addLayer(new MarkedTargetLayer<>(renderer));
     }
 
 }

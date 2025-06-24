@@ -114,7 +114,7 @@ public class StealthHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void handleMobAlert(EntityTickEvent.Post event) {
+    public static void handleMobAlert(EntityTickEvent.Pre event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
                 Stealth.decayMobAlert(event);

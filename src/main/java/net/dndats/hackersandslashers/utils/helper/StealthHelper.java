@@ -4,7 +4,6 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
@@ -14,11 +13,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-
-import java.util.Objects;
 
 public class StealthHelper {
 
@@ -58,12 +56,7 @@ public class StealthHelper {
 
         double visionAccuracy = DatapackHelper.getMobVisualAccuracy(mob);
 
-        int actualLightLevel = getLightLevelAtEntity(player);
-        int lightSensibility = DatapackHelper.getMobLightSensibility(mob);
-
-        int effectiveLightLevel = Mth.clamp(actualLightLevel + lightSensibility, 0, 15);
-
-        double weight = (100 / (1 + Math.exp(-0.2 * (effectiveLightLevel - 7.5))) - 50);
+        double weight = 0;
 
         // Prevents loss of target while in combat
         if (TargetSelectorHelper.containsTarget(player, mob) || EntityHelper.isInCombatWithPlayer(player, mob)) weight += 100;
@@ -103,15 +96,30 @@ public class StealthHelper {
             }
         }
 
-        // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
+        return Math.max(-50, Math.min(50, weight));
+    }
 
-        if (Objects.equals(HackersAndSlashers.serverConfig.stealth_difficulty, "HARD")) {
-            return Math.max(-50, Math.min(50, weight)) + 20;
-        } else if (Objects.equals(HackersAndSlashers.serverConfig.stealth_difficulty, "MEDIUM")) {
-            return Math.max(-50, Math.min(50, weight)) + 10;
-        } else {
-            return Math.max(-50, Math.min(50, weight));
-        }
+    // TODO: improve this to be more intelligent
+    public static double getDynamicDecayRate(Player player, Mob mob) {
+        if (player == null || mob == null) return 0;
+
+        double visionAccuracy = DatapackHelper.getMobVisualAccuracy(mob);
+        double sightWeight = getDynamicSightWeight(player, mob);
+
+        // Decay rate is inversely proportional to sight weight and vision accuracy
+        double decayRate = Math.max(0, 50 - (sightWeight * 2) - (visionAccuracy * 10));
+
+        // Ensure decay rate is within reasonable bounds
+        return Mth.clamp(decayRate / 10, 1, 1);
+    }
+
+    public static boolean isOnPersonalSpace(Player player, Mob mob) {
+        if (player == null || mob == null) return false;
+
+        AABB personalSpace = mob.getBoundingBox();
+        AABB playerBoundingBox = player.getBoundingBox();
+
+        return personalSpace.inflate(0.5).intersects(playerBoundingBox);
     }
 
     private static boolean isOnBush(Player player) {
@@ -147,7 +155,7 @@ public class StealthHelper {
         int actualLightLevel = level.isClientSide ? getLightLevelAtEntityClient(entity) : getLightLevelAtEntity(entity);
         int lightSensibility = DatapackHelper.getMobLightSensibility(observer);
 
-        int effectiveLightLevel = Mth.clamp(actualLightLevel + lightSensibility, 0, 15);
+        int effectiveLightLevel = Mth.clamp(actualLightLevel * lightSensibility, 0, 15);
 
         // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
         int weight = (int) (100 / (1 + Math.exp(-0.4 * (effectiveLightLevel - 7.5))) - 50);
@@ -192,13 +200,13 @@ public class StealthHelper {
 
         float baseMovementSoundScore;
         if (player.isCrouching() && player.isSprinting()) {
-            baseMovementSoundScore = 15;
+            baseMovementSoundScore = 30;
         } else if (player.isSprinting()) {
             baseMovementSoundScore = 50;
         } else if (player.isCrouching()) {
-            baseMovementSoundScore = 10;
+            baseMovementSoundScore = 20;
         } else {
-            baseMovementSoundScore = 30;
+            baseMovementSoundScore = 40;
         }
 
         if (hasMuffledMovement(player)) baseMovementSoundScore *= 0.5f;
@@ -218,7 +226,7 @@ public class StealthHelper {
     public static float getArmorSound(Player player) {
         float armor = player.getArmorValue();
         if (HackersAndSlashers.serverConfig.armor_impact_stealthiness) {
-            return 1 + (armor * 1.5F / 100);
+            return 1 + (armor * 2F / 100);
         } else {
             return 1;
         }

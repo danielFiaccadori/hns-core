@@ -130,15 +130,11 @@ public class MobData implements INBTSerializable<CompoundTag> {
         tag.putString("alertState", alertState.name().toUpperCase());
 
         CompoundTag sightLevelsTag = new CompoundTag();
-        this.sightLevels.forEach((uuid, alertLevel) -> {
-            sightLevelsTag.putDouble(uuid.toString(), alertLevel);
-        });
-        tag.put("SightLevels", sightLevelsTag);
+        this.sightLevels.forEach((uuid, alertLevel) -> sightLevelsTag.putDouble(uuid.toString(), alertLevel));
+        tag.put("SightLevels", sightLevelsTag);;
 
         ListTag potentialTargetsTag = new ListTag();
-        this.potentialTargets.forEach(entity -> {
-            potentialTargetsTag.add(NbtUtils.createUUID(entity.getUUID()));
-        });
+        this.potentialTargets.forEach(entity -> potentialTargetsTag.add(NbtUtils.createUUID(entity.getUUID())));
         tag.put("PotentialTargets", potentialTargetsTag);
 
         return tag;
@@ -148,7 +144,6 @@ public class MobData implements INBTSerializable<CompoundTag> {
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag tag) {
         this.sightLevels.clear();
         this.potentialTargets.clear();
-
         this.alertState = AlertState.valueOf(tag.getString("alertState"));
 
         if (tag.contains("SightLevels", Tag.TAG_COMPOUND)) {

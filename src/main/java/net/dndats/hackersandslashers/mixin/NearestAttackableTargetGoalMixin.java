@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import javax.annotation.Nullable;
 
 @Mixin(NearestAttackableTargetGoal.class)
-public class NearestAttackableTargetGoalMixin extends TargetGoalMixin {
+public abstract class NearestAttackableTargetGoalMixin extends TargetGoalMixin {
 
     @Shadow
     @Nullable
