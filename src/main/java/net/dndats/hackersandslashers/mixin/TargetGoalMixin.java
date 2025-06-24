@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import javax.annotation.Nullable;
 
 @Mixin(TargetGoal.class)
-public class TargetGoalMixin {
+public abstract class TargetGoalMixin {
 
     @Final
     @Shadow

@@ -3,6 +3,6 @@
     "fieldOfView": 180,
     "listeningRange": 16,
     "visionRange": 16,
-    "lightSensibility": 100
+    "lightSensibility": 3
   }
 }

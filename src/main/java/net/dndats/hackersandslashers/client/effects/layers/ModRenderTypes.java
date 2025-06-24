@@ -25,21 +25,39 @@ public class ModRenderTypes extends RenderType {
 
         CompositeState compositeState = state.createCompositeState(true);
 
-        return create("entity_damage_flash", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
+        return create("entity_damage_flash_overlay", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
     }
 
     public static RenderType visionCone() {
         CompositeState.CompositeStateBuilder state = CompositeState.builder()
-                .setShaderState(RenderStateShard.RENDERTYPE_LINES_SHADER)
-                .setLineState(new LineStateShard(java.util.OptionalDouble.empty()))
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                .setTextureState(new TextureStateShard(ResourceLocation.withDefaultNamespace("textures/misc/white"), false, false))
                 .setCullState(NO_CULL)
-                .setDepthTestState(LEQUAL_DEPTH_TEST)
-                .setWriteMaskState(COLOR_WRITE);
+                .setLightmapState(NO_LIGHTMAP)
+                .setOverlayState(OVERLAY)
+                .setWriteMaskState(COLOR_WRITE)
+                .setDepthTestState(NO_DEPTH_TEST)
+                .setTransparencyState(TRANSLUCENT_TRANSPARENCY);
 
         CompositeState compositeState = state.createCompositeState(true);
 
-        return create("vision_cone", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
+        return create("vision_cone", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES, 256, false, true, compositeState);
+    }
+
+    public static RenderType entityMarked(ResourceLocation resourceLocation) {
+        CompositeState.CompositeStateBuilder state = CompositeState.builder()
+                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                .setTextureState(new TextureStateShard(resourceLocation, false, false))
+                .setCullState(NO_CULL)
+                .setLightmapState(NO_LIGHTMAP)
+                .setOverlayState(OVERLAY)
+                .setWriteMaskState(COLOR_WRITE)
+                .setDepthTestState(NO_DEPTH_TEST)
+                .setTransparencyState(TRANSLUCENT_TRANSPARENCY);
+
+        CompositeState compositeState = state.createCompositeState(true);
+
+        return create("marked_target_overlay", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
     }
 
 }

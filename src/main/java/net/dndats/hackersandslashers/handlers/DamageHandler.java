@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -49,7 +50,7 @@ public class DamageHandler {
                 if (event.getSource().getEntity() instanceof Player player) {
                     isCritical = DamageManager.applyDamageModifiers(event);
                     if (isCritical) {
-                        PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + event.getAmount() / 100));
+                        PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + Math.min(event.getAmount() / 100, 50)));
                         PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new C2S_PacketSpawnCritParticle(event.getEntity().getId()));
                         PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new S2C_PacketDamageFlashEffect(event.getEntity().getId(), 0xDFD7FC));
                     }

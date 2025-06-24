@@ -73,6 +73,7 @@ public class Stealth {
 
         points -= StealthHelper.getSneakiness(player);
         points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 80 : 0;
+        points += StealthHelper.isOnPersonalSpace(player, mob) ? 100 : 0;
 
         if (StealthHelper.isOnFov(mob, player)) {
             points += StealthHelper.getDynamicSightWeight(player, mob);
@@ -107,7 +108,7 @@ public class Stealth {
      * @param event: the event responsible by managing the alert state
      */
 
-    public static void decayMobAlert(EntityTickEvent.Post event) {
+    public static void decayMobAlert(EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof Mob mob) {
             MobData data = mob.getData(ModDataAttachments.MOB_DATA);
             Map<UUID, Double> alerts = data.getSightedPlayers();
@@ -131,7 +132,7 @@ public class Stealth {
                     continue;
                 }
 
-                double decayRate = 1.0;
+                double decayRate = StealthHelper.getDynamicDecayRate(player, mob);
                 boolean isOutOfBounds = player.distanceToSqr(mob) > maxBounds * maxBounds;
 
                 boolean isAlertSensible = EntityHelper.getIsSearching(mob) || EntityHelper.getIsPatrolling(mob);
@@ -244,7 +245,7 @@ public class Stealth {
                     float perceivedSound = StealthHelper.getPerceivedMovementFactor(player, mob);
                     double currentAlert = EntityHelper.getSightLevel(player, mob);
 
-                    EntityHelper.setSightLevel(player, mob, Math.min(100, currentAlert + perceivedSound));
+                    EntityHelper.setSightLevel(player, mob, Math.clamp(currentAlert + perceivedSound, 0, 100));
                 }
             }
 

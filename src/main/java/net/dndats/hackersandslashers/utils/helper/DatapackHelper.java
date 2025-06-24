@@ -16,7 +16,7 @@ import java.util.function.Function;
 
 public class DatapackHelper {
 
-    public static <T> T getOrDefault(MobBehaviorOverride override, Function<MobBehaviorOverride, T> valueGetter, T defaultValue) {
+    private static <T> T getOrDefault(MobBehaviorOverride override, Function<MobBehaviorOverride, T> valueGetter, T defaultValue) {
         if (override == null) {
             return defaultValue;
         }
@@ -40,12 +40,12 @@ public class DatapackHelper {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 
-        Integer auditiveAccuracyFromDatapack = getOrDefault(override,
+        Integer lightSensibilityFromDatapack = getOrDefault(override,
                 o -> (o.perception != null) ? o.perception.lightSensibility : null,
                 null
         );
 
-        return Objects.requireNonNullElse(auditiveAccuracyFromDatapack, 0);
+        return Objects.requireNonNullElse(lightSensibilityFromDatapack, 1);
     }
 
     public static double getMobVisualAccuracy(Mob mob) {
@@ -57,7 +57,7 @@ public class DatapackHelper {
                 null
         );
 
-        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.0);
+        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.5);
     }
 
     public static int getMobVisionRange(Mob mob) {
