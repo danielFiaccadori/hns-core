@@ -1,10 +1,16 @@
 package net.dndats.hackersandslashers.datapacks;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class MobBehaviorOverride {
 
-    public PerceptionConfig perception = null;
+    public PerceptionConfig perception = new PerceptionConfig();
+
+    public List<String> modifiers = new ArrayList<>();
 
     public static class PerceptionConfig {
         public Boolean hasTrueVision = null;
@@ -16,6 +22,10 @@ public class MobBehaviorOverride {
         public Integer fieldOfView = null;
         public Integer listeningRange = null;
         public Integer visionRange = null;
+
+        public Boolean collectivePerception = null;
+        public Boolean canSearch = null;
+        public Boolean canLookAround = null;
 
         public static PerceptionConfig fromJson(JsonObject json) {
             PerceptionConfig config = new PerceptionConfig();
@@ -38,6 +48,15 @@ public class MobBehaviorOverride {
             if (json.has("listeningRange")) {
                 config.fieldOfView = json.get("listeningRange").getAsInt();
             }
+            if (json.has("collectivePerception")) {
+                config.collectivePerception = json.get("collectivePerception").getAsBoolean();
+            }
+            if (json.has("canSearch")) {
+                config.canSearch = json.get("canSearch").getAsBoolean();
+            }
+            if (json.has("canLookAround")) {
+                config.canLookAround = json.get("canLookAround").getAsBoolean();
+            }
             return config;
         }
     }
@@ -50,7 +69,12 @@ public class MobBehaviorOverride {
             override.perception = PerceptionConfig.fromJson(perceptionJson);
         }
 
-        // TODO: add other future sections
+        if (json.has("")) {
+            JsonArray modifiers = json.getAsJsonArray("modifiers");
+            modifiers.forEach(element -> override.modifiers.add(element.getAsString()));
+        }
+
+        // add other future sections
 
         return override;
     }

@@ -1,6 +1,6 @@
 {
-  "perception": {
-    "fieldOfView": 0,
-    "visionRange": 0
-  }
+  "modifiers": [
+    "BLIND",
+    "ATTENTIVE"
+  ]
 }

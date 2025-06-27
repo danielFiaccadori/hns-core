@@ -1,8 +1,0 @@
-{
-  "perception": {
-    "visualAccuracy": 1.5,
-    "visionRange": 32,
-    "listeningRange": 16,
-    "fieldOfView": 180
-  }
-}

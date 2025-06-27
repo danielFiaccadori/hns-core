@@ -1,8 +1,8 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.common.setup.ModStealthModifiers;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverride;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,106 +11,104 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
-import java.util.Objects;
-import java.util.function.Function;
-
 public class DatapackHelper {
 
-    private static <T> T getOrDefault(MobBehaviorOverride override, Function<MobBehaviorOverride, T> valueGetter, T defaultValue) {
+    public static MobBehaviorOverride.PerceptionConfig getResolvedPerceptionConfig(Mob mob) {
+        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+
+        MobBehaviorOverride.PerceptionConfig resolvedConfig = new MobBehaviorOverride.PerceptionConfig();
+        resolvedConfig.visionRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+        resolvedConfig.listeningRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+        resolvedConfig.fieldOfView = HackersAndSlashers.serverConfig.default_mob_fov;
+        resolvedConfig.lightSensibility = 1;
+        resolvedConfig.visualAccuracy = 0.0;
+        resolvedConfig.auditiveAccuracy = 0.5;
+        resolvedConfig.collectivePerception = false;
+        resolvedConfig.canSearch = true;
+        resolvedConfig.canLookAround = true;
+        resolvedConfig.hasTrueVision = false;
+
         if (override == null) {
-            return defaultValue;
+            return resolvedConfig;
         }
-        T value = valueGetter.apply(override);
-        return value != null ? value : defaultValue;
+
+        if (override.perception != null) {
+            MobBehaviorOverride.PerceptionConfig jsonConfig = override.perception;
+            if (jsonConfig.visionRange != null) resolvedConfig.visionRange = jsonConfig.visionRange;
+            if (jsonConfig.listeningRange != null) resolvedConfig.listeningRange = jsonConfig.listeningRange;
+            if (jsonConfig.fieldOfView != null) resolvedConfig.fieldOfView = jsonConfig.fieldOfView;
+            if (jsonConfig.lightSensibility != null) resolvedConfig.lightSensibility = jsonConfig.lightSensibility;
+            if (jsonConfig.visualAccuracy != null) resolvedConfig.visualAccuracy = jsonConfig.visualAccuracy;
+            if (jsonConfig.auditiveAccuracy != null) resolvedConfig.auditiveAccuracy = jsonConfig.auditiveAccuracy;
+            if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
+            if (jsonConfig.collectivePerception != null) resolvedConfig.collectivePerception = jsonConfig.collectivePerception;
+            if (jsonConfig.canSearch != null) resolvedConfig.canSearch = jsonConfig.canSearch;
+            if (jsonConfig.canLookAround != null) resolvedConfig.canLookAround = jsonConfig.canLookAround;
+            if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
+        }
+
+        if (!override.modifiers.isEmpty()) {
+            for (String modifierId : override.modifiers) {
+                ModStealthModifiers.get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, modifierId)).ifPresent(trait ->
+                        trait.apply(resolvedConfig)
+                );
+            }
+        }
+
+        return resolvedConfig;
+    }
+
+    public static boolean hasMobTrueVision(Mob mob) {
+        return getResolvedPerceptionConfig(mob).hasTrueVision;
+    }
+
+    public static boolean canMobLookAround(Mob mob) {
+        return getResolvedPerceptionConfig(mob).canLookAround;
+    }
+
+    public static boolean canMobSearchTarget(Mob mob) {
+        return getResolvedPerceptionConfig(mob).canSearch;
+    }
+
+    public static boolean hasMobCollectivePerception(Mob mob) {
+        return getResolvedPerceptionConfig(mob).collectivePerception;
     }
 
     public static double getMobAuditiveAccuracy(Mob mob) {
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-
-        Double auditiveAccuracyFromDatapack = getOrDefault(override,
-                o -> (o.perception != null) ? o.perception.auditiveAccuracy : null,
-                null
-        );
-
-        return Objects.requireNonNullElse(auditiveAccuracyFromDatapack, 0.5);
+        return getResolvedPerceptionConfig(mob).auditiveAccuracy;
     }
 
     public static int getMobLightSensibility(Mob mob) {
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-
-        Integer lightSensibilityFromDatapack = getOrDefault(override,
-                o -> (o.perception != null) ? o.perception.lightSensibility : null,
-                null
-        );
-
-        return Objects.requireNonNullElse(lightSensibilityFromDatapack, 1);
+        return getResolvedPerceptionConfig(mob).lightSensibility;
     }
 
     public static double getMobVisualAccuracy(Mob mob) {
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-
-        Double visualAccuracyFromDatapack = getOrDefault(override,
-                o -> (o.perception != null) ? o.perception.visualAccuracy : null,
-                null
-        );
-
-        return Objects.requireNonNullElse(visualAccuracyFromDatapack, 0.5);
+        return getResolvedPerceptionConfig(mob).visualAccuracy;
     }
 
     public static int getMobVisionRange(Mob mob) {
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-        MobData data = mob.getData(ModDataAttachments.MOB_DATA);
+        int resolvedRange = getResolvedPerceptionConfig(mob).visionRange;
 
-        int defaultVisionRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
-
-        Integer visionRangeFromDatapack = getOrDefault(override,
-                o -> (o.perception != null) ? o.perception.visionRange : null,
-                null
-        );
-
-        return Math.max(0, Objects.requireNonNullElseGet(visionRangeFromDatapack,
-                () -> defaultVisionRange - data.getVisionRangePenalty()));
+        int finalRange = resolvedRange - mob.getData(ModDataAttachments.MOB_DATA).getVisionRangePenalty();
+        return Math.max(0, finalRange);
     }
 
     public static int getMobListeningRange(Mob mob) {
-        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-        MobData data = mob.getData(ModDataAttachments.MOB_DATA);
+        int resolvedRange = getResolvedPerceptionConfig(mob).listeningRange;
 
-        int defaultListeningRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
-
-        Integer listeningRangeFromDatapack = getOrDefault(override,
-                o -> (o.perception != null) ? o.perception.listeningRange : null,
-                null
-        );
-
-        return Math.max(0, Objects.requireNonNullElseGet(listeningRangeFromDatapack,
-                () -> defaultListeningRange - data.getListeningRangePenalty()));
+        int finalRange = resolvedRange - mob.getData(ModDataAttachments.MOB_DATA).getListeningRangePenalty();
+        return Math.max(0, finalRange);
     }
 
     public static double getMobFov(LivingEntity entity) {
-        ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(entityId);
-        boolean hasMultipleTargets = entity instanceof Mob mob ? TargetSelectorHelper.getTargets(mob).size() > 1 : false;
+        if (entity instanceof Mob mob) {
+            boolean hasMultipleTargets = TargetSelectorHelper.getTargets(mob).size() > 1;
+            if (hasMultipleTargets) return 360;
 
-        Integer fovFromDatapack = getOrDefault(override,
-                o -> (o.perception != null) ? o.perception.fieldOfView : null,
-                null
-        );
-
-        if (hasMultipleTargets) {
-            return 360;
-        } else {
-            if (fovFromDatapack != null) {
-                return Math.max(0, fovFromDatapack.doubleValue());
-            } else {
-                return Math.max(0, HackersAndSlashers.serverConfig.mob_fov);
-            }
+            return getResolvedPerceptionConfig(mob).fieldOfView;
         }
+        return HackersAndSlashers.serverConfig.default_mob_fov;
     }
 
 }

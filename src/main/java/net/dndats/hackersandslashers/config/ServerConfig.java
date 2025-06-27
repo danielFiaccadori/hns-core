@@ -254,7 +254,7 @@ public class ServerConfig implements ConfigData {
                         ======= ⚙ Miscellaneous =======
                         
                         """)
-    public int mob_fov = 90;
+    public int default_mob_fov = 90;
     public boolean enable_custom_critical_sounds = true;
 
     // ────────────────────────────────────────────────────────────────

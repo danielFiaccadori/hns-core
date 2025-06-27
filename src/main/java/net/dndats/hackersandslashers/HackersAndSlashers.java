@@ -64,13 +64,12 @@ public class HackersAndSlashers {
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        LOGGER.info("Common setup executed.");
+        ModStealthModifiers.registerAll();
     }
 
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
         FancyLogger.register(event.getServer().getCommands().getDispatcher());
-        LOGGER.info("Server is starting...");
     }
 
     @SubscribeEvent

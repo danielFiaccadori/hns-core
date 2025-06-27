@@ -4,7 +4,6 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.helper.*;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -41,19 +40,48 @@ public class Stealth {
 
     public static void mobPerception(EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide()) {
-            if (!HackersAndSlashers.serverConfig.hasTrueVision(mob)) {
+            AABB broadSearchArea = mob.getBoundingBox().inflate(MAX_DETECTION_RANGE);
+            List<Player> nearbyPlayers = mob.level().getEntitiesOfClass(Player.class, broadSearchArea);
 
-                AABB broadSearchArea = mob.getBoundingBox().inflate(MAX_DETECTION_RANGE);
-                List<Player> nearbyPlayers = mob.level().getEntitiesOfClass(Player.class, broadSearchArea);
+            for (Player player : nearbyPlayers) {
+                if (StealthHelper.isOnViewRange(mob, player)) {
+                    double oldAlertLevel = EntityHelper.getSightLevel(player, mob);
 
-                for (Player player : nearbyPlayers) {
-                    if (StealthHelper.isOnViewRange(mob, player)) {
-                        double alertPoints = calculateAlertPoints(player, mob);
-                        EntityHelper.setSightLevel(player, mob, EntityHelper.getSightLevel(player, mob) + alertPoints);
+                    double alertPoints = DatapackHelper.hasMobTrueVision(mob) ? 100 : calculateAlertPoints(player, mob);
+                    double newAlertLevel = Math.clamp(oldAlertLevel + alertPoints, 0, 100);
+
+                    EntityHelper.setSightLevel(player, mob, newAlertLevel);
+
+                    if (oldAlertLevel < 100 && newAlertLevel >= 100) {
+                        spreadLocalSightLevel(mob, player);
                     }
                 }
-
             }
+        }
+    }
+
+    public static void spreadLocalSightLevel(Mob alerter, Player target) {
+        if (DatapackHelper.hasMobCollectivePerception(alerter)) {
+            AABB alertArea = alerter.getBoundingBox().inflate(MAX_DETECTION_RANGE);
+
+            alerter.level().getEntitiesOfClass(alerter.getClass(), alertArea)
+                    .forEach(ally -> {
+                        if (ally == alerter) return;
+                        int maxDetectionForMob = Math.max(DatapackHelper.getMobListeningRange(ally), DatapackHelper.getMobVisionRange(ally));
+
+                        if (ally.distanceToSqr(alerter) <= maxDetectionForMob * maxDetectionForMob) {
+
+                            if (DatapackHelper.hasMobCollectivePerception(ally)) {
+                                EntityHelper.setSightLevel(target, ally, 100);
+                            } else {
+                                if (EntityHelper.getSightLevel(target, ally) < 60) {
+                                    EntityHelper.setSightLevel(target, ally, 60);
+                                }
+                            }
+                            EntityHelper.addMobPotentialTarget(ally, target);
+                        }
+                    });
+
         }
     }
 
@@ -76,6 +104,7 @@ public class Stealth {
         points += StealthHelper.isOnPersonalSpace(player, mob) ? 100 : 0;
 
         if (StealthHelper.isOnFov(mob, player)) {
+            points += TargetSelectorHelper.containsTarget(player, mob) || EntityHelper.isInCombatWithPlayer(player, mob) ? 100 : 0;
             points += StealthHelper.getDynamicSightWeight(player, mob);
             points += StealthHelper.getDynamicLightWeight(player, mob);
         }
@@ -189,7 +218,8 @@ public class Stealth {
 
                                     int allyHearingRange = DatapackHelper.getMobListeningRange(mob);
 
-                                    if (ally.distanceToSqr(mob) <= allyHearingRange * allyHearingRange && ally.hasLineOfSight(player)) {
+                                    if ((ally.distanceToSqr(mob) <= allyHearingRange * allyHearingRange && ally.hasLineOfSight(player))
+                                            || DatapackHelper.hasMobCollectivePerception(mob)) {
                                         EntityHelper.addMobPotentialTarget(ally, player);
                                         EntityHelper.setSightLevel(player, ally, 100);
                                     }

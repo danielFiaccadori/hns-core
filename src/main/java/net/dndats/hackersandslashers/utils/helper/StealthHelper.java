@@ -58,9 +58,6 @@ public class StealthHelper {
 
         double weight = 0;
 
-        // Prevents loss of target while in combat
-        if (TargetSelectorHelper.containsTarget(player, mob) || EntityHelper.isInCombatWithPlayer(player, mob)) weight += 100;
-
         // World-specific sight modifiers ----------------------------------------------------------
 
         if (isOnBush(player)) {
@@ -88,6 +85,10 @@ public class StealthHelper {
 
         if (EntityHelper.getIsPanicking(mob)) {
             weight += 40;
+        }
+
+        if (player.isCurrentlyGlowing()) {
+            weight += 50;
         }
 
         if (mob instanceof NeutralMob || mob instanceof AgeableMob) {
@@ -204,7 +205,7 @@ public class StealthHelper {
         } else if (player.isSprinting()) {
             baseMovementSoundScore = 50;
         } else if (player.isCrouching()) {
-            baseMovementSoundScore = 20;
+            baseMovementSoundScore = 0;
         } else {
             baseMovementSoundScore = 40;
         }

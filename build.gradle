@@ -20,6 +20,10 @@ repositories {
         name = "Iron's Maven - Release"
         url = "https://code.redspace.io/releases"
     }
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+    }
 }
 
 base {
@@ -85,6 +89,10 @@ dependencies {
 
     implementation("dev.kosmx.player-anim:player-animation-lib-forge:${project.player_anim_version}")
     implementation("me.shedaniel.cloth:cloth-config-neoforge:${project.cloth_config_version}")
+
+    compileOnly "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    localRuntime "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+
     compileOnly "io.redspace:irons_spellbooks:${irons_spells_version}:api"
     localRuntime "io.redspace:irons_spellbooks:${irons_spells_version}"
 

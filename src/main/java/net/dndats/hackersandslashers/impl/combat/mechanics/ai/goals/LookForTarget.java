@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.ai.goals;
 
+import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
@@ -28,7 +29,8 @@ public class LookForTarget extends Goal {
     public boolean canUse() {
         return EntityHelper.getIsSearching(mob)
                 && !EntityHelper.hasMobPotentialTargets(mob)
-                && mob.getNavigation().isDone();
+                && mob.getNavigation().isDone()
+                &&DatapackHelper.canMobLookAround(mob);
     }
 
     @Override

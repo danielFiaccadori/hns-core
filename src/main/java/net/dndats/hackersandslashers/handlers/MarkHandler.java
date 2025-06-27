@@ -53,10 +53,6 @@ public class MarkHandler {
         Player player = minecraft.player;
         if (player == null) return;
 
-        if (!(player.getMainHandItem().getItem() instanceof SpyglassItem)) {
-            return;
-        }
-
         if (player.isUsingItem() && player.getUseItem().getItem() instanceof SpyglassItem) {
             Optional<Entity> targetedEntity = performExtendedRaycast(player);
 
@@ -86,17 +82,17 @@ public class MarkHandler {
             poseStack.pushPose();
             poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
 
-            level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
-                if (mob.isAlive()) {
-                    List<Integer> targetIds = MarkedTargetsManager.getActiveMarkedTargets();
-                    if (targetIds.contains(mob.getId())) {
-                        drawStackedVisionCone(poseStack, bufferSource, mob,
-                                DatapackHelper.getMobVisionRange(mob),
-                                DatapackHelper.getMobFov(mob),
-                                20);
-                    }
-                }
-            });
+//            level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
+//                if (mob.isAlive()) {
+//                    List<Integer> targetIds = MarkedTargetsManager.getActiveMarkedTargets();
+//                    if (targetIds.contains(mob.getId())) {
+//                        drawStackedVisionCone(poseStack, bufferSource, mob,
+//                                DatapackHelper.getMobVisionRange(mob),
+//                                DatapackHelper.getMobFov(mob),
+//                                10);
+//                    }
+//                }
+//            });
 
             poseStack.popPose();
             bufferSource.endBatch();
@@ -136,7 +132,7 @@ public class MarkHandler {
     }
 
     public static void drawStackedVisionCone(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Mob mob, double visionRange, double horizontalFov, double verticalFov) {
-        int numberOfLayers = 10;
+        int numberOfLayers = 20;
 
         float basePitch = mob.getXRot();
 
@@ -165,16 +161,16 @@ public class MarkHandler {
         Vec3 eyePos = new Vec3(mob.getX(), mob.getY() + mob.getEyeHeight(), mob.getZ());
 
         float r = 1.0f, g = 1.0f, b = 0.6f;
-        float startAlpha = MarkedTargetsManager.getRemainingAlpha(mob) * 0.05f;
+        float startAlpha = MarkedTargetsManager.getRemainingAlpha(mob) * 0.025f; // <- sets transparency
 
         float angleLeft = yaw - (float)fov / 2;
-        Vec3 lastFinalPoint = calculateAndRaycastPoint(mob, eyePos, visionRange, angleLeft, pitch);
+        Vec3 lastFinalPoint = calculateTheoreticalPoint(mob, eyePos, visionRange, angleLeft, pitch);
         double lastDistance = eyePos.distanceTo(lastFinalPoint);
         float lastAlpha = startAlpha * (1.0f - (float)(lastDistance / visionRange));
         lastAlpha = Math.max(0.0f, lastAlpha);
 
         for (float i = angleLeft + 2; i <= yaw + fov / 2; i += 2) {
-            Vec3 currentFinalPoint = calculateAndRaycastPoint(mob, eyePos, visionRange, i, pitch);
+            Vec3 currentFinalPoint = calculateTheoreticalPoint(mob, eyePos, visionRange, i, pitch);
             double currentDistance = eyePos.distanceTo(currentFinalPoint);
             float currentAlpha = startAlpha * (1.0f - (float)(currentDistance / visionRange));
             currentAlpha = Math.max(0.0f, currentAlpha);
@@ -189,6 +185,10 @@ public class MarkHandler {
 
     }
 
+    private static Vec3 calculateTheoreticalPoint(Mob mob, Vec3 eyePos, double range, float yaw, float pitch) {
+        Vec3 direction = Vec3.directionFromRotation(pitch + 5, yaw);
+        return eyePos.add(direction.scale(range));
+    }
 
     private static Vec3 calculateAndRaycastPoint(Mob mob, Vec3 eyePos, double range, float yaw, float pitch) {
         float yawRadForHorizontal = (float)Math.toRadians(-yaw);
@@ -198,7 +198,7 @@ public class MarkHandler {
 
         double horizontalDistance = Math.sqrt(Math.pow(theoreticalX - eyePos.x, 2) + Math.pow(theoreticalZ - eyePos.z, 2));
 
-        double theoreticalY = eyePos.y + horizontalDistance * Math.tan(Math.toRadians(pitch));
+        double theoreticalY = eyePos.y + horizontalDistance * Math.tan(Math.toRadians(-pitch));
         Vec3 theoreticalEndPoint = new Vec3(theoreticalX, theoreticalY, theoreticalZ);
 
         return raycastToPoint(mob, eyePos, theoreticalEndPoint);
