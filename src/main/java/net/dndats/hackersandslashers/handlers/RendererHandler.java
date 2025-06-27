@@ -3,12 +3,14 @@ package net.dndats.hackersandslashers.handlers;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.layers.DamageFlashLayer;
 import net.dndats.hackersandslashers.client.effects.layers.MarkedTargetLayer;
+import net.dndats.hackersandslashers.compat.geckolib.GeckolibCompatHandler;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
@@ -21,8 +23,10 @@ public class RendererHandler {
         for (EntityType<?> entityType : event.getEntityTypes()) {
             var renderer = event.getRenderer((EntityType<LivingEntity>) entityType);
 
-            if (renderer instanceof LivingEntityRenderer) {
-                addLayerToRenderer((LivingEntityRenderer<LivingEntity, ?>) renderer);
+            if (renderer instanceof LivingEntityRenderer<?, ?> vanillaRenderer) {
+                addLayerToRenderer(vanillaRenderer);
+            } else if (ModList.get().isLoaded("geckolib")) {
+                GeckolibCompatHandler.addLayerToGeckoRenderer(renderer);
             }
         }
     }

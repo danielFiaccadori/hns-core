@@ -147,7 +147,8 @@ public class ItemHelper {
 
         if (item.getItem() instanceof HoeItem
                 || item.getItem() instanceof PickaxeItem
-                || item.getItem() instanceof ShovelItem) {
+                || item.getItem() instanceof ShovelItem
+                || item.getItem() instanceof SpyglassItem) {
             return false;
         }
 

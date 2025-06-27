@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import javax.xml.crypto.Data;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -47,7 +48,9 @@ public class EntityHelper {
     }
 
     public static void addMobPotentialTarget(Mob mob, Entity target) {
-        getDetectabilityData(mob).addPotentialTarget(target);
+        if (DatapackHelper.canMobSearchTarget(mob) || DatapackHelper.canMobLookAround(mob)) {
+            getDetectabilityData(mob).addPotentialTarget(target);
+        }
     }
 
     public static void removeMobPotentialTarget(Mob mob, Entity target) {

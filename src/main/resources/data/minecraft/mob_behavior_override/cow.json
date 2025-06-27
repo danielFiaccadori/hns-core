@@ -1,7 +1,0 @@
-{
-  "perception": {
-    "fieldOfView": 200,
-    "listeningRange": 10,
-    "visionRange": 10
-  }
-}
