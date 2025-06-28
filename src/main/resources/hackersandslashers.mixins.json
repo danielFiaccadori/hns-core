@@ -6,8 +6,11 @@
   "refmap": "hackersandslashers.refmap.json",
   "mixins": [
     "AvoidEntityGoalMixin",
-    "LookAtPlayerGoalMixin",
+    "LookControlAccessor",
+    "LookControlMixin",
+    "MobMixin",
     "NearestAttackableTargetGoalMixin",
+    "RangedAttackGoalMixin",
     "TargetGoalMixin"
   ],
   "client": [

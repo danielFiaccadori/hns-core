@@ -26,6 +26,9 @@ public class ModStealthModifiers {
         register("DEAF", config -> {
             config.listeningRange = 0;
         });
+        register("DEADEYE", config -> {
+            config.visualAccuracy = 2.0;
+        });
         register("ATTENTIVE", config -> {
             config.auditiveAccuracy = 2.0;
         });
@@ -33,7 +36,7 @@ public class ModStealthModifiers {
             config.collectivePerception = true;
         });
         register("NOCTURNAL", config -> {
-            config.lightSensibility = 2.0f;
+            config.lightSensibility = 15f;
         });
         register("TRUE_VISION", config -> {
             config.hasTrueVision = true;
