@@ -21,12 +21,12 @@ public class DatapackHelper {
 
         MobBehaviorOverride.PerceptionConfig resolvedConfig = new MobBehaviorOverride.PerceptionConfig();
 
-        int followRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+        int followRange = (int) mob.getAttributeBaseValue(Attributes.FOLLOW_RANGE);
 
         resolvedConfig.visionRange = Math.max(16, followRange / 2);
         resolvedConfig.listeningRange = Math.max(8, followRange / 4);
         resolvedConfig.fieldOfView = HackersAndSlashers.serverConfig.default_mob_fov;
-        resolvedConfig.lightSensibility = 1F;
+        resolvedConfig.lightSensibility = 0f;
         resolvedConfig.visualAccuracy = 0.0;
         resolvedConfig.auditiveAccuracy = 0.5;
         resolvedConfig.collectivePerception = false;

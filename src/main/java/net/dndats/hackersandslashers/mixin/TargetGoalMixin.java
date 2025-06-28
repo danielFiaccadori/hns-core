@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.mixin;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -25,16 +26,17 @@ public abstract class TargetGoalMixin {
 
     @Inject(method = "canContinueToUse", at = @At("HEAD"), cancellable = true)
     private void HnS$CanContinueToUse(CallbackInfoReturnable<Boolean> cir) {
-        LivingEntity target = mob.getTarget();
+        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            LivingEntity target = mob.getTarget();
 
-        if (target instanceof Player player) {
-            double alertLevel = EntityHelper.getSightLevel(player, mob);
-            if (alertLevel < 90) {
-                cir.setReturnValue(false);
+            if (target instanceof Player player) {
+                double alertLevel = EntityHelper.getSightLevel(player, mob);
+                if (alertLevel < 90) {
+                    cir.setReturnValue(false);
+                }
             }
         }
     }
-
 
     @Inject(method = "canAttack", at = @At("HEAD"), cancellable = true)
     private void HnS$CanAttack(@Nullable LivingEntity potentialTarget, TargetingConditions targetPredicate, CallbackInfoReturnable<Boolean> cir) {
@@ -45,6 +47,19 @@ public abstract class TargetGoalMixin {
                     cir.setReturnValue(false);
                 }
             }
+        }
+    }
+
+    @Inject(method = "getFollowDistance", at = @At("RETURN"), cancellable = true)
+    private void HnS$modifyFollowDistance(CallbackInfoReturnable<Double> cir) {
+        double originalDistance = cir.getReturnValue();
+
+        double vision = DatapackHelper.getMobVisionRange(this.mob);
+        double hearing = DatapackHelper.getMobListeningRange(this.mob);
+        double maxPerceptionRange = Math.max(vision, hearing);
+
+        if (maxPerceptionRange > originalDistance) {
+            cir.setReturnValue(maxPerceptionRange);
         }
     }
 

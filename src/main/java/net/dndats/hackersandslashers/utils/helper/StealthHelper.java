@@ -154,11 +154,11 @@ public class StealthHelper {
     public static int getDynamicLightWeight(Entity entity, Mob observer) {
         Level level = entity.level();
         int actualLightLevel = level.isClientSide ? getLightLevelAtEntityClient(entity) : getLightLevelAtEntity(entity);
+
         float lightSensibility = DatapackHelper.getMobLightSensibility(observer);
 
-        int effectiveLightLevel = (int) Mth.clamp(actualLightLevel * lightSensibility, 0, 15);
+        float effectiveLightLevel = Mth.clamp(actualLightLevel + lightSensibility, 0, 15);
 
-        // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
         int weight = (int) (100 / (1 + Math.exp(-0.4 * (effectiveLightLevel - 7.5))) - 50);
 
         if (entity.level().isNight() && entity.level().getBrightness(LightLayer.SKY, entity.blockPosition()) > 10) {

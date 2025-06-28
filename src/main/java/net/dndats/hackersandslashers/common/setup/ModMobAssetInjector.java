@@ -17,10 +17,10 @@ public class ModMobAssetInjector {
     public static void modifyMobAI(EntityJoinLevelEvent event) {
         if (event.getEntity() instanceof Mob mob && mob instanceof Enemy) {
             if (mob.goalSelector.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof SearchTargetGoal)) {
-                mob.goalSelector.addGoal(10, new SearchTargetGoal(mob));
+                mob.goalSelector.addGoal(4, new SearchTargetGoal(mob));
             }
             if (mob.goalSelector.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof LookForTarget)) {
-                mob.goalSelector.addGoal(3, new LookForTarget(mob));
+                mob.goalSelector.addGoal(8, new LookForTarget(mob));
             }
         }
     }

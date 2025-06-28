@@ -32,16 +32,14 @@ public abstract class AvoidEntityGoalMixin {
             cancellable = true
     )
     public void HnS$interruptBasedOnStealth(CallbackInfoReturnable<Boolean> cir) {
-        if (!HackersAndSlashers.serverConfig.enable_stealth_system) {
-            return;
-        }
+        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (this.toAvoid instanceof Player player) {
+                double mobAlert = EntityHelper.getSightLevel(player, this.mob);
+                double playerVisibility = PlayerHelper.getVisibilityLevel(player);
 
-        if (this.toAvoid instanceof Player player) {
-            double mobAlert = EntityHelper.getSightLevel(player, this.mob);
-            double playerVisibility = PlayerHelper.getVisibilityLevel(player);
-
-            if (mobAlert < 40 && playerVisibility < 40) {
-                cir.setReturnValue(false);
+                if (mobAlert < 40 && playerVisibility < 40) {
+                    cir.setReturnValue(false);
+                }
             }
         }
     }
