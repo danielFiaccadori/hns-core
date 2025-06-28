@@ -11,6 +11,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
+import java.util.List;
+
 public class DatapackHelper {
 
     public static MobBehaviorOverride.PerceptionConfig getResolvedPerceptionConfig(Mob mob) {
@@ -18,10 +20,13 @@ public class DatapackHelper {
         MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 
         MobBehaviorOverride.PerceptionConfig resolvedConfig = new MobBehaviorOverride.PerceptionConfig();
-        resolvedConfig.visionRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
-        resolvedConfig.listeningRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+
+        int followRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+
+        resolvedConfig.visionRange = Math.max(16, followRange / 2);
+        resolvedConfig.listeningRange = Math.max(8, followRange / 4);
         resolvedConfig.fieldOfView = HackersAndSlashers.serverConfig.default_mob_fov;
-        resolvedConfig.lightSensibility = 1;
+        resolvedConfig.lightSensibility = 1F;
         resolvedConfig.visualAccuracy = 0.0;
         resolvedConfig.auditiveAccuracy = 0.5;
         resolvedConfig.collectivePerception = false;
@@ -79,7 +84,7 @@ public class DatapackHelper {
         return getResolvedPerceptionConfig(mob).auditiveAccuracy;
     }
 
-    public static int getMobLightSensibility(Mob mob) {
+    public static float getMobLightSensibility(Mob mob) {
         return getResolvedPerceptionConfig(mob).lightSensibility;
     }
 
@@ -87,17 +92,17 @@ public class DatapackHelper {
         return getResolvedPerceptionConfig(mob).visualAccuracy;
     }
 
-    public static int getMobVisionRange(Mob mob) {
+    public static double getMobVisionRange(Mob mob) {
         int resolvedRange = getResolvedPerceptionConfig(mob).visionRange;
 
-        int finalRange = resolvedRange - mob.getData(ModDataAttachments.MOB_DATA).getVisionRangePenalty();
+        double finalRange = resolvedRange * mob.getData(ModDataAttachments.MOB_DATA).getVisionRangePenalty();
         return Math.max(0, finalRange);
     }
 
-    public static int getMobListeningRange(Mob mob) {
+    public static double getMobListeningRange(Mob mob) {
         int resolvedRange = getResolvedPerceptionConfig(mob).listeningRange;
 
-        int finalRange = resolvedRange - mob.getData(ModDataAttachments.MOB_DATA).getListeningRangePenalty();
+        double finalRange = resolvedRange * mob.getData(ModDataAttachments.MOB_DATA).getListeningRangePenalty();
         return Math.max(0, finalRange);
     }
 
@@ -109,6 +114,13 @@ public class DatapackHelper {
             return getResolvedPerceptionConfig(mob).fieldOfView;
         }
         return HackersAndSlashers.serverConfig.default_mob_fov;
+    }
+
+    public static List<String> getModifiers(Mob mob) {
+        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+
+        return override != null ? override.modifiers : List.of();
     }
 
 }

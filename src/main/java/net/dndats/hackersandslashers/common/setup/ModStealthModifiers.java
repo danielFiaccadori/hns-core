@@ -33,7 +33,7 @@ public class ModStealthModifiers {
             config.collectivePerception = true;
         });
         register("NOCTURNAL", config -> {
-            config.lightSensibility = 2;
+            config.lightSensibility = 2.0f;
         });
         register("TRUE_VISION", config -> {
             config.hasTrueVision = true;

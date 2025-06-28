@@ -30,7 +30,7 @@ public class LookForTarget extends Goal {
         return EntityHelper.getIsSearching(mob)
                 && !EntityHelper.hasMobPotentialTargets(mob)
                 && mob.getNavigation().isDone()
-                &&DatapackHelper.canMobLookAround(mob);
+                && DatapackHelper.canMobLookAround(mob);
     }
 
     @Override

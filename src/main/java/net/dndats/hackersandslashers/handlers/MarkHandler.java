@@ -5,15 +5,19 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.item.SpyglassItem;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -29,6 +33,9 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -53,12 +60,19 @@ public class MarkHandler {
         Player player = minecraft.player;
         if (player == null) return;
 
-        if (player.isUsingItem() && player.getUseItem().getItem() instanceof SpyglassItem) {
+        if (player.isScoping()) {
             Optional<Entity> targetedEntity = performExtendedRaycast(player);
 
             targetedEntity.ifPresent(entity -> {
                 if (entity instanceof LivingEntity target && !MarkedTargetsManager.isMarked(target)) {
                     MarkedTargetsManager.addMarkedTarget(target, 30 * 20);
+                    if (player.level().isClientSide()) {
+                        player.level().playLocalSound(
+                                player.getX(), player.getY(), player.getZ(),
+                                SoundEvents.UI_BUTTON_CLICK.value(),
+                                player.getSoundSource(), 0.25f, 2f, false
+                        );
+                    }
                     event.setCanceled(true);
                 }
             });
@@ -82,22 +96,104 @@ public class MarkHandler {
             poseStack.pushPose();
             poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
 
-//            level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
-//                if (mob.isAlive()) {
-//                    List<Integer> targetIds = MarkedTargetsManager.getActiveMarkedTargets();
-//                    if (targetIds.contains(mob.getId())) {
+            Optional<Entity> pointedEntity = performExtendedRaycast(player);
+
+            level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
+                if (mob.isAlive()) {
+                    List<Integer> targetIds = MarkedTargetsManager.getActiveMarkedTargets();
+                    if (targetIds.contains(mob.getId())) {
 //                        drawStackedVisionCone(poseStack, bufferSource, mob,
 //                                DatapackHelper.getMobVisionRange(mob),
 //                                DatapackHelper.getMobFov(mob),
 //                                10);
-//                    }
-//                }
-//            });
+                        if (pointedEntity.isPresent() && pointedEntity.get() == mob) {
+                            drawInfoBox(poseStack, bufferSource, mob);
+                        }
+                    }
+                }
+            });
 
             poseStack.popPose();
             bufferSource.endBatch();
         }
     }
+
+    private static void drawInfoBox(PoseStack poseStack, MultiBufferSource bufferSource, Mob mob) {
+        List<TooltipElement> elements = buildStealthModifierElements(mob);
+        if (elements.isEmpty()) return;
+
+        Font font = Minecraft.getInstance().font;
+
+        int boxWidth = 0;
+        float textScale = 0.75f;
+        for (TooltipElement element : elements) {
+            if (element instanceof TooltipElement.TextElement txt) {
+                boxWidth += (int)(font.width(txt.text()) * textScale);
+            }
+            boxWidth += 1;
+        }
+        boxWidth -= 1;
+        int boxHeight = 10;
+
+        poseStack.pushPose();
+        poseStack.translate(mob.getX(), mob.getY() + mob.getBbHeight() + 0.5, mob.getZ());
+        poseStack.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+
+        poseStack.scale(0.025f, -0.025f, 0.025f);
+
+        Matrix4f matrix = poseStack.last().pose();
+
+        VertexConsumer backgroundBuffer = bufferSource.getBuffer(ModRenderTypes.inWorldUiPanel);
+
+        backgroundBuffer.addVertex(matrix, -boxWidth / 2.0f - 2, -2, 0).setColor(0, 0, 0, 0);
+        backgroundBuffer.addVertex(matrix, -boxWidth / 2.0f - 2, boxHeight, 0).setColor(0, 0, 0, 0);
+        backgroundBuffer.addVertex(matrix, boxWidth / 2.0f + 2, boxHeight, 0).setColor(0, 0, 0, 0);
+        backgroundBuffer.addVertex(matrix, boxWidth / 2.0f + 2, -2, 0).setColor(0, 0, 0, 0);
+
+        float currentX = -boxWidth / 2.0f;
+        for (TooltipElement element : elements) {
+            if (element instanceof TooltipElement.TextElement txt) {
+                Component textToRender = txt.text();
+                float textWidth = font.width(textToRender) * textScale;
+
+                poseStack.pushPose();
+                poseStack.translate(currentX, 0, 0);
+                poseStack.scale(textScale, textScale, 1.0f);
+
+                font.drawInBatch(textToRender,
+                        0, 0,
+                        0xFFFFFFFF,
+                        false,
+                        poseStack.last().pose(),
+                        bufferSource, Font.DisplayMode.SEE_THROUGH,
+                        0, 15728880);
+
+                poseStack.popPose();
+                currentX += textWidth + 1;
+            }
+        }
+
+        poseStack.popPose();
+    }
+
+    private static List<TooltipElement> buildStealthModifierElements(Mob mob) {
+        List<String> modifiers = DatapackHelper.getModifiers(mob);
+        if (modifiers.isEmpty()) return Collections.emptyList();
+
+        List<TooltipElement> elements = new ArrayList<>();
+        for (int i = 0; i < modifiers.size(); i++) {
+            String modifierId = modifiers.get(i);
+            String modifierName = String.valueOf(modifierId).replace("_", " ");
+
+            if (i > 0) {
+                elements.add(new TooltipElement.TextElement(Component.literal("\n")));
+            }
+
+            elements.add(new TooltipElement.TextElement(Component.literal(modifierName).withColor(Color.ORANGE.getRGB())));
+        }
+        return elements;
+    }
+
 
     private static Optional<Entity> performExtendedRaycast(Player player) {
         Vec3 startPos = player.getEyePosition();

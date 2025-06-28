@@ -11,6 +11,7 @@
     "TargetGoalMixin"
   ],
   "client": [
+    "PostChainAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

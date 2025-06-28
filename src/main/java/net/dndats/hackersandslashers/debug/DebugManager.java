@@ -68,11 +68,11 @@ public class DebugManager {
                     if (mob.isAlive()) {
                         List<Integer> targetIds = DebugManager.getTargetsForMob(mob.getId());
 
-                        int hearingRange = DatapackHelper.getMobListeningRange(mob);
+                        double listeningRange = DatapackHelper.getMobListeningRange(mob);
                         double fieldOfView = targetIds.size() > 1 ? 360 : DatapackHelper.getMobFov(mob);
-                        int visionRange = mob.isSleeping() ? 0 : DatapackHelper.getMobVisionRange(mob);
+                        double visionRange = mob.isSleeping() ? 0 : DatapackHelper.getMobVisionRange(mob);
 
-                        drawListeningRadius(poseStack, bufferSource, mob, hearingRange);
+                        drawListeningRadius(poseStack, bufferSource, mob, listeningRange);
 
                         if (!targetIds.isEmpty()) {
                             drawThreatLines(poseStack, bufferSource, mob, targetIds);
