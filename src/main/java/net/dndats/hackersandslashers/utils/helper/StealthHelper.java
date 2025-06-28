@@ -24,31 +24,31 @@ public class StealthHelper {
         return PlayerHelper.getAttributeValue(player, ModAttributes.SNEAKINESS);
     }
 
-    public static int calculateVisionPenalties(Mob mob) {
-        int totalPenalty = 0;
-
-        int visionRange = DatapackHelper.getMobVisionRange(mob);
-
-        if (mob.level().isRaining()) {
-            totalPenalty += Math.max(0, visionRange / 3);
-        }
+    public static float calculateVisionRangePenalties(Mob mob) {
+        float multiplier = 1.0f;
 
         if (mob.isSleeping()) {
-            totalPenalty += visionRange;
+            return 0.0f;
         }
 
-        return totalPenalty;
+        int lightLevel = StealthHelper.getLightLevelAtEntity(mob);
+        multiplier *= 0.4f + (lightLevel / 15.0f) * 0.6f;
+
+        if (mob.level().isRaining() && mob.level().canSeeSky(mob.blockPosition())) {
+            multiplier *= 0.66f;
+        }
+
+        return Mth.clamp(multiplier, 0.0f, 1.0f);
     }
 
-    public static int calculateListeningPenalties(Mob mob) {
-        int totalPenalty = 0;
+    public static float calculateListeningRangePenalties(Mob mob) {
+        float multiplier = 1.0f;
 
-        double listeningRange = DatapackHelper.getMobListeningRange(mob);
-        if (mob.level().isRaining()) {
-            totalPenalty += (int) Math.max(0, listeningRange / 3);
+        if (mob.level().isRaining() && mob.level().canSeeSky(mob.blockPosition())) {
+            multiplier *= 0.66f;
         }
 
-        return totalPenalty;
+        return Mth.clamp(multiplier, 0.0f, 1.0f);
     }
 
     public static double getDynamicSightWeight(Player player, Mob mob) {
@@ -129,7 +129,7 @@ public class StealthHelper {
     }
 
     public static boolean isOnViewRange(Mob mob, LivingEntity observed) {
-        int mobVisionRange = DatapackHelper.getMobVisionRange(mob);
+        double mobVisionRange = DatapackHelper.getMobVisionRange(mob);
 
         return mob.distanceToSqr(observed) <= mobVisionRange * mobVisionRange;
     }
@@ -154,9 +154,9 @@ public class StealthHelper {
     public static int getDynamicLightWeight(Entity entity, Mob observer) {
         Level level = entity.level();
         int actualLightLevel = level.isClientSide ? getLightLevelAtEntityClient(entity) : getLightLevelAtEntity(entity);
-        int lightSensibility = DatapackHelper.getMobLightSensibility(observer);
+        float lightSensibility = DatapackHelper.getMobLightSensibility(observer);
 
-        int effectiveLightLevel = Mth.clamp(actualLightLevel * lightSensibility, 0, 15);
+        int effectiveLightLevel = (int) Mth.clamp(actualLightLevel * lightSensibility, 0, 15);
 
         // Sigmoid scaling: smoothly maps [0-15] to [-50, +50]
         int weight = (int) (100 / (1 + Math.exp(-0.4 * (effectiveLightLevel - 7.5))) - 50);

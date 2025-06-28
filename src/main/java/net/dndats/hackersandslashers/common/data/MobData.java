@@ -24,22 +24,22 @@ public class MobData implements INBTSerializable<CompoundTag> {
     private HashMap<UUID, Double> sightLevels = new HashMap<>();
     private AlertState alertState = AlertState.IDLING;
 
-    private int visionRangePenalty;
-    private int listeningRangePenalty;
+    private double visionRangePenalty;
+    private double listeningRangePenalty;
 
-    public int getVisionRangePenalty() {
+    public double getVisionRangePenalty() {
         return visionRangePenalty;
     }
 
-    public void setVisionRangePenalty(int visionRangePenalty) {
+    public void setVisionRangePenalty(double visionRangePenalty) {
         this.visionRangePenalty = visionRangePenalty;
     }
 
-    public int getListeningRangePenalty() {
+    public double getListeningRangePenalty() {
         return listeningRangePenalty;
     }
 
-    public void setListeningRangePenalty(int hearingRangePenalty) {
+    public void setListeningRangePenalty(double hearingRangePenalty) {
         this.listeningRangePenalty = hearingRangePenalty;
     }
 

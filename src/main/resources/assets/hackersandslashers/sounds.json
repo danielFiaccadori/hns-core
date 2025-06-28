@@ -30,5 +30,11 @@
       "hackersandslashers:armor_impact_2",
       "hackersandslashers:armor_impact_3"
     ]
+  },
+  "spyglass_zoom": {
+    "subtitle": "Spyglass zoom",
+    "sounds": [
+      "hackersandslashers:spyglass_zoom"
+    ]
   }
 }

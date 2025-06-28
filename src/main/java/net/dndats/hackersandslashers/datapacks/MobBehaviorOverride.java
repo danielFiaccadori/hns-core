@@ -18,7 +18,7 @@ public class MobBehaviorOverride {
         public Double visualAccuracy = null;
         public Double auditiveAccuracy = null;
 
-        public Integer lightSensibility = null;
+        public Float lightSensibility = null;
         public Integer fieldOfView = null;
         public Integer listeningRange = null;
         public Integer visionRange = null;
@@ -40,7 +40,7 @@ public class MobBehaviorOverride {
                 config.auditiveAccuracy = json.get("auditiveAccuracy").getAsDouble();
             }
             if (json.has("lightSensibility")) {
-                config.lightSensibility = json.get("lightSensibility").getAsInt();
+                config.lightSensibility = json.get("lightSensibility").getAsFloat();
             }
             if (json.has("fieldOfView")) {
                 config.fieldOfView = json.get("fieldOfView").getAsInt();

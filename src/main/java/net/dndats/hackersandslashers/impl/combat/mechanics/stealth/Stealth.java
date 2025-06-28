@@ -67,7 +67,7 @@ public class Stealth {
             alerter.level().getEntitiesOfClass(alerter.getClass(), alertArea)
                     .forEach(ally -> {
                         if (ally == alerter) return;
-                        int maxDetectionForMob = Math.max(DatapackHelper.getMobListeningRange(ally), DatapackHelper.getMobVisionRange(ally));
+                        double maxDetectionForMob = Math.max(DatapackHelper.getMobListeningRange(ally), DatapackHelper.getMobVisionRange(ally));
 
                         if (ally.distanceToSqr(alerter) <= maxDetectionForMob * maxDetectionForMob) {
 
@@ -138,47 +138,49 @@ public class Stealth {
      */
 
     public static void decayMobAlert(EntityTickEvent.Pre event) {
-        if (event.getEntity() instanceof Mob mob) {
+        if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide()) {
             MobData data = mob.getData(ModDataAttachments.MOB_DATA);
             Map<UUID, Double> alerts = data.getSightedPlayers();
 
-            int visionRange = DatapackHelper.getMobVisionRange(mob);
-            int listeningRange = DatapackHelper.getMobListeningRange(mob);
-
-            int maxBounds = Math.max(visionRange, listeningRange);
-
             if (alerts.isEmpty()) return;
 
-            Iterator<Map.Entry<UUID, Double>> iterator = alerts.entrySet().iterator();
+            for (UUID playerId : new HashSet<>(alerts.keySet())) {
+                Player player = mob.level().getPlayerByUUID(playerId);
+                Double currentAlert = alerts.get(playerId);
 
-            while (iterator.hasNext()) {
-                Map.Entry<UUID, Double> entry = iterator.next();
-                double currentAlert = entry.getValue();
-                Player player = mob.level().getPlayerByUUID(entry.getKey());
-
-                if (player == null) {
-                    iterator.remove();
+                if (player == null || currentAlert == null) {
+                    alerts.remove(playerId);
                     continue;
                 }
 
-                double decayRate = StealthHelper.getDynamicDecayRate(player, mob);
-                boolean isOutOfBounds = player.distanceToSqr(mob) > maxBounds * maxBounds;
+                double maxBounds = Math.max(DatapackHelper.getMobVisionRange(mob), DatapackHelper.getMobListeningRange(mob));
+                if (player.distanceToSqr(mob) > maxBounds * maxBounds) {
+                    alerts.remove(playerId);
+                    continue;
+                }
 
                 boolean isAlertSensible = EntityHelper.getIsSearching(mob) || EntityHelper.getIsPatrolling(mob);
+                if (isAlertSensible && currentAlert <= 40) {
+                    data.setAlertForPlayer(player, 40.0);
+                    continue;
+                }
 
-                if (isAlertSensible) {
-                    if (currentAlert > 40) {
-                        entry.setValue(currentAlert - decayRate);
-                    } else {
-                        entry.setValue(40.0);
-                    }
+                double decayRate;
+
+                if (currentAlert >= 90) {
+                    decayRate = 0.5;
+                } else if (currentAlert >= 40) {
+                    decayRate = 1.0;
                 } else {
-                    double newAlert = currentAlert - decayRate;
-                    if (isOutOfBounds) {
-                        iterator.remove();
-                    } else {
-                        entry.setValue(newAlert);
-                    }
+                    decayRate = 2.0;
+                }
+
+                double newAlert = currentAlert - decayRate;
+
+                if (newAlert <= 0) {
+                    alerts.remove(playerId);
+                } else {
+                    data.setAlertForPlayer(player, newAlert);
                 }
             }
         }
@@ -216,7 +218,7 @@ public class Stealth {
                                 .forEach(ally -> {
                                     if (ally == mob) return;
 
-                                    int allyHearingRange = DatapackHelper.getMobListeningRange(mob);
+                                    double allyHearingRange = DatapackHelper.getMobListeningRange(mob);
 
                                     if ((ally.distanceToSqr(mob) <= allyHearingRange * allyHearingRange && ally.hasLineOfSight(player))
                                             || DatapackHelper.hasMobCollectivePerception(mob)) {
@@ -241,7 +243,7 @@ public class Stealth {
         return potentialWitnesses.stream()
                 .filter(observer -> observer != victim)
                 .anyMatch(observer -> {
-                    int mobVisionRange = DatapackHelper.getMobVisionRange(observer);
+                    double mobVisionRange = DatapackHelper.getMobVisionRange(observer);
 
                     return observer.distanceToSqr(victim) <= mobVisionRange * mobVisionRange &&
                             observer.hasLineOfSight(victim) &&
@@ -324,7 +326,7 @@ public class Stealth {
             List<Mob> nearbyMobs = projectile.level().getEntitiesOfClass(Mob.class, broadSearchArea);
 
             for (Mob mob : nearbyMobs) {
-                int mobHearingRange = DatapackHelper.getMobListeningRange(mob);
+                double mobHearingRange = DatapackHelper.getMobListeningRange(mob);
 
                 if (mob.position().distanceToSqr(projectile.position()) <= mobHearingRange * mobHearingRange &&
                         mob.hasLineOfSight(projectile) &&
@@ -345,10 +347,11 @@ public class Stealth {
 
     public static void calculateMobPenalties(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob) {
-            int totalVisionPenalties = StealthHelper.calculateVisionPenalties(mob);
-            int totalListeningPenalties = StealthHelper.calculateListeningPenalties(mob);
+            double totalVisionPenalties = StealthHelper.calculateVisionRangePenalties(mob);
+            double totalListeningPenalties = StealthHelper.calculateListeningRangePenalties(mob);
 
             mob.getData(ModDataAttachments.MOB_DATA).setVisionRangePenalty(totalVisionPenalties);
+            mob.getData(ModDataAttachments.MOB_DATA).setListeningRangePenalty(totalListeningPenalties);
             mob.getData(ModDataAttachments.MOB_DATA).setListeningRangePenalty(totalListeningPenalties);
         }
     }

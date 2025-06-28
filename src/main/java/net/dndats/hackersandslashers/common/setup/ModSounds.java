@@ -21,6 +21,7 @@ public class ModSounds {
     public static final Supplier<SoundEvent> PLAYER_RIPOSTE_CRIT = registerRiposteSound();
     public static final Supplier<SoundEvent> PLAYER_HEADSHOT_CRIT = registerHeadshotSound();
     public static final Supplier<SoundEvent> ARMOR_IMPACT = registerArmorImpactSound();
+    public static final Supplier<SoundEvent> SPYGLASS_ZOOM = registerSpyglassZoomSound();
 
     private static Supplier<SoundEvent> registerParrySound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_parry");
@@ -47,7 +48,10 @@ public class ModSounds {
         return SOUND_EVENTS.register("armor_impact", () -> SoundEvent.createVariableRangeEvent(id));
     }
 
-
+    private static Supplier<SoundEvent> registerSpyglassZoomSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spyglass_zoom");
+        return SOUND_EVENTS.register("spyglass_zoom", () -> SoundEvent.createVariableRangeEvent(id));
+    }
     public static void register(IEventBus eventBus) {
         SOUND_EVENTS.register(eventBus);
     }
