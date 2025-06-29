@@ -67,6 +67,7 @@ public class MarkHandler {
                 if (entity instanceof LivingEntity target && !MarkedTargetsManager.isMarked(target)) {
                     MarkedTargetsManager.addMarkedTarget(target, 30 * 20);
                     if (player.level().isClientSide()) {
+
                         player.level().playLocalSound(
                                 player.getX(), player.getY(), player.getZ(),
                                 SoundEvents.UI_BUTTON_CLICK.value(),
@@ -123,17 +124,18 @@ public class MarkHandler {
         if (elements.isEmpty()) return;
 
         Font font = Minecraft.getInstance().font;
+        float textScale = 0.75f;
 
         int boxWidth = 0;
-        float textScale = 0.75f;
         for (TooltipElement element : elements) {
             if (element instanceof TooltipElement.TextElement txt) {
-                boxWidth += (int)(font.width(txt.text()) * textScale);
+                boxWidth = Math.max(boxWidth, font.width(txt.text()));
             }
-            boxWidth += 1;
         }
+
+        int lineHeight = font.lineHeight;
+        int boxHeight = elements.size() * lineHeight;
         boxWidth -= 1;
-        int boxHeight = 10;
 
         poseStack.pushPose();
         poseStack.translate(mob.getX(), mob.getY() + mob.getBbHeight() + 0.5, mob.getZ());
@@ -150,28 +152,19 @@ public class MarkHandler {
         backgroundBuffer.addVertex(matrix, boxWidth / 2.0f + 2, boxHeight, 0).setColor(0, 0, 0, 0);
         backgroundBuffer.addVertex(matrix, boxWidth / 2.0f + 2, -2, 0).setColor(0, 0, 0, 0);
 
-        float currentX = -boxWidth / 2.0f;
+        int currentY = 0;
         for (TooltipElement element : elements) {
             if (element instanceof TooltipElement.TextElement txt) {
                 Component textToRender = txt.text();
-                float textWidth = font.width(textToRender) * textScale;
 
-                poseStack.pushPose();
-                poseStack.translate(currentX, 0, 0);
-                poseStack.scale(textScale, textScale, 1.0f);
+                float textXOffset = -font.width(textToRender) / 2.0f;
 
-                font.drawInBatch(textToRender,
-                        0, 0,
-                        0xFFFFFFFF,
-                        false,
-                        poseStack.last().pose(),
-                        bufferSource, Font.DisplayMode.SEE_THROUGH,
-                        0, 15728880);
+                font.drawInBatch(textToRender, textXOffset, (float)currentY, 0xFFFFFFFF, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
 
-                poseStack.popPose();
-                currentX += textWidth + 1;
+                currentY += lineHeight;
             }
         }
+
 
         poseStack.popPose();
     }
@@ -181,19 +174,13 @@ public class MarkHandler {
         if (modifiers.isEmpty()) return Collections.emptyList();
 
         List<TooltipElement> elements = new ArrayList<>();
-        for (int i = 0; i < modifiers.size(); i++) {
-            String modifierId = modifiers.get(i);
+        for (String modifierId : modifiers) {
             String modifierName = String.valueOf(modifierId).replace("_", " ");
-
-            if (i > 0) {
-                elements.add(new TooltipElement.TextElement(Component.literal("\n")));
-            }
 
             elements.add(new TooltipElement.TextElement(Component.literal(modifierName).withColor(Color.ORANGE.getRGB())));
         }
         return elements;
     }
-
 
     private static Optional<Entity> performExtendedRaycast(Player player) {
         Vec3 startPos = player.getEyePosition();

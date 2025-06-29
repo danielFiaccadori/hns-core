@@ -64,7 +64,7 @@ public class HackersAndSlashers {
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        ModStealthModifiers.registerAll();
+        ModMobModifiers.registerAll();
     }
 
     @SubscribeEvent

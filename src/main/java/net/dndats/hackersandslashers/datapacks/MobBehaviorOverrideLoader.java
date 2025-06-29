@@ -18,13 +18,13 @@ public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener 
     public static final Gson GSON = new GsonBuilder().create();
     public static final MobBehaviorOverrideLoader INSTANCE = new MobBehaviorOverrideLoader();
 
-    public final Map<ResourceLocation, MobBehaviorOverride> overrides = new HashMap<>();
+    public final Map<ResourceLocation, MobModifiersOverride> overrides = new HashMap<>();
 
     public MobBehaviorOverrideLoader() {
         super(GSON, "mob_behavior_override");
     }
 
-    public MobBehaviorOverride getOverride(ResourceLocation id) {
+    public MobModifiersOverride getOverride(ResourceLocation id) {
         return overrides.get(id);
     }
 
@@ -39,7 +39,7 @@ public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener 
         overrides.clear();
         resourceLocationJsonElementMap.forEach((id, json) -> {
             try {
-                MobBehaviorOverride override = GSON.fromJson(json, MobBehaviorOverride.class);
+                MobModifiersOverride override = GSON.fromJson(json, MobModifiersOverride.class);
                 overrides.put(id, override);
             } catch (Exception e) {
                 HackersAndSlashers.LOGGER.error("Failed to load mob behavior override {}: {}", id, e.getMessage());

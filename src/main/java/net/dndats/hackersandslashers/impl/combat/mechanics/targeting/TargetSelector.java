@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.targeting;
 import net.dndats.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
+import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.world.entity.Entity;
@@ -40,39 +41,33 @@ public class TargetSelector {
 
                 // Sets the target to the highest threat entity
                 if (mob.isAggressive()) {
-                    Optional<LivingEntity> target = getPrioritizedTarget(mob);
+                    if (DatapackHelper.canChangeTarget(mob)){
+                        Optional<LivingEntity> target = getPrioritizedTarget(mob);
 
-                    TargetSelectorHelper.getTargets(mob).forEach(
-                            (fromTargets, combatStats) -> {
-                                HackersAndSlashers.LOGGER.info("For {}, aggro level is {}. Mob = {}",
-                                        fromTargets.getName().getString(), combatStats.getThreatLevel(), mob);
+                        LivingEntity currentTargetEntity = mob.getTarget();
+                        LivingEntity currentTarget = null;
+                        if (currentTargetEntity instanceof LivingEntity) {
+                            currentTarget = currentTargetEntity;
+                        }
+
+                        if (target.isPresent()) {
+                            LivingEntity newTarget = target.get();
+
+                            CombatStats newTargetStats = TargetSelectorHelper.getTarget(newTarget, mob);
+                            CombatStats currentTargetStats = (currentTarget != null) ? TargetSelectorHelper.getTarget(currentTarget, mob) : null;
+
+                            boolean shouldSwitch = false;
+                            if (currentTarget == null || currentTargetStats == null) {
+                                shouldSwitch = true;
+                            } else if (newTargetStats != null) {
+                                shouldSwitch = newTargetStats.getThreatLevel() > currentTargetStats.getThreatLevel();
                             }
-                    );
 
-                    LivingEntity currentTargetEntity = mob.getTarget();
-                    LivingEntity currentTarget = null;
-                    if (currentTargetEntity instanceof LivingEntity) {
-                        currentTarget = currentTargetEntity;
-                    }
-
-                    if (target.isPresent()) {
-                        LivingEntity newTarget = target.get();
-
-                        CombatStats newTargetStats = TargetSelectorHelper.getTarget(newTarget, mob);
-                        CombatStats currentTargetStats = (currentTarget != null) ? TargetSelectorHelper.getTarget(currentTarget, mob) : null;
-
-                        boolean shouldSwitch = false;
-                        if (currentTarget == null || currentTargetStats == null) {
-                            shouldSwitch = true;
-                        } else if (newTargetStats != null) {
-                            shouldSwitch = newTargetStats.getThreatLevel() > currentTargetStats.getThreatLevel();
-                        }
-
-                        if (shouldSwitch && newTarget != currentTarget && !TargetSelectorHelper.isFriendly(mob, newTarget)) {
-                            TargetSelectorHelper.changeTargetTo(mob, newTarget);
+                            if (shouldSwitch && newTarget != currentTarget && !TargetSelectorHelper.isFriendly(mob, newTarget)) {
+                                TargetSelectorHelper.changeTargetTo(mob, newTarget);
+                            }
                         }
                     }
-
                 }
 
                 // Decays aggro for each entity

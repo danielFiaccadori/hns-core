@@ -4,7 +4,6 @@ package net.dndats.hackersandslashers.handlers;
 import com.mojang.datafixers.util.Either;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
-import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
 import net.dndats.hackersandslashers.client.viewport.ClientStealthOMeterEasing;
 import net.dndats.hackersandslashers.client.viewport.Overlay;

@@ -2,32 +2,36 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.dndats.hackersandslashers.common.setup.ModStealthModifiers;
-import net.dndats.hackersandslashers.datapacks.MobBehaviorOverride;
+import net.dndats.hackersandslashers.common.setup.ModMobModifiers;
+import net.dndats.hackersandslashers.datapacks.MobModifiersOverride;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
-import net.dndats.hackersandslashers.mixin.RangedAttackGoalAccessor;
+import net.dndats.hackersandslashers.mixin.modifier.RangedAttackGoalAccessor;
+import net.dndats.hackersandslashers.mixin.modifier.RangedBowAttackGoalAccessor;
+import net.dndats.hackersandslashers.mixin.modifier.RangedCrossbowAttackAccessor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
+import net.minecraft.world.entity.ai.goal.RangedCrossbowAttackGoal;
 
 import java.util.List;
 import java.util.Objects;
 
 public class DatapackHelper {
 
-    public static MobBehaviorOverride.PerceptionConfig getResolvedPerceptionConfig(Mob mob) {
+    public static MobModifiersOverride.PerceptionConfig getResolvedPerceptionConfig(Mob mob) {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+        MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 
-        MobBehaviorOverride.PerceptionConfig resolvedConfig = new MobBehaviorOverride.PerceptionConfig();
+        MobModifiersOverride.PerceptionConfig resolvedConfig = new MobModifiersOverride.PerceptionConfig();
 
-        int followRange = (int) mob.getAttributeBaseValue(Attributes.FOLLOW_RANGE);
+        int followRange = (int) mob.getAttributeValue(Attributes.FOLLOW_RANGE);
 
         resolvedConfig.visionRange = Math.max(16, followRange / 2);
-        resolvedConfig.listeningRange = Math.max(8, followRange / 4);
+        resolvedConfig.listeningRange = Math.max(16, followRange / 4);
         resolvedConfig.fieldOfView = HackersAndSlashers.serverConfig.default_mob_fov;
         resolvedConfig.lightSensibility = 0f;
         resolvedConfig.visualAccuracy = 0.0;
@@ -35,6 +39,7 @@ public class DatapackHelper {
         resolvedConfig.collectivePerception = false;
         resolvedConfig.canSearch = true;
         resolvedConfig.canLookAround = true;
+        resolvedConfig.canChangeTarget = true;
         resolvedConfig.hasTrueVision = false;
 
         if (override == null) {
@@ -42,7 +47,7 @@ public class DatapackHelper {
         }
 
         if (override.perception != null) {
-            MobBehaviorOverride.PerceptionConfig jsonConfig = override.perception;
+            MobModifiersOverride.PerceptionConfig jsonConfig = override.perception;
             if (jsonConfig.visionRange != null) resolvedConfig.visionRange = jsonConfig.visionRange;
             if (jsonConfig.listeningRange != null) resolvedConfig.listeningRange = jsonConfig.listeningRange;
             if (jsonConfig.fieldOfView != null) resolvedConfig.fieldOfView = jsonConfig.fieldOfView;
@@ -54,12 +59,13 @@ public class DatapackHelper {
             if (jsonConfig.canSearch != null) resolvedConfig.canSearch = jsonConfig.canSearch;
             if (jsonConfig.canLookAround != null) resolvedConfig.canLookAround = jsonConfig.canLookAround;
             if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
+            if (jsonConfig.canChangeTarget != null) resolvedConfig.canChangeTarget = jsonConfig.canChangeTarget;
             if (jsonConfig.rangedAttackRange != null) resolvedConfig.rangedAttackRange = jsonConfig.rangedAttackRange;
         }
 
         if (!override.modifiers.isEmpty()) {
             for (String modifierId : override.modifiers) {
-                ModStealthModifiers.get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, modifierId)).ifPresent(trait ->
+                ModMobModifiers.get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, modifierId)).ifPresent(trait ->
                         trait.apply(resolvedConfig)
                 );
             }
@@ -68,13 +74,22 @@ public class DatapackHelper {
         return resolvedConfig;
     }
 
-    public static double getMobRangedAttackRange(Mob mob, RangedAttackGoal goalInstance) {
-        MobBehaviorOverride.PerceptionConfig resolvedConfig = getResolvedPerceptionConfig(mob);
+    public static double getMobRangedAttackRange(Mob mob, Goal goalInstance) {
+        MobModifiersOverride.PerceptionConfig resolvedConfig = getResolvedPerceptionConfig(mob);
         Float rangedAttackRange = resolvedConfig.rangedAttackRange;
 
-        return Objects.requireNonNullElseGet(rangedAttackRange, () -> ((RangedAttackGoalAccessor) goalInstance).getOriginalAttackRadius());
+        if (goalInstance instanceof RangedCrossbowAttackGoal<?>) {
+            return Objects.requireNonNullElseGet(rangedAttackRange, () -> ((RangedCrossbowAttackAccessor) goalInstance).getOriginalAttackRadiusSqr());
+        } else if (goalInstance instanceof RangedBowAttackGoal<?>) {
+            return Objects.requireNonNullElseGet(rangedAttackRange, () -> ((RangedBowAttackGoalAccessor) goalInstance).getOriginalAttackRadiusSqr());
+        } else {
+            return Objects.requireNonNullElseGet(rangedAttackRange, () -> ((RangedAttackGoalAccessor) goalInstance).getOriginalAttackRadiusSqr());
+        }
     }
 
+    public static boolean canChangeTarget(Mob mob) {
+        return getResolvedPerceptionConfig(mob).canChangeTarget;
+    }
 
     public static boolean hasMobTrueVision(Mob mob) {
         return getResolvedPerceptionConfig(mob).hasTrueVision;
@@ -130,9 +145,20 @@ public class DatapackHelper {
 
     public static List<String> getModifiers(Mob mob) {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        MobBehaviorOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+        MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 
         return override != null ? override.modifiers : List.of();
+    }
+
+    public static boolean hasModifier(Mob mob, String modifierId) {
+        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+
+        if(override != null && !override.modifiers.isEmpty()) {
+            return override.modifiers.contains(modifierId);
+        }
+
+        return false;
     }
 
 }

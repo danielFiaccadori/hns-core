@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.mixin;
+package net.dndats.hackersandslashers.mixin.modifier;
 
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.world.entity.Mob;
@@ -17,23 +17,10 @@ public abstract class RangedAttackGoalMixin {
     @Final
     private Mob mob;
 
-    @Redirect(method = "tick",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/ai/goal/RangedAttackGoal;attackRadiusSqr:F", opcode = Opcodes.GETFIELD))
+    @Redirect(method = "tick", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/ai/goal/RangedAttackGoal;attackRadiusSqr:F", opcode = Opcodes.GETFIELD))
     private float HnS$getModifiedAttackRadiusSqr(RangedAttackGoal instance) {
         double finalRange = DatapackHelper.getMobRangedAttackRange(this.mob, instance);
         return (float)(finalRange * finalRange);
-    }
-
-    @Redirect(
-            method = "tick",
-            at = @At(
-                    value = "FIELD",
-                    target = "Lnet/minecraft/world/entity/ai/goal/RangedAttackGoal;attackRadius:F",
-                    opcode = Opcodes.GETFIELD
-            )
-    )
-    private float HnS$getModifiedAttackRadius(RangedAttackGoal instance) {
-        return (float) DatapackHelper.getMobRangedAttackRange(this.mob, instance);
     }
 
 }
