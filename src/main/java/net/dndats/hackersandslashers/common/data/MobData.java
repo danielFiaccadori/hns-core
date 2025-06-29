@@ -47,6 +47,10 @@ public class MobData implements INBTSerializable<CompoundTag> {
         targets.putIfAbsent(player, new CombatStats());
     }
 
+    public void removeTarget(LivingEntity entity) {
+        targets.remove(entity);
+    }
+
     public void clearTargets() {
         targets.clear();
     }

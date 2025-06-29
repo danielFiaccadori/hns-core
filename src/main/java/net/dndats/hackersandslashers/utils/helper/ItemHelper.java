@@ -1,8 +1,8 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.datapacks.WeaponCategory;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
-import net.dndats.hackersandslashers.datapacks.WeaponCategory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -178,7 +178,7 @@ public class ItemHelper {
                 .orElse(0f);
     }
 
-    public static float getBaseAttackSpeed(ItemStack item) {
+    public static float getBaseAttackSpeedFromItem(ItemStack item) {
         if (item == null) return 0;
 
         return item.getAttributeModifiers().modifiers().stream()
@@ -188,14 +188,14 @@ public class ItemHelper {
                 .orElse(0f);
     }
 
-    public static float getAttackDamage(ItemStack item, Player player) {
+    public static float getBaseAttack(ItemStack item, Player player) {
         if (item == null || player == null) return 0;
 
         return item.getAttributeModifiers().modifiers().stream()
-                .filter(entry -> entry.attribute() == Attributes.ATTACK_DAMAGE)
-                .map(entry -> (float) entry.modifier().amount())
-                .findFirst()
-                .orElse(0f);
+                        .filter(entry -> entry.attribute() == Attributes.ATTACK_DAMAGE)
+                        .map(entry -> (float) entry.modifier().amount())
+                        .findFirst()
+                        .orElse(0f);
     }
 
     // Utility

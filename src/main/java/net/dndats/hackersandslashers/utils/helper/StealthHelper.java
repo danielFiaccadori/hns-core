@@ -120,7 +120,15 @@ public class StealthHelper {
         AABB personalSpace = mob.getBoundingBox();
         AABB playerBoundingBox = player.getBoundingBox();
 
-        return personalSpace.inflate(0.5).intersects(playerBoundingBox);
+        if (StealthHelper.isOnFov(mob, player)) {
+            // If the mob is looking at the player, we consider a larger personal space
+            personalSpace = personalSpace.inflate(0.5);
+        } else {
+            // If the mob is not looking at the player, we consider a smaller personal space
+            personalSpace = personalSpace.inflate(0.25);
+        }
+
+        return personalSpace.intersects(playerBoundingBox);
     }
 
     private static boolean isOnBush(Player player) {
@@ -194,26 +202,6 @@ public class StealthHelper {
             return Math.max(blockLight, skyLight);
         }
         return 0;
-    }
-
-    public static float getPerceivedMovementFactor(Player player, Mob mob) {
-        double auditiveAccuracy = DatapackHelper.getMobAuditiveAccuracy(mob);
-
-        float baseMovementSoundScore;
-        if (player.isCrouching() && player.isSprinting()) {
-            baseMovementSoundScore = 30;
-        } else if (player.isSprinting()) {
-            baseMovementSoundScore = 50;
-        } else if (player.isCrouching()) {
-            baseMovementSoundScore = 0;
-        } else {
-            baseMovementSoundScore = 40;
-        }
-
-        if (hasMuffledMovement(player)) baseMovementSoundScore *= 0.5f;
-
-        baseMovementSoundScore *= getArmorSound(player);
-        return Math.max(0, (float) (baseMovementSoundScore * auditiveAccuracy) - EntityHelper.getDistanceBetweenEntities(player, mob));
     }
 
     public static boolean hasMuffledMovement(Player player) {

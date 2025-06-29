@@ -16,6 +16,10 @@ public class ModStealthModifiers {
         register("FARSIGHTED", config -> {
             config.visionRange = (int)(config.visionRange * 1.5);
         });
+        register("MARKSMAN", config -> {
+            config.rangedAttackRange = Float.valueOf(config.visionRange);
+            config.visualAccuracy = 2.0;
+        });
         register("NEARSIGHTED", config -> {
             config.visionRange = (int)(config.visionRange * 0.5);
         });
@@ -25,9 +29,6 @@ public class ModStealthModifiers {
         });
         register("DEAF", config -> {
             config.listeningRange = 0;
-        });
-        register("DEADEYE", config -> {
-            config.visualAccuracy = 2.0;
         });
         register("ATTENTIVE", config -> {
             config.auditiveAccuracy = 2.0;

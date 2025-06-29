@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.helper.*;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -34,7 +35,9 @@ public class Stealth {
             double alertLevel = EntityHelper.getSightLevel(player, mob);
 
             if (alertLevel >= 60) EntityHelper.addMobPotentialTarget(mob, player);
-            if (alertLevel >= 90) TargetSelectorHelper.addTarget(player, mob);
+            if (alertLevel >= 90) {
+                TargetSelectorHelper.addTarget(player, mob);
+            }
         }
     }
 
@@ -265,22 +268,31 @@ public class Stealth {
             }
             Player player = playersNearSound.getFirst();
 
+            float heardVolume = event.getOriginalVolume();
+
+            if (heardVolume <= 0.0f) {
+                return;
+            }
+
             AABB broadSearchArea = new AABB(player.blockPosition()).inflate(MAX_DETECTION_RANGE);
             List<Mob> nearbyMobs = player.level().getEntitiesOfClass(Mob.class, broadSearchArea);
 
             for (Mob mob : nearbyMobs) {
                 double mobHearingRange = DatapackHelper.getMobListeningRange(mob);
+                double distanceToPlayer = EntityHelper.getDistanceBetweenEntities(player, mob);
 
-                double distanceSqr = player.distanceToSqr(mob);
+                if (distanceToPlayer <= mobHearingRange) {
+                    double alertPoints = heardVolume * 100;
 
-                if (distanceSqr <= mobHearingRange * mobHearingRange) {
-                    float perceivedSound = StealthHelper.getPerceivedMovementFactor(player, mob);
-                    double currentAlert = EntityHelper.getSightLevel(player, mob);
+                    alertPoints *= DatapackHelper.getMobAuditiveAccuracy(mob);
 
-                    EntityHelper.setSightLevel(player, mob, Math.clamp(currentAlert + perceivedSound, 0, 100));
+                    alertPoints -= distanceToPlayer;
+
+                    if (alertPoints > 0) {
+                        EntityHelper.setSightLevel(player, mob, EntityHelper.getSightLevel(player,mob) + alertPoints);
+                    }
                 }
             }
-
         }
     }
 
