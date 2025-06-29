@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
@@ -92,10 +93,15 @@ public class SearchTargetGoal extends Goal {
         int offsetX = mob.getRandom().nextInt(-precisionOffset, precisionOffset + 1);
         int offsetZ = mob.getRandom().nextInt(-precisionOffset, precisionOffset + 1);
 
-        mob.getNavigation().moveTo(
+        // TODO: ajustar a lógica para usar accuracy ao invés de score
+        Path path = mob.getNavigation().createPath(
                 targetBasePos.getX() + offsetX,
                 targetBasePos.getY(),
                 targetBasePos.getZ() + offsetZ,
+                0
+        );
+
+        mob.getNavigation().moveTo(path,
                 searchSpeed
         );
     }

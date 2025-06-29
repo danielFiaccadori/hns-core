@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MobBehaviorOverride {
+public class MobModifiersOverride {
 
     public PerceptionConfig perception = new PerceptionConfig();
 
@@ -23,11 +23,12 @@ public class MobBehaviorOverride {
         public Integer listeningRange = null;
         public Integer visionRange = null;
 
-        public Float rangedAttackRange = null;
-
         public Boolean collectivePerception = null;
         public Boolean canSearch = null;
         public Boolean canLookAround = null;
+        public Boolean canChangeTarget = null;
+
+        public Float rangedAttackRange = null;
 
         public static PerceptionConfig fromJson(JsonObject json) {
             PerceptionConfig config = new PerceptionConfig();
@@ -59,6 +60,9 @@ public class MobBehaviorOverride {
             if (json.has("canLookAround")) {
                 config.canLookAround = json.get("canLookAround").getAsBoolean();
             }
+            if (json.has("canChangeTarget")) {
+                config.canChangeTarget = json.get("canChangeTarget").getAsBoolean();
+            }
             if (json.has("rangedAttackRange")) {
                 config.rangedAttackRange = json.get("rangedAttackRange").getAsFloat();
             }
@@ -66,8 +70,8 @@ public class MobBehaviorOverride {
         }
     }
 
-    public static MobBehaviorOverride fromJson(JsonObject json) {
-        MobBehaviorOverride override = new MobBehaviorOverride();
+    public static MobModifiersOverride fromJson(JsonObject json) {
+        MobModifiersOverride override = new MobModifiersOverride();
 
         if (json.has("perception")) {
             JsonObject perceptionJson = json.get("perception").getAsJsonObject();

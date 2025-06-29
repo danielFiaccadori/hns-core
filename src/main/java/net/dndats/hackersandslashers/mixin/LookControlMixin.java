@@ -26,7 +26,6 @@ public abstract class LookControlMixin {
     @Shadow
     protected Mob mob;
 
-    //TODO: finalizar implementação (remover os loggers ein). Todos os mobs continuam consegindo olhar.
     @Inject(method = "setLookAt(Lnet/minecraft/world/entity/Entity;FF)V", at = @At(value = "HEAD"), cancellable = true)
     private void HnS$onSetLookAtWithSpeed(Entity targetEntity, float deltaYaw, float deltaPitch, CallbackInfo ci) {
         if (HnS$shouldCancelLook(targetEntity)) {

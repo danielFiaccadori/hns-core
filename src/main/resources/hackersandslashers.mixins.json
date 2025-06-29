@@ -9,13 +9,16 @@
     "LookControlAccessor",
     "LookControlMixin",
     "NearestAttackableTargetGoalMixin",
-    "RangedAttackGoalAccessor",
-    "RangedAttackGoalMixin",
     "StepSoundMixin",
-    "TargetGoalMixin"
+    "TargetGoalMixin",
+    "modifier.RangedAttackGoalAccessor",
+    "modifier.RangedAttackGoalMixin",
+    "modifier.RangedBowAttackGoalAccessor",
+    "modifier.RangedBowAttackGoalMixin",
+    "modifier.RangedCrossbowAttackAccessor",
+    "modifier.RangedCrossbowAttackGoalMixin"
   ],
   "client": [
-    "HumanoidModelMixin",
     "PostChainAccessor"
   ],
   "injectors": {

@@ -1,24 +1,24 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.IStealthModifier;
+import net.dndats.hackersandslashers.datapacks.IMobModifier;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-public class ModStealthModifiers {
+public class ModMobModifiers {
 
-    private static final Map<ResourceLocation, IStealthModifier> REGISTRY = new HashMap<>();
+    private static final Map<ResourceLocation, IMobModifier> REGISTRY = new HashMap<>();
 
      public static void registerAll() {
         register("FARSIGHTED", config -> {
-            config.visionRange = (int)(config.visionRange * 1.5);
+            config.visionRange = config.visionRange * 2;
         });
         register("MARKSMAN", config -> {
-            config.rangedAttackRange = Float.valueOf(config.visionRange);
             config.visualAccuracy = 2.0;
+            config.rangedAttackRange = Float.valueOf(config.visionRange);
         });
         register("NEARSIGHTED", config -> {
             config.visionRange = (int)(config.visionRange * 0.5);
@@ -48,13 +48,16 @@ public class ModStealthModifiers {
             config.canSearch = false;
             config.canLookAround = false;
         });
+        register("BERSERKER", config -> {
+            config.canChangeTarget = false;
+        });
     }
 
-    private static void register(String id, IStealthModifier modifier) {
+    private static void register(String id, IMobModifier modifier) {
         REGISTRY.put(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, id), modifier);
     }
 
-    public static Optional<IStealthModifier> get(ResourceLocation id) {
+    public static Optional<IMobModifier> get(ResourceLocation id) {
         return Optional.ofNullable(REGISTRY.get(id));
     }
 
