@@ -23,6 +23,8 @@ public class MobBehaviorOverride {
         public Integer listeningRange = null;
         public Integer visionRange = null;
 
+        public Float rangedAttackRange = null;
+
         public Boolean collectivePerception = null;
         public Boolean canSearch = null;
         public Boolean canLookAround = null;
@@ -56,6 +58,9 @@ public class MobBehaviorOverride {
             }
             if (json.has("canLookAround")) {
                 config.canLookAround = json.get("canLookAround").getAsBoolean();
+            }
+            if (json.has("rangedAttackRange")) {
+                config.rangedAttackRange = json.get("rangedAttackRange").getAsFloat();
             }
             return config;
         }

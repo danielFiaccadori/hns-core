@@ -19,6 +19,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -128,7 +129,8 @@ public class Parry {
     }
 
     private static boolean isParrySuccessful(Player player, LivingIncomingDamageEvent event) {
-        float parryWeaponAttackDamage = ItemHelper.getAttackDamage(event.getEntity().getWeaponItem(), player);
+        float parryWeaponAttackDamage =
+                (float) (ItemHelper.getBaseAttack(event.getEntity().getWeaponItem(), player) + player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE));
         return event.getAmount() < parryWeaponAttackDamage + PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE);
     }
 
@@ -136,6 +138,7 @@ public class Parry {
         EntityHelper.staggerTarget(player, player, (int)
                 ((20 + event.getAmount()) - PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE))
         );
+
         SoundEffects.playParryFailSound(player);
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
     }

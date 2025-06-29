@@ -121,7 +121,7 @@ public class TooltipBuilder {
             double duration = stats.staggerDuration / 20.0;
             double cooldown = stats.parryCooldown / 20.0;
             double posture = PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE);
-            float attackDamage = ItemHelper.getAttackDamage(item, player);
+            float attackDamage = ItemHelper.getBaseAttack(item, player);
 
             tooltip.add(Component.literal("§l§6 Stagger:§r§e " + duration + "s" + "§8 (⌛" + cooldown + "s)"));
 

@@ -8,12 +8,14 @@
     "AvoidEntityGoalMixin",
     "LookControlAccessor",
     "LookControlMixin",
-    "MobMixin",
     "NearestAttackableTargetGoalMixin",
+    "RangedAttackGoalAccessor",
     "RangedAttackGoalMixin",
+    "StepSoundMixin",
     "TargetGoalMixin"
   ],
   "client": [
+    "HumanoidModelMixin",
     "PostChainAccessor"
   ],
   "injectors": {

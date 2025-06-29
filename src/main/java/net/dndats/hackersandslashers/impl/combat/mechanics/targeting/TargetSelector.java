@@ -1,16 +1,19 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.targeting;
 
+import net.dndats.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
-import net.dndats.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.Comparator;
@@ -19,78 +22,92 @@ import java.util.Optional;
 
 public class TargetSelector {
 
-    // Here changed to Post
     public static void targetSelectorBehavior(EntityTickEvent.Post event) {
-        if (event.getEntity() instanceof Mob mob && TargetSelectorHelper.hasTargets(mob)) {
+        if (event.getEntity().level().isClientSide()) return;
 
-            // Sets the target to the highest threat entity
-            if (mob.isAggressive()) {
-                Optional<LivingEntity> target = getPrioritizedTarget(mob);
+        if (event.getEntity() instanceof Mob mob) {
 
-                LivingEntity currentTargetEntity = mob.getTarget();
-                LivingEntity currentTarget = null;
-                if (currentTargetEntity instanceof LivingEntity) {
-                    currentTarget = currentTargetEntity;
-                }
+            if (TargetSelectorHelper.hasTargets(mob)) {
 
-                if (target.isPresent()) {
-                    LivingEntity newTarget = target.get();
+                //Removes stealth targets from the aggro list
+                if (mob.getTarget() instanceof Player player) {
+                    double alertLevel = EntityHelper.getSightLevel(player, mob);
 
-                    CombatStats newTargetStats = TargetSelectorHelper.getTarget(newTarget, mob);
-                    CombatStats currentTargetStats = (currentTarget != null) ? TargetSelectorHelper.getTarget(currentTarget, mob) : null;
-
-                    boolean shouldSwitch = false;
-                    if (currentTarget == null || currentTargetStats == null) {
-                        shouldSwitch = true;
-                    } else if (newTargetStats != null) {
-                        shouldSwitch = newTargetStats.getThreatLevel() > currentTargetStats.getThreatLevel();
-                    }
-
-                    if (shouldSwitch && newTarget != currentTarget && !TargetSelectorHelper.isFriendly(mob, newTarget)) {
-                        mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
-                        mob.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
-
-                        mob.setTarget(newTarget);
-
-                        mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, newTarget);
-                        mob.getBrain().setMemory(MemoryModuleType.ANGRY_AT, newTarget.getUUID());
+                    if (alertLevel < 90) {
+                        TargetSelectorHelper.stopTargeting(mob, player);
                     }
                 }
 
-            }
+                // Sets the target to the highest threat entity
+                if (mob.isAggressive()) {
+                    Optional<LivingEntity> target = getPrioritizedTarget(mob);
 
-            // Decays aggro for each player
-            TargetSelectorHelper.getTargets(mob).values().forEach(stats -> {
-                stats.updateDPS();
-                stats.decayThreat(HackersAndSlashers.serverConfig.default_per_tick_threat_decay);
-            });
+                    TargetSelectorHelper.getTargets(mob).forEach(
+                            (fromTargets, combatStats) -> {
+                                HackersAndSlashers.LOGGER.info("For {}, aggro level is {}. Mob = {}",
+                                        fromTargets.getName().getString(), combatStats.getThreatLevel(), mob);
+                            }
+                    );
 
-            // Assign a new aggro leader if the current one dies
-            TargetSelectorHelper.getTargets(mob).keySet().forEach(target -> {
-                if (!target.isAlive()) {
-                    if (TargetSelectorHelper.getTarget(target, mob).isAggroLeader()) {
-                        TargetSelectorHelper.setAggroLeader(target, mob, false);
-
-                        Optional<LivingEntity> newLeader = TargetSelectorHelper.getTargets(mob).entrySet().stream()
-                                .filter(entry -> entry.getKey().isAlive())
-                                .max(Comparator.comparingDouble(entry -> entry.getValue().getThreatLevel()))
-                                .map(Map.Entry::getKey);
-
-                        newLeader.ifPresent(newAggroLeader -> TargetSelectorHelper.setAggroLeader(newAggroLeader, mob, true));
+                    LivingEntity currentTargetEntity = mob.getTarget();
+                    LivingEntity currentTarget = null;
+                    if (currentTargetEntity instanceof LivingEntity) {
+                        currentTarget = currentTargetEntity;
                     }
-                }
-            });
 
-            if (TargetSelectorHelper.hasAggroLeader(mob)) {
+                    if (target.isPresent()) {
+                        LivingEntity newTarget = target.get();
+
+                        CombatStats newTargetStats = TargetSelectorHelper.getTarget(newTarget, mob);
+                        CombatStats currentTargetStats = (currentTarget != null) ? TargetSelectorHelper.getTarget(currentTarget, mob) : null;
+
+                        boolean shouldSwitch = false;
+                        if (currentTarget == null || currentTargetStats == null) {
+                            shouldSwitch = true;
+                        } else if (newTargetStats != null) {
+                            shouldSwitch = newTargetStats.getThreatLevel() > currentTargetStats.getThreatLevel();
+                        }
+
+                        if (shouldSwitch && newTarget != currentTarget && !TargetSelectorHelper.isFriendly(mob, newTarget)) {
+                            TargetSelectorHelper.changeTargetTo(mob, newTarget);
+                        }
+                    }
+
+                }
+
+                // Decays aggro for each entity
+                TargetSelectorHelper.getTargets(mob).values().forEach(stats -> {
+                    stats.updateDPS();
+                    stats.decayThreat(HackersAndSlashers.serverConfig.default_per_tick_threat_decay);
+                });
+
+                // Assign a new aggro leader if the current one dies
                 TargetSelectorHelper.getTargets(mob).keySet().forEach(target -> {
-                    if (TargetSelectorHelper.isAggroLeader(target, mob) && TargetSelectorHelper.getTarget(target, mob).getThreatLevel() == 0) {
-                        TargetSelectorHelper.setAggroLeader(target, mob, false);
+                    if (!target.isAlive()) {
+                        if (TargetSelectorHelper.getTarget(target, mob).isAggroLeader()) {
+                            TargetSelectorHelper.setAggroLeader(target, mob, false);
+
+                            Optional<LivingEntity> newLeader = TargetSelectorHelper.getTargets(mob).entrySet().stream()
+                                    .filter(entry -> entry.getKey().isAlive())
+                                    .max(Comparator.comparingDouble(entry -> entry.getValue().getThreatLevel()))
+                                    .map(Map.Entry::getKey);
+
+                            newLeader.ifPresent(newAggroLeader -> TargetSelectorHelper.setAggroLeader(newAggroLeader, mob, true));
+                        }
                     }
                 });
-            }
 
-            if (mob.getTarget() == null) {
-                TargetSelectorHelper.clearTargets(mob);
+                if (TargetSelectorHelper.hasAggroLeader(mob)) {
+                    TargetSelectorHelper.getTargets(mob).keySet().forEach(target -> {
+                        if (TargetSelectorHelper.isAggroLeader(target, mob) && TargetSelectorHelper.getTarget(target, mob).getThreatLevel() == 0) {
+                            TargetSelectorHelper.setAggroLeader(target, mob, false);
+                        }
+                    });
+                }
+
+                if (mob.getTarget() == null && !mob.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)) {
+                    TargetSelectorHelper.clearTargets(mob);
+                }
             }
         }
     }
@@ -115,7 +132,8 @@ public class TargetSelector {
     public static void effectAppliedAggroStats(MobEffectEvent.Added event) {
         if (event.getEffectSource() instanceof LivingEntity effectApplier && event.getEntity() instanceof Mob mob) {
             TargetSelectorHelper.addTarget(effectApplier, mob);
-            if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(effectApplier, mob, true);
+            if (!TargetSelectorHelper.hasAggroLeader(mob))
+                TargetSelectorHelper.setAggroLeader(effectApplier, mob, true);
 
             if (event.getEffectInstance() != null) {
                 if (!event.getEffectInstance().getEffect().value().isBeneficial()) {
@@ -143,11 +161,22 @@ public class TargetSelector {
 
     public static void updateDamageAggroStats(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof Mob mob && event.getSource().getEntity() instanceof LivingEntity attacker) {
-            TargetSelectorHelper.addTarget(attacker, mob);
-            if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(attacker, mob, true);
+            Entity directAttacker = event.getSource().getDirectEntity();
 
-            if (event.getAmount() > 1) {
-                updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount(), mob, attacker);
+            if (directAttacker instanceof LivingEntity directEntity) {
+                TargetSelectorHelper.addTarget(directEntity, mob);
+                if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(directEntity, mob, true);
+
+                if (event.getAmount() > 1) {
+                    updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount(), mob, directEntity);
+                }
+            } else if (directAttacker == null) {
+                TargetSelectorHelper.addTarget(attacker, mob);
+                if (!TargetSelectorHelper.hasAggroLeader(mob)) TargetSelectorHelper.setAggroLeader(attacker, mob, true);
+
+                if (event.getAmount() > 1) {
+                    updateStats(AggroParameter.DAMAGE_DEALT, event.getAmount(), mob, attacker);
+                }
             }
         }
     }

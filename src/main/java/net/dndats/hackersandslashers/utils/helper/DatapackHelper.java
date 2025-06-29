@@ -5,13 +5,16 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModStealthModifiers;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverride;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.mixin.RangedAttackGoalAccessor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 
 import java.util.List;
+import java.util.Objects;
 
 public class DatapackHelper {
 
@@ -51,6 +54,7 @@ public class DatapackHelper {
             if (jsonConfig.canSearch != null) resolvedConfig.canSearch = jsonConfig.canSearch;
             if (jsonConfig.canLookAround != null) resolvedConfig.canLookAround = jsonConfig.canLookAround;
             if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
+            if (jsonConfig.rangedAttackRange != null) resolvedConfig.rangedAttackRange = jsonConfig.rangedAttackRange;
         }
 
         if (!override.modifiers.isEmpty()) {
@@ -63,6 +67,14 @@ public class DatapackHelper {
 
         return resolvedConfig;
     }
+
+    public static double getMobRangedAttackRange(Mob mob, RangedAttackGoal goalInstance) {
+        MobBehaviorOverride.PerceptionConfig resolvedConfig = getResolvedPerceptionConfig(mob);
+        Float rangedAttackRange = resolvedConfig.rangedAttackRange;
+
+        return Objects.requireNonNullElseGet(rangedAttackRange, () -> ((RangedAttackGoalAccessor) goalInstance).getOriginalAttackRadius());
+    }
+
 
     public static boolean hasMobTrueVision(Mob mob) {
         return getResolvedPerceptionConfig(mob).hasTrueVision;
