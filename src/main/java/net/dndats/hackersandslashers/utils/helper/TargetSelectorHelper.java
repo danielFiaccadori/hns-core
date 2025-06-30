@@ -37,19 +37,10 @@ public class TargetSelectorHelper {
             warden.getAngerManagement().clearAnger(player);
         }
 
-        if (mob instanceof NeutralMob neutralMob) {
-            neutralMob.stopBeingAngry();
-        }
-
         TargetSelectorHelper.removeTarget(player, mob);
     }
 
     public static void changeTargetTo(Mob mob, LivingEntity newTarget) {
-        if (mob instanceof NeutralMob neutralMob) {
-            neutralMob.forgetCurrentTargetAndRefreshUniversalAnger();
-            neutralMob.setPersistentAngerTarget(newTarget.getUUID());
-        }
-
         mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
         mob.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
         mob.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);

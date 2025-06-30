@@ -26,7 +26,7 @@ import java.util.List;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class SpyglassZoomHandler {
 
-    private static float currentZoomFactor = 4f;
+    private static float currentZoomFactor = 1f;
 
     private static final float ZOOM_SENSITIVITY = 0.5f;
     private static final float MIN_ZOOM = 0.5f;
@@ -154,7 +154,7 @@ public class SpyglassZoomHandler {
         Player player = Minecraft.getInstance().player;
 
         if (event.getEntity() == player && player.getUseItem().getItem() instanceof SpyglassItem) {
-            currentZoomFactor = 4.0f;
+            currentZoomFactor = 1.0f;
             blurTicksRemaining = 0;
         }
     }

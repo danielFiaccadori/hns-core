@@ -39,7 +39,7 @@ public class StealthHandler {
             if (scheduledMobTick >= 5) {
                 scheduledMobTick = 0;
                 if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                    Stealth.mobPerception(event);
+                    Stealth.mobVisualPerception(event);
                 }
             }
         } catch (Exception e) {

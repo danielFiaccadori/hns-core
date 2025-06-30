@@ -33,6 +33,9 @@ public class ModMobModifiers {
         register("ATTENTIVE", config -> {
             config.auditiveAccuracy = 2.0;
         });
+        register("OMNISCIENT", config -> {
+            config.fieldOfView = 360;
+        });
         register("COLLECTIVE_MIND", config -> {
             config.collectivePerception = true;
         });

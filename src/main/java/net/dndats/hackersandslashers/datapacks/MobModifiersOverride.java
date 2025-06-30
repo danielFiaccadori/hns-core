@@ -20,6 +20,7 @@ public class MobModifiersOverride {
 
         public Float lightSensibility = null;
         public Integer fieldOfView = null;
+
         public Integer listeningRange = null;
         public Integer visionRange = null;
 
@@ -50,6 +51,9 @@ public class MobModifiersOverride {
             }
             if (json.has("listeningRange")) {
                 config.fieldOfView = json.get("listeningRange").getAsInt();
+            }
+            if (json.has("visionRange")) {
+                config.visionRange = json.get("visionRange").getAsInt();
             }
             if (json.has("collectivePerception")) {
                 config.collectivePerception = json.get("collectivePerception").getAsBoolean();
