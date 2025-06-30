@@ -1,38 +1,77 @@
 package net.dndats.hackersandslashers.impl.manager;
 
 import net.dndats.api.assets.AbstractCriticalHit;
+import net.dndats.api.assets.SoundEffects;
 import net.dndats.api.events.LivingAttackCriticalEvent;
 import net.dndats.api.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.api.assets.SoundEffects;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnAttackParticle;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnCritParticle;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
-import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
+import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class DamageManager {
 
     private static final float CRITICAL_MULTIPLIER_CAP = 50;
+
+    public static void modifyIncomingDamage(LivingIncomingDamageEvent event) {
+        boolean isCritical;
+        LivingEntity target = event.getEntity();
+        int flashColor = 0xFFCC33;
+
+        if (event.getSource().getEntity() != null) {
+            if (event.getSource().getEntity() instanceof Player player && DamageManager.isAnyCriticalEnabled()) {
+                isCritical = DamageManager.applyDamageModifiers(event);
+
+                if (isCritical) {
+                    PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + Math.min(event.getAmount() / 100, 50)));
+                    PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketSpawnCritParticle(target.getId()));
+
+                    flashColor = 0xDFD7FC;
+                }
+
+                if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
+                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(projectile.getId(), (int) event.getAmount(), isCritical));
+                } else if (ItemHelper.isMeleeWeapon(player.getWeaponItem())) {
+                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), (int) event.getAmount(), isCritical));
+                }
+            }
+        }
+
+        DamageSource source = event.getSource();
+        if (source.is(DamageTypeTags.IS_FIRE)) {
+            flashColor = 0xFF7C17;
+        } else if (source.is(DamageTypes.MAGIC)) {
+            flashColor = 0xF833FF;
+        }
+
+        PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(target.getId(), flashColor));
+    }
 
     // =====================================
     // 🔹 Damage Application Entry Point 🔹
@@ -281,15 +320,6 @@ public class DamageManager {
 
         NeoForge.EVENT_BUS.post(triggeredEvent);
         return triggeredEvent;
-    }
-
-    public static void applyHurtFlash(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof LivingEntity) {
-            if (event.getSource() == event.getEntity().level().damageSources().onFire()) {
-                event.setInvulnerabilityTicks(10);
-                PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new S2C_PacketDamageFlashEffect(event.getEntity().getId(), 0xFF7C17));
-            }
-        }
     }
 
 }
