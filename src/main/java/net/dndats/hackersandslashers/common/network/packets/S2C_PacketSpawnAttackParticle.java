@@ -15,39 +15,35 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
-public record C2S_PacketSpawnAttackParticle(int entityId, int damageAmount, boolean isCritical) implements CustomPacketPayload {
+public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, boolean isCritical) implements CustomPacketPayload {
 
-    public static final Type<C2S_PacketSpawnAttackParticle> TYPE =
+    public static final Type<S2C_PacketSpawnAttackParticle> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spawn_attack_particle"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketSpawnAttackParticle> STREAM_CODEC =
+    public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketSpawnAttackParticle> STREAM_CODEC =
             StreamCodec.of(
-                    (RegistryFriendlyByteBuf buffer, C2S_PacketSpawnAttackParticle message) -> {
+                    (RegistryFriendlyByteBuf buffer, S2C_PacketSpawnAttackParticle message) -> {
                         buffer.writeInt(message.entityId());
                         buffer.writeInt(message.damageAmount());
                         buffer.writeBoolean(message.isCritical());
                     },
-                    (RegistryFriendlyByteBuf buffer) -> new C2S_PacketSpawnAttackParticle(buffer.readInt(), buffer.readInt(), buffer.readBoolean())
+                    (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSpawnAttackParticle(buffer.readInt(), buffer.readInt(), buffer.readBoolean())
             );
 
-    public static void handleData(final C2S_PacketSpawnAttackParticle message, final IPayloadContext context) {
+    public static void handleData(final S2C_PacketSpawnAttackParticle message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
             context.enqueueWork(() -> handleClient(message)).exceptionally(e -> {
-                context.connection().disconnect(Component.literal("Error while trying to process C2S_PacketSpawnCritParticle: " + e.getMessage()));
+                context.connection().disconnect(Component.literal("Error while trying to process S2C_PacketSpawnCritParticle: " + e.getMessage()));
                 return null;
             });
         }
     }
 
     @OnlyIn(Dist.CLIENT)
-    private static void handleClient(C2S_PacketSpawnAttackParticle message) {
+    private static void handleClient(S2C_PacketSpawnAttackParticle message) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
 
@@ -80,15 +76,6 @@ public record C2S_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
                 }
             }
         }
-    }
-
-    @SubscribeEvent
-    public static void register(FMLCommonSetupEvent event) {
-        net.dndats.hackersandslashers.common.network.NetworkHandler.addNetworkMessage(
-                TYPE,
-                STREAM_CODEC,
-                C2S_PacketSpawnAttackParticle::handleData
-        );
     }
 
     @Override

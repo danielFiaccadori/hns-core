@@ -17,7 +17,6 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public record S2C_PacketPlayCameraShake(int duration, float intensity) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketPlayCameraShake> TYPE =
@@ -44,15 +43,6 @@ public record S2C_PacketPlayCameraShake(int duration, float intensity) implement
         if (HackersAndSlashersClient.config != null && HackersAndSlashersClient.config.enable_critical_burst) {
             CameraShake.triggerCameraShake(message.duration, message.intensity);
         }
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(FMLCommonSetupEvent event) {
-        NetworkHandler.addNetworkMessage(
-                S2C_PacketPlayCameraShake.TYPE,
-                S2C_PacketPlayCameraShake.STREAM_CODEC,
-                S2C_PacketPlayCameraShake::handleData
-        );
     }
 
     @Override

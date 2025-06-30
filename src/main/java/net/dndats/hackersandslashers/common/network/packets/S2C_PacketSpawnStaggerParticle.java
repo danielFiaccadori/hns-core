@@ -20,7 +20,6 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public record S2C_PacketSpawnStaggerParticle(int entityId) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSpawnStaggerParticle> TYPE =
@@ -61,15 +60,6 @@ public record S2C_PacketSpawnStaggerParticle(int entityId) implements CustomPack
                     )
             );
         }
-    }
-
-    @SubscribeEvent
-    public static void register(FMLCommonSetupEvent event) {
-        net.dndats.hackersandslashers.common.network.NetworkHandler.addNetworkMessage(
-                TYPE,
-                STREAM_CODEC,
-                S2C_PacketSpawnStaggerParticle::handleData
-        );
     }
 
     @Override

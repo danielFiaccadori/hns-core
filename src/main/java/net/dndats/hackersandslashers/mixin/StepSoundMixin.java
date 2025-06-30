@@ -6,7 +6,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -51,15 +50,15 @@ public abstract class StepSoundMixin {
     private void HnS$addArmorOverlaySound(BlockPos pos, BlockState state, CallbackInfo ci) {
         Entity entityInstance = (Entity) (Object) this;
 
-        if (entityInstance instanceof LivingEntity entity) {
+        if (entityInstance instanceof Player player) {
 
-            Optional<Holder<SoundEvent>> armorSoundHolder = StealthHelper.getProminentArmorSound(entity);
+            Optional<Holder<SoundEvent>> armorSoundHolder = StealthHelper.getProminentArmorSound(player);
 
             if (armorSoundHolder.isPresent()) {
                 float fixedVolume = 0.25f;
-                float pitch = 1.0f + (entity.getRandom().nextFloat() - 0.5f) * 0.2f;
+                float pitch = 1.0f + (player.getRandom().nextFloat() - 0.5f) * 0.2f;
 
-                entity.playSound(armorSoundHolder.get().value(), fixedVolume, pitch);
+                player.playSound(armorSoundHolder.get().value(), fixedVolume, pitch);
             }
         }
     }
