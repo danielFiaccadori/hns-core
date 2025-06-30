@@ -13,7 +13,7 @@ public class MobModifierHandler {
     @SubscribeEvent
     public static void handleRedirectArrowStrength(EntityJoinLevelEvent event) {
         try {
-            MobModifierBehavior.redirectArrowStrength(event);
+            MobModifierBehavior.redirectProjectileStrength(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }

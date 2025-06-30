@@ -32,10 +32,11 @@ public class DatapackHelper {
 
         resolvedConfig.visionRange = Math.max(16, followRange / 2);
         resolvedConfig.listeningRange = Math.max(16, followRange / 4);
+
         resolvedConfig.fieldOfView = HackersAndSlashers.serverConfig.default_mob_fov;
         resolvedConfig.lightSensibility = 0f;
-        resolvedConfig.visualAccuracy = 0.0;
-        resolvedConfig.auditiveAccuracy = 0.5;
+        resolvedConfig.visualAccuracy = 1.0;
+        resolvedConfig.auditiveAccuracy = 1.0;
         resolvedConfig.collectivePerception = false;
         resolvedConfig.canSearch = true;
         resolvedConfig.canLookAround = true;
@@ -117,6 +118,22 @@ public class DatapackHelper {
 
     public static double getMobVisualAccuracy(Mob mob) {
         return getResolvedPerceptionConfig(mob).visualAccuracy;
+    }
+
+    public static double getMobLeashRange(Mob mob) {
+        double maxPerceptionRange = getMobMaxPerceptionRange(mob);
+        double defaultLeashRange = 64;
+
+        if (maxPerceptionRange > defaultLeashRange) {
+            double differenceBetween = maxPerceptionRange - defaultLeashRange;
+            return maxPerceptionRange + differenceBetween;
+        } else {
+            return defaultLeashRange;
+        }
+    }
+
+    public static double getMobMaxPerceptionRange(Mob mob) {
+        return Math.max(getMobVisionRange(mob), getMobListeningRange(mob));
     }
 
     public static double getMobVisionRange(Mob mob) {

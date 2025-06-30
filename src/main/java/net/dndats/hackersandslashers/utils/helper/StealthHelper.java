@@ -4,9 +4,13 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
@@ -17,6 +21,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+
+import java.util.List;
+import java.util.Optional;
 
 public class StealthHelper {
 
@@ -92,7 +99,7 @@ public class StealthHelper {
         }
 
         if (mob instanceof NeutralMob || mob instanceof AgeableMob) {
-            if (isOnViewRange(mob, player) && isOnFov(mob, player)) {
+            if (isOnViewRadius(mob, player) && isOnFov(mob, player)) {
                 weight += 50;
             }
         }
@@ -122,10 +129,10 @@ public class StealthHelper {
 
         if (StealthHelper.isOnFov(mob, player)) {
             // If the mob is looking at the player, we consider a larger personal space
-            personalSpace = personalSpace.inflate(0.5);
+            personalSpace = personalSpace.inflate(0.75);
         } else {
             // If the mob is not looking at the player, we consider a smaller personal space
-            personalSpace = personalSpace.inflate(0.25);
+            personalSpace = personalSpace.inflate(0.5);
         }
 
         return personalSpace.intersects(playerBoundingBox);
@@ -136,7 +143,7 @@ public class StealthHelper {
         return block instanceof BushBlock;
     }
 
-    public static boolean isOnViewRange(Mob mob, LivingEntity observed) {
+    public static boolean isOnViewRadius(Mob mob, LivingEntity observed) {
         double mobVisionRange = DatapackHelper.getMobVisionRange(mob);
 
         return mob.distanceToSqr(observed) <= mobVisionRange * mobVisionRange;
@@ -212,13 +219,32 @@ public class StealthHelper {
         return soundType == SoundType.WOOL;
     }
 
-    public static float getArmorSound(Player player) {
+    public static float getArmorSoundWeight(Player player) {
         float armor = player.getArmorValue();
         if (HackersAndSlashers.serverConfig.armor_impact_stealthiness) {
             return 1 + (armor * 2F / 100);
         } else {
             return 1;
         }
+    }
+
+    public static Optional<Holder<SoundEvent>> getProminentArmorSound(LivingEntity entity) {
+        List<EquipmentSlot> slotsByProminence = List.of(
+                EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS,
+                EquipmentSlot.HEAD,
+                EquipmentSlot.FEET
+        );
+
+        for (EquipmentSlot slot : slotsByProminence) {
+            ItemStack armorPiece = entity.getItemBySlot(slot);
+
+            if (!armorPiece.isEmpty() && armorPiece.getItem() instanceof ArmorItem armorItem) {
+                return Optional.of(armorItem.getEquipSound());
+            }
+        }
+
+        return Optional.empty();
     }
 
 }
