@@ -13,7 +13,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.NotNull;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public record C2S_PacketSetSneakSprintModifier(boolean apply) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketSetSneakSprintModifier> TYPE =
@@ -38,15 +37,6 @@ public record C2S_PacketSetSneakSprintModifier(boolean apply) implements CustomP
                 PlayerHelper.removeSneakSprintModifier(player);
             }
         });
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(FMLCommonSetupEvent event) {
-        net.dndats.hackersandslashers.common.network.NetworkHandler.addNetworkMessage(
-                TYPE,
-                STREAM_CODEC,
-                C2S_PacketSetSneakSprintModifier::handleData
-        );
     }
 
     @Override

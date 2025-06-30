@@ -28,7 +28,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public record S2C_PacketPlayAnimationAtPlayer(String animationName, Integer entityId, boolean override) implements CustomPacketPayload{
 
     public static final CustomPacketPayload.Type<S2C_PacketPlayAnimationAtPlayer> TYPE =
@@ -74,15 +73,6 @@ public record S2C_PacketPlayAnimationAtPlayer(String animationName, Integer enti
                 }
             }
         }
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(FMLCommonSetupEvent event) {
-        NetworkHandler.addNetworkMessage(
-                S2C_PacketPlayAnimationAtPlayer.TYPE,
-                S2C_PacketPlayAnimationAtPlayer.STREAM_CODEC,
-                S2C_PacketPlayAnimationAtPlayer::handleData
-        );
     }
 
     @Override

@@ -12,7 +12,7 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketServerCancelAnimation;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerCancelAnimation;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -117,7 +117,7 @@ public class PlayerAnimator {
     private static void cancelServerAnimation(LevelAccessor world, Entity entity) {
         if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
-                    new S2C_PacketServerCancelAnimation());
+                    new C2S_PacketServerCancelAnimation());
         }
     }
 

@@ -24,7 +24,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketTriggerPlayerParry> TYPE =
@@ -79,15 +78,6 @@ public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) im
             parryingData.deserializeNBT(player.registryAccess(), message.data().serializeNBT(player.registryAccess()));
             player.setData(ModDataAttachments.IS_PARRYING, parryingData);
         }
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(FMLCommonSetupEvent event) {
-        NetworkHandler.addNetworkMessage(
-                C2S_PacketTriggerPlayerParry.TYPE,
-                C2S_PacketTriggerPlayerParry.STREAM_CODEC,
-                C2S_PacketTriggerPlayerParry::handleData
-        );
     }
 
     @Override

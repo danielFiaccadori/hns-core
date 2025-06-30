@@ -5,6 +5,7 @@ import net.dndats.api.events.LivingAttackCriticalEvent;
 import net.dndats.api.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.api.assets.SoundEffects;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
@@ -16,6 +17,8 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,6 +27,8 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public class DamageManager {
 
@@ -277,4 +282,14 @@ public class DamageManager {
         NeoForge.EVENT_BUS.post(triggeredEvent);
         return triggeredEvent;
     }
+
+    public static void applyHurtFlash(LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof LivingEntity) {
+            if (event.getSource() == event.getEntity().level().damageSources().onFire()) {
+                event.setInvulnerabilityTicks(10);
+                PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new S2C_PacketDamageFlashEffect(event.getEntity().getId(), 0xFF7C17));
+            }
+        }
+    }
+
 }

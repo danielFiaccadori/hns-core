@@ -18,7 +18,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public record S2C_PacketSetPlayerVisibility(VisibilityLevelData data) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSetPlayerVisibility> TYPE =
@@ -46,15 +45,6 @@ public record S2C_PacketSetPlayerVisibility(VisibilityLevelData data) implements
                 return null;
             });
         }
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(FMLCommonSetupEvent event) {
-        NetworkHandler.addNetworkMessage(
-                S2C_PacketSetPlayerVisibility.TYPE,
-                S2C_PacketSetPlayerVisibility.STREAM_CODEC,
-                S2C_PacketSetPlayerVisibility::handleData
-        );
     }
 
     @Override

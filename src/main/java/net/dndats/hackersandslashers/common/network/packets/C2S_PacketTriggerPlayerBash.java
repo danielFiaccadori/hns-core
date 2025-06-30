@@ -24,7 +24,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public record C2S_PacketTriggerPlayerBash(IsBashingData data, int duration) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketTriggerPlayerBash> TYPE =
@@ -76,15 +75,6 @@ public record C2S_PacketTriggerPlayerBash(IsBashingData data, int duration) impl
             bashingData.deserializeNBT(player.registryAccess(), message.data().serializeNBT(player.registryAccess()));
             player.setData(ModDataAttachments.IS_BASHING, bashingData);
         }
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(FMLCommonSetupEvent event) {
-        NetworkHandler.addNetworkMessage(
-                C2S_PacketTriggerPlayerBash.TYPE,
-                C2S_PacketTriggerPlayerBash.STREAM_CODEC,
-                C2S_PacketTriggerPlayerBash::handleData
-        );
     }
 
     @Override

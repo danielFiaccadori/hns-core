@@ -19,8 +19,7 @@
     "modifier.RangedCrossbowAttackGoalMixin"
   ],
   "client": [
-    "LivingEntityRendererMixin_Color",
-    "LivingEntityRendererMixin_Overlay",
+    "LivingEntityRendererMixin",
     "PostChainAccessor"
   ],
   "injectors": {

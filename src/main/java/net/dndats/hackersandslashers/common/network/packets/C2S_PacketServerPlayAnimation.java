@@ -14,7 +14,6 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public record C2S_PacketServerPlayAnimation(String animationName) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketServerPlayAnimation> TYPE =
@@ -37,15 +36,6 @@ public record C2S_PacketServerPlayAnimation(String animationName) implements Cus
             });
 
         }
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(FMLCommonSetupEvent event) {
-        NetworkHandler.addNetworkMessage(
-                C2S_PacketServerPlayAnimation.TYPE,
-                C2S_PacketServerPlayAnimation.STREAM_CODEC,
-                C2S_PacketServerPlayAnimation::handleData
-        );
     }
 
     @Override

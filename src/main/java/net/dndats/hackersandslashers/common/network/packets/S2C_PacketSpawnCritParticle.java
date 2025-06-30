@@ -14,37 +14,33 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
-public record C2S_PacketSpawnCritParticle(int entityId) implements CustomPacketPayload {
+public record S2C_PacketSpawnCritParticle(int entityId) implements CustomPacketPayload {
 
-    public static final Type<C2S_PacketSpawnCritParticle> TYPE =
+    public static final Type<S2C_PacketSpawnCritParticle> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spawn_entity_crit_particle"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketSpawnCritParticle> STREAM_CODEC =
+    public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketSpawnCritParticle> STREAM_CODEC =
             StreamCodec.of(
-                    (RegistryFriendlyByteBuf buffer, C2S_PacketSpawnCritParticle message) -> {
+                    (RegistryFriendlyByteBuf buffer, S2C_PacketSpawnCritParticle message) -> {
                         buffer.writeInt(message.entityId());
                     },
-                    (RegistryFriendlyByteBuf buffer) -> new C2S_PacketSpawnCritParticle(buffer.readInt())
+                    (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSpawnCritParticle(buffer.readInt())
             );
 
-    public static void handleData(final C2S_PacketSpawnCritParticle message, final IPayloadContext context) {
+    public static void handleData(final S2C_PacketSpawnCritParticle message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
             context.enqueueWork(() -> handleClient(message)).exceptionally(e -> {
-                context.connection().disconnect(Component.literal("Error while trying to process C2S_PacketSpawnCritParticle: " + e.getMessage()));
+                context.connection().disconnect(Component.literal("Error while trying to process S2C_PacketSpawnCritParticle: " + e.getMessage()));
                 return null;
             });
         }
     }
 
     @OnlyIn(Dist.CLIENT)
-    private static void handleClient(C2S_PacketSpawnCritParticle message) {
+    private static void handleClient(S2C_PacketSpawnCritParticle message) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
 
@@ -62,15 +58,6 @@ public record C2S_PacketSpawnCritParticle(int entityId) implements CustomPacketP
                     )
             );
         }
-    }
-
-    @SubscribeEvent
-    public static void register(FMLCommonSetupEvent event) {
-        net.dndats.hackersandslashers.common.network.NetworkHandler.addNetworkMessage(
-                TYPE,
-                STREAM_CODEC,
-                C2S_PacketSpawnCritParticle::handleData
-        );
     }
 
     @Override

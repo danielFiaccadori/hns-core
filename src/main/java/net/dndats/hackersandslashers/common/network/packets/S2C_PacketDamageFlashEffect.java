@@ -1,9 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
-import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -13,17 +11,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public record S2C_PacketDamageFlashEffect(int targetEntityId, int color) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketDamageFlashEffect> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "packet_flash_effect"));
+            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "damage_flash_effect_message"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketDamageFlashEffect> STREAM_CODEC =
             StreamCodec.of((RegistryFriendlyByteBuf buffer, S2C_PacketDamageFlashEffect message) -> {
@@ -47,17 +41,8 @@ public record S2C_PacketDamageFlashEffect(int targetEntityId, int color) impleme
 
         Entity targetEntity = mc.level.getEntity(message.targetEntityId());
         if (targetEntity != null) {
-            DamageFlashManager.setFlash(targetEntity, HackersAndSlashersClient.config.critical_effect_color);
+            DamageFlashManager.setFlash(targetEntity, message.color());
         }
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(FMLCommonSetupEvent event) {
-        NetworkHandler.addNetworkMessage(
-                S2C_PacketDamageFlashEffect.TYPE,
-                S2C_PacketDamageFlashEffect.STREAM_CODEC,
-                S2C_PacketDamageFlashEffect::handleData
-        );
     }
 
     @Override

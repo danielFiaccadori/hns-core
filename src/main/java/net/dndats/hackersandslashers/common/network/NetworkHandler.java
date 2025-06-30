@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.network.packets.*;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -16,25 +17,56 @@ import java.util.Map;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class NetworkHandler {
 
-    private static boolean networkingRegistered = false;
     private static final Map<CustomPacketPayload.Type<?>, NetworkMessage<?>> MESSAGES = new HashMap<>();
+    private static boolean networkingRegistered = false;
 
-    private record NetworkMessage<T extends CustomPacketPayload>(StreamCodec<? extends FriendlyByteBuf, T> reader, IPayloadHandler<T> handler) {
+    private static <T extends CustomPacketPayload> void addPayload(CustomPacketPayload.Type<T> type, StreamCodec<? extends FriendlyByteBuf, T> codec, IPayloadHandler<T> handler, NetworkDirection direction) {
+        if (networkingRegistered) {
+            throw new IllegalStateException("Cannot register new payload handlers after networking has been registered");
+        }
+        MESSAGES.put(type, new NetworkMessage<>(codec, handler, direction));
     }
 
-    public static <T extends CustomPacketPayload> void addNetworkMessage(CustomPacketPayload.Type<T> id, StreamCodec<? extends FriendlyByteBuf, T> reader, IPayloadHandler<T> handler) {
-        if (networkingRegistered)
-            throw new IllegalStateException("Cannot register new network messages after networking has been registered");
-        MESSAGES.put(id, new NetworkMessage<>(reader, handler));
+    public static void register() {
+        // Register S2C packets
+        addPayload(S2C_PacketDamageFlashEffect.TYPE, S2C_PacketDamageFlashEffect.STREAM_CODEC, S2C_PacketDamageFlashEffect::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketPlayCameraShake.TYPE, S2C_PacketPlayCameraShake.STREAM_CODEC, S2C_PacketPlayCameraShake::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketPlayAnimationAtPlayer.TYPE, S2C_PacketPlayAnimationAtPlayer.STREAM_CODEC, S2C_PacketPlayAnimationAtPlayer::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSetPlayerVisibility.TYPE, S2C_PacketSetPlayerVisibility.STREAM_CODEC, S2C_PacketSetPlayerVisibility::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSpawnStaggerParticle.TYPE, S2C_PacketSpawnStaggerParticle.STREAM_CODEC, S2C_PacketSpawnStaggerParticle::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketUpdateDebuggerData.TYPE, S2C_PacketUpdateDebuggerData.STREAM_CODEC, S2C_PacketUpdateDebuggerData::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSpawnAttackParticle.TYPE, S2C_PacketSpawnAttackParticle.STREAM_CODEC, S2C_PacketSpawnAttackParticle::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSpawnCritParticle.TYPE, S2C_PacketSpawnCritParticle.STREAM_CODEC, S2C_PacketSpawnCritParticle::handleData, NetworkDirection.TO_CLIENT);
+
+        // Register C2S packets
+        addPayload(C2S_PacketServerCancelAnimation.TYPE, C2S_PacketServerCancelAnimation.STREAM_CODEC, C2S_PacketServerCancelAnimation::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketServerBashExecute.TYPE, C2S_PacketServerBashExecute.STREAM_CODEC, C2S_PacketServerBashExecute::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketServerPlayAnimation.TYPE, C2S_PacketServerPlayAnimation.STREAM_CODEC, C2S_PacketServerPlayAnimation::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketSetSneakSprintModifier.TYPE, C2S_PacketSetSneakSprintModifier.STREAM_CODEC, C2S_PacketSetSneakSprintModifier::handleData, NetworkDirection.TO_SERVER);
+
+        // Register BIDIRECTIONAL packets
+        addPayload(C2S_PacketSetPlayerParry.TYPE, C2S_PacketSetPlayerParry.STREAM_CODEC, C2S_PacketSetPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);
+        addPayload(C2S_PacketTriggerPlayerBash.TYPE, C2S_PacketTriggerPlayerBash.STREAM_CODEC, C2S_PacketTriggerPlayerBash::handleData, NetworkDirection.BIDIRECTIONAL);
+        addPayload(C2S_PacketTriggerPlayerParry.TYPE, C2S_PacketTriggerPlayerParry.STREAM_CODEC, C2S_PacketTriggerPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);
     }
 
     @SubscribeEvent
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static void registerNetworking(final RegisterPayloadHandlersEvent event) {
+    public static void onRegisterPayloads(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar(HackersAndSlashers.MODID);
-        MESSAGES.forEach((id, networkMessage) ->
-                registrar.playBidirectional(id, ((NetworkMessage) networkMessage).reader(), ((NetworkMessage) networkMessage).handler()));
+
+        MESSAGES.forEach(((type, networkMessage) -> {
+            switch ((networkMessage).direction()) {
+                case TO_CLIENT -> registrar.playToClient(type, ((NetworkMessage) networkMessage).reader(), ((NetworkMessage) networkMessage).handler());
+                case TO_SERVER -> registrar.playToServer(type, ((NetworkMessage) networkMessage).reader(), ((NetworkMessage) networkMessage).handler());
+                case BIDIRECTIONAL -> registrar.playBidirectional(type, ((NetworkMessage) networkMessage).reader(), ((NetworkMessage) networkMessage).handler());
+            }
+        }));
+
         networkingRegistered = true;
     }
+
+    private record NetworkMessage<T extends CustomPacketPayload>(StreamCodec<? extends FriendlyByteBuf, T> reader, IPayloadHandler<T> handler,
+                                                                 NetworkDirection direction) {}
 
 }
