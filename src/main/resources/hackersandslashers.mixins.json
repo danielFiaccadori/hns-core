@@ -11,6 +11,7 @@
     "NearestAttackableTargetGoalMixin",
     "StepSoundMixin",
     "TargetGoalMixin",
+    "entity.EntityDamageMixin",
     "modifier.RangedAttackGoalAccessor",
     "modifier.RangedAttackGoalMixin",
     "modifier.RangedBowAttackGoalAccessor",

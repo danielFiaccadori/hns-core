@@ -23,7 +23,7 @@ public class CritGeneric extends EntityAttachedSheetParticle {
         this.yd = vy * 1;
         this.zd = vz * 1;
 
-        int colorValue = HackersAndSlashersClient.config.critical_effect_color;
+        int colorValue = HackersAndSlashersClient.config.damage_flash_colors.CRITICAL_HIT;
         this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F;
         this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F;
         this.bCol = (colorValue & 0xFF) / 255.0F;

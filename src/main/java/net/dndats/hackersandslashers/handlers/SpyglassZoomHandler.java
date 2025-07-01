@@ -52,7 +52,10 @@ public class SpyglassZoomHandler {
                 player.level().playLocalSound(
                         player.getX(), player.getY(), player.getZ(),
                         ModSounds.SPYGLASS_ZOOM.get(),
-                        player.getSoundSource(), 0.1f, 1.75f - currentZoomFactor / 20, false
+                        player.getSoundSource(),
+                        0.1f,
+                        1.75f - currentZoomFactor / 20,
+                        false
                 );
                 blurTicksRemaining = 5;
             }

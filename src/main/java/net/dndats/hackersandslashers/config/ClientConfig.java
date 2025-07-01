@@ -10,9 +10,28 @@ public class ClientConfig implements ConfigData {
     @ConfigEntry.Gui.Tooltip
     public StealthoMeterStyle stealtho_meter_style = StealthoMeterStyle.CROSSHAIR;
 
-    @ConfigEntry.Gui.Tooltip
-    @ConfigEntry.ColorPicker
-    public int critical_effect_color = 0xFFD9D9FF;
+    @ConfigEntry.Gui.Tooltip(count = 2)
+    @ConfigEntry.Gui.CollapsibleObject
+    public DamageFlashColors damage_flash_colors = new DamageFlashColors();
+
+    public static class DamageFlashColors {
+        @ConfigEntry.Gui.Tooltip
+        @ConfigEntry.ColorPicker(allowAlpha = false)
+        public int CRITICAL_HIT = 0xDFD7FC;
+
+        @ConfigEntry.Gui.Tooltip
+        @ConfigEntry.ColorPicker(allowAlpha = false)
+        public int FIRE = 0xFF7C17;
+
+        @ConfigEntry.Gui.Tooltip
+        @ConfigEntry.ColorPicker(allowAlpha = false)
+        public int MAGIC = 0xF833FF;
+
+        @ConfigEntry.Gui.Tooltip
+        @ConfigEntry.ColorPicker(allowAlpha = false)
+        public int DEFAULT = 0xFFCC33;
+    }
+
 
     @ConfigEntry.Gui.Tooltip
     public boolean enable_critical_burst = true;

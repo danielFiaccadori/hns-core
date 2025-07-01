@@ -1,6 +1,7 @@
 {
   "modifiers": [
-    "BLIND",
-    "ATTENTIVE"
+    "blind",
+    "attentive",
+    "berserker"
   ]
 }

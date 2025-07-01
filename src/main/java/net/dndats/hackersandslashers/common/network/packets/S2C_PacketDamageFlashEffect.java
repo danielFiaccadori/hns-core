@@ -1,7 +1,9 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
+import net.dndats.hackersandslashers.config.ClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -14,7 +16,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketDamageFlashEffect(int targetEntityId, int color) implements CustomPacketPayload {
+public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, boolean isCritical) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketDamageFlashEffect> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "damage_flash_effect_message"));
@@ -22,8 +24,9 @@ public record S2C_PacketDamageFlashEffect(int targetEntityId, int color) impleme
     public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketDamageFlashEffect> STREAM_CODEC =
             StreamCodec.of((RegistryFriendlyByteBuf buffer, S2C_PacketDamageFlashEffect message) -> {
                 buffer.writeInt(message.targetEntityId);
-                buffer.writeInt(message.color);
-            }, (RegistryFriendlyByteBuf buffer) -> new S2C_PacketDamageFlashEffect(buffer.readInt(), buffer.readInt()));
+                buffer.writeUtf(message.damageTag);
+                buffer.writeBoolean(message.isCritical);
+            }, (RegistryFriendlyByteBuf buffer) -> new S2C_PacketDamageFlashEffect(buffer.readInt(), buffer.readUtf(), buffer.readBoolean()));
 
     public static void handleData(final S2C_PacketDamageFlashEffect message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
@@ -41,7 +44,20 @@ public record S2C_PacketDamageFlashEffect(int targetEntityId, int color) impleme
 
         Entity targetEntity = mc.level.getEntity(message.targetEntityId());
         if (targetEntity != null) {
-            DamageFlashManager.setFlash(targetEntity, message.color());
+            ClientConfig.DamageFlashColors flashConfig = HackersAndSlashersClient.config.damage_flash_colors;
+            int finalColor;
+
+            if (message.isCritical()) {
+                finalColor = flashConfig.CRITICAL_HIT;
+            } else if (message.damageTag().contains("fire")) {
+                finalColor = flashConfig.FIRE;
+            } else if (message.damageTag().contains("magic")) {
+                finalColor = flashConfig.MAGIC;
+            } else {
+                finalColor = flashConfig.DEFAULT;
+            }
+
+            DamageFlashManager.setFlash(targetEntity, finalColor);
         }
     }
 

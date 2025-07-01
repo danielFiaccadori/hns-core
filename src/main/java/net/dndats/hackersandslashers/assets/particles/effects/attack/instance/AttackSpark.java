@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.assets.particles.effects.attack.instance;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
@@ -44,9 +45,10 @@ public class AttackSpark extends TextureSheetParticle {
         this.sparkWidth = 0.10F + this.random.nextFloat() * 0.2F;
 
         // Randomized color variations (slightly different shades)
-        this.rCol = 1.0F;
-        this.gCol = 0.8F + this.random.nextFloat() * 0.2F; // Slight green variation
-        this.bCol = 0.2F + this.random.nextFloat() * 0.3F; // Slight blue variation
+        int colorValue = HackersAndSlashersClient.config.damage_flash_colors.DEFAULT;
+        this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F;
+        this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F;
+        this.bCol = (colorValue & 0xFF) / 255.0F;
 
         // Randomly pick a sprite (if multiple textures are available)
         this.pickSprite(spriteSet);
