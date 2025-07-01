@@ -40,9 +40,10 @@ public class DamageManager {
     private static final float CRITICAL_MULTIPLIER_CAP = 50;
 
     public static void modifyIncomingDamage(LivingIncomingDamageEvent event) {
-        boolean isCritical;
+        boolean isCritical = false;
         LivingEntity target = event.getEntity();
-        int flashColor = 0xFFCC33;
+        DamageSource source = event.getSource();
+        String damageCategory = "generic";
 
         if (event.getSource().getEntity() != null) {
             if (event.getSource().getEntity() instanceof Player player && DamageManager.isAnyCriticalEnabled()) {
@@ -51,8 +52,6 @@ public class DamageManager {
                 if (isCritical) {
                     PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + Math.min(event.getAmount() / 100, 50)));
                     PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketSpawnCritParticle(target.getId()));
-
-                    flashColor = 0xDFD7FC;
                 }
 
                 if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
@@ -63,14 +62,13 @@ public class DamageManager {
             }
         }
 
-        DamageSource source = event.getSource();
         if (source.is(DamageTypeTags.IS_FIRE)) {
-            flashColor = 0xFF7C17;
+            damageCategory = source.toString().toLowerCase();
         } else if (source.is(DamageTypes.MAGIC)) {
-            flashColor = 0xF833FF;
+            damageCategory = source.toString().toLowerCase();
         }
 
-        PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(target.getId(), flashColor));
+        PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(target.getId(), damageCategory, isCritical));
     }
 
     // =====================================

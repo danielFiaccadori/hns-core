@@ -1,7 +1,6 @@
 {
   "modifiers": [
-    "FARSIGHTED",
-    "MARKSMAN",
-    "NOCTURNAL"
+    "farsighted",
+    "nocturnal"
   ]
 }

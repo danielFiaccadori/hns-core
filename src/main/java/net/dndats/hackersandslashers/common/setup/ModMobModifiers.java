@@ -13,45 +13,45 @@ public class ModMobModifiers {
     private static final Map<ResourceLocation, IMobModifier> REGISTRY = new HashMap<>();
 
      public static void registerAll() {
-        register("FARSIGHTED", config -> {
+        register("farsighted", config -> {
             config.visionRange = config.visionRange * 2;
         });
-        register("MARKSMAN", config -> {
+        register("marksman", config -> {
             config.visualAccuracy = 2.0;
             config.rangedAttackRange = Float.valueOf(config.visionRange);
         });
-        register("NEARSIGHTED", config -> {
+        register("nearsighted", config -> {
             config.visionRange = (int)(config.visionRange * 0.5);
         });
-        register("BLIND", config -> {
+        register("blind", config -> {
             config.visionRange = 0;
             config.hasTrueVision = false;
         });
-        register("DEAF", config -> {
+        register("deaf", config -> {
             config.listeningRange = 0;
         });
-        register("ATTENTIVE", config -> {
+        register("attentive", config -> {
             config.auditiveAccuracy = 2.0;
         });
-        register("OMNISCIENT", config -> {
+        register("omniscient", config -> {
             config.fieldOfView = 360;
         });
-        register("COLLECTIVE_MIND", config -> {
+        register("collective_mind", config -> {
             config.collectivePerception = true;
         });
-        register("NOCTURNAL", config -> {
+        register("nocturnal", config -> {
             config.lightSensibility = 15f;
         });
-        register("TRUE_VISION", config -> {
+        register("true_vision", config -> {
             config.hasTrueVision = true;
             config.visualAccuracy = 1.0;
             config.fieldOfView = 360;
         });
-        register("LAZY", config -> {
+        register("lazy", config -> {
             config.canSearch = false;
             config.canLookAround = false;
         });
-        register("BERSERKER", config -> {
+        register("berserker", config -> {
             config.canChangeTarget = false;
         });
     }

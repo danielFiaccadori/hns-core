@@ -20,7 +20,17 @@
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst": "Enable critical burst",
   "text.autoconfig.hackersandslashers.option.clientConfig.debug_mob_detection.@Tooltip": "Enables mob perception visual ranges.",
   "text.autoconfig.hackersandslashers.option.clientConfig.debug_mob_detection": "Enable mob perception debugger",
-  "text.autoconfig.hackersandslashers.option.clientConfig.critical_effect_color.@Tooltip": "Changes the color of the critical effects.",
-  "text.autoconfig.hackersandslashers.option.clientConfig.critical_effect_color": "Critical effects color"
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.@Tooltip": "*A list with editable elements will be added in the future",
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors": "Damage flash colors",
+
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.CRITICAL_HIT.@Tooltip": "Changes the color of the damage flash when a critical hit is dealt.",
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.CRITICAL_HIT": "Critical hit",
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.FIRE.@Tooltip": "Changes the color of the damage flash when fire damage is dealt.",
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.FIRE": "Fire damage",
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.MAGIC.@Tooltip": "Changes the color of the damage flash when magic damage is dealt.",
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.MAGIC": "Magic damage",
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT.@Tooltip": "Changes the color of the damage flash when no specific damage type is dealt.",
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT": "Default damage"
+
 
 }

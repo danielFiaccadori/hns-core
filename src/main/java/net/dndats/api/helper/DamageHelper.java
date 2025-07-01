@@ -2,10 +2,10 @@ package net.dndats.api.helper;
 
 import net.dndats.api.assets.AbstractCriticalHit;
 import net.dndats.api.events.LivingAttackCriticalEvent;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnAttackParticle;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnCritParticle;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnAttackParticle;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnCritParticle;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,7 +50,7 @@ public class DamageHelper {
                     PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + originalAmount / 100));
                 }
                 PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketSpawnCritParticle(target.getId()));
-                PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(target.getId(), 0xDFD7FC));
+                PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(target.getId(), source.toString(), true));
 
                 PacketDistributor.sendToPlayersInDimension((ServerLevel) sourceEntity.level(),
                         new S2C_PacketSpawnAttackParticle(target.getId(),
@@ -92,7 +92,7 @@ public class DamageHelper {
                     PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + event.getAmount() / 100));
                 }
                 PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new S2C_PacketSpawnCritParticle(event.getEntity().getId()));
-                PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new S2C_PacketDamageFlashEffect(event.getEntity().getId(), 0xDFD7FC));
+                PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new S2C_PacketDamageFlashEffect(event.getEntity().getId(), event.getSource().toString(), true));
 
                 PacketDistributor.sendToPlayersInDimension((ServerLevel) sourceEntity.level(),
                         new S2C_PacketSpawnAttackParticle(event.getEntity().getId(),

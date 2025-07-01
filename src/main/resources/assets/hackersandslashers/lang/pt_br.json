@@ -16,6 +16,6 @@
   "text.autoconfig.hackersandslashers.option.clientConfig.stealtho_meter_style.@Tooltip": "Modifica o estilo do furtivômetro.\n(modifique caso haja incompatibilidade com mods que modificam o crosshair)",
   "text.autoconfig.hackersandslashers.option.clientConfig.stealtho_meter_style": "Estilo do furtivômetro",
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst.@Tooltip": "Ativa o efeito de burst ao causar um acerto crítico.",
-  "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst": "Ativar efeito de burst"
+  "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst": "Ativar efeito de burst",
 
 }

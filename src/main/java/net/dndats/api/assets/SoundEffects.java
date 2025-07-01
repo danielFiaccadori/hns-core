@@ -5,10 +5,14 @@ import net.dndats.hackersandslashers.common.setup.ModSounds;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakyAttackLogic;
+import net.dndats.hackersandslashers.utils.helper.StealthHelper;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class SoundEffects {
@@ -70,9 +74,18 @@ public class SoundEffects {
     public static void playArmorImpactSound(LivingEntity entity) {
         entity.level().playSound(null,
                 entity.blockPosition(),
-                ModSounds.ARMOR_IMPACT.get(),
+                SoundEvents.WOLF_ARMOR_DAMAGE,
                 SoundSource.PLAYERS, 1.0F, (float) ThreadLocalRandom.current().nextDouble(1, 1.5)
         );
+        Optional<Holder<SoundEvent>> armorSoundHolder = StealthHelper.getProminentArmorSound(entity);
+        float fixedVolume = 0.25f;
+        float pitch = 1.0f + (entity.getRandom().nextFloat() - 0.5f) * 0.2f;
+
+        armorSoundHolder.ifPresent(soundEventHolder -> entity.level().playSound(null,
+                entity.blockPosition(),
+                soundEventHolder.value(),
+                SoundSource.PLAYERS, fixedVolume, pitch
+        ));
     }
 
     public static void playBashSound(LivingEntity entity) {
