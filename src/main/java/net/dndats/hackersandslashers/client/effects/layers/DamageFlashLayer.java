@@ -44,7 +44,7 @@ public class DamageFlashLayer<T extends LivingEntity, M extends EntityModel<T>> 
         float alphaFactor;
 
         if (virtualTimeLeft > fadeStartTick) {
-            alphaFactor = 1.0F;
+            alphaFactor = 0.8F;
         } else {
             alphaFactor = virtualTimeLeft / fadeStartTick;
         }

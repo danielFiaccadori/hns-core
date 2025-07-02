@@ -180,9 +180,9 @@ public class Stealth {
                 double decayRate;
 
                 if (currentAlert >= 90) {
-                    decayRate = 0.5;
-                } else if (currentAlert >= 40) {
                     decayRate = 1.0;
+                } else if (currentAlert >= 40) {
+                    decayRate = 1.5;
                 } else {
                     decayRate = 2.0;
                 }
@@ -293,7 +293,7 @@ public class Stealth {
                 double distanceToPlayerSqr = mob.distanceToSqr(player);
 
                 if (distanceToPlayerSqr <= effectiveHearingRangeSqr) {
-                    double alertPoints = originalVolume * 100.0;
+                    double alertPoints = originalVolume * 200.0;
                     alertPoints *= DatapackHelper.getMobAuditiveAccuracy(mob);
 
                     if (effectiveHearingRange > 0) {
@@ -321,8 +321,7 @@ public class Stealth {
         SoundEvent sound = event.getSound().value();
         if (HackersAndSlashers.serverConfig.isSoundAllowed(sound)) {
 
-            double maxSearchRange = UPDATE_RANGE;
-            AABB broadSearchArea = new AABB(event.getPosition(), event.getPosition()).inflate(maxSearchRange);
+            AABB broadSearchArea = new AABB(event.getPosition(), event.getPosition()).inflate(UPDATE_RANGE);
             List<Mob> nearbyMobs = event.getLevel().getEntitiesOfClass(Mob.class, broadSearchArea);
 
             List<Player> playersNearSound = event.getLevel().getEntitiesOfClass(Player.class, new AABB(event.getPosition(), event.getPosition()).inflate(5));

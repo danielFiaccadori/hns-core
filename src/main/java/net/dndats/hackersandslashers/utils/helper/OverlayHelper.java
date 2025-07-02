@@ -58,7 +58,7 @@ public class OverlayHelper {
 
 
     /**
-     * Renders the Stealth'o Meter overlay on screen
+     * Renders the PvpStealthManager'o Meter overlay on screen
      */
 
     public static void renderStealthOMeterOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {

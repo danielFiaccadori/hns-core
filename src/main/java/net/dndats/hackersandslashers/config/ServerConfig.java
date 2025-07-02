@@ -76,7 +76,7 @@ public class ServerConfig implements ConfigData {
     public boolean should_critical_scale_with_enchantments = true;
 
     // ────────────────────────────────────────────────────────────────
-    // 🕵️ Stealth System
+    // 🕵️ PvpStealthManager System
     // ────────────────────────────────────────────────────────────────
 
     @Comment("""

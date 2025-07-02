@@ -3,11 +3,11 @@ package net.dndats.hackersandslashers.client.viewport;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
+import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.handlers.BashKeybindHandler;
 import net.dndats.hackersandslashers.handlers.ParryKeybindHandler;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
-import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -28,8 +28,9 @@ public class Overlay {
             Player player = Minecraft.getInstance().player;
             if (player == null || !canRender(player)) return;
 
-            double visibilityLevel = ClientStealthOMeterEasing.getCurrentAnimatedVisibility();
-            String texturePath = getStealthOMeterOverlayTexture(visibilityLevel);
+            double visibilityLevel = StealthOMeterManager.getCurrentAnimatedValue();
+
+            String texturePath = getStealthOMeterOverlayTexture(visibilityLevel, player);
             OverlayHelper.renderStealthOMeterOverlay(event, texturePath, player);
         }
     }
@@ -100,8 +101,7 @@ public class Overlay {
         return basePath + "100.png";
     }
 
-
-    public static String getStealthOMeterOverlayTexture(double visibilityLevel) {
+    public static String getStealthOMeterOverlayTexture(double visibilityLevel, Player player) {
         int[] thresholds = {10, 20, 30, 40, 50, 60, 70, 80, 90};
         String basePath;
 
@@ -114,6 +114,8 @@ public class Overlay {
         for (int threshold : thresholds) {
             if (visibilityLevel <= threshold) {
                 return basePath + threshold + ".png";
+            } else if (visibilityLevel > 90 && DebugManager.isPlayerTargetForAnyMob(player)) {
+                return basePath + "100.png";
             }
         }
 

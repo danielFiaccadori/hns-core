@@ -21,7 +21,8 @@
   ],
   "client": [
     "LivingEntityRendererMixin",
-    "PostChainAccessor"
+    "PostChainAccessor",
+    "entity.PlayerRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -44,6 +44,17 @@ public class DebugManager {
         }
     }
 
+    public static boolean isPlayerTargetForAnyMob(Player player) {
+        if (player == null || !player.isAlive()) return false;
+
+        for (List<Integer> targets : MOB_TARGETS_CACHE.values()) {
+            if (targets.contains(player.getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static List<Integer> getTargetsForMob(int mobId) {
         return MOB_TARGETS_CACHE.getOrDefault(mobId, Collections.emptyList());
     }

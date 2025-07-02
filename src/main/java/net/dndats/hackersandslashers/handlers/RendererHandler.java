@@ -21,17 +21,21 @@ public class RendererHandler {
     @SubscribeEvent
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
         for (EntityType<?> entityType : event.getEntityTypes()) {
+            if (entityType == EntityType.PLAYER) {
+                continue;
+            }
+
             var renderer = event.getRenderer((EntityType<LivingEntity>) entityType);
 
             if (renderer instanceof LivingEntityRenderer<?, ?> vanillaRenderer) {
-                addLayerToRenderer(vanillaRenderer);
+                addGenericLayersToRenderer(vanillaRenderer);
             } else if (ModList.get().isLoaded("geckolib")) {
                 GeckolibCompatHandler.addLayerToGeckoRenderer(renderer);
             }
         }
     }
 
-    private static <T extends LivingEntity, M extends EntityModel<T>> void addLayerToRenderer(LivingEntityRenderer<T, M> renderer) {
+    private static <T extends LivingEntity, M extends EntityModel<T>> void addGenericLayersToRenderer(LivingEntityRenderer<T, M> renderer) {
         renderer.addLayer(new DamageFlashLayer<>(renderer));
         renderer.addLayer(new MarkedTargetLayer<>(renderer));
     }

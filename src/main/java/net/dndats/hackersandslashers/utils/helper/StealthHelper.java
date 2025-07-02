@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Optional;
 
@@ -152,6 +153,10 @@ public class StealthHelper {
     public static boolean isOnFov(LivingEntity target, LivingEntity behind) {
         double fieldOfView = DatapackHelper.getMobFov(target);
 
+        return isOnFov(target, behind, fieldOfView);
+    }
+
+    public static boolean isOnFov(LivingEntity target, LivingEntity behind, double fov) {
         Vec3 mobForward3D = Vec3.directionFromRotation(0, target.getYHeadRot());
         Vec3 mobForward2D = new Vec3(mobForward3D.x, 0, mobForward3D.z).normalize();
 
@@ -163,8 +168,9 @@ public class StealthHelper {
 
         double angle = Math.acos(mobForward2D.dot(mobToPlayer2D)) * (180 / Math.PI);
 
-        return angle <= (fieldOfView / 2) && EntityHelper.hasLoS(behind, target);
+        return angle <= (fov / 2) && EntityHelper.hasLoS(behind, target);
     }
+
 
     public static int getDynamicLightWeight(Entity entity, Mob observer) {
         Level level = entity.level();
