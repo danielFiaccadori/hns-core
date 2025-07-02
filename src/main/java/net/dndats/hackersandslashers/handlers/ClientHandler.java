@@ -5,8 +5,8 @@ import com.mojang.datafixers.util.Either;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
-import net.dndats.hackersandslashers.client.viewport.ClientStealthOMeterEasing;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
+import net.dndats.hackersandslashers.client.viewport.StealthOMeterManager;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -23,6 +23,11 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientHandler {
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Pre event) {
+        StealthOMeterManager.calculatePvpAlertLevel();
+    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onGatherTooltipComponents(RenderTooltipEvent.GatherComponents event) {
@@ -48,7 +53,7 @@ public class ClientHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void renderOverlay(RenderGuiEvent.Pre event) {
-        ClientStealthOMeterEasing.updateAnimation();
+        StealthOMeterManager.updateAnimation();
         Overlay.renderDetectionOverlay(event);
         Overlay.renderCooldownOverlay(event);
     }

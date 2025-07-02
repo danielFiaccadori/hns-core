@@ -33,7 +33,7 @@ public abstract class StepSoundMixin {
         if (player.isCrouching()) {
             finalVolume = 0.1f;
         } else {
-            float newVolume = player.isSprinting() ? 1.0f : 0.5f;
+            float newVolume = player.isSprinting() ? 0.5f : 0.25f;
 
             newVolume *= StealthHelper.getArmorSoundWeight(player);
 
@@ -55,7 +55,7 @@ public abstract class StepSoundMixin {
             Optional<Holder<SoundEvent>> armorSoundHolder = StealthHelper.getProminentArmorSound(player);
 
             if (armorSoundHolder.isPresent()) {
-                float fixedVolume = 0.25f;
+                float fixedVolume = 0.1f;
                 float pitch = 1.0f + (player.getRandom().nextFloat() - 0.5f) * 0.2f;
 
                 player.playSound(armorSoundHolder.get().value(), fixedVolume, pitch);

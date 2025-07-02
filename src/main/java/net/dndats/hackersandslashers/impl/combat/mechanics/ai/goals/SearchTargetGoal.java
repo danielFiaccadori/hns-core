@@ -68,7 +68,8 @@ public class SearchTargetGoal extends Goal {
                 && HackersAndSlashers.serverConfig.should_mobs_patrol
                 && !HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob)
                 && HackersAndSlashers.serverConfig.enable_stealth_system
-                && DatapackHelper.canMobSearchTarget(mob);
+                && DatapackHelper.canMobSearchTarget(mob)
+                && !(target instanceof Player player && player.isCreative());
     }
 
     @Override

@@ -29,7 +29,7 @@ public class ClientConfig implements ConfigData {
 
         @ConfigEntry.Gui.Tooltip
         @ConfigEntry.ColorPicker(allowAlpha = false)
-        public int DEFAULT = 0xFFCC33;
+        public int DEFAULT = 0xFFE97D;
     }
 
 
