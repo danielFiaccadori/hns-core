@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.mixin;
+package net.dndats.hackersandslashers.mixin.accessor;
 
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.PostPass;
