@@ -6,22 +6,27 @@
   "refmap": "hackersandslashers.refmap.json",
   "mixins": [
     "AvoidEntityGoalMixin",
-    "LookControlAccessor",
     "LookControlMixin",
     "NearestAttackableTargetGoalMixin",
     "StepSoundMixin",
     "TargetGoalMixin",
+    "accessor.LookControlAccessor",
+    "accessor.RangedBowAttackGoalAccessor",
+    "accessor.RangedCrossbowAttackAccessor",
     "entity.EntityDamageMixin",
     "modifier.RangedAttackGoalAccessor",
     "modifier.RangedAttackGoalMixin",
-    "modifier.RangedBowAttackGoalAccessor",
     "modifier.RangedBowAttackGoalMixin",
-    "modifier.RangedCrossbowAttackAccessor",
     "modifier.RangedCrossbowAttackGoalMixin"
   ],
   "client": [
     "LivingEntityRendererMixin",
-    "PostChainAccessor",
+    "accessor.CompositeRenderTypeAccessor",
+    "accessor.CompositeStateAccessor",
+    "accessor.PostChainAccessor",
+    "accessor.TextureShardAccessor",
+    "entity.HumanoidArmorLayerMixin",
+    "entity.ModelMixin",
     "entity.PlayerRendererMixin"
   ],
   "injectors": {

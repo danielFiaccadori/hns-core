@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.handlers;
 import com.mojang.blaze3d.shaders.Uniform;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModSounds;
-import net.dndats.hackersandslashers.mixin.PostChainAccessor;
+import net.dndats.hackersandslashers.mixin.accessor.PostChainAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.PostChain;

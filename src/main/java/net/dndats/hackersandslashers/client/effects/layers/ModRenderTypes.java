@@ -60,7 +60,7 @@ public class ModRenderTypes extends RenderType {
         return create("vision_cone", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES, 256, false, true, compositeState);
     }
 
-    public static RenderType entityStealth(ResourceLocation resourceLocation) {
+    public static RenderType stealthedPlayer(ResourceLocation resourceLocation) {
         CompositeState.CompositeStateBuilder state = CompositeState.builder()
                 .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
                 .setTextureState(new TextureStateShard(resourceLocation, false, false))
@@ -71,7 +71,7 @@ public class ModRenderTypes extends RenderType {
 
         CompositeState compositeState = state.createCompositeState(true);
 
-        return create("stealth_player_overlay", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
+        return create("stealthed_player", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
     }
 
     public static RenderType entityMarked(ResourceLocation resourceLocation) {

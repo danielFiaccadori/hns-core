@@ -1,9 +1,8 @@
 package net.dndats.hackersandslashers.mixin;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.mixin.accessor.LookControlAccessor;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
-import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.LookControl;
