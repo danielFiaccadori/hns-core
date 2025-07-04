@@ -53,8 +53,10 @@ public class MarkedTargetsManager {
     public static void cleanupExpiredTargets() {
         for (Integer targetId : new HashSet<>(ACTIVE_MARKED_TARGETS.keySet())) {
             MarkedTargetInfo info = ACTIVE_MARKED_TARGETS.get(targetId);
-            if (info != null && Minecraft.getInstance().level.getGameTime() >= info.expirationTicks()) {
-                ACTIVE_MARKED_TARGETS.remove(targetId);
+            if (Minecraft.getInstance().level != null) {
+                if (info != null && Minecraft.getInstance().level.getGameTime() >= info.expirationTicks()) {
+                    ACTIVE_MARKED_TARGETS.remove(targetId);
+                }
             }
         }
     }

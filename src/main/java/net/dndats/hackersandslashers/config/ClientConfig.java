@@ -32,6 +32,8 @@ public class ClientConfig implements ConfigData {
         public int DEFAULT = 0xFFE97D;
     }
 
+    @ConfigEntry.Gui.Tooltip
+    public boolean enable_attack_particles = true;
 
     @ConfigEntry.Gui.Tooltip
     public boolean enable_critical_burst = true;
