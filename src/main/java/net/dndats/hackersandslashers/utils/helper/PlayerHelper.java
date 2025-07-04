@@ -25,6 +25,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 public class PlayerHelper {
 
@@ -70,6 +71,8 @@ public class PlayerHelper {
     public static boolean isBashing(Player player) {
         return player.getData(ModDataAttachments.IS_BASHING).isBashing();
     }
+
+    // end of new code
 
     public static double getVisibilityLevel(Player player) {
         return player == null ? 0 : player.getData(ModDataAttachments.VISIBILITY_LEVEL).getVisibilityLevel();

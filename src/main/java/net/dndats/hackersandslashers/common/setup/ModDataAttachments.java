@@ -1,10 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.data.IsBashingData;
-import net.dndats.hackersandslashers.common.data.IsParryingData;
-import net.dndats.hackersandslashers.common.data.MobData;
-import net.dndats.hackersandslashers.common.data.VisibilityLevelData;
+import net.dndats.hackersandslashers.common.data.*;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;

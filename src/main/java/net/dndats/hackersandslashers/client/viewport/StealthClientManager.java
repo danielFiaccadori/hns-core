@@ -13,7 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @OnlyIn(Dist.CLIENT)
-public class StealthOMeterManager {
+public class StealthClientManager {
 
     private static final ConcurrentHashMap<UUID, Float> playerAlphas = new ConcurrentHashMap<>();
 
@@ -33,6 +33,9 @@ public class StealthOMeterManager {
         playerAlphas.put(uuid, newValue);
     }
 
+    public static void clearId(UUID uuid) {
+        playerAlphas.remove(uuid);
+    }
 
     public static void setTargetPveVisibility(double newTarget) {
         targetPveValue = newTarget;
@@ -50,46 +53,6 @@ public class StealthOMeterManager {
 
     public static double getCurrentAnimatedValue() {
         return currentAnimatedValue;
-    }
-
-    public static boolean canUsePvpStealth(LocalPlayer localPlayer, Player targetPlayer) {
-        if (MarkedTargetsManager.isMarked(targetPlayer)) {
-            return true;
-        }
-
-        if (targetPlayer.isSpectator() || localPlayer.isSpectator()) {
-            return false;
-        }
-        if (targetPlayer.isCreative() || localPlayer.isCreative()) {
-            return false;
-        }
-        if (targetPlayer.isAlliedTo(localPlayer)) {
-            return false;
-        }
-
-
-        return true;
-    }
-
-    public static void calculatePvpAlertLevel() {
-        LocalPlayer localPlayer = Minecraft.getInstance().player;
-        if (localPlayer == null) return;
-
-        for (Player otherPlayer : localPlayer.level().players()) {
-            if (otherPlayer == localPlayer) continue;
-
-            if (StealthHelper.isOnFov(otherPlayer, localPlayer, 180) && canUsePvpStealth(localPlayer, otherPlayer)) {
-                if(localPlayer.isInvisible() || localPlayer.hasEffect(MobEffects.INVISIBILITY)) {
-                    setTargetPvpVisibility(50);
-                } else {
-                    setTargetPvpVisibility(90);
-                }
-                break;
-            } else {
-                setTargetPvpVisibility(0);
-            }
-
-        }
     }
 
 }

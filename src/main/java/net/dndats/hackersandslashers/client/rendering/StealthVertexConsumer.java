@@ -20,7 +20,7 @@ public class StealthVertexConsumer implements VertexConsumer {
 
     @Override
     public @NotNull VertexConsumer setColor(int i, int i1, int i2, int i3) {
-        return delegate.setColor(i, i1, i2, alpha);
+        return delegate.setColor(alpha, alpha, alpha, alpha);
     }
 
     @Override

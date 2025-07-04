@@ -139,7 +139,7 @@ public class StealthHelper {
         return personalSpace.intersects(playerBoundingBox);
     }
 
-    private static boolean isOnBush(Player player) {
+    public static boolean isOnBush(Player player) {
         Block block = player.level().getBlockState(player.blockPosition()).getBlock();
         return block instanceof BushBlock;
     }

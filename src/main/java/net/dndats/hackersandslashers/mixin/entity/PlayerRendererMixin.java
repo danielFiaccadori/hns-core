@@ -1,9 +1,8 @@
 package net.dndats.hackersandslashers.mixin.entity;
 
-import net.dndats.hackersandslashers.client.viewport.StealthOMeterManager;
+import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,7 +28,7 @@ public abstract class PlayerRendererMixin<T extends LivingEntity, M extends Enti
                 return;
             }
 
-            float visibility = StealthOMeterManager.getAlpha(targetPlayer.getUUID());
+            float visibility = StealthClientManager.getAlpha(targetPlayer.getUUID());
 
             if (visibility < 1.0f) {
                 cir.setReturnValue(false);
@@ -41,7 +40,7 @@ public abstract class PlayerRendererMixin<T extends LivingEntity, M extends Enti
     @Inject(method = "getShadowRadius(Lnet/minecraft/world/entity/LivingEntity;)F", at = @At("HEAD"), cancellable = true)
     private void HnS$setShadowInvisibleWhileStealthed(T entity, CallbackInfoReturnable<Float> cir) {
         if (entity instanceof Player player) {
-            float currentAlpha = StealthOMeterManager.getAlpha(player.getUUID());
+            float currentAlpha = StealthClientManager.getAlpha(player.getUUID());
 
             if (currentAlpha < 1.0f) {
                 cir.setReturnValue(0f);

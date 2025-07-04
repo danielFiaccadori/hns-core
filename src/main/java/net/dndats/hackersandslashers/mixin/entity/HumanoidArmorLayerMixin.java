@@ -59,7 +59,7 @@ public abstract class HumanoidArmorLayerMixin<T extends LivingEntity, M extends 
 //            index = 4
 //    )
 //    private int HnS$injectArmorAlpha(int originalColor) {
-//        float alphaF = StealthOMeterManager.getAlpha();
+//        float alphaF = StealthClientManager.getAlpha();
 //        if (alphaF < 1.0f) {
 //            int a = (int)(alphaF * 255.0f) & 0xFF;
 //            int r = (originalColor >> 16) & 0xFF;

@@ -16,12 +16,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MobData implements INBTSerializable<CompoundTag> {
 
     private List<Entity> potentialTargets = new LinkedList<>();
     private HashMap<LivingEntity, CombatStats> targets = new HashMap<>();
-    private HashMap<UUID, Double> sightLevels = new HashMap<>();
+    private ConcurrentHashMap<UUID, Double> sightLevels = new ConcurrentHashMap<>();
     private AlertState alertState = AlertState.IDLING;
 
     private double visionRangePenalty;
