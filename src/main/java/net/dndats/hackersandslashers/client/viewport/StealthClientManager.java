@@ -1,11 +1,5 @@
 package net.dndats.hackersandslashers.client.viewport;
 
-import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
-import net.dndats.hackersandslashers.utils.helper.StealthHelper;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -15,27 +9,27 @@ import java.util.concurrent.ConcurrentHashMap;
 @OnlyIn(Dist.CLIENT)
 public class StealthClientManager {
 
-    private static final ConcurrentHashMap<UUID, Float> playerAlphas = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, Float> shadowFormIntensity = new ConcurrentHashMap<>();
 
     private static double currentAnimatedValue = 0.0;
     private static double targetPveValue = 0.0;
     private static double targetPvpValue = 0.0;
 
-    public static void setAlpha(float alpha, UUID uuid) {
-        playerAlphas.put(uuid, alpha);
+    // Manages shadow form
+
+    public static float getShadowFormIntensity(UUID uuid) {
+        return shadowFormIntensity.getOrDefault(uuid, 1.0f);
     }
 
-    public static float getAlpha(UUID uuid) {
-        return playerAlphas.getOrDefault(uuid, 1.0f);
-    }
-
-    public static void update(UUID uuid, float newValue) {
-        playerAlphas.put(uuid, newValue);
+    public static void updateShadowFormIntensity(UUID uuid, float newValue) {
+        shadowFormIntensity.put(uuid, newValue);
     }
 
     public static void clearId(UUID uuid) {
-        playerAlphas.remove(uuid);
+        shadowFormIntensity.remove(uuid);
     }
+
+    // Manages stealth'o meter (with easing)
 
     public static void setTargetPveVisibility(double newTarget) {
         targetPveValue = newTarget;

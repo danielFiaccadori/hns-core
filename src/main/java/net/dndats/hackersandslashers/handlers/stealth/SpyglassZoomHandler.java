@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.handlers;
+package net.dndats.hackersandslashers.handlers.stealth;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import net.dndats.hackersandslashers.HackersAndSlashers;

@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.handlers;
+package net.dndats.hackersandslashers.handlers.stealth;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.Stealth;

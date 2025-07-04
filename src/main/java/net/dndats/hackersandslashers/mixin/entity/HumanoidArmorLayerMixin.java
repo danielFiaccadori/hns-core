@@ -48,26 +48,4 @@ public abstract class HumanoidArmorLayerMixin<T extends LivingEntity, M extends 
         return bufferSource.getBuffer(originalRenderType);
     }
 
-//    @ModifyArg(
-//            method = "renderModel(Lcom/mojang/blaze3d/vertex/PoseStack;" +
-//                    "Lnet/minecraft/client/renderer/MultiBufferSource;I" +
-//                    "Lnet/minecraft/client/model/Model;ILnet/minecraft/resources/ResourceLocation;)V",
-//            at = @At(
-//                    value = "INVOKE",
-//                    target = "Lnet/minecraft/client/model/Model;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"
-//            ),
-//            index = 4
-//    )
-//    private int HnS$injectArmorAlpha(int originalColor) {
-//        float alphaF = StealthClientManager.getAlpha();
-//        if (alphaF < 1.0f) {
-//            int a = (int)(alphaF * 255.0f) & 0xFF;
-//            int r = (originalColor >> 16) & 0xFF;
-//            int g = (originalColor >> 8) & 0xFF;
-//            int b =  originalColor        & 0xFF;
-//            return (a << 24) | (r << 16) | (g << 8) | b;
-//        }
-//        return originalColor;
-//    }
-
 }

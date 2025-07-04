@@ -15,7 +15,7 @@ public class ModelMixin {
 //            index = 4
 //    )
 //    private int HnS$injectUniversalAlpha(int originalColor) {
-//        float alphaF = StealthClientManager.getAlpha();
+//        float alphaF = StealthClientManager.getShadowFormIntensity();
 //
 //        if (alphaF < 1.0f) {
 //            int a = (int)(alphaF * 255.0f) & 0xFF;

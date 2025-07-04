@@ -25,21 +25,6 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientHandler {
 
-    @SubscribeEvent
-    public static void renderShadowForm(RenderPlayerEvent.Pre event) {
-        StealthPvp.renderShadowForm(event);
-    }
-
-    @SubscribeEvent
-    public static void updateShadowFormStatus(ClientTickEvent.Pre event) {
-        StealthPvp.updateShadowFormStatus(event);
-    }
-
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Pre event) {
-        StealthPvp.calculatePvpAlertLevel();
-    }
-
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onGatherTooltipComponents(RenderTooltipEvent.GatherComponents event) {
         ItemStack stack = event.getItemStack();

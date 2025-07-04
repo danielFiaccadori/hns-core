@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -47,32 +48,34 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
 
-        ParticleOptions particleOptions = message.isCritical ? ModParticles.ATTACK_SPARK_CRIT_GENERIC.get() : ModParticles.ATTACK_SPARK.get();
+        if (HackersAndSlashersClient.config.enable_attack_particles) {
+            ParticleOptions particleOptions = message.isCritical ? ModParticles.ATTACK_SPARK_CRIT_GENERIC.get() : ModParticles.ATTACK_SPARK.get();
 
-        Entity entity = level.getEntity(message.entityId());
-        if (entity != null) {
+            Entity entity = level.getEntity(message.entityId());
+            if (entity != null) {
 
-            if (entity instanceof LivingEntity) {
-                for (int i = 0; i < 15; i++) {
-                    level.addParticle(
-                            particleOptions,
-                            entity.getX(),
-                            entity.getY() + entity.getBbHeight() / 2 + 0.25,
-                            entity.getZ(),
-                            (level.random.nextDouble() - 0.5) * 0.5,
-                            (level.random.nextDouble() - 0.5) * 0.5,
-                            (level.random.nextDouble() - 0.5) * 0.5
-                    );
-                }
-            } else if (entity instanceof Projectile projectile) {
-                for (int i = 0; i < 15; i++) {
-                    level.addParticle(
-                            particleOptions,
-                            projectile.getX(), projectile.getY(), projectile.getZ(),
-                            (level.random.nextDouble() - 0.5) * 0.5,
-                            (level.random.nextDouble() - 0.5) * 0.5,
-                            (level.random.nextDouble() - 0.5) * 0.5
-                    );
+                if (entity instanceof LivingEntity) {
+                    for (int i = 0; i < 15; i++) {
+                        level.addParticle(
+                                particleOptions,
+                                entity.getX(),
+                                entity.getY() + entity.getBbHeight() / 2 + 0.25,
+                                entity.getZ(),
+                                (level.random.nextDouble() - 0.5) * 0.5,
+                                (level.random.nextDouble() - 0.5) * 0.5,
+                                (level.random.nextDouble() - 0.5) * 0.5
+                        );
+                    }
+                } else if (entity instanceof Projectile projectile) {
+                    for (int i = 0; i < 15; i++) {
+                        level.addParticle(
+                                particleOptions,
+                                projectile.getX(), projectile.getY(), projectile.getZ(),
+                                (level.random.nextDouble() - 0.5) * 0.5,
+                                (level.random.nextDouble() - 0.5) * 0.5,
+                                (level.random.nextDouble() - 0.5) * 0.5
+                        );
+                    }
                 }
             }
         }
