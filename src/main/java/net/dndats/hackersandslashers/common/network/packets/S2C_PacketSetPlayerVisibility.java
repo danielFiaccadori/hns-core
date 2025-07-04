@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.client.viewport.StealthOMeterManager;
+import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.data.VisibilityLevelData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -35,7 +35,7 @@ public record S2C_PacketSetPlayerVisibility(VisibilityLevelData data) implements
                 context.player().setData(ModDataAttachments.VISIBILITY_LEVEL, message.data());
 
                 // Setups the easing effect
-                StealthOMeterManager.setTargetPveVisibility(message.data().getVisibilityLevel());
+                StealthClientManager.setTargetPveVisibility(message.data().getVisibilityLevel());
             }).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
                 return null;

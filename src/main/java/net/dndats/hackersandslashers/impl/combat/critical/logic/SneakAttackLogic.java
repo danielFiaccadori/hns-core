@@ -12,14 +12,14 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 // CRITICAL ATTACK OF TYPE BACKSTAB
-public class SneakyAttackLogic extends AbstractCriticalHit {
+public class SneakAttackLogic extends AbstractCriticalHit {
 
 
     /**
      * When created in main class, specify the amount of damage that this critical hit does.
      */
 
-    public SneakyAttackLogic() {
+    public SneakAttackLogic() {
     }
 
     /**
@@ -57,7 +57,12 @@ public class SneakyAttackLogic extends AbstractCriticalHit {
 
     @Override
     public void applyOnHitFunction(LivingIncomingDamageEvent event) {
-
+        if (event.getSource().getEntity() instanceof Player && event.getEntity() instanceof Player target) {
+            if (event.getAmount() > target.getHealth()) {
+                long now = target.level().getGameTime();
+                target.getPersistentData().putLong("last_sneak_attack_time", now);
+            }
+        }
     }
 
     @Override

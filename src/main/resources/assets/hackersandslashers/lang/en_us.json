@@ -5,6 +5,8 @@
 
   "effect.hackersandslashers.stagger": "Lost posture",
 
+  "death.attack.hns_assassination": "%1$s has been assassinated",
+
   "attribute.hackersandslashers.sneakiness": "Sneakiness",
   "attribute.hackersandslashers.posture": "Posture",
   "attribute.hackersandslashers.sneaky_attack_power": "Sneaky attack power",
@@ -31,6 +33,5 @@
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.MAGIC": "Magic damage",
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT.@Tooltip": "Changes the color of the damage flash when no specific damage type is dealt.",
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT": "Default damage"
-
 
 }

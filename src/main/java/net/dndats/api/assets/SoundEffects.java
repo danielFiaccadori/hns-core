@@ -4,7 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModSounds;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakyAttackLogic;
+import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
@@ -24,7 +24,7 @@ public class SoundEffects {
 
     public static void playCriticalSound(LivingEntity entity, AbstractCriticalHit type) {
         if (HackersAndSlashers.serverConfig.enable_custom_critical_sounds) {
-            if (type instanceof SneakyAttackLogic) {
+            if (type instanceof SneakAttackLogic) {
                 entity.level().playSound(null,
                         entity.blockPosition(),
                         ModSounds.PLAYER_SNEAKY_ATTACK_CRIT.get(),

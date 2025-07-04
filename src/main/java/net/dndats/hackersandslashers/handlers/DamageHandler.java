@@ -4,20 +4,25 @@ import net.dndats.api.events.LivingAttackCriticalEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakyAttackLogic;
+import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+import java.util.UUID;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class DamageHandler {
 
     @SubscribeEvent
     public static void disableCritical(LivingAttackCriticalEvent event) {
-        if (event.getCriticalLogic() instanceof SneakyAttackLogic && !HackersAndSlashers.serverConfig.enable_sneaky_attack) {
+        if (event.getCriticalLogic() instanceof SneakAttackLogic && !HackersAndSlashers.serverConfig.enable_sneaky_attack) {
             event.setCanceled(true);
         }
         if (event.getCriticalLogic() instanceof RiposteLogic && !HackersAndSlashers.serverConfig.enable_riposte) {
@@ -32,6 +37,25 @@ public class DamageHandler {
     public static void applyDamageModifiers(LivingIncomingDamageEvent event) {
         try {
             DamageManager.modifyIncomingDamage(event);
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void setInstakillPvpFlag(LivingDeathEvent event) {
+        try {
+            if (event.getEntity() instanceof Player victim && event.getSource().getEntity() instanceof Player) {
+                CompoundTag data = victim.getPersistentData();
+                if (!data.contains("last_sneak_attack_time")) return;
+
+                long hitTime = data.getLong("last_sneak_attack_time");
+                long now = victim.level().getGameTime();
+
+                if (now == hitTime || now == hitTime + 1) {
+                    data.putBoolean("was_assassinated", true);
+                }
+            }
         } catch (Exception e) {
             FancyLogger.log(e);
         }
