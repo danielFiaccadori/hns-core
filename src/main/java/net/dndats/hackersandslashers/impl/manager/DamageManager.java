@@ -264,7 +264,7 @@ public class DamageManager {
     // ==============================
 
     public static boolean isAnyCriticalEnabled() {
-        return HackersAndSlashers.serverConfig.enable_headshot || HackersAndSlashers.serverConfig.enable_riposte || HackersAndSlashers.serverConfig.enable_sneaky_attack;
+        return HackersAndSlashers.serverConfig.enable_headshot || HackersAndSlashers.serverConfig.enable_riposte || HackersAndSlashers.serverConfig.enable_sneak_attack;
     }
 
     private static float processCriticalHitMultiplier(LivingIncomingDamageEvent event, Player player) {

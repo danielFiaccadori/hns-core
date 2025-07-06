@@ -7,13 +7,14 @@ import net.minecraft.world.level.Level;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class MarkedTargetsManager {
 
-    private static final ConcurrentHashMap<Integer, MarkedTargetInfo> ACTIVE_MARKED_TARGETS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, MarkedTargetInfo> ACTIVE_MARKED_TARGETS = new ConcurrentHashMap<>();
 
-    public static List<Integer> getActiveMarkedTargets() {
+    public static List<UUID> getActiveMarkedTargets() {
         return List.copyOf(ACTIVE_MARKED_TARGETS.keySet());
     }
 
@@ -24,15 +25,15 @@ public class MarkedTargetsManager {
         long expirationTick = level.getGameTime() + durationTicks;
 
         MarkedTargetInfo info = new MarkedTargetInfo(expirationTick, durationTicks);
-        ACTIVE_MARKED_TARGETS.put(entity.getId(), info);
+        ACTIVE_MARKED_TARGETS.put(entity.getUUID(), info);
     }
 
     public static boolean isMarked(LivingEntity entity) {
-        return ACTIVE_MARKED_TARGETS.containsKey(entity.getId());
+        return ACTIVE_MARKED_TARGETS.containsKey(entity.getUUID());
     }
 
     public static float getRemainingAlpha(LivingEntity entity) {
-        MarkedTargetInfo info = ACTIVE_MARKED_TARGETS.get(entity.getId());
+        MarkedTargetInfo info = ACTIVE_MARKED_TARGETS.get(entity.getUUID());
 
         if (info == null) {
             return 0.0f;
@@ -51,11 +52,11 @@ public class MarkedTargetsManager {
     }
 
     public static void cleanupExpiredTargets() {
-        for (Integer targetId : new HashSet<>(ACTIVE_MARKED_TARGETS.keySet())) {
-            MarkedTargetInfo info = ACTIVE_MARKED_TARGETS.get(targetId);
+        for (UUID targetUUID : new HashSet<>(ACTIVE_MARKED_TARGETS.keySet())) {
+            MarkedTargetInfo info = ACTIVE_MARKED_TARGETS.get(targetUUID);
             if (Minecraft.getInstance().level != null) {
                 if (info != null && Minecraft.getInstance().level.getGameTime() >= info.expirationTicks()) {
-                    ACTIVE_MARKED_TARGETS.remove(targetId);
+                    ACTIVE_MARKED_TARGETS.remove(targetUUID);
                 }
             }
         }

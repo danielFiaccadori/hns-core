@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.effects.layers;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -31,8 +32,8 @@ public class MarkedTargetLayer<T extends LivingEntity, M extends EntityModel<T>>
         }
 
         int red = 255;
-        int green = 20;
-        int blue = 20;
+        int green = 100;
+        int blue = 100;
         int alphaByte = (int)(alphaFactor * 150);
         int finalPackedColor = (alphaByte << 24) | (red << 16) | (green << 8) | blue;
 

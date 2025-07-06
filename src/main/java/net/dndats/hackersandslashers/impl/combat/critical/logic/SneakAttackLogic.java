@@ -60,6 +60,7 @@ public class SneakAttackLogic extends AbstractCriticalHit {
         if (event.getSource().getEntity() instanceof Player && event.getEntity() instanceof Player target) {
             if (event.getAmount() > target.getHealth()) {
                 long now = target.level().getGameTime();
+
                 target.getPersistentData().putLong("last_sneak_attack_time", now);
             }
         }
@@ -67,7 +68,7 @@ public class SneakAttackLogic extends AbstractCriticalHit {
 
     @Override
     public boolean isActive() {
-        return HackersAndSlashers.serverConfig.enable_sneaky_attack;
+        return HackersAndSlashers.serverConfig.enable_sneak_attack;
     }
 
 }

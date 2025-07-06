@@ -55,7 +55,7 @@ public abstract class StepSoundMixin {
             Optional<Holder<SoundEvent>> armorSoundHolder = StealthHelper.getProminentArmorSound(player);
 
             if (armorSoundHolder.isPresent()) {
-                float fixedVolume = 0.1f;
+                float fixedVolume = 0.075f;
                 float pitch = 1.0f + (player.getRandom().nextFloat() - 0.5f) * 0.2f;
 
                 player.playSound(armorSoundHolder.get().value(), fixedVolume, pitch);

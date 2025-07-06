@@ -15,14 +15,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
-import java.util.UUID;
-
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class DamageHandler {
 
     @SubscribeEvent
     public static void disableCritical(LivingAttackCriticalEvent event) {
-        if (event.getCriticalLogic() instanceof SneakAttackLogic && !HackersAndSlashers.serverConfig.enable_sneaky_attack) {
+        if (event.getCriticalLogic() instanceof SneakAttackLogic && !HackersAndSlashers.serverConfig.enable_sneak_attack) {
             event.setCanceled(true);
         }
         if (event.getCriticalLogic() instanceof RiposteLogic && !HackersAndSlashers.serverConfig.enable_riposte) {

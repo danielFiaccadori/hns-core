@@ -158,17 +158,6 @@ public class StealthPvp {
         timeoutsForObserver.add(player.getUUID());
     }
 
-    public static void removeShadowFormTimeout(Player observer, Player player) {
-        Set<UUID> timeoutsForObserver = shadowFormTimeout.get(observer.getUUID());
-        if (timeoutsForObserver != null) {
-            timeoutsForObserver.remove(player.getUUID());
-
-            if (timeoutsForObserver.isEmpty()) {
-                shadowFormTimeout.remove(observer.getUUID());
-            }
-        }
-    }
-
     public static void removeShadowFormTimeout(Player observer, UUID player) {
         Set<UUID> timeoutsForObserver = shadowFormTimeout.get(observer.getUUID());
         if (timeoutsForObserver != null) {
