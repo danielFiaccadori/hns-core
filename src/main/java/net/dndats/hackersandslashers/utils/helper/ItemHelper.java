@@ -78,7 +78,7 @@ public class ItemHelper {
         WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
         if (override != null) {
-            if (override.parryCooldown == 0) {
+            if (override.parryCooldown != null && override.parryCooldown == 0) {
                 return false;
             }
         }

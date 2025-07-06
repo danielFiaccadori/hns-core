@@ -102,11 +102,13 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
             result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/pen.png"), ICON_SIZE, ICON_SIZE));
             result.add(new TooltipElement.TextElement(Component.literal(" " + armorPenetration + "%")));
 
-            if (lethality > 0) {
-                result.add(new TooltipElement.TextElement(Component.literal("§7 | ")));
-                result.add(new TooltipElement.TextElement(Component.literal(lethality + "")));
-            }
+        }
 
+        if (lethality > 0) {
+            result.add(new TooltipElement.TextElement(Component.literal("§7 | ")));
+
+            result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/pen.png"), ICON_SIZE, ICON_SIZE));
+            result.add(new TooltipElement.TextElement(Component.literal(lethality + "")));
         }
 
         if (soulData != null) {

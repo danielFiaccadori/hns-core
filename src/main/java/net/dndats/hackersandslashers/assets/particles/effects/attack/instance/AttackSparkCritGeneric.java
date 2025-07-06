@@ -30,19 +30,19 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
 
         this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
         this.quadSize = 0.175F * randomSizeFactor;
-        this.lifetime = 4 + this.random.nextInt(3); // Lifetime between 10 and 20 ticks
+        this.lifetime = 8 + this.random.nextInt(3); // Lifetime between 10 and 20 ticks
 
         this.gravity = 0.1F;
         this.hasPhysics = false;
 
         // Randomized velocity spread
-        double spread = 0.7;
+        double spread = 0.4;
         this.xd = (this.random.nextDouble() - 0.5) * spread;
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
 
-        this.sparkLength = 0.7F + this.random.nextFloat() * 0.2F;
-        this.sparkWidth = 0.10F + this.random.nextFloat() * 0.2F;
+        this.sparkLength = 0.50F + this.random.nextFloat() * 0.2F;
+        this.sparkWidth = 0.075F + this.random.nextFloat() * 0.2F;
 
         // Slightly randomized "critical spark" color variations
         int colorValue = HackersAndSlashersClient.config.damage_flash_colors.CRITICAL_HIT;
@@ -90,8 +90,10 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
             vertex.rotate(billboardRotation);
         }
 
-        float ageRatio = (float)this.age / (float)this.lifetime;
-        float alpha = 1.0f - Mth.clamp(ageRatio, 0.0f, 1.0f);
+        float progress = (float)this.age / (float)this.lifetime;
+        float easedProgress = progress * progress;
+        float alpha = 1.0f - Mth.clamp(easedProgress, 0.0f, 1.0f);
+
         int light = this.getLightColor(partialTick);
 
         vertexConsumer.addVertex(particleX + vertices[0].x, particleY + vertices[0].y, particleZ + vertices[0].z).setUv(this.getU0(), this.getV1()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv2(light, light);
@@ -123,11 +125,16 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
 
         this.move(this.xd, this.yd, this.zd);
 
-        this.xd *= 0.96;
-        this.yd *= 0.96;
-        this.zd *= 0.96;
-
         float progress = (float)this.age / (float)this.lifetime;
+
+        float easedProgress = progress * progress;
+
+        float dynamicDamping = Mth.lerp(easedProgress, 1f, 0.5f);
+
+        this.xd *= dynamicDamping;
+        this.yd *= dynamicDamping;
+        this.zd *= dynamicDamping;
+
         this.sparkLength *= (1.0f - progress * 0.25f);
         this.sparkWidth *= 0.95f;
     }

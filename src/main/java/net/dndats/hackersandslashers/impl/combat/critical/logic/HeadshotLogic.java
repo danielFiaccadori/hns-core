@@ -54,7 +54,9 @@ public class HeadshotLogic extends AbstractCriticalHit {
         double headMinY = target.getBoundingBox().maxY - headHeight + 0.5;
         double headMaxY = target.getBoundingBox().maxY + 2;
 
-        return new AABB(headMinX, headMinY, headMinZ, headMaxX, headMaxY, headMaxZ);
+        AABB headshotHitbox = new AABB(headMinX, headMinY, headMinZ, headMaxX, headMaxY, headMaxZ);
+
+        return headshotHitbox.move(0, 0.3D, 0);
     }
 
     @Override

@@ -27,7 +27,6 @@ public class ModRenderTypes extends RenderType {
         return create("entity_damage_flash_overlay", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
     }
 
-    //TODO: mudar a forma para que fique igual aos outros "return create(...)"
     public static final RenderType inWorldUiPanel = create("in_world_ui_panel",
             DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS,

@@ -5,7 +5,10 @@ import net.dndats.hackersandslashers.client.effects.layers.DamageFlashLayer;
 import net.dndats.hackersandslashers.client.effects.layers.MarkedTargetLayer;
 import net.dndats.hackersandslashers.compat.geckolib.GeckolibCompatHandler;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
@@ -17,11 +20,18 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class RendererHandler {
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked"})
     @SubscribeEvent
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+        for (PlayerSkin.Model model : event.getSkins()) {
+            LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> renderer = event.getSkin(model);
+            if (renderer != null) {
+                addGenericLayersToRenderer(renderer);
+            }
+        }
+
         for (EntityType<?> entityType : event.getEntityTypes()) {
-            if (entityType == EntityType.PLAYER) {
+            if (entityType.equals(EntityType.PLAYER)) {
                 continue;
             }
 
@@ -29,7 +39,8 @@ public class RendererHandler {
 
             if (renderer instanceof LivingEntityRenderer<?, ?> vanillaRenderer) {
                 addGenericLayersToRenderer(vanillaRenderer);
-            } else if (ModList.get().isLoaded("geckolib")) {
+            }
+            else if (ModList.get().isLoaded("geckolib")) {
                 GeckolibCompatHandler.addLayerToGeckoRenderer(renderer);
             }
         }
@@ -39,5 +50,4 @@ public class RendererHandler {
         renderer.addLayer(new DamageFlashLayer<>(renderer));
         renderer.addLayer(new MarkedTargetLayer<>(renderer));
     }
-
 }
