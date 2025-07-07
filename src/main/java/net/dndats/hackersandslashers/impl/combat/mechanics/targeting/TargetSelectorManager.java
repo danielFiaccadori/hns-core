@@ -21,7 +21,7 @@ import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 
-public class TargetSelector {
+public class TargetSelectorManager {
 
     public static void targetSelectorBehavior(EntityTickEvent.Post event) {
         if (event.getEntity().level().isClientSide()) return;

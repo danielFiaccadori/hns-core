@@ -36,7 +36,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Random;
 
-public class Parry {
+public class ParryManager {
 
     private static final Random lostHealthComparator = new Random();
 

@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.TargetSelector;
+import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.TargetSelectorManager;
 import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
 import net.dndats.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.utils.FancyLogger;
@@ -17,7 +17,7 @@ public class TargetSelectorHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleTargetSelectorBehavior(EntityTickEvent.Post event) {
         try {
-            TargetSelector.targetSelectorBehavior(event);
+            TargetSelectorManager.targetSelectorBehavior(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -26,7 +26,7 @@ public class TargetSelectorHandler {
     @SubscribeEvent
     public static void generateHealingThreat(HealingDoneEvent event) {
         try {
-            TargetSelector.onHealingDoneAggroStats(event);
+            TargetSelectorManager.onHealingDoneAggroStats(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -35,7 +35,7 @@ public class TargetSelectorHandler {
     @SubscribeEvent
     public static void generateDamageThreat(LivingIncomingDamageEvent event) {
         try {
-            TargetSelector.updateDamageAggroStats(event);
+            TargetSelectorManager.updateDamageAggroStats(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -44,7 +44,7 @@ public class TargetSelectorHandler {
     @SubscribeEvent
     public static void generateDebuffThreat(MobEffectEvent.Added event) {
         try {
-            TargetSelector.effectAppliedAggroStats(event);
+            TargetSelectorManager.effectAppliedAggroStats(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -53,7 +53,7 @@ public class TargetSelectorHandler {
     @SubscribeEvent
     public static void generateArmorMitigationThreat(LivingIncomingDamageEvent event) {
         try {
-            TargetSelector.updateAbsorbedDamageAggroStats(event);
+            TargetSelectorManager.updateAbsorbedDamageAggroStats(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -62,7 +62,7 @@ public class TargetSelectorHandler {
     @SubscribeEvent
     public static void generateBlockingThreat(LivingShieldBlockEvent event) {
         try {
-            TargetSelector.updateBlockAggroStats(event);
+            TargetSelectorManager.updateBlockAggroStats(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -71,7 +71,7 @@ public class TargetSelectorHandler {
     @SubscribeEvent
     public static void generateBashThreat(PlayerBashEvent event) {
         try {
-            TargetSelector.updateBashAggroStats(event);
+            TargetSelectorManager.updateBashAggroStats(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }

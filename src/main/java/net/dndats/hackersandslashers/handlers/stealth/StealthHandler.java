@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.handlers.stealth;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.Stealth;
+import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthExtras;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.world.entity.player.Player;
@@ -23,7 +23,7 @@ public class StealthHandler {
     public static void handleStealthBehavior(LivingChangeTargetEvent event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.stealthBehaviorByTargeting(event);
+                StealthManager.stealthBehaviorByTargeting(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);
@@ -39,7 +39,7 @@ public class StealthHandler {
             if (scheduledMobTick >= 5) {
                 scheduledMobTick = 0;
                 if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                    Stealth.mobVisualPerception(event);
+                    StealthManager.mobVisualPerception(event);
                 }
             }
         } catch (Exception e) {
@@ -62,7 +62,7 @@ public class StealthHandler {
     public static void handleMobSoundListenLevelBehavior(PlayLevelSoundEvent.AtPosition event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.mobListenActions(event);
+                StealthManager.mobListenActions(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);
@@ -73,7 +73,7 @@ public class StealthHandler {
     public static void handleMobSoundListenEntityBehavior(PlayLevelSoundEvent.AtPosition event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.mobListenMovement(event);
+                StealthManager.mobListenMovement(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);
@@ -84,7 +84,7 @@ public class StealthHandler {
     public static void handleCalculateMobVisionPenalties(EntityTickEvent.Post event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.calculateMobPenalties(event);
+                StealthManager.calculateMobPenalties(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);
@@ -95,7 +95,7 @@ public class StealthHandler {
     public static void handleProjectileImpactBehavior(ProjectileImpactEvent event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.projectileImpactBehavior(event);
+                StealthManager.projectileImpactBehavior(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);
@@ -106,7 +106,7 @@ public class StealthHandler {
     public static void handleOnHitBehavior(LivingIncomingDamageEvent event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.onHitBehavior(event);
+                StealthManager.onHitBehavior(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);
@@ -117,7 +117,7 @@ public class StealthHandler {
     public static void handleMobAlert(EntityTickEvent.Pre event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                Stealth.decayMobAlert(event);
+                StealthManager.decayMobAlert(event);
             }
         } catch (Exception e) {
             FancyLogger.log(e);
@@ -139,7 +139,7 @@ public class StealthHandler {
                 if (scheduledTracker >= 5) {
                     scheduledTracker = 0;
                     for (Player player : event.getEntity().level().players()) {
-                        Stealth.updatePlayerVisibility(player);
+                        StealthManager.updatePlayerVisibility(player);
                     }
                 }
             }

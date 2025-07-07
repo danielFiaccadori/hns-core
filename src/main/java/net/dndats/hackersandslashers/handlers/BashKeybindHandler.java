@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.bash.Bash;
+import net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerBashExecute;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.minecraft.client.Minecraft;
@@ -26,18 +26,18 @@ public class BashKeybindHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        if (currentBashCooldown < Bash.getCooldown(player)) {
+        if (currentBashCooldown < BashManager.getCooldown(player)) {
             currentBashCooldown++;
         }
 
-        if (!Bash.canBash(player)) return;
+        if (!BashManager.canBash(player)) return;
 
         if (Minecraft.getInstance().options.keyAttack.consumeClick() && HackersAndSlashers.serverConfig.enable_bash_system) {
-            if (Bash.canBash(player)) {
-                if (currentBashCooldown >= Bash.getCooldown(player)) {
+            if (BashManager.canBash(player)) {
+                if (currentBashCooldown >= BashManager.getCooldown(player)) {
                     currentBashCooldown = 0;
                     AnimationHelper.playBashAnimation(player);
-                    Bash.triggerBashing(5, player);
+                    BashManager.triggerBashing(5, player);
                     PacketDistributor.sendToServer(new C2S_PacketServerBashExecute());
                 }
             }
@@ -46,7 +46,7 @@ public class BashKeybindHandler {
 
     public static double getCurrentBashCooldownPercent() {
         if (Minecraft.getInstance().player == null) return 0;
-        int maxCooldown = Bash.getCooldown(Minecraft.getInstance().player);
+        int maxCooldown = BashManager.getCooldown(Minecraft.getInstance().player);
         return maxCooldown == 0 ? 0 : (double) currentBashCooldown / maxCooldown * 100;
     }
 

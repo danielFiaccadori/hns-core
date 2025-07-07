@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.parry.Parry;
+import net.dndats.hackersandslashers.impl.combat.mechanics.parry.ParryManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.world.entity.Mob;
@@ -28,7 +28,7 @@ public class ParryHandler {
     @SubscribeEvent
     public static void handleParryBehavior(LivingIncomingDamageEvent event) {
         try {
-            Parry.parryBehavior(25, event);
+            ParryManager.parryBehavior(25, event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -37,7 +37,7 @@ public class ParryHandler {
     @SubscribeEvent
     public static void handleProjectileDeflectBehavior(ProjectileImpactEvent event) {
         try {
-            Parry.projectileDeflectBehavior(event);
+            ParryManager.projectileDeflectBehavior(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }

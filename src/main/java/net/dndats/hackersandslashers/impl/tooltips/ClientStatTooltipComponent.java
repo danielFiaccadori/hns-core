@@ -5,12 +5,15 @@ import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
+import net.dndats.hackersandslashers.impl.manager.stats.WeightStats;
+import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
@@ -77,6 +80,17 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
     }
 
     private List<TooltipElement> buildTooltipElements(ItemStack stack, Player player) {
+
+        List<TooltipElement> result = new ArrayList<>();
+
+        if (stack.getItem() instanceof ArmorItem armorItem) {
+            WeightStats weightStats = StealthHelper.getArmorWeight(armorItem, player);
+            result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/armor_weight.png"), ICON_SIZE, ICON_SIZE ));
+            result.add(new TooltipElement.TextElement(Component.literal(" " + weightStats.getArmorWeight().getDescription())));
+
+            return result;
+        }
+
         CriticalStats criticalStats = DamageManager.calculateCriticalStats(stack, player);
         PiercingStats piercingStats = DamageManager.calculatePiercingStats(stack, player);
         SoulWeaponData soulData = stack.get(ModDataComponents.SOUL_WEAPON_DATA);
@@ -85,7 +99,6 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
         float lethality = piercingStats.getFinalLethalityRounded();
         float armorPenetration = piercingStats.getFinalArmorPenetrationRounded();
 
-        List<TooltipElement> result = new ArrayList<>();
 
         if (critMultiplier > 1) {
             result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/crit.png"), ICON_SIZE, ICON_SIZE));

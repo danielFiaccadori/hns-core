@@ -162,14 +162,6 @@ public class DamageManager {
     // 🔹 Stat Calculations (Weapon-Based) 🔹
     // =======================================
 
-    public static float getLethalityValue(ItemStack itemStack, Player player) {
-        return calculatePiercingStats(itemStack, player).getFinalLethalityRounded();
-    }
-
-    public static float getArmorPenetrationValue(ItemStack itemStack, Player player) {
-        return calculatePiercingStats(itemStack, player).getFinalArmorPenetrationRounded();
-    }
-
     public static PiercingStats calculatePiercingStats(ItemStack itemStack, Player player) {
         PiercingStats stats = new PiercingStats();
 

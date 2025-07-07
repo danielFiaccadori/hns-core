@@ -177,7 +177,7 @@ public class ServerConfig implements ConfigData {
     }
 
     // ────────────────────────────────────────────────────────────────
-    // 🛡️ Parry System
+    // 🛡️ ParryManager System
     // ────────────────────────────────────────────────────────────────
 
     @Comment("""
@@ -197,7 +197,7 @@ public class ServerConfig implements ConfigData {
     public boolean should_parry_fail = true;
 
     // ────────────────────────────────────────────────────────────────
-    // 🦾 Bash System
+    // 🦾 BashManager System
     // ────────────────────────────────────────────────────────────────
 
     @Comment("""
