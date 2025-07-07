@@ -13,6 +13,7 @@ import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -30,7 +31,7 @@ public class ClientHandler {
         ItemStack stack = event.getItemStack();
         Player player = Minecraft.getInstance().player;
 
-        if (player != null && (ItemHelper.isMeleeWeapon(stack) || ItemHelper.isRangedWeapon(stack))) {
+        if (player != null && (ItemHelper.isMeleeWeapon(stack) || ItemHelper.isRangedWeapon(stack) || stack.getItem() instanceof ArmorItem)) {
             var tooltipElements = event.getTooltipElements();
 
             int desiredIndex;

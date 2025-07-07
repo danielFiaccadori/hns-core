@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.*;
 
-public class Stealth {
+public class StealthManager {
 
     /**
      * This method represents the stealth mechanic behavior.

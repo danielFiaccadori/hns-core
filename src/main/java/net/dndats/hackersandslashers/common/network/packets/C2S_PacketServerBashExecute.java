@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.api.assets.SoundEffects;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.bash.Bash;
+import net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -29,10 +29,10 @@ public record C2S_PacketServerBashExecute() implements CustomPacketPayload {
         if (context.flow().isServerbound()) {
             context.enqueueWork(() -> {
                 Player player = context.player();
-                if (!Bash.canBash(player)) return;
+                if (!BashManager.canBash(player)) return;
 
                 Vec3 dir = player.getLookAngle();
-                double dist = Bash.getBashStrength();
+                double dist = BashManager.getBashStrength();
                 AABB aabb = player.getBoundingBox().expandTowards(dir.scale(dist)).inflate(1.0);
 
                 List<LivingEntity> targets = player.level().getEntitiesOfClass(
@@ -41,7 +41,7 @@ public record C2S_PacketServerBashExecute() implements CustomPacketPayload {
                 );
 
                 for (LivingEntity target : targets) {
-                    Bash.handleBashHit(player, target);
+                    BashManager.handleBashHit(player, target);
                     SoundEffects.playBashSound(target);
                 }
             }).exceptionally(e -> {

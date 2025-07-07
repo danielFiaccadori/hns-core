@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
-import net.dndats.hackersandslashers.impl.combat.mechanics.parry.Parry;
+import net.dndats.hackersandslashers.impl.combat.mechanics.parry.ParryManager;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -35,16 +35,16 @@ public class ParryKeybindHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        if (currentParryCooldown < Parry.getCooldown(player, player.getWeaponItem()) && !player.hasEffect(ModMobEffects.STAGGER)) {
+        if (currentParryCooldown < ParryManager.getCooldown(player, player.getWeaponItem()) && !player.hasEffect(ModMobEffects.STAGGER)) {
             currentParryCooldown++;
         }
 
         if (ModKeybinds.PARRY.consumeClick() && HackersAndSlashers.serverConfig.enable_parry_system) {
-            if (Parry.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
-                if (currentParryCooldown >= Parry.getCooldown(player, player.getWeaponItem())) {
+            if (ParryManager.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
+                if (currentParryCooldown >= ParryManager.getCooldown(player, player.getWeaponItem())) {
                     currentParryCooldown = 0;
                     AnimationHelper.playParryAnimation(player);
-                    Parry.triggerDefensive(7, player);
+                    ParryManager.triggerDefensive(7, player);
                 }
             }
         }
@@ -52,7 +52,7 @@ public class ParryKeybindHandler {
 
     public static double getCurrentParryCooldownPercent() {
         if (Minecraft.getInstance().player == null) return 0;
-        int maxCooldown = Parry.getCooldown(Minecraft.getInstance().player, Minecraft.getInstance().player.getWeaponItem());
+        int maxCooldown = ParryManager.getCooldown(Minecraft.getInstance().player, Minecraft.getInstance().player.getWeaponItem());
         return maxCooldown == 0 ? 0 : (double) currentParryCooldown / maxCooldown * 100;
     }
 
@@ -64,7 +64,7 @@ public class ParryKeybindHandler {
         if (PlayerHelper.isParrying(player) && (Minecraft.getInstance().options.keyAttack.consumeClick()
                 || Minecraft.getInstance().options.keyAttack.isDown())) {
             AnimationHelper.cancelAnimation(player);
-            Parry.cancel(player);
+            ParryManager.cancel(player);
         }
     }
 

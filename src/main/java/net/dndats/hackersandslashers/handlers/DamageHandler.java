@@ -8,12 +8,14 @@ import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class DamageHandler {
@@ -50,10 +52,22 @@ public class DamageHandler {
                 long hitTime = data.getLong("last_sneak_attack_time");
                 long now = victim.level().getGameTime();
 
-                if (now == hitTime || now == hitTime + 1) {
+                if (now - hitTime <= 2) {
                     data.putBoolean("was_assassinated", true);
                 }
             }
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void removeSneakAttackFlag(PlayerEvent.PlayerRespawnEvent event) {
+        try {
+            if (!(event.getEntity() instanceof ServerPlayer player)) return;
+            CompoundTag data = player.getPersistentData();
+            data.remove("last_sneak_attack_time");
+            data.remove("was_assassinated");
         } catch (Exception e) {
             FancyLogger.log(e);
         }

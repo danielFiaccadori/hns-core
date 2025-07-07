@@ -5,7 +5,7 @@
 
   "effect.hackersandslashers.stagger": "Lost posture",
 
-  "death.attack.hns_assassination": "%1$s has been assassinated",
+  "death.attack.hns_assassination": "Someone killed %1$s",
 
   "attribute.hackersandslashers.sneakiness": "Sneakiness",
   "attribute.hackersandslashers.posture": "Posture",

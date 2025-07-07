@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.mixin;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,8 +21,6 @@ public class DamageSourceMixin {
     private void onGetLocalizedDeathMessage(LivingEntity victim, CallbackInfoReturnable<Component> cir) {
         if (victim instanceof Player player) {
             if (player.getPersistentData().getBoolean("was_assassinated")) {
-                player.getPersistentData().remove("was_assassinated");
-                player.getPersistentData().remove("last_sneak_attack_time");
                 cir.setReturnValue(Component.translatable("death.attack.hns_assassination", victim.getDisplayName()));
             }
         }

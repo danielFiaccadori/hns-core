@@ -2,6 +2,8 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
+import net.dndats.hackersandslashers.impl.manager.stats.ArmorWeights;
+import net.dndats.hackersandslashers.impl.manager.stats.WeightStats;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -223,6 +225,25 @@ public class StealthHelper {
         BlockState blockState = level.getBlockState(blockPos);
         SoundType soundType = blockState.getSoundType(level, blockPos, player);
         return soundType == SoundType.WOOL;
+    }
+
+    public static WeightStats getArmorWeight(ArmorItem armorItem, Player player) {
+        WeightStats weightStats = new WeightStats();
+
+        if (armorItem.getToughness() > 0) {
+            weightStats.armorWeight = ArmorWeights.HEAVY;
+            return weightStats;
+        }
+
+        int chestplateDefenseProxy = armorItem.getMaterial().value().getDefense(ArmorItem.Type.CHESTPLATE);
+
+        if (chestplateDefenseProxy <= 3) {
+            weightStats.armorWeight = ArmorWeights.LIGHT;
+            return weightStats;
+        }
+
+        weightStats.armorWeight = ArmorWeights.MEDIUM;
+        return weightStats;
     }
 
     public static float getArmorSoundWeight(Player player) {
