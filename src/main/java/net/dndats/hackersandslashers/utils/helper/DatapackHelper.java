@@ -3,20 +3,31 @@ package net.dndats.hackersandslashers.utils.helper;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobModifiers;
-import net.dndats.hackersandslashers.datapacks.MobModifiersOverride;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
-import net.dndats.hackersandslashers.mixin.modifier.RangedAttackGoalAccessor;
+import net.dndats.hackersandslashers.datapacks.MobModifiersOverride;
 import net.dndats.hackersandslashers.mixin.accessor.RangedBowAttackGoalAccessor;
 import net.dndats.hackersandslashers.mixin.accessor.RangedCrossbowAttackAccessor;
+import net.dndats.hackersandslashers.mixin.modifier.RangedAttackGoalAccessor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
 import net.minecraft.world.entity.ai.goal.RangedCrossbowAttackGoal;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.AbstractIllager;
+import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.entity.monster.warden.Warden;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -43,32 +54,37 @@ public class DatapackHelper {
         resolvedConfig.canChangeTarget = true;
         resolvedConfig.hasTrueVision = false;
 
-        if (override == null) {
-            return resolvedConfig;
-        }
-
-        if (override.perception != null) {
-            MobModifiersOverride.PerceptionConfig jsonConfig = override.perception;
-            if (jsonConfig.visionRange != null) resolvedConfig.visionRange = jsonConfig.visionRange;
-            if (jsonConfig.listeningRange != null) resolvedConfig.listeningRange = jsonConfig.listeningRange;
-            if (jsonConfig.fieldOfView != null) resolvedConfig.fieldOfView = jsonConfig.fieldOfView;
-            if (jsonConfig.lightSensibility != null) resolvedConfig.lightSensibility = jsonConfig.lightSensibility;
-            if (jsonConfig.visualAccuracy != null) resolvedConfig.visualAccuracy = jsonConfig.visualAccuracy;
-            if (jsonConfig.auditiveAccuracy != null) resolvedConfig.auditiveAccuracy = jsonConfig.auditiveAccuracy;
-            if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
-            if (jsonConfig.collectivePerception != null) resolvedConfig.collectivePerception = jsonConfig.collectivePerception;
-            if (jsonConfig.canSearch != null) resolvedConfig.canSearch = jsonConfig.canSearch;
-            if (jsonConfig.canLookAround != null) resolvedConfig.canLookAround = jsonConfig.canLookAround;
-            if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
-            if (jsonConfig.canChangeTarget != null) resolvedConfig.canChangeTarget = jsonConfig.canChangeTarget;
-            if (jsonConfig.rangedAttackRange != null) resolvedConfig.rangedAttackRange = jsonConfig.rangedAttackRange;
-        }
-
-        if (!override.modifiers.isEmpty()) {
-            for (String modifierId : override.modifiers) {
-                ModMobModifiers.get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, modifierId)).ifPresent(trait ->
-                        trait.apply(resolvedConfig)
-                );
+        if (override != null) {
+            if (override.perception != null) {
+                MobModifiersOverride.PerceptionConfig jsonConfig = override.perception;
+                if (jsonConfig.visionRange != null) resolvedConfig.visionRange = jsonConfig.visionRange;
+                if (jsonConfig.listeningRange != null) resolvedConfig.listeningRange = jsonConfig.listeningRange;
+                if (jsonConfig.fieldOfView != null) resolvedConfig.fieldOfView = jsonConfig.fieldOfView;
+                if (jsonConfig.lightSensibility != null) resolvedConfig.lightSensibility = jsonConfig.lightSensibility;
+                if (jsonConfig.visualAccuracy != null) resolvedConfig.visualAccuracy = jsonConfig.visualAccuracy;
+                if (jsonConfig.auditiveAccuracy != null) resolvedConfig.auditiveAccuracy = jsonConfig.auditiveAccuracy;
+                if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
+                if (jsonConfig.collectivePerception != null)
+                    resolvedConfig.collectivePerception = jsonConfig.collectivePerception;
+                if (jsonConfig.canSearch != null) resolvedConfig.canSearch = jsonConfig.canSearch;
+                if (jsonConfig.canLookAround != null) resolvedConfig.canLookAround = jsonConfig.canLookAround;
+                if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
+                if (jsonConfig.canChangeTarget != null) resolvedConfig.canChangeTarget = jsonConfig.canChangeTarget;
+                if (jsonConfig.rangedAttackRange != null)
+                    resolvedConfig.rangedAttackRange = jsonConfig.rangedAttackRange;
+            }
+            if (!override.modifiers.isEmpty()) {
+                for (String modifierId : override.modifiers) {
+                    ModMobModifiers.get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, modifierId)).ifPresent(trait -> trait.apply(resolvedConfig));
+                }
+            }
+        } else {
+            List<String> defaultModifiers = autogenerateModifiers(mob);
+            for (String modifierIdStr : defaultModifiers) {
+                ResourceLocation modifierId = ResourceLocation.tryParse(modifierIdStr);
+                if (modifierId != null) {
+                    ModMobModifiers.get(modifierId).ifPresent(trait -> trait.apply(resolvedConfig));
+                }
             }
         }
 
@@ -164,18 +180,63 @@ public class DatapackHelper {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 
-        return override != null ? override.modifiers : List.of();
+        if (override != null) {
+            return override.modifiers;
+        } else {
+            return autogenerateModifiers(mob);
+        }
     }
 
     public static boolean hasModifier(Mob mob, String modifierId) {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 
-        if(override != null && !override.modifiers.isEmpty()) {
+        if (override != null && !override.modifiers.isEmpty()) {
             return override.modifiers.contains(modifierId);
         }
 
         return false;
+    }
+
+    public static List<String> autogenerateModifiers(Mob mob) {
+        List<String> modifiers = new ArrayList<>();
+        String namespace = HackersAndSlashers.MODID;
+
+        if (EntityHelper.isNocturnalMob(mob) || mob instanceof Spider) {
+            modifiers.add(namespace + ":nocturnal");
+        }
+
+        if (mob instanceof AbstractSkeleton) {
+            modifiers.add(namespace + ":marksman");
+            modifiers.add(namespace + ":farsighted");
+        }
+
+        if (mob instanceof EnderDragon || mob instanceof WitherBoss) {
+            modifiers.add(namespace + ":true_vision");
+        }
+
+        if (mob instanceof Warden || mob instanceof Bat) {
+            modifiers.add(namespace + ":blind");
+            modifiers.add(namespace + ":attentive");
+        }
+
+        if (mob instanceof AgeableMob) {
+            modifiers.add(namespace + ":nearsighted");
+        }
+
+        if (mob instanceof Wolf || mob instanceof Spider) {
+            modifiers.add(namespace + ":collective_mind");
+        }
+
+        if (mob instanceof AbstractIllager) {
+            modifiers.add(namespace + ":berserker");
+        }
+
+        if (mob instanceof FlyingMob) {
+            modifiers.add(namespace + ":farsighted");
+        }
+
+        return modifiers;
     }
 
 }

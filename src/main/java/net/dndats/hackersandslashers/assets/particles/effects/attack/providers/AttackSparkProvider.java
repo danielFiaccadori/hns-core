@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.assets.particles.effects.attack.providers;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.assets.particles.effects.attack.instance.AttackSpark;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -14,7 +15,7 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class AttackSparkProvider implements ParticleProvider<SimpleParticleType> {
 
     private final SpriteSet spriteSet;

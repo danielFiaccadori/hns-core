@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class CritMagicProvider implements ParticleProvider<SimpleParticleType> {
 
     private final SpriteSet spriteSet;

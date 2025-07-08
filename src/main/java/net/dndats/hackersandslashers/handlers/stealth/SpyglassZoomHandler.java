@@ -103,6 +103,10 @@ public class SpyglassZoomHandler {
         }
     }
 
+    public static float getCurrentZoomFactor() {
+        return currentZoomFactor;
+    }
+
     private static float getFinalBlurRadiusValue() {
         float fadeAlpha;
 

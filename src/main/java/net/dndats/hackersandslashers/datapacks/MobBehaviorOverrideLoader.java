@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -17,34 +18,48 @@ public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener 
 
     public static final Gson GSON = new GsonBuilder().create();
     public static final MobBehaviorOverrideLoader INSTANCE = new MobBehaviorOverrideLoader();
-
-    public final Map<ResourceLocation, MobModifiersOverride> overrides = new HashMap<>();
+    private final Map<ResourceLocation, MobModifiersOverride> finalOverrides = new HashMap<>();
 
     public MobBehaviorOverrideLoader() {
         super(GSON, "mob_behavior_override");
     }
 
     public MobModifiersOverride getOverride(ResourceLocation id) {
-        return overrides.get(id);
+        return finalOverrides.get(id);
     }
 
     public boolean hasOverride(ResourceLocation id) {
-        return overrides.containsKey(id);
+        return finalOverrides.containsKey(id);
     }
 
     @Override
     protected void apply(@NotNull Map<ResourceLocation, JsonElement> resourceLocationJsonElementMap,
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profilerFiller) {
-        overrides.clear();
-        resourceLocationJsonElementMap.forEach((id, json) -> {
+        Map<ResourceLocation, MobModifiersOverride> candidates = new HashMap<>();
+        resourceLocationJsonElementMap.forEach((fileId, json) -> {
             try {
-                MobModifiersOverride override = GSON.fromJson(json, MobModifiersOverride.class);
-                overrides.put(id, override);
+                MobModifiersOverride newOverride = MobModifiersOverride.fromJson(json.getAsJsonObject());
+
+                // LOG
+                HackersAndSlashers.LOGGER.info("Override carregado com prioridade {}", newOverride.priority);
+                // LOG
+
+                MobModifiersOverride existingCandidate = candidates.get(fileId);
+
+                if (existingCandidate == null || newOverride.priority < existingCandidate.priority) {
+                    candidates.put(fileId, newOverride);
+                }
+
             } catch (Exception e) {
-                HackersAndSlashers.LOGGER.error("Failed to load mob behavior override {}: {}", id, e.getMessage());
+                FancyLogger.log(e);
             }
         });
-    }
 
+
+        this.finalOverrides.clear();
+        this.finalOverrides.putAll(candidates);
+
+        HackersAndSlashers.LOGGER.info("Loaded {} prioritized mob behavior overrides.", this.finalOverrides.size());
+    }
 }

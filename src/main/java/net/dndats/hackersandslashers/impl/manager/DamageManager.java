@@ -157,7 +157,6 @@ public class DamageManager {
         }
     }
 
-
     // =======================================
     // 🔹 Stat Calculations (Weapon-Based) 🔹
     // =======================================
