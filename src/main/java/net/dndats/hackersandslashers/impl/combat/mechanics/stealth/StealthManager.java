@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.helper.*;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -48,14 +49,14 @@ public class StealthManager {
 
             // Creates a list of players within this maximum range
             AABB broadSearchArea = mob.getBoundingBox().inflate(maxVisionRange);
-            List<Player> nearbyPlayers = mob.level().getEntitiesOfClass(Player.class, broadSearchArea);
+            List<ServerPlayer> nearbyPlayers = mob.level().getEntitiesOfClass(ServerPlayer.class, broadSearchArea);
 
-            for (Player player : nearbyPlayers) {
+            for (ServerPlayer player : nearbyPlayers) {
                 if (mob.distanceToSqr(player) <= maxVisionRange * maxVisionRange) {
                     if (StealthHelper.isOnViewRadius(mob, player)) {
                         double oldAlertLevel = EntityHelper.getSightLevel(player, mob);
 
-                        double alertPoints = DatapackHelper.hasMobTrueVision(mob) ? 100 : calculateAlertPoints(player, mob);
+                        double alertPoints = DatapackHelper.hasMobTrueVision(mob) ? 100 : calculateSightPoints(player, mob);
                         double newAlertLevel = Math.clamp(oldAlertLevel + alertPoints, 0, 100);
 
                         EntityHelper.setSightLevel(player, mob, newAlertLevel);
@@ -105,20 +106,24 @@ public class StealthManager {
      * @return the amount of points, or "visibility" of the player to the mob in context
      */
 
-    private static double calculateAlertPoints(Player player, Mob mob) {
+    private static double calculateSightPoints(Player player, Mob mob) {
         double points = 0;
 
         points -= StealthHelper.getSneakiness(player);
         points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 80 : 0;
         points += StealthHelper.isOnPersonalSpace(player, mob) ? 100 : 0;
 
-        if (StealthHelper.isOnFov(mob, player)) {
+        // Prevents target loss while in combat (only inside LoS)
+        if (EntityHelper.hasLoS(player, mob)) {
             points += TargetSelectorHelper.containsTarget(player, mob) || EntityHelper.isInCombatWithPlayer(player, mob) ? 100 : 0;
+        }
+
+        if (StealthHelper.isOnFov(mob, player)) {
             points += StealthHelper.getDynamicSightWeight(player, mob);
             points += StealthHelper.getDynamicLightWeight(player, mob);
         }
 
-        return Math.min(points, 100);
+        return Math.clamp(points, 0, 100);
     }
 
     /**

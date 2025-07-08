@@ -5,11 +5,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.handlers.stealth.SpyglassZoomHandler;
 import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -62,9 +62,8 @@ public class MarkHandler {
 
             targetedEntity.ifPresent(entity -> {
                 if (entity instanceof LivingEntity target && !MarkedTargetsManager.isMarked(target)) {
-                    MarkedTargetsManager.addMarkedTarget(target, 30 * 20);
+                    MarkedTargetsManager.addMarkedTarget(target, 20 * 20);
                     if (player.level().isClientSide()) {
-
                         player.level().playLocalSound(
                                 player.getX(), player.getY(), player.getZ(),
                                 SoundEvents.UI_BUTTON_CLICK.value(),
@@ -142,7 +141,11 @@ public class MarkHandler {
         float leftOffset = mob.getBbWidth();
         poseStack.translate(leftOffset, 0, 0);
 
-        poseStack.scale(0.025f, -0.025f, 0.025f);
+        poseStack.scale(
+                0.020f,
+                -0.020f,
+                0.020f
+        );
 
         Matrix4f matrix = poseStack.last().pose();
 
@@ -168,7 +171,6 @@ public class MarkHandler {
             }
         }
 
-
         poseStack.popPose();
     }
 
@@ -178,7 +180,9 @@ public class MarkHandler {
 
         List<TooltipElement> elements = new ArrayList<>();
         for (String modifierId : modifiers) {
-            String modifierName = String.valueOf(modifierId).replace("_", " ");
+            String modifierName = String.valueOf(modifierId).replace("_", " ")
+                    .replace(HackersAndSlashers.MODID, "")
+                    .replace(":", "");
 
             elements.add(new TooltipElement.TextElement(Component.literal(modifierName).withColor(Color.ORANGE.getRGB())));
         }

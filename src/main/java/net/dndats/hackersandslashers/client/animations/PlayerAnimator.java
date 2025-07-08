@@ -28,7 +28,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.Objects;
 import java.util.Optional;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class PlayerAnimator {
 
     /**

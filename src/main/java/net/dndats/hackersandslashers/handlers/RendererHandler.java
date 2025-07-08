@@ -17,7 +17,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class RendererHandler {
 
     @SuppressWarnings({"unchecked"})

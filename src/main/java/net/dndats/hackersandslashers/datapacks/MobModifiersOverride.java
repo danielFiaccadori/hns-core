@@ -10,6 +10,8 @@ public class MobModifiersOverride {
 
     public PerceptionConfig perception = new PerceptionConfig();
 
+    public Integer priority;
+
     public List<String> modifiers = new ArrayList<>();
 
     public static class PerceptionConfig {
@@ -50,7 +52,7 @@ public class MobModifiersOverride {
                 config.fieldOfView = json.get("fieldOfView").getAsInt();
             }
             if (json.has("listeningRange")) {
-                config.fieldOfView = json.get("listeningRange").getAsInt();
+                config.listeningRange = json.get("listeningRange").getAsInt();
             }
             if (json.has("visionRange")) {
                 config.visionRange = json.get("visionRange").getAsInt();
@@ -77,12 +79,18 @@ public class MobModifiersOverride {
     public static MobModifiersOverride fromJson(JsonObject json) {
         MobModifiersOverride override = new MobModifiersOverride();
 
+        if (json.has("priority")) {
+            override.priority = json.get("priority").getAsInt();
+        } else {
+            override.priority = 1;
+        }
+
         if (json.has("perception")) {
             JsonObject perceptionJson = json.get("perception").getAsJsonObject();
             override.perception = PerceptionConfig.fromJson(perceptionJson);
         }
 
-        if (json.has("")) {
+        if (json.has("modifiers")) {
             JsonArray modifiers = json.getAsJsonArray("modifiers");
             modifiers.forEach(element -> override.modifiers.add(element.getAsString()));
         }

@@ -13,7 +13,7 @@ import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class ModAttributes {
 
     public static final DeferredRegister<Attribute> ATTRIBUTES =

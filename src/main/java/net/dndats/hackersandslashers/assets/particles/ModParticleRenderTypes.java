@@ -10,12 +10,14 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.NotNull;
 
 @OnlyIn(Dist.CLIENT)
 public interface ModParticleRenderTypes {
 
+    @SuppressWarnings("deprecation")
     ParticleRenderType PARTICLE_SHEET_LIT_NO_CULL = new ParticleRenderType() {
-        public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
+        public BufferBuilder begin(Tesselator tesselator, @NotNull TextureManager textureManager) {
             RenderSystem.disableBlend();
             RenderSystem.depthMask(true);
             RenderSystem.disableCull();
