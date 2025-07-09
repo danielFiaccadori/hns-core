@@ -31,7 +31,7 @@ public class DamageFlashLayer<T extends LivingEntity, M extends EntityModel<T>> 
         if (flashInfo == null) return;
 
 
-        final int VIRTUAL_DURATION_TICKS = 4;
+        final int VIRTUAL_DURATION_TICKS = 2;
 
         if (entity.hurtTime <= entity.hurtDuration - VIRTUAL_DURATION_TICKS) {
             return;
@@ -44,7 +44,7 @@ public class DamageFlashLayer<T extends LivingEntity, M extends EntityModel<T>> 
         float alphaFactor;
 
         if (virtualTimeLeft > fadeStartTick) {
-            alphaFactor = 0.8F;
+            alphaFactor = 1F;
         } else {
             alphaFactor = virtualTimeLeft / fadeStartTick;
         }

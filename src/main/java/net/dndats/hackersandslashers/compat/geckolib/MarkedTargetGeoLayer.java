@@ -21,7 +21,6 @@ public class MarkedTargetGeoLayer<T extends LivingEntity & GeoAnimatable> extend
 
     @Override
     public void render(PoseStack poseStack, T entity, BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-
         if (!MarkedTargetsManager.isMarked(entity)) {
             return;
         }

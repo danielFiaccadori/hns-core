@@ -20,7 +20,7 @@ public class ModRenderTypes extends RenderType {
                 .setOverlayState(OVERLAY)
                 .setWriteMaskState(COLOR_WRITE)
                 .setDepthTestState(EQUAL_DEPTH_TEST)
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY);
+                .setTransparencyState(ADDITIVE_TRANSPARENCY);
 
         CompositeState compositeState = state.createCompositeState(true);
 

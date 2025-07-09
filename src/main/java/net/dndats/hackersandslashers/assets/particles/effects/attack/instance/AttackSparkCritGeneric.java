@@ -41,7 +41,7 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
 
-        this.sparkLength = 0.50F + this.random.nextFloat() * 0.2F;
+        this.sparkLength = 0.75F + this.random.nextFloat() * 0.4F;
         this.sparkWidth = 0.075F + this.random.nextFloat() * 0.2F;
 
         // Slightly randomized "critical spark" color variations
@@ -64,7 +64,7 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
         Quaternionf billboardRotation = new Quaternionf(camera.rotation());
 
         Vector3f velDir = new Vector3f((float)this.xd, (float)this.yd, (float)this.zd);
-        if (velDir.lengthSquared() > 0.001f) {
+        if (velDir.lengthSquared() > 0.0001f) {
             Quaternionf inverseCamRotation = new Quaternionf(billboardRotation).invert();
             velDir.rotate(inverseCamRotation);
 

@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -61,14 +62,20 @@ public class SearchTargetGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!DatapackHelper.canMobSearchTarget(mob) && DatapackHelper.canMobLookAround(mob) && EntityHelper.hasMobPotentialTargets(mob)) {
+        if (!DatapackHelper.canMobSearchTarget(mob)
+                && DatapackHelper.canMobLookAround(mob)
+                && EntityHelper.hasMobPotentialTargets(mob)
+                && !TargetSelectorHelper.hasTargets(mob)
+        ) {
             EntityHelper.setSearching(mob);
         }
+
         return EntityHelper.hasMobPotentialTargets(mob)
                 && HackersAndSlashers.serverConfig.should_mobs_patrol
                 && !HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob)
                 && HackersAndSlashers.serverConfig.enable_stealth_system
                 && DatapackHelper.canMobSearchTarget(mob)
+                && !TargetSelectorHelper.hasTargets(mob)
                 && !(target instanceof Player player && player.isCreative());
     }
 
