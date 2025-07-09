@@ -50,4 +50,5 @@ public class RendererHandler {
         renderer.addLayer(new DamageFlashLayer<>(renderer));
         renderer.addLayer(new MarkedTargetLayer<>(renderer));
     }
+
 }

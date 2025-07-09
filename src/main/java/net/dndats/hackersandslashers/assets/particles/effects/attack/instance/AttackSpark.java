@@ -30,25 +30,30 @@ public class AttackSpark extends TextureSheetParticle {
 
         this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
         this.quadSize = 0.175F * randomSizeFactor;
-        this.lifetime = 5 + this.random.nextInt(3); // Lifetime between 10 and 20 ticks
+        this.lifetime = 7 + this.random.nextInt(3); // Lifetime between 10 and 20 ticks
 
         this.gravity = 0.1F;
         this.hasPhysics = false;
 
         // Randomized velocity spread
-        double spread = 0.4;
+        double spread = 0.45;
         this.xd = (this.random.nextDouble() - 0.5) * spread;
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
 
-        this.sparkLength = 0.50F + this.random.nextFloat() * 0.2F;
+        this.sparkLength = 0.50F + this.random.nextFloat() * 0.4F;
         this.sparkWidth = 0.075F + this.random.nextFloat() * 0.2F;
 
-        // Randomized color variations (slightly different shades)
         int colorValue = HackersAndSlashersClient.config.damage_flash_colors.DEFAULT;
-        this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F;
-        this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F;
-        this.bCol = (colorValue & 0xFF) / 255.0F;
+        float baseR = ((colorValue >> 16) & 0xFF) / 255.0F;
+        float baseG = ((colorValue >> 8) & 0xFF) / 255.0F;
+        float baseB = (colorValue & 0xFF) / 255.0F;
+
+        float colorVariation = this.random.nextFloat() * 0.3F;
+
+        this.rCol = Math.min(1.0F, baseR + colorVariation);
+        this.gCol = Math.min(1.0F, baseG + colorVariation);
+        this.bCol = Math.min(1.0F, baseB + colorVariation);
 
         // Randomly pick a sprite (if multiple textures are available)
         this.pickSprite(spriteSet);
@@ -64,7 +69,7 @@ public class AttackSpark extends TextureSheetParticle {
         Quaternionf billboardRotation = new Quaternionf(camera.rotation());
 
         Vector3f velDir = new Vector3f((float)this.xd, (float)this.yd, (float)this.zd);
-        if (velDir.lengthSquared() > 0.001f) {
+        if (velDir.lengthSquared() > 0.0001f) {
             Quaternionf inverseCamRotation = new Quaternionf(billboardRotation).invert();
             velDir.rotate(inverseCamRotation);
 
@@ -129,7 +134,7 @@ public class AttackSpark extends TextureSheetParticle {
 
         float easedProgress = progress * progress;
 
-        float dynamicDamping = Mth.lerp(easedProgress, 0.9f, 0.5f);
+        float dynamicDamping = Mth.lerp(easedProgress, 0.9f, 0.3f);
 
         this.xd *= dynamicDamping;
         this.yd *= dynamicDamping;
