@@ -180,13 +180,21 @@ public class MarkHandler {
 
                     float textXOffset = 0;
 
-                    font.drawInBatch(textToRender, textXOffset, (float) currentY, 0xFFFFFFFF, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
+                    float alphaF = MarkedTargetsManager.getRemainingAlpha(mob);
+                    int alpha = (int) (alphaF * 255.0f);
+                    int color = (alpha << 24) | 0xFFFFFF;
+
+                    font.drawInBatch(textToRender, textXOffset, (float) currentY, color, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
 
                     currentY += lineHeight;
                 }
             }
         } else {
-            font.drawInBatch("☰", 0, 0, 0xFFFFFFFF, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
+            float alphaF = MarkedTargetsManager.getRemainingAlpha(mob);
+            int alpha = (int) (alphaF * 255.0f);
+            int color = (alpha << 24) | 0xFFFFFF;
+
+            font.drawInBatch("☰", 0, 0, color, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
         }
 
         poseStack.popPose();

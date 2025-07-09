@@ -10,6 +10,9 @@ public class ClientConfig implements ConfigData {
     @ConfigEntry.Gui.Tooltip
     public StealthoMeterStyle stealtho_meter_style = StealthoMeterStyle.CROSSHAIR;
 
+    @ConfigEntry.Gui.Tooltip
+    public boolean enable_custom_damage_flash = true;
+
     @ConfigEntry.Gui.Tooltip(count = 2)
     @ConfigEntry.Gui.CollapsibleObject
     public DamageFlashColors damage_flash_colors = new DamageFlashColors();

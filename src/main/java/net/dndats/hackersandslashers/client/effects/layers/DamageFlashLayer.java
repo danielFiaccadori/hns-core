@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.effects.layers;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.effects.FlashInfo;
 import net.minecraft.client.model.EntityModel;
@@ -22,7 +23,7 @@ public class DamageFlashLayer<T extends LivingEntity, M extends EntityModel<T>> 
 
     @Override
     public void render(@NotNull PoseStack poseStack, @NotNull MultiBufferSource buffer, int packedLight, T entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (entity.hurtTime <= 0) {
+        if (entity.hurtTime <= 0 || !HackersAndSlashersClient.config.enable_custom_damage_flash) {
             DamageFlashManager.clearFlash(entity);
             return;
         }

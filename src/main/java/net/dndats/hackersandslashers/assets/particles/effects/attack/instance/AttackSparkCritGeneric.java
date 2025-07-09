@@ -64,7 +64,7 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
         Quaternionf billboardRotation = new Quaternionf(camera.rotation());
 
         Vector3f velDir = new Vector3f((float)this.xd, (float)this.yd, (float)this.zd);
-        if (velDir.lengthSquared() > 0.0001f) {
+        if (velDir.lengthSquared() > 0.00001f) {
             Quaternionf inverseCamRotation = new Quaternionf(billboardRotation).invert();
             velDir.rotate(inverseCamRotation);
 

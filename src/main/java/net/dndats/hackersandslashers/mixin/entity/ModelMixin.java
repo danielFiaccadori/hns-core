@@ -4,7 +4,7 @@ import net.minecraft.client.model.Model;
 import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(Model.class)
-public class ModelMixin {
+public abstract class ModelMixin {
 
 //    @ModifyArg(
 //            method = "renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V",
