@@ -5,13 +5,14 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
-import net.dndats.hackersandslashers.handlers.stealth.SpyglassZoomHandler;
+import net.dndats.hackersandslashers.common.setup.ModMobModifiers;
 import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,6 +30,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.apache.commons.lang3.text.WordUtils;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
@@ -61,15 +63,27 @@ public class MarkHandler {
             Optional<Entity> targetedEntity = performExtendedRaycast(player);
 
             targetedEntity.ifPresent(entity -> {
-                if (entity instanceof LivingEntity target && !MarkedTargetsManager.isMarked(target)) {
-                    MarkedTargetsManager.addMarkedTarget(target, 20 * 20);
-                    if (player.level().isClientSide()) {
-                        player.level().playLocalSound(
-                                player.getX(), player.getY(), player.getZ(),
-                                SoundEvents.UI_BUTTON_CLICK.value(),
-                                player.getSoundSource(), 0.25f, 2f, false
-                        );
+                if (entity instanceof LivingEntity target) {
+                    if (!MarkedTargetsManager.isMarked(target)) {
+                        MarkedTargetsManager.addMarkedTarget(target, 20 * 20);
+                        if (player.level().isClientSide()) {
+                            player.level().playLocalSound(
+                                    player.getX(), player.getY(), player.getZ(),
+                                    SoundEvents.UI_BUTTON_CLICK.value(),
+                                    player.getSoundSource(), 0.25f, 2f, false
+                            );
 
+                        }
+                    } else {
+                        if (player.level().isClientSide()) {
+                            player.level().playLocalSound(
+                                    player.getX(), player.getY(), player.getZ(),
+                                    SoundEvents.UI_BUTTON_CLICK.value(),
+                                    player.getSoundSource(), 0.1f, 1.5f, false
+                            );
+
+                        }
+                        MarkedTargetsManager.toggleState(target);
                     }
                     event.setCanceled(true);
                 }
@@ -156,35 +170,50 @@ public class MarkHandler {
         backgroundBuffer.addVertex(matrix, boxWidth / 2.0f + 2, boxHeight, 0).setColor(0, 0, 0, 0);
         backgroundBuffer.addVertex(matrix, boxWidth / 2.0f + 2, -2, 0).setColor(0, 0, 0, 0);
 
-        int currentY = 0;
-        for (TooltipElement element : elements) {
-            if (element instanceof TooltipElement.TextElement txt) {
-                Component textToRender = Component.nullToEmpty(
-                        txt.text().getString().substring(0, 1).toUpperCase()
-                                + txt.text().getString().substring(1));
+        if (MarkedTargetsManager.isExpanded(mob)) {
+            int currentY = 0;
+            for (TooltipElement element : elements) {
+                if (element instanceof TooltipElement.TextElement txt) {
+                    Component textToRender = Component.nullToEmpty(
+                            txt.text().getString().substring(0, 1).toUpperCase()
+                                    + txt.text().getString().substring(1));
 
-                float textXOffset = 0;
+                    float textXOffset = 0;
 
-                font.drawInBatch(textToRender, textXOffset, (float)currentY, 0xFFFFFFFF, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
+                    font.drawInBatch(textToRender, textXOffset, (float) currentY, 0xFFFFFFFF, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
 
-                currentY += lineHeight;
+                    currentY += lineHeight;
+                }
             }
+        } else {
+            font.drawInBatch("☰", 0, 0, 0xFFFFFFFF, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
         }
 
         poseStack.popPose();
     }
 
+    @SuppressWarnings("deprecation")
     private static List<TooltipElement> buildStealthModifierElements(Mob mob) {
         List<String> modifiers = DatapackHelper.getModifiers(mob);
         if (modifiers.isEmpty()) return Collections.emptyList();
 
         List<TooltipElement> elements = new ArrayList<>();
         for (String modifierId : modifiers) {
-            String modifierName = String.valueOf(modifierId).replace("_", " ")
-                    .replace(HackersAndSlashers.MODID, "")
-                    .replace(":", "");
+            ResourceLocation key = ResourceLocation.tryParse(modifierId);
+            ModMobModifiers
+                    .getModifier(key)
+                    .ifPresent(info -> {
+                        String icon = ModMobModifiers.getIcon(key).orElse("");
+                        String name = WordUtils.capitalizeFully(
+                                key.getPath().replace("_", " ")
+                        );
 
-            elements.add(new TooltipElement.TextElement(Component.literal(modifierName).withColor(Color.ORANGE.getRGB())));
+                        Component text = Component
+                                .literal(icon + " " + name)
+                                .withStyle(s -> s.withColor(Color.WHITE.getRGB()));
+
+                        elements.add(new TooltipElement.TextElement(text));
+                    });
         }
         return elements;
     }

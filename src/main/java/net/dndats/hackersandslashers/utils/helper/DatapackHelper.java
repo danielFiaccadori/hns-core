@@ -19,6 +19,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
 import net.minecraft.world.entity.ai.goal.RangedCrossbowAttackGoal;
 import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -75,7 +77,7 @@ public class DatapackHelper {
             }
             if (!override.modifiers.isEmpty()) {
                 for (String modifierId : override.modifiers) {
-                    ModMobModifiers.get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, modifierId)).ifPresent(trait -> trait.apply(resolvedConfig));
+                    ModMobModifiers.getModifier(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, modifierId)).ifPresent(trait -> trait.apply(resolvedConfig));
                 }
             }
         } else {
@@ -83,7 +85,7 @@ public class DatapackHelper {
             for (String modifierIdStr : defaultModifiers) {
                 ResourceLocation modifierId = ResourceLocation.tryParse(modifierIdStr);
                 if (modifierId != null) {
-                    ModMobModifiers.get(modifierId).ifPresent(trait -> trait.apply(resolvedConfig));
+                    ModMobModifiers.getModifier(modifierId).ifPresent(trait -> trait.apply(resolvedConfig));
                 }
             }
         }
@@ -202,7 +204,7 @@ public class DatapackHelper {
         List<String> modifiers = new ArrayList<>();
         String namespace = HackersAndSlashers.MODID;
 
-        if (EntityHelper.isNocturnalMob(mob) || mob instanceof Spider) {
+        if (EntityHelper.isNocturnalMob(mob) || mob instanceof Spider || mob instanceof Cat) {
             modifiers.add(namespace + ":nocturnal");
         }
 
@@ -234,6 +236,10 @@ public class DatapackHelper {
 
         if (mob instanceof FlyingMob) {
             modifiers.add(namespace + ":farsighted");
+        }
+
+        if (mob instanceof Animal) {
+            modifiers.add(namespace + ":animal");
         }
 
         return modifiers;
