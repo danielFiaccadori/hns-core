@@ -13,6 +13,16 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MarkedTargetsManager {
 
     private static final ConcurrentHashMap<UUID, MarkedTargetInfo> ACTIVE_MARKED_TARGETS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, Boolean> EXPANDED_MODIFIERS = new ConcurrentHashMap<>();
+
+    public static void toggleState(LivingEntity entity) {
+        boolean currentState = isExpanded(entity);
+        EXPANDED_MODIFIERS.put(entity.getUUID(), !currentState);
+    }
+
+    public static boolean isExpanded(LivingEntity entity) {
+        return EXPANDED_MODIFIERS.getOrDefault(entity.getUUID(), false);
+    }
 
     public static List<UUID> getActiveMarkedTargets() {
         return List.copyOf(ACTIVE_MARKED_TARGETS.keySet());
@@ -57,6 +67,7 @@ public class MarkedTargetsManager {
             if (Minecraft.getInstance().level != null) {
                 if (info != null && Minecraft.getInstance().level.getGameTime() >= info.expirationTicks()) {
                     ACTIVE_MARKED_TARGETS.remove(targetUUID);
+                    EXPANDED_MODIFIERS.remove(targetUUID);
                 }
             }
         }

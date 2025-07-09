@@ -32,7 +32,7 @@ public class MobArmorSounds {
 //                    float fixedVolume = 0.25f;
 //                    float pitch = 1.0f + (mob.getRandom().nextFloat() - 0.5f) * 0.2f;
 //
-//                    mob.playSound(armorSoundHolder.get().value(), fixedVolume, pitch);
+//                    mob.playSound(armorSoundHolder.getModifier().value(), fixedVolume, pitch);
 //
 //                } finally {
 //                    isPlayingArmorSound = false;
