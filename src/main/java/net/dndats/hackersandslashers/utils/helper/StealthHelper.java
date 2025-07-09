@@ -24,7 +24,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Optional;
 
@@ -61,17 +60,24 @@ public class StealthHelper {
         return Mth.clamp(multiplier, 0.0f, 1.0f);
     }
 
+    /**
+     * <p color="green"><b>Effective visual accuracy = </b>clamp( baseVision * (1 - playerSneakiness/100.0), 0.0, maxBonus )</p>
+     */
     public static double getDynamicSightWeight(Player player, Mob mob) {
         if (player == null) return 0;
 
-        double visionAccuracy = DatapackHelper.getMobVisualAccuracy(mob);
+        double baseVision       = DatapackHelper.getMobVisualAccuracy(mob);
+        double playerSneakiness = PlayerHelper.getAttributeValue(player, ModAttributes.SNEAKINESS);
+        double sneakFactor = 1.0 - (playerSneakiness / 100.0);
+
+        double effectiveVisionAccuracy = Math.clamp(baseVision * sneakFactor, 0.0, /*maxBonus*/2.0);
 
         double weight = 0;
 
         // World-specific sight modifiers ----------------------------------------------------------
 
         if (isOnBush(player)) {
-            double finalBushEffect = -80 * (1.0 - visionAccuracy);
+            double finalBushEffect = -80 * (1.0 - effectiveVisionAccuracy);
             weight += finalBushEffect;
         }
 
@@ -79,7 +85,7 @@ public class StealthHelper {
                 player.level().getBlockState(player.blockPosition().east()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above()) ||
                 player.level().getBlockState(player.blockPosition().north()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above()) ||
                 player.level().getBlockState(player.blockPosition().south()).isCollisionShapeFullBlock(player.level(), player.blockPosition().above())) {
-            double finalCoverEffect = -10 * (1.0 - visionAccuracy);
+            double finalCoverEffect = -10 * (1.0 - effectiveVisionAccuracy);
             weight += finalCoverEffect;
         }
 
@@ -110,7 +116,7 @@ public class StealthHelper {
         return Math.max(-50, Math.min(50, weight));
     }
 
-    // TODO: improve this to be more intelligent
+    @Deprecated
     public static double getDynamicDecayRate(Player player, Mob mob) {
         if (player == null || mob == null) return 0;
 

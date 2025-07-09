@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.mixin;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -11,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(DamageSource.class)
-public class DamageSourceMixin {
+public abstract class DamageSourceMixin {
 
     @Inject(
             method = "getLocalizedDeathMessage(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/network/chat/Component;",

@@ -30,19 +30,19 @@ public class AttackSpark extends TextureSheetParticle {
 
         this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
         this.quadSize = 0.175F * randomSizeFactor;
-        this.lifetime = 7 + this.random.nextInt(3); // Lifetime between 10 and 20 ticks
+        this.lifetime = 7 + this.random.nextInt(5); // Lifetime between 10 and 20 ticks
 
         this.gravity = 0.1F;
         this.hasPhysics = false;
 
         // Randomized velocity spread
-        double spread = 0.45;
+        double spread = 0.35;
         this.xd = (this.random.nextDouble() - 0.5) * spread;
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
 
-        this.sparkLength = 0.50F + this.random.nextFloat() * 0.4F;
-        this.sparkWidth = 0.075F + this.random.nextFloat() * 0.2F;
+        this.sparkLength = 0.2F + this.random.nextFloat() * 0.5F;
+        this.sparkWidth = 0.08F + this.random.nextFloat() * 0.15F;
 
         int colorValue = HackersAndSlashersClient.config.damage_flash_colors.DEFAULT;
         float baseR = ((colorValue >> 16) & 0xFF) / 255.0F;
@@ -69,7 +69,7 @@ public class AttackSpark extends TextureSheetParticle {
         Quaternionf billboardRotation = new Quaternionf(camera.rotation());
 
         Vector3f velDir = new Vector3f((float)this.xd, (float)this.yd, (float)this.zd);
-        if (velDir.lengthSquared() > 0.0001f) {
+        if (velDir.lengthSquared() > 0.00001f) {
             Quaternionf inverseCamRotation = new Quaternionf(billboardRotation).invert();
             velDir.rotate(inverseCamRotation);
 

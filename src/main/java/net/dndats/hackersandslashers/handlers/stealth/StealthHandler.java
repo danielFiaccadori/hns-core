@@ -1,8 +1,8 @@
 package net.dndats.hackersandslashers.handlers.stealth;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthExtras;
+import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;

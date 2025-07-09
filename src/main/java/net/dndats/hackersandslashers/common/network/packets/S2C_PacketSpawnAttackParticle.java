@@ -55,7 +55,7 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
             if (entity != null) {
 
                 if (entity instanceof LivingEntity) {
-                    for (int i = 0; i < 15; i++) {
+                    for (int i = 0; i < Math.clamp(message.damageAmount(), 15, 20); i++) {
                         level.addParticle(
                                 particleOptions,
                                 entity.getX(),
