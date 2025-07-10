@@ -4,6 +4,8 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthExtras;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,7 +41,13 @@ public class StealthHandler {
             if (scheduledMobTick >= 5) {
                 scheduledMobTick = 0;
                 if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                    StealthManager.mobVisualPerception(event);
+                    if (event.getEntity() instanceof Mob mob) {
+                        if (DatapackHelper.hasMobTrueVision(mob)) {
+                            StealthManager.trueVision(event);
+                        } else {
+                            StealthManager.mobVisualPerception(event);
+                        }
+                    }
                 }
             }
         } catch (Exception e) {
@@ -114,7 +122,7 @@ public class StealthHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void handleMobAlert(EntityTickEvent.Pre event) {
+    public static void handleMobAlert(EntityTickEvent.Post event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
                 StealthManager.decayMobAlert(event);

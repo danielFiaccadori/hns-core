@@ -215,6 +215,7 @@ public class DatapackHelper {
 
         if (mob instanceof EnderDragon || mob instanceof WitherBoss) {
             modifiers.add(namespace + ":true_vision");
+            modifiers.add(namespace + ":boss");
         }
 
         if (mob instanceof Warden || mob instanceof Bat) {
@@ -234,7 +235,7 @@ public class DatapackHelper {
             modifiers.add(namespace + ":berserker");
         }
 
-        if (mob instanceof FlyingMob) {
+        if (mob instanceof FlyingMob || mob instanceof EnderDragon) {
             modifiers.add(namespace + ":farsighted");
         }
 

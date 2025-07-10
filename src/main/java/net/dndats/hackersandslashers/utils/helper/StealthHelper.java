@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.impl.manager.stats.ArmorWeights;
 import net.dndats.hackersandslashers.impl.manager.stats.WeightStats;
@@ -74,8 +73,6 @@ public class StealthHelper {
 
         double weight = 0;
 
-        // World-specific sight modifiers ----------------------------------------------------------
-
         if (isOnBush(player)) {
             double finalBushEffect = -80 * (1.0 - effectiveVisionAccuracy);
             weight += finalBushEffect;
@@ -114,6 +111,58 @@ public class StealthHelper {
         }
 
         return Math.max(-50, Math.min(50, weight));
+    }
+
+    /**
+     * <p color="green"><b>Effective auditive accuracy = </b>clamp( baseAudition * (1 - playerSneakiness/100.0), 0.0, maxBonus )</p>
+     */
+    public static void processPlayerStepSound(float originalVolume, Player player) {
+        if (originalVolume <= 0.0f) {
+            return;
+        }
+
+        float soundReach = originalVolume * 16.0f;
+
+        AABB soundVolumeBasedArea = new AABB(player.blockPosition()).inflate(soundReach);
+        List<Mob> nearbyMobs = player.level().getEntitiesOfClass(Mob.class, soundVolumeBasedArea);
+
+        for (Mob mob : nearbyMobs) {
+            if (!DatapackHelper.hasMobTrueVision(mob)) {
+                double mobHearingRange = DatapackHelper.getMobListeningRange(mob);
+                double effectiveHearingRange = Math.min(soundReach, mobHearingRange);
+                double effectiveHearingRangeSqr = effectiveHearingRange * effectiveHearingRange;
+
+                double distanceToPlayerSqr = mob.distanceToSqr(player);
+
+                if (distanceToPlayerSqr <= effectiveHearingRangeSqr) {
+                    double alertPoints = originalVolume * 200.0;
+
+                    // Important: this applies a target persistence on limited vision mobs for balance
+                    boolean hasLimitedVisionRange = DatapackHelper.getMobVisionRange(mob) <= 10;
+
+                    double baseAudition = DatapackHelper.getMobAuditiveAccuracy(mob);
+                    double playerSneakiness = PlayerHelper.getAttributeValue(player, ModAttributes.SNEAKINESS);
+                    double sneakFactor = 1.0 - (playerSneakiness / 100.0);
+
+                    double effectiveAuditiveAccuracy = Math.clamp(baseAudition * sneakFactor, 0.0, /*maxBonus*/2.0);
+
+                    alertPoints *= effectiveAuditiveAccuracy;
+
+                    if (effectiveHearingRange > 0) {
+                        double distance = Math.sqrt(distanceToPlayerSqr);
+                        double proximityFactor = 1.0 - (distance / effectiveHearingRange);
+                        alertPoints *= proximityFactor;
+                    }
+
+                    if (alertPoints > 0) {
+                        double currentAlert = EntityHelper.getSightLevel(player, mob);
+                        double newAlertLevel = Math.clamp(currentAlert + alertPoints, 0, 100);
+                        // EntityHelper.setSightLevel(player, mob, newAlertLevel);
+                        EntityHelper.setSightLevel(player, mob, hasLimitedVisionRange ? 100 : newAlertLevel);
+                    }
+                }
+            }
+        }
     }
 
     @Deprecated
@@ -252,13 +301,78 @@ public class StealthHelper {
         return weightStats;
     }
 
-    public static float getArmorSoundWeight(Player player) {
-        float armor = player.getArmorValue();
-        if (HackersAndSlashers.serverConfig.armor_impact_stealthiness) {
-            return 1 + (armor * 2F / 100);
-        } else {
-            return 1;
+    public static float getArmorSoundWeightMultiplier(Player player) {
+        List<EquipmentSlot> slotsByProminence = List.of(
+                EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS,
+                EquipmentSlot.HEAD,
+                EquipmentSlot.FEET
+        );
+
+        float totalProminentWeight = 0;
+
+        for (EquipmentSlot slot : slotsByProminence) {
+            ItemStack armorPiece = player.getItemBySlot(slot);
+
+            if (!armorPiece.isEmpty() && armorPiece.getItem() instanceof ArmorItem armorItem) {
+                WeightStats armorCategory = getArmorWeight(armorItem, player);
+                ArmorWeights armorWeight = armorCategory.armorWeight;
+
+                if (armorWeight.equals(ArmorWeights.LIGHT)) totalProminentWeight += 0;
+                if (armorWeight.equals(ArmorWeights.MEDIUM)) totalProminentWeight += 5;
+                if (armorWeight.equals(ArmorWeights.HEAVY)) totalProminentWeight += 10;
+            }
         }
+
+        return 1 + (totalProminentWeight * 2F / 100);
+    }
+
+    /**
+     * Calculates the produced final volume of the armor overlay (at mixin).
+     * <p>
+     * Formula:
+     * <p color="green">
+     * <b>baseVolume</b> = min( (totalWeight / 4.0) * 0.075, 0.075 )
+     * </p>
+     * Where:
+     * - totalWeight:
+     *   - Light armor = 0.25
+     *   - Medium armor = 0.5
+     *   - Heavy armor = 1.0
+     *   - Chest/Legs are 1.5x more prominent than Head/Feet
+     */
+    public static float getArmorSoundWeightProduced(Player player) {
+        List<EquipmentSlot> slotsByProminence = List.of(
+                EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS,
+                EquipmentSlot.HEAD,
+                EquipmentSlot.FEET
+        );
+
+        final float LIGHT_FACTOR = 0.25f;
+        final float MEDIUM_FACTOR = 0.5f;
+        final float HEAVY_FACTOR = 1.0f;
+
+        float totalWeight = 0.0f;
+
+        for (EquipmentSlot slot : slotsByProminence) {
+            ItemStack armorPiece = player.getItemBySlot(slot);
+
+            if (!armorPiece.isEmpty() && armorPiece.getItem() instanceof ArmorItem armorItem) {
+                ArmorWeights armorWeight = getArmorWeight(armorItem, player).armorWeight;
+
+                float slotWeight = switch (armorWeight) {
+                    case LIGHT  -> LIGHT_FACTOR;
+                    case MEDIUM -> MEDIUM_FACTOR;
+                    case HEAVY  -> HEAVY_FACTOR;
+                };
+
+                float prominence = (slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS) ? 1.5f : 1.0f;
+                totalWeight += slotWeight * prominence;
+            }
+        }
+
+        return Math.min((totalWeight / 4.0f) * 0.075f, 0.075f);
     }
 
     public static Optional<Holder<SoundEvent>> getProminentArmorSound(LivingEntity entity) {

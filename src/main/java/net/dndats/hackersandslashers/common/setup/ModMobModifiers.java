@@ -17,6 +17,10 @@ public class ModMobModifiers {
         register("farsighted", config -> {
             config.visionRange = config.visionRange * 2;
         }, "▽");
+         register("boss", config -> {
+             config.visionRange = 64;
+             config.listeningRange = 64;
+         }, "⭐");
         register("marksman", config -> {
             config.visualAccuracy = 2.0;
             config.rangedAttackRange = Float.valueOf(config.visionRange);
