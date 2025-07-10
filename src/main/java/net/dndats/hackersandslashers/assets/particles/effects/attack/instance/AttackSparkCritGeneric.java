@@ -18,37 +18,40 @@ import org.joml.Vector3f;
 @OnlyIn(Dist.CLIENT)
 public class AttackSparkCritGeneric extends TextureSheetParticle {
 
-    private final SpriteSet spriteSet;
     private float sparkLength;
     private float sparkWidth;
 
     public AttackSparkCritGeneric(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
         super(world, x, y, z);
-        this.spriteSet = spriteSet;
 
         float randomSizeFactor = 0.6F + this.random.nextFloat() * 0.4F;
 
         this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
         this.quadSize = 0.175F * randomSizeFactor;
-        this.lifetime = 8 + this.random.nextInt(3); // Lifetime between 10 and 20 ticks
+        this.lifetime = 7 + this.random.nextInt(5); // Lifetime between 10 and 20 ticks
 
         this.gravity = 0.1F;
         this.hasPhysics = false;
 
         // Randomized velocity spread
-        double spread = 0.4;
+        double spread = 0.35;
         this.xd = (this.random.nextDouble() - 0.5) * spread;
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
 
-        this.sparkLength = 0.75F + this.random.nextFloat() * 0.4F;
-        this.sparkWidth = 0.075F + this.random.nextFloat() * 0.2F;
+        this.sparkLength = 0.2F + this.random.nextFloat();
+        this.sparkWidth = 0.08F + this.random.nextFloat() * 0.15F;
 
-        // Slightly randomized "critical spark" color variations
         int colorValue = HackersAndSlashersClient.config.damage_flash_colors.CRITICAL_HIT;
-        this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F;
-        this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F;
-        this.bCol = (colorValue & 0xFF) / 255.0F; // Keeps a blue tint for the "magical" effect
+        float baseR = ((colorValue >> 16) & 0xFF) / 255.0F;
+        float baseG = ((colorValue >> 8) & 0xFF) / 255.0F;
+        float baseB = (colorValue & 0xFF) / 255.0F;
+
+        float colorVariation = this.random.nextFloat() * 0.3F;
+
+        this.rCol = Math.min(1.0F, baseR + colorVariation);
+        this.gCol = Math.min(1.0F, baseG + colorVariation);
+        this.bCol = Math.min(1.0F, baseB + colorVariation);
 
         // Randomly pick a sprite (if multiple textures are available)
         this.pickSprite(spriteSet);
@@ -129,7 +132,7 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
 
         float easedProgress = progress * progress;
 
-        float dynamicDamping = Mth.lerp(easedProgress, 1f, 0.5f);
+        float dynamicDamping = Mth.lerp(easedProgress, 0.9f, 0.3f);
 
         this.xd *= dynamicDamping;
         this.yd *= dynamicDamping;

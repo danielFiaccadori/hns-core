@@ -9,7 +9,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +16,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
-import net.neoforged.neoforge.event.entity.living.EffectParticleModificationEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -54,19 +52,37 @@ public class StealthManager {
             List<ServerPlayer> nearbyPlayers = mob.level().getEntitiesOfClass(ServerPlayer.class, broadSearchArea);
 
             for (ServerPlayer player : nearbyPlayers) {
-                if (mob.distanceToSqr(player) <= maxVisionRange * maxVisionRange) {
-                    if (StealthHelper.isOnViewRadius(mob, player)) {
-                        double oldAlertLevel = EntityHelper.getSightLevel(player, mob);
+                if (!DatapackHelper.hasMobTrueVision(mob)) {
+                    if (mob.distanceToSqr(player) <= maxVisionRange * maxVisionRange) {
+                        if (StealthHelper.isOnViewRadius(mob, player)) {
+                            double oldAlertLevel = EntityHelper.getSightLevel(player, mob);
 
-                        double alertPoints = DatapackHelper.hasMobTrueVision(mob) ? 100 : calculateSightPoints(player, mob);
-                        double newAlertLevel = Math.clamp(oldAlertLevel + alertPoints, 0, 100);
+                            double alertPoints = calculateSightPoints(player, mob);
+                            double newAlertLevel = Math.clamp(oldAlertLevel + alertPoints, 0, 100);
 
-                        EntityHelper.setSightLevel(player, mob, newAlertLevel);
+                            EntityHelper.setSightLevel(player, mob, newAlertLevel);
 
-                        if (oldAlertLevel < 100 && newAlertLevel >= 100) {
-                            spreadLocalSightLevel(mob, player);
+                            if (oldAlertLevel < 100 && newAlertLevel >= 100) {
+                                spreadLocalSightLevel(mob, player);
+                            }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    public static void trueVision(EntityTickEvent.Pre event) {
+        if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide()) {
+            if (DatapackHelper.hasMobTrueVision(mob)) {
+                double maxPerceptionRange = DatapackHelper.getMobMaxPerceptionRange(mob);
+
+                // Creates a list of players within this maximum range
+                AABB broadSearchArea = mob.getBoundingBox().inflate(maxPerceptionRange);
+                List<ServerPlayer> nearbyPlayers = mob.level().getEntitiesOfClass(ServerPlayer.class, broadSearchArea);
+
+                for (ServerPlayer player : nearbyPlayers) {
+                    EntityHelper.setSightLevel(player, mob, 100);
                 }
             }
         }
@@ -156,7 +172,7 @@ public class StealthManager {
      * @param event: the event responsible by managing the alert state
      */
 
-    public static void decayMobAlert(EntityTickEvent.Pre event) {
+    public static void decayMobAlert(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide()) {
             MobData data = mob.getData(ModDataAttachments.MOB_DATA);
             Map<UUID, Double> alerts = data.getSightedPlayers();
@@ -184,21 +200,19 @@ public class StealthManager {
                     continue;
                 }
 
-                double decayRate;
+                if (!DatapackHelper.hasMobTrueVision(mob)) {
+                    double decayRate;
 
-                if (currentAlert >= 90) {
-                    decayRate = 1.0;
-                } else if (currentAlert >= 40) {
-                    decayRate = 1.5;
-                } else {
-                    decayRate = 2.0;
-                }
+                    if (currentAlert >= 90) {
+                        decayRate = 1.0;
+                    } else if (currentAlert >= 40) {
+                        decayRate = 1.5;
+                    } else {
+                        decayRate = 2.0;
+                    }
 
-                double newAlert = currentAlert - decayRate;
+                    double newAlert = currentAlert - decayRate;
 
-                if (newAlert <= 0) {
-                    alerts.remove(playerId);
-                } else {
                     data.setAlertForPlayer(player, newAlert);
                 }
             }
@@ -274,48 +288,14 @@ public class StealthManager {
         }
 
         if (event.getSound().toString().contains("step")) {
-
             AABB playerSearchArea = new AABB(event.getPosition(), event.getPosition()).inflate(1.5);
             List<Player> playersNearSound = event.getLevel().getEntitiesOfClass(Player.class, playerSearchArea);
             if (playersNearSound.isEmpty()) {
                 return;
             }
+
             Player player = playersNearSound.getFirst();
-
-            float originalVolume = event.getOriginalVolume();
-            if (originalVolume <= 0.0f) {
-                return;
-            }
-
-            float soundReach = originalVolume * 16.0f;
-
-            AABB soundVolumeBasedArea = new AABB(player.blockPosition()).inflate(soundReach);
-            List<Mob> nearbyMobs = player.level().getEntitiesOfClass(Mob.class, soundVolumeBasedArea);
-
-            for (Mob mob : nearbyMobs) {
-                double mobHearingRange = DatapackHelper.getMobListeningRange(mob);
-                double effectiveHearingRange = Math.min(soundReach, mobHearingRange);
-                double effectiveHearingRangeSqr = effectiveHearingRange * effectiveHearingRange;
-
-                double distanceToPlayerSqr = mob.distanceToSqr(player);
-
-                if (distanceToPlayerSqr <= effectiveHearingRangeSqr) {
-                    double alertPoints = originalVolume * 200.0;
-                    alertPoints *= DatapackHelper.getMobAuditiveAccuracy(mob);
-
-                    if (effectiveHearingRange > 0) {
-                        double distance = Math.sqrt(distanceToPlayerSqr);
-                        double proximityFactor = 1.0 - (distance / effectiveHearingRange);
-                        alertPoints *= proximityFactor;
-                    }
-
-                    if (alertPoints > 0) {
-                        double currentAlert = EntityHelper.getSightLevel(player, mob);
-                        double newAlertLevel = Math.clamp(currentAlert + alertPoints, 0, 100);
-                        EntityHelper.setSightLevel(player, mob, newAlertLevel);
-                    }
-                }
-            }
+            StealthHelper.processPlayerStepSound(event.getOriginalVolume(), player);
         }
     }
 

@@ -18,13 +18,11 @@ import org.joml.Vector3f;
 @OnlyIn(Dist.CLIENT)
 public class AttackSpark extends TextureSheetParticle {
 
-    private final SpriteSet spriteSet;
     private float sparkLength;
     private float sparkWidth;
 
     public AttackSpark(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
         super(world, x, y, z);
-        this.spriteSet = spriteSet;
 
         float randomSizeFactor = 0.6F + this.random.nextFloat() * 0.4F;
 

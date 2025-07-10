@@ -35,7 +35,7 @@ public abstract class StepSoundMixin {
         } else {
             float newVolume = player.isSprinting() ? 0.5f : 0.25f;
 
-            newVolume *= StealthHelper.getArmorSoundWeight(player);
+            newVolume *= StealthHelper.getArmorSoundWeightMultiplier(player);
 
             if (StealthHelper.hasMuffledMovement(player)) {
                 newVolume *= 0.5f;
@@ -46,7 +46,8 @@ public abstract class StepSoundMixin {
         entityInstance.playSound(sound, finalVolume, pitch);
     }
 
-    @Inject(method = "playStepSound(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V", at = @At("TAIL"))
+    @Inject(method = "playStepSound(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V",
+            at = @At("TAIL"))
     private void HnS$addArmorOverlaySound(BlockPos pos, BlockState state, CallbackInfo ci) {
         Entity entityInstance = (Entity) (Object) this;
 
@@ -55,10 +56,10 @@ public abstract class StepSoundMixin {
             Optional<Holder<SoundEvent>> armorSoundHolder = StealthHelper.getProminentArmorSound(player);
 
             if (armorSoundHolder.isPresent()) {
-                float fixedVolume = 0.075f;
+                float volume = StealthHelper.getArmorSoundWeightProduced(player);
                 float pitch = 1.0f + (player.getRandom().nextFloat() - 0.5f) * 0.2f;
 
-                player.playSound(armorSoundHolder.get().value(), fixedVolume, pitch);
+                player.playSound(armorSoundHolder.get().value(), volume, pitch);
             }
         }
     }
