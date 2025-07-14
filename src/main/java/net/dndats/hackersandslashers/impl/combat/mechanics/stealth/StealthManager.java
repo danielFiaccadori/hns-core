@@ -32,11 +32,16 @@ public class StealthManager {
      */
 
     public static void stealthBehaviorByTargeting(LivingChangeTargetEvent event) {
-        if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)) {
+        if ((event.getEntity() instanceof Mob mob && event.getNewAboutToBeSetTarget() instanceof Player player)) {
+            if (event.getEntity().level().isClientSide()) return;
+
             double alertLevel = EntityHelper.getSightLevel(player, mob);
 
             if (alertLevel >= 60) EntityHelper.addSuspicionEntry(mob, player, CauseType.Visual.VISUAL_PLAYER);
             if (alertLevel >= 90) {
+                // Decreases patience to 0%
+                EntityHelper.decreasePatience(mob, 100);
+
                 TargetSelectorHelper.addTarget(player, mob);
             }
         }
@@ -226,6 +231,7 @@ public class StealthManager {
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {
+            if (player.level().isClientSide()) return;
             if (mob instanceof AgeableMob) return;
 
             double damage = event.getAmount(); // Damage from the attack
@@ -238,7 +244,7 @@ public class StealthManager {
 
             if (EntityHelper.getSightLevel(player, mob) < 100 && !(event.getAmount() >= mob.getHealth())) {
                 EntityHelper.setSightLevel(player, mob, 100);
-                EntityHelper.addSuspicionEntry(mob, player, CauseType.Environment.PLAYER_ATTACK);
+                EntityHelper.addSuspicionEntry(mob, player, CauseType.Visual.VISUAL_PLAYER);
 
                 if (HackersAndSlashers.serverConfig.should_mobs_alert_others) {
                     {
@@ -257,7 +263,7 @@ public class StealthManager {
 
                                     if ((ally.distanceToSqr(mob) <= allyHearingRange * allyHearingRange && ally.hasLineOfSight(player))
                                             || DatapackHelper.hasMobCollectivePerception(mob)) {
-                                        EntityHelper.addSuspicionEntry(ally, player, CauseType.Environment.PLAYER_ATTACK);
+                                        EntityHelper.addSuspicionEntry(ally, player, CauseType.Environment.ALERT_ALLY);
                                         EntityHelper.setSightLevel(player, ally, 100);
                                     }
                                 });

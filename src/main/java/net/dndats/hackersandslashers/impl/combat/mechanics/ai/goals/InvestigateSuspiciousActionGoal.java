@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.ai.goals;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnDetectionIndicatorParticle;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
@@ -11,7 +11,6 @@ import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.pathfinder.Path;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.EnumSet;
 import java.util.UUID;
@@ -31,18 +30,18 @@ public class InvestigateSuspiciousActionGoal extends Goal {
 
     public InvestigateSuspiciousActionGoal(Mob mob) {
         this.mob = mob;
-        this.setFlags(EnumSet.of(Flag.MOVE));
+        this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
     @Override
     public boolean canUse() {
-        if (!DatapackHelper.canMobSearchTarget(mob)
-                && DatapackHelper.canMobLookAround(mob)
-                && EntityHelper.hasSuspicionEntries(mob)
-                && !TargetSelectorHelper.hasTargets(mob)
-        ) {
-            EntityHelper.setSearching(mob);
-        }
+//        if (!DatapackHelper.canMobSearchTarget(mob)
+//                && DatapackHelper.canMobLookAround(mob)
+//                && EntityHelper.hasSuspicionEntries(mob)
+//                && !TargetSelectorHelper.hasTargets(mob)
+//        ) {
+//            EntityHelper.setAlertState(mob, AlertState.INVESTIGATING);
+//        }
 
         return EntityHelper.hasSuspicionEntries(mob)
                 && HackersAndSlashers.serverConfig.should_mobs_patrol
@@ -54,22 +53,25 @@ public class InvestigateSuspiciousActionGoal extends Goal {
 
     @Override
     public boolean isInterruptable() {
-        return false;
+        return true;
     }
 
     @Override
     public void start() {
+        EntityHelper.setAlertState(mob, AlertState.INVESTIGATING);
+
         this.currentInvestigatingEntry = EntityHelper.getPrioritizedSuspicionEntry(mob);
         if (this.currentInvestigatingEntry == null) {
             return;
         }
 
-        EntityHelper.setPatrolling(mob);
+        EntityHelper.setInvestigating(mob);
 
         this.currentPhase = Phase.LOOKING;
-        this.lookTicks = 20 + this.mob.getRandom().nextInt(20);
+        this.lookTicks = EntityHelper.getPatience(mob) > 50 ?
+                (int) (EntityHelper.getPatience(mob) / 10 + this.mob.getRandom().nextInt(20)) : 0;
 
-        this.mob.getNavigation().stop();
+        if (EntityHelper.getPatience(mob) > 50) mob.getNavigation().stop();
     }
 
     @Override
@@ -95,22 +97,27 @@ public class InvestigateSuspiciousActionGoal extends Goal {
                 this.mob.getNavigation().moveTo(path, 1.0);
             }
         } else {
-            if (path != null && path.canReach()) {
+            if (path != null) {
                 if (EntityHelper.getPatience(mob) > 50) {
-                    mob.getNavigation().setSpeedModifier(0.5);
-                } else {
                     mob.getNavigation().setSpeedModifier(0.7);
                 }
             }
 
-            if (mob.getNavigation().isDone() || mob.blockPosition().equals(targetPos)) stop();
         }
 
     }
 
     @Override
     public boolean canContinueToUse() {
-        return this.currentInvestigatingEntry != null && this.mob.getTarget() == null;
+        if (this.mob.getTarget() != null || this.currentInvestigatingEntry == null) {
+            return false;
+        }
+
+        if (this.currentPhase == Phase.LOOKING) {
+            return true;
+        }
+
+        return !this.mob.getNavigation().isDone();
     }
 
     @Override
@@ -123,7 +130,7 @@ public class InvestigateSuspiciousActionGoal extends Goal {
 
         this.lookTicks = 0;
 
-        EntityHelper.setSearching(mob);
+        EntityHelper.setAlertState(mob, AlertState.SEARCHING);
     }
 
 }

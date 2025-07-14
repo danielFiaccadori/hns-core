@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.warden.Warden;
@@ -33,11 +33,8 @@ public class TargetSelectorHelper {
     }
 
     public static void stopTargeting(Mob mob, Player player) {
-        if (mob instanceof Warden warden) {
-            warden.getAngerManagement().clearAnger(player);
-        }
-
         TargetSelectorHelper.removeTarget(player, mob);
+        if (TargetSelectorHelper.getTargets(mob).isEmpty()) EntityHelper.setAlertState(mob, AlertState.IDLING);
     }
 
     public static void changeTargetTo(Mob mob, LivingEntity newTarget) {
@@ -53,6 +50,7 @@ public class TargetSelectorHelper {
 
     public static void addTarget(LivingEntity player, Mob mob) {
         mob.getData(ModDataAttachments.MOB_DATA).addTarget(player);
+        if (TargetSelectorHelper.getTargets(mob).isEmpty()) EntityHelper.setAlertState(mob, AlertState.COMBAT);
     }
 
     public static void removeTarget(LivingEntity entity, Mob mob) {
