@@ -8,7 +8,9 @@ import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;

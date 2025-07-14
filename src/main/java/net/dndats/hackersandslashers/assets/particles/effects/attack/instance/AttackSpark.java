@@ -132,7 +132,7 @@ public class AttackSpark extends TextureSheetParticle {
 
         float easedProgress = progress * progress;
 
-        float dynamicDamping = Mth.lerp(easedProgress, 0.9f, 0.3f);
+        float dynamicDamping = Mth.lerp(easedProgress, 0.95f, 0.3f);
 
         this.xd *= dynamicDamping;
         this.yd *= dynamicDamping;
@@ -141,4 +141,5 @@ public class AttackSpark extends TextureSheetParticle {
         this.sparkLength *= (1.0f - progress * 0.25f);
         this.sparkWidth *= 0.95f;
     }
+
 }

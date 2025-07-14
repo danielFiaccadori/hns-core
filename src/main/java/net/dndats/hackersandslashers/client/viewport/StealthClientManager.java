@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.client.viewport;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -10,10 +11,29 @@ import java.util.concurrent.ConcurrentHashMap;
 public class StealthClientManager {
 
     private static final ConcurrentHashMap<UUID, Float> shadowFormIntensity = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> activeSenseEffect = new ConcurrentHashMap<>();
 
     private static double currentAnimatedValue = 0.0;
     private static double targetPveValue = 0.0;
     private static double targetPvpValue = 0.0;
+
+    // Manages active sense effect
+
+    public static void addEffect(int entityId, int durationTicks) {
+        activeSenseEffect.put(entityId, durationTicks);
+    }
+
+    public static void updateActiveSense() {
+        if (activeSenseEffect.isEmpty()) {
+            return;
+        }
+        activeSenseEffect.replaceAll((entityId, ticksLeft) -> ticksLeft - 1);
+        activeSenseEffect.entrySet().removeIf(entry -> entry.getValue() <= 0);
+    }
+
+    public static Map<Integer, Integer> getActiveEffects() {
+        return activeSenseEffect;
+    }
 
     // Manages shadow form
 

@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.compat.geckolib;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.effects.FlashInfo;
 import net.dndats.hackersandslashers.client.effects.layers.ColorChangingVertexConsumer;
@@ -22,7 +23,7 @@ public class DamageFlashGeoLayer<T extends LivingEntity & GeoAnimatable> extends
 
     @Override
     public void render(PoseStack poseStack, T entity, BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        if (entity.hurtTime <= 0) {
+        if (entity.hurtTime <= 0  || !HackersAndSlashersClient.config.enable_custom_damage_flash) {
             DamageFlashManager.clearFlash(entity);
             return;
         }

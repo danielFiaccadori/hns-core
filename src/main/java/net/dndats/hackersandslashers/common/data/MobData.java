@@ -1,11 +1,13 @@
 package net.dndats.hackersandslashers.common.data;
 
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseStimuli;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseType;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -15,14 +17,20 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class MobData implements INBTSerializable<CompoundTag> {
 
-    private List<Entity> potentialTargets = new LinkedList<>();
-    private HashMap<LivingEntity, CombatStats> targets = new HashMap<>();
-    private ConcurrentHashMap<UUID, Double> sightLevels = new ConcurrentHashMap<>();
+    // Changed to final (if it not works, then remove the final)
+    private final HashMap<UUID, SuspicionEntry> suspicionEntries = new LinkedHashMap<>(3);
+    private final HashMap<LivingEntity, CombatStats> targets = new HashMap<>();
+    private final ConcurrentHashMap<UUID, Double> sightLevels = new ConcurrentHashMap<>();
+
+    private double patience = 100;
     private AlertState alertState = AlertState.IDLING;
 
     private double visionRangePenalty;
@@ -44,6 +52,14 @@ public class MobData implements INBTSerializable<CompoundTag> {
         this.listeningRangePenalty = hearingRangePenalty;
     }
 
+    public Double getPatience() {
+        return patience;
+    }
+
+    public void setPatience(Double patience) {
+        this.patience = Mth.clamp(patience, 0.0, 100.0);
+    }
+
     public void addTarget(LivingEntity player) {
         targets.putIfAbsent(player, new CombatStats());
     }
@@ -61,7 +77,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
     }
 
     public void setPatrolling() {
-        alertState = AlertState.PATROLLING;
+        alertState = AlertState.INVESTIGATING;
     }
 
     public void setIdling() {
@@ -76,36 +92,31 @@ public class MobData implements INBTSerializable<CompoundTag> {
         return alertState;
     }
 
-    public List<Entity> getPotentialTargets() {
-        return potentialTargets;
+    public Map<UUID, SuspicionEntry> getSuspicionEntries() {
+        return suspicionEntries;
     }
 
-    public Entity getLastPotentialTarget() {
-        if (hasPotentialTargets()) {
-            return potentialTargets.getLast();
-        }
-        return null;
+    public boolean hasSuspicionEntries() {
+        return !suspicionEntries.isEmpty();
     }
 
-    public boolean hasPotentialTargets() {
-        return !potentialTargets.isEmpty();
+    public void clearSuspicionEntries() {
+        suspicionEntries.clear();
     }
 
-    public void clearPotentialTargets() {
-        potentialTargets.clear();
-//        targets.clear();
+    public void forgetSuspicionEntry(UUID target) {
+        suspicionEntries.remove(target);
     }
 
-    public void forgetPotentialTarget(Entity target) {
-        potentialTargets.remove(target);
-    }
+    // TODO: lógica de mais de 3 removidas, dessa forma, na InvestigateSuspiciousActionGoal, adicionar lógica de tempo máximo de busca, que limpará automaticamente o map
+    public void addSuspicionEntry(Entity target, CauseStimuli stimuli) {
+        UUID entityUUID = target.getUUID();
 
-    public void addPotentialTarget(Entity target) {
-        if (!potentialTargets.contains(target)) {
-            potentialTargets.add(target);
-            if (potentialTargets.size() > 3) {
-                potentialTargets.removeFirst();
-            }
+        if (!suspicionEntries.containsKey(entityUUID)) {
+            BlockPos entityBlockPos = target.getOnPos();
+            SuspicionEntry suspicionEntry = new SuspicionEntry(entityBlockPos, stimuli);
+
+            suspicionEntries.put(entityUUID, suspicionEntry);
         }
     }
 
@@ -136,11 +147,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
 
         CompoundTag sightLevelsTag = new CompoundTag();
         this.sightLevels.forEach((uuid, alertLevel) -> sightLevelsTag.putDouble(uuid.toString(), alertLevel));
-        tag.put("SightLevels", sightLevelsTag);;
-
-        ListTag potentialTargetsTag = new ListTag();
-        this.potentialTargets.forEach(entity -> potentialTargetsTag.add(NbtUtils.createUUID(entity.getUUID())));
-        tag.put("PotentialTargets", potentialTargetsTag);
+        tag.put("SightLevels", sightLevelsTag);
 
         return tag;
     }
@@ -148,7 +155,7 @@ public class MobData implements INBTSerializable<CompoundTag> {
     @Override
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag tag) {
         this.sightLevels.clear();
-        this.potentialTargets.clear();
+        this.suspicionEntries.clear();
         this.alertState = AlertState.valueOf(tag.getString("alertState"));
 
         if (tag.contains("SightLevels", Tag.TAG_COMPOUND)) {

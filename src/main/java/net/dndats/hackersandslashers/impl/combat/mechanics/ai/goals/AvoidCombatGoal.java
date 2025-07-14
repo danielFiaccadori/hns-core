@@ -34,7 +34,7 @@ public class AvoidCombatGoal extends Goal {
     }
 
     protected boolean shouldAvoidCombat() {
-        return EntityHelper.hasMobPotentialTargets(mob);
+        return EntityHelper.hasSuspicionEntries(mob);
     }
 
     protected boolean findRandomPosition() {
@@ -56,7 +56,7 @@ public class AvoidCombatGoal extends Goal {
 
     public void stop() {
         this.isRunning = false;
-        EntityHelper.clearMobPotentialTargets(mob);
+        EntityHelper.clearSuspicionEntries(mob);
     }
 
     public boolean canContinueToUse() {

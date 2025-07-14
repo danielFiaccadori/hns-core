@@ -46,7 +46,7 @@ public class DatapackHelper {
         resolvedConfig.visionRange = Math.max(16, followRange / 2);
         resolvedConfig.listeningRange = Math.max(16, followRange / 4);
 
-        resolvedConfig.fieldOfView = HackersAndSlashers.serverConfig.default_mob_fov;
+        resolvedConfig.fieldOfView = 160;
         resolvedConfig.lightSensibility = 0f;
         resolvedConfig.visualAccuracy = 1.0;
         resolvedConfig.auditiveAccuracy = 1.0;
@@ -175,7 +175,7 @@ public class DatapackHelper {
 
             return getResolvedPerceptionConfig(mob).fieldOfView;
         }
-        return HackersAndSlashers.serverConfig.default_mob_fov;
+        return 160;
     }
 
     public static List<String> getModifiers(Mob mob) {

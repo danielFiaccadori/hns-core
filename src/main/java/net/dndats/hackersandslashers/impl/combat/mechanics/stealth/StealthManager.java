@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseType;
 import net.dndats.hackersandslashers.utils.helper.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -34,7 +35,7 @@ public class StealthManager {
         if (((event.getEntity() instanceof Mob mob) && event.getNewAboutToBeSetTarget() instanceof Player player)) {
             double alertLevel = EntityHelper.getSightLevel(player, mob);
 
-            if (alertLevel >= 60) EntityHelper.addMobPotentialTarget(mob, player);
+            if (alertLevel >= 60) EntityHelper.addSuspicionEntry(mob, player, CauseType.Visual.VISUAL_PLAYER);
             if (alertLevel >= 90) {
                 TargetSelectorHelper.addTarget(player, mob);
             }
@@ -108,7 +109,7 @@ public class StealthManager {
                                     EntityHelper.setSightLevel(target, ally, 60);
                                 }
                             }
-                            EntityHelper.addMobPotentialTarget(ally, target);
+                            EntityHelper.addSuspicionEntry(ally, target, CauseType.Environment.ALERT_ALLY);
                         }
                     });
 
@@ -128,7 +129,7 @@ public class StealthManager {
         double points = 0;
 
         points -= StealthHelper.getSneakiness(player);
-        points -= player.isInvisible() && HackersAndSlashers.serverConfig.invisibility_impact_stealthiness ? 80 : 0;
+        points -= player.isInvisible() ? 80 : 0;
         points += StealthHelper.isOnPersonalSpace(player, mob) ? 100 : 0;
 
         // Prevents target loss while in combat (only inside LoS)
@@ -237,7 +238,7 @@ public class StealthManager {
 
             if (EntityHelper.getSightLevel(player, mob) < 100 && !(event.getAmount() >= mob.getHealth())) {
                 EntityHelper.setSightLevel(player, mob, 100);
-                EntityHelper.addMobPotentialTarget(mob, player);
+                EntityHelper.addSuspicionEntry(mob, player, CauseType.Environment.PLAYER_ATTACK);
 
                 if (HackersAndSlashers.serverConfig.should_mobs_alert_others) {
                     {
@@ -256,7 +257,7 @@ public class StealthManager {
 
                                     if ((ally.distanceToSqr(mob) <= allyHearingRange * allyHearingRange && ally.hasLineOfSight(player))
                                             || DatapackHelper.hasMobCollectivePerception(mob)) {
-                                        EntityHelper.addMobPotentialTarget(ally, player);
+                                        EntityHelper.addSuspicionEntry(ally, player, CauseType.Environment.PLAYER_ATTACK);
                                         EntityHelper.setSightLevel(player, ally, 100);
                                     }
                                 });
@@ -320,7 +321,7 @@ public class StealthManager {
 
                 if (mob.position().distanceToSqr(event.getPosition()) <= mobHearingRange * mobHearingRange) {
                     if (mob instanceof Monster monster) {
-                        EntityHelper.addMobPotentialTarget(monster, closestPlayer);
+                        EntityHelper.addSuspicionEntry(monster, closestPlayer, CauseType.Sound.SOUND_INTERACTION);
                     }
                 }
             }
@@ -331,6 +332,8 @@ public class StealthManager {
         if (!HackersAndSlashers.serverConfig.should_mobs_listen_player) {
             return;
         }
+
+        if (event.getEntity().level().isClientSide()) return;
 
         Entity projectile = event.getProjectile();
 
@@ -348,9 +351,9 @@ public class StealthManager {
 
                     if (mob instanceof Monster monster) {
                         if (StealthHelper.isOnFov(mob, player)) {
-                            EntityHelper.addMobPotentialTarget(monster, player);
+                            EntityHelper.addSuspicionEntry(monster, player, CauseType.Sound.SOUND_PROJECTILE);
                         } else {
-                            EntityHelper.addMobPotentialTarget(monster, projectile);
+                            EntityHelper.addSuspicionEntry(monster, projectile, CauseType.Sound.SOUND_PROJECTILE);
                         }
                     }
                 }
