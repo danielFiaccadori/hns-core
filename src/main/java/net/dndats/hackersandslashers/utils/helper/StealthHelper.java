@@ -1,6 +1,8 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseType;
 import net.dndats.hackersandslashers.impl.manager.stats.ArmorWeights;
 import net.dndats.hackersandslashers.impl.manager.stats.WeightStats;
 import net.minecraft.client.Minecraft;
@@ -110,6 +112,8 @@ public class StealthHelper {
             }
         }
 
+        weight += (100 - EntityHelper.getPatience(mob));
+
         return Math.max(-50, Math.min(50, weight));
     }
 
@@ -135,6 +139,13 @@ public class StealthHelper {
                 double distanceToPlayerSqr = mob.distanceToSqr(player);
 
                 if (distanceToPlayerSqr <= effectiveHearingRangeSqr) {
+                    // Makes mob alert if sight level greater than 40
+                    if (EntityHelper.getSightLevel(player, mob) > 40) {
+                        EntityHelper.addSuspicionEntry(mob, player, CauseType.Sound.SOUND_FOOTSTEP);
+                    } else if (EntityHelper.getSightLevel(player, mob) > 20) {
+                        EntityHelper.setAlertState(mob, AlertState.SEARCHING);
+                    }
+
                     double alertPoints = originalVolume * 200.0;
 
                     // Important: this applies a target persistence on limited vision mobs for balance
@@ -157,7 +168,7 @@ public class StealthHelper {
                     if (alertPoints > 0) {
                         double currentAlert = EntityHelper.getSightLevel(player, mob);
                         double newAlertLevel = Math.clamp(currentAlert + alertPoints, 0, 100);
-                        // EntityHelper.setSightLevel(player, mob, newAlertLevel);
+
                         EntityHelper.setSightLevel(player, mob, hasLimitedVisionRange ? 100 : newAlertLevel);
                     }
                 }
@@ -319,8 +330,8 @@ public class StealthHelper {
                 ArmorWeights armorWeight = armorCategory.armorWeight;
 
                 if (armorWeight.equals(ArmorWeights.LIGHT)) totalProminentWeight += 0;
-                if (armorWeight.equals(ArmorWeights.MEDIUM)) totalProminentWeight += 5;
-                if (armorWeight.equals(ArmorWeights.HEAVY)) totalProminentWeight += 10;
+                if (armorWeight.equals(ArmorWeights.MEDIUM)) totalProminentWeight += 10;
+                if (armorWeight.equals(ArmorWeights.HEAVY)) totalProminentWeight += 20;
             }
         }
 

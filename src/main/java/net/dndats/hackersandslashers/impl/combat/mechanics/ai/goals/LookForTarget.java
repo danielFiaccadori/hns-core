@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.ai.goals;
 
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.util.Mth;
@@ -28,8 +29,6 @@ public class LookForTarget extends Goal {
     @Override
     public boolean canUse() {
         return EntityHelper.getIsSearching(mob)
-                && !EntityHelper.hasSuspicionEntries(mob)
-                && mob.getNavigation().isDone()
                 && DatapackHelper.canMobLookAround(mob);
     }
 
@@ -44,7 +43,8 @@ public class LookForTarget extends Goal {
     public boolean canContinueToUse() {
         return ticksPassed < duration
                 && EntityHelper.getIsSearching(mob)
-                && mob.getTarget() == null;
+                && mob.getTarget() == null
+                && !EntityHelper.hasSuspicionEntries(mob);
     }
 
     @Override
@@ -86,7 +86,7 @@ public class LookForTarget extends Goal {
 
     @Override
     public void stop() {
-        EntityHelper.setIdling(mob);
+        EntityHelper.setAlertState(mob, AlertState.IDLING);
     }
 
     @Override

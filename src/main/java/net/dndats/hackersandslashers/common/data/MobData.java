@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.common.data;
 
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseStimuli;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseType;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
 import net.minecraft.core.BlockPos;
@@ -26,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MobData implements INBTSerializable<CompoundTag> {
 
     // Changed to final (if it not works, then remove the final)
-    private final HashMap<UUID, SuspicionEntry> suspicionEntries = new LinkedHashMap<>(3);
+    private final HashMap<UUID, SuspicionEntry> suspicionEntries = new LinkedHashMap<>();
     private final HashMap<LivingEntity, CombatStats> targets = new HashMap<>();
     private final ConcurrentHashMap<UUID, Double> sightLevels = new ConcurrentHashMap<>();
 
@@ -76,16 +75,12 @@ public class MobData implements INBTSerializable<CompoundTag> {
         return targets;
     }
 
-    public void setPatrolling() {
+    public void setInvestigating() {
         alertState = AlertState.INVESTIGATING;
     }
 
-    public void setIdling() {
-        alertState = AlertState.IDLING;
-    }
-
-    public void setSearching() {
-        alertState = AlertState.SEARCHING;
+    public void setAlertState(AlertState alertState) {
+        this.alertState = alertState;
     }
 
     public AlertState getAlertState() {
@@ -108,16 +103,18 @@ public class MobData implements INBTSerializable<CompoundTag> {
         suspicionEntries.remove(target);
     }
 
-    // TODO: lógica de mais de 3 removidas, dessa forma, na InvestigateSuspiciousActionGoal, adicionar lógica de tempo máximo de busca, que limpará automaticamente o map
     public void addSuspicionEntry(Entity target, CauseStimuli stimuli) {
+        if (target instanceof Player player) {
+            if (player.isCreative()) return;
+            if (player.isSpectator()) return;
+        }
+
         UUID entityUUID = target.getUUID();
 
-        if (!suspicionEntries.containsKey(entityUUID)) {
-            BlockPos entityBlockPos = target.getOnPos();
-            SuspicionEntry suspicionEntry = new SuspicionEntry(entityBlockPos, stimuli);
+        BlockPos entityBlockPos = target.getOnPos();
+        SuspicionEntry suspicionEntry = new SuspicionEntry(entityBlockPos, stimuli);
 
-            suspicionEntries.put(entityUUID, suspicionEntry);
-        }
+        suspicionEntries.put(entityUUID, suspicionEntry);
     }
 
     public Map<UUID, Double> getSightedPlayers() {

@@ -8,7 +8,6 @@ import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseStimuli;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Tuple;
@@ -50,14 +49,21 @@ public class EntityHelper {
         if (entries.isEmpty()) return null;
 
         return entries.entrySet().stream()
-                .sorted(Comparator.comparingInt(
-                        (Map.Entry<UUID, SuspicionEntry> entry) ->
-                                entry.getValue().causeType().getPriority()
-                ).reversed())
+                .sorted(
+                        Comparator.comparingInt(
+                                        (Map.Entry<UUID, SuspicionEntry> entry) ->
+                                                entry.getValue().causeType().getPriority()
+                                ).reversed()
+                                // Secondary factor to avoid concurrency (closer > priority)
+                                .thenComparingDouble(entry ->
+                                        mob.distanceToSqr(entry.getValue().suspiciousPosition().getCenter())
+                                )
+                )
                 .map(entry -> new Tuple<>(entry.getKey(), entry.getValue()))
                 .findFirst()
                 .orElse(null);
     }
+
 
     public static void clearSuspicionEntries(Mob mob) {
         getDetectabilityData(mob).clearSuspicionEntries();
@@ -68,13 +74,15 @@ public class EntityHelper {
     }
 
     public static void addSuspicionEntry(Mob mob, Entity target, CauseStimuli stimuli) {
-        if (DatapackHelper.canMobSearchTarget(mob) || DatapackHelper.canMobLookAround(mob)) {
-
+        if (getSuspicionEntries(mob).isEmpty() && !DatapackHelper.hasMobTrueVision(mob)) {
             PacketDistributor.sendToPlayersTrackingEntity(mob, new S2C_PacketSpawnDetectionIndicatorParticle(mob.getId()));
+        }
+
+        if (DatapackHelper.canMobSearchTarget(mob) || DatapackHelper.canMobLookAround(mob)) {
             getDetectabilityData(mob).addSuspicionEntry(target, stimuli);
         }
 
-        decreasePatience(mob, 20);
+        decreasePatience(mob, 10);
     }
 
     public static void removeSuspicionEntry(Mob mob, UUID target) {
@@ -98,20 +106,6 @@ public class EntityHelper {
     // Patience Management
 
     public static void decreasePatience(Mob mob, double amountToDecrease) {
-
-        if (getPatience(mob) < 50) {
-            // Spawns anger particle
-            double x = mob.getX();
-            double y = mob.getY() + mob.getBbHeight() + 0.5;
-            double z = mob.getZ();
-
-            double vx = 0.0;
-            double vy = 0.0;
-            double vz = 0.0;
-
-            mob.level().addParticle(ParticleTypes.ANGRY_VILLAGER, x, y, z, vx, vy, vz);
-        }
-
         getDetectabilityData(mob).setPatience(getPatience(mob) - amountToDecrease);
     }
 
@@ -125,16 +119,12 @@ public class EntityHelper {
 
     // Target Management
 
-    public static void setPatrolling(Mob mob) {
-        getDetectabilityData(mob).setPatrolling();
+    public static void setInvestigating(Mob mob) {
+        getDetectabilityData(mob).setInvestigating();
     }
 
-    public static void setSearching(Mob mob) {
-        getDetectabilityData(mob).setSearching();
-    }
-
-    public static void setIdling(Mob mob) {
-        getDetectabilityData(mob).setIdling();
+    public static void setAlertState(Mob mob, AlertState state) {
+        getDetectabilityData(mob).setAlertState(state);
     }
 
     public static boolean getIsPatrolling(Mob mob) {

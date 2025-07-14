@@ -96,7 +96,7 @@ public class ClientStealthHandler {
             poseStack.pushPose();
             poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
 
-            ResourceLocation spiderSenseTexture = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/entity/reward_orb.png");
+            ResourceLocation senseTexture = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/entity/reward_orb.png");
 
             effectsToRender.forEach((mobId, ticksLeft) -> {
                 Entity entity = level.getEntity(mobId);
@@ -108,7 +108,7 @@ public class ClientStealthHandler {
                     poseStack.mulPose(mc.gameRenderer.getMainCamera().rotation());
                     float progress = StealthClientManager.getActiveEffects().get(mobId);
 
-                    drawTextureBillboard(poseStack, bufferSource, spiderSenseTexture, 1.5f - progress / 20, progress / 10);
+                    drawTextureBillboard(poseStack, bufferSource, senseTexture, 1.5f - progress / 20, progress / 10);
 
                     poseStack.popPose();
                 }
