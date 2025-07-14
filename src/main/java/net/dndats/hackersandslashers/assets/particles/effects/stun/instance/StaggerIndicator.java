@@ -94,6 +94,4 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
         this.oRoll += 0.4f;
     }
 
-
-
 }

@@ -32,7 +32,7 @@ public class DamageFlashLayer<T extends LivingEntity, M extends EntityModel<T>> 
         if (flashInfo == null) return;
 
 
-        final int VIRTUAL_DURATION_TICKS = 2;
+        final int VIRTUAL_DURATION_TICKS = 4;
 
         if (entity.hurtTime <= entity.hurtDuration - VIRTUAL_DURATION_TICKS) {
             return;

@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthExtras
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
@@ -20,6 +21,17 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class StealthHandler {
+
+    @SubscribeEvent
+    public static void handleMobPatience(EntityTickEvent.Pre event) {
+        try {
+            if (event.getEntity() instanceof Mob mob) {
+                EntityHelper.increasePatience(mob, 0.1);
+            }
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleStealthBehavior(LivingChangeTargetEvent event) {

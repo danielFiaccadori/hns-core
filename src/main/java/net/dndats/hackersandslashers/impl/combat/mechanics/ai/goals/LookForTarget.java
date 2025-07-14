@@ -28,7 +28,7 @@ public class LookForTarget extends Goal {
     @Override
     public boolean canUse() {
         return EntityHelper.getIsSearching(mob)
-                && !EntityHelper.hasMobPotentialTargets(mob)
+                && !EntityHelper.hasSuspicionEntries(mob)
                 && mob.getNavigation().isDone()
                 && DatapackHelper.canMobLookAround(mob);
     }
@@ -44,7 +44,6 @@ public class LookForTarget extends Goal {
     public boolean canContinueToUse() {
         return ticksPassed < duration
                 && EntityHelper.getIsSearching(mob)
-                && !EntityHelper.hasMobPotentialTargets(mob)
                 && mob.getTarget() == null;
     }
 

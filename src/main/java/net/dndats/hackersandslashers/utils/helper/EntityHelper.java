@@ -1,12 +1,17 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.data.MobData;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnDetectionIndicatorParticle;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseStimuli;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Tuple;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
@@ -18,7 +23,8 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.List;
+import java.util.Comparator;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -34,26 +40,45 @@ public class EntityHelper {
 
     // Memory Management
 
-    public static List<Entity> getMobPotentialTargets(Mob mob) {
-        return getDetectabilityData(mob).getPotentialTargets();
+    public static Map<UUID, SuspicionEntry> getSuspicionEntries(Mob mob) {
+        return getDetectabilityData(mob).getSuspicionEntries();
     }
 
-    public static void clearMobPotentialTargets(Mob mob) {
-        getDetectabilityData(mob).clearPotentialTargets();
+    public static Tuple<UUID, SuspicionEntry> getPrioritizedSuspicionEntry(Mob mob) {
+        Map<UUID, SuspicionEntry> entries = getSuspicionEntries(mob);
+
+        if (entries.isEmpty()) return null;
+
+        return entries.entrySet().stream()
+                .sorted(Comparator.comparingInt(
+                        (Map.Entry<UUID, SuspicionEntry> entry) ->
+                                entry.getValue().causeType().getPriority()
+                ).reversed())
+                .map(entry -> new Tuple<>(entry.getKey(), entry.getValue()))
+                .findFirst()
+                .orElse(null);
     }
 
-    public static boolean hasMobPotentialTargets(Mob mob) {
-        return getDetectabilityData(mob).hasPotentialTargets();
+    public static void clearSuspicionEntries(Mob mob) {
+        getDetectabilityData(mob).clearSuspicionEntries();
     }
 
-    public static void addMobPotentialTarget(Mob mob, Entity target) {
+    public static boolean hasSuspicionEntries(Mob mob) {
+        return getDetectabilityData(mob).hasSuspicionEntries();
+    }
+
+    public static void addSuspicionEntry(Mob mob, Entity target, CauseStimuli stimuli) {
         if (DatapackHelper.canMobSearchTarget(mob) || DatapackHelper.canMobLookAround(mob)) {
-            getDetectabilityData(mob).addPotentialTarget(target);
+
+            PacketDistributor.sendToPlayersTrackingEntity(mob, new S2C_PacketSpawnDetectionIndicatorParticle(mob.getId()));
+            getDetectabilityData(mob).addSuspicionEntry(target, stimuli);
         }
+
+        decreasePatience(mob, 20);
     }
 
-    public static void removeMobPotentialTarget(Mob mob, Entity target) {
-        getDetectabilityData(mob).forgetPotentialTarget(target);
+    public static void removeSuspicionEntry(Mob mob, UUID target) {
+        getDetectabilityData(mob).forgetSuspicionEntry(target);
     }
 
     // Health Tracking
@@ -68,6 +93,34 @@ public class EntityHelper {
         float currentHealth = target.getHealth();
         int lostHealthPercent = (int) ((1 - (currentHealth / maxHealth)) * 100);
         nbt.putInt(LOST_HEALTH_PERCENT, lostHealthPercent);
+    }
+
+    // Patience Management
+
+    public static void decreasePatience(Mob mob, double amountToDecrease) {
+
+        if (getPatience(mob) < 50) {
+            // Spawns anger particle
+            double x = mob.getX();
+            double y = mob.getY() + mob.getBbHeight() + 0.5;
+            double z = mob.getZ();
+
+            double vx = 0.0;
+            double vy = 0.0;
+            double vz = 0.0;
+
+            mob.level().addParticle(ParticleTypes.ANGRY_VILLAGER, x, y, z, vx, vy, vz);
+        }
+
+        getDetectabilityData(mob).setPatience(getPatience(mob) - amountToDecrease);
+    }
+
+    public static void increasePatience(Mob mob, double amountToIncrease) {
+        getDetectabilityData(mob).setPatience(getPatience(mob) + amountToIncrease);
+    }
+
+    public static double getPatience(Mob mob) {
+        return getDetectabilityData(mob).getPatience();
     }
 
     // Target Management
@@ -85,7 +138,7 @@ public class EntityHelper {
     }
 
     public static boolean getIsPatrolling(Mob mob) {
-        return getDetectabilityData(mob).getAlertState().equals(AlertState.PATROLLING);
+        return getDetectabilityData(mob).getAlertState().equals(AlertState.INVESTIGATING);
     }
 
     public static boolean getIsSearching(Mob mob) {

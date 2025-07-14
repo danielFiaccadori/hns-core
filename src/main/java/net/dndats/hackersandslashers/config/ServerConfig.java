@@ -63,33 +63,6 @@ public class ServerConfig implements ConfigData {
             
             ────────────────────────────────────────────────────────────────
             
-                        ======= 👁 Stealth System =======
-                 
-            """)
-    public boolean armor_impact_stealthiness = true;
-    public boolean invisibility_impact_stealthiness = true;
-
-    @Comment("""
-            True vision mobs: can detect the player even if stealth (format: 'mod_id:mob_id, ...')
-            (some mobs can have this enabled by default through datapacks)
-            """)
-    public List<String> true_vision_mobs = List.of(
-            "minecraft:enderman",
-            "minecraft:spider",
-            "minecraft:warden",
-            "minecraft:wither",
-            "minecraft:ender_dragon",
-            "minecraft:phantom"
-    );
-
-    public boolean hasTrueVision(Entity entity) {
-        return trueVisionMobsSet.contains(getEntityRegistryKey(entity));
-    }
-
-    @Comment("""
-            
-            ────────────────────────────────────────────────────────────────
-            
                         ======= ⚔ Aggro Settings =======
 
             • Damage dealt/status/absorbed = threat weights
@@ -225,12 +198,10 @@ public class ServerConfig implements ConfigData {
 
     public transient Set<String> mobSoundWhitelistSet = Set.of();
     public transient Set<String> patrolBlacklistSet = Set.of();
-    public transient Set<String> trueVisionMobsSet = Set.of();
 
     public void bake() {
         this.mobSoundWhitelistSet = new HashSet<>(this.attractive_sounds);
         this.patrolBlacklistSet = new HashSet<>(this.patrol_blacklist);
-        this.trueVisionMobsSet = new HashSet<>(this.true_vision_mobs);
     }
 
 }

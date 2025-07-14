@@ -158,38 +158,38 @@ public class DebugManager {
         }
     }
 
-    private static void drawTextureBillboard(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, ResourceLocation texturePath, float size) {
+    public static void drawTextureBillboard(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, ResourceLocation texturePath, float size, float alpha) {
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityTranslucent(texturePath));
         Matrix4f matrix = poseStack.last().pose();
 
-        float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
+        float r = 1.0f, g = 1.0f, b = 1.0f;
 
         float halfSize = size / 2.0f;
         int packedLight = LightTexture.FULL_BRIGHT;
 
         buffer.addVertex(matrix, -halfSize, halfSize, 0)
-                .setColor(r, g, b, a)
+                .setColor(r, g, b, alpha)
                 .setUv(0, 1)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(packedLight)
                 .setNormal(0, 1, 0);
 
         buffer.addVertex(matrix, -halfSize, -halfSize, 0)
-                .setColor(r, g, b, a)
+                .setColor(r, g, b, alpha)
                 .setUv(0, 0)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(packedLight)
                 .setNormal(0, 1, 0);
 
         buffer.addVertex(matrix, halfSize, -halfSize, 0)
-                .setColor(r, g, b, a)
+                .setColor(r, g, b, alpha)
                 .setUv(1, 0)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(packedLight)
                 .setNormal(0, 1, 0);
 
         buffer.addVertex(matrix, halfSize, halfSize, 0)
-                .setColor(r, g, b, a)
+                .setColor(r, g, b, alpha)
                 .setUv(1, 1)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(packedLight)

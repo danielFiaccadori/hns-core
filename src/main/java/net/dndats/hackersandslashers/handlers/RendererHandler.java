@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -32,6 +33,10 @@ public class RendererHandler {
 
         for (EntityType<?> entityType : event.getEntityTypes()) {
             if (entityType.equals(EntityType.PLAYER)) {
+                continue;
+            }
+
+            if (entityType.getCategory() == MobCategory.MISC) {
                 continue;
             }
 
