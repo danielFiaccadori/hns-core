@@ -29,33 +29,33 @@ public abstract class TargetGoalMixin {
         return 0;
     }
 
-    @Inject(method = "canContinueToUse", at = @At("HEAD"), cancellable = true)
-    private void HnS$CanContinueToUse(CallbackInfoReturnable<Boolean> cir) {
-        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-            LivingEntity target = mob.getTarget();
-
-            if (target instanceof Player player) {
-                double alertLevel = EntityHelper.getSightLevel(player, mob);
-
-                if (alertLevel < 90) {
-                    cir.setReturnValue(false);
-                }
-            }
-
-        }
-    }
-
-    @Inject(method = "canAttack", at = @At("HEAD"), cancellable = true)
-    private void HnS$CanAttack(@Nullable LivingEntity potentialTarget, TargetingConditions targetPredicate, CallbackInfoReturnable<Boolean> cir) {
-        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-            if (potentialTarget instanceof Player player) {
-                double alertLevel = EntityHelper.getSightLevel(player, mob);
-                if (alertLevel < 90) {
-                    cir.setReturnValue(false);
-                }
-            }
-        }
-    }
+//    @Inject(method = "canContinueToUse", at = @At("HEAD"), cancellable = true)
+//    private void HnS$CanContinueToUse(CallbackInfoReturnable<Boolean> cir) {
+//        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+//            LivingEntity target = mob.getTarget();
+//
+//            if (target instanceof Player player) {
+//                double alertLevel = EntityHelper.getSightLevel(player, mob);
+//
+//                if (alertLevel < 90) {
+//                    cir.setReturnValue(false);
+//                }
+//            }
+//
+//        }
+//    }
+//
+//    @Inject(method = "canAttack", at = @At("HEAD"), cancellable = true)
+//    private void HnS$CanAttack(@Nullable LivingEntity potentialTarget, TargetingConditions targetPredicate, CallbackInfoReturnable<Boolean> cir) {
+//        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+//            if (potentialTarget instanceof Player player) {
+//                double alertLevel = EntityHelper.getSightLevel(player, mob);
+//                if (alertLevel < 90) {
+//                    cir.setReturnValue(false);
+//                }
+//            }
+//        }
+//    }
 
     @Inject(method = "getFollowDistance", at = @At("RETURN"), cancellable = true)
     private void HnS$modifyFollowDistance(CallbackInfoReturnable<Double> cir) {

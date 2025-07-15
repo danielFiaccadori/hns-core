@@ -57,7 +57,7 @@ public class SneakAttackLogic extends AbstractCriticalHit {
 
     @Override
     public void applyOnHitFunction(LivingIncomingDamageEvent event) {
-        if (event.getSource().getEntity() instanceof Player && event.getEntity() instanceof Player target) {
+        if (event.getSource().getEntity() instanceof Player && event.getEntity() instanceof LivingEntity target) {
             long now = target.level().getGameTime();
 
             target.getPersistentData().putLong("last_sneak_attack_time", now);
