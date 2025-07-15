@@ -7,9 +7,12 @@ import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
@@ -58,6 +61,20 @@ public class DamageHandler {
                     data.putBoolean("was_assassinated", true);
                 }
             }
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void setInstakillPveFlag(LivingIncomingDamageEvent event) {
+        try {
+//            if (event.getEntity() instanceof Mob victim && event.getSource().getEntity() instanceof Player attacker) {
+//                boolean isLethal = event.getAmount() >= victim.getMaxHealth();
+//                if (isLethal) {
+//                    victim.getPersistentData().putBoolean("was_assassinated", true);
+//                }
+//            }
         } catch (Exception e) {
             FancyLogger.log(e);
         }

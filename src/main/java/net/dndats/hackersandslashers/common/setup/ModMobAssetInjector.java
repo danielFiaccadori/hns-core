@@ -1,8 +1,8 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ai.goals.LookForTarget;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.goals.InvestigateSuspiciousActionGoal;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.goals.LookForTarget;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.neoforged.bus.api.SubscribeEvent;

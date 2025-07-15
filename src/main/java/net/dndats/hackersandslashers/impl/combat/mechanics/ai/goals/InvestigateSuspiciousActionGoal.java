@@ -98,8 +98,10 @@ public class InvestigateSuspiciousActionGoal extends Goal {
             }
         } else {
             if (path != null) {
-                if (EntityHelper.getPatience(mob) > 50) {
+                if (EntityHelper.getPatience(mob) > 70) {
                     mob.getNavigation().setSpeedModifier(0.7);
+                } else {
+                    mob.setAggressive(true);
                 }
             }
 
@@ -125,6 +127,8 @@ public class InvestigateSuspiciousActionGoal extends Goal {
         if (this.currentInvestigatingEntry != null) {
             EntityHelper.removeSuspicionEntry(mob, this.currentInvestigatingEntry.getA());
         }
+
+        mob.setAggressive(false);
 
         this.currentPhase = null;
 
