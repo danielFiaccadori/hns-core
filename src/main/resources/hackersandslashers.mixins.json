@@ -8,7 +8,6 @@
     "AvoidEntityGoalMixin",
     "DamageSourceMixin",
     "LookControlMixin",
-    "NearestAttackableTargetGoalMixin",
     "StepSoundMixin",
     "TargetGoalMixin",
     "accessor.LookControlAccessor",
@@ -18,7 +17,7 @@
     "modifier.RangedAttackGoalAccessor",
     "modifier.RangedAttackGoalMixin",
     "modifier.RangedBowAttackGoalMixin",
-    "modifier.RangedCrossbowAttackGoalMixin"
+    "modifier.RangedCrossbowAttackGoalMixin",
   ],
   "client": [
     "LivingEntityRendererMixin",

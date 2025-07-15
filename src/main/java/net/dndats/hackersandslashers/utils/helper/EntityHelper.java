@@ -74,12 +74,13 @@ public class EntityHelper {
     }
 
     public static void addSuspicionEntry(Mob mob, Entity target, CauseStimuli stimuli) {
-        if (getSuspicionEntries(mob).isEmpty() && !DatapackHelper.hasMobTrueVision(mob)) {
-            PacketDistributor.sendToPlayersTrackingEntity(mob, new S2C_PacketSpawnDetectionIndicatorParticle(mob.getId()));
-        }
+        if (target instanceof Player player && (player.isCreative() || player.isSpectator())) return;
 
         if (DatapackHelper.canMobSearchTarget(mob) || DatapackHelper.canMobLookAround(mob)) {
             getDetectabilityData(mob).addSuspicionEntry(target, stimuli);
+            if (!getSuspicionEntries(mob).containsKey(target.getUUID()) && !DatapackHelper.hasMobTrueVision(mob)) {
+                PacketDistributor.sendToPlayersTrackingEntity(mob, new S2C_PacketSpawnDetectionIndicatorParticle(mob.getId()));
+            }
         }
 
         decreasePatience(mob, 10);

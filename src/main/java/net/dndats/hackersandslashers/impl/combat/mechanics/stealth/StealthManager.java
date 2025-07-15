@@ -41,8 +41,10 @@ public class StealthManager {
             if (alertLevel >= 90) {
                 // Decreases patience to 0%
                 EntityHelper.decreasePatience(mob, 100);
-
                 TargetSelectorHelper.addTarget(player, mob);
+            } else {
+                // Prevents targeting from happening
+                event.setCanceled(true);
             }
         }
     }

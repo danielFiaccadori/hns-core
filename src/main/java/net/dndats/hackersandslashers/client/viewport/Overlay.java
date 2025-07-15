@@ -115,7 +115,7 @@ public class Overlay {
             if (visibilityLevel <= threshold) {
                 return basePath + threshold + ".png";
             } else if (visibilityLevel > 90 && DebugManager.isPlayerTargetForAnyMob(player)) {
-                return basePath + "100.png";
+                return basePath + "target.png";
             }
         }
 
