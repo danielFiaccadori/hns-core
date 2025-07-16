@@ -6,9 +6,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
+import net.dndats.hackersandslashers.debug.DebugManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -58,7 +61,7 @@ public class OverlayHelper {
 
 
     /**
-     * Renders the PvpStealthManager'o Meter overlay on screen
+     * Renders the Stealth'o Meter overlay on screen
      */
 
     public static void renderStealthOMeterOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
@@ -81,7 +84,18 @@ public class OverlayHelper {
             posY = ((height / 2) - textureSize) - 30;
         }
 
-        float[] color = player.hasEffect(ModMobEffects.STAGGER) ? new float[]{1.0f, 0.0f, 0.0f} : new float[]{1.0f, 1.0f, 1.0f};
+        float[] color;
+
+        if (DebugManager.isPlayerTargetForMobType(player, EntityType.ENDERMAN)) {
+            color = new float[]{0.8f, 0.2f, 1.0f};
+
+            float shakeIntensity = 4.0f;
+            RandomSource random = player.level().random;
+            posX += (int)((random.nextFloat() - 0.5f) * shakeIntensity);
+            posY += (int)((random.nextFloat() - 0.5f) * shakeIntensity);
+        } else {
+            color = player.hasEffect(ModMobEffects.STAGGER) ? new float[]{1.0f, 0.0f, 0.0f} : new float[]{1.0f, 1.0f, 1.0f};
+        }
 
         renderOverlay(event, filepath, player, posX, posY, textureSize, 0.75f, color, () ->
                 RenderSystem.blendFuncSeparate(

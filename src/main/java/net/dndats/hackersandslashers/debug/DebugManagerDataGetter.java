@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.debug;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketUpdateDebuggerData;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketUpdateClientTargetData;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,7 +21,7 @@ public class DebugManagerDataGetter {
     public static void sendDebugDataPeriodically(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
 
-        if (server.getTickCount() % 20 != 0) {
+        if (server.getTickCount() % 10 != 0) {
             return;
         }
 
@@ -32,7 +32,7 @@ public class DebugManagerDataGetter {
                         .map(LivingEntity::getId)
                         .toList();
 
-                S2C_PacketUpdateDebuggerData packet = new S2C_PacketUpdateDebuggerData(mob.getId(), targetIds);
+                S2C_PacketUpdateClientTargetData packet = new S2C_PacketUpdateClientTargetData(mob.getId(), targetIds);
                 PacketDistributor.sendToPlayer(serverPlayer, packet);
             }
         }

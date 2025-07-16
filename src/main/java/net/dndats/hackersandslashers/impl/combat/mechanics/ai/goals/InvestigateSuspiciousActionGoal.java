@@ -35,17 +35,7 @@ public class InvestigateSuspiciousActionGoal extends Goal {
 
     @Override
     public boolean canUse() {
-//        if (!DatapackHelper.canMobSearchTarget(mob)
-//                && DatapackHelper.canMobLookAround(mob)
-//                && EntityHelper.hasSuspicionEntries(mob)
-//                && !TargetSelectorHelper.hasTargets(mob)
-//        ) {
-//            EntityHelper.setAlertState(mob, AlertState.INVESTIGATING);
-//        }
-
         return EntityHelper.hasSuspicionEntries(mob)
-                && HackersAndSlashers.serverConfig.should_mobs_patrol
-                && !HackersAndSlashers.serverConfig.isPatrolBlacklisted(mob)
                 && HackersAndSlashers.serverConfig.enable_stealth_system
                 && DatapackHelper.canMobSearchTarget(mob)
                 && !TargetSelectorHelper.hasTargets(mob);

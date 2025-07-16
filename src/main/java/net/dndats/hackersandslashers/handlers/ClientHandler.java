@@ -53,7 +53,7 @@ public class ClientHandler {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void renderOverlay(RenderGuiEvent.Pre event) {
         StealthClientManager.updateAnimation();
-        Overlay.renderDetectionOverlay(event);
+        Overlay.renderStealthOMeter(event);
         Overlay.renderCooldownOverlay(event);
     }
 
