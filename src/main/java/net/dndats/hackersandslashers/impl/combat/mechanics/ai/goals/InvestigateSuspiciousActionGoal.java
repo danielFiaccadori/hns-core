@@ -79,7 +79,8 @@ public class InvestigateSuspiciousActionGoal extends Goal {
         }
 
         if (this.currentPhase == Phase.LOOKING) {
-            this.mob.getLookControl().setLookAt(targetPos.getX(), targetPos.getY(), targetPos.getZ());
+            double y = EntityHelper.hasLoS(targetPos, mob) ? targetPos.getY() : mob.getLookControl().getWantedY();
+            this.mob.getLookControl().setLookAt(targetPos.getX(), y, targetPos.getZ());
             this.lookTicks--;
 
             if (this.lookTicks <= 0) {
