@@ -209,7 +209,7 @@ public class StealthManager {
                     continue;
                 }
 
-                boolean isAlertSensible = EntityHelper.getIsSearching(mob) || EntityHelper.getIsPatrolling(mob);
+                boolean isAlertSensible = EntityHelper.getIsSearching(mob) || EntityHelper.getIsInvestigating(mob);
                 if (isAlertSensible && currentAlert <= 40) {
                     data.setAlertForPlayer(player, 40.0);
                     continue;
@@ -346,7 +346,6 @@ public class StealthManager {
                 double mobHearingRange = DatapackHelper.getMobListeningRange(mob);
 
                 if (mob.position().distanceToSqr(projectile.position()) <= mobHearingRange * mobHearingRange &&
-                        mob.hasLineOfSight(projectile) &&
                         !event.getRayTraceResult().getType().equals(HitResult.Type.ENTITY)) {
 
                     if (mob instanceof Monster monster) {

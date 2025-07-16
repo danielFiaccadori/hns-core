@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseType;
@@ -91,7 +90,7 @@ public class StealthHelper {
 
         // Entity-specific sight modifiers ----------------------------------------------------------
 
-        if (EntityHelper.getIsPatrolling(mob)) {
+        if (EntityHelper.getIsInvestigating(mob)) {
             weight += 20;
         }
 

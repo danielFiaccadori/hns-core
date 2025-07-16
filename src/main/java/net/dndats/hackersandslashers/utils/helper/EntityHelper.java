@@ -8,19 +8,22 @@ import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseStimuli;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.goal.FleeSunGoal;
-import net.minecraft.world.entity.ai.goal.RestrictSunGoal;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Comparator;
@@ -131,7 +134,7 @@ public class EntityHelper {
         getDetectabilityData(mob).setAlertState(state);
     }
 
-    public static boolean getIsPatrolling(Mob mob) {
+    public static boolean getIsInvestigating(Mob mob) {
         return getDetectabilityData(mob).getAlertState().equals(AlertState.INVESTIGATING);
     }
 
@@ -179,6 +182,12 @@ public class EntityHelper {
         return observer.hasLineOfSight(observed);
     }
 
+    public static boolean hasLoS(BlockPos position, LivingEntity observer) {
+        Vec3 vec3 = new Vec3(observer.getX(), observer.getEyeY(), observer.getZ());
+        Vec3 vec31 = new Vec3(position.getX(), position.getY(), position.getZ());
+        return !(vec31.distanceTo(vec3) > 128.0) && observer.level().clip(new ClipContext(vec3, vec31, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, observer)).getType() == HitResult.Type.MISS;
+    }
+
     // Combat Status
 
     public static boolean isInCombatWithPlayer(Player player, Mob mob) {
@@ -198,11 +207,7 @@ public class EntityHelper {
     // General
 
     public static boolean isNocturnalMob(Mob mob) {
-        return mob instanceof Monster && mob.goalSelector.getAvailableGoals().stream()
-                .anyMatch(wrapper -> {
-                    var goal = wrapper.getGoal();
-                    return goal instanceof RestrictSunGoal || goal instanceof FleeSunGoal;
-                });
+        return (mob.getType().is(EntityTypeTags.UNDEAD) && !(mob instanceof Husk));
     }
 
     // Helper for ModDataAttachments Access

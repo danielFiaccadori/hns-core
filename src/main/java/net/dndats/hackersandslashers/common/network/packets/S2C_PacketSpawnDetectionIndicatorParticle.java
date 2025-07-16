@@ -38,8 +38,10 @@ public record S2C_PacketSpawnDetectionIndicatorParticle(int entityId) implements
     private static void handleClient(S2C_PacketSpawnDetectionIndicatorParticle message) {
         StealthClientManager.addEffect(message.entityId(), 10);
     }
+
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type() {
         return TYPE;
     }
+
 }
