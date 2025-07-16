@@ -25,17 +25,18 @@ import java.util.*;
 
 public class StealthManager {
 
-    /**
-     * This method represents the stealth mechanic behavior.
-     *
-     * @param event: the event responsible by changing the behavior of aware mobs
-     */
-
     public static void stealthBehaviorByTargeting(LivingChangeTargetEvent event) {
         if ((event.getEntity() instanceof Mob mob && event.getNewAboutToBeSetTarget() instanceof Player player)) {
             if (event.getEntity().level().isClientSide()) return;
 
             double alertLevel = EntityHelper.getSightLevel(player, mob);
+
+            if (DatapackHelper.hasMobTrueVision(mob)) {
+                EntityHelper.addSuspicionEntry(mob, player, CauseType.Visual.VISUAL_PLAYER);
+                EntityHelper.decreasePatience(mob, 100);
+                TargetSelectorHelper.addTarget(player, mob);
+                return;
+            }
 
             if (alertLevel >= 60) EntityHelper.addSuspicionEntry(mob, player, CauseType.Visual.VISUAL_PLAYER);
             if (alertLevel >= 90) {
@@ -55,24 +56,27 @@ public class StealthManager {
             // Gets the maximum detection range of the mob (Max between listening and vision)
             double maxVisionRange = DatapackHelper.getMobVisionRange(mob);
 
+            // Cancels the resourceful task if there aren't any nearby player
+            boolean anyClose = mob.level().players()
+                    .stream()
+                    .anyMatch(p -> p.distanceToSqr(mob) <= maxVisionRange * maxVisionRange);
+            if (!anyClose) return;
+
             // Creates a list of players within this maximum range
             AABB broadSearchArea = mob.getBoundingBox().inflate(maxVisionRange);
-            List<ServerPlayer> nearbyPlayers = mob.level().getEntitiesOfClass(ServerPlayer.class, broadSearchArea);
+            List<Player> nearbyPlayers = mob.level().getEntitiesOfClass(Player.class, broadSearchArea);
 
-            for (ServerPlayer player : nearbyPlayers) {
-                if (!DatapackHelper.hasMobTrueVision(mob)) {
-                    if (mob.distanceToSqr(player) <= maxVisionRange * maxVisionRange) {
-                        if (StealthHelper.isOnViewRadius(mob, player)) {
-                            double oldAlertLevel = EntityHelper.getSightLevel(player, mob);
+            for (Player player : nearbyPlayers) {
+                if (mob.distanceToSqr(player) <= maxVisionRange * maxVisionRange) {
+                    if (StealthHelper.isOnViewRadius(mob, player)) {
+                        double oldAlertLevel = EntityHelper.getSightLevel(player, mob);
+                        double alertPoints = calculateSightPoints(player, mob);
+                        double newAlertLevel = Math.clamp(oldAlertLevel + alertPoints, 0, 100);
 
-                            double alertPoints = calculateSightPoints(player, mob);
-                            double newAlertLevel = Math.clamp(oldAlertLevel + alertPoints, 0, 100);
+                        EntityHelper.setSightLevel(player, mob, newAlertLevel);
 
-                            EntityHelper.setSightLevel(player, mob, newAlertLevel);
-
-                            if (oldAlertLevel < 100 && newAlertLevel >= 100) {
-                                spreadLocalSightLevel(mob, player);
-                            }
+                        if (oldAlertLevel < 100 && newAlertLevel >= 100) {
+                            spreadLocalSightLevel(mob, player);
                         }
                     }
                 }
@@ -80,6 +84,7 @@ public class StealthManager {
         }
     }
 
+    @Deprecated(since = "1.1.4-beta6")
     public static void trueVision(EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide()) {
             if (DatapackHelper.hasMobTrueVision(mob)) {
@@ -145,6 +150,8 @@ public class StealthManager {
         }
 
         if (StealthHelper.isOnFov(mob, player)) {
+            points += DatapackHelper.hasMobTrueVision(mob) ? 100 : 0;
+
             points += StealthHelper.getDynamicSightWeight(player, mob);
             points += StealthHelper.getDynamicLightWeight(player, mob);
         }
@@ -208,21 +215,19 @@ public class StealthManager {
                     continue;
                 }
 
-                if (!DatapackHelper.hasMobTrueVision(mob)) {
-                    double decayRate;
+                double decayRate;
 
-                    if (currentAlert >= 90) {
-                        decayRate = 1.0;
-                    } else if (currentAlert >= 40) {
-                        decayRate = 1.5;
-                    } else {
-                        decayRate = 2.0;
-                    }
-
-                    double newAlert = currentAlert - decayRate;
-
-                    data.setAlertForPlayer(player, newAlert);
+                if (currentAlert >= 90) {
+                    decayRate = 1.0;
+                } else if (currentAlert >= 40) {
+                    decayRate = 1.5;
+                } else {
+                    decayRate = 2.0;
                 }
+
+                double newAlert = currentAlert - decayRate;
+
+                data.setAlertForPlayer(player, newAlert);
             }
         }
     }
@@ -246,30 +251,24 @@ public class StealthManager {
                 EntityHelper.setSightLevel(player, mob, 100);
                 EntityHelper.addSuspicionEntry(mob, player, CauseType.Visual.VISUAL_PLAYER);
 
-                if (HackersAndSlashers.serverConfig.should_mobs_alert_others) {
-                    {
-                        // If it was an unseen instakill, don't propagate alert
-                        if (isInstakill && !wasSeen && PlayerHelper.getVisibilityLevel(player) < 10) {
-                            return;
-                        }
-
-                        AABB alertArea = mob.getBoundingBox().inflate(leashRange);
-
-                        mob.level().getEntitiesOfClass(mob.getClass(), alertArea)
-                                .forEach(ally -> {
-                                    if (ally == mob) return;
-
-                                    double allyHearingRange = DatapackHelper.getMobListeningRange(mob);
-
-                                    if ((ally.distanceToSqr(mob) <= allyHearingRange * allyHearingRange && ally.hasLineOfSight(player))
-                                            || DatapackHelper.hasMobCollectivePerception(mob)) {
-                                        EntityHelper.addSuspicionEntry(ally, player, CauseType.Environment.ALERT_ALLY);
-                                        EntityHelper.setSightLevel(player, ally, 100);
-                                    }
-                                });
-
-                    }
+                if (isInstakill && !wasSeen && PlayerHelper.getVisibilityLevel(player) < 10) {
+                    return;
                 }
+
+                AABB alertArea = mob.getBoundingBox().inflate(leashRange);
+
+                mob.level().getEntitiesOfClass(mob.getClass(), alertArea)
+                        .forEach(ally -> {
+                            if (ally == mob) return;
+
+                            double allyHearingRange = DatapackHelper.getMobListeningRange(mob);
+
+                            if ((ally.distanceToSqr(mob) <= allyHearingRange * allyHearingRange && ally.hasLineOfSight(player))
+                                    || DatapackHelper.hasMobCollectivePerception(mob)) {
+                                EntityHelper.addSuspicionEntry(ally, player, CauseType.Environment.ALERT_ALLY);
+                                EntityHelper.setSightLevel(player, ally, 100);
+                            }
+                        });
             }
         }
     }
@@ -307,7 +306,6 @@ public class StealthManager {
     }
 
     public static void mobListenActions(PlayLevelSoundEvent.AtPosition event) {
-        if (!HackersAndSlashers.serverConfig.should_mobs_listen_player) return;
         if (event.getLevel().isClientSide()) return;
         if (event.getSource() != SoundSource.PLAYERS && event.getSource() != SoundSource.BLOCKS) return;
         if (event.getSound() == null) return;
@@ -335,10 +333,6 @@ public class StealthManager {
     }
 
     public static void projectileImpactBehavior(ProjectileImpactEvent event) {
-        if (!HackersAndSlashers.serverConfig.should_mobs_listen_player) {
-            return;
-        }
-
         if (event.getEntity().level().isClientSide()) return;
 
         Entity projectile = event.getProjectile();
@@ -368,7 +362,7 @@ public class StealthManager {
         }
     }
 
-    public static void calculateMobPenalties(EntityTickEvent.Post event) {
+    public static void calculateMobPenalties(EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof Mob mob) {
             double totalVisionPenalties = StealthHelper.calculateVisionRangePenalties(mob);
             double totalListeningPenalties = StealthHelper.calculateListeningRangePenalties(mob);

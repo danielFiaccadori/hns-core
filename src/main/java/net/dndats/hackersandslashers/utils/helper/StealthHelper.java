@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseType;

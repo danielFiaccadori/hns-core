@@ -20,6 +20,8 @@ public class ModMobModifiers {
          register("boss", config -> {
              config.visionRange = 64;
              config.listeningRange = 64;
+             config.fieldOfView = 360;
+             config.hasTrueVision = true;
          }, "⭐");
         register("marksman", config -> {
             config.visualAccuracy = 2.0;
@@ -49,16 +51,18 @@ public class ModMobModifiers {
         }, "☽");
         register("true_vision", config -> {
             config.hasTrueVision = true;
-            config.visualAccuracy = 1.0;
-            config.fieldOfView = 360;
         }, "◎");
         register("lazy", config -> {
             config.canSearch = false;
             config.canLookAround = false;
         }, "⌛");
-        register("berserker", config -> {
+        register("relentless", config -> {
             config.canChangeTarget = false;
         }, "\uD83E\uDE93");
+         register("berserker", config -> {
+             config.canChangeTarget = false;
+             config.hasTrueVision = true;
+         }, "✘");
         register("animal", config -> {
             config.fieldOfView = 280;
         }, "♥");

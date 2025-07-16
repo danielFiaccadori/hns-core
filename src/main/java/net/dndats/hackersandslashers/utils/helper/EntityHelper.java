@@ -18,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.FleeSunGoal;
 import net.minecraft.world.entity.ai.goal.RestrictSunGoal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -75,6 +76,7 @@ public class EntityHelper {
 
     public static void addSuspicionEntry(Mob mob, Entity target, CauseStimuli stimuli) {
         if (target instanceof Player player && (player.isCreative() || player.isSpectator())) return;
+        if (!(mob instanceof Enemy)) return;
 
         if (!getSuspicionEntries(mob).containsKey(target.getUUID()) && !DatapackHelper.hasMobTrueVision(mob)) {
             PacketDistributor.sendToPlayersTrackingEntity(mob, new S2C_PacketSpawnDetectionIndicatorParticle(mob.getId()));

@@ -22,7 +22,7 @@ public class Overlay {
      * @param event The event triggered to display the overlay.
      */
 
-    public static void renderDetectionOverlay(RenderGuiEvent.Pre event) {
+    public static void renderStealthOMeter(RenderGuiEvent.Pre event) {
         if (HackersAndSlashersClient.config.stealtho_meter_style != StealthoMeterStyle.DISABLED &&
                 Minecraft.getInstance().options.getCameraType().isFirstPerson() && HackersAndSlashers.serverConfig.enable_stealth_system) {
             Player player = Minecraft.getInstance().player;
@@ -114,7 +114,7 @@ public class Overlay {
         for (int threshold : thresholds) {
             if (visibilityLevel <= threshold) {
                 return basePath + threshold + ".png";
-            } else if (visibilityLevel > 90 && DebugManager.isPlayerTargetForAnyMob(player)) {
+            } else if (visibilityLevel >= 90 && DebugManager.isPlayerTargetForAnyMob(player)) {
                 return basePath + "target.png";
             }
         }

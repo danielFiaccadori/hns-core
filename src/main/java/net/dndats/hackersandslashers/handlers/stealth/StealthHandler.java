@@ -44,24 +44,15 @@ public class StealthHandler {
         }
     }
 
-    private static int scheduledMobTick = 0;
-
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleStealthBehaviorVision(EntityTickEvent.Pre event) {
         try {
-            scheduledMobTick++;
-            if (scheduledMobTick >= 5) {
-                scheduledMobTick = 0;
-                if (HackersAndSlashers.serverConfig.enable_stealth_system) {
-                    if (event.getEntity() instanceof Mob mob) {
-                        if (DatapackHelper.hasMobTrueVision(mob)) {
-                            StealthManager.trueVision(event);
-                        } else {
-                            StealthManager.mobVisualPerception(event);
-                        }
-                    }
-                }
-            }
+            // "Tick per slot" technique
+            Mob mob = (Mob) event.getEntity();
+            long gameTime = mob.level().getGameTime();
+            if ((mob.getId() % 5) != (gameTime % 5)) return;
+
+            StealthManager.mobVisualPerception(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -101,7 +92,7 @@ public class StealthHandler {
     }
 
     @SubscribeEvent
-    public static void handleCalculateMobVisionPenalties(EntityTickEvent.Post event) {
+    public static void handleCalculateMobVisionPenalties(EntityTickEvent.Pre event) {
         try {
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
                 StealthManager.calculateMobPenalties(event);

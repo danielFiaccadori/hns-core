@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -14,6 +15,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -22,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
@@ -36,6 +40,35 @@ public class DebugManager {
 
     private static final Map<Integer, List<Integer>> MOB_TARGETS_CACHE = new ConcurrentHashMap<>();
 
+    private static int tickCounter = 0;
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        tickCounter++;
+        if (tickCounter >= 20) {
+            DebugManager.cleanStaleEntries();
+            tickCounter = 0;
+        }
+    }
+
+    // Acts as a garbage collector for stale entries
+    public static void cleanStaleEntries() {
+        if (MOB_TARGETS_CACHE.isEmpty()) {
+            return;
+        }
+
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+
+        MOB_TARGETS_CACHE.entrySet().removeIf(entry -> {
+            Entity mob = level.getEntity(entry.getKey());
+            return mob == null || !mob.isAlive();
+        });
+    }
+
+    // Methods
     public static void updateMobTargets(int mobId, List<Integer> targetIds) {
         if (targetIds.isEmpty()) {
             MOB_TARGETS_CACHE.remove(mobId);
@@ -50,6 +83,23 @@ public class DebugManager {
         for (List<Integer> targets : MOB_TARGETS_CACHE.values()) {
             if (targets.contains(player.getId())) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isPlayerTargetForMobType(Player player, EntityType<?> targetType) {
+        if (player == null || !player.isAlive() || targetType == null) return false;
+
+        for (Map.Entry<Integer, List<Integer>> entry : MOB_TARGETS_CACHE.entrySet()) {
+            int mobId = entry.getKey();
+            List<Integer> targetIds = entry.getValue();
+
+            Entity entity = player.level().getEntity(mobId);
+            if (entity instanceof LivingEntity living) {
+                if (living.getType().equals(targetType) && targetIds.contains(player.getId())) {
+                    return true;
+                }
             }
         }
         return false;

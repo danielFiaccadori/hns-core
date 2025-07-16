@@ -230,16 +230,12 @@ public class DamageManager {
             }
         }
 
-        if (HackersAndSlashers.serverConfig.should_critical_scale_with_enchantments) {
-            if (isMelee) {
-                int sharpness = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sharpness"));
-                stats.enchantmentBonus = 1 + sharpness * 0.05f;
-            } else if (isRanged) {
-                int power = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "power"));
-                stats.enchantmentBonus = 1 + power * 0.075f;
-            }
-        } else {
-            stats.enchantmentBonus = 1;
+        if (isMelee) {
+            int sharpness = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sharpness"));
+            stats.enchantmentBonus = 1 + sharpness * 0.05f;
+        } else if (isRanged) {
+            int power = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "power"));
+            stats.enchantmentBonus = 1 + power * 0.075f;
         }
 
         stats.finalMultiplier = stats.baseMultiplier * stats.enchantmentBonus;

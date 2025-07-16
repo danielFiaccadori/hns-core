@@ -26,6 +26,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.entity.monster.warden.Warden;
 
@@ -214,13 +215,21 @@ public class DatapackHelper {
         }
 
         if (mob instanceof EnderDragon || mob instanceof WitherBoss) {
-            modifiers.add(namespace + ":true_vision");
             modifiers.add(namespace + ":boss");
+        }
+
+        if (mob instanceof EnderMan) {
+            modifiers.add(namespace + ":true_vision");
+            modifiers.add(namespace + ":farsighted");
         }
 
         if (mob instanceof Warden || mob instanceof Bat) {
             modifiers.add(namespace + ":blind");
             modifiers.add(namespace + ":attentive");
+        }
+
+        if (mob instanceof Warden) {
+            modifiers.add(namespace + ":berserker");
         }
 
         if (mob instanceof AgeableMob) {
@@ -232,7 +241,7 @@ public class DatapackHelper {
         }
 
         if (mob instanceof AbstractIllager) {
-            modifiers.add(namespace + ":berserker");
+            modifiers.add(namespace + ":relentless");
         }
 
         if (mob instanceof FlyingMob || mob instanceof EnderDragon) {

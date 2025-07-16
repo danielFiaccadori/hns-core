@@ -16,12 +16,12 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-public record S2C_PacketUpdateDebuggerData(int mobId, List<Integer> targetIds) implements CustomPacketPayload {
+public record S2C_PacketUpdateClientTargetData(int mobId, List<Integer> targetIds) implements CustomPacketPayload {
 
-    public static final Type<S2C_PacketUpdateDebuggerData> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "s2c_sync_debugger_data"));
+    public static final Type<S2C_PacketUpdateClientTargetData> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "s2c_sync_client_target_data"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketUpdateDebuggerData> STREAM_CODEC =
+    public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketUpdateClientTargetData> STREAM_CODEC =
             StreamCodec.of(
                     (buf, packet) -> {
                         buf.writeVarInt(packet.mobId());
@@ -30,11 +30,11 @@ public record S2C_PacketUpdateDebuggerData(int mobId, List<Integer> targetIds) i
                     (buf) -> {
                         int mobId = buf.readVarInt();
                         List<Integer> targetIds = buf.readList(FriendlyByteBuf::readVarInt);
-                        return new S2C_PacketUpdateDebuggerData(mobId, targetIds);
+                        return new S2C_PacketUpdateClientTargetData(mobId, targetIds);
                     }
             );
 
-    public static void handleData(final S2C_PacketUpdateDebuggerData message, final IPayloadContext context) {
+    public static void handleData(final S2C_PacketUpdateClientTargetData message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
             context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
@@ -45,10 +45,8 @@ public record S2C_PacketUpdateDebuggerData(int mobId, List<Integer> targetIds) i
     }
 
     @OnlyIn(Dist.CLIENT)
-    private static void handleClientData(S2C_PacketUpdateDebuggerData message) {
-        if (HackersAndSlashersClient.config != null && HackersAndSlashersClient.config.enable_critical_burst) {
-            DebugManager.updateMobTargets(message.mobId(), message.targetIds());
-        }
+    private static void handleClientData(S2C_PacketUpdateClientTargetData message) {
+        DebugManager.updateMobTargets(message.mobId(), message.targetIds());
     }
 
     @Override
