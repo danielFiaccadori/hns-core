@@ -15,7 +15,7 @@ public class MobModifiersOverride {
     public List<String> modifiers = new ArrayList<>();
 
     public static class PerceptionConfig {
-        public Boolean hasTrueVision = null;
+        public Boolean hasTrueSight = null;
 
         public Double visualAccuracy = null;
         public Double auditiveAccuracy = null;
@@ -26,18 +26,18 @@ public class MobModifiersOverride {
         public Integer listeningRange = null;
         public Integer visionRange = null;
 
-        public Boolean collectivePerception = null;
+        public Boolean packTactics = null;
         public Boolean canSearch = null;
         public Boolean canLookAround = null;
-        public Boolean canChangeTarget = null;
+        public Boolean canSwitchTargets = null;
 
         public Float rangedAttackRange = null;
 
         public static PerceptionConfig fromJson(JsonObject json) {
             PerceptionConfig config = new PerceptionConfig();
 
-            if (json.has("hasTrueVision")) {
-                config.hasTrueVision = json.get("hasTrueVision").getAsBoolean();
+            if (json.has("hasTrueSight")) {
+                config.hasTrueSight = json.get("hasTrueSight").getAsBoolean();
             }
             if (json.has("visualAccuracy")) {
                 config.visualAccuracy = json.get("visualAccuracy").getAsDouble();
@@ -57,8 +57,8 @@ public class MobModifiersOverride {
             if (json.has("visionRange")) {
                 config.visionRange = json.get("visionRange").getAsInt();
             }
-            if (json.has("collectivePerception")) {
-                config.collectivePerception = json.get("collectivePerception").getAsBoolean();
+            if (json.has("packTactics")) {
+                config.packTactics = json.get("packTactics").getAsBoolean();
             }
             if (json.has("canSearch")) {
                 config.canSearch = json.get("canSearch").getAsBoolean();
@@ -66,8 +66,8 @@ public class MobModifiersOverride {
             if (json.has("canLookAround")) {
                 config.canLookAround = json.get("canLookAround").getAsBoolean();
             }
-            if (json.has("canChangeTarget")) {
-                config.canChangeTarget = json.get("canChangeTarget").getAsBoolean();
+            if (json.has("canSwitchTargets")) {
+                config.canSwitchTargets = json.get("canSwitchTargets").getAsBoolean();
             }
             if (json.has("rangedAttackRange")) {
                 config.rangedAttackRange = json.get("rangedAttackRange").getAsFloat();

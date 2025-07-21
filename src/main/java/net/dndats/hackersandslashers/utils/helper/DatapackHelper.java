@@ -51,11 +51,11 @@ public class DatapackHelper {
         resolvedConfig.lightSensibility = 0f;
         resolvedConfig.visualAccuracy = 1.0;
         resolvedConfig.auditiveAccuracy = 1.0;
-        resolvedConfig.collectivePerception = false;
+        resolvedConfig.packTactics = false;
         resolvedConfig.canSearch = true;
         resolvedConfig.canLookAround = true;
-        resolvedConfig.canChangeTarget = true;
-        resolvedConfig.hasTrueVision = false;
+        resolvedConfig.canSwitchTargets = true;
+        resolvedConfig.hasTrueSight = false;
 
         if (override != null) {
             if (override.perception != null) {
@@ -66,13 +66,13 @@ public class DatapackHelper {
                 if (jsonConfig.lightSensibility != null) resolvedConfig.lightSensibility = jsonConfig.lightSensibility;
                 if (jsonConfig.visualAccuracy != null) resolvedConfig.visualAccuracy = jsonConfig.visualAccuracy;
                 if (jsonConfig.auditiveAccuracy != null) resolvedConfig.auditiveAccuracy = jsonConfig.auditiveAccuracy;
-                if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
-                if (jsonConfig.collectivePerception != null)
-                    resolvedConfig.collectivePerception = jsonConfig.collectivePerception;
+                if (jsonConfig.hasTrueSight != null) resolvedConfig.hasTrueSight = jsonConfig.hasTrueSight;
+                if (jsonConfig.packTactics != null)
+                    resolvedConfig.packTactics = jsonConfig.packTactics;
                 if (jsonConfig.canSearch != null) resolvedConfig.canSearch = jsonConfig.canSearch;
                 if (jsonConfig.canLookAround != null) resolvedConfig.canLookAround = jsonConfig.canLookAround;
-                if (jsonConfig.hasTrueVision != null) resolvedConfig.hasTrueVision = jsonConfig.hasTrueVision;
-                if (jsonConfig.canChangeTarget != null) resolvedConfig.canChangeTarget = jsonConfig.canChangeTarget;
+                if (jsonConfig.hasTrueSight != null) resolvedConfig.hasTrueSight = jsonConfig.hasTrueSight;
+                if (jsonConfig.canSwitchTargets != null) resolvedConfig.canSwitchTargets = jsonConfig.canSwitchTargets;
                 if (jsonConfig.rangedAttackRange != null)
                     resolvedConfig.rangedAttackRange = jsonConfig.rangedAttackRange;
             }
@@ -108,11 +108,11 @@ public class DatapackHelper {
     }
 
     public static boolean canChangeTarget(Mob mob) {
-        return getResolvedPerceptionConfig(mob).canChangeTarget;
+        return getResolvedPerceptionConfig(mob).canSwitchTargets;
     }
 
     public static boolean hasMobTrueVision(Mob mob) {
-        return getResolvedPerceptionConfig(mob).hasTrueVision;
+        return getResolvedPerceptionConfig(mob).hasTrueSight;
     }
 
     public static boolean canMobLookAround(Mob mob) {
@@ -124,7 +124,7 @@ public class DatapackHelper {
     }
 
     public static boolean hasMobCollectivePerception(Mob mob) {
-        return getResolvedPerceptionConfig(mob).collectivePerception;
+        return getResolvedPerceptionConfig(mob).packTactics;
     }
 
     public static double getMobAuditiveAccuracy(Mob mob) {
@@ -201,56 +201,120 @@ public class DatapackHelper {
         return false;
     }
 
-    public static List<String> autogenerateModifiers(Mob mob) {
+    private static List<String> generateBaseType(Mob mob) {
         List<String> modifiers = new ArrayList<>();
         String namespace = HackersAndSlashers.MODID;
 
-        if (EntityHelper.isNocturnalMob(mob) || mob instanceof Spider || mob instanceof Cat) {
-            modifiers.add(namespace + ":nocturnal");
+        if (mob instanceof Animal) {
+            modifiers.add(namespace + ":animal");
+        }
+
+        if (EntityHelper.isHumanoid(mob)) {
+            modifiers.add(namespace + ":sentient");
+        }
+
+        if (EntityHelper.isMonster(mob)) {
+            modifiers.add(namespace + ":monster");
+        }
+
+        return modifiers;
+    }
+
+    private static List<String> generateArchetypes(Mob mob) {
+        List<String> modifiers = new ArrayList<>();
+        String namespace = HackersAndSlashers.MODID;
+
+        if (EntityHelper.isUndead(mob)) {
+            modifiers.add(namespace + ":undead");
         }
 
         if (mob instanceof AbstractSkeleton) {
             modifiers.add(namespace + ":marksman");
-            modifiers.add(namespace + ":farsighted");
         }
 
         if (mob instanceof EnderDragon || mob instanceof WitherBoss) {
             modifiers.add(namespace + ":boss");
         }
 
-        if (mob instanceof EnderMan) {
-            modifiers.add(namespace + ":true_vision");
-            modifiers.add(namespace + ":farsighted");
-        }
-
-        if (mob instanceof Warden || mob instanceof Bat) {
-            modifiers.add(namespace + ":blind");
-            modifiers.add(namespace + ":attentive");
-        }
-
         if (mob instanceof Warden) {
             modifiers.add(namespace + ":berserker");
-        }
-
-        if (mob instanceof AgeableMob) {
-            modifiers.add(namespace + ":nearsighted");
-        }
-
-        if (mob instanceof Wolf || mob instanceof Spider) {
-            modifiers.add(namespace + ":collective_mind");
         }
 
         if (mob instanceof AbstractIllager) {
             modifiers.add(namespace + ":relentless");
         }
 
-        if (mob instanceof FlyingMob || mob instanceof EnderDragon) {
-            modifiers.add(namespace + ":farsighted");
+        if (mob instanceof Spider || mob instanceof Wolf) {
+            modifiers.add(namespace + ":pack_tactics");
         }
 
-        if (mob instanceof Animal) {
-            modifiers.add(namespace + ":animal");
+        return modifiers;
+    }
+
+    private static List<String> generateTraits(Mob mob) {
+        List<String> modifiers = new ArrayList<>();
+        String namespace = HackersAndSlashers.MODID;
+
+        if (EntityHelper.isNocturnalMob(mob)) {
+            modifiers.add(namespace + ":nocturnal");
         }
+
+        return modifiers;
+    }
+
+    public static List<String> autogenerateModifiers(Mob mob) {
+        List<String> modifiers = new ArrayList<>();
+        String namespace = HackersAndSlashers.MODID;
+
+        modifiers.addAll(generateBaseType(mob));
+        modifiers.addAll(generateArchetypes(mob));
+        modifiers.addAll(generateTraits(mob));
+//        if (EntityHelper.isNocturnalMob(mob) || mob instanceof Spider || mob instanceof Cat) {
+//            modifiers.add(namespace + ":nocturnal");
+//        }
+//
+//        if (mob instanceof AbstractSkeleton) {
+//            modifiers.add(namespace + ":vigilant");
+//            modifiers.add(namespace + ":farsighted");
+//        }
+//
+//        if (mob instanceof EnderDragon || mob instanceof WitherBoss) {
+//            modifiers.add(namespace + ":boss");
+//        }
+//
+//        if (mob instanceof EnderMan) {
+//            modifiers.add(namespace + ":true_sight");
+//            modifiers.add(namespace + ":farsighted");
+//        }
+//
+//        if (mob instanceof Warden || mob instanceof Bat) {
+//            modifiers.add(namespace + ":blind");
+//            modifiers.add(namespace + ":attentive");
+//        }
+//
+//        if (mob instanceof Warden) {
+//            modifiers.add(namespace + ":berserker");
+//        }
+//
+//        if (mob instanceof AgeableMob) {
+//            modifiers.add(namespace + ":dim_sighted");
+//        }
+//
+//        if (mob instanceof Wolf || mob instanceof Spider) {
+//            modifiers.add(namespace + ":collective_mind");
+//        }
+//
+//        if (mob instanceof AbstractIllager) {
+//            modifiers.add(namespace + ":relentless");
+//        }
+//
+//        if (mob instanceof FlyingMob || mob instanceof EnderDragon) {
+//            modifiers.add(namespace + ":farsighted");
+//        }
+//
+//        if (mob instanceof Animal) {
+//            modifiers.add(namespace + ":animal");
+//        }
 
         return modifiers;
     }

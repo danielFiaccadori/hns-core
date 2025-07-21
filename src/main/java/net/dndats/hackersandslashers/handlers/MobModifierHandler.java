@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ai.MobModifierBehavior;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.modifier.MobModifierBehavior;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;

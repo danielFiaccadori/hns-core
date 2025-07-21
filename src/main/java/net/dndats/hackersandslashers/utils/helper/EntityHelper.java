@@ -18,8 +18,12 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -208,6 +212,19 @@ public class EntityHelper {
 
     public static boolean isNocturnalMob(Mob mob) {
         return (mob.getType().is(EntityTypeTags.UNDEAD) && !(mob instanceof Husk));
+    }
+
+    public static boolean isUndead(Mob mob) {
+        return (mob.getType().is(EntityTypeTags.UNDEAD));
+    }
+
+    public static boolean isMonster(Mob mob) {
+        return (!isHumanoid(mob) && mob instanceof Monster);
+    }
+
+    public static boolean isHumanoid(Mob mob) {
+        if (mob instanceof Animal) return false;
+        return mob instanceof AbstractIllager || mob instanceof AbstractVillager;
     }
 
     // Helper for ModDataAttachments Access
