@@ -126,6 +126,18 @@ public class FancyLogger {
         );
     }
 
+    public static void executeOnDevEnv(Runnable runnable) {
+        if (IS_DEV_ENV) {
+            try {
+                runnable.run();
+            } catch (Exception e) {
+                logDevelopment(e, null);
+            }
+        } else {
+            HackersAndSlashers.LOGGER.warn("This method should only be used in development environments.");
+        }
+    }
+
     private static int run(CommandContext<CommandSourceStack> context) {
         try {
             throw new NullPointerException("Error command test!");

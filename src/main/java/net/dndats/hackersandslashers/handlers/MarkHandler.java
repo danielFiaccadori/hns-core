@@ -6,23 +6,30 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.dndats.hackersandslashers.common.setup.ModMobModifiers;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.modifier.MobModifierType;
 import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -34,8 +41,6 @@ import org.apache.commons.lang3.text.WordUtils;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
-import java.awt.*;
-import java.util.List;
 import java.util.*;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
@@ -60,21 +65,12 @@ public class MarkHandler {
         if (player == null) return;
 
         if (player.isScoping()) {
-            Optional<Entity> targetedEntity = performExtendedRaycast(player);
+            Optional<Entity> toMarkEntity = performExtendedRaycast(player, false);
+            Optional<Entity> toTriggerDetailsEntity = performExtendedRaycast(player, true);
 
-            targetedEntity.ifPresent(entity -> {
-                if (entity instanceof LivingEntity target) {
-                    if (!MarkedTargetsManager.isMarked(target)) {
-                        MarkedTargetsManager.addMarkedTarget(target, 20 * 20);
-                        if (player.level().isClientSide()) {
-                            player.level().playLocalSound(
-                                    player.getX(), player.getY(), player.getZ(),
-                                    SoundEvents.UI_BUTTON_CLICK.value(),
-                                    player.getSoundSource(), 0.25f, 2f, false
-                            );
-
-                        }
-                    } else {
+            toTriggerDetailsEntity.ifPresent(entity -> {
+                if (entity instanceof LivingEntity toSeeDetails) {
+                    if (MarkedTargetsManager.isMarked(toSeeDetails)) {
                         if (player.level().isClientSide()) {
                             player.level().playLocalSound(
                                     player.getX(), player.getY(), player.getZ(),
@@ -83,7 +79,22 @@ public class MarkHandler {
                             );
 
                         }
-                        MarkedTargetsManager.toggleState(target);
+                        MarkedTargetsManager.toggleState(toSeeDetails);
+                    }
+                    event.setCanceled(true);
+                }
+            });
+            toMarkEntity.ifPresent(entity -> {
+                if (entity instanceof LivingEntity toMark) {
+                    if (!MarkedTargetsManager.isMarked(toMark)) {
+                        MarkedTargetsManager.addMarkedTarget(toMark, 20 * 20);
+                        if (player.level().isClientSide()) {
+                            player.level().playLocalSound(
+                                    player.getX(), player.getY(), player.getZ(),
+                                    SoundEvents.UI_BUTTON_CLICK.value(),
+                                    player.getSoundSource(), 0.25f, 2f, false
+                            );
+                        }
                     }
                     event.setCanceled(true);
                 }
@@ -108,7 +119,7 @@ public class MarkHandler {
             poseStack.pushPose();
             poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
 
-            Optional<Entity> pointedEntity = performExtendedRaycast(player);
+            Optional<Entity> pointedEntity = performExtendedRaycast(player, true);
 
             level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
                 if (mob.isAlive()) {
@@ -119,7 +130,7 @@ public class MarkHandler {
 //                                DatapackHelper.getMobFov(mob),
 //                                10);
                         if (pointedEntity.isPresent() && pointedEntity.get() == mob && player.isScoping()) {
-                            drawInfoBox(poseStack, bufferSource, mob);
+                            drawInfoBox(poseStack, bufferSource, mob, event);
                         }
                     }
                 }
@@ -130,7 +141,7 @@ public class MarkHandler {
         }
     }
 
-    private static void drawInfoBox(PoseStack poseStack, MultiBufferSource bufferSource, Mob mob) {
+    private static void drawInfoBox(PoseStack poseStack, MultiBufferSource bufferSource, Mob mob, RenderLevelStageEvent event) {
         List<TooltipElement> elements = buildStealthModifierElements(mob);
         if (elements.isEmpty()) return;
 
@@ -149,16 +160,21 @@ public class MarkHandler {
         boxWidth -= 1;
 
         poseStack.pushPose();
-        poseStack.translate(mob.getX(), mob.getY() + mob.getEyeHeight(), mob.getZ());
+
+        double x = Mth.lerp(event.getPartialTick().getGameTimeDeltaTicks(), mob.xOld, mob.getX());
+        double y = Mth.lerp(event.getPartialTick().getGameTimeDeltaTicks(), mob.yOld, mob.getY());
+        double z = Mth.lerp(event.getPartialTick().getGameTimeDeltaTicks(), mob.zOld, mob.getZ());
+
+        poseStack.translate(x, y + mob.getEyeHeight(), z);
         poseStack.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
 
         float leftOffset = mob.getBbWidth();
         poseStack.translate(leftOffset, 0, 0);
 
         poseStack.scale(
-                0.020f,
-                -0.020f,
-                0.020f
+                0.015f,
+                -0.015f,
+                0.015f
         );
 
         Matrix4f matrix = poseStack.last().pose();
@@ -174,17 +190,18 @@ public class MarkHandler {
             int currentY = 0;
             for (TooltipElement element : elements) {
                 if (element instanceof TooltipElement.TextElement txt) {
-                    Component textToRender = Component.nullToEmpty(
-                            txt.text().getString().substring(0, 1).toUpperCase()
-                                    + txt.text().getString().substring(1));
+
+                    String original = txt.text().getString();
+                    String capitalized = original.substring(0, 1).toUpperCase() + original.substring(1);
+
+                    Component textToRender = Component.literal(capitalized).setStyle(txt.text().getStyle());
 
                     float textXOffset = 0;
 
                     float alphaF = MarkedTargetsManager.getRemainingAlpha(mob);
                     int alpha = (int) (alphaF * 255.0f);
-                    int color = (alpha << 24) | 0xFFFFFF;
 
-                    font.drawInBatch(textToRender, textXOffset, (float) currentY, color, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
+                    font.drawInBatch(textToRender, textXOffset, (float) currentY, 0xFFFFFF, false, matrix, bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
 
                     currentY += lineHeight;
                 }
@@ -208,37 +225,59 @@ public class MarkHandler {
         List<TooltipElement> elements = new ArrayList<>();
         for (String modifierId : modifiers) {
             ResourceLocation key = ResourceLocation.tryParse(modifierId);
-            ModMobModifiers
-                    .getModifier(key)
-                    .ifPresent(info -> {
-                        String icon = ModMobModifiers.getIcon(key).orElse("");
-                        String name = WordUtils.capitalizeFully(
-                                key.getPath().replace("_", " ")
-                        );
+            ModMobModifiers.getModifier(key).ifPresent(info -> {
+                Optional<MobModifierType> type = ModMobModifiers.getType(key);
 
-                        Component text = Component
-                                .literal(icon + " " + name)
-                                .withStyle(s -> s.withColor(Color.WHITE.getRGB()));
+                ChatFormatting color = ChatFormatting.RESET;
 
-                        elements.add(new TooltipElement.TextElement(text));
-                    });
+                if (type.isPresent() && type.get().equals(MobModifierType.NATURE)) {
+                    if (mob instanceof Enemy) {
+                        color = ChatFormatting.RED;
+                    } else if (mob instanceof NeutralMob) {
+                        color = ChatFormatting.YELLOW;
+                    } else {
+                        color = ChatFormatting.GREEN;
+                    }
+                }
+
+                String icon = ModMobModifiers.getIcon(key).orElse("");
+                String name = key != null
+                        ? WordUtils.capitalizeFully(key.getPath().replace("_", " "))
+                        : "";
+
+                Style textStyle = Style.EMPTY.withColor(color);
+
+                Component text = Component.literal(icon + " " + name).setStyle(textStyle);
+                elements.add(new TooltipElement.TextElement(text));
+            });
         }
         return elements;
     }
 
-    private static Optional<Entity> performExtendedRaycast(Player player) {
+    private static Optional<Entity> performExtendedRaycast(Player player, boolean ignoreWalls) {
         Vec3 startPos = player.getEyePosition();
-
         Vec3 lookVec = player.getLookAngle();
-
         Vec3 endPos = startPos.add(lookVec.scale(MARKING_RANGE));
+
+        Level level = player.level();
+
+        HitResult blockHitResult = null;
+        if (!ignoreWalls) {
+            blockHitResult = level.clip(new ClipContext(
+                    startPos,
+                    endPos,
+                    ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE,
+                    player
+            ));
+        }
 
         AABB searchBox = player.getBoundingBox()
                 .expandTowards(lookVec.scale(MARKING_RANGE))
-                .inflate(1.0D, 1.0D, 1.0D);
+                .inflate(1.0D);
 
         EntityHitResult entityHitResult = ProjectileUtil.getEntityHitResult(
-                player.level(),
+                level,
                 player,
                 startPos,
                 endPos,
@@ -250,9 +289,19 @@ public class MarkHandler {
             return Optional.empty();
         }
 
-        return Optional.of(entityHitResult.getEntity());
-    }
+        if (ignoreWalls || blockHitResult.getType() == HitResult.Type.MISS) {
+            return Optional.of(entityHitResult.getEntity());
+        }
 
+        double blockDist = startPos.distanceTo(blockHitResult.getLocation());
+        double entityDist = startPos.distanceTo(entityHitResult.getLocation());
+
+        if (entityDist < blockDist) {
+            return Optional.of(entityHitResult.getEntity());
+        }
+
+        return Optional.empty();
+    }
 
     public static void drawStackedVisionCone(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Mob mob, double visionRange, double horizontalFov, double verticalFov) {
         int numberOfLayers = 20;

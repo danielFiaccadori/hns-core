@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.impl.combat.mechanics.ai;
+package net.dndats.hackersandslashers.impl.combat.mechanics.ai.modifier;
 
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.util.Mth;
