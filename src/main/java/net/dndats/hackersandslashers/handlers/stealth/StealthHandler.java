@@ -47,12 +47,13 @@ public class StealthHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleStealthBehaviorVision(EntityTickEvent.Pre event) {
         try {
-            // "Tick per slot" technique
-            Mob mob = (Mob) event.getEntity();
-            long gameTime = mob.level().getGameTime();
-            if ((mob.getId() % 5) != (gameTime % 5)) return;
+            if (event.getEntity() instanceof Mob mob) {
+                // "Tick per slot" technique
+                long gameTime = mob.level().getGameTime();
+                if ((mob.getId() % 5) != (gameTime % 5)) return;
 
-            StealthManager.mobVisualPerception(event);
+                StealthManager.mobVisualPerception(event);
+            }
         } catch (Exception e) {
             FancyLogger.log(e);
         }
