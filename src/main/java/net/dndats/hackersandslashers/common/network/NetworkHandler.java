@@ -1,5 +1,7 @@
 package net.dndats.hackersandslashers.common.network;
 
+import net.dndats.api.animations.C2S_PacketServerCancelAnimation;
+import net.dndats.api.animations.C2S_PacketServerPlayAnimation;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.*;
 import net.minecraft.network.FriendlyByteBuf;

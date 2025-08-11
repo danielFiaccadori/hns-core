@@ -8,7 +8,6 @@ import dev.kosmx.playerAnim.api.layered.modifier.AbstractFadeModifier;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -16,13 +15,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
@@ -54,23 +51,49 @@ public record S2C_PacketPlayAnimationAtPlayer(String animationName, Integer enti
     private static void handleClientData(S2C_PacketPlayAnimationAtPlayer message) {
         Level level = Minecraft.getInstance().level;
         if (Minecraft.getInstance().player == null || level == null) return;
-        if (level.getEntity(message.entityId()) != null) {
-            Player player = (Player) level.getEntity(message.entityId());
-            if (player == Minecraft.getInstance().player) return;
-            if (player instanceof AbstractClientPlayer clientPlayer) {
-                Object associatedData = PlayerAnimationAccess.getPlayerAssociatedData(clientPlayer).get(ResourceLocation
-                        .fromNamespaceAndPath(HackersAndSlashers.MODID, "player_animations"));
-                if (associatedData instanceof ModifierLayer<?> modifierLayer) {
-                    @SuppressWarnings("unchecked")
-                    var animation = (ModifierLayer<IAnimation>) modifierLayer;
-                    animation.replaceAnimationWithFade(
-                            AbstractFadeModifier.functionalFadeIn(20, (modelName, type, value) -> value),
-                            Objects.requireNonNull(PlayerAnimationRegistry.getAnimation(ResourceLocation.fromNamespaceAndPath
-                                            (HackersAndSlashers.MODID, message.animationName())))
-                                    .playAnimation()
-                                    .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
-                                    .setFirstPersonConfiguration(new FirstPersonConfiguration().setShowRightArm(false).setShowLeftItem(true)));
+
+        Entity e = level.getEntity(message.entityId());
+        if (!(e instanceof Player player)) return;
+
+        if (player == Minecraft.getInstance().player) return;
+
+        if (player instanceof AbstractClientPlayer clientPlayer) {
+            ResourceLocation animId = Objects.requireNonNull(
+                    ResourceLocation.tryParse(message.animationName()),
+                    "Invalid animation id: " + message.animationName()
+            );
+
+            ResourceLocation layerLoc = ResourceLocation.fromNamespaceAndPath(
+                    HackersAndSlashers.MODID, "player_animations"
+            );
+            Object associatedData = PlayerAnimationAccess
+                    .getPlayerAssociatedData(clientPlayer)
+                    .get(layerLoc);
+
+            if (associatedData instanceof ModifierLayer<?> modifierLayer) {
+                @SuppressWarnings("unchecked")
+                ModifierLayer<IAnimation> animation = (ModifierLayer<IAnimation>) modifierLayer;
+
+                var animDef = PlayerAnimationRegistry.getAnimation(animId);
+                if (animDef == null) {
+                    HackersAndSlashers.LOGGER.warn("Animation not found in registry: {}", animId);
+                    return;
                 }
+
+                animation.replaceAnimationWithFade(
+                        AbstractFadeModifier.functionalFadeIn(20, (modelName, type, value) -> value),
+                        animDef.playAnimation()
+                                .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
+                                .setFirstPersonConfiguration(
+                                        new FirstPersonConfiguration()
+                                                .setShowRightArm(false)
+                                                .setShowLeftItem(true)
+                                )
+                );
+            } else {
+                HackersAndSlashers.LOGGER.warn(
+                        "No ModifierLayer found for player_animations on player {}", clientPlayer.getName().getString()
+                );
             }
         }
     }

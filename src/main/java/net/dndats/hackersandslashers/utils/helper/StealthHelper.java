@@ -201,7 +201,7 @@ public class StealthHelper {
             personalSpace = personalSpace.inflate(0.75);
         } else {
             // If the mob is not looking at the player, we consider a smaller personal space
-            personalSpace = personalSpace.inflate(0.5);
+            personalSpace = personalSpace.inflate(0.25);
         }
 
         return personalSpace.intersects(playerBoundingBox);

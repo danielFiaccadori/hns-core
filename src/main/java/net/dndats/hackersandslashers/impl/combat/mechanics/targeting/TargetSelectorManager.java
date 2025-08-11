@@ -63,7 +63,9 @@ public class TargetSelectorManager {
                                 shouldSwitch = newTargetStats.getThreatLevel() > currentTargetStats.getThreatLevel();
                             }
 
-                            if (shouldSwitch && newTarget != currentTarget && !TargetSelectorHelper.isFriendly(mob, newTarget)) {
+                            if (shouldSwitch && newTarget != currentTarget
+                                    && !TargetSelectorHelper.isFriendly(mob, newTarget)
+                                    && TargetSelectorHelper.canTarget(mob, newTarget)) {
                                 TargetSelectorHelper.changeTargetTo(mob, newTarget);
                             }
                         }

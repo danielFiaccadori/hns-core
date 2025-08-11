@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.handlers;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerBashExecute;
-import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
+import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -36,7 +36,7 @@ public class BashKeybindHandler {
             if (BashManager.canBash(player)) {
                 if (currentBashCooldown >= BashManager.getCooldown(player)) {
                     currentBashCooldown = 0;
-                    AnimationHelper.playBashAnimation(player);
+                    Animator.playBashAnimation(player);
                     BashManager.triggerBashing(5, player);
                     PacketDistributor.sendToServer(new C2S_PacketServerBashExecute());
                 }
