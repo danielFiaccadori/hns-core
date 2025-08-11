@@ -16,7 +16,7 @@ public class CameraShake {
 
     public static void triggerCameraShake(int duration, float intensity) {
         shakeDuration = duration;
-        shakeIntensity = intensity;
+        shakeIntensity = Math.min(intensity, 10);
         currentIntensity = intensity;
     }
 

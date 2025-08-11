@@ -7,12 +7,28 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
 
 public class TargetSelectorHelper {
+
+    public static boolean canTarget(Mob mob, LivingEntity other) {
+        if (mob == null || other == null || !mob.isAlive() || !other.isAlive()) return false;
+
+        if (other instanceof Player player) {
+            if (player.isSpectator() || player.isCreative()) {
+                return false;
+            }
+        }
+
+        if (!mob.canAttack(other)) return false;
+
+        TargetingConditions conditions = TargetingConditions.forCombat();
+        return conditions.test(mob, other);
+    }
 
     public static boolean isFriendly(Mob mob, LivingEntity other) {
         if (mob == null || other == null) {

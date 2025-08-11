@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.client.animations;
+package net.dndats.api.animations;
 
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
@@ -6,18 +6,15 @@ import dev.kosmx.playerAnim.api.layered.IAnimation;
 import dev.kosmx.playerAnim.api.layered.ModifierLayer;
 import dev.kosmx.playerAnim.api.layered.modifier.AbstractFadeModifier;
 import dev.kosmx.playerAnim.api.layered.modifier.AdjustmentModifier;
-import dev.kosmx.playerAnim.api.layered.modifier.SpeedModifier;
 import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerCancelAnimation;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.api.distmarker.Dist;
@@ -92,11 +89,22 @@ public class PlayerAnimator {
      * @param animationName The animation to be played.
      */
 
-    public static void playAnimation(LevelAccessor world, Entity entity, String animationName) {
+    public static void playAnimation(LevelAccessor world, Entity entity, String animationName, boolean displayHands, boolean displayItems) {
         try {
             if (world.isClientSide()) {
-                playClientAnimation(entity, animationName);
+                playClientAnimation(entity, animationName, displayHands, displayItems);
             } else {
+                playServerAnimation(world, entity, animationName);
+            }
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::playAnimation: {}", e.getMessage(), e);
+        }
+    }
+
+    // For server side animations with display hands/items
+    public static void playAnimation(LevelAccessor world, Entity entity, String animationName) {
+        try {
+            if (!world.isClientSide()) {
                 playServerAnimation(world, entity, animationName);
             }
         } catch (Exception e) {
@@ -135,23 +143,30 @@ public class PlayerAnimator {
         }
     }
 
-    private static void playClientAnimation(Entity entity, String animationName) {
-        if (entity instanceof AbstractClientPlayer) {
-            Object associatedData = PlayerAnimationAccess.getPlayerAssociatedData((AbstractClientPlayer) entity)
-                    .get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_animations"));
+    private static void playClientAnimation(Entity entity, String animationName, boolean displayHands, boolean displayItems) {
+        if (entity instanceof AbstractClientPlayer player) {
+            ResourceLocation animToPlayLoc = Objects.requireNonNull(ResourceLocation.tryParse(animationName));
+            ResourceLocation layerLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_animations");
+
+            Object associatedData = PlayerAnimationAccess.getPlayerAssociatedData(player)
+                    .get(layerLoc);
+
             if (associatedData instanceof ModifierLayer<?> modifierLayer) {
                 @SuppressWarnings("unchecked")
                 var animation = (ModifierLayer<IAnimation>) modifierLayer;
                 if (!animation.isActive()) {
                     animation.replaceAnimationWithFade(
                             AbstractFadeModifier.functionalFadeIn(20, (modelName, type, value) -> value),
-                            Objects.requireNonNull(PlayerAnimationRegistry.getAnimation(
-                                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationName)))
+                                    Objects.requireNonNull(PlayerAnimationRegistry.getAnimation(animToPlayLoc))
                                     .playAnimation()
                                     .setFirstPersonMode(getFirstPersonAlternatives())
                                     .setFirstPersonConfiguration(new FirstPersonConfiguration()
-                                            .setShowRightArm(false)
-                                            .setShowLeftItem(true)));
+                                            .setShowRightArm(displayHands)
+                                            .setShowLeftArm(displayHands)
+                                            .setShowRightItem(displayItems)
+                                            .setShowLeftItem(displayItems)
+                                    )
+                    );
                 }
             }
         }

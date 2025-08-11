@@ -1,8 +1,7 @@
-package net.dndats.hackersandslashers.common.network.packets;
+package net.dndats.api.animations;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 
-import net.dndats.hackersandslashers.client.animations.PlayerAnimator;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;

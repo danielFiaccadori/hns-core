@@ -1,23 +1,19 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
-import net.dndats.hackersandslashers.client.animations.PlayerAnimator;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerPlayAnimation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 @OnlyIn(Dist.CLIENT)
-public class AnimationHelper {
+public class Animator {
 
-    private static void playAnimation(Player player, String animationKey) {
-        PlayerAnimator.playAnimation(player.level(), player, animationKey);
-        PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(animationKey));
-        PlayerHelper.alignPlayerAxis(player);
+    private static void playAnimation(Player player, String animationKey, boolean displayHands, boolean displayItems) {
+        net.dndats.api.helper.AnimationHelper.playAnimation(player, animationKey, displayHands, displayItems);
     }
 
     public static void cancelAnimation(Player player) {
@@ -31,23 +27,22 @@ public class AnimationHelper {
             ItemStack offHand = player.getOffhandItem();
 
             if (ItemHelper.isParryItem(mainHand) && ItemHelper.isParryItem(offHand)) {
-                playAnimation(player, weaponCategory + "_dh");
+                playAnimation(player, "hackersandslashers:" + weaponCategory + "_dh", false, true);
             } else if (ItemHelper.isParryItem(mainHand)) {
-                playAnimation(player, weaponCategory + "_oh");
+                playAnimation(player, "hackersandslashers:" + weaponCategory + "_oh", false, true);
             } else {
-                playAnimation(player, weaponCategory + "_oh");
+                playAnimation(player, "hackersandslashers:" + weaponCategory + "_oh", false, true);
             }
-
         } else {
-            playAnimation(player, "parry_generic_oh");
+            playAnimation(player, "hackersandslashers:parry_generic_oh", false, true);
         }
     }
 
     public static void playBashAnimation(Player player) {
         if (player.getMainHandItem().getItem() instanceof ShieldItem) {
-            playAnimation(player, "bash_generic_rh");
+            playAnimation(player, "hackersandslashers:bash_generic_rh", false, true);
         } else {
-            playAnimation(player, "bash_generic_lh");
+            playAnimation(player, "hackersandslashers:bash_generic_lh", false, true);
         }
     }
 
