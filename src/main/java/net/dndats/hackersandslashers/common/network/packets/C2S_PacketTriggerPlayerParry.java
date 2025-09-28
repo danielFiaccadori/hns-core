@@ -1,11 +1,10 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
+import net.dndats.api.assets.SoundEffects;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.data.IsParryingData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.TickScheduler;
-import net.dndats.api.assets.SoundEffects;
-import net.dndats.hackersandslashers.common.data.IsParryingData;
-import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -16,9 +15,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
@@ -49,13 +45,19 @@ public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) im
                 if (message.data.getIsParrying()) {
                     SoundEffects.playParrySwingSound(context.player());
                     PlayerHelper.addSpeedModifier(context.player(), context.player().getMainHandItem());
-                    TickScheduler.schedule(() -> {
-                        if (context.player().getData(ModDataAttachments.IS_PARRYING).getIsParrying()) {
-                            PlayerHelper.removeSpeedModifier(context.player());
-                            Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setIsParrying(false);
-                            context.player().getData(ModDataAttachments.IS_PARRYING).syncData(context.player());
-                        }
-                    }, message.duration());
+                    context.player().sendSystemMessage(Component.literal("Ativando estado defensivo (log no packet)"));
+//                    TickScheduler.schedule(() -> {
+//                        if (context.player().getData(ModDataAttachments.IS_PARRYING).getIsParrying()) {
+//                            PlayerHelper.removeSpeedModifier(context.player());
+//                            Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setIsParrying(false);
+//                            context.player().getData(ModDataAttachments.IS_PARRYING).syncData(context.player());
+//                        }
+//                    }, message.duration());
+                } else {
+                    context.player().sendSystemMessage(Component.literal("Desativando estado defensivo (log no packet)"));
+                    PlayerHelper.removeSpeedModifier(context.player());
+                    Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setIsParrying(false);
+                    context.player().getData(ModDataAttachments.IS_PARRYING).syncData(context.player());
                 }
             }).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));

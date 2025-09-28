@@ -221,11 +221,15 @@ public class ParryManager {
      * @param duration: the parameter that controls the amount of time that the player will stay in defensive mode
      */
 
-    public static void triggerDefensive(int duration, Player player) {
+    public static void triggerDefensive(int duration, Player player, boolean isDefensiveState) {
         if (player == null) return;
-        if (canParry(player)) {
+        if (canParry(player) && isDefensiveState) {
             var playerData = player.getData(ModDataAttachments.IS_PARRYING);
             playerData.setIsParrying(true);
+            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerParry(playerData, duration));
+        } else if (!isDefensiveState) {
+            var playerData = player.getData(ModDataAttachments.IS_PARRYING);
+            playerData.setIsParrying(false);
             PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerParry(playerData, duration));
         }
     }

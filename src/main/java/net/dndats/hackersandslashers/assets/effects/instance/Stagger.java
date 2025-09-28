@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.assets.effects.instance;
 
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -23,9 +24,8 @@ public class Stagger extends MobEffect {
         super.onEffectStarted(entity, amplifier);
         if (entity instanceof Player player) {
             PlayerHelper.addStunModifiers(player);
-        }
-        if (entity instanceof Mob mob) {
-            mob.setNoAi(true);
+        } else  {
+            EntityHelper.addStunModifiers(entity);
         }
     }
 

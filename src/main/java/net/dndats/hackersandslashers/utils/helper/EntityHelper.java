@@ -10,6 +10,8 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseStimuli;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Tuple;
@@ -18,6 +20,8 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.Enemy;
@@ -30,14 +34,44 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.Comparator;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 public class EntityHelper {
 
     private static final String LOST_HEALTH_PERCENT = "lost_health_percent";
+
+    // Attribute
+
+    public static void addStunModifiers(LivingEntity entity) {
+        applyModifier(entity, new AttributeModifier(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_movement_modifier"),
+                -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));    }
+
+    public static void removeStunModifiers(LivingEntity entity) {
+        removeModifier(entity, ResourceLocation.fromNamespaceAndPath("hackersandslashers", "stun_movement_modifier"));
+    }
+
+    private static void applyModifier(LivingEntity entity, AttributeModifier modifier) {
+        // Get the attribute instance from the player
+        var attributeInstance = Objects.requireNonNull(entity.getAttribute(Attributes.MOVEMENT_SPEED));
+
+        // Ensure the modifier isn't already applied before adding it
+        if (!attributeInstance.hasModifier(modifier.id())) {
+            attributeInstance.addTransientModifier(modifier);
+        }
+    }
+
+    private static void removeModifier(LivingEntity entity, ResourceLocation location) {
+        var attributeInstance = Objects.requireNonNull(entity.getAttribute(Attributes.MOVEMENT_SPEED));
+        if (attributeInstance.hasModifier(location)) {
+
+            Player player = entity.level().getNearestPlayer(entity, 23);
+            if (player != null) {
+                player.sendSystemMessage(Component.literal("Removing modifier: " + location));
+            }
+
+            attributeInstance.removeModifier(location);
+        }
+    }
 
     // DynamicTargeting
 
@@ -233,4 +267,7 @@ public class EntityHelper {
         return mob.getData(ModDataAttachments.MOB_DATA);
     }
 
+    public static boolean isStunned(LivingEntity livingEntity) {
+        return livingEntity.hasEffect(ModMobEffects.STAGGER);
+    }
 }

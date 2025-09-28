@@ -1,11 +1,14 @@
 package net.dndats.api.animations;
 
+import dev.kosmx.playerAnim.api.TransformType;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
 import dev.kosmx.playerAnim.api.layered.ModifierLayer;
 import dev.kosmx.playerAnim.api.layered.modifier.AbstractFadeModifier;
 import dev.kosmx.playerAnim.api.layered.modifier.AdjustmentModifier;
+import dev.kosmx.playerAnim.core.util.Ease;
+import dev.kosmx.playerAnim.core.util.Easing;
 import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
@@ -138,7 +141,8 @@ public class PlayerAnimator {
             if (associatedData instanceof ModifierLayer<?> modifierLayer) {
                 @SuppressWarnings("unchecked")
                 var animation = (ModifierLayer<IAnimation>) modifierLayer;
-                animation.setAnimation(null);
+                var fade = AbstractFadeModifier.standardFadeIn(6, Ease.INOUTQUAD);
+                animation.replaceAnimationWithFade(fade, null, true);
             }
         }
     }

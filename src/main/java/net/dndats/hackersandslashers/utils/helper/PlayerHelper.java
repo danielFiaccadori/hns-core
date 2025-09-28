@@ -177,8 +177,6 @@ public class PlayerHelper {
         }
     }
 
-
-
     private static void removeModifier(Player player, Holder<Attribute> attribute, ResourceLocation location) {
         var attributeInstance = Objects.requireNonNull(player.getAttribute(attribute));
         if (attributeInstance.hasModifier(location)) {
