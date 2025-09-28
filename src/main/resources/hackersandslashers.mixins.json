@@ -8,6 +8,7 @@
     "AvoidEntityGoalMixin",
     "DamageSourceMixin",
     "LookControlMixin",
+    "MobStunMixin",
     "NearestAttackableTargetGoalMixin",
     "StepSoundMixin",
     "TargetGoalMixin",

@@ -21,6 +21,7 @@ public class ParryKeybindHandler {
      */
 
     private static int currentParryCooldown = 0;
+    private static boolean wasHoldingParry = false;
 
     public static void setCurrentParryCooldown(int currentCooldown) {
         currentParryCooldown = currentCooldown;
@@ -35,7 +36,8 @@ public class ParryKeybindHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        if (currentParryCooldown < ParryManager.getCooldown(player, player.getWeaponItem()) && !player.hasEffect(ModMobEffects.STAGGER)) {
+        if (currentParryCooldown < ParryManager.getCooldown(player, player.getWeaponItem())
+                && !player.hasEffect(ModMobEffects.STAGGER)) {
             currentParryCooldown++;
         }
 
@@ -43,11 +45,20 @@ public class ParryKeybindHandler {
             if (ParryManager.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
                 if (currentParryCooldown >= ParryManager.getCooldown(player, player.getWeaponItem())) {
                     currentParryCooldown = 0;
+
                     Animator.playParryAnimation(player);
-                    ParryManager.triggerDefensive(7, player);
+                    ParryManager.triggerDefensive(7, player, true);
                 }
             }
         }
+
+        boolean holdingNow = ModKeybinds.PARRY.isDown();
+        if (wasHoldingParry && !holdingNow && PlayerHelper.isParrying(player)) {
+            Animator.cancelAnimation(player);
+            ParryManager.triggerDefensive(0, player, false);
+        }
+
+        wasHoldingParry = holdingNow;
     }
 
     public static double getCurrentParryCooldownPercent() {

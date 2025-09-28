@@ -1,0 +1,62 @@
+package net.dndats.hackersandslashers.utils;
+
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.minecraft.client.Minecraft;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import java.util.Iterator;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+@OnlyIn(Dist.CLIENT)
+@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
+public class ClientTickScheduler {
+
+    /**
+     This class is a scheduler, to provide a function to wait, in ticks (client side).
+     */
+
+    private static final Queue<ScheduledTask> workQueue = new ConcurrentLinkedQueue<>();
+
+    public static void schedule(Runnable action, int ticks) {
+        if (Minecraft.getInstance().level == null) return;
+        workQueue.add(new ScheduledTask(action, ticks));
+    }
+
+    public static void scheduleIf(Runnable action, int ticks, java.util.function.BooleanSupplier condition) {
+        if (Minecraft.getInstance().level == null) return;
+        workQueue.add(new ScheduledTask(() -> {
+            if (condition.getAsBoolean()) action.run();
+        }, ticks));
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Pre event) {
+        if (Minecraft.getInstance().level == null) {
+            workQueue.clear();
+            return;
+        }
+        Iterator<ScheduledTask> it = workQueue.iterator();
+        while (it.hasNext()) {
+            ScheduledTask task = it.next();
+            task.ticksRemaining--;
+            if (task.ticksRemaining <= 0) {
+                task.action.run();
+                it.remove();
+            }
+        }
+    }
+
+    private static class ScheduledTask {
+        final Runnable action;
+        int ticksRemaining;
+        ScheduledTask(Runnable action, int ticks) {
+            this.action = action;
+            this.ticksRemaining = Math.max(0, ticks);
+        }
+    }
+}
