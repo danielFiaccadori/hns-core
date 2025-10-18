@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.viewport.CameraShake;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientHandler {

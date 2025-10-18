@@ -63,6 +63,14 @@ public class SoundEffects {
         );
     }
 
+    public static void playBlockSound(LivingEntity entity) {
+        entity.level().playSound(null,
+                entity.blockPosition(),
+                SoundEvents.SHIELD_BLOCK,
+                SoundSource.PLAYERS, 0.5F, 1.0F
+        );
+    }
+
     public static void playParryFailSound(LivingEntity entity) {
         entity.level().playSound(null,
                 entity.blockPosition(),

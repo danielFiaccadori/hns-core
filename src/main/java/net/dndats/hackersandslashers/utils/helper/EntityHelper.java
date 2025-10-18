@@ -65,9 +65,6 @@ public class EntityHelper {
         if (attributeInstance.hasModifier(location)) {
 
             Player player = entity.level().getNearestPlayer(entity, 23);
-            if (player != null) {
-                player.sendSystemMessage(Component.literal("Removing modifier: " + location));
-            }
 
             attributeInstance.removeModifier(location);
         }

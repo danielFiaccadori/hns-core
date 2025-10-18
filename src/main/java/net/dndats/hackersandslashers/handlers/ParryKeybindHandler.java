@@ -47,7 +47,7 @@ public class ParryKeybindHandler {
                     currentParryCooldown = 0;
 
                     Animator.playParryAnimation(player);
-                    ParryManager.triggerDefensive(7, player, true);
+                    ParryManager.triggerDefensive(10, player, true);
                 }
             }
         }
