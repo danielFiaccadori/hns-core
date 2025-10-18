@@ -17,7 +17,25 @@ public class IsParryingData implements INBTSerializable<CompoundTag> {
      */
 
     private boolean isParrying = false;
+    private boolean isParryWindow = false;
+    private int guardHardCapEnd = 0;
     private int duration = 0;
+
+    public int getGuardHardCapEnd() {
+        return guardHardCapEnd;
+    }
+
+    public void setGuardHardCapEnd(int guardHardCapEnd) {
+        this.guardHardCapEnd = guardHardCapEnd;
+    }
+
+    public boolean isParryWindow() {
+        return isParryWindow;
+    }
+
+    public void setParryWindow(boolean parryWindow) {
+        isParryWindow = parryWindow;
+    }
 
     public boolean getIsParrying() {
         return isParrying;
@@ -39,6 +57,7 @@ public class IsParryingData implements INBTSerializable<CompoundTag> {
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("isParrying", isParrying);
+        tag.putBoolean("isParryWindow", isParryWindow);
         tag.putInt("duration", duration);
         return tag;
     }
@@ -47,6 +66,7 @@ public class IsParryingData implements INBTSerializable<CompoundTag> {
     @Override
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, CompoundTag tag) {
         isParrying = tag.getBoolean("isParrying");
+        isParryWindow = tag.getBoolean("isParryWindow");
         duration = tag.getInt("duration");
     }
 

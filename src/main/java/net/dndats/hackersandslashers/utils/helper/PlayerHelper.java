@@ -68,6 +68,10 @@ public class PlayerHelper {
         return player.getData(ModDataAttachments.IS_PARRYING).getIsParrying();
     }
 
+    public static boolean isInParryWindow(Player player) {
+        return player.getData(ModDataAttachments.IS_PARRYING).isParryWindow();
+    }
+
     public static boolean isBashing(Player player) {
         return player.getData(ModDataAttachments.IS_BASHING).isBashing();
     }

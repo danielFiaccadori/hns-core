@@ -43,18 +43,19 @@ public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) im
                         message.data().serializeNBT(context.player().registryAccess()));
                 context.player().setData(ModDataAttachments.IS_PARRYING, message.data());
                 if (message.data.getIsParrying()) {
+                    long now = context.player().level().getGameTime();
+                    context.player().getData(ModDataAttachments.IS_PARRYING).setGuardHardCapEnd((int) (now + 200));
+
                     SoundEffects.playParrySwingSound(context.player());
                     PlayerHelper.addSpeedModifier(context.player(), context.player().getMainHandItem());
-                    context.player().sendSystemMessage(Component.literal("Ativando estado defensivo (log no packet)"));
-//                    TickScheduler.schedule(() -> {
-//                        if (context.player().getData(ModDataAttachments.IS_PARRYING).getIsParrying()) {
-//                            PlayerHelper.removeSpeedModifier(context.player());
-//                            Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setIsParrying(false);
-//                            context.player().getData(ModDataAttachments.IS_PARRYING).syncData(context.player());
-//                        }
-//                    }, message.duration());
+                    Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setParryWindow(true);
+                    TickScheduler.schedule(() -> {
+                        if (context.player().getData(ModDataAttachments.IS_PARRYING).isParryWindow()) {
+                            Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setParryWindow(false);
+                            context.player().getData(ModDataAttachments.IS_PARRYING).syncData(context.player());
+                        }
+                    }, message.duration());
                 } else {
-                    context.player().sendSystemMessage(Component.literal("Desativando estado defensivo (log no packet)"));
                     PlayerHelper.removeSpeedModifier(context.player());
                     Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setIsParrying(false);
                     context.player().getData(ModDataAttachments.IS_PARRYING).syncData(context.player());

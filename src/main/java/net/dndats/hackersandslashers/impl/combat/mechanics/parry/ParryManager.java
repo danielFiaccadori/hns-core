@@ -1,17 +1,19 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.parry;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.api.assets.SoundEffects;
 import net.dndats.api.events.PlayerParryEvent;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetPlayerParry;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerParry;
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.dndats.hackersandslashers.impl.manager.stats.StaggerStats;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
-import net.dndats.api.assets.SoundEffects;
-import net.dndats.hackersandslashers.common.setup.ModAttributes;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerParry;
-import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.utils.helper.*;
+import net.dndats.hackersandslashers.impl.manager.stats.StaggerStats;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -29,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -71,6 +74,11 @@ public class ParryManager {
         if (!(event.getEntity() instanceof Player player)) return;
         if (damageSourcesAccepted.stream().noneMatch(event.getSource()::is)) return;
         if (!PlayerHelper.isParrying(player)) return;
+        if (!PlayerHelper.isInParryWindow(player)) {
+            SoundEffects.playBlockSound(player);
+            ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
+            return;
+        }
 
         PlayerParryEvent triggeredEvent = new PlayerParryEvent(
                 player, calculateReducedDamage(event.getAmount(), damageReduction),
@@ -84,6 +92,22 @@ public class ParryManager {
             handleParryEffects(player, event, triggeredEvent.getDamageReductionPercent());
         } else {
             handleParryFailEffects(player, event);
+        }
+    }
+
+    // Automatically resets the block duration
+    public static void blockHardCap(ServerTickEvent.Post event) {
+        var server = event.getServer();
+        for (var player : server.getPlayerList().getPlayers()) {
+            boolean isParrying = PlayerHelper.isParrying(player);
+            if (!isParrying) continue;
+
+            long now = player.level().getGameTime();
+            if (now >= player.getData(ModDataAttachments.IS_PARRYING).getGuardHardCapEnd()) {
+                PlayerHelper.removeSpeedModifier(player);
+                player.getData(ModDataAttachments.IS_PARRYING).setIsParrying(false);
+                player.getData(ModDataAttachments.IS_PARRYING).syncData(player);
+            }
         }
     }
 

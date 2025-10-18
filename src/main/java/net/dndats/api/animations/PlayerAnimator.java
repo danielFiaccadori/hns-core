@@ -79,7 +79,7 @@ public class PlayerAnimator {
             ));
         });
 
-        animationLayer.addModifier(adjustmentModifier, 0);
+        animationLayer.addModifierLast(adjustmentModifier);
 
         return animationLayer;
     }
