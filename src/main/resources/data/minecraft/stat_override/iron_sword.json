@@ -1,0 +1,13 @@
+{
+  "combos": [
+    {
+      "animation": "hackersandslashers:generic_swing_oh"
+    },
+    {
+      "animation": "hackersandslashers:generic_swing_oh2"
+    },
+    {
+      "animation": "hackersandslashers:generic_swing_oh"
+    }
+  ]
+}

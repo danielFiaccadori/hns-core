@@ -33,14 +33,18 @@ public class WeaponStatOverrideLoader extends SimpleJsonResourceReloadListener {
     }
 
     @Override
-    protected void apply(@NotNull Map<ResourceLocation, JsonElement> resourceLocationJsonElementMap,
+    protected void apply(@NotNull Map<ResourceLocation, JsonElement> map,
                          @NotNull ResourceManager resourceManager,
-                         @NotNull ProfilerFiller profilerFiller) {
+                         @NotNull ProfilerFiller profiler) {
+
         overrides.clear();
-        resourceLocationJsonElementMap.forEach((id, json) -> {
+
+        map.forEach((id, json) -> {
             try {
-                WeaponStatOverride override = GSON.fromJson(json, WeaponStatOverride.class);
+                WeaponStatOverride override = WeaponStatOverride.fromJson(json.getAsJsonObject());
+
                 overrides.put(id, override);
+
             } catch (Exception e) {
                 HackersAndSlashers.LOGGER.error("Failed to load stat override {}: {}", id, e.getMessage());
             }
