@@ -14,6 +14,8 @@ public class WeaponStatOverride {
     public WeaponCategory weaponCategory = null;
     public String weaponDisplayIcon = null;
 
+    public WeaponComboData comboData = null;
+
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
 
@@ -47,7 +49,23 @@ public class WeaponStatOverride {
         }
 
         if (json.has("weaponDisplayIcon")) {
-            override.weaponDisplayIcon = String.valueOf(json.get("parryDisplayIcon"));
+            override.weaponDisplayIcon = String.valueOf(json.get("weaponDisplayIcon"));
+        }
+
+        if (json.has("combos")) {
+            WeaponComboData comboData = new WeaponComboData();
+
+            for (var element : json.getAsJsonArray("combos")) {
+                JsonObject obj = element.getAsJsonObject();
+                WeaponComboStep step = new WeaponComboStep();
+
+                if (obj.has("animation"))
+                    step.animation = obj.get("animation").getAsString();
+
+                comboData.combos.add(step);
+            }
+
+            override.comboData = comboData;
         }
 
         return override;

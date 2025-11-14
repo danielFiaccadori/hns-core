@@ -12,8 +12,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class AnimationHelper {
 
     public static void playAnimation(Player player, String animationKey, boolean displayHands, boolean displayItems) {
-        PlayerAnimator.playAnimation(player.level(), player, animationKey, displayHands, displayItems);
-        PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(animationKey));
+        PlayerAnimator.playAnimation(player, animationKey);
+//        PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(animationKey));
         PlayerHelper.alignPlayerAxis(player);
     }
 

@@ -24,6 +24,10 @@ repositories {
         name = 'GeckoLib'
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
     }
+    maven {
+        name = "RedlanceMinecraft"
+        url = "https://repo.redlance.org/public"
+    }
 }
 
 base {
@@ -87,7 +91,8 @@ configurations {
 
 dependencies {
 
-    implementation("dev.kosmx.player-anim:player-animation-lib-forge:${project.player_anim_version}")
+    implementation "com.zigythebird.playeranim:PlayerAnimationLibNeo:${project.pal_version}"
+
     implementation("me.shedaniel.cloth:cloth-config-neoforge:${project.cloth_config_version}")
 
     compileOnly "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
@@ -183,5 +188,15 @@ idea {
     module {
         downloadSources = true
         downloadJavadoc = true
+    }
+}
+
+configurations.all {
+    resolutionStrategy {
+        force 'com.google.code.gson:gson:2.10.1'
+        force 'org.slf4j:slf4j-api:2.0.9'
+        force 'it.unimi.dsi:fastutil:8.5.12'
+        force 'io.netty:netty-buffer:4.1.97.Final'
+        force 'io.netty:netty-common:4.1.97.Final'
     }
 }

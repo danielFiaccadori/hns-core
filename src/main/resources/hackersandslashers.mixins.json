@@ -23,6 +23,7 @@
     "modifier.RangedCrossbowAttackGoalMixin"
   ],
   "client": [
+    "CancelVanillaAttackMixin",
     "LivingEntityRendererMixin",
     "accessor.CompositeRenderTypeAccessor",
     "accessor.CompositeStateAccessor",

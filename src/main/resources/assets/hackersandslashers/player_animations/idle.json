@@ -1,0 +1,14 @@
+{
+  "name": "idle",
+  "author": "dndats",
+  "description": "idle",
+  "emote": {
+    "isLoop": false,
+    "returnTick": 15,
+    "beginTick": 0,
+    "endTick": 200,
+    "stopTick": 200,
+    "degrees": false,
+    "moves": []
+  }
+}
