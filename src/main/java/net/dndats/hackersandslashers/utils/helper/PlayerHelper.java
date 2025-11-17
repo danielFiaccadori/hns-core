@@ -78,6 +78,15 @@ public class PlayerHelper {
 
     // end of new code
 
+    public static int getComboIndex(Player player) {
+        return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).getComboIndex();
+    }
+
+    public static void setComboIndex(Player player, int newIndex) {
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).setComboIndex(newIndex);
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).syncData(player);
+    }
+
     public static double getVisibilityLevel(Player player) {
         return player == null ? 0 : player.getData(ModDataAttachments.VISIBILITY_LEVEL).getVisibilityLevel();
     }

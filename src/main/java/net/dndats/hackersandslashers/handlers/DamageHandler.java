@@ -15,6 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
@@ -37,6 +38,15 @@ public class DamageHandler {
     public static void applyDamageModifiers(LivingIncomingDamageEvent event) {
         try {
             DamageManager.modifyIncomingDamage(event);
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void applyKnockbackModifiers(LivingKnockBackEvent event) {
+        try {
+            DamageManager.modifyAttackKnockback(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }

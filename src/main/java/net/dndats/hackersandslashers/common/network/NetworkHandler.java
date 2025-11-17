@@ -48,6 +48,7 @@ public class NetworkHandler {
         addPayload(C2S_PacketServerBashExecute.TYPE, C2S_PacketServerBashExecute.STREAM_CODEC, C2S_PacketServerBashExecute::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerPlayAnimation.TYPE, C2S_PacketServerPlayAnimation.STREAM_CODEC, C2S_PacketServerPlayAnimation::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSetSneakSprintModifier.TYPE, C2S_PacketSetSneakSprintModifier.STREAM_CODEC, C2S_PacketSetSneakSprintModifier::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketPlaySwingSound.TYPE, C2S_PacketPlaySwingSound.STREAM_CODEC, C2S_PacketPlaySwingSound::handleData, NetworkDirection.TO_SERVER);
 
         // Register BIDIRECTIONAL packets
         addPayload(C2S_PacketSetPlayerParry.TYPE, C2S_PacketSetPlayerParry.STREAM_CODEC, C2S_PacketSetPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);

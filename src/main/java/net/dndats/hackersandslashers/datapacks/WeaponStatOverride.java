@@ -61,6 +61,10 @@ public class WeaponStatOverride {
 
                 if (obj.has("animation"))
                     step.animation = obj.get("animation").getAsString();
+                if (obj.has("damageMultiplier"))
+                    step.damageMultiplier = obj.get("damageMultiplier").getAsFloat();
+                if (obj.has("haste"))
+                    step.haste = obj.get("haste").getAsFloat();
 
                 comboData.combos.add(step);
             }

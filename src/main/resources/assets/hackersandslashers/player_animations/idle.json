@@ -4,10 +4,10 @@
   "description": "idle",
   "emote": {
     "isLoop": false,
-    "returnTick": 15,
+    "returnTick": 0,
     "beginTick": 0,
-    "endTick": 200,
-    "stopTick": 200,
+    "endTick": 0,
+    "stopTick": 0,
     "degrees": false,
     "moves": []
   }

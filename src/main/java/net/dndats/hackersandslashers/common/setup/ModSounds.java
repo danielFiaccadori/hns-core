@@ -23,6 +23,13 @@ public class ModSounds {
     public static final Supplier<SoundEvent> ARMOR_IMPACT = registerArmorImpactSound();
     public static final Supplier<SoundEvent> SPYGLASS_ZOOM = registerSpyglassZoomSound();
 
+    public static final Supplier<SoundEvent> SWORD_HIT = registerSwordHitSound();
+
+    private static Supplier<SoundEvent> registerSwordHitSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sword_hit");
+        return SOUND_EVENTS.register("sword_hit", () -> SoundEvent.createVariableRangeEvent(id));
+    }
+
     private static Supplier<SoundEvent> registerParrySound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_parry");
         return SOUND_EVENTS.register("player_parry", () -> SoundEvent.createVariableRangeEvent(id));

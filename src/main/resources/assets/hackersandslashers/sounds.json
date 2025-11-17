@@ -36,5 +36,13 @@
     "sounds": [
       "hackersandslashers:spyglass_zoom"
     ]
+  },
+  "sword_hit": {
+    "subtitle": "Sword hit",
+    "sounds": [
+      "hackersandslashers:sword_hit_1",
+      "hackersandslashers:sword_hit_2",
+      "hackersandslashers:sword_hit_3"
+    ]
   }
 }
