@@ -12,6 +12,7 @@
     "NearestAttackableTargetGoalMixin",
     "StepSoundMixin",
     "TargetGoalMixin",
+    "accessor.AttackStrengthAccessor",
     "accessor.LookControlAccessor",
     "accessor.RangedBowAttackGoalAccessor",
     "accessor.RangedCrossbowAttackAccessor",
@@ -20,7 +21,8 @@
     "modifier.RangedAttackGoalAccessor",
     "modifier.RangedAttackGoalMixin",
     "modifier.RangedBowAttackGoalMixin",
-    "modifier.RangedCrossbowAttackGoalMixin"
+    "modifier.RangedCrossbowAttackGoalMixin",
+    "player.PlayerAttackMixin"
   ],
   "client": [
     "CancelVanillaAttackMixin",

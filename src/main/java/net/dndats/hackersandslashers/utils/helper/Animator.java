@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
-import net.dndats.api.animations.PlayerAnimator;
+import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.utils.ClientTickScheduler;
@@ -21,11 +21,11 @@ import static net.dndats.api.animations.PlayerAnimator.ANIMATION_LAYER_ID;
 public class Animator {
 
     private static void playAnimation(Player player, String animationKey) {
-        PlayerAnimator.playAnimation(player, animationKey);
+        AnimationHelper.playAnimation(player, animationKey);
     }
 
     public static void cancelAnimation(Player player) {
-        PlayerAnimator.cancelAnimation(player.level(), player);
+        AnimationHelper.cancelAnimation(player);
     }
 
     public static void startBlockingAnimation(Player player) {

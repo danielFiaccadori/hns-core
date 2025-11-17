@@ -3,13 +3,11 @@ package net.dndats.api.animations;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
-import com.zigythebird.playeranimcore.animation.Animation;
-import com.zigythebird.playeranimcore.animation.RawAnimation;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
-import com.zigythebird.playeranimcore.enums.PlayState;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -31,18 +29,28 @@ public class PlayerAnimator {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         HackersAndSlashers.LOGGER.info("Registering animation factory");
-        event.enqueueWork(() -> {
-            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
-                    ANIMATION_LAYER_ID,
-                    1500,
-                    player ->
-                            new PlayerAnimationController(player, (controller, state, setter) ->
-                                    PlayState.STOP)
-            );
-        });
+        event.enqueueWork(() -> PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
+                ANIMATION_LAYER_ID,
+                1500,
+                HnSPlayerAnimationController::new
+        ));
     }
 
-    public static void playAnimation(Player player, String animationId) {
+    public static void playAnimation(LevelAccessor world, Player player, String animationId) {
+        try {
+            if (world.isClientSide()) {
+                playClientAnimation(player, animationId);
+            } else {
+                playServerAnimation(player.level(), player, animationId);
+            }
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::playAnimation: {}", e.getMessage(), e);
+        }
+    }
+
+    // Aux methods to play animations on server/client
+
+    public static void playClientAnimation(Player player, String animationId) {
         PlayerAnimationController controller =
                 (PlayerAnimationController) PlayerAnimationAccess
                         .getPlayerAnimationLayer((AbstractClientPlayer) player, ANIMATION_LAYER_ID);
@@ -56,15 +64,39 @@ public class PlayerAnimator {
             }
 
             if (animLoc != null) {
+                var fade = AbstractFadeModifier.standardFadeIn(6, EasingType.EASE_IN_OUT_QUAD);
+
                 controller.setFirstPersonMode(getFirstPersonAlternatives());
-                controller.triggerAnimation(animLoc);
+                controller.replaceAnimationWithFade(fade, animLoc);
             } else {
                 HackersAndSlashers.LOGGER.error("Invalid animation id: {}", animationId);
             }
         }
     }
 
+
+    private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName) {
+        if (!world.isClientSide() && entity instanceof Player) {
+            PacketDistributor.sendToPlayersTrackingEntity(entity,
+                    new S2C_PacketPlayAnimationAtPlayer(animationName, entity.getId()));
+        }
+    }
+
     public static void cancelAnimation(LevelAccessor world, Entity entity) {
+        try {
+            if (world.isClientSide()) {
+                cancelClientAnimation(entity);
+            } else {
+                cancelServerAnimation(world, entity);
+            }
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::cancelAnimation: {}", e.getMessage(), e);
+        }
+    }
+
+    // Aux methods to cancel animations on server/client
+
+    public static void cancelClientAnimation(Entity entity) {
         try {
           PlayerAnimationController controller =
                 (PlayerAnimationController) PlayerAnimationAccess

@@ -5,11 +5,10 @@ import net.dndats.api.assets.SoundEffects;
 import net.dndats.api.events.LivingAttackCriticalEvent;
 import net.dndats.api.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnAttackParticle;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnCritParticle;
+import net.dndats.hackersandslashers.common.network.packets.*;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.common.setup.ModSounds;
+import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
@@ -17,11 +16,13 @@ import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -33,7 +34,10 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.concurrent.ThreadLocalRandom;
 
 public class DamageManager {
 
@@ -71,6 +75,20 @@ public class DamageManager {
         PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(target.getId(), damageCategory, isCritical));
     }
 
+    public static void modifyAttackKnockback(LivingKnockBackEvent event) {
+        if (event.getEntity().getLastAttacker() instanceof Player player) {
+            ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(player.getWeaponItem().getItem());
+            WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
+
+            if (override != null && override.comboData != null && !override.comboData.combos.isEmpty()) {
+                int current = PlayerHelper.getComboIndex(player);
+                float damageMultiplier = override.comboData.combos.get(current).damageMultiplier;
+
+                event.setStrength(event.getStrength() * damageMultiplier);
+            }
+        }
+    }
+
     // =====================================
     // 🔹 Damage Application Entry Point 🔹
     // =====================================
@@ -101,7 +119,34 @@ public class DamageManager {
                 }
 
                 if (isRangedOrMeleeWeapon) {
-                    float baseDamage = event.getAmount();
+
+                    ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(player.getWeaponItem().getItem());
+                    WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
+
+                    // Calculates combo multipliers
+                    float comboMultiplier;
+                    float haste;
+
+                    if (override == null ||
+                            override.comboData == null ||
+                            override.comboData.combos.isEmpty()) {
+                        comboMultiplier = 1;
+                    } else {
+                        int current = PlayerHelper.getComboIndex(player);
+                        WeaponComboStep step = override.comboData.combos.get(current);
+                        comboMultiplier = step.damageMultiplier;
+                        haste = step.haste;
+
+                        if (haste > 1.0F) {
+                            int base = 10;
+                            int reduced = Math.max(1, (int)(base/haste));
+
+                            event.setInvulnerabilityTicks(reduced);
+                        }
+                    }
+                    // Finish calculation of combo multipliers
+
+                    float baseDamage = event.getAmount() * comboMultiplier;
                     float totalDamageMultiplier = Math.max(1, processCriticalHitMultiplier(event, player));
                     float desiredFinalDamage = baseDamage * totalDamageMultiplier;
 

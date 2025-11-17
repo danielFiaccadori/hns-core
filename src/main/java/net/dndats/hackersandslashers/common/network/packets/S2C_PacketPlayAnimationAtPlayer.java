@@ -45,7 +45,7 @@ public record S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId
         Entity entity = level.getEntity(message.entityId());
         if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
-        PlayerAnimator.playAnimation(clientPlayer, message.animationName());
+        PlayerAnimator.playAnimation(clientPlayer.level(), clientPlayer, message.animationName());
     }
 
     @Override

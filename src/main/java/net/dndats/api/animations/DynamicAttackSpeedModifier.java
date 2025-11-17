@@ -1,0 +1,16 @@
+package net.dndats.api.animations;
+
+import com.zigythebird.playeranimcore.animation.layered.modifier.SpeedModifier;
+
+public class DynamicAttackSpeedModifier extends SpeedModifier {
+
+    public DynamicAttackSpeedModifier(float speed) {
+        super(speed);
+    }
+
+    public void setDynamicSpeed(float newSpeed) {
+        if (!Float.isFinite(newSpeed)) return;
+        this.speed = newSpeed;
+    }
+
+}
