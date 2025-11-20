@@ -26,7 +26,7 @@ public record S2C_PacketClientCancelAnimation(int entityId) implements CustomPac
     public static void handleData(final S2C_PacketClientCancelAnimation message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
             context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
-                HackersAndSlashers.LOGGER.error("Error handling cancel animation packet: {}", e.getMessage());
+                HackersAndSlashers.LOGGER.error("Error handling cancel attack packet: {}", e.getMessage());
                 return null;
             });
         }

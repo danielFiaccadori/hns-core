@@ -1,18 +1,19 @@
 package net.dndats.hackersandslashers.mixin.player;
 
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.mixin.accessor.AttackStrengthAccessor;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Player.class)
 public class PlayerAttackMixin {
@@ -21,21 +22,11 @@ public class PlayerAttackMixin {
     private void HnS$applyComboRhythm(CallbackInfo ci) {
 
         Player player = (Player)(Object)this;
+        WeaponComboStep step = PlayerHelper.lastComboStep(player);
 
-        ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(
-                player.getWeaponItem().getItem()
-        );
-
-        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
-
-        if (override == null ||
-                override.comboData == null ||
-                override.comboData.combos.isEmpty()) {
+        if (step == null) {
             return;
         }
-
-        int current = PlayerHelper.getComboIndex(player);
-        WeaponComboStep step = override.comboData.combos.get(current);
 
         float haste = step.haste;
         float baseDelay = player.getCurrentItemAttackStrengthDelay();
@@ -44,10 +35,39 @@ public class PlayerAttackMixin {
 
         startValue = Mth.clamp(startValue, -baseDelay * 0.5f, baseDelay * 0.75f);
 
-        AttackStrengthAccessor accessor =
-                (AttackStrengthAccessor) player;
-
+        AttackStrengthAccessor accessor = (AttackStrengthAccessor) player;
         accessor.setAttackStrengthTicker((int) startValue);
+    }
+
+    @Inject(method = "getWeaponItem", at = @At("HEAD"), cancellable = true)
+    private void hns$overrideWeaponItem(CallbackInfoReturnable<ItemStack> cir) {
+        ItemStack override = AttackContext.getOverride();
+        if (override != null) {
+            cir.setReturnValue(override);
+        }
+    }
+
+    @Inject(method = "attack", at = @At("HEAD"))
+    private void hns$chooseAttackHand(Entity target, CallbackInfo ci) {
+        Player player = (Player)(Object)this;
+
+        boolean useOffhand = PlayerHelper.wasLastAttackLeftHanded(player);
+
+        ItemStack usedItem = useOffhand ? player.getOffhandItem() : player.getMainHandItem();
+        PlayerHelper.setLastAttackItem(player, usedItem);
+
+        if (useOffhand) {
+            AttackContext.setOverride(player.getOffhandItem());
+            player.swing(InteractionHand.OFF_HAND, true);
+        } else {
+            AttackContext.setOverride(player.getMainHandItem());
+            player.swing(InteractionHand.MAIN_HAND, true);
+        }
+    }
+
+    @Inject(method = "attack", at = @At("TAIL"))
+    private void hns$clearAttackContext(Entity target, CallbackInfo ci) {
+        AttackContext.clear();
     }
 
 }

@@ -8,6 +8,8 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
+import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -28,7 +30,7 @@ public class PlayerAnimator {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        HackersAndSlashers.LOGGER.info("Registering animation factory");
+        HackersAndSlashers.LOGGER.info("Registering attack factory");
         event.enqueueWork(() -> PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
                 ANIMATION_LAYER_ID,
                 1500,
@@ -51,26 +53,28 @@ public class PlayerAnimator {
     // Aux methods to play animations on server/client
 
     public static void playClientAnimation(Player player, String animationId) {
-        PlayerAnimationController controller =
-                (PlayerAnimationController) PlayerAnimationAccess
+        HnSPlayerAnimationController controller =
+                (HnSPlayerAnimationController) PlayerAnimationAccess
                         .getPlayerAnimationLayer((AbstractClientPlayer) player, ANIMATION_LAYER_ID);
 
-        if (controller != null) {
-            ResourceLocation animLoc;
-            if (animationId.contains(":")) {
-                animLoc = ResourceLocation.tryParse(animationId);
-            } else {
-                animLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
-            }
+        if (controller == null) return;
 
-            if (animLoc != null) {
-                var fade = AbstractFadeModifier.standardFadeIn(6, EasingType.EASE_IN_OUT_QUAD);
+        boolean isAttackAnimation = animationId.startsWith("hnsattack");
+        WeaponComboStep step = PlayerHelper.lastComboStep(player);
 
-                controller.setFirstPersonMode(getFirstPersonAlternatives());
-                controller.replaceAnimationWithFade(fade, animLoc);
-            } else {
-                HackersAndSlashers.LOGGER.error("Invalid animation id: {}", animationId);
-            }
+        controller.mirrorModifier.enabled = PlayerHelper.wasLastAttackLeftHanded(player);
+
+        ResourceLocation animLoc = animationId.contains(":")
+                ? ResourceLocation.tryParse(animationId)
+                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
+
+        if (animLoc != null) {
+            var fade = AbstractFadeModifier.standardFadeIn(6, EasingType.EASE_IN_OUT_QUAD);
+
+            controller.setFirstPersonMode(getFirstPersonAlternatives());
+            controller.replaceAnimationWithFade(fade, animLoc);
+        } else {
+            HackersAndSlashers.LOGGER.error("Invalid animation id: {}", animationId);
         }
     }
 

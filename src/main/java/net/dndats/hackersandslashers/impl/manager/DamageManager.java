@@ -7,7 +7,6 @@ import net.dndats.api.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.*;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.common.setup.ModSounds;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
@@ -19,10 +18,10 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -37,8 +36,6 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.concurrent.ThreadLocalRandom;
-
 public class DamageManager {
 
     private static final float CRITICAL_MULTIPLIER_CAP = 50;
@@ -52,6 +49,7 @@ public class DamageManager {
         if (event.getSource().getEntity() != null) {
             if (event.getSource().getEntity() instanceof Player player && DamageManager.isAnyCriticalEnabled()) {
                 isCritical = DamageManager.applyDamageModifiers(event);
+                ItemStack weapon = PlayerHelper.getLastAttackItem(player);
 
                 if (isCritical) {
                     PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + Math.min(event.getAmount() / 100, 50)));
@@ -60,7 +58,7 @@ public class DamageManager {
 
                 if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
                     PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(projectile.getId(), (int) event.getAmount(), isCritical));
-                } else if (ItemHelper.isMeleeWeapon(player.getWeaponItem())) {
+                } else if (ItemHelper.isMeleeWeapon(weapon)) {
                     PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), (int) event.getAmount(), isCritical));
                 }
             }
@@ -77,7 +75,9 @@ public class DamageManager {
 
     public static void modifyAttackKnockback(LivingKnockBackEvent event) {
         if (event.getEntity().getLastAttacker() instanceof Player player) {
-            ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(player.getWeaponItem().getItem());
+            ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+
+            ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(weapon.getItem());
             WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
 
             if (override != null && override.comboData != null && !override.comboData.combos.isEmpty()) {
@@ -100,8 +100,10 @@ public class DamageManager {
                     && !event.getSource().is(DamageTypes.THROWN)
                     && !event.getSource().is(DamageTypes.INDIRECT_MAGIC)) {
 
-                boolean isRangedOrMeleeWeapon = ItemHelper.isMeleeWeapon(player.getWeaponItem())
-                        || ItemHelper.isRangedWeapon(player.getWeaponItem());
+                ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+
+                boolean isRangedOrMeleeWeapon = ItemHelper.isMeleeWeapon(weapon)
+                        || ItemHelper.isRangedWeapon(weapon);
 
                 // Test armor impact sound
                 LivingEntity targetEntity = event.getEntity();
@@ -120,7 +122,7 @@ public class DamageManager {
 
                 if (isRangedOrMeleeWeapon) {
 
-                    ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(player.getWeaponItem().getItem());
+                    ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(weapon.getItem());
                     WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
 
                     // Calculates combo multipliers
@@ -132,17 +134,20 @@ public class DamageManager {
                             override.comboData.combos.isEmpty()) {
                         comboMultiplier = 1;
                     } else {
-                        int current = PlayerHelper.getComboIndex(player);
-                        WeaponComboStep step = override.comboData.combos.get(current);
-                        comboMultiplier = step.damageMultiplier;
-                        haste = step.haste;
+                        WeaponComboStep step = PlayerHelper.lastComboStep(player);
 
-                        if (haste > 1.0F) {
-                            int base = 10;
-                            int reduced = Math.max(1, (int)(base/haste));
-
-                            event.setInvulnerabilityTicks(reduced);
+                        if (step != null) {
+                            comboMultiplier = step.damageMultiplier;
+                            haste = step.haste;
+                        } else {
+                            comboMultiplier = 1;
+                            haste = 1;
                         }
+
+                        int base = event.getContainer().getPostAttackInvulnerabilityTicks();
+                        int reduced = Math.max(1, (int)(base/haste));
+
+                        event.setInvulnerabilityTicks(reduced);
                     }
                     // Finish calculation of combo multipliers
 
@@ -168,11 +173,11 @@ public class DamageManager {
 
     public static void injectArmorPenetrationModifier(LivingIncomingDamageEvent event, Player player) {
         try {
-            ItemStack usedItem = player.getWeaponItem();
-            if (usedItem.isEmpty()) return;
+            ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+            if (weapon.isEmpty()) return;
 
-            PiercingStats generatedStats = calculatePiercingStats(usedItem, player);
-            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(usedItem.getItem());
+            PiercingStats generatedStats = calculatePiercingStats(weapon, player);
+            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(weapon.getItem());
             WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(itemId);
 
             float armorPen = (override != null && override.armorPenetration != null)
@@ -301,6 +306,7 @@ public class DamageManager {
 
     private static float processCriticalHitMultiplier(LivingIncomingDamageEvent event, Player player) {
         float totalDamageMultiplier = 0;
+        ItemStack weapon = PlayerHelper.getLastAttackItem(player);
 
         Registry<AbstractCriticalHit> criticalRegistry = CriticalRegistries.getRegistry(event.getEntity().level().registryAccess());
 
@@ -320,7 +326,7 @@ public class DamageManager {
                 SoundEffects.playCriticalSound(event.getEntity(), criticalHit);
             }
 
-            float totalCriticalMultiplier = getTotalWeaponCriticalMultiplier(player.getWeaponItem(), player)
+            float totalCriticalMultiplier = getTotalWeaponCriticalMultiplier(weapon, player)
                     + criticalHit.getAdditionalModifiers(event);
 
             LivingAttackCriticalEvent triggeredEvent = triggerCriticalEvent(
