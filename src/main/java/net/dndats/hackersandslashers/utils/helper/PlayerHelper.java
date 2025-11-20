@@ -2,6 +2,8 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -23,9 +25,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
 
 public class PlayerHelper {
 
@@ -78,13 +81,74 @@ public class PlayerHelper {
 
     // end of new code
 
+    public static ItemStack getLastAttackItem(Player player) {
+        return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).getLastAttackItem();
+    }
+
+    public static void setLastAttackItem(Player player, ItemStack item) {
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).setLastAttackItem(item);
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).syncData(player);
+    }
+
     public static int getComboIndex(Player player) {
         return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).getComboIndex();
     }
 
-    public static void setComboIndex(Player player, int newIndex) {
-        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).setComboIndex(newIndex);
+    public static void setComboIndex(Player player, int idx) {
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).setComboIndex(idx);
         player.getData(ModDataAttachments.PLAYER_COMBO_DATA).syncData(player);
+    }
+
+    public static boolean wasLastAttackLeftHanded(Player player) {
+        return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).wasLastHandLeft();
+    }
+
+    public static void setLastHandLeft(Player player, boolean wasLeftHand) {
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).setLastHandLeft(wasLeftHand);
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).syncData(player);
+    }
+
+    public static void setLastStep(Player player, WeaponComboStep step) {
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).setLastStep(step);
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).syncData(player);
+    }
+
+    public static WeaponComboStep lastComboStep(Player player) {
+        return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).getLastStep();
+    }
+
+    public static void setQueue(Player player, List<WeaponComboStep> list) {
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).setQueue(list);
+        player.getData(ModDataAttachments.PLAYER_COMBO_DATA).syncData(player);
+    }
+
+    public static WeaponComboStep nextComboStep(Player player) {
+        return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).nextStep();
+    }
+
+    public static boolean hasComboFinished(Player player) {
+        return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).isEmpty();
+    }
+
+    public static List<WeaponComboStep> buildAlternatingCombo(WeaponStatOverride main, WeaponStatOverride off) {
+
+        List<WeaponComboStep> mainList = main.comboData.combos;
+        List<WeaponComboStep> offList  = off.comboData.combos;
+
+        List<WeaponComboStep> result = new ArrayList<>();
+
+        int max = Math.max(mainList.size(), offList.size());
+
+        for (int i = 0; i < max; i++) {
+            if (i < mainList.size()) {
+                result.add(mainList.get(i));
+            }
+            if (i < offList.size()) {
+                result.add(offList.get(i));
+            }
+        }
+
+        return result;
     }
 
     public static double getVisibilityLevel(Player player) {

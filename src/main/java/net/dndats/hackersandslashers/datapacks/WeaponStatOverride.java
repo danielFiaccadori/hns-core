@@ -59,8 +59,8 @@ public class WeaponStatOverride {
                 JsonObject obj = element.getAsJsonObject();
                 WeaponComboStep step = new WeaponComboStep();
 
-                if (obj.has("animation"))
-                    step.animation = obj.get("animation").getAsString();
+                if (obj.has("attack"))
+                    step.attack = obj.get("attack").getAsString();
                 if (obj.has("damageMultiplier"))
                     step.damageMultiplier = obj.get("damageMultiplier").getAsFloat();
                 if (obj.has("haste"))

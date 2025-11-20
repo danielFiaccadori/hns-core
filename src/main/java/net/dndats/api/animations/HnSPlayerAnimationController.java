@@ -2,8 +2,10 @@ package net.dndats.api.animations;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModifier;
+import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.math.Vec3f;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -13,15 +15,13 @@ import java.util.Optional;
 public class HnSPlayerAnimationController extends PlayerAnimationController {
 
     private final DynamicAttackSpeedModifier speedModifier;
+    public final MirrorModifier mirrorModifier;
 
     public HnSPlayerAnimationController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> {
 
             float strength = player.getAttackStrengthScale(state.getPartialTick());
-            float minSpeed = 0.45f;
-            float maxSpeed = 1.35f;
-            float animSpeed = Mth.lerp(strength, minSpeed, maxSpeed);
-            ((HnSPlayerAnimationController)controller).speedModifier.setDynamicSpeed(animSpeed);
+            ((HnSPlayerAnimationController)controller).speedModifier.setDynamicSpeed(strength);
 
             return PlayState.CONTINUE;
         });
@@ -62,8 +62,14 @@ public class HnSPlayerAnimationController extends PlayerAnimationController {
         });
 
         this.addModifierBefore(adjustmentModifier);
-        this.speedModifier = new DynamicAttackSpeedModifier(1.0F);
-        this.addModifierLast(this.speedModifier);
 
+        this.speedModifier = new DynamicAttackSpeedModifier(1.0F);
+        this.mirrorModifier = new MirrorModifier();
+
+        this.mirrorModifier.enabled = false;
+
+        this.addModifierLast(this.speedModifier);
+        this.addModifierBefore(this.mirrorModifier);
     }
+
 }

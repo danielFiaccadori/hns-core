@@ -1,15 +1,12 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
-import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -23,29 +20,80 @@ public class ComboManager {
 
         if (player == null) return;
 
-        if (mc.hitResult == null || mc.hitResult.getType() == HitResult.Type.MISS || mc.hitResult.getType() == HitResult.Type.ENTITY) {
+        if (mc.hitResult == null ||
+                mc.hitResult.getType() == HitResult.Type.MISS ||
+                mc.hitResult.getType() == HitResult.Type.ENTITY) {
 
-            ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
-            WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
+            var mainId = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
+            var offId  = BuiltInRegistries.ITEM.getKey(player.getOffhandItem().getItem());
 
-            if (override == null ||
-                    override.comboData == null ||
-                    override.comboData.combos.isEmpty()) {
+            var mainOverride = WeaponStatOverrideLoader.INSTANCE.getOverride(mainId);
+            var offOverride  = WeaponStatOverrideLoader.INSTANCE.getOverride(offId);
 
-                AnimationHelper.playAnimation(player, "hackersandslashers:generic_swing_oh");
+            boolean hasMain = mainOverride != null && mainOverride.comboData != null;
+            boolean hasOff  = offOverride  != null && offOverride.comboData  != null;
+
+            boolean dualWield = hasMain && hasOff;
+
+            WeaponComboStep step;
+            boolean useLeft;
+            int comboIndex = PlayerHelper.getComboIndex(player);
+
+            if (dualWield) {
+
+                useLeft = !PlayerHelper.wasLastAttackLeftHanded(player);
+
+                if (useLeft) {
+                    int max = offOverride.comboData.combos.size();
+                    int idx = comboIndex % max;
+                    step = offOverride.comboData.combos.get(idx);
+                } else {
+                    int max = mainOverride.comboData.combos.size();
+                    int idx = comboIndex % max;
+                    step = mainOverride.comboData.combos.get(idx);
+                }
+
+            } else if (hasMain) {
+
+                useLeft = false;
+                int max = mainOverride.comboData.combos.size();
+                int idx = comboIndex % max;
+                step = mainOverride.comboData.combos.get(idx);
+
+            } else if (hasOff) {
+
+                useLeft = true;
+                int max = offOverride.comboData.combos.size();
+                int idx = comboIndex % max;
+                step = offOverride.comboData.combos.get(idx);
+
+            } else {
+                AnimationHelper.playAnimation(player, "hackersandslashers:hnsattack_rightswing_rh");
                 return;
             }
 
-            int max = override.comboData.combos.size();
-            int current = PlayerHelper.getComboIndex(player);
-            current = (current + 1) % max;
+            PlayerHelper.setLastHandLeft(player, useLeft);
+            PlayerHelper.setLastStep(player, step);
 
-            PlayerHelper.setComboIndex(player, current);
+            if (useLeft) {
+                PlayerHelper.setLastAttackItem(player, player.getOffhandItem());
+            } else {
+                PlayerHelper.setLastAttackItem(player, player.getMainHandItem());
+            }
 
-            WeaponComboStep step = override.comboData.combos.get(current);
+            int next = comboIndex + 1;
 
-            AnimationHelper.playAnimation(player, step.animation);
+            int maxComboLength = dualWield
+                    ? Math.max(mainOverride.comboData.combos.size(), offOverride.comboData.combos.size())
+                    : (hasMain ? mainOverride.comboData.combos.size() : offOverride.comboData.combos.size());
+
+            if (next >= maxComboLength) next = 0;
+
+            PlayerHelper.setComboIndex(player, next);
+
+            AnimationHelper.playAnimation(player, step.attack);
         }
     }
+
 
 }

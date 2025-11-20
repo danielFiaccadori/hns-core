@@ -30,7 +30,7 @@ public record S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId
     public static void handleData(final S2C_PacketPlayAnimationAtPlayer message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
             context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
-                HackersAndSlashers.LOGGER.error("Error handling animation packet: {}", e.getMessage());
+                HackersAndSlashers.LOGGER.error("Error handling attack packet: {}", e.getMessage());
                 return null;
             });
         }

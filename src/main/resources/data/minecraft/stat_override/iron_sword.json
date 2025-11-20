@@ -1,17 +1,17 @@
 {
   "combos": [
     {
-      "animation": "hackersandslashers:generic_swing_oh",
+      "attack": "hackersandslashers:rightswing_rh",
       "damageMultiplier": "0.8",
       "haste": "3.0"
     },
     {
-      "animation": "hackersandslashers:generic_swing_oh2",
+      "attack": "hackersandslashers:generic_swing_oh2",
       "damageMultiplier": "0.85",
       "haste": "3.0"
     },
     {
-      "animation": "hackersandslashers:generic_swing_oh3",
+      "attack": "hackersandslashers:generic_swing_oh3",
       "damageMultiplier": "1.2",
       "haste": "1.0"
     }
