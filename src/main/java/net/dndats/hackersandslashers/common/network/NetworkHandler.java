@@ -42,10 +42,12 @@ public class NetworkHandler {
         addPayload(S2C_PacketSpawnCritParticle.TYPE, S2C_PacketSpawnCritParticle.STREAM_CODEC, S2C_PacketSpawnCritParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketPutShadowFormTimeout.TYPE, S2C_PacketPutShadowFormTimeout.STREAM_CODEC, S2C_PacketPutShadowFormTimeout::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketClientCancelAnimation.TYPE, S2C_PacketClientCancelAnimation.STREAM_CODEC, S2C_PacketClientCancelAnimation::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketPlayCritAnimationAtPlayer.TYPE, S2C_PacketPlayCritAnimationAtPlayer.STREAM_CODEC, S2C_PacketPlayCritAnimationAtPlayer::handleData, NetworkDirection.TO_CLIENT);
 
         // Register C2S packets
         addPayload(C2S_PacketServerCancelAnimation.TYPE, C2S_PacketServerCancelAnimation.STREAM_CODEC, C2S_PacketServerCancelAnimation::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerBashExecute.TYPE, C2S_PacketServerBashExecute.STREAM_CODEC, C2S_PacketServerBashExecute::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketHitboxAttack.TYPE, C2S_PacketHitboxAttack.STREAM_CODEC, C2S_PacketHitboxAttack::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerPlayAnimation.TYPE, C2S_PacketServerPlayAnimation.STREAM_CODEC, C2S_PacketServerPlayAnimation::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSetSneakSprintModifier.TYPE, C2S_PacketSetSneakSprintModifier.STREAM_CODEC, C2S_PacketSetSneakSprintModifier::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketPlaySwingSound.TYPE, C2S_PacketPlaySwingSound.STREAM_CODEC, C2S_PacketPlaySwingSound::handleData, NetworkDirection.TO_SERVER);

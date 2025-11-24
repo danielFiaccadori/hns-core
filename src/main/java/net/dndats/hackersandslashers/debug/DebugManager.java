@@ -4,10 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -39,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DebugManager {
 
     private static final Map<Integer, List<Integer>> MOB_TARGETS_CACHE = new ConcurrentHashMap<>();
+    private static final List<DebugLine> ACTIVE_LINES = new ArrayList<>();
 
     private static int tickCounter = 0;
 
@@ -49,6 +52,8 @@ public class DebugManager {
             DebugManager.cleanStaleEntries();
             tickCounter = 0;
         }
+
+        updateDebugLines();
     }
 
     // Acts as a garbage collector for stale entries
@@ -69,6 +74,29 @@ public class DebugManager {
     }
 
     // Methods
+
+    private static void updateDebugLines() {
+        if (ACTIVE_LINES.isEmpty()) return;
+
+        ACTIVE_LINES.removeIf(line -> {
+            line.ticks--;
+            return line.ticks <= 0;
+        });
+    }
+
+    public static void addDebugLine(Vec3 start, Vec3 end, int lifetime) {
+        ACTIVE_LINES.add(new DebugLine(start, end, lifetime));
+    }
+
+    private static class DebugLine {
+        Vec3 start, end;
+        int ticks;
+
+        DebugLine(Vec3 s, Vec3 e, int t) {
+            start = s; end = e; ticks = t;
+        }
+    }
+
     public static void updateMobTargets(int mobId, List<Integer> targetIds) {
         if (targetIds.isEmpty()) {
             MOB_TARGETS_CACHE.remove(mobId);
@@ -114,7 +142,7 @@ public class DebugManager {
         if (HackersAndSlashersClient.config.debug_mob_detection) {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
                 Minecraft mc = Minecraft.getInstance();
-                Player player = mc.player;
+                LocalPlayer player = mc.player;
                 Level level = mc.level;
                 if (player == null || level == null) return;
 
@@ -146,8 +174,31 @@ public class DebugManager {
                 });
 
                 poseStack.popPose();
+
+                BladeTracker.update(player, event.getPartialTick().getGameTimeDeltaPartialTick(true));
+                drawDebugLines(poseStack, bufferSource, cameraPos);
+
                 bufferSource.endBatch();
             }
+        }
+    }
+
+    private static void drawDebugLines(PoseStack stack, MultiBufferSource buffers, Vec3 cam) {
+        VertexConsumer v = buffers.getBuffer(RenderType.lines());
+        Matrix4f m = stack.last().pose();
+
+        for (DebugLine line : ACTIVE_LINES) {
+
+            Vec3 s = line.start.subtract(cam);
+            Vec3 e = line.end.subtract(cam);
+
+            v.addVertex(m, (float)s.x, (float)s.y, (float)s.z)
+                    .setColor(0f, 1f, 0f, 1f)
+                    .setNormal(1,0,0);
+
+            v.addVertex(m, (float)e.x, (float)e.y, (float)e.z)
+                    .setColor(0f, 1f, 0f, 1f)
+                    .setNormal(1,0,0);
         }
     }
 

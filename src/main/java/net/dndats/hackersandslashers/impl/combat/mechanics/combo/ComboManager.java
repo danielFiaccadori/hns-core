@@ -1,15 +1,24 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.api.helper.AnimationHelper;
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketHitboxAttack;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlaySwingSound;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.event.entity.player.SweepAttackEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public class ComboManager {
 
@@ -68,7 +77,7 @@ public class ComboManager {
                 step = offOverride.comboData.combos.get(idx);
 
             } else {
-                AnimationHelper.playAnimation(player, "hackersandslashers:hnsattack_rightswing_rh");
+                AnimationHelper.playAnimation(player, "hackersandslashers:hnsattack_unarmed_punch");
                 return;
             }
 
@@ -92,6 +101,8 @@ public class ComboManager {
             PlayerHelper.setComboIndex(player, next);
 
             AnimationHelper.playAnimation(player, step.attack);
+
+            PacketDistributor.sendToServer(new C2S_PacketPlaySwingSound(player.getId()));
         }
     }
 
