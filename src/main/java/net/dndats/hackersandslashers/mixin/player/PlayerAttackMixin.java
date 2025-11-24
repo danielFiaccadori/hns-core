@@ -5,7 +5,6 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.mixin.accessor.AttackStrengthAccessor;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -47,6 +46,18 @@ public class PlayerAttackMixin {
         }
     }
 
+    @Inject(
+            method = "attack",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/entity/player/Player;sweepAttack()V"
+            ),
+            cancellable = true
+    )
+    private void cancelSweep(CallbackInfo ci) {
+        ci.cancel();
+    }
+
     @Inject(method = "attack", at = @At("HEAD"))
     private void hns$chooseAttackHand(Entity target, CallbackInfo ci) {
         Player player = (Player)(Object)this;
@@ -58,10 +69,8 @@ public class PlayerAttackMixin {
 
         if (useOffhand) {
             AttackContext.setOverride(player.getOffhandItem());
-            player.swing(InteractionHand.OFF_HAND, true);
         } else {
             AttackContext.setOverride(player.getMainHandItem());
-            player.swing(InteractionHand.MAIN_HAND, true);
         }
     }
 

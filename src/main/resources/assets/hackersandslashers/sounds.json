@@ -37,12 +37,10 @@
       "hackersandslashers:spyglass_zoom"
     ]
   },
-  "sword_hit": {
-    "subtitle": "Sword hit",
+  "medium_swing": {
+    "subtitle": "Medium swing",
     "sounds": [
-      "hackersandslashers:sword_hit_1",
-      "hackersandslashers:sword_hit_2",
-      "hackersandslashers:sword_hit_3"
+      "hackersandslashers:medium_swing"
     ]
   }
 }

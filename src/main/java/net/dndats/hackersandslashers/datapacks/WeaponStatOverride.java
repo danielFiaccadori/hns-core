@@ -15,6 +15,8 @@ public class WeaponStatOverride {
     public String weaponDisplayIcon = null;
 
     public WeaponComboData comboData = null;
+    public String critAttack = null;
+    public String attackSound = null;
 
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
@@ -61,6 +63,8 @@ public class WeaponStatOverride {
 
                 if (obj.has("attack"))
                     step.attack = obj.get("attack").getAsString();
+                if (obj.has("attackSound"))
+                    step.attackSound = obj.get("attackSound").getAsString();
                 if (obj.has("damageMultiplier"))
                     step.damageMultiplier = obj.get("damageMultiplier").getAsFloat();
                 if (obj.has("haste"))
@@ -70,6 +74,10 @@ public class WeaponStatOverride {
             }
 
             override.comboData = comboData;
+        }
+
+        if (json.has("critAttack")) {
+            override.critAttack = String.valueOf(json.get("critAttack"));
         }
 
         return override;

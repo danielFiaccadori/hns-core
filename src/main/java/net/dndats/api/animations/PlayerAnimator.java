@@ -4,16 +4,26 @@ import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
+import com.zigythebird.playeranimcore.animation.layered.modifier.SpeedModifier;
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -59,22 +69,51 @@ public class PlayerAnimator {
 
         if (controller == null) return;
 
-        boolean isAttackAnimation = animationId.startsWith("hnsattack");
-        WeaponComboStep step = PlayerHelper.lastComboStep(player);
-
-        controller.mirrorModifier.enabled = PlayerHelper.wasLastAttackLeftHanded(player);
-
         ResourceLocation animLoc = animationId.contains(":")
                 ? ResourceLocation.tryParse(animationId)
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
 
-        if (animLoc != null) {
-            var fade = AbstractFadeModifier.standardFadeIn(6, EasingType.EASE_IN_OUT_QUAD);
+        boolean isAttackAnimation = animLoc != null && animLoc.getPath().startsWith("hnsattack");
 
+        controller.mirrorModifier.enabled =
+                isAttackAnimation && PlayerHelper.wasLastAttackLeftHanded(player);
+
+        if (animLoc != null) {
+            controller.setFirstPersonConfiguration(
+                    new FirstPersonConfiguration()
+                            .setShowRightArm(animationId.contains("hnsattack_unarmed_punch"))
+                            .setShowLeftArm(animationId.contains("hnsattack_unarmed_punch"))
+            );
+
+            var fade = AbstractFadeModifier.standardFadeIn(0, EasingType.EASE_IN_OUT_QUAD);
+
+            float finalAnimSpeed;
+
+            if (animationId.contains("hnsattack") && !animationId.contains("punch")) {
+                ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+                ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(weapon.getItem());
+                WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
+
+                float haste = 1;
+
+                if (override != null && override.comboData != null && !override.comboData.combos.isEmpty()) {
+                    WeaponComboStep step = PlayerHelper.lastComboStep(player);
+                    haste = step.haste;
+                }
+
+                float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
+                float normalizedSpeed = attackSpeed / 2.0f;
+                float hasteFactor = (float)Math.sqrt(haste);
+
+                finalAnimSpeed = normalizedSpeed * hasteFactor;
+                finalAnimSpeed = Mth.clamp(finalAnimSpeed, 0.75f, 2.5f);
+            } else {
+                finalAnimSpeed = 1;
+            }
+
+            controller.speedModifier.setDynamicSpeed(finalAnimSpeed);
             controller.setFirstPersonMode(getFirstPersonAlternatives());
             controller.replaceAnimationWithFade(fade, animLoc);
-        } else {
-            HackersAndSlashers.LOGGER.error("Invalid animation id: {}", animationId);
         }
     }
 

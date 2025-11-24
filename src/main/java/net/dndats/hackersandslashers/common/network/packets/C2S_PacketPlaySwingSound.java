@@ -1,21 +1,21 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
+import net.dndats.api.registry.DynamicSoundRegistry;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModSounds;
-import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.Objects;
 
 public record C2S_PacketPlaySwingSound(int entityId) implements CustomPacketPayload {
 
@@ -34,15 +34,13 @@ public record C2S_PacketPlaySwingSound(int entityId) implements CustomPacketPayl
         if (context.flow().isServerbound()) {
             context.enqueueWork(() -> {
                 var player = context.player();
-                var level = player.level();
 
-                Entity entity = level.getEntity(message.entityId());
-                if (entity == null) return;
-
-                level.playSound(
+                player.level().playSound(
                         null,
-                        entity.blockPosition(),
-                        ModSounds.SWORD_HIT.get(),
+                        player.getX(),
+                        player.getY(),
+                        player.getZ(),
+                        SoundEvents.PLAYER_ATTACK_SWEEP,
                         SoundSource.PLAYERS,
                         1.0F,
                         1.0F

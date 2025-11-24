@@ -18,7 +18,6 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,6 +26,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -52,6 +52,7 @@ public class DamageManager {
                 ItemStack weapon = PlayerHelper.getLastAttackItem(player);
 
                 if (isCritical) {
+                    PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new S2C_PacketPlayCritAnimationAtPlayer("hnsattack_crit_rh", player.getId()));
                     PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + Math.min(event.getAmount() / 100, 50)));
                     PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketSpawnCritParticle(target.getId()));
                 }
@@ -75,16 +76,9 @@ public class DamageManager {
 
     public static void modifyAttackKnockback(LivingKnockBackEvent event) {
         if (event.getEntity().getLastAttacker() instanceof Player player) {
-            ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-
-            ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(weapon.getItem());
-            WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
-
-            if (override != null && override.comboData != null && !override.comboData.combos.isEmpty()) {
-                int current = PlayerHelper.getComboIndex(player);
-                float damageMultiplier = override.comboData.combos.get(current).damageMultiplier;
-
-                event.setStrength(event.getStrength() * damageMultiplier);
+            WeaponComboStep step = PlayerHelper.lastComboStep(player);
+            if (step != null) {
+                event.setStrength(event.getStrength() * step.damageMultiplier);
             }
         }
     }
@@ -153,6 +147,7 @@ public class DamageManager {
 
                     float baseDamage = event.getAmount() * comboMultiplier;
                     float totalDamageMultiplier = Math.max(1, processCriticalHitMultiplier(event, player));
+
                     float desiredFinalDamage = baseDamage * totalDamageMultiplier;
 
                     event.setAmount(desiredFinalDamage);
