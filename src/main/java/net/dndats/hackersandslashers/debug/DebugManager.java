@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackBoundingBox;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
@@ -29,7 +30,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,7 +44,58 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DebugManager {
 
     private static final Map<Integer, List<Integer>> MOB_TARGETS_CACHE = new ConcurrentHashMap<>();
-    private static final List<DebugLine> ACTIVE_LINES = new ArrayList<>();
+    private static final List<DebugOBB> ACTIVE_ABBS = new ArrayList<>();
+
+    private static class DebugOBB {
+        AttackBoundingBox box;
+        int ticks;
+        DebugOBB(AttackBoundingBox b, int t) { box = b; ticks = t; }
+    }
+
+    public static void addDebugOBB(AttackBoundingBox box, int lifetime) {
+        ACTIVE_ABBS.add(new DebugOBB(box, lifetime));
+    }
+
+    private static void drawABB(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, AttackBoundingBox obb) {
+        VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
+        Matrix4f matrix = poseStack.last().pose();
+
+        Vec3 center = obb.getCenter();
+        Vector3f half = obb.getHalfSize();
+        Matrix3f rot = obb.getRotation();
+
+        Vector3f[] corners = new Vector3f[8];
+        int i = 0;
+
+        for (int x = -1; x <= 1; x += 2) {
+            for (int y = -1; y <= 1; y += 2) {
+                for (int z = -1; z <= 1; z += 2) {
+                    Vector3f localPoint = new Vector3f(x * half.x, y * half.y, z * half.z);
+                    localPoint.mul(rot);
+                    corners[i++] = localPoint;
+                }
+            }
+        }
+
+        float r = 1.0f, g = 0.0f, b = 0.0f, a = 1.0f;
+
+        int[][] connections = {
+                {0, 1}, {2, 3}, {4, 5}, {6, 7},
+                {0, 2}, {1, 3}, {4, 6}, {5, 7},
+                {0, 4}, {1, 5}, {2, 6}, {3, 7}
+        };
+
+        for (int[] pair : connections) {
+            Vector3f c1 = corners[pair[0]];
+            Vector3f c2 = corners[pair[1]];
+
+            buffer.addVertex(matrix, (float)(center.x + c1.x), (float)(center.y + c1.y), (float)(center.z + c1.z))
+                    .setColor(r, g, b, a).setNormal(1, 0, 0);
+
+            buffer.addVertex(matrix, (float)(center.x + c2.x), (float)(center.y + c2.y), (float)(center.z + c2.z))
+                    .setColor(r, g, b, a).setNormal(1, 0, 0);
+        }
+    }
 
     private static int tickCounter = 0;
 
@@ -53,7 +107,7 @@ public class DebugManager {
             tickCounter = 0;
         }
 
-        updateDebugLines();
+        updateAttackBoundingBoxes();
     }
 
     // Acts as a garbage collector for stale entries
@@ -75,25 +129,12 @@ public class DebugManager {
 
     // Methods
 
-    private static void updateDebugLines() {
-        if (ACTIVE_LINES.isEmpty()) return;
-
-        ACTIVE_LINES.removeIf(line -> {
-            line.ticks--;
-            return line.ticks <= 0;
-        });
-    }
-
-    public static void addDebugLine(Vec3 start, Vec3 end, int lifetime) {
-        ACTIVE_LINES.add(new DebugLine(start, end, lifetime));
-    }
-
-    private static class DebugLine {
-        Vec3 start, end;
-        int ticks;
-
-        DebugLine(Vec3 s, Vec3 e, int t) {
-            start = s; end = e; ticks = t;
+    private static void updateAttackBoundingBoxes() {
+        if (!ACTIVE_ABBS.isEmpty()) {
+            ACTIVE_ABBS.removeIf(obb -> {
+                obb.ticks--;
+                return obb.ticks <= 0;
+            });
         }
     }
 
@@ -173,32 +214,14 @@ public class DebugManager {
                     }
                 });
 
-                poseStack.popPose();
-
                 BladeTracker.update(player, event.getPartialTick().getGameTimeDeltaPartialTick(true));
-                drawDebugLines(poseStack, bufferSource, cameraPos);
+                for (DebugOBB debugOBB : ACTIVE_ABBS) {
+                    drawABB(poseStack, bufferSource, debugOBB.box);
+                }
 
+                poseStack.popPose();
                 bufferSource.endBatch();
             }
-        }
-    }
-
-    private static void drawDebugLines(PoseStack stack, MultiBufferSource buffers, Vec3 cam) {
-        VertexConsumer v = buffers.getBuffer(RenderType.lines());
-        Matrix4f m = stack.last().pose();
-
-        for (DebugLine line : ACTIVE_LINES) {
-
-            Vec3 s = line.start.subtract(cam);
-            Vec3 e = line.end.subtract(cam);
-
-            v.addVertex(m, (float)s.x, (float)s.y, (float)s.z)
-                    .setColor(0f, 1f, 0f, 1f)
-                    .setNormal(1,0,0);
-
-            v.addVertex(m, (float)e.x, (float)e.y, (float)e.z)
-                    .setColor(0f, 1f, 0f, 1f)
-                    .setNormal(1,0,0);
         }
     }
 

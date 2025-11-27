@@ -11,11 +11,24 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Player.class)
 public class PlayerAttackMixin {
+
+    @Redirect(
+            method = "attack(Lnet/minecraft/world/entity/Entity;)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/entity/player/Player;getAttackStrengthScale(F)F"
+            )
+    )
+    private float alwaysFullAttackStrength(Player instance, float partialTicks) {
+        return 1.0F;
+    }
 
     @Inject(method = "resetAttackStrengthTicker", at = @At("TAIL"))
     private void HnS$applyComboRhythm(CallbackInfo ci) {
@@ -46,16 +59,19 @@ public class PlayerAttackMixin {
         }
     }
 
-    @Inject(
-            method = "attack",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/player/Player;sweepAttack()V"
-            ),
-            cancellable = true
+    @ModifyVariable(
+            method = "attack(Lnet/minecraft/world/entity/Entity;)V",
+            at = @At("STORE"),
+            ordinal = 3
     )
-    private void cancelSweep(CallbackInfo ci) {
-        ci.cancel();
+    private boolean hns$disableVanillaSweeping(boolean originalIsSweeping) {
+        Player player = (Player) (Object) this;
+
+        if (PlayerHelper.lastComboStep(player) != null) {
+            return false;
+        }
+
+        return false;
     }
 
     @Inject(method = "attack", at = @At("HEAD"))

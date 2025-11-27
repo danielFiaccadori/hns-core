@@ -6,7 +6,6 @@ import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.math.Vec3f;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.util.Optional;
 
