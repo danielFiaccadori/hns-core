@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.event.entity.player.SweepAttackEvent;
@@ -103,8 +104,32 @@ public class ComboManager {
             AnimationHelper.playAnimation(player, step.attack);
 
             PacketDistributor.sendToServer(new C2S_PacketPlaySwingSound(player.getId()));
+            handleAttackLogic(player, step);
         }
     }
 
+    public static void handleAttackLogic(LocalPlayer player, WeaponComboStep step) {
+        double rangeMultiplier = 1.0;
+
+        BladeTracker.AttackShape shape = BladeTracker.AttackShape.fromAttack(step.attack);
+
+        float width = (float) shape.width;
+        float height = (float) shape.height;
+        float depth = (float) (shape.depth * rangeMultiplier);
+        double forwardOffset = shape.forwardOffset * rangeMultiplier;
+
+        Vec3 eyePos = player.getEyePosition(1.0f);
+        Vec3 lookVec = player.getViewVector(1.0f);
+        Vec3 boxCenter = eyePos.add(lookVec.scale(forwardOffset));
+
+        C2S_PacketHitboxAttack packet = new C2S_PacketHitboxAttack(
+                boxCenter,
+                width, height, depth,
+                player.getYRot(),
+                player.getXRot()
+        );
+
+        PacketDistributor.sendToServer(packet);
+    }
 
 }
