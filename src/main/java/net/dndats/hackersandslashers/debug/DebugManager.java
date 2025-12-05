@@ -180,13 +180,15 @@ public class DebugManager {
 
     @SubscribeEvent
     public static void renderDebugThings(RenderLevelStageEvent event) {
-        if (HackersAndSlashersClient.config.debug_mob_detection) {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-                Minecraft mc = Minecraft.getInstance();
-                LocalPlayer player = mc.player;
-                Level level = mc.level;
-                if (player == null || level == null) return;
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer player = mc.player;
+            Level level = mc.level;
+            if (player == null || level == null) return;
 
+            BladeTracker.update(player, event.getPartialTick().getGameTimeDeltaPartialTick(true));
+
+            if (HackersAndSlashersClient.config.debug_mob_detection) {
                 PoseStack poseStack = event.getPoseStack();
                 MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
                 Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
@@ -214,7 +216,6 @@ public class DebugManager {
                     }
                 });
 
-                BladeTracker.update(player, event.getPartialTick().getGameTimeDeltaPartialTick(true));
                 for (DebugOBB debugOBB : ACTIVE_ABBS) {
                     drawABB(poseStack, bufferSource, debugOBB.box);
                 }

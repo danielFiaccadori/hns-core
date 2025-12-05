@@ -1,8 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.datapacks.WeaponCategory;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -100,6 +98,37 @@ public class ItemHelper {
     }
 
     // HANDLES DATA-DRIVEN WEAPON TYPE
+
+    public static WeaponStatOverride resolvePresetStats(ItemStack stack) {
+        if (stack.isEmpty()) return null;
+
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+
+        WeaponStatOverride specific = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
+        if (specific != null) return specific;
+
+        WeaponStyle style = WeaponStyle.identify(stack);
+        return WeaponPresetManager.getPreset(style);
+    }
+
+    public static WeaponHandedness getHandedness(ItemStack stack) {
+        if (stack.isEmpty()) return WeaponHandedness.ONE_HANDED;
+
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
+
+        if (override != null && override.handedness != null) {
+            return override.handedness;
+        }
+
+        WeaponStyle style = WeaponStyle.identify(stack);
+
+        if (style != WeaponStyle.UNKNOWN) {
+            return style.getHandedness();
+        }
+
+        return WeaponHandedness.ONE_HANDED;
+    }
 
     public static boolean isRangedWeapon(ItemStack item) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());

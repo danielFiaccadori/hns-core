@@ -12,6 +12,7 @@ public class WeaponStatOverride {
     public Integer parryCooldown = null;
 
     public WeaponCategory weaponCategory = null;
+    public WeaponHandedness handedness = null;
     public String weaponDisplayIcon = null;
 
     public WeaponComboData comboData = null;
@@ -52,6 +53,15 @@ public class WeaponStatOverride {
 
         if (json.has("weaponDisplayIcon")) {
             override.weaponDisplayIcon = String.valueOf(json.get("weaponDisplayIcon"));
+        }
+
+        if (json.has("handedness")) {
+            try {
+                String handStr = json.get("handedness").getAsString().toUpperCase();
+                override.handedness = WeaponHandedness.valueOf(handStr);
+            } catch (IllegalArgumentException e) {
+                HackersAndSlashers.LOGGER.warn("Invalid handedness in datapack: {}", json.get("handedness").getAsString());
+            }
         }
 
         if (json.has("combos")) {

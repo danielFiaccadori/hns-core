@@ -1,11 +1,14 @@
 package net.dndats.hackersandslashers.mixin.player;
 
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.mixin.accessor.AttackStrengthAccessor;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,6 +21,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Player.class)
 public class PlayerAttackMixin {
+
+    @Inject(method = "getItemBySlot", at = @At("HEAD"), cancellable = true)
+    private void hns$blockOffhandIfTwoHanded(EquipmentSlot slot, CallbackInfoReturnable<ItemStack> cir) {
+        if (slot == EquipmentSlot.OFFHAND) {
+            Player player = (Player) (Object) this;
+
+            ItemStack mainHand = player.getInventory().getSelected();
+
+            if (ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)) {
+                cir.setReturnValue(ItemStack.EMPTY);
+            }
+        }
+    }
 
     @Redirect(
             method = "attack(Lnet/minecraft/world/entity/Entity;)V",

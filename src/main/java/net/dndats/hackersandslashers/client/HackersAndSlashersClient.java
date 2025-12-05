@@ -5,11 +5,13 @@ import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
 import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.WeaponPresetManager;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.config.ClientConfigWrapper;
 import net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModLoadingContext;
@@ -18,6 +20,8 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+
+import java.io.IOException;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class HackersAndSlashersClient {
@@ -39,6 +43,14 @@ public class HackersAndSlashersClient {
     public static void onRegisterReloadListener(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(WeaponStatOverrideLoader.INSTANCE);
         event.registerReloadListener(MobBehaviorOverrideLoader.INSTANCE);
+
+        event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
+            try {
+                WeaponPresetManager.loadPresets(resourceManager);
+            } catch (IOException e) {
+                HackersAndSlashers.LOGGER.error("Failed to load HnS Weapon Presets!", e);
+            }
+        });
     }
 
     @SubscribeEvent

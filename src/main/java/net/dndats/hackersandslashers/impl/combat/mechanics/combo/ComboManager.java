@@ -1,24 +1,16 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.api.helper.AnimationHelper;
-import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketHitboxAttack;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlaySwingSound;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.event.entity.player.SweepAttackEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class ComboManager {
@@ -34,14 +26,13 @@ public class ComboManager {
                 mc.hitResult.getType() == HitResult.Type.MISS ||
                 mc.hitResult.getType() == HitResult.Type.ENTITY) {
 
-            var mainId = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
-            var offId  = BuiltInRegistries.ITEM.getKey(player.getOffhandItem().getItem());
+            var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
+            var offOverride  = ItemHelper.resolvePresetStats(player.getOffhandItem());
 
-            var mainOverride = WeaponStatOverrideLoader.INSTANCE.getOverride(mainId);
-            var offOverride  = WeaponStatOverrideLoader.INSTANCE.getOverride(offId);
+            boolean mainIsTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED);
 
             boolean hasMain = mainOverride != null && mainOverride.comboData != null;
-            boolean hasOff  = offOverride  != null && offOverride.comboData  != null;
+            boolean hasOff  = offOverride  != null && offOverride.comboData  != null && !mainIsTwoHanded;
 
             boolean dualWield = hasMain && hasOff;
 
@@ -109,27 +100,8 @@ public class ComboManager {
     }
 
     public static void handleAttackLogic(LocalPlayer player, WeaponComboStep step) {
-        double rangeMultiplier = 1.0;
-
-        BladeTracker.AttackShape shape = BladeTracker.AttackShape.fromAttack(step.attack);
-
-        float width = (float) shape.width;
-        float height = (float) shape.height;
-        float depth = (float) (shape.depth * rangeMultiplier);
-        double forwardOffset = shape.forwardOffset * rangeMultiplier;
-
-        Vec3 eyePos = player.getEyePosition(1.0f);
-        Vec3 lookVec = player.getViewVector(1.0f);
-        Vec3 boxCenter = eyePos.add(lookVec.scale(forwardOffset));
-
-        C2S_PacketHitboxAttack packet = new C2S_PacketHitboxAttack(
-                boxCenter,
-                width, height, depth,
-                player.getYRot(),
-                player.getXRot()
-        );
-
-        PacketDistributor.sendToServer(packet);
+        int activeFrames = 6;
+        BladeTracker.startAttack(player, step.attack, activeFrames);
     }
 
 }
