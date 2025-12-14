@@ -40,7 +40,7 @@ public record C2S_PacketPlaySwingSound(int entityId) implements CustomPacketPayl
                         player.getX(),
                         player.getY(),
                         player.getZ(),
-                        SoundEvents.PLAYER_ATTACK_SWEEP,
+                        ModSounds.MEDIUM_SWING.get(),
                         SoundSource.PLAYERS,
                         1.0F,
                         1.0F

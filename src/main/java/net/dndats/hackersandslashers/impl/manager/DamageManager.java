@@ -18,7 +18,6 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,10 +50,11 @@ public class DamageManager {
             if (event.getSource().getEntity() instanceof Player player && DamageManager.isAnyCriticalEnabled()) {
                 isCritical = DamageManager.applyDamageModifiers(event);
                 ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+                float shakeIntensity = isCritical ? PlayerHelper.lastComboStep(player).damageMultiplier + 1: PlayerHelper.lastComboStep(player).damageMultiplier ;
+
+                PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(5, shakeIntensity));
 
                 if (isCritical) {
-                    PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new S2C_PacketPlayCritAnimationAtPlayer("hnsattack_crit_rh", player.getId()));
-                    PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + Math.min(event.getAmount() / 100, 50)));
                     PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketSpawnCritParticle(target.getId()));
                 }
 
@@ -62,6 +62,7 @@ public class DamageManager {
                     PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(projectile.getId(), (int) event.getAmount(), isCritical));
                 } else if (ItemHelper.isMeleeWeapon(weapon)) {
                     PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), (int) event.getAmount(), isCritical));
+                    SoundEffects.playImpactSound(target);
                 }
             }
         }
@@ -117,8 +118,7 @@ public class DamageManager {
 
                 if (isRangedOrMeleeWeapon) {
 
-                    ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(weapon.getItem());
-                    WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
+                    WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon);
 
                     // Calculates combo multipliers
                     float comboMultiplier;
@@ -139,10 +139,13 @@ public class DamageManager {
                             haste = 1;
                         }
 
-                        int base = event.getContainer().getPostAttackInvulnerabilityTicks();
-                        int reduced = Math.max(1, (int)(base/haste));
+                        float attackSpeedAttr = (float) player.getAttributeValue(Attributes.ATTACK_SPEED);
+                        float weaponRecoveryTicks = 20f / attackSpeedAttr;
+                        int calculatedInv = (int) ((weaponRecoveryTicks / haste) - 1);
 
-                        event.setInvulnerabilityTicks(reduced);
+                        int finalInv = Math.clamp(calculatedInv, 0, 20);
+
+                        event.setInvulnerabilityTicks(finalInv);
                     }
                     // Finish calculation of combo multipliers
 

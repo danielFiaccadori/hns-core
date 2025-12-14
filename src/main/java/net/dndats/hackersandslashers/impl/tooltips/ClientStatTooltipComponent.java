@@ -31,7 +31,7 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
     private final List<TooltipElement> elements;
 
     public ClientStatTooltipComponent(StatTooltipComponent dataComponent) {
-        this.elements = buildTooltipElements(dataComponent.stack, dataComponent.player);
+        this.elements = buildTooltipElements(dataComponent.stack(), dataComponent.player());
     }
 
     @Override
@@ -98,7 +98,6 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
         float critMultiplier = criticalStats.getFinalRounded();
         float lethality = piercingStats.getFinalLethalityRounded();
         float armorPenetration = piercingStats.getFinalArmorPenetrationRounded();
-
 
         if (critMultiplier > 1) {
             result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/crit.png"), ICON_SIZE, ICON_SIZE));

@@ -1,13 +1,13 @@
 {
   "combos": [
     {
-      "attack": "hackersandslashers:hnsattack_leftswing_rh",
+      "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
       "attackSound": "hackersandslashers:sword_hit",
       "damageMultiplier": "0.75",
       "haste": "1.75"
     },
     {
-      "attack": "hackersandslashers:hnsattack_rightswing_rh",
+      "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
       "attackSound": "hackersandslashers:sword_hit",
       "damageMultiplier": "0.75",
       "haste": "1.75"

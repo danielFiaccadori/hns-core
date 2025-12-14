@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -24,6 +25,13 @@ public class ModSounds {
     public static final Supplier<SoundEvent> SPYGLASS_ZOOM = registerSpyglassZoomSound();
 
     public static final Supplier<SoundEvent> MEDIUM_SWING = registerMediumSwingSound();
+    public static final Supplier<SoundEvent> COMBO_FINISH = registerComboFinishSound();
+
+    private static Supplier<SoundEvent> registerComboFinishSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "combo_finish");
+        return SOUND_EVENTS.register("combo_finish", () -> SoundEvent.createVariableRangeEvent(id));
+    }
+
 
     private static Supplier<SoundEvent> registerMediumSwingSound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "medium_swing");

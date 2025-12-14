@@ -42,5 +42,13 @@
     "sounds": [
       "hackersandslashers:medium_swing"
     ]
+  },
+  "combo_finish": {
+    "subtitle": "Combo finish",
+    "sounds": [
+      "hackersandslashers:combo_finish_1",
+      "hackersandslashers:combo_finish_2",
+      "hackersandslashers:combo_finish_3"
+    ]
   }
 }

@@ -8,6 +8,8 @@ import net.dndats.hackersandslashers.client.viewport.CameraShake;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
+import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
+import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
@@ -19,10 +21,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.event.RenderTooltipEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
@@ -37,14 +36,19 @@ public class ClientHandler {
             var tooltipElements = event.getTooltipElements();
 
             int desiredIndex;
-
             if (ModList.get().isLoaded("legendarytooltips")) {
                 desiredIndex = 3;
             } else {
                 desiredIndex = 1;
             }
-
             int insertionIndex = Math.min(desiredIndex, tooltipElements.size());
+
+            if (ItemHelper.isMeleeWeapon(stack)) {
+                WeaponHandedness handedness = ItemHelper.getHandedness(stack);
+                event.getTooltipElements().add(insertionIndex, Either.right(new HandednessTooltipComponent(handedness)));
+
+                insertionIndex++;
+            }
 
             event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(stack, player)));
         }
@@ -69,6 +73,11 @@ public class ClientHandler {
                 }
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        CameraShake.tick();
     }
 
     @SubscribeEvent

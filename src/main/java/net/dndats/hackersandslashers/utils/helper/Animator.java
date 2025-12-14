@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.fml.ModList;
 
 import static net.dndats.api.animations.PlayerAnimator.ANIMATION_LAYER_ID;
 
@@ -47,20 +46,16 @@ public class Animator {
     }
 
     private static String getAnimationString(Player player) {
-        if (ModList.get().isLoaded("bettercombat")) {
-            String weaponCategory = WeaponCategoryVerifier.getUsingSwordParryAnimation(player.getMainHandItem());
-            ItemStack mainHand = player.getMainHandItem();
-            ItemStack offHand = player.getOffhandItem();
+        String weaponCategory = WeaponCategoryVerifier.getUsingSwordParryAnimation(player.getMainHandItem());
+        ItemStack mainHand = player.getMainHandItem();
+        ItemStack offHand = player.getOffhandItem();
 
-            if (ItemHelper.isParryItem(mainHand) && ItemHelper.isParryItem(offHand)) {
-                return "hackersandslashers:" + weaponCategory + "_dh";
-            } else if (ItemHelper.isParryItem(mainHand)) {
-                return "hackersandslashers:" + weaponCategory + "_oh";
-            } else {
-                return "hackersandslashers:" + weaponCategory + "_oh";
-            }
+        if (ItemHelper.isParryItem(mainHand) && ItemHelper.isParryItem(offHand)) {
+            return "hackersandslashers:" + weaponCategory + "_dh";
+        } else if (ItemHelper.isParryItem(mainHand)) {
+            return "hackersandslashers:" + weaponCategory + "_oh";
         } else {
-            return "hackersandslashers:parry_generic_oh";
+            return "hackersandslashers:" + weaponCategory + "_oh";
         }
     }
 

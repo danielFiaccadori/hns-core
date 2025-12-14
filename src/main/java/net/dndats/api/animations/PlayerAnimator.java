@@ -4,7 +4,6 @@ import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
-import com.zigythebird.playeranimcore.animation.layered.modifier.SpeedModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
@@ -12,16 +11,12 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
@@ -38,14 +33,20 @@ public class PlayerAnimator {
     public static final ResourceLocation ANIMATION_LAYER_ID =
             ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "main_layer");
 
+    public static final ResourceLocation POSE_LAYER_ID =
+            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_layer");
+
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        HackersAndSlashers.LOGGER.info("Registering attack factory");
-        event.enqueueWork(() -> PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
-                ANIMATION_LAYER_ID,
-                1500,
-                HnSPlayerAnimationController::new
-        ));
+        event.enqueueWork(() -> {
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
+                    ANIMATION_LAYER_ID, 1500, HnSPlayerAnimationController::new
+            );
+
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
+                    POSE_LAYER_ID, 1000, HnSPlayerPoseController::new
+            );
+        });
     }
 
     public static void playAnimation(LevelAccessor world, Player player, String animationId) {
@@ -81,18 +82,18 @@ public class PlayerAnimator {
         if (animLoc != null) {
             controller.setFirstPersonConfiguration(
                     new FirstPersonConfiguration()
+                            .setShowArmor(false)
                             .setShowRightArm(animationId.contains("hnsattack_unarmed_punch"))
                             .setShowLeftArm(animationId.contains("hnsattack_unarmed_punch"))
             );
 
-            var fade = AbstractFadeModifier.standardFadeIn(0, EasingType.EASE_IN_OUT_QUAD);
+            var fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
 
             float finalAnimSpeed;
 
             if (animationId.contains("hnsattack") && !animationId.contains("punch")) {
                 ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-                ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(weapon.getItem());
-                WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(weaponId);
+                WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon);
 
                 float haste = 1;
 
@@ -106,7 +107,7 @@ public class PlayerAnimator {
                 float hasteFactor = (float)Math.sqrt(haste);
 
                 finalAnimSpeed = normalizedSpeed * hasteFactor;
-                finalAnimSpeed = Mth.clamp(finalAnimSpeed, 0.75f, 2.5f);
+                finalAnimSpeed = Mth.clamp(finalAnimSpeed, 0.1f, 5f);
             } else {
                 finalAnimSpeed = 1;
             }
@@ -149,7 +150,7 @@ public class PlayerAnimator {
             ResourceLocation animLoc;
             String animationId = "idle";
             animLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
-            var fade = AbstractFadeModifier.standardFadeIn(10, EasingType.EASE_IN_OUT_QUAD);
+            var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
 
             controller.setFirstPersonMode(getFirstPersonAlternatives());
             controller.replaceAnimationWithFade(fade, animLoc);

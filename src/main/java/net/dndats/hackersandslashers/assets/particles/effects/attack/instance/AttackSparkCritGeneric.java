@@ -34,7 +34,7 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
         this.hasPhysics = false;
 
         // Randomized velocity spread
-        double spread = 0.35;
+        double spread = 0.5;
         this.xd = (this.random.nextDouble() - 0.5) * spread;
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
