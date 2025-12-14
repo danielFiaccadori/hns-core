@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -29,6 +30,7 @@ public record C2S_PacketHitboxAttack(int targetId) implements CustomPacketPayloa
             Entity target = player.level().getEntity(message.targetId);
 
             if (target instanceof LivingEntity victim && victim.isAlive()) {
+                AttackContext.setHitboxAttack(true);
                 player.attack(target);
             }
         }).exceptionally(e -> {

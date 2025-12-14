@@ -3,8 +3,15 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketHitboxAttack;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -16,6 +23,8 @@ public class BladeTracker {
 
     private static boolean isAttacking = false;
     private static int attackTicksLeft = 0;
+    private static int warmupTicks = 0;
+    private static boolean isHitboxActive = false;
 
     private static float lockedYRot = 0f;
     private static float lockedXRot = 0f;
@@ -28,12 +37,43 @@ public class BladeTracker {
 
     private static final Set<Integer> hitEntities = new HashSet<>();
 
-    public static void startAttack(LocalPlayer player, String attackName, int durationTicks) {
+    private static void captureRotation(LocalPlayer player) {
+        if (player == null) return;
+        lockedYRot = player.getYRot();
+        lockedXRot = player.getXRot();
+        lockedLookVec = player.getViewVector(1.0f);
+    }
+
+    public static void tick(LocalPlayer player) {
+        if (warmupTicks > 0) {
+            warmupTicks--;
+            if (warmupTicks == 0) {
+                isHitboxActive = true;
+                captureRotation(player);
+            }
+            return;
+        }
+
+        if (isAttacking && isHitboxActive) {
+            if (attackTicksLeft > 0) {
+                attackTicksLeft--;
+            } else {
+                isAttacking = false;
+                isHitboxActive = false;
+            }
+        }
+    }
+
+    public static void startAttack(LocalPlayer player, String attackName, int delay, int durationTicks) {
         currentShape = AttackShape.fromAttack(attackName);
         if (currentShape == AttackShape.NONE) return;
 
+        warmupTicks = delay;
+
+        isHitboxActive = false;
         isAttacking = true;
         attackTicksLeft = durationTicks;
+
         hitEntities.clear();
 
         String lower = attackName.toLowerCase();
@@ -50,9 +90,10 @@ public class BladeTracker {
             currentDirection = SwingDirection.ANY;
         }
 
-        lockedYRot = player.getYRot();
-        lockedXRot = player.getXRot();
-        lockedLookVec = player.getViewVector(1.0f);
+        if (warmupTicks == 0) {
+            isHitboxActive = true;
+            captureRotation(player);
+        }
     }
 
     public enum SwingDirection {
@@ -83,19 +124,13 @@ public class BladeTracker {
             String lower = attackName.toLowerCase();
             if (lower.contains("thrust")) return THRUST;
             if (lower.contains("swing")) return SWING;
-            if (lower.contains("overhead")) return OVERHEAD;
+            if (lower.contains("overhead") || lower.contains("slam")) return OVERHEAD;
             return NONE;
         }
     }
 
     public static void update(LocalPlayer player, float partialTick) {
-        if (isAttacking) {
-            if (attackTicksLeft-- <= 0) {
-                isAttacking = false;
-            }
-        }
-
-        if (!isAttacking) return;
+        if (!isAttacking || !isHitboxActive) return;
 
         float width = (float) currentShape.width;
         float height = (float) currentShape.height;
@@ -146,6 +181,7 @@ public class BladeTracker {
         );
 
         DebugManager.addDebugOBB(attackBox, 1);
+        checkBlockCollisions(player, attackBox, width, height, depth);
 
         double searchRadius = Math.max(width, Math.max(height, depth)) + 2.0;
         List<Entity> candidates = player.level().getEntities(
@@ -162,6 +198,49 @@ public class BladeTracker {
             if (attackBox.intersects(targetBox)) {
                 hitEntities.add(candidate.getId());
                 PacketDistributor.sendToServer(new C2S_PacketHitboxAttack(candidate.getId()));
+            }
+        }
+    }
+
+    private static void checkBlockCollisions(LocalPlayer player, AttackBoundingBox attackBox, float width, float height, float depth) {
+        Level level = player.level();
+        Vec3 center = attackBox.getCenter();
+
+        double maxSize = Math.max(width, Math.max(height, depth));
+
+        int minX = Mth.floor(center.x - maxSize);
+        int maxX = Mth.ceil(center.x + maxSize);
+        int minY = Mth.floor(center.y - maxSize);
+        int maxY = Mth.ceil(center.y + maxSize);
+        int minZ = Mth.floor(center.z - maxSize);
+        int maxZ = Mth.ceil(center.z + maxSize);
+
+        BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    mutablePos.set(x, y, z);
+                    BlockState state = level.getBlockState(mutablePos);
+
+                    if (state.isAir() || state.getCollisionShape(level, mutablePos).isEmpty()) continue;
+
+                    AABB blockAABB = state.getCollisionShape(level, mutablePos).bounds().move(x, y, z);
+                    AttackBoundingBox blockBox = new AttackBoundingBox(blockAABB);
+
+                    if (attackBox.intersects(blockBox)) {
+                        if (player.getRandom().nextFloat() < 0.3f) {
+                            level.addParticle(
+                                    new BlockParticleOption(ParticleTypes.BLOCK, state),
+                                    x + 0.5 + (player.getRandom().nextDouble() - 0.5) * 0.5,
+                                    y + 0.5 + (player.getRandom().nextDouble() - 0.5) * 0.5,
+                                    z + 0.5 + (player.getRandom().nextDouble() - 0.5) * 0.5,
+                                    0, 0.25, 0
+                            );
+
+                        }
+                    }
+                }
             }
         }
     }

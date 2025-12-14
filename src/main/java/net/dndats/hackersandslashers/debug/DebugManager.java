@@ -107,6 +107,7 @@ public class DebugManager {
             tickCounter = 0;
         }
 
+        BladeTracker.tick(Minecraft.getInstance().player);
         updateAttackBoundingBoxes();
     }
 

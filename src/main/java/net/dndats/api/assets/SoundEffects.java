@@ -50,6 +50,14 @@ public class SoundEffects {
         }
     }
 
+    public static void playImpactSound(LivingEntity entity) {
+        entity.level().playSound(null,
+                entity.blockPosition(),
+                SoundEvents.PLAYER_ATTACK_KNOCKBACK,
+                SoundSource.PLAYERS, 0.25F, (float)ThreadLocalRandom.current().nextDouble(0.9, 1.1)
+        );
+    }
+
     public static void playParrySound(LivingEntity entity) {
         entity.level().playSound(null,
                 entity.blockPosition(),

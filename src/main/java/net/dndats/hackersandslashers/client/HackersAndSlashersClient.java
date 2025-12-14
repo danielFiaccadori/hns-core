@@ -4,12 +4,14 @@ import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
 import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.config.ClientConfig;
+import net.dndats.hackersandslashers.config.ClientConfigWrapper;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.WeaponPresetManager;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
-import net.dndats.hackersandslashers.config.ClientConfig;
-import net.dndats.hackersandslashers.config.ClientConfigWrapper;
+import net.dndats.hackersandslashers.impl.tooltips.ClientHandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent;
+import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
@@ -56,6 +58,7 @@ public class HackersAndSlashersClient {
     @SubscribeEvent
     public static void onRegisterTooltipFactories(RegisterClientTooltipComponentFactoriesEvent event) {
         event.register(StatTooltipComponent.class, ClientStatTooltipComponent::new);
+        event.register(HandednessTooltipComponent.class, ClientHandednessTooltipComponent::new);
     }
 
 }

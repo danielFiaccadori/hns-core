@@ -22,6 +22,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Player.class)
 public class PlayerAttackMixin {
 
+    @Redirect(
+            method = "attack(Lnet/minecraft/world/entity/Entity;)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"
+            )
+    )
+    private boolean hns$interceptDamage(Entity target, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        Player player = (Player) (Object) this;
+
+        boolean isHnSWeapon = ItemHelper.resolvePresetStats(player.getMainHandItem()) != null;
+
+        if (isHnSWeapon) {
+            if (AttackContext.isHitboxAttack()) {
+                return target.hurt(source, amount);
+            } else {
+                return false;
+            }
+        }
+
+        return target.hurt(source, amount);
+    }
+
     @Inject(method = "getItemBySlot", at = @At("HEAD"), cancellable = true)
     private void hns$blockOffhandIfTwoHanded(EquipmentSlot slot, CallbackInfoReturnable<ItemStack> cir) {
         if (slot == EquipmentSlot.OFFHAND) {
@@ -61,7 +84,7 @@ public class PlayerAttackMixin {
 
         float startValue = baseDelay * (1.0f - (1.0f / haste));
 
-        startValue = Mth.clamp(startValue, -baseDelay * 0.5f, baseDelay * 0.75f);
+        startValue = Mth.clamp(startValue, -baseDelay, baseDelay);
 
         AttackStrengthAccessor accessor = (AttackStrengthAccessor) player;
         accessor.setAttackStrengthTicker((int) startValue);
