@@ -37,18 +37,38 @@
       "hackersandslashers:spyglass_zoom"
     ]
   },
-  "medium_swing": {
-    "subtitle": "Medium swing",
+  "medium_rightswing": {
+    "subtitle": "Weapon swing",
     "sounds": [
-      "hackersandslashers:medium_swing"
+      "hackersandslashers:medium_rightswing"
     ]
   },
-  "combo_finish": {
-    "subtitle": "Combo finish",
+  "medium_leftswing": {
+    "subtitle": "Weapon swing",
     "sounds": [
-      "hackersandslashers:combo_finish_1",
-      "hackersandslashers:combo_finish_2",
-      "hackersandslashers:combo_finish_3"
+      "hackersandslashers:medium_leftswing"
+    ]
+  },
+  "medium_thrust": {
+    "subtitle": "Weapon swing",
+    "sounds": [
+      "hackersandslashers:medium_thrust"
+    ]
+  },
+  "impact": {
+    "subtitle": "Weapon impact",
+    "sounds": [
+      "hackersandslashers:impact1",
+      "hackersandslashers:impact2",
+      "hackersandslashers:impact3"
+    ]
+  },
+  "ground_impact": {
+    "subtitle": "Weapon ground impact",
+    "sounds": [
+      "hackersandslashers:ground_impact1",
+      "hackersandslashers:ground_impact2",
+      "hackersandslashers:ground_impact3"
     ]
   }
 }

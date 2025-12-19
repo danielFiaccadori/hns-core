@@ -2,7 +2,7 @@
   "handedness": "TWO_HANDED",
   "combos": [
     {
-      "attack": "hackersandslashers:hnsattack_leftswing_fh1_dh",
+      "attack": "hackersandslashers:hnsattack_rightswing_fh1_dh",
       "attackSound": "hackersandslashers:sword_hit",
       "damageMultiplier": "0.125",
       "haste": "1"

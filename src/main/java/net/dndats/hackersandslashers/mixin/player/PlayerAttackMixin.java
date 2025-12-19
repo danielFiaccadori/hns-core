@@ -33,10 +33,13 @@ public class PlayerAttackMixin {
         Player player = (Player) (Object) this;
 
         boolean isHnSWeapon = ItemHelper.resolvePresetStats(player.getMainHandItem()) != null;
+        int sweepingValue = PlayerHelper.getLastAttackItem(player).getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sweeping_edge"));
 
         if (isHnSWeapon) {
             if (AttackContext.isHitboxAttack()) {
                 return target.hurt(source, amount);
+            } else if (AttackContext.isIsSweepAttack()){
+                return target.hurt(source, amount * (sweepingValue * 0.25F));
             } else {
                 return false;
             }
@@ -113,13 +116,23 @@ public class PlayerAttackMixin {
         return false;
     }
 
-    @Inject(method = "attack", at = @At("HEAD"))
+    @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void hns$chooseAttackHand(Entity target, CallbackInfo ci) {
         Player player = (Player)(Object)this;
 
         boolean useOffhand = PlayerHelper.wasLastAttackLeftHanded(player);
 
         ItemStack usedItem = useOffhand ? player.getOffhandItem() : player.getMainHandItem();
+
+        boolean isHnSWeapon = ItemHelper.resolvePresetStats(usedItem) != null;
+
+        if (isHnSWeapon) {
+            if (!AttackContext.isHitboxAttack() && !AttackContext.isIsSweepAttack()) {
+                ci.cancel();
+                return;
+            }
+        }
+
         PlayerHelper.setLastAttackItem(player, usedItem);
 
         if (useOffhand) {

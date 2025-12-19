@@ -1,0 +1,16 @@
+{
+  "combos": [
+    {
+      "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
+      "attackSound": "hackersandslashers:sword_hit",
+      "damageMultiplier": "1",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
+      "attackSound": "hackersandslashers:sword_hit",
+      "damageMultiplier": "1",
+      "haste": "0.75"
+    }
+  ]
+}

@@ -150,7 +150,7 @@ public class PlayerAnimator {
             ResourceLocation animLoc;
             String animationId = "idle";
             animLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
-            var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
+            var fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
 
             controller.setFirstPersonMode(getFirstPersonAlternatives());
             controller.replaceAnimationWithFade(fade, animLoc);

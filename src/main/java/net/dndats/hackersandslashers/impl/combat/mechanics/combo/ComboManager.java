@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlaySwingSound;
-import net.dndats.hackersandslashers.common.setup.ModSounds;
 import net.dndats.hackersandslashers.datapacks.AttackNameParser;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
@@ -72,7 +71,6 @@ public class ComboManager {
                 step = offOverride.comboData.combos.get(idx);
 
             } else {
-                AnimationHelper.playAnimation(player, "hackersandslashers:hnsattack_unarmed_punch");
                 return;
             }
 
@@ -93,16 +91,13 @@ public class ComboManager {
 
             if (next >= maxComboLength) {
                 next = 0;
-
-                float pitch = 0.9f + player.getRandom().nextFloat() * 0.2f;
-                player.playSound(ModSounds.COMBO_FINISH.get(), 3.0f, pitch);
             }
 
             PlayerHelper.setComboIndex(player, next);
 
             AnimationHelper.playAnimation(player, step.attack);
 
-            PacketDistributor.sendToServer(new C2S_PacketPlaySwingSound(player.getId()));
+            PacketDistributor.sendToServer(new C2S_PacketPlaySwingSound(player.getId(), step.attack, step.haste));
             handleAttackLogic(player, step);
         }
     }

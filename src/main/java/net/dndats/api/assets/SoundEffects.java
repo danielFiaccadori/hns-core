@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -50,11 +51,24 @@ public class SoundEffects {
         }
     }
 
+    public static void playGroundImpactSound(LivingEntity entity, BlockPos pos) {
+        entity.level().playSound(null,
+                pos,
+                ModSounds.GROUND_IMPACT.get(),
+                SoundSource.PLAYERS, 1F, (float)ThreadLocalRandom.current().nextDouble(1, 1.1)
+        );
+        entity.level().playSound(null,
+                pos,
+                SoundEvents.GENERIC_EXPLODE.value(),
+                SoundSource.PLAYERS, 0.2F, (float)ThreadLocalRandom.current().nextDouble(1.5, 1.7)
+        );
+    }
+
     public static void playImpactSound(LivingEntity entity) {
         entity.level().playSound(null,
                 entity.blockPosition(),
-                SoundEvents.PLAYER_ATTACK_KNOCKBACK,
-                SoundSource.PLAYERS, 0.25F, (float)ThreadLocalRandom.current().nextDouble(0.9, 1.1)
+                ModSounds.IMPACT.get(),
+                SoundSource.PLAYERS, 0.5F, (float)ThreadLocalRandom.current().nextDouble(0.9, 1.1)
         );
     }
 
@@ -91,10 +105,10 @@ public class SoundEffects {
         entity.level().playSound(null,
                 entity.blockPosition(),
                 SoundEvents.WOLF_ARMOR_DAMAGE,
-                SoundSource.PLAYERS, 1.0F, (float) ThreadLocalRandom.current().nextDouble(1, 1.5)
+                SoundSource.PLAYERS, 0.25F, (float) ThreadLocalRandom.current().nextDouble(1, 1.5)
         );
         Optional<Holder<SoundEvent>> armorSoundHolder = StealthHelper.getProminentArmorSound(entity);
-        float fixedVolume = 0.25f;
+        float fixedVolume = 0.5f;
         float pitch = 1.0f + (entity.getRandom().nextFloat() - 0.5f) * 0.2f;
 
         armorSoundHolder.ifPresent(soundEventHolder -> entity.level().playSound(null,
