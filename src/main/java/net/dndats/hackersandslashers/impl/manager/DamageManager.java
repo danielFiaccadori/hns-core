@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
@@ -52,7 +53,9 @@ public class DamageManager {
                 ItemStack weapon = PlayerHelper.getLastAttackItem(player);
                 float shakeIntensity = isCritical ? PlayerHelper.lastComboStep(player).damageMultiplier + 1: PlayerHelper.lastComboStep(player).damageMultiplier ;
 
-                PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(5, shakeIntensity));
+                if (AttackContext.isHitboxAttack()) {
+                    PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(5, shakeIntensity));
+                }
 
                 if (isCritical) {
                     PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketSpawnCritParticle(target.getId()));

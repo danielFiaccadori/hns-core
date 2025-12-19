@@ -1,6 +1,8 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketHitboxAttack;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnShockwave;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerSweepAttack;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -25,6 +27,10 @@ public class BladeTracker {
     private static int attackTicksLeft = 0;
     private static int warmupTicks = 0;
     private static boolean isHitboxActive = false;
+    private static boolean hasHitGround = false;
+
+    private static boolean hasTriggeredSweep = false;
+    private static float startYaw = 0f;
 
     private static float lockedYRot = 0f;
     private static float lockedXRot = 0f;
@@ -75,6 +81,10 @@ public class BladeTracker {
         attackTicksLeft = durationTicks;
 
         hitEntities.clear();
+        hasHitGround = false;
+
+        hasTriggeredSweep = false;
+        startYaw = player.getYRot();
 
         String lower = attackName.toLowerCase();
 
@@ -200,7 +210,41 @@ public class BladeTracker {
                 PacketDistributor.sendToServer(new C2S_PacketHitboxAttack(candidate.getId()));
             }
         }
+
+        if (!hasTriggeredSweep && currentShape == AttackShape.SWING) {
+            checkForSweepTrigger(player);
+        }
     }
+
+    private static void checkForSweepTrigger(LocalPlayer player) {
+        int sweepLevel = player.getMainHandItem().getEnchantmentLevel(player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SWEEPING_EDGE));
+
+        if (sweepLevel == 0) return;
+
+        float currentYaw = player.getYRot();
+        float deltaYaw = net.minecraft.util.Mth.wrapDegrees(currentYaw - startYaw);
+
+        boolean isMovingWithAttack = false;
+        float threshold = 15.0f;
+
+        if (currentDirection == SwingDirection.RIGHT) {
+            if (deltaYaw > threshold) isMovingWithAttack = true;
+        } else if (currentDirection == SwingDirection.LEFT) {
+            if (deltaYaw < -threshold) isMovingWithAttack = true;
+        }
+
+        if (isMovingWithAttack) {
+            hasTriggeredSweep = true;
+            triggerSweepingEdge(player, sweepLevel);
+        }
+    }
+
+    private static void triggerSweepingEdge(LocalPlayer player, int level) {
+        float damageMultiplier = level * 0.10f;
+        float baseDamage = (float) player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        float sweepDamage = baseDamage * damageMultiplier;
+
+        PacketDistributor.sendToServer(new C2S_PacketTriggerSweepAttack(sweepDamage, startYaw));    }
 
     private static void checkBlockCollisions(LocalPlayer player, AttackBoundingBox attackBox, float width, float height, float depth) {
         Level level = player.level();
@@ -238,6 +282,13 @@ public class BladeTracker {
                                     0, 0.25, 0
                             );
 
+                        }
+
+                        if (!hasHitGround) {
+                            hasHitGround = true;
+
+                            BlockPos shockwavePos = new BlockPos((int) attackBox.getCenter().x, y, (int) attackBox.getCenter().z);
+                            PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(shockwavePos));
                         }
                     }
                 }

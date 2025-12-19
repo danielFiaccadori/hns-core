@@ -1,0 +1,11 @@
+{
+  "handedness": "TWO_HANDED",
+  "combos": [
+    {
+      "attack": "hackersandslashers:hnsattack_slam_fh9_dh",
+      "attackSound": "hackersandslashers:sword_hit",
+      "damageMultiplier": "1",
+      "haste": "1"
+    }
+  ]
+}

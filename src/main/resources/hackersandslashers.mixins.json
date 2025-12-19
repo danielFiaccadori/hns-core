@@ -13,6 +13,8 @@
     "StepSoundMixin",
     "TargetGoalMixin",
     "accessor.AttackStrengthAccessor",
+    "accessor.BlockDisplayAccessor",
+    "accessor.DisplayAccessor",
     "accessor.LookControlAccessor",
     "accessor.RangedBowAttackGoalAccessor",
     "accessor.RangedCrossbowAttackAccessor",
@@ -22,7 +24,8 @@
     "modifier.RangedAttackGoalMixin",
     "modifier.RangedBowAttackGoalMixin",
     "modifier.RangedCrossbowAttackGoalMixin",
-    "player.PlayerAttackMixin"
+    "player.PlayerAttackMixin",
+    "player.VanillaEntitySwingMixin"
   ],
   "client": [
     "CancelVanillaAttackMixin",

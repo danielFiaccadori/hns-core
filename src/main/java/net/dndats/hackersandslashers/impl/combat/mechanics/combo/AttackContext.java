@@ -5,6 +5,7 @@ import net.minecraft.world.item.ItemStack;
 public class AttackContext {
 
     private static boolean isHitboxAttack = false;
+    private static boolean isSweepAttack = false;
     private static final ThreadLocal<ItemStack> OVERRIDE_ITEM = new ThreadLocal<>();
 
     public static void setOverride(ItemStack stack) {
@@ -17,7 +18,16 @@ public class AttackContext {
 
     public static void clear() {
         OVERRIDE_ITEM.remove();
+        isSweepAttack = false;
         isHitboxAttack = false;
+    }
+
+    public static boolean isIsSweepAttack() {
+        return isSweepAttack;
+    }
+
+    public static void setSweepAttack(boolean isSweepAttack) {
+        AttackContext.isSweepAttack = isSweepAttack;
     }
 
     public static void setHitboxAttack(boolean active) {
