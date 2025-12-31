@@ -28,14 +28,6 @@ config="${mod_id}.mixins.json"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
-    modId="playeranimator"
-    type="required"
-    versionRange="[1.0.2,)"
-    reason="Hackers and Slashers uses custom animations, and only works with Player Animator!"
-    ordering="AFTER"
-    side="CLIENT"
-
-[[dependencies.${mod_id}]]
 modId="cloth_config"
 type="required"
 versionRange="[15.0.0,)"

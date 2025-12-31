@@ -16,7 +16,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId) implements CustomPacketPayload {
+public record S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId, float speed) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketPlayAnimationAtPlayer> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_clients_animation"));
@@ -25,7 +25,8 @@ public record S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId
             StreamCodec.of((buf, msg) -> {
                 buf.writeUtf(msg.animationName);
                 buf.writeInt(msg.entityId);
-            }, buf -> new S2C_PacketPlayAnimationAtPlayer(buf.readUtf(), buf.readInt()));
+                buf.writeFloat(msg.speed);
+            }, buf -> new S2C_PacketPlayAnimationAtPlayer(buf.readUtf(), buf.readInt(), buf.readFloat()));
 
     public static void handleData(final S2C_PacketPlayAnimationAtPlayer message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
@@ -45,7 +46,7 @@ public record S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId
         Entity entity = level.getEntity(message.entityId());
         if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
-        PlayerAnimator.playAnimation(clientPlayer.level(), clientPlayer, message.animationName());
+        PlayerAnimator.playAnimation(clientPlayer.level(), clientPlayer, message.animationName(), message.speed());
     }
 
     @Override

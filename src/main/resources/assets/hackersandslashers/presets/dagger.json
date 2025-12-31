@@ -1,0 +1,100 @@
+{
+  "weaponStyle": "DAGGER",
+  "attackRange": "0.5",
+  "combos": [
+    {
+      "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_leftswing",
+      "damageMultiplier": "2",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_rightswing",
+      "damageMultiplier": "0.5",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_leftswing",
+      "damageMultiplier": "0.5",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_rightswing",
+      "damageMultiplier": "0.5",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_leftswing",
+      "damageMultiplier": "0.5",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_rightswing",
+      "damageMultiplier": "0.5",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
+      "attackSound": "hackersandslashers:medium_thrust",
+      "damageMultiplier": "3",
+      "haste": "0.75"
+    }
+  ],
+  "dualCombos": [
+    {
+      "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_leftswing",
+      "damageMultiplier": "2",
+      "haste": "2"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_leftswing",
+      "damageMultiplier": "0.75",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_rightswing",
+      "damageMultiplier": "0.75",
+      "haste": "2"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_rightswing",
+      "damageMultiplier": "0.75",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_leftswing",
+      "damageMultiplier": "0.75",
+      "haste": "2"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
+      "attackSound": "hackersandslashers:light_leftswing",
+      "damageMultiplier": "0.75",
+      "haste": "1.5"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
+      "attackSound": "hackersandslashers:medium_thrust",
+      "damageMultiplier": "2",
+      "haste": "1"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_thrust_rh",
+      "attackSound": "hackersandslashers:medium_thrust",
+      "damageMultiplier": "3",
+      "dualHit": true,
+      "haste": "0.5"
+    }
+  ],
+  "idleAnimation": "hns_lightweapon_idle"
+}

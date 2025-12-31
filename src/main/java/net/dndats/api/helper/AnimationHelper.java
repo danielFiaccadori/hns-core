@@ -3,8 +3,13 @@ package net.dndats.api.helper;
 import net.dndats.api.animations.C2S_PacketServerCancelAnimation;
 import net.dndats.api.animations.C2S_PacketServerPlayAnimation;
 import net.dndats.api.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -13,7 +18,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class AnimationHelper {
 
     public static void playAnimation(Player player, String animationKey) {
-        PlayerAnimator.playAnimation(player.level(), player, animationKey);
+        PlayerAnimator.playAnimation(player.level(), player, animationKey, 0);
         PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(animationKey));
         PlayerHelper.alignPlayerAxis(player);
     }

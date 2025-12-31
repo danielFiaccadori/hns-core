@@ -1,0 +1,58 @@
+{
+  "name": "hns_lightweapon_idle",
+  "author": "dndats",
+  "description": "hns_lightweapon_idle",
+  "emote": {
+    "isLoop": true,
+    "returnTick": 1,
+    "beginTick": 1,
+    "endTick": 80,
+    "stopTick": 80,
+    "degrees": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "leftItem": {
+          "x": -0.07200206816196442,
+          "y": -3.846374988555908,
+          "z": 3.29671311378479,
+          "pitch": 3.1415927410125732
+        }
+      },
+      {
+        "tick": 1,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "leftItem": {
+          "x": -0.07200206816196442
+        }
+      },
+      {
+        "tick": 1,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "leftItem": {
+          "y": -3.846374988555908
+        }
+      },
+      {
+        "tick": 1,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "leftItem": {
+          "z": 3.29671311378479
+        }
+      },
+      {
+        "tick": 1,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "leftItem": {
+          "pitch": 3.1415927410125732
+        }
+      }
+    ]
+  }
+}

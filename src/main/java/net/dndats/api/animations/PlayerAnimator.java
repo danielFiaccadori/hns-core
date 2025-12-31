@@ -3,22 +3,23 @@ package net.dndats.api.animations;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
+import com.zigythebird.playeranimcore.animation.keyframe.event.CustomKeyFrameEvents;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
+import com.zigythebird.playeranimcore.event.EventResult;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
-import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
-import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -46,13 +47,34 @@ public class PlayerAnimator {
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
                     POSE_LAYER_ID, 1000, HnSPlayerPoseController::new
             );
+
+            CustomKeyFrameEvents.SOUND_KEYFRAME_EVENT.register((animationTick, controller, soundData, animationData) -> {
+                if (controller instanceof PlayerAnimationController pController) {
+                    var player = pController.getPlayer();
+                    String soundId = soundData.getSound();
+
+                    if (soundId != null && !soundId.isEmpty()) {
+                        ResourceLocation soundLoc = ResourceLocation.parse(soundId);
+
+                        player.level().playLocalSound(
+                                player.getX(), player.getY(), player.getZ(),
+                                SoundEvent.createVariableRangeEvent(soundLoc),
+                                SoundSource.PLAYERS,
+                                1.0f,
+                                1.0f,
+                                false
+                        );
+                    }
+                }
+                return EventResult.PASS;
+            });
         });
     }
 
-    public static void playAnimation(LevelAccessor world, Player player, String animationId) {
+    public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed) {
         try {
             if (world.isClientSide()) {
-                playClientAnimation(player, animationId);
+                playClientAnimation(player, animationId, speed);
             } else {
                 playServerAnimation(player.level(), player, animationId);
             }
@@ -63,7 +85,7 @@ public class PlayerAnimator {
 
     // Aux methods to play animations on server/client
 
-    public static void playClientAnimation(Player player, String animationId) {
+    public static void playClientAnimation(Player player, String animationId, float speed) {
         HnSPlayerAnimationController controller =
                 (HnSPlayerAnimationController) PlayerAnimationAccess
                         .getPlayerAnimationLayer((AbstractClientPlayer) player, ANIMATION_LAYER_ID);
@@ -87,29 +109,24 @@ public class PlayerAnimator {
                             .setShowLeftArm(animationId.contains("hnsattack_unarmed_punch"))
             );
 
-            var fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
+            AbstractFadeModifier fade;
+
+            if (animationId.contains("parry")) {
+                fade = AbstractFadeModifier.standardFadeIn(0, EasingType.EASE_IN_OUT_QUAD);
+            } else {
+                fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
+            }
 
             float finalAnimSpeed;
 
-            if (animationId.contains("hnsattack") && !animationId.contains("punch")) {
-                ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-                WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon);
-
-                float haste = 1;
-
-                if (override != null && override.comboData != null && !override.comboData.combos.isEmpty()) {
-                    WeaponComboStep step = PlayerHelper.lastComboStep(player);
-                    haste = step.haste;
-                }
-
-                float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
-                float normalizedSpeed = attackSpeed / 2.0f;
-                float hasteFactor = (float)Math.sqrt(haste);
-
-                finalAnimSpeed = normalizedSpeed * hasteFactor;
-                finalAnimSpeed = Mth.clamp(finalAnimSpeed, 0.1f, 5f);
-            } else {
-                finalAnimSpeed = 1;
+            if (speed > 0) {
+                finalAnimSpeed = speed;
+            }
+            else if (animationId.contains("hnsattack") && !animationId.contains("punch")) {
+                finalAnimSpeed = PlayerHelper.calculateAnimSpeed(player);
+            }
+            else {
+                finalAnimSpeed = 1.0f;
             }
 
             controller.speedModifier.setDynamicSpeed(finalAnimSpeed);
@@ -120,9 +137,9 @@ public class PlayerAnimator {
 
 
     private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName) {
-        if (!world.isClientSide() && entity instanceof Player) {
+        if (!world.isClientSide() && entity instanceof Player player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
-                    new S2C_PacketPlayAnimationAtPlayer(animationName, entity.getId()));
+                    new S2C_PacketPlayAnimationAtPlayer(animationName, entity.getId(), PlayerHelper.calculateAnimSpeed(player)));
         }
     }
 

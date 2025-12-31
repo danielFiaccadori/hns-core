@@ -90,6 +90,7 @@ public class PlayerAttackMixin {
         startValue = Mth.clamp(startValue, -baseDelay, baseDelay);
 
         AttackStrengthAccessor accessor = (AttackStrengthAccessor) player;
+
         accessor.setAttackStrengthTicker((int) startValue);
     }
 

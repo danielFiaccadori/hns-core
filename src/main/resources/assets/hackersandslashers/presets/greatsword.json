@@ -1,5 +1,6 @@
 {
   "handedness": "TWO_HANDED",
+  "attackRange": "1.5",
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_rightswing_fh1_dh",

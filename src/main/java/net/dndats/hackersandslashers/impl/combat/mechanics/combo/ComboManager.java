@@ -1,21 +1,25 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.api.helper.AnimationHelper;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlaySwingSound;
 import net.dndats.hackersandslashers.datapacks.AttackNameParser;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 public class ComboManager {
+
+    private static final int MAX_LAST_ATTACK_COMBO_DURATION = 80;
+    private static int currentLastAttackComboTicker = 0;
 
     @OnlyIn(Dist.CLIENT)
     public static void comboBehavior() {
@@ -38,13 +42,33 @@ public class ComboManager {
 
             boolean dualWield = hasMain && hasOff;
 
+            boolean sameStyle = false;
+            if (dualWield && mainOverride.weaponStyle != null && offOverride.weaponStyle != null) {
+                sameStyle = mainOverride.weaponStyle == offOverride.weaponStyle;
+            }
+
+            boolean hasSpecialDualCombo = sameStyle && mainOverride.dualComboData != null && !mainOverride.dualComboData.combos.isEmpty();
+
             WeaponComboStep step;
             boolean useLeft;
             int comboIndex = PlayerHelper.getComboIndex(player);
 
-            if (dualWield) {
+            int currentMaxComboLength;
 
+            if (hasSpecialDualCombo) {
+                currentMaxComboLength = mainOverride.dualComboData.combos.size();
+                int idx = comboIndex % currentMaxComboLength;
+                step = mainOverride.dualComboData.combos.get(idx);
+
+                if (step.dualHit != null && step.dualHit) {
+                    useLeft = false;
+                } else {
+                    useLeft = !PlayerHelper.wasLastAttackLeftHanded(player);
+                }
+            } else if (dualWield) {
                 useLeft = !PlayerHelper.wasLastAttackLeftHanded(player);
+
+                currentMaxComboLength = Math.max(mainOverride.comboData.combos.size(), offOverride.comboData.combos.size());
 
                 if (useLeft) {
                     int max = offOverride.comboData.combos.size();
@@ -57,17 +81,15 @@ public class ComboManager {
                 }
 
             } else if (hasMain) {
-
                 useLeft = false;
-                int max = mainOverride.comboData.combos.size();
-                int idx = comboIndex % max;
+                currentMaxComboLength = mainOverride.comboData.combos.size();
+                int idx = comboIndex % currentMaxComboLength;
                 step = mainOverride.comboData.combos.get(idx);
 
             } else if (hasOff) {
-
                 useLeft = true;
-                int max = offOverride.comboData.combos.size();
-                int idx = comboIndex % max;
+                currentMaxComboLength = offOverride.comboData.combos.size();
+                int idx = comboIndex % currentMaxComboLength;
                 step = offOverride.comboData.combos.get(idx);
 
             } else {
@@ -85,20 +107,35 @@ public class ComboManager {
 
             int next = comboIndex + 1;
 
-            int maxComboLength = dualWield
-                    ? Math.max(mainOverride.comboData.combos.size(), offOverride.comboData.combos.size())
-                    : (hasMain ? mainOverride.comboData.combos.size() : offOverride.comboData.combos.size());
+//            int maxComboLength = dualWield
+//                    ? Math.max(mainOverride.comboData.combos.size(), offOverride.comboData.combos.size())
+//                    : (hasMain ? mainOverride.comboData.combos.size() : offOverride.comboData.combos.size());
 
-            if (next >= maxComboLength) {
+            if (next >= currentMaxComboLength) {
                 next = 0;
             }
 
             PlayerHelper.setComboIndex(player, next);
+            setLastAttackTick(0);
 
             AnimationHelper.playAnimation(player, step.attack);
+            PlayerHelper.playSoundById(player, step.attackSound, 1, 1);
 
-            PacketDistributor.sendToServer(new C2S_PacketPlaySwingSound(player.getId(), step.attack, step.haste));
+//            PacketDistributor.sendToServer(new C2S_PacketPlaySwingSound(player.getId(), step.attack, step.haste));
+
             handleAttackLogic(player, step);
+        }
+    }
+
+    public static void handleComboReset(ClientTickEvent.Post event) {
+        Player player = Minecraft.getInstance().player;
+
+        if (player != null) {
+            setLastAttackTick(getLastAttackTick() + 1);
+
+            if (getLastAttackTick() >= getMaxLastAttackTick()) {
+                PlayerHelper.setComboIndex(player, 0);
+            }
         }
     }
 
@@ -107,6 +144,7 @@ public class ComboManager {
         int startDelay = AttackNameParser.getFrameHit(step.attack);
 
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+        WeaponStatOverride weaponStats = ItemHelper.resolvePresetStats(weapon);
 
         float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
 
@@ -116,6 +154,8 @@ public class ComboManager {
 
         float animSpeed = normalizedSpeed * hasteFactor;
 
+        float rangeMultiplier = weaponStats != null && weaponStats.attackRange != null ? weaponStats.attackRange : 1;
+
         animSpeed = net.minecraft.util.Mth.clamp(animSpeed, 0.1f, 5f);
 
         if (animSpeed > 0) {
@@ -123,7 +163,21 @@ public class ComboManager {
             activeDuration = Math.max(2, (int) (activeDuration / animSpeed));
         }
 
-        BladeTracker.startAttack(player, step.attack, startDelay, activeDuration);
+        BladeTracker.startAttack(player, step.attack, startDelay, activeDuration, rangeMultiplier);
+    }
+
+    // Helpers
+
+    public static int getMaxLastAttackTick() {
+        return MAX_LAST_ATTACK_COMBO_DURATION;
+    }
+
+    public static int getLastAttackTick() {
+        return currentLastAttackComboTicker;
+    }
+
+    public static void setLastAttackTick(int currentLastAttackComboTicker) {
+        ComboManager.currentLastAttackComboTicker = currentLastAttackComboTicker;
     }
 
 }

@@ -50,7 +50,6 @@ public class NetworkHandler {
         addPayload(C2S_PacketHitboxAttack.TYPE, C2S_PacketHitboxAttack.STREAM_CODEC, C2S_PacketHitboxAttack::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerPlayAnimation.TYPE, C2S_PacketServerPlayAnimation.STREAM_CODEC, C2S_PacketServerPlayAnimation::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSetSneakSprintModifier.TYPE, C2S_PacketSetSneakSprintModifier.STREAM_CODEC, C2S_PacketSetSneakSprintModifier::handleData, NetworkDirection.TO_SERVER);
-        addPayload(C2S_PacketPlaySwingSound.TYPE, C2S_PacketPlaySwingSound.STREAM_CODEC, C2S_PacketPlaySwingSound::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSpawnShockwave.TYPE, C2S_PacketSpawnShockwave.STREAM_CODEC, C2S_PacketSpawnShockwave::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketTriggerSweepAttack.TYPE, C2S_PacketTriggerSweepAttack.STREAM_CODEC, C2S_PacketTriggerSweepAttack::handleData, NetworkDirection.TO_SERVER);
 

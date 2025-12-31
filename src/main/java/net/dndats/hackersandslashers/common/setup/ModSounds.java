@@ -23,10 +23,6 @@ public class ModSounds {
     public static final Supplier<SoundEvent> ARMOR_IMPACT = registerArmorImpactSound();
     public static final Supplier<SoundEvent> SPYGLASS_ZOOM = registerSpyglassZoomSound();
 
-    public static final Supplier<SoundEvent> MEDIUM_RIGHTSWING = registerMediumRightswingSound();
-    public static final Supplier<SoundEvent> MEDIUM_LEFTSWING = registerMediumLeftswingSound();
-    public static final Supplier<SoundEvent> MEDIUM_THRUST = registerMediumThrustSound();
-
     public static final Supplier<SoundEvent> GROUND_IMPACT = registerGroundImpactSound();
     public static final Supplier<SoundEvent> IMPACT = registerImpactSound();
 
@@ -38,21 +34,6 @@ public class ModSounds {
     private static Supplier<SoundEvent> registerImpactSound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "impact");
         return SOUND_EVENTS.register("impact", () -> SoundEvent.createVariableRangeEvent(id));
-    }
-
-    private static Supplier<SoundEvent> registerMediumThrustSound() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "medium_thrust");
-        return SOUND_EVENTS.register("medium_thrust", () -> SoundEvent.createVariableRangeEvent(id));
-    }
-
-    private static Supplier<SoundEvent> registerMediumRightswingSound() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "medium_rightswing");
-        return SOUND_EVENTS.register("medium_rightswing", () -> SoundEvent.createVariableRangeEvent(id));
-    }
-
-    private static Supplier<SoundEvent> registerMediumLeftswingSound() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "medium_leftswing");
-        return SOUND_EVENTS.register("medium_leftswing", () -> SoundEvent.createVariableRangeEvent(id));
     }
 
     private static Supplier<SoundEvent> registerParrySound() {

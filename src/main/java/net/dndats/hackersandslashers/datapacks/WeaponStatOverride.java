@@ -7,23 +7,30 @@ public class WeaponStatOverride {
 
     public Float criticalMultiplier = null;
     public Float armorPenetration = null;
+    public Float attackRange = null;
     public Float lethality = null;
     public Integer stagger = null;
     public Integer parryCooldown = null;
 
     public WeaponCategory weaponCategory = null;
+    public WeaponStyle weaponStyle = null;
     public WeaponHandedness handedness = null;
     public String weaponDisplayIcon = null;
 
     public WeaponComboData comboData = null;
-    public String critAttack = null;
+    public WeaponComboData dualComboData = null;
     public String attackSound = null;
+    public String idleAnimation = null;
 
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
 
         if (json.has("criticalMultiplier")) {
             override.criticalMultiplier = json.get("criticalMultiplier").getAsFloat();
+        }
+
+        if (json.has("attackRange")) {
+            override.attackRange = json.get("attackRange").getAsFloat();
         }
 
         if (json.has("armorPenetration")) {
@@ -40,6 +47,15 @@ public class WeaponStatOverride {
 
         if (json.has("parryCooldown")) {
             override.parryCooldown = json.get("parryCooldown").getAsInt();
+        }
+
+        if (json.has("weaponStyle")) {
+            String styleName = json.get("weaponStyle").getAsString().toUpperCase();
+            try {
+                override.weaponStyle = WeaponStyle.valueOf(styleName);
+            } catch (IllegalArgumentException e) {
+                HackersAndSlashers.LOGGER.warn("Invalid weapon style found in datapack: {}", styleName);
+            }
         }
 
         if (json.has("weaponCategory")) {
@@ -66,31 +82,35 @@ public class WeaponStatOverride {
 
         if (json.has("combos")) {
             WeaponComboData comboData = new WeaponComboData();
-
             for (var element : json.getAsJsonArray("combos")) {
-                JsonObject obj = element.getAsJsonObject();
-                WeaponComboStep step = new WeaponComboStep();
-
-                if (obj.has("attack"))
-                    step.attack = obj.get("attack").getAsString();
-                if (obj.has("attackSound"))
-                    step.attackSound = obj.get("attackSound").getAsString();
-                if (obj.has("damageMultiplier"))
-                    step.damageMultiplier = obj.get("damageMultiplier").getAsFloat();
-                if (obj.has("haste"))
-                    step.haste = obj.get("haste").getAsFloat();
-
-                comboData.combos.add(step);
+                comboData.combos.add(parseStep(element.getAsJsonObject()));
             }
-
             override.comboData = comboData;
         }
 
-        if (json.has("critAttack")) {
-            override.critAttack = String.valueOf(json.get("critAttack"));
+        if (json.has("dualCombos")) {
+            WeaponComboData dualData = new WeaponComboData();
+            for (var element : json.getAsJsonArray("dualCombos")) {
+                dualData.combos.add(parseStep(element.getAsJsonObject()));
+            }
+            override.dualComboData = dualData;
+        }
+
+        if (json.has("idleAnimation")) {
+            override.idleAnimation = json.get("idleAnimation").getAsString();
         }
 
         return override;
+    }
+
+    private static WeaponComboStep parseStep(JsonObject obj) {
+        WeaponComboStep step = new WeaponComboStep();
+        if (obj.has("attack")) step.attack = obj.get("attack").getAsString();
+        if (obj.has("attackSound")) step.attackSound = obj.get("attackSound").getAsString();
+        if (obj.has("damageMultiplier")) step.damageMultiplier = obj.get("damageMultiplier").getAsFloat();
+        if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
+        if (obj.has("dualHit")) step.dualHit = obj.get("dualHit").getAsBoolean();
+        return step;
     }
 
 }

@@ -1,14 +1,14 @@
 {
-  "name": "idle",
-  "author": "dndats",
-  "description": "idle",
-  "emote": {
-    "isLoop": false,
-    "returnTick": 0,
-    "beginTick": 0,
-    "endTick": 0,
-    "stopTick": 0,
-    "degrees": false,
-    "moves": []
-  }
+	"format_version": "1.8.0",
+	"animations": {
+		"idle": {
+			"animation_length": 0.0833,
+			"sound_effects": {
+				"0.0833": {
+					"effect": "hackersandslashers:medium_rightswing",
+					"locator": "right_item"
+				}
+			}
+		}
+	}
 }
