@@ -31,7 +31,7 @@ public record C2S_PacketServerPlayAnimation(String animationName) implements Cus
                 if (!player.level().isClientSide()) {
                     PacketDistributor.sendToPlayersTrackingEntity(
                             player,
-                            new S2C_PacketPlayAnimationAtPlayer(message.animationName(), player.getId())
+                            new S2C_PacketPlayAnimationAtPlayer(message.animationName(), player.getId(), 0)
                     );
                 }
             }).exceptionally(e -> {

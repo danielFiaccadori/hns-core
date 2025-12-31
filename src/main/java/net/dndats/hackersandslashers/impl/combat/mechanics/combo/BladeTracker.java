@@ -8,6 +8,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -70,9 +71,11 @@ public class BladeTracker {
         }
     }
 
-    public static void startAttack(LocalPlayer player, String attackName, int delay, int durationTicks) {
+    public static void startAttack(LocalPlayer player, String attackName, int delay, int durationTicks, float rangeMultiplier) {
         currentShape = AttackShape.fromAttack(attackName);
         if (currentShape == AttackShape.NONE) return;
+
+        BladeTracker.currentRangeMultiplier = rangeMultiplier;
 
         warmupTicks = delay;
 

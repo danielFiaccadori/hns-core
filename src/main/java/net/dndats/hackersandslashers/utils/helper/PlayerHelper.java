@@ -7,7 +7,11 @@ import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -52,6 +56,53 @@ public class PlayerHelper {
                     ResourceLocation.fromNamespaceAndPath("hackersandslashers", "sneak_sprint_modifier"),
                     0.3, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
     );
+
+    // Custom sounds
+
+    public static void playSoundById(Entity entity, String soundId, float volume, float pitch) {
+        if (entity == null || soundId == null || soundId.isEmpty()) return;
+
+        ResourceLocation soundLoc = ResourceLocation.tryParse(soundId);
+        if (soundLoc == null) {
+            return;
+        }
+
+        SoundEvent soundEvent = SoundEvent.createVariableRangeEvent(soundLoc);
+
+        if (entity.level().isClientSide()) {
+            entity.level().playLocalSound(
+                    entity.getX(), entity.getY(), entity.getZ(),
+                    soundEvent,
+                    SoundSource.PLAYERS,
+                    volume,
+                    pitch,
+                    false
+            );
+        } else {
+            // TODO: create a server packet
+            return;
+        }
+    }
+
+    // Server animations
+
+    public static float calculateAnimSpeed(Player player) {
+        ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+        WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon);
+
+        float haste = 1;
+
+        if (override != null && override.comboData != null && !override.comboData.combos.isEmpty()) {
+            WeaponComboStep step = PlayerHelper.lastComboStep(player);
+            haste = step.haste;
+        }
+
+        float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
+        float normalizedSpeed = attackSpeed / 2.0f;
+        float hasteFactor = (float)Math.sqrt(haste);
+
+        return Mth.clamp(normalizedSpeed * hasteFactor, 0.1f, 5f);
+    }
 
     // Checkers
 

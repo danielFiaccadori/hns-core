@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -78,6 +79,7 @@ public class ClientHandler {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         CameraShake.tick();
+        ComboManager.handleComboReset(event);
     }
 
     @SubscribeEvent

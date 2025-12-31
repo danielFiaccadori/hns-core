@@ -31,6 +31,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -82,8 +83,46 @@ public class DamageManager {
     public static void modifyAttackKnockback(LivingKnockBackEvent event) {
         if (event.getEntity().getLastAttacker() instanceof Player player) {
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
+
             if (step != null) {
-                event.setStrength(event.getStrength() * step.damageMultiplier);
+                float strength = event.getStrength() * step.damageMultiplier;
+
+                String animName = step.attack;
+                float rotationOffset = 0f;
+
+                if (animName.contains("right")) {
+                    rotationOffset = 20f;
+                } else if (animName.contains("left")) {
+                    rotationOffset = -20f;
+                }
+
+                if (rotationOffset == 0f) {
+                    event.setStrength(strength);
+                    return;
+                }
+
+                event.setCanceled(true);
+
+                float yaw = player.getYRot() + rotationOffset;
+                float rad = yaw * ((float)Math.PI / 180F);
+
+                double motX = -Math.sin(rad) * strength;
+                double motZ = Math.cos(rad) * strength;
+
+                double motY = 0.1;
+
+                LivingEntity target = event.getEntity();
+
+                target.hasImpulse = true;
+                Vec3 currentMot = target.getDeltaMovement();
+
+                double resistance = Math.max(0.0, 1.0 - target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE));
+
+                target.setDeltaMovement(
+                        currentMot.x / 2.0 + motX * resistance,
+                        currentMot.y / 2.0 + motY,
+                        currentMot.z / 2.0 + motZ * resistance
+                );
             }
         }
     }
