@@ -16,4 +16,11 @@ public class ModKeybinds {
             "key.categories.hackersandslashers"
     );
 
+    public static final KeyMapping DODGE = new KeyMapping(
+            "key.hackersandslashers.dodge",
+            InputConstants.Type.KEYSYM,
+            InputConstants.KEY_R,
+            "key.categories.hackersandslashers"
+    );
+
 }

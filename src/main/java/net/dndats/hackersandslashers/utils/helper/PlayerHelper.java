@@ -118,6 +118,10 @@ public class PlayerHelper {
         return (float) getAttributeValue(player, ModAttributes.HEADSHOT_POWER);
     }
 
+    public static boolean isDodging(Player player) {
+        return player.getData(ModDataAttachments.IS_DODGING).getIsDodging();
+    }
+
     public static boolean isParrying(Player player) {
         return player.getData(ModDataAttachments.IS_PARRYING).getIsParrying();
     }

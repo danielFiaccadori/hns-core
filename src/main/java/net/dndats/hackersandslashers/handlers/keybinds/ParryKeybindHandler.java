@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.handlers;
+package net.dndats.hackersandslashers.handlers.keybinds;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -71,6 +72,11 @@ public class ParryKeybindHandler {
     public static void cancelParryOnAttack(ClientTickEvent.Pre event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
+
+        if (player.isCrouching()) {
+            // TODO: cancelar também a animação (é executada enquanto o jogador está agaixado, mas o parry é cancelado com sucesso)
+            ParryManager.cancel(player);
+        }
 
         if (PlayerHelper.isParrying(player) && (Minecraft.getInstance().options.keyAttack.consumeClick()
                 || Minecraft.getInstance().options.keyAttack.isDown())) {

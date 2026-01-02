@@ -37,6 +37,18 @@
       "hackersandslashers:spyglass_zoom"
     ]
   },
+  "light_rightswing": {
+    "subtitle": "Weapon swing",
+    "sounds": [
+      "hackersandslashers:light_rightswing"
+    ]
+  },
+  "light_leftswing": {
+    "subtitle": "Weapon swing",
+    "sounds": [
+      "hackersandslashers:light_leftswing"
+    ]
+  },
   "medium_rightswing": {
     "subtitle": "Weapon swing",
     "sounds": [
@@ -47,6 +59,12 @@
     "subtitle": "Weapon swing",
     "sounds": [
       "hackersandslashers:medium_leftswing"
+    ]
+  },
+  "light_thrust": {
+    "subtitle": "Weapon swing",
+    "sounds": [
+      "hackersandslashers:light_thrust"
     ]
   },
   "medium_thrust": {

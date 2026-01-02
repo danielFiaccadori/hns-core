@@ -12,9 +12,7 @@ import com.zigythebird.playeranimcore.event.EventResult;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -34,12 +32,19 @@ public class PlayerAnimator {
     public static final ResourceLocation ANIMATION_LAYER_ID =
             ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "main_layer");
 
+    public static final ResourceLocation ACTION_LAYER_ID =
+            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "action_layer");
+
     public static final ResourceLocation POSE_LAYER_ID =
             ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_layer");
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
+                    ACTION_LAYER_ID, 2000, HnSPlayerActionController::new
+            );
+
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
                     ANIMATION_LAYER_ID, 1500, HnSPlayerAnimationController::new
             );
@@ -86,20 +91,57 @@ public class PlayerAnimator {
     // Aux methods to play animations on server/client
 
     public static void playClientAnimation(Player player, String animationId, float speed) {
-        HnSPlayerAnimationController controller =
-                (HnSPlayerAnimationController) PlayerAnimationAccess
-                        .getPlayerAnimationLayer((AbstractClientPlayer) player, ANIMATION_LAYER_ID);
 
-        if (controller == null) return;
+        if (animationId.contains("parry")) {
+            var mainLayer = PlayerAnimationAccess.getPlayerAnimationLayer((AbstractClientPlayer) player, ANIMATION_LAYER_ID);
+            if (mainLayer instanceof PlayerAnimationController mainController) {
+                var fade = AbstractFadeModifier.standardFadeIn(2, EasingType.LINEAR);
+                ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
+                mainController.replaceAnimationWithFade(fade, idleLoc);
+            }
+        }
+
+        else if (animationId.contains("hnsattack") || animationId.contains("punch")) {
+            var actionLayer = PlayerAnimationAccess.getPlayerAnimationLayer((AbstractClientPlayer) player, ACTION_LAYER_ID);
+
+            if (actionLayer instanceof PlayerAnimationController actionController) {
+                var fade = AbstractFadeModifier.standardFadeIn(2, EasingType.LINEAR);
+                ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
+                actionController.replaceAnimationWithFade(fade, idleLoc);
+            }
+        }
+
+        boolean isActionAnim = animationId.contains("roll") || animationId.contains("dash") || animationId.contains("bash") || animationId.contains("parry");
+        ResourceLocation targetLayer = isActionAnim ? ACTION_LAYER_ID : ANIMATION_LAYER_ID;
+
+        var animationLayer = PlayerAnimationAccess.getPlayerAnimationLayer((AbstractClientPlayer) player, targetLayer);
+
+        if (!(animationLayer instanceof PlayerAnimationController controller)) {
+            return;
+        }
 
         ResourceLocation animLoc = animationId.contains(":")
                 ? ResourceLocation.tryParse(animationId)
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
 
         boolean isAttackAnimation = animLoc != null && animLoc.getPath().startsWith("hnsattack");
+        boolean wasLeftHanded = PlayerHelper.wasLastAttackLeftHanded(player);
 
-        controller.mirrorModifier.enabled =
-                isAttackAnimation && PlayerHelper.wasLastAttackLeftHanded(player);
+        if (controller instanceof HnSPlayerAnimationController animCtrl) {
+            animCtrl.mirrorModifier.enabled = isAttackAnimation && wasLeftHanded;
+
+            float finalSpeed = (speed > 0) ? speed :
+                    (animationId.contains("hnsattack") && !animationId.contains("punch")
+                            ? PlayerHelper.calculateAnimSpeed(player) : 1.0f);
+
+            animCtrl.speedModifier.setDynamicSpeed(finalSpeed);
+
+        } else if (controller instanceof HnSPlayerActionController actionCtrl) {
+            actionCtrl.mirrorModifier.enabled = isAttackAnimation && wasLeftHanded;
+
+            float finalSpeed = (speed > 0) ? speed : 1.0f;
+            actionCtrl.speedModifier.setDynamicSpeed(finalSpeed);
+        }
 
         if (animLoc != null) {
             controller.setFirstPersonConfiguration(
@@ -110,29 +152,27 @@ public class PlayerAnimator {
             );
 
             AbstractFadeModifier fade;
+            FirstPersonMode firstPersonMode;
 
-            if (animationId.contains("parry")) {
-                fade = AbstractFadeModifier.standardFadeIn(0, EasingType.EASE_IN_OUT_QUAD);
+            if (isActionAnim) {
+                fade = AbstractFadeModifier.standardFadeIn(1, EasingType.LINEAR);
+                firstPersonMode = animationId.contains("roll") ? FirstPersonMode.DISABLED : getFirstPersonAlternatives();
             } else {
                 fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
+                firstPersonMode = getFirstPersonAlternatives();
             }
 
-            float finalAnimSpeed;
-
-            if (speed > 0) {
-                finalAnimSpeed = speed;
-            }
-            else if (animationId.contains("hnsattack") && !animationId.contains("punch")) {
-                finalAnimSpeed = PlayerHelper.calculateAnimSpeed(player);
-            }
-            else {
-                finalAnimSpeed = 1.0f;
-            }
-
-            controller.speedModifier.setDynamicSpeed(finalAnimSpeed);
-            controller.setFirstPersonMode(getFirstPersonAlternatives());
+            controller.setFirstPersonMode(firstPersonMode);
             controller.replaceAnimationWithFade(fade, animLoc);
         }
+    }
+
+    private static float calculateSpeed(Player player, String animationId, float speed) {
+        if (speed > 0) return speed;
+        if (animationId.contains("hnsattack") && !animationId.contains("punch")) {
+            return PlayerHelper.calculateAnimSpeed(player);
+        }
+        return 1.0f;
     }
 
 
@@ -159,19 +199,25 @@ public class PlayerAnimator {
 
     public static void cancelClientAnimation(Entity entity) {
         try {
-          PlayerAnimationController controller =
-                (PlayerAnimationController) PlayerAnimationAccess
-                        .getPlayerAnimationLayer((AbstractClientPlayer) entity, ANIMATION_LAYER_ID);
+            if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
-        if (controller != null) {
-            ResourceLocation animLoc;
-            String animationId = "idle";
-            animLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
-            var fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
+            ResourceLocation[] layersToCancel = { ANIMATION_LAYER_ID, ACTION_LAYER_ID };
 
-            controller.setFirstPersonMode(getFirstPersonAlternatives());
-            controller.replaceAnimationWithFade(fade, animLoc);
-        }
+            for (ResourceLocation layerId : layersToCancel) {
+                var animationLayer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, layerId);
+
+                if (animationLayer instanceof PlayerAnimationController controller) {
+
+                    ResourceLocation animLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
+
+                    var fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
+
+                    controller.setFirstPersonMode(getFirstPersonAlternatives());
+
+                    controller.replaceAnimationWithFade(fade, animLoc);
+                }
+            }
+
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::cancelAnimation: {}", e.getMessage(), e);
         }

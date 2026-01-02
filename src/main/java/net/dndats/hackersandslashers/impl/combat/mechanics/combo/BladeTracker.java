@@ -194,7 +194,7 @@ public class BladeTracker {
         );
 
         DebugManager.addDebugOBB(attackBox, 1);
-        checkBlockCollisions(player, attackBox, width, height, depth);
+        checkBlockCollisions(player, attackBox, width, height, depth, currentShape);
 
         double searchRadius = Math.max(width, Math.max(height, depth)) + 2.0;
         List<Entity> candidates = player.level().getEntities(
@@ -249,7 +249,7 @@ public class BladeTracker {
 
         PacketDistributor.sendToServer(new C2S_PacketTriggerSweepAttack(sweepDamage, startYaw));    }
 
-    private static void checkBlockCollisions(LocalPlayer player, AttackBoundingBox attackBox, float width, float height, float depth) {
+    private static void checkBlockCollisions(LocalPlayer player, AttackBoundingBox attackBox, float width, float height, float depth, AttackShape currentShape) {
         Level level = player.level();
         Vec3 center = attackBox.getCenter();
 
@@ -291,7 +291,10 @@ public class BladeTracker {
                             hasHitGround = true;
 
                             BlockPos shockwavePos = new BlockPos((int) attackBox.getCenter().x, y, (int) attackBox.getCenter().z);
-                            PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(shockwavePos));
+
+                            if (currentShape.equals(AttackShape.OVERHEAD)) {
+                                PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(shockwavePos));
+                            }
                         }
                     }
                 }

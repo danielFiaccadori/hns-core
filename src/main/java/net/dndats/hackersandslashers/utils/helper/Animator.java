@@ -59,23 +59,12 @@ public class Animator {
         }
     }
 
+    public static void playDodgeAnimation(Player player) {
+        playAnimation(player, "roll_front");
+    }
+
     public static void playParryAnimation(Player player) {
         startBlockingAnimation(player);
-//        if (ModList.get().isLoaded("bettercombat")) {
-//            String weaponCategory = WeaponCategoryVerifier.getUsingSwordParryAnimation(player.getMainHandItem());
-//            ItemStack mainHand = player.getMainHandItem();
-//            ItemStack offHand = player.getOffhandItem();
-//
-//            if (ItemHelper.isParryItem(mainHand) && ItemHelper.isParryItem(offHand)) {
-//                playAnimation(player, "hackersandslashers:" + weaponCategory + "_dh", false, true);
-//            } else if (ItemHelper.isParryItem(mainHand)) {
-//                playAnimation(player, "hackersandslashers:" + weaponCategory + "_oh", false, true);
-//            } else {
-//                playAnimation(player, "hackersandslashers:" + weaponCategory + "_oh", false, true);
-//            }
-//        } else {
-//            playAnimation(player, "hackersandslashers:parry_generic_oh", false, true);
-//        }
     }
 
     public static void playBashAnimation(Player player) {

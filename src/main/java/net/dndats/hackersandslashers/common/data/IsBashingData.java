@@ -34,14 +34,14 @@ public class IsBashingData implements INBTSerializable<CompoundTag> {
     @Override
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();
-        tag.putBoolean("isBashing", isBashing);
+        tag.putBoolean("getIsDodging", isBashing);
         tag.putInt("duration", duration);
         return tag;
     }
 
     @Override
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, CompoundTag tag) {
-        isBashing = tag.getBoolean("isBashing");
+        isBashing = tag.getBoolean("getIsDodging");
         duration = tag.getInt("duration");
     }
 

@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
@@ -35,10 +36,13 @@ public class ComboManager {
             var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
             var offOverride  = ItemHelper.resolvePresetStats(player.getOffhandItem());
 
+            boolean isMainWeapon = ItemHelper.isMeleeWeapon(player.getMainHandItem());
+            boolean isOffWeapon  = ItemHelper.isMeleeWeapon(player.getOffhandItem());
+
             boolean mainIsTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED);
 
-            boolean hasMain = mainOverride != null && mainOverride.comboData != null;
-            boolean hasOff  = offOverride  != null && offOverride.comboData  != null && !mainIsTwoHanded;
+            boolean hasMain = isMainWeapon && mainOverride != null && mainOverride.comboData != null;
+            boolean hasOff  = isOffWeapon && offOverride != null && offOverride.comboData  != null && !mainIsTwoHanded && hasMain;
 
             boolean dualWield = hasMain && hasOff;
 
@@ -119,7 +123,7 @@ public class ComboManager {
             setLastAttackTick(0);
 
             AnimationHelper.playAnimation(player, step.attack);
-            PlayerHelper.playSoundById(player, step.attackSound, 1, 1);
+            PlayerHelper.playSoundById(player, step.attackSound, 1, Math.clamp(step.haste, 0.9F, 1.2F));
 
 //            PacketDistributor.sendToServer(new C2S_PacketPlaySwingSound(player.getId(), step.attack, step.haste));
 

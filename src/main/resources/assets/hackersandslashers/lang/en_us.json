@@ -36,6 +36,7 @@
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.MAGIC.@Tooltip": "Changes the color of the damage flash when magic damage is dealt.",
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.MAGIC": "Magic damage",
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT.@Tooltip": "Changes the color of the damage flash when no specific damage type is dealt.",
-  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT": "Default damage"
+  "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT": "Default damage",
+  "key.hackersandslashers.dodge": "Dodge"
 
 }
