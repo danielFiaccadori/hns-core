@@ -1,0 +1,90 @@
+package net.dndats.hackersandslashers.common.network.packets;
+
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.data.IsDodgingData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.utils.TickScheduler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Objects;
+
+public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, double forceX, double forceY, double forceZ) implements CustomPacketPayload {
+
+    public static final Type<C2S_PacketTriggerPlayerDodge> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_dodge_sync"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketTriggerPlayerDodge> STREAM_CODEC = StreamCodec
+            .of((RegistryFriendlyByteBuf buffer, C2S_PacketTriggerPlayerDodge packet) -> {
+                buffer.writeNbt(packet.data().serializeNBT(buffer.registryAccess()));
+                buffer.writeInt(packet.duration());
+                buffer.writeDouble(packet.forceX());
+                buffer.writeDouble(packet.forceY());
+                buffer.writeDouble(packet.forceZ());
+            }, (RegistryFriendlyByteBuf buffer) -> {
+                IsDodgingData data = new IsDodgingData();
+                data.deserializeNBT(buffer.registryAccess(), Objects.requireNonNull(buffer.readNbt()));
+                int duration = buffer.readInt();
+                double fx = buffer.readDouble();
+                double fy = buffer.readDouble();
+                double fz = buffer.readDouble();
+                return new C2S_PacketTriggerPlayerDodge(data, duration, fx, fy, fz);
+            });
+
+    public static void handleData(final C2S_PacketTriggerPlayerDodge message, final IPayloadContext context) {
+        if (context.flow().isServerbound() && message.data() != null) {
+            context.enqueueWork(() -> {
+                var player = context.player();
+
+                player.getData(ModDataAttachments.IS_DODGING).deserializeNBT(player.registryAccess(),
+                        message.data().serializeNBT(player.registryAccess()));
+                player.setData(ModDataAttachments.IS_DODGING, message.data());
+
+                player.setDeltaMovement(message.forceX, message.forceY, message.forceZ);
+                player.hasImpulse = true;
+
+                if (message.data.getIsDodging()) {
+                    TickScheduler.schedule(() -> {
+                        var liveData = player.getData(ModDataAttachments.IS_DODGING);
+                        liveData.setDodging(false);
+                        liveData.syncData(player);
+                    }, message.duration());
+                }
+            }).exceptionally(e -> {
+                context.connection().disconnect(Component.literal(e.getMessage()));
+                return null;
+            });
+        }
+        if (context.flow().isClientbound() && message.data() != null) {
+            context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
+                context.connection().disconnect(Component.literal(e.getMessage()));
+                return null;
+            });
+        }
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    private static void handleClientData(C2S_PacketTriggerPlayerDodge message) {
+        Player player = Minecraft.getInstance().player;
+        if (player != null) {
+            var dodgingData = player.getData(ModDataAttachments.IS_DODGING);
+            dodgingData.deserializeNBT(player.registryAccess(), message.data().serializeNBT(player.registryAccess()));
+            player.setData(ModDataAttachments.IS_DODGING, dodgingData);
+        }
+    }
+
+    @Override
+    public @NotNull Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+}

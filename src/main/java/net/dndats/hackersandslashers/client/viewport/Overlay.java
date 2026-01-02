@@ -5,7 +5,7 @@ import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.handlers.BashKeybindHandler;
-import net.dndats.hackersandslashers.handlers.ParryKeybindHandler;
+import net.dndats.hackersandslashers.handlers.keybinds.ParryKeybindHandler;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
 import net.minecraft.client.Minecraft;

@@ -15,6 +15,9 @@ public class ModDataAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, HackersAndSlashers.MODID);
 
+    public static final Supplier<AttachmentType<IsDodgingData>> IS_DODGING = ATTACHMENT_TYPES.register("is_dodging", () ->
+            AttachmentType.serializable(IsDodgingData::new).build());
+
     public static final Supplier<AttachmentType<IsParryingData>> IS_PARRYING = ATTACHMENT_TYPES.register("is_parrying", () ->
             AttachmentType.serializable(IsParryingData::new).build());
 
