@@ -17,9 +17,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @OnlyIn(Dist.CLIENT)
 public class AnimationHelper {
 
-    public static void playAnimation(Player player, String animationKey) {
-        PlayerAnimator.playAnimation(player.level(), player, animationKey, 0);
-        PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(animationKey));
+    public static void playAnimation(Player player, String animationKey, float speed) {
+        PlayerAnimator.playAnimation(player.level(), player, animationKey, speed);
+        PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(animationKey, speed));
         PlayerHelper.alignPlayerAxis(player);
     }
 

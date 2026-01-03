@@ -143,4 +143,12 @@ public class SoundEffects {
         );
     }
 
+    public static void playPlayerRollSound(LivingEntity entity) {
+        entity.level().playSound(null,
+                entity.blockPosition(),
+                ModSounds.PLAYER_ROLL.get(),
+                SoundSource.PLAYERS, 1.5F, 1.0F
+        );
+    }
+
 }

@@ -9,7 +9,6 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
@@ -111,10 +110,6 @@ public class ComboManager {
 
             int next = comboIndex + 1;
 
-//            int maxComboLength = dualWield
-//                    ? Math.max(mainOverride.comboData.combos.size(), offOverride.comboData.combos.size())
-//                    : (hasMain ? mainOverride.comboData.combos.size() : offOverride.comboData.combos.size());
-
             if (next >= currentMaxComboLength) {
                 next = 0;
             }
@@ -122,10 +117,8 @@ public class ComboManager {
             PlayerHelper.setComboIndex(player, next);
             setLastAttackTick(0);
 
-            AnimationHelper.playAnimation(player, step.attack);
+            AnimationHelper.playAnimation(player, step.attack, PlayerHelper.calculateAnimSpeed(player));
             PlayerHelper.playSoundById(player, step.attackSound, 1, Math.clamp(step.haste, 0.9F, 1.2F));
-
-//            PacketDistributor.sendToServer(new C2S_PacketPlaySwingSound(player.getId(), step.attack, step.haste));
 
             handleAttackLogic(player, step);
         }

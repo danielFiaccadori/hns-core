@@ -4,6 +4,11 @@
     "sounds": [
       "hackersandslashers:player_parry"
     ]
+  },"player_roll": {
+  "subtitle": "Roll",
+  "sounds": [
+    "hackersandslashers:player_roll"
+  ]
   },
   "player_sneaky_attack_crit": {
     "subtitle": "Sneaky attack",

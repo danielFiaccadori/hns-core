@@ -2,8 +2,7 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
-import net.dndats.hackersandslashers.client.viewport.CameraShake;
-import net.dndats.hackersandslashers.common.network.NetworkHandler;
+import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -11,9 +10,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
@@ -41,7 +37,7 @@ public record S2C_PacketPlayCameraShake(int duration, float intensity) implement
     @OnlyIn(Dist.CLIENT)
     private static void handleClientData(S2C_PacketPlayCameraShake message) {
         if (HackersAndSlashersClient.config != null && HackersAndSlashersClient.config.enable_critical_burst) {
-            CameraShake.triggerCameraShake(message.duration, message.intensity);
+            CameraEffects.triggerCameraShake(message.duration, message.intensity);
         }
     }
 
