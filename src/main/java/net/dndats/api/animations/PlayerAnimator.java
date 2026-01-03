@@ -11,7 +11,6 @@ import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.event.EventResult;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
-import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -83,12 +82,12 @@ public class PlayerAnimator {
         });
     }
 
-    public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed) {
+    public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed, boolean shouldMirror) {
         try {
             if (world.isClientSide()) {
-                playClientAnimation(player, animationId, speed);
+                playClientAnimation(player, animationId, speed, shouldMirror);
             } else {
-                playServerAnimation(player.level(), player, animationId, speed);
+                playServerAnimation(player.level(), player, animationId, speed, shouldMirror);
             }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::playAnimation: {}", e.getMessage(), e);
@@ -97,7 +96,7 @@ public class PlayerAnimator {
 
     // Aux methods to play animations on server/client
 
-    public static void playClientAnimation(Player player, String animationId, float speed) {
+    public static void playClientAnimation(Player player, String animationId, float speed, boolean shouldMirror) {
         boolean isDefenseAnim = animationId.contains("parry") || animationId.contains("bash");
 
         boolean isRoll = animationId.contains("roll");
@@ -140,11 +139,8 @@ public class PlayerAnimator {
                 ? ResourceLocation.tryParse(animationId)
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
 
-        boolean wasLeftHanded = PlayerHelper.wasLastAttackLeftHanded(player);
-
         if (controller instanceof HnSPlayerAnimationController animCtrl) {
-            animCtrl.mirrorModifier.enabled = isAttackAnim && wasLeftHanded;
-
+            animCtrl.mirrorModifier.enabled = isAttackAnim && shouldMirror;
             float finalSpeed = 1.0f;
 
             if (isAttackAnim) {
@@ -182,18 +178,10 @@ public class PlayerAnimator {
         }
     }
 
-    private static float calculateSpeed(Player player, String animationId, float speed) {
-        if (speed > 0) return speed;
-        if (animationId.contains("hnsattack") && !animationId.contains("punch")) {
-            return PlayerHelper.calculateAnimSpeed(player);
-        }
-        return 1.0f;
-    }
-
-    private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName, float speed) {
-        if (!world.isClientSide() && entity instanceof Player player) {
+    private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName, float speed, boolean shouldMirror) {
+        if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
-                    new S2C_PacketPlayAnimationAtPlayer(animationName, entity.getId(), speed));
+                    new S2C_PacketPlayAnimationAtPlayer(animationName, entity.getId(), speed, shouldMirror));
         }
     }
 

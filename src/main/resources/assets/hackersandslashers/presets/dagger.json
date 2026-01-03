@@ -85,8 +85,8 @@
     {
       "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
       "attackSound": "hackersandslashers:light_thrust",
-      "damageMultiplier": "2",
-      "haste": "1"
+      "damageMultiplier": "1",
+      "haste": "2"
     },
     {
       "attack": "hackersandslashers:hnsattack_thrust_rh",

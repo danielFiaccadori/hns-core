@@ -11,7 +11,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketServerPlayAnimation(String animationName, float speed) implements CustomPacketPayload {
+public record C2S_PacketServerPlayAnimation(String animationName, float speed, boolean shouldMirror) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketServerPlayAnimation> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_server_animation"));
@@ -21,9 +21,10 @@ public record C2S_PacketServerPlayAnimation(String animationName, float speed) i
                     (RegistryFriendlyByteBuf buffer, C2S_PacketServerPlayAnimation message) -> {
                         buffer.writeUtf(message.animationName());
                         buffer.writeFloat(message.speed());
+                        buffer.writeBoolean(message.shouldMirror());
                     },
                     (RegistryFriendlyByteBuf buffer) ->
-                            new C2S_PacketServerPlayAnimation(buffer.readUtf(), buffer.readFloat())
+                            new C2S_PacketServerPlayAnimation(buffer.readUtf(), buffer.readFloat(), buffer.readBoolean())
             );
 
     public static void handleData(final C2S_PacketServerPlayAnimation message, final IPayloadContext context) {
@@ -33,7 +34,7 @@ public record C2S_PacketServerPlayAnimation(String animationName, float speed) i
                 if (!player.level().isClientSide()) {
                     PacketDistributor.sendToPlayersTrackingEntity(
                             player,
-                            new S2C_PacketPlayAnimationAtPlayer(message.animationName(), player.getId(), message.speed())
+                            new S2C_PacketPlayAnimationAtPlayer(message.animationName(), player.getId(), message.speed(), message.shouldMirror())
                     );
                 }
             }).exceptionally(e -> {

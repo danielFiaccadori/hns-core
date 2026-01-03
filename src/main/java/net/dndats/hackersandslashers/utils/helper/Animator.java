@@ -19,8 +19,8 @@ import static net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER;
 @OnlyIn(Dist.CLIENT)
 public class Animator {
 
-    private static void playAnimation(Player player, String animationKey, float speed) {
-        AnimationHelper.playAnimation(player, animationKey, speed);
+    private static void playAnimation(Player player, String animationKey, float speed, boolean shouldMirror) {
+        AnimationHelper.playAnimation(player, animationKey, speed, shouldMirror);
     }
 
     public static void cancelAnimation(Player player) {
@@ -28,11 +28,11 @@ public class Animator {
     }
 
     public static void startBlockingAnimation(Player player) {
-        playAnimation(player, getAnimationString(player), 1);
+        playAnimation(player, getAnimationString(player), 1, false);
         ClientTickScheduler.scheduleIf(() -> {
             if (ModKeybinds.PARRY.isDown() && PlayerHelper.isParrying(player)) {
                 if (!isAnimationPlaying(player)) {
-                    playAnimation(player, getAnimationString(player), 1);
+                    playAnimation(player, getAnimationString(player), 1, false);
                 }
             }
         }, 5, () -> Minecraft.getInstance().level != null);
@@ -61,9 +61,9 @@ public class Animator {
 
     public static void playDodgeAnimation(Player player) {
         if (PlayerHelper.isParrying(player)) {
-            playAnimation(player, "dash_front", 1);
+            playAnimation(player, "dash_front", 1, false);
         } else {
-            playAnimation(player, "roll_front", 1);
+            playAnimation(player, "roll_front", 1, false);
         }
     }
 
@@ -72,11 +72,8 @@ public class Animator {
     }
 
     public static void playBashAnimation(Player player) {
-        if (player.getMainHandItem().getItem() instanceof ShieldItem) {
-            playAnimation(player, "hackersandslashers:bash_generic_rh", 1);
-        } else {
-            playAnimation(player, "hackersandslashers:bash_generic_lh", 1);
-        }
+        playAnimation(player, "hackersandslashers:bash_generic_rh", 1,
+                !(player.getMainHandItem().getItem() instanceof ShieldItem));
     }
 
 }
