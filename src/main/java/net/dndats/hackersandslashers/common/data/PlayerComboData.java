@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.common.data;
 
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayerComboData;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -83,7 +84,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         comboQueue.addAll(list);
     }
 
-    // -------- NBT ----------
     // ------------ NBT ------------
 
     @Override
@@ -94,9 +94,12 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         tag.putBoolean("lastWasLeftHand", lastWasLeftHand);
 
         if (!lastAttackItem.isEmpty()) {
-            CompoundTag itemTag = new CompoundTag();
-            lastAttackItem.save(provider, itemTag);
-            tag.put("lastAttackItem", itemTag);
+            try {
+                var savedTag = lastAttackItem.save(provider);
+                tag.put("lastAttackItem", savedTag);
+            } catch (Exception e) {
+                FancyLogger.log(e);
+            }
         }
 
         if (lastStep != null) {
@@ -117,7 +120,12 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
 
         if (tag.contains("lastAttackItem")) {
             CompoundTag itemTag = tag.getCompound("lastAttackItem");
-            lastAttackItem = ItemStack.parse(provider, itemTag).orElse(ItemStack.EMPTY);
+
+            if (!itemTag.isEmpty()) {
+                lastAttackItem = ItemStack.parse(provider, itemTag).orElse(ItemStack.EMPTY);
+            } else {
+                lastAttackItem = ItemStack.EMPTY;
+            }
         } else {
             lastAttackItem = ItemStack.EMPTY;
         }

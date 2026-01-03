@@ -2,12 +2,14 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.dodge;
 
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -24,7 +26,7 @@ public class DodgeManager {
     public static void triggerDodge(Player player) {
         if (player == null) return;
 
-        if (player instanceof LocalPlayer localPlayer) {
+        if (player instanceof LocalPlayer localPlayer && canDodge(localPlayer)) {
             Vec3 impulse = calculateDodgeVector(localPlayer);
 
             localPlayer.setDeltaMovement(impulse);
@@ -33,7 +35,7 @@ public class DodgeManager {
             var playerData = localPlayer.getData(ModDataAttachments.IS_DODGING);
             playerData.setDodging(true);
 
-            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 5, impulse.x, impulse.y, impulse.z));
+            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 10, impulse.x, impulse.y, impulse.z));
         }
     }
 
@@ -56,7 +58,7 @@ public class DodgeManager {
         float strength = player.isCrouching() ? 2.0F : 0.75F;
 
         if (forward == 0 && strafe == 0) {
-            forward = -1.0f;
+            forward = 0.0f;
             strength = 0.6f;
         }
 
@@ -72,6 +74,12 @@ public class DodgeManager {
         double impulseY = player.onGround() ? 0 : 0.25F;
 
         return new Vec3(impulseX, impulseY, impulseZ);
+    }
+
+    public static boolean canDodge(Player player) {
+        return !PlayerHelper.isDodging(player)
+                && !player.hasEffect(ModMobEffects.STAGGER)
+                && !(player.getOffhandItem().getItem() instanceof ShieldItem);
     }
 
 }

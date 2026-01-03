@@ -11,17 +11,19 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketServerPlayAnimation(String animationName) implements CustomPacketPayload {
+public record C2S_PacketServerPlayAnimation(String animationName, float speed) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketServerPlayAnimation> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_server_animation"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketServerPlayAnimation> STREAM_CODEC =
             StreamCodec.of(
-                    (RegistryFriendlyByteBuf buffer, C2S_PacketServerPlayAnimation message) ->
-                            buffer.writeUtf(message.animationName()),
+                    (RegistryFriendlyByteBuf buffer, C2S_PacketServerPlayAnimation message) -> {
+                        buffer.writeUtf(message.animationName());
+                        buffer.writeFloat(message.speed());
+                    },
                     (RegistryFriendlyByteBuf buffer) ->
-                            new C2S_PacketServerPlayAnimation(buffer.readUtf())
+                            new C2S_PacketServerPlayAnimation(buffer.readUtf(), buffer.readFloat())
             );
 
     public static void handleData(final C2S_PacketServerPlayAnimation message, final IPayloadContext context) {
@@ -31,7 +33,7 @@ public record C2S_PacketServerPlayAnimation(String animationName) implements Cus
                 if (!player.level().isClientSide()) {
                     PacketDistributor.sendToPlayersTrackingEntity(
                             player,
-                            new S2C_PacketPlayAnimationAtPlayer(message.animationName(), player.getId(), 0)
+                            new S2C_PacketPlayAnimationAtPlayer(message.animationName(), player.getId(), message.speed())
                     );
                 }
             }).exceptionally(e -> {

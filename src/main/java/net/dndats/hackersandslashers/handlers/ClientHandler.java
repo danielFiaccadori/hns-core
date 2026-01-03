@@ -4,9 +4,10 @@ package net.dndats.hackersandslashers.handlers;
 import com.mojang.datafixers.util.Either;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
-import net.dndats.hackersandslashers.client.viewport.CameraShake;
+import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
@@ -14,6 +15,7 @@ import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
@@ -78,13 +80,14 @@ public class ClientHandler {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
-        CameraShake.tick();
+        CameraEffects.tick();
         ComboManager.handleComboReset(event);
     }
 
     @SubscribeEvent
-    public static void renderCameraShake(ViewportEvent.ComputeCameraAngles event) {
-        CameraShake.computeCameraAngles(event);
+    public static void renderCameraEffects(ViewportEvent.ComputeCameraAngles event) {
+        CameraEffects.applyCameraShake(event);
+        CameraEffects.applyDodgeBob(event, event.getPartialTick());
     }
 
 }

@@ -24,7 +24,13 @@ public class ModSounds {
     public static final Supplier<SoundEvent> SPYGLASS_ZOOM = registerSpyglassZoomSound();
 
     public static final Supplier<SoundEvent> GROUND_IMPACT = registerGroundImpactSound();
+    public static final Supplier<SoundEvent> PLAYER_ROLL = registerPlayerRollSound();
     public static final Supplier<SoundEvent> IMPACT = registerImpactSound();
+
+    private static Supplier<SoundEvent> registerPlayerRollSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_roll");
+        return SOUND_EVENTS.register("player_roll", () -> SoundEvent.createVariableRangeEvent(id));
+    }
 
     private static Supplier<SoundEvent> registerGroundImpactSound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "ground_impact");

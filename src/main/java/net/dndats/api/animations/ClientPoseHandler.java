@@ -30,7 +30,7 @@ public class ClientPoseHandler {
 
     public static void updatePlayerPose(AbstractClientPlayer player) {
         var poseLayer = (HnSPlayerPoseController) PlayerAnimationAccess
-                .getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER_ID);
+                .getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER);
 
         if (poseLayer == null) return;
 

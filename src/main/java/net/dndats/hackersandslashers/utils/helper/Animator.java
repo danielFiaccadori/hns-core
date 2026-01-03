@@ -14,13 +14,13 @@ import net.minecraft.world.item.ShieldItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import static net.dndats.api.animations.PlayerAnimator.ANIMATION_LAYER_ID;
+import static net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER;
 
 @OnlyIn(Dist.CLIENT)
 public class Animator {
 
-    private static void playAnimation(Player player, String animationKey) {
-        AnimationHelper.playAnimation(player, animationKey);
+    private static void playAnimation(Player player, String animationKey, float speed) {
+        AnimationHelper.playAnimation(player, animationKey, speed);
     }
 
     public static void cancelAnimation(Player player) {
@@ -28,11 +28,11 @@ public class Animator {
     }
 
     public static void startBlockingAnimation(Player player) {
-        playAnimation(player, getAnimationString(player));
+        playAnimation(player, getAnimationString(player), 1);
         ClientTickScheduler.scheduleIf(() -> {
             if (ModKeybinds.PARRY.isDown() && PlayerHelper.isParrying(player)) {
                 if (!isAnimationPlaying(player)) {
-                    playAnimation(player, getAnimationString(player));
+                    playAnimation(player, getAnimationString(player), 1);
                 }
             }
         }, 5, () -> Minecraft.getInstance().level != null);
@@ -41,7 +41,7 @@ public class Animator {
     public static boolean isAnimationPlaying(Player player) {
         PlayerAnimationController controller =
                 (PlayerAnimationController) PlayerAnimationAccess
-                        .getPlayerAnimationLayer((AbstractClientPlayer) player, ANIMATION_LAYER_ID);
+                        .getPlayerAnimationLayer((AbstractClientPlayer) player, ATTACK_LAYER);
         return controller != null && controller.getCurrentRawAnimation() != null;
     }
 
@@ -60,7 +60,11 @@ public class Animator {
     }
 
     public static void playDodgeAnimation(Player player) {
-        playAnimation(player, "roll_front");
+        if (PlayerHelper.isParrying(player)) {
+            playAnimation(player, "dash_front", 1);
+        } else {
+            playAnimation(player, "roll_front", 1);
+        }
     }
 
     public static void playParryAnimation(Player player) {
@@ -69,9 +73,9 @@ public class Animator {
 
     public static void playBashAnimation(Player player) {
         if (player.getMainHandItem().getItem() instanceof ShieldItem) {
-            playAnimation(player, "hackersandslashers:bash_generic_rh");
+            playAnimation(player, "hackersandslashers:bash_generic_rh", 1);
         } else {
-            playAnimation(player, "hackersandslashers:bash_generic_lh");
+            playAnimation(player, "hackersandslashers:bash_generic_lh", 1);
         }
     }
 
