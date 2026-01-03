@@ -117,7 +117,7 @@ public class ComboManager {
             PlayerHelper.setComboIndex(player, next);
             setLastAttackTick(0);
 
-            AnimationHelper.playAnimation(player, step.attack, PlayerHelper.calculateAnimSpeed(player));
+            AnimationHelper.playAnimation(player, step.attack, PlayerHelper.calculateAnimSpeed(player), useLeft);
             PlayerHelper.playSoundById(player, step.attackSound, 1, Math.clamp(step.haste, 0.9F, 1.2F));
 
             handleAttackLogic(player, step);
