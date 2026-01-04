@@ -107,6 +107,46 @@ public class OverlayHelper {
         );
     }
 
+    public static void renderEnergyOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
+        Window window = Minecraft.getInstance().getWindow();
+        double scale = window.getGuiScale();
+        int width = (int) (window.getScreenWidth() / scale);
+        int height = (int) (window.getScreenHeight() / scale);
+
+        int textureWidth = 82;
+        int textureHeight = 32;
+
+        int xOffset = -2;
+        int yOffset = -11;
+
+        int posX = (width / 2) + 10 + xOffset;
+
+        int posY = height - 39 - textureHeight + 20 + yOffset;
+
+        boolean hasBubbles = player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
+        if (hasBubbles) {
+            posY -= 10;
+        }
+
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+
+        event.getGuiGraphics().blit(
+                ResourceLocation.parse(filepath),
+                posX, posY,
+                0, 0,
+                textureWidth, textureHeight,
+                textureWidth, textureHeight
+        );
+
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableBlend();
+    }
 
     /**
      * Renders the Upper parry cooldown layer overlay on screen.

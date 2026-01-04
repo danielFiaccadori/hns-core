@@ -16,6 +16,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
+import java.util.Random;
+
 public class ComboManager {
 
     private static final int MAX_LAST_ATTACK_COMBO_DURATION = 80;
@@ -27,6 +29,7 @@ public class ComboManager {
         LocalPlayer player = mc.player;
 
         if (player == null) return;
+        if (PlayerHelper.isDodging(player)) return;
 
         if (mc.hitResult == null ||
                 mc.hitResult.getType() == HitResult.Type.MISS ||
@@ -118,7 +121,9 @@ public class ComboManager {
             setLastAttackTick(0);
 
             AnimationHelper.playAnimation(player, step.attack, PlayerHelper.calculateAnimSpeed(player), useLeft);
-            PlayerHelper.playSoundById(player, step.attackSound, 1, Math.clamp(step.haste, 0.9F, 1.2F));
+
+            PlayerHelper.playSoundById(player, step.attackSound, 0.75F,
+                    Math.clamp(step.haste, 0.8F, 1.2F) + (player.getRandom().nextFloat() - 0.5F) * 0.1F);
 
             handleAttackLogic(player, step);
         }

@@ -1,56 +1,57 @@
 {
+  "attackRange": "1.15",
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
-      "attackSound": "hackersandslashers:sword_hit",
+      "attackSound": "hackersandslashers:medium_leftswing",
       "damageMultiplier": "0.75",
       "haste": "1.75"
     },
     {
       "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
-      "attackSound": "hackersandslashers:sword_hit",
+      "attackSound": "hackersandslashers:medium_rightswing",
       "damageMultiplier": "0.75",
       "haste": "1.75"
     },
     {
       "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
-      "attackSound": "hackersandslashers:sword_hit",
+      "attackSound": "hackersandslashers:medium_thrust",
       "damageMultiplier": "0.25",
       "haste": "10"
     },
     {
       "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
-      "attackSound": "hackersandslashers:sword_hit",
+      "attackSound": "hackersandslashers:medium_thrust",
       "damageMultiplier": "0.25",
       "haste": "10"
     },
     {
       "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
-      "attackSound": "hackersandslashers:sword_hit",
+      "attackSound": "hackersandslashers:medium_thrust",
       "damageMultiplier": "0.25",
       "haste": "10"
     },
     {
       "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
-      "attackSound": "hackersandslashers:sword_hit",
+      "attackSound": "hackersandslashers:medium_thrust",
       "damageMultiplier": "0.25",
       "haste": "10"
     },
     {
       "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
-      "attackSound": "hackersandslashers:sword_hit",
+      "attackSound": "hackersandslashers:medium_thrust",
       "damageMultiplier": "0.25",
       "haste": "10"
     },
     {
       "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
-      "attackSound": "hackersandslashers:sword_hit",
+      "attackSound": "hackersandslashers:medium_thrust",
       "damageMultiplier": "0.25",
       "haste": "0.25"
     },
     {
       "attack": "hackersandslashers:hnsattack_thrust_rh",
-      "attackSound": "hackersandslashers:sword_hit",
+      "attackSound": "hackersandslashers:medium_thrust",
       "damageMultiplier": "1.1",
       "haste": "0.25"
     }

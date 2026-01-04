@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
-public class VisibilityLevelData implements INBTSerializable<CompoundTag> {
+public class PlayerStealthinessData implements INBTSerializable<CompoundTag> {
 
     /**
      * This class stores the data related to the stealth mechanic for players, specifically the visibility

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.dodge;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -35,7 +36,10 @@ public class DodgeManager {
             var playerData = localPlayer.getData(ModDataAttachments.IS_DODGING);
             playerData.setDodging(true);
 
-            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 10, impulse.x, impulse.y, impulse.z));
+            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 5, impulse.x, impulse.y, impulse.z));
+
+            float energyToConsume = player.isCrouching() ? 8 : 4;
+            EnergyManager.consumeEnergy(energyToConsume);
         }
     }
 
