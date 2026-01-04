@@ -49,6 +49,12 @@ public class ModAttributes {
                             .setSyncable(true)
     );
 
+    public static final DeferredHolder<Attribute, Attribute> MAX_ENERGY = ATTRIBUTES.register(
+            "max_energy", () ->
+                    new RangedAttribute("attribute.hackersandslashers.max_energy", 20, 0, 2000)
+                            .setSyncable(true)
+    );
+
     public static final DeferredHolder<Attribute, Attribute> PARRY_RECHARGE_REDUCTION = ATTRIBUTES.register(
             "parry_recharge_reduction", () ->
                     new RangedAttribute("attribute.hackersandslashers.parry_recharge_reduction", HackersAndSlashers.serverConfig.base_parry_cooldown_reduction, 0, 100)
@@ -63,6 +69,7 @@ public class ModAttributes {
         event.add(EntityType.PLAYER, ModAttributes.SNEAKY_ATTACK_POWER);
         event.add(EntityType.PLAYER, ModAttributes.RIPOSTE_POWER);
         event.add(EntityType.PLAYER, ModAttributes.HEADSHOT_POWER);
+        event.add(EntityType.PLAYER, ModAttributes.MAX_ENERGY);
     }
 
     public static void register(IEventBus eventBus) {

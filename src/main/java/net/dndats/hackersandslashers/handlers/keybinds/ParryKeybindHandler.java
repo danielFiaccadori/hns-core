@@ -2,13 +2,13 @@ package net.dndats.hackersandslashers.handlers.keybinds;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
-import net.dndats.hackersandslashers.impl.combat.mechanics.parry.ParryManager;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.impl.combat.mechanics.parry.ParryManager;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -49,6 +49,9 @@ public class ParryKeybindHandler {
 
                     Animator.playParryAnimation(player);
                     ParryManager.triggerDefensive(10, player, true);
+
+                    float energyToConsume = 2;
+                    EnergyManager.consumeEnergy(energyToConsume);
                 }
             }
         }

@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.handlers.BashKeybindHandler;
 import net.dndats.hackersandslashers.handlers.keybinds.ParryKeybindHandler;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
 import net.minecraft.client.Minecraft;
@@ -33,6 +34,16 @@ public class Overlay {
             String texturePath = getStealthOMeterOverlayTexture(visibilityLevel, player);
             OverlayHelper.renderStealthOMeterOverlay(event, texturePath, player);
         }
+    }
+
+    public static void renderEnergyOverlay(RenderGuiEvent.Pre event) {
+        Player player = Minecraft.getInstance().player;
+        if (player == null) return;
+
+        double currentEnergy = EnergyManager.getCurrentEnergy();
+
+        String texturePath = getEnergyOverlayTexture(currentEnergy);
+        OverlayHelper.renderEnergyOverlay(event, texturePath, player);
     }
 
     public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {
@@ -99,6 +110,19 @@ public class Overlay {
         }
 
         return basePath + "100.png";
+    }
+
+    public static String getEnergyOverlayTexture(double cooldown) {
+        int[] thresholds = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20};
+        String basePath = "hackersandslashers:textures/screens/energy/energy_";
+
+        for (int threshold : thresholds) {
+            if (cooldown <= threshold) {
+                return basePath + threshold + ".png";
+            }
+        }
+
+        return basePath + "0.png";
     }
 
     public static String getStealthOMeterOverlayTexture(double visibilityLevel, Player player) {

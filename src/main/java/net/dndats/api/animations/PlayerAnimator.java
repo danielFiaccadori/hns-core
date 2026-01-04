@@ -169,7 +169,7 @@ public class PlayerAnimator {
                 fade = AbstractFadeModifier.standardFadeIn(1, EasingType.LINEAR);
                 firstPersonMode = isActionAnim ? FirstPersonMode.DISABLED : getFirstPersonAlternatives();
             } else {
-                fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
+                fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_ELASTIC);
                 firstPersonMode = getFirstPersonAlternatives();
             }
 

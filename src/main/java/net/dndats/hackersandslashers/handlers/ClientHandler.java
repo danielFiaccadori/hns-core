@@ -62,6 +62,7 @@ public class ClientHandler {
         StealthClientManager.updateAnimation();
         Overlay.renderStealthOMeter(event);
         Overlay.renderCooldownOverlay(event);
+        Overlay.renderEnergyOverlay(event);
     }
 
     @SubscribeEvent

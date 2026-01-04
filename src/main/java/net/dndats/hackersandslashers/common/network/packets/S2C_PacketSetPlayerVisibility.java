@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.common.network.packets;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.dndats.hackersandslashers.common.data.VisibilityLevelData;
+import net.dndats.hackersandslashers.common.data.PlayerStealthinessData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,7 +14,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-public record S2C_PacketSetPlayerVisibility(VisibilityLevelData data) implements CustomPacketPayload {
+public record S2C_PacketSetPlayerVisibility(PlayerStealthinessData data) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSetPlayerVisibility> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_visibility_sync"));
@@ -22,7 +22,7 @@ public record S2C_PacketSetPlayerVisibility(VisibilityLevelData data) implements
     public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketSetPlayerVisibility> STREAM_CODEC = StreamCodec
             .of((RegistryFriendlyByteBuf buffer, S2C_PacketSetPlayerVisibility packet) ->
                     buffer.writeNbt(packet.data().serializeNBT(buffer.registryAccess())), (RegistryFriendlyByteBuf buffer) -> {
-                        S2C_PacketSetPlayerVisibility message = new S2C_PacketSetPlayerVisibility(new VisibilityLevelData());
+                        S2C_PacketSetPlayerVisibility message = new S2C_PacketSetPlayerVisibility(new PlayerStealthinessData());
                         message.data().deserializeNBT(buffer.registryAccess(), Objects.requireNonNull(buffer.readNbt()));
                         return message;
             });
