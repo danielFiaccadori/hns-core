@@ -19,13 +19,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class BashManager {
 
     public static int getCooldown(Player player) {
+//        int baseCooldown = 120;
+//        double reductionPercentage = player.getMaxHealth() + player.getAbsorptionAmount();
+//        reductionPercentage = Math.max(0, Math.min(100, reductionPercentage));
+//        int modifiedDuration = (int) (baseCooldown * (1 - (reductionPercentage / 100)));
+//
+//        return Math.max(20, modifiedDuration);
 
-        int baseCooldown = 120;
-        double reductionPercentage = player.getMaxHealth() + player.getAbsorptionAmount();
-        reductionPercentage = Math.max(0, Math.min(100, reductionPercentage));
-        int modifiedDuration = (int) (baseCooldown * (1 - (reductionPercentage / 100)));
-
-        return Math.max(20, modifiedDuration);
+        return 20;
     }
 
     public static double getBashStrength() {

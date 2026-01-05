@@ -7,10 +7,12 @@ import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.debug.DebugManager;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -107,20 +109,18 @@ public class OverlayHelper {
         );
     }
 
-    public static void renderEnergyOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
+    public static void renderEnergyOverlay(RenderGuiEvent.Pre event, String barTexturePath, Player player, float alpha, boolean isStaggered) {
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();
         int width = (int) (window.getScreenWidth() / scale);
         int height = (int) (window.getScreenHeight() / scale);
 
-        int textureWidth = 82;
-        int textureHeight = 32;
-
-        int xOffset = -2;
-        int yOffset = -11;
+        int textureWidth = 80;
+        int textureHeight = 9;
+        int xOffset = 0;
+        int yOffset = -22;
 
         int posX = (width / 2) + 10 + xOffset;
-
         int posY = height - 39 - textureHeight + 20 + yOffset;
 
         boolean hasBubbles = player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
@@ -128,24 +128,104 @@ public class OverlayHelper {
             posY -= 10;
         }
 
+        int shakeX = 0;
+        int shakeY = 0;
+
+        if (isStaggered) {
+            long now = System.currentTimeMillis();
+            long timeSinceStart = now - EnergyManager.getStaggerStartTime();
+            long shakeDuration = 1000;
+
+            if (timeSinceStart < shakeDuration) {
+                long seed = now / 50;
+                java.util.Random random = new java.util.Random(seed);
+                int intensity = 2;
+
+                shakeX = random.nextInt((intensity * 2) + 1) - intensity;
+                shakeY = random.nextInt((intensity * 2) + 1) - intensity;
+            }
+        }
+
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+
+        boolean hasHunger = player.hasEffect(MobEffects.HUNGER);
+        boolean hasSaturation = player.getFoodData().getSaturationLevel() > 0;
+
+        if (isStaggered) {
+            RenderSystem.setShaderColor(1.0f, 0.2f, 0.2f, alpha);
+        } else if (hasHunger) {
+            RenderSystem.setShaderColor(0.6f, 0.8f, 0.6f, alpha);
+        } else {
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
+        }
 
         event.getGuiGraphics().blit(
-                ResourceLocation.parse(filepath),
-                posX, posY,
+                ResourceLocation.parse(barTexturePath),
+                posX + shakeX, posY + shakeY,
                 0, 0,
                 textureWidth, textureHeight,
                 textureWidth, textureHeight
         );
 
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
+
+        if (hasSaturation && !isStaggered) {
+            renderGlintEffect(event, posX, posY, textureWidth, textureHeight, alpha);
+        }
+
+        if (isStaggered) {
+            event.getGuiGraphics().blit(
+                    ResourceLocation.parse("hackersandslashers:textures/screens/energy/energy_shattered.png"),
+                    posX + shakeX, posY + shakeY,
+                    0, 0,
+                    textureWidth, textureHeight,
+                    textureWidth, textureHeight
+            );
+        }
+
         RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+    private static void renderGlintEffect(RenderGuiEvent.Pre event, int x, int y, int width, int height, float alpha) {
+//        long time = System.currentTimeMillis();
+//
+//        long offset = time % 2000;
+//
+//        double smoothX = ((double) offset / 2000.0) * (width * 2) - width;
+//
+//        int stepSize = 7;
+//
+//        int steppedX = (int) (Math.floor(smoothX / stepSize) * stepSize);
+//
+//        Window window = Minecraft.getInstance().getWindow();
+//        double scale = window.getGuiScale();
+//
+//        RenderSystem.enableScissor(
+//                (int) (x * scale),
+//                (int) (window.getHeight() - ((y + height) * scale)),
+//                (int) (width * scale),
+//                (int) (height * scale)
+//        );
+//
+//        RenderSystem.setShaderColor(1.0f, 1.0f, 0.6f, alpha * 0.6f);
+//
+//        event.getGuiGraphics().blit(
+//                ResourceLocation.parse("hackersandslashers:textures/screens/energy/energy_glint.png"),
+//                x + steppedX, y,
+//                0, 0,
+//                width, height,
+//                width, height
+//        );
+//
+//        RenderSystem.disableScissor();
+//        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
     /**
@@ -198,4 +278,5 @@ public class OverlayHelper {
                 )
         );
     }
+
 }

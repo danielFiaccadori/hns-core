@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.manager.stats.StaggerStats;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -44,12 +45,14 @@ public class ParryManager {
     private static final Random lostHealthComparator = new Random();
 
     public static int getCooldown(Player player, ItemStack item) {
-        int baseCooldown = getParryStats(item, player).parryCooldown;
-        double reductionPercentage = PlayerHelper.getAttributeValue(player, ModAttributes.PARRY_RECHARGE_REDUCTION);
-        reductionPercentage = Math.max(0, Math.min(100, reductionPercentage));
-        int modifiedDuration = (int) (baseCooldown * (1 - (reductionPercentage / 100)));
+//        int baseCooldown = getParryStats(item, player).parryCooldown;
+//        double reductionPercentage = PlayerHelper.getAttributeValue(player, ModAttributes.PARRY_RECHARGE_REDUCTION);
+//        reductionPercentage = Math.max(0, Math.min(100, reductionPercentage));
+//        int modifiedDuration = (int) (baseCooldown * (1 - (reductionPercentage / 100)));
+//
+//        return Math.max(15, modifiedDuration);
 
-        return Math.max(15, modifiedDuration);
+        return 20;
     }
 
     private static final HashSet<ResourceKey<DamageType>> damageSourcesAccepted = new HashSet<>(
@@ -75,6 +78,9 @@ public class ParryManager {
         if (damageSourcesAccepted.stream().noneMatch(event.getSource()::is)) return;
         if (!PlayerHelper.isParrying(player)) return;
         if (!PlayerHelper.isInParryWindow(player)) {
+            float cost = 2.0F + (event.getAmount() * 0.2F);
+            EnergyHelper.consumeAdditionalEnergy(player, cost);
+
             SoundEffects.playBlockSound(player);
             ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
             return;
@@ -170,9 +176,12 @@ public class ParryManager {
     private static void handleParryEffects(Player player, LivingIncomingDamageEvent event, float damageReduction) {
         SoundEffects.playParrySound(player);
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
+
         event.setAmount(calculateReducedDamage(event.getAmount(), damageReduction));
+
         if (shouldStaggerAttacker(event) && event.getSource().getEntity() instanceof LivingEntity entity) {
             EntityHelper.staggerTarget(player, entity, getParryStats(player.getWeaponItem(), player).staggerDuration);
+            EnergyHelper.restoreAdditionalEnergy(player, 3.0F);
         }
     }
 

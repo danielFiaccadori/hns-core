@@ -2,12 +2,9 @@ package net.dndats.hackersandslashers.handlers.keybinds;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
-import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.dodge.DodgeManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.parry.ParryManager;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.utils.helper.Animator;
-import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -42,11 +39,15 @@ public class DodgeKeybindHandler {
         }
 
         if (ModKeybinds.DODGE.consumeClick()) {
-            if (currentDodgeCooldown >= 20) {
-                currentDodgeCooldown = 0;
+            if (currentDodgeCooldown >= 20 && DodgeManager.canDodge(player)) {
+                float energyCost = player.isCrouching() ? 8 : 4;
 
-                Animator.playDodgeAnimation(player);
-                DodgeManager.triggerDodge(player);
+                if (EnergyHelper.tryConsume(player, energyCost)) {
+                    currentDodgeCooldown = 0;
+
+                    Animator.playDodgeAnimation(player);
+                    DodgeManager.triggerDodge(player);
+                }
             }
         }
     }

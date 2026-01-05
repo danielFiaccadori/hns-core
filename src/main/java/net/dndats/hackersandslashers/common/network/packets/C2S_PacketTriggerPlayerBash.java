@@ -5,6 +5,7 @@ import net.dndats.api.assets.SoundEffects;
 import net.dndats.hackersandslashers.common.data.IsBashingData;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.TickScheduler;
 import net.minecraft.client.Minecraft;
@@ -47,12 +48,16 @@ public record C2S_PacketTriggerPlayerBash(IsBashingData data, int duration) impl
                         message.data().serializeNBT(context.player().registryAccess()));
                 context.player().setData(ModDataAttachments.IS_BASHING, message.data());
                 if (message.data.isBashing()) {
-                    SoundEffects.playBashSwingSound(context.player());
-                    TickScheduler.schedule(() -> {
-                        PlayerHelper.removeSpeedModifier(context.player());
-                        Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_BASHING, message.data())).setBashing(false);
-                        context.player().getData(ModDataAttachments.IS_BASHING).syncData(context.player());
-                    }, message.duration());
+                    float energyCost = 10;
+
+                    if (EnergyHelper.tryConsume(context.player(), energyCost)) {
+                        SoundEffects.playBashSwingSound(context.player());
+                        TickScheduler.schedule(() -> {
+                            PlayerHelper.removeSpeedModifier(context.player());
+                            Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_BASHING, message.data())).setBashing(false);
+                            context.player().getData(ModDataAttachments.IS_BASHING).syncData(context.player());
+                        }, message.duration());
+                    }
                 }
             }).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));

@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.parry.ParryManager;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -43,15 +44,19 @@ public class ParryKeybindHandler {
         }
 
         if (ModKeybinds.PARRY.consumeClick() && HackersAndSlashers.serverConfig.enable_parry_system) {
+            float energyCost = 2;
+
             if (ParryManager.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
                 if (currentParryCooldown >= ParryManager.getCooldown(player, player.getWeaponItem())) {
-                    currentParryCooldown = 0;
+                    if (EnergyHelper.tryConsume(player, energyCost)) {
+                        currentParryCooldown = 0;
 
-                    Animator.playParryAnimation(player);
-                    ParryManager.triggerDefensive(10, player, true);
+                        Animator.playParryAnimation(player);
+                        ParryManager.triggerDefensive(10, player, true);
 
-                    float energyToConsume = 2;
-                    EnergyManager.consumeEnergy(energyToConsume);
+                        float energyToConsume = 2;
+                        EnergyManager.consumeEnergy(energyToConsume);
+                    }
                 }
             }
         }

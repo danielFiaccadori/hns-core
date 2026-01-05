@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.handlers;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerBashExecute;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -33,12 +34,16 @@ public class BashKeybindHandler {
         if (!BashManager.canBash(player)) return;
 
         if (Minecraft.getInstance().options.keyAttack.consumeClick() && HackersAndSlashers.serverConfig.enable_bash_system) {
+            float energyCost = 10;
             if (BashManager.canBash(player)) {
                 if (currentBashCooldown >= BashManager.getCooldown(player)) {
-                    currentBashCooldown = 0;
-                    Animator.playBashAnimation(player);
-                    BashManager.triggerBashing(5, player);
-                    PacketDistributor.sendToServer(new C2S_PacketServerBashExecute());
+                    if (EnergyHelper.tryConsume(player, energyCost)) {
+
+                        currentBashCooldown = 0;
+                        Animator.playBashAnimation(player);
+                        BashManager.triggerBashing(5, player);
+                        PacketDistributor.sendToServer(new C2S_PacketServerBashExecute());
+                    }
                 }
             }
         }

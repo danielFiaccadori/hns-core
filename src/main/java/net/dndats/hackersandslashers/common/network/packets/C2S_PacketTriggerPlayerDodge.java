@@ -4,8 +4,11 @@ import net.dndats.api.assets.SoundEffects;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.IsDodgingData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.TickScheduler;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -54,13 +57,29 @@ public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, dou
                 player.hasImpulse = true;
 
                 if (message.data.getIsDodging()) {
-                    SoundEffects.playPlayerRollSound(context.player());
+                    float energyCost = player.isCrouching() ? 8 : 4;
 
-                    TickScheduler.schedule(() -> {
-                        var liveData = player.getData(ModDataAttachments.IS_DODGING);
-                        liveData.setDodging(false);
-                        liveData.syncData(player);
-                    }, message.duration());
+                    if (EnergyHelper.tryConsume(player, energyCost)) {
+                        SoundEffects.playPlayerRollSound(context.player());
+
+                        if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                            serverLevel.sendParticles(
+                                    ParticleTypes.CLOUD,
+                                    player.getX(), player.getY(), player.getZ(),
+                                    1,
+                                    0,
+                                    0.2,
+                                    0,
+                                    0.02
+                            );
+                        }
+
+                        TickScheduler.schedule(() -> {
+                            var liveData = player.getData(ModDataAttachments.IS_DODGING);
+                            liveData.setDodging(false);
+                            liveData.syncData(player);
+                        }, message.duration());
+                    }
                 }
             }).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
