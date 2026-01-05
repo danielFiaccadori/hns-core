@@ -6,6 +6,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 import java.util.Random;
@@ -21,7 +23,28 @@ public class CameraEffects {
 
     // --- Dodge Variables ---
     private static int currentDodgeTick = 0;
-    private static final float MAX_DODGE_DURATION = 10.0f;
+    private static final float MAX_DODGE_DURATION = 5.0f;
+
+    // --- Zoom Variables ---
+
+    private static float currentZoomLevel = 0.0f;
+    private static final float ZOOM_PER_HIT = 0.05f;
+    private static final float MAX_ZOOM_CAP = 1f;
+    private static final float RECOVERY_FACTOR = 0.5f;
+
+    public static void onAttackTrigger() {
+        currentZoomLevel += ZOOM_PER_HIT;
+        currentZoomLevel = Math.min(currentZoomLevel, MAX_ZOOM_CAP);
+    }
+
+    public static void handleFovModifier(ComputeFovModifierEvent event) {
+        if (currentZoomLevel > 0.01f) {
+            float fov = event.getFovModifier();
+            float newFov = fov - currentZoomLevel;
+
+            event.setNewFovModifier(newFov);
+        }
+    }
 
     // ================= SHAKE LOGIC =================
 
@@ -50,6 +73,12 @@ public class CameraEffects {
                 }
             } else {
                 currentDodgeTick = 0;
+            }
+
+            if (currentZoomLevel > 0.01f) {
+                currentZoomLevel *= RECOVERY_FACTOR;
+            } else {
+                currentZoomLevel = 0f;
             }
         }
     }

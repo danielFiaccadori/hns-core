@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.api.helper.AnimationHelper;
+import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.datapacks.AttackNameParser;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
@@ -9,14 +10,13 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-
-import java.util.Random;
 
 public class ComboManager {
 
@@ -111,8 +111,9 @@ public class ComboManager {
                 PlayerHelper.setLastAttackItem(player, player.getMainHandItem());
             }
 
-            int next = comboIndex + 1;
+            float finalAnimSpeed = calculateClampedSpeed(player, step);
 
+            int next = comboIndex + 1;
             if (next >= currentMaxComboLength) {
                 next = 0;
             }
@@ -120,12 +121,14 @@ public class ComboManager {
             PlayerHelper.setComboIndex(player, next);
             setLastAttackTick(0);
 
-            AnimationHelper.playAnimation(player, step.attack, PlayerHelper.calculateAnimSpeed(player), useLeft);
+            AnimationHelper.playAnimation(player, step.attack, finalAnimSpeed, useLeft);
 
             PlayerHelper.playSoundById(player, step.attackSound, 0.75F,
                     Math.clamp(step.haste, 0.8F, 1.2F) + (player.getRandom().nextFloat() - 0.5F) * 0.1F);
 
-            handleAttackLogic(player, step);
+            CameraEffects.onAttackTrigger();
+
+            handleAttackLogic(player, step, finalAnimSpeed);
         }
     }
 
@@ -141,24 +144,26 @@ public class ComboManager {
         }
     }
 
-    public static void handleAttackLogic(LocalPlayer player, WeaponComboStep step) {
+    private static float calculateClampedSpeed(Player player, WeaponComboStep step) {
+        ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+        float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
+
+        float normalizedSpeed = attackSpeed / 2.0f;
+        float hasteFactor = (float) Math.sqrt(step.haste);
+        float rawAnimSpeed = normalizedSpeed * hasteFactor;
+
+        return Mth.clamp(rawAnimSpeed, 0.1f, 2f);
+    }
+
+    public static void handleAttackLogic(LocalPlayer player, WeaponComboStep step, float animSpeed) {
         int activeDuration = 3;
         int startDelay = AttackNameParser.getFrameHit(step.attack);
+
 
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
         WeaponStatOverride weaponStats = ItemHelper.resolvePresetStats(weapon);
 
-        float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
-
-        float normalizedSpeed = attackSpeed / 2.0f;
-
-        float hasteFactor = (float) Math.sqrt(step.haste);
-
-        float animSpeed = normalizedSpeed * hasteFactor;
-
         float rangeMultiplier = weaponStats != null && weaponStats.attackRange != null ? weaponStats.attackRange : 1;
-
-        animSpeed = net.minecraft.util.Mth.clamp(animSpeed, 0.1f, 5f);
 
         if (animSpeed > 0) {
             startDelay = Math.max(0, (int) (startDelay / animSpeed));

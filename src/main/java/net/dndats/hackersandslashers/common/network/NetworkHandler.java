@@ -59,6 +59,8 @@ public class NetworkHandler {
         addPayload(C2S_PacketTriggerPlayerParry.TYPE, C2S_PacketTriggerPlayerParry.STREAM_CODEC, C2S_PacketTriggerPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);
         addPayload(C2S_PacketTriggerPlayerDodge.TYPE, C2S_PacketTriggerPlayerDodge.STREAM_CODEC, C2S_PacketTriggerPlayerDodge::handleData, NetworkDirection.BIDIRECTIONAL);
         addPayload(C2S_PacketPlayerComboData.TYPE, C2S_PacketPlayerComboData.STREAM_CODEC, C2S_PacketPlayerComboData::handleData, NetworkDirection.BIDIRECTIONAL);
+        addPayload(C2S_PacketEnergySync.TYPE, C2S_PacketEnergySync.STREAM_CODEC, C2S_PacketEnergySync::handleData, NetworkDirection.BIDIRECTIONAL);
+
     }
 
     @SubscribeEvent

@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.viewport;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.handlers.BashKeybindHandler;
@@ -38,12 +39,16 @@ public class Overlay {
 
     public static void renderEnergyOverlay(RenderGuiEvent.Pre event) {
         Player player = Minecraft.getInstance().player;
-        if (player == null) return;
+        if (player == null || player.isSpectator() || player.isCreative()) return;
+
+        boolean isStaggered = player.hasEffect(ModMobEffects.STAGGER);
 
         double currentEnergy = EnergyManager.getCurrentEnergy();
+        float alpha = isStaggered ? 1.0f : EnergyManager.calculateFadeAlpha();
 
         String texturePath = getEnergyOverlayTexture(currentEnergy);
-        OverlayHelper.renderEnergyOverlay(event, texturePath, player);
+
+        OverlayHelper.renderEnergyOverlay(event, texturePath, player, alpha, isStaggered);
     }
 
     public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {

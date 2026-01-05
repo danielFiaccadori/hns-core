@@ -19,7 +19,7 @@ public class ModKeybinds {
     public static final KeyMapping DODGE = new KeyMapping(
             "key.hackersandslashers.dodge",
             InputConstants.Type.KEYSYM,
-            InputConstants.KEY_R,
+            InputConstants.KEY_LALT,
             "key.categories.hackersandslashers"
     );
 

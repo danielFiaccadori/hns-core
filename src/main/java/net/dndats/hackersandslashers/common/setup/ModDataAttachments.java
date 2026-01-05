@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.common.setup;
 
+import com.mojang.serialization.Codec;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.*;
 import net.neoforged.bus.api.IEventBus;
@@ -29,6 +30,10 @@ public class ModDataAttachments {
 
     public static final Supplier<AttachmentType<IsBashingData>> IS_BASHING = ATTACHMENT_TYPES.register("is_bashing", () ->
             AttachmentType.serializable(IsBashingData::new).build());
+
+    public static final Supplier<AttachmentType<Float>> CURRENT_ENERGY = ATTACHMENT_TYPES.register(
+            "current_energy", () -> AttachmentType.builder(() -> 20.0f).serialize(Codec.FLOAT).build()
+    );
 
     // Mobs
     public static final Supplier<AttachmentType<MobData>> MOB_DATA = ATTACHMENT_TYPES.register("mob_data", () ->
