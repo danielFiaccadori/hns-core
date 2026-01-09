@@ -1,5 +1,8 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
+import net.dndats.api.assets.VisualEffects;
+import net.dndats.hackersandslashers.assets.particles.effects.trails.SlashTrailParticle;
+import net.dndats.hackersandslashers.assets.particles.effects.trails.SlashTrailParticleProvider;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketHitboxAttack;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnShockwave;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerSweepAttack;
@@ -238,6 +241,31 @@ public class BladeTracker {
         if (isMovingWithAttack) {
             hasTriggeredSweep = true;
             triggerSweepingEdge(player, sweepLevel);
+        }
+    }
+
+    private static void spawnSlashTrail(LocalPlayer player, AttackBoundingBox box, AttackShape shape) {
+        Vec3 center = box.getCenter();
+        double x = center.x;
+        double y = center.y;
+        double z = center.z;
+
+        float size = (float) shape.width * 0.75f;
+        float orientation = (shape == AttackShape.OVERHEAD) ? 1.0f : 0.0f;
+
+        if (isHitboxActive) {
+            VisualEffects.spawnParticles(
+                    player,
+                    (thisLevel, ent) -> new SlashTrailParticle(
+                            thisLevel,
+                            x, y, z,
+                            size,
+                            orientation,
+                            0,
+                            SlashTrailParticleProvider.SPRITE_SET,
+                            ent
+                    )
+            );
         }
     }
 

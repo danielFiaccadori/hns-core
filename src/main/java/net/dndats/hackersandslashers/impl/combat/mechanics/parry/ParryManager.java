@@ -270,6 +270,7 @@ public class ParryManager {
     public static boolean canParry(Player player) {
         return  !player.isCrouching()
                 && !PlayerHelper.isDodging(player)
+                && !player.isPassenger()
                 && !PlayerHelper.isParrying(player)
                 && !PlayerHelper.isPointingAtInteractable(player)
                 && ItemHelper.isHoldingParryItem(player)

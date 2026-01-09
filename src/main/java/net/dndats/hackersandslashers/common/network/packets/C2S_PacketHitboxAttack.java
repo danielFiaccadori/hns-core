@@ -29,7 +29,7 @@ public record C2S_PacketHitboxAttack(int targetId) implements CustomPacketPayloa
             ServerPlayer player = (ServerPlayer) context.player();
             Entity target = player.level().getEntity(message.targetId);
 
-            if (target instanceof LivingEntity victim && victim.isAlive()) {
+            if (target instanceof LivingEntity victim && victim.isAlive() && !target.isVehicle()) {
                 AttackContext.setHitboxAttack(true);
                 player.attack(target);
             }

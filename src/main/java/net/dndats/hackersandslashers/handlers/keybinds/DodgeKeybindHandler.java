@@ -45,7 +45,6 @@ public class DodgeKeybindHandler {
                 if (EnergyHelper.tryConsume(player, energyCost)) {
                     currentDodgeCooldown = 0;
 
-                    Animator.playDodgeAnimation(player);
                     DodgeManager.triggerDodge(player);
                 }
             }

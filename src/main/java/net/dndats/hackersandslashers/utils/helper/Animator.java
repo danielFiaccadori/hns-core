@@ -59,11 +59,12 @@ public class Animator {
         }
     }
 
-    public static void playDodgeAnimation(Player player) {
+    public static void playDodgeAnimation(Player player, boolean isGoingBackwards) {
         if (PlayerHelper.isParrying(player)) {
-            playAnimation(player, "dash_front", 1, false);
+            playAnimation(player, "dash", 1, false);
         } else {
-            playAnimation(player, "roll_front", 1, false);
+            String animationName = isGoingBackwards ? "roll_back" : "roll_front";
+            playAnimation(player, animationName, 1, false);
         }
     }
 
