@@ -48,11 +48,11 @@ public class PlayerAnimator {
             );
 
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
-                    DEFENSE_LAYER, 1750, HnSPlayerAnimationController::new
+                    DEFENSE_LAYER, 1750, HnSPlayerDefenseController::new
             );
 
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
-                    ATTACK_LAYER, 1500, HnSPlayerAnimationController::new
+                    ATTACK_LAYER, 1500, HnSPlayerAttackController::new
             );
 
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
@@ -139,7 +139,7 @@ public class PlayerAnimator {
                 ? ResourceLocation.tryParse(animationId)
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
 
-        if (controller instanceof HnSPlayerAnimationController animCtrl) {
+        if (controller instanceof HnSPlayerAttackController animCtrl) {
             animCtrl.mirrorModifier.enabled = isAttackAnim && shouldMirror;
             float finalSpeed = 1.0f;
 
@@ -203,7 +203,7 @@ public class PlayerAnimator {
         var layer = PlayerAnimationAccess.getPlayerAnimationLayer((AbstractClientPlayer) player, layerId);
         if (layer instanceof PlayerAnimationController controller) {
 
-            var fade = AbstractFadeModifier.standardFadeIn(2, EasingType.LINEAR);
+            var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
             ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
             controller.replaceAnimationWithFade(fade, idleLoc);
         }

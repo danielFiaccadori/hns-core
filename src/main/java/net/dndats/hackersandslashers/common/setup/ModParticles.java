@@ -14,6 +14,11 @@ public class ModParticles {
     public static final DeferredRegister<ParticleType<?>> PARTICLES =
             DeferredRegister.create(Registries.PARTICLE_TYPE, HackersAndSlashers.MODID);
 
+    public static final Supplier<SimpleParticleType> RIGHTSWING = PARTICLES.register(
+            "rightswing",
+            () -> new SimpleParticleType(true)
+    );
+
     // CRITICAL HIT PARTICLES
 
     public static final Supplier<SimpleParticleType> CRIT_GENERIC = PARTICLES.register(

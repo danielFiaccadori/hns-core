@@ -1,11 +1,15 @@
 package net.dndats.api.animations;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
+import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.math.Vec3f;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -19,28 +23,37 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
             return PlayState.CONTINUE;
         });
+
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
             float rotX = 0;
             float rotY = 0;
             float rotZ = 0;
 
             float pitch = player.getXRot();
-            float yaw = player.getYRot();
-
             float pitchRad = (float) Math.toRadians(pitch);
+
+            float bodyBend = 0.5F;
+            float torsoBend = 0.2F;
+
+            float spineTotalRotation = (pitchRad * bodyBend) + (pitchRad * torsoBend);
 
             switch (partName) {
                 case "body" -> {
-                    rotX = pitchRad * 0.5F;
+                    rotX = pitchRad * bodyBend;
                 }
 
                 case "torso" -> {
-                    rotX = pitchRad * 0.2F;
+                    rotX = pitchRad * torsoBend;
                 }
 
                 case "right_arm", "left_arm" -> {
+                    rotX = pitchRad - spineTotalRotation;
                     rotY = 0;
-                    rotX = 0;
+                    rotZ = 0;
+                }
+
+                case "head" -> {
+                    rotX = pitchRad - spineTotalRotation;
                 }
 
                 case "right_leg", "left_leg" -> {

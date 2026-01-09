@@ -1,0 +1,12 @@
+{
+  "handedness": "TWO_HANDED",
+  "attackRange": "1",
+  "combos": [
+    {
+      "attack": "hnsattack_thrust_fh1_dh",
+      "attackSound": "hackersandslashers:medium_thrust",
+      "damageMultiplier": "1",
+      "haste": "1"
+    }
+  ]
+}

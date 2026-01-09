@@ -8,12 +8,13 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.NotNull;
 
 @OnlyIn(Dist.CLIENT)
 public class CritGeneric extends EntityAttachedSheetParticle {
 
     public CritGeneric(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet, Entity attachedEntity) {
-        super(world, x, y, z, attachedEntity);
+        super(world, attachedEntity, x, y, z, false);
         this.setSize(2f, 2f);
         this.quadSize *= 2;
         this.lifetime = 30;
@@ -39,7 +40,7 @@ public class CritGeneric extends EntityAttachedSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
+    public @NotNull ParticleRenderType getRenderType() {
         return ParticleRenderType.PARTICLE_SHEET_LIT;
     }
 

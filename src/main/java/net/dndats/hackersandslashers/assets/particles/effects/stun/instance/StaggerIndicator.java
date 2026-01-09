@@ -20,7 +20,7 @@ import org.joml.Quaternionf;
 public class StaggerIndicator extends EntityAttachedSheetParticle {
 
     public StaggerIndicator(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet, Entity entity) {
-        super(world, x, y, z, entity);
+        super(world, entity, x, y, z, false);
         this.setSize(2f, 2f);
         this.quadSize *= 2F;
 
@@ -60,7 +60,7 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
+    public @NotNull ParticleRenderType getRenderType() {
         return ModParticleRenderTypes.PARTICLE_SHEET_LIT_NO_CULL;
     }
 

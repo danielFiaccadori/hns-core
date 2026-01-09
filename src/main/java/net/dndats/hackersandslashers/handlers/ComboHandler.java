@@ -15,7 +15,7 @@ public class ComboHandler {
 
     @SubscribeEvent
     public static void onInputUpdate(MovementInputUpdateEvent event) {
-        if (event.getEntity().getAttackStrengthScale(1) < 1) {
+        if (event.getEntity().getAttackStrengthScale(1) < 1 && !event.getEntity().isPassenger()) {
             if (event.getEntity().isSprinting()) {
                 event.getEntity().setSprinting(false);
             }

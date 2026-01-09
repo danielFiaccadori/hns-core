@@ -1,0 +1,157 @@
+package net.dndats.api.animations;
+
+import com.zigythebird.playeranim.animation.PlayerAnimationController;
+import com.zigythebird.playeranimcore.animation.AnimationData;
+import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
+import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModifier;
+import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
+import com.zigythebird.playeranimcore.enums.PlayState;
+import com.zigythebird.playeranimcore.math.Vec3f;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Optional;
+
+public class HnSPlayerDefenseController extends PlayerAnimationController {
+
+    public final DynamicAttackSpeedModifier speedModifier;
+    public final MirrorModifier mirrorModifier;
+
+    public HnSPlayerDefenseController(AbstractClientPlayer player) {
+        super(player, (controller, state, setter) -> {
+
+            return PlayState.CONTINUE;
+        });
+        AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
+            float rotX = 0;
+            float rotY = 0;
+            float rotZ = 0;
+
+            float pitch = player.getXRot();
+            float pitchRad = (float) Math.toRadians(pitch);
+
+            float bodyFactor = 0.5F;
+            float torsoFactor = 0.2F;
+
+            float totalSpineBend = (pitchRad * bodyFactor) + (pitchRad * torsoFactor);
+
+            switch (partName) {
+                case "body" -> {
+                    rotX = pitchRad * bodyFactor;
+                }
+
+                case "torso" -> {
+                    rotX = pitchRad * torsoFactor;
+                }
+
+                case "right_arm" -> {
+                    rotX = pitchRad - totalSpineBend;
+                    rotY = 0;
+                    rotZ = 0;
+                }
+
+                case "left_arm" -> {
+                    rotX = pitchRad - totalSpineBend;
+                }
+
+                case "right_leg", "left_leg" -> {
+                    if (player.isPassenger()) {
+                        return Optional.empty();
+                    }
+
+                    if (pitch > 0) {
+                        rotX = -pitchRad * 0.30F;
+                    }
+                }
+
+                default -> {
+                    return Optional.empty();
+                }
+            }
+
+            return Optional.of(new AdjustmentModifier.PartModifier(
+                    new Vec3f(rotX, rotY, rotZ),
+                    new Vec3f(0, 0, 0),
+                    new Vec3f(0, 0, 0)
+            ));
+        });
+
+        this.addModifierBefore(adjustmentModifier);
+
+        this.speedModifier = new DynamicAttackSpeedModifier(1.0F);
+        this.mirrorModifier = new MirrorModifier();
+
+        this.mirrorModifier.enabled = false;
+
+        this.addModifierLast(this.speedModifier);
+        this.addModifierBefore(this.mirrorModifier);
+
+        this.addModifierLast(new BodyAlignmentModifier(player));
+        this.addModifierLast(new RidingLegBlocker(player));
+    }
+
+    public static class BodyAlignmentModifier extends AbstractModifier {
+        private final AbstractClientPlayer player;
+
+        public BodyAlignmentModifier(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public void setupAnim(AnimationData state) {
+            super.setupAnim(state);
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            super.get3DTransform(bone);
+            float globalTickDelta = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float bodyYaw = Mth.lerp(globalTickDelta, player.yBodyRotO, player.yBodyRot);
+            float headYaw = player.getViewYRot(globalTickDelta);
+
+            float yawDiff = Mth.wrapDegrees(headYaw - bodyYaw);
+            float yawDiffRad = (float) Math.toRadians(yawDiff);
+
+            if (bone.getName().equals("body")) {
+                bone.setRotY(bone.getRotY() + yawDiffRad);
+            } else if (bone.getName().equals("head")) {
+                float headPitch = player.getViewXRot(globalTickDelta);
+
+                float pitchRad = (float) Math.toRadians(headPitch);
+
+                bone.setRotX(pitchRad);
+                bone.setRotY(0);
+                bone.setRotZ(0);
+            } else if ((bone.getName().equals("right_leg") || bone.getName().equals("left_leg")) && !player.isPassenger()) {
+                bone.setRotY(bone.getRotY() - yawDiffRad);
+            }
+
+            return bone;
+        }
+    }
+
+    public static class RidingLegBlocker extends AbstractModifier {
+        private final AbstractClientPlayer player;
+
+        public RidingLegBlocker(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            if (this.player.isPassenger()) {
+                String name = bone.getName();
+
+                if (name.equals("right_leg") || name.equals("left_leg")) {
+                    return bone;
+                }
+            }
+
+            return super.get3DTransform(bone);
+        }
+    }
+
+}

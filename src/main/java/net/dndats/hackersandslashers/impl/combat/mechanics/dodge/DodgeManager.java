@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.dodge;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
+import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -28,7 +28,17 @@ public class DodgeManager {
         if (player == null) return;
 
         if (player instanceof LocalPlayer localPlayer) {
+            boolean hasInput = Math.abs(localPlayer.input.forwardImpulse) > 0.01f
+                    || Math.abs(localPlayer.input.leftImpulse) > 0.01f;
+
+            if (!hasInput) {
+                return;
+            }
+
             Vec3 impulse = calculateDodgeVector(localPlayer);
+
+            boolean isGoingBackwards = localPlayer.input.forwardImpulse < 0;
+            Animator.playDodgeAnimation(player, isGoingBackwards);
 
             localPlayer.setDeltaMovement(impulse);
             localPlayer.hasImpulse = true;
@@ -79,6 +89,7 @@ public class DodgeManager {
 
     public static boolean canDodge(Player player) {
         return !PlayerHelper.isDodging(player)
+                && !player.isPassenger()
                 && !player.hasEffect(ModMobEffects.STAGGER)
                 && !(player.getOffhandItem().getItem() instanceof ShieldItem);
     }

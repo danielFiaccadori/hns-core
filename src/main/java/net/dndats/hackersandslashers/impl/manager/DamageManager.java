@@ -5,7 +5,10 @@ import net.dndats.api.assets.SoundEffects;
 import net.dndats.api.events.LivingAttackCriticalEvent;
 import net.dndats.api.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.network.packets.*;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnAttackParticle;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnCritParticle;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
@@ -19,9 +22,11 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -40,7 +45,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class DamageManager {
 
-    private static final float CRITICAL_MULTIPLIER_CAP = 50;
+    private static final float CRITICAL_MULTIPLIER_CAP = 100;
 
     public static void modifyIncomingDamage(LivingIncomingDamageEvent event) {
         boolean isCritical = false;
@@ -50,8 +55,38 @@ public class DamageManager {
 
         if (event.getSource().getEntity() != null) {
             if (event.getSource().getEntity() instanceof Player player && DamageManager.isAnyCriticalEnabled()) {
-                isCritical = DamageManager.applyDamageModifiers(event);
                 ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+                float mountedBonusMultiplier = 1.0f;
+
+                // Apply mounted modifiers
+                if (player.isPassenger() && player.getVehicle() != null && ItemHelper.isMeleeWeapon(weapon)) {
+                    Entity vehicle = player.getVehicle();
+
+                    double physicalSpeed = player.getVehicle().position().distanceTo(new Vec3(player.getVehicle().xo, player.getVehicle().yo, player.getVehicle().zo));
+
+                    double estimatedSpeed = 0.0;
+
+                    if (player.zza > 0) {
+                        if (player.getVehicle() instanceof LivingEntity living) {
+                            double attributeSpeed = living.getAttributeValue(Attributes.MOVEMENT_SPEED);
+
+                            estimatedSpeed = attributeSpeed * 2.5;
+                        }
+                    }
+
+                    double distanceMoved = Math.max(physicalSpeed, estimatedSpeed);
+
+                    if (distanceMoved > 0.15) {
+                        double bonus = Math.log1p(distanceMoved * 0.75) * 0.9;
+                        bonus = Math.min(bonus, 1.25);
+
+                        mountedBonusMultiplier += (float) bonus;
+
+                        event.setAmount(event.getAmount() * mountedBonusMultiplier);
+                    }
+                }
+
+                isCritical = DamageManager.applyDamageModifiers(event);
                 float shakeIntensity = isCritical ? PlayerHelper.lastComboStep(player).damageMultiplier + 1: PlayerHelper.lastComboStep(player).damageMultiplier ;
 
                 if (AttackContext.isHitboxAttack()) {
