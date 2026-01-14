@@ -47,7 +47,8 @@ public class NetworkHandler {
         // Register C2S packets
         addPayload(C2S_PacketServerCancelAnimation.TYPE, C2S_PacketServerCancelAnimation.STREAM_CODEC, C2S_PacketServerCancelAnimation::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerBashExecute.TYPE, C2S_PacketServerBashExecute.STREAM_CODEC, C2S_PacketServerBashExecute::handleData, NetworkDirection.TO_SERVER);
-        addPayload(C2S_PacketHitboxAttack.TYPE, C2S_PacketHitboxAttack.STREAM_CODEC, C2S_PacketHitboxAttack::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketServerBreakFree.TYPE, C2S_PacketServerBreakFree.STREAM_CODEC, C2S_PacketServerBreakFree::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketPerformAttack.TYPE, C2S_PacketPerformAttack.STREAM_CODEC, C2S_PacketPerformAttack::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerPlayAnimation.TYPE, C2S_PacketServerPlayAnimation.STREAM_CODEC, C2S_PacketServerPlayAnimation::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSetSneakSprintModifier.TYPE, C2S_PacketSetSneakSprintModifier.STREAM_CODEC, C2S_PacketSetSneakSprintModifier::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSpawnShockwave.TYPE, C2S_PacketSpawnShockwave.STREAM_CODEC, C2S_PacketSpawnShockwave::handleData, NetworkDirection.TO_SERVER);

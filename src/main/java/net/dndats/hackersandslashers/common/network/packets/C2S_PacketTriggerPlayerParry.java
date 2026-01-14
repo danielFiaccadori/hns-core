@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.IsParryingData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
+import net.dndats.hackersandslashers.utils.ClientTickScheduler;
 import net.dndats.hackersandslashers.utils.TickScheduler;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -44,6 +45,7 @@ public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) im
                 context.player().getData(ModDataAttachments.IS_PARRYING).deserializeNBT(context.player().registryAccess(),
                         message.data().serializeNBT(context.player().registryAccess()));
                 context.player().setData(ModDataAttachments.IS_PARRYING, message.data());
+
                 if (message.data.getIsParrying()) {
                     float energyCost = 2;
 
@@ -53,17 +55,29 @@ public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) im
 
                         SoundEffects.playParrySwingSound(context.player());
                         PlayerHelper.addSpeedModifier(context.player(), context.player().getMainHandItem());
-                        Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setParryWindow(true);
+
+                        int startupFrames = 1;
+
                         TickScheduler.schedule(() -> {
-                            if (context.player().getData(ModDataAttachments.IS_PARRYING).isParryWindow()) {
-                                Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setParryWindow(false);
-                                context.player().getData(ModDataAttachments.IS_PARRYING).syncData(context.player());
+                            var currentData = context.player().getData(ModDataAttachments.IS_PARRYING);
+                            if (currentData.getIsParrying()) {
+
+                                currentData.setParryWindow(true);
+                                currentData.syncData(context.player());
+
+                                TickScheduler.schedule(() -> {
+                                    if (currentData.isParryWindow()) {
+                                        currentData.setParryWindow(false);
+                                        currentData.syncData(context.player());
+                                    }
+                                }, message.duration());
                             }
-                        }, message.duration());
+                        }, startupFrames);
                     }
                 } else {
                     PlayerHelper.removeSpeedModifier(context.player());
                     Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setIsParrying(false);
+                    context.player().getData(ModDataAttachments.IS_PARRYING).setParryWindow(false);
                     context.player().getData(ModDataAttachments.IS_PARRYING).syncData(context.player());
                 }
             }).exceptionally(e -> {

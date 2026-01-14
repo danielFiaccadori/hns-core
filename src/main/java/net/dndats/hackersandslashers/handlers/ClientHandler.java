@@ -10,9 +10,11 @@ import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
+import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -28,6 +30,24 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientHandler {
+
+    @SubscribeEvent
+    public static void handleAttackInput(InputEvent.MouseButton.Pre event) {
+        try {
+            ComboManager.handleInput(event);
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void handleBreakFree(InputEvent.MouseButton.Pre event) {
+        try {
+            BreakFreeManager.breakFree(event);
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onGatherTooltipComponents(RenderTooltipEvent.GatherComponents event) {

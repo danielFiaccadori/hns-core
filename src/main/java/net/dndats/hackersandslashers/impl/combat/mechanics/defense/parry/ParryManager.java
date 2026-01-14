@@ -1,16 +1,18 @@
-package net.dndats.hackersandslashers.impl.combat.mechanics.parry;
+package net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry;
 
 import net.dndats.api.assets.SoundEffects;
 import net.dndats.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetPlayerParry;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerParry;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketClientCancelAnimation;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.impl.manager.stats.StaggerStats;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -18,11 +20,11 @@ import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -77,12 +79,21 @@ public class ParryManager {
         if (!(event.getEntity() instanceof Player player)) return;
         if (damageSourcesAccepted.stream().noneMatch(event.getSource()::is)) return;
         if (!PlayerHelper.isParrying(player)) return;
-        if (!PlayerHelper.isInParryWindow(player)) {
-            float cost = 2.0F + (event.getAmount() * 0.2F);
-            EnergyHelper.consumeAdditionalEnergy(player, cost);
 
-            SoundEffects.playBlockSound(player);
-            ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
+        if (!PlayerHelper.isInParryWindow(player)) {
+            float damageIncoming = event.getAmount();
+            float damageAbsorbed = damageIncoming * (damageReduction / 100.0f);
+
+            float cost = 4.0f + damageAbsorbed / 2;
+
+            if (EnergyHelper.tryConsume(player, cost)) {
+                SoundEffects.playBlockSound(player);
+                ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
+
+                event.setAmount(damageIncoming - damageAbsorbed);
+            } else {
+                handleParryFailEffects(player, event);
+            }
             return;
         }
 
@@ -94,7 +105,7 @@ public class ParryManager {
         NeoForge.EVENT_BUS.post(triggeredEvent);
         if (triggeredEvent.isCanceled()) return;
 
-        if (isParrySuccessful(player, event) || !HackersAndSlashers.serverConfig.should_parry_fail) {
+        if (isParrySuccessful(player, event)) {
             handleParryEffects(player, event, triggeredEvent.getDamageReductionPercent());
         } else {
             handleParryFailEffects(player, event);
@@ -159,9 +170,7 @@ public class ParryManager {
     }
 
     private static boolean isParrySuccessful(Player player, LivingIncomingDamageEvent event) {
-        float parryWeaponAttackDamage =
-                (float) (ItemHelper.getBaseAttack(event.getEntity().getWeaponItem(), player) + player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE));
-        return event.getAmount() < parryWeaponAttackDamage + PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE);
+        return EnergyHelper.tryConsume(player, 2 + event.getAmount() / 2);
     }
 
     private static void handleParryFailEffects(Player player, LivingIncomingDamageEvent event) {
@@ -169,6 +178,7 @@ public class ParryManager {
                 ((20 + event.getAmount()) - PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE))
         );
 
+        cancel(player);
         SoundEffects.playParryFailSound(player);
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
     }
@@ -181,7 +191,9 @@ public class ParryManager {
 
         if (shouldStaggerAttacker(event) && event.getSource().getEntity() instanceof LivingEntity entity) {
             EntityHelper.staggerTarget(player, entity, getParryStats(player.getWeaponItem(), player).staggerDuration);
-            EnergyHelper.restoreAdditionalEnergy(player, 3.0F);
+            EnergyHelper.restoreAdditionalEnergy(player, (float) player.getAttributeValue(ModAttributes.MAX_ENERGY));
+
+            EnergyManager.triggerBlink();
         }
     }
 
@@ -251,19 +263,19 @@ public class ParryManager {
 
     /**
      * This method triggers the defensive mode based on a parameter
-     * @param duration: the parameter that controls the amount of time that the player will stay in defensive mode
+     * @param parryWindowDuration: the parameter that controls the amount of time that the player will stay in defensive mode
      */
 
-    public static void triggerDefensive(int duration, Player player, boolean isDefensiveState) {
+    public static void triggerDefensive(int parryWindowDuration, Player player, boolean isDefensiveState) {
         if (player == null) return;
         if (canParry(player) && isDefensiveState) {
             var playerData = player.getData(ModDataAttachments.IS_PARRYING);
             playerData.setIsParrying(true);
-            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerParry(playerData, duration));
+            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerParry(playerData, parryWindowDuration));
         } else if (!isDefensiveState) {
             var playerData = player.getData(ModDataAttachments.IS_PARRYING);
             playerData.setIsParrying(false);
-            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerParry(playerData, duration));
+            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerParry(playerData, parryWindowDuration));
         }
     }
 
@@ -283,6 +295,11 @@ public class ParryManager {
         if (player == null) return;
         var playerData = player.getData(ModDataAttachments.IS_PARRYING);
         playerData.setIsParrying(false);
+
+        if (player instanceof ServerPlayer serverPlayer) {
+            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketClientCancelAnimation(player.getId()));
+        }
+
         PacketDistributor.sendToServer(new C2S_PacketSetPlayerParry(playerData));
     }
 

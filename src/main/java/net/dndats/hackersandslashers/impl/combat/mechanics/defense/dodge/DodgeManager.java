@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.impl.combat.mechanics.dodge;
+package net.dndats.hackersandslashers.impl.combat.mechanics.defense.dodge;
 
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
@@ -28,13 +28,6 @@ public class DodgeManager {
         if (player == null) return;
 
         if (player instanceof LocalPlayer localPlayer) {
-            boolean hasInput = Math.abs(localPlayer.input.forwardImpulse) > 0.01f
-                    || Math.abs(localPlayer.input.leftImpulse) > 0.01f;
-
-            if (!hasInput) {
-                return;
-            }
-
             Vec3 impulse = calculateDodgeVector(localPlayer);
 
             boolean isGoingBackwards = localPlayer.input.forwardImpulse < 0;

@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -13,25 +14,42 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketHitboxAttack(int targetId) implements CustomPacketPayload {
+public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack) implements CustomPacketPayload {
 
-    public static final Type<C2S_PacketHitboxAttack> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_hitbox_attack"));
+    public static final Type<C2S_PacketPerformAttack> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "perform_attack"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketHitboxAttack> STREAM_CODEC =
+    public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketPerformAttack> STREAM_CODEC =
             StreamCodec.of(
-                    (buf, msg) -> buf.writeVarInt(msg.targetId),
-                    (buf) -> new C2S_PacketHitboxAttack(buf.readVarInt())
+                    (buf, msg) -> {
+                        buf.writeVarInt(msg.targetId);
+                        buf.writeBoolean(msg.isPowerAttack);
+                    },
+                    (buf) -> new C2S_PacketPerformAttack(buf.readVarInt(), buf.readBoolean())
             );
 
-    public static void handleData(final C2S_PacketHitboxAttack message, final IPayloadContext context) {
+    public static void handleData(final C2S_PacketPerformAttack message, final IPayloadContext context) {
         context.enqueueWork(() -> {
             ServerPlayer player = (ServerPlayer) context.player();
             Entity target = player.level().getEntity(message.targetId);
 
             if (target instanceof LivingEntity victim && victim.isAlive() && !target.isVehicle()) {
+
                 AttackContext.setHitboxAttack(true);
-                player.attack(target);
+
+                if (message.isPowerAttack) {
+                    float powerAttackCost = 10.0f;
+
+                    if (EnergyHelper.tryConsume(player, powerAttackCost)) {
+                        player.attack(target);
+                    } else {
+                        player.attack(target);
+                    }
+                } else {
+                    player.attack(target);
+                }
+
+                AttackContext.setHitboxAttack(false);
             }
         }).exceptionally(e -> {
             context.connection().disconnect(Component.literal("HnS Hit Error: " + e.getMessage()));

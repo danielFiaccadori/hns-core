@@ -26,7 +26,12 @@ public abstract class CancelVanillaAttackMixin {
             return;
         }
 
-        ComboManager.comboBehavior();
+        if (ComboManager.isNextAttackPowerAttack) {
+            ComboManager.powerAttackBehavior();
+            ComboManager.isNextAttackPowerAttack = false;
+        } else {
+            ComboManager.comboBehavior();
+        }
     }
 
 

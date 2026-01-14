@@ -5,6 +5,7 @@ import net.minecraft.world.item.ItemStack;
 public class AttackContext {
 
     private static boolean isHitboxAttack = false;
+    private static boolean isPowerAttack = false;
     private static boolean isSweepAttack = false;
     private static final ThreadLocal<ItemStack> OVERRIDE_ITEM = new ThreadLocal<>();
 
@@ -20,6 +21,7 @@ public class AttackContext {
         OVERRIDE_ITEM.remove();
         isSweepAttack = false;
         isHitboxAttack = false;
+        isPowerAttack = false;
     }
 
     public static boolean isIsSweepAttack() {
@@ -38,4 +40,11 @@ public class AttackContext {
         return isHitboxAttack;
     }
 
+    public static boolean isIsPowerAttack() {
+        return isPowerAttack;
+    }
+
+    public static void setIsPowerAttack(boolean isPowerAttack) {
+        AttackContext.isPowerAttack = isPowerAttack;
+    }
 }

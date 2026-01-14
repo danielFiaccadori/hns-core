@@ -3,6 +3,8 @@ package net.dndats.hackersandslashers.handlers;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -16,13 +18,11 @@ public class ComboHandler {
     @SubscribeEvent
     public static void onInputUpdate(MovementInputUpdateEvent event) {
         if (event.getEntity().getAttackStrengthScale(1) < 1 && !event.getEntity().isPassenger()) {
-            if (event.getEntity().isSprinting()) {
-                event.getEntity().setSprinting(false);
+            if (ItemHelper.isHoldingParryItem(event.getEntity())) {
+                var input = event.getInput();
+                input.leftImpulse *= 0.25F;
+                input.forwardImpulse *= 0.25F;
             }
-
-            var input = event.getInput();
-            input.leftImpulse *= 0.5F;
-            input.forwardImpulse *= 0.5F;
         }
     }
 

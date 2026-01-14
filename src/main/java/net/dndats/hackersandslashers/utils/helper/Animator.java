@@ -59,6 +59,10 @@ public class Animator {
         }
     }
 
+    public static void playBreakFreeAnimation(Player player) {
+        playAnimation(player, "break_free", 1, false);
+    }
+
     public static void playDodgeAnimation(Player player, boolean isGoingBackwards) {
         if (PlayerHelper.isParrying(player)) {
             playAnimation(player, "dash", 1, false);

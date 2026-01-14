@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 import net.dndats.api.assets.VisualEffects;
 import net.dndats.hackersandslashers.assets.particles.effects.trails.SlashTrailParticle;
 import net.dndats.hackersandslashers.assets.particles.effects.trails.SlashTrailParticleProvider;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketHitboxAttack;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPerformAttack;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnShockwave;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerSweepAttack;
 import net.dndats.hackersandslashers.debug.DebugManager;
@@ -31,6 +31,8 @@ public class BladeTracker {
     private static int warmupTicks = 0;
     private static boolean isHitboxActive = false;
     private static boolean hasHitGround = false;
+
+    private static boolean isCurrentAttackPower = false;
 
     private static boolean hasTriggeredSweep = false;
     private static float startYaw = 0f;
@@ -69,11 +71,12 @@ public class BladeTracker {
             } else {
                 isAttacking = false;
                 isHitboxActive = false;
+                isCurrentAttackPower = false;
             }
         }
     }
 
-    public static void startAttack(LocalPlayer player, String attackName, int delay, int durationTicks, float rangeMultiplier) {
+    public static void startAttack(LocalPlayer player, String attackName, int delay, int durationTicks, float rangeMultiplier, boolean isPowerAttack) {
         currentShape = AttackShape.fromAttack(attackName);
         if (currentShape == AttackShape.NONE) return;
 
@@ -83,6 +86,7 @@ public class BladeTracker {
 
         isHitboxActive = false;
         isAttacking = true;
+        isCurrentAttackPower = isPowerAttack;
         attackTicksLeft = durationTicks;
 
         hitEntities.clear();
@@ -212,7 +216,7 @@ public class BladeTracker {
 
             if (attackBox.intersects(targetBox)) {
                 hitEntities.add(candidate.getId());
-                PacketDistributor.sendToServer(new C2S_PacketHitboxAttack(candidate.getId()));
+                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower));
             }
         }
 

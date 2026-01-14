@@ -1,13 +1,13 @@
 package net.dndats.api.animations;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
-import com.zigythebird.playeranimcore.animation.AnimationData;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.math.Vec3f;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
@@ -21,10 +21,7 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
     public final MirrorModifier mirrorModifier;
 
     public HnSPlayerDefenseController(AbstractClientPlayer player) {
-        super(player, (controller, state, setter) -> {
-
-            return PlayState.CONTINUE;
-        });
+        super(player, (controller, state, setter) -> PlayState.CONTINUE);
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
             float rotX = 0;
             float rotY = 0;
@@ -101,32 +98,39 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
         }
 
         @Override
-        public void setupAnim(AnimationData state) {
+        public void setupAnim(com.zigythebird.playeranimcore.animation.AnimationData state) {
             super.setupAnim(state);
         }
 
         @Override
         public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
             super.get3DTransform(bone);
+
+            boolean isCombatMode = ItemHelper.isHoldingParryItem(player) && !player.isPassenger();
+            if (!isCombatMode) return bone;
+
             float globalTickDelta = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-            float bodyYaw = Mth.lerp(globalTickDelta, player.yBodyRotO, player.yBodyRot);
+
+            float bodyYaw = Mth.rotLerp(globalTickDelta, player.yBodyRotO, player.yBodyRot);
             float headYaw = player.getViewYRot(globalTickDelta);
+            float headPitch = player.getViewXRot(globalTickDelta);
 
             float yawDiff = Mth.wrapDegrees(headYaw - bodyYaw);
             float yawDiffRad = (float) Math.toRadians(yawDiff);
 
-            if (bone.getName().equals("body")) {
-                bone.setRotY(bone.getRotY() + yawDiffRad);
-            } else if (bone.getName().equals("head")) {
-                float headPitch = player.getViewXRot(globalTickDelta);
+            switch (bone.getName()) {
+                case "body" -> bone.setRotY(bone.getRotY() + yawDiffRad);
+                case "head" -> {
+                    bone.setRotY(0);
 
-                float pitchRad = (float) Math.toRadians(headPitch);
+                    bone.setRotX((float) Math.toRadians(headPitch));
+                }
+                case "right_leg", "left_leg" -> {
+                    float maxLegRotation = (float) Math.toRadians(50);
+                    float clampedYawDiff = Mth.clamp(yawDiffRad, -maxLegRotation, maxLegRotation);
 
-                bone.setRotX(pitchRad);
-                bone.setRotY(0);
-                bone.setRotZ(0);
-            } else if ((bone.getName().equals("right_leg") || bone.getName().equals("left_leg")) && !player.isPassenger()) {
-                bone.setRotY(bone.getRotY() - yawDiffRad);
+                    bone.setRotY(bone.getRotY() - clampedYawDiff);
+                }
             }
 
             return bone;

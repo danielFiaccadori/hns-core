@@ -22,11 +22,9 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -62,12 +60,12 @@ public class DamageManager {
                 if (player.isPassenger() && player.getVehicle() != null && ItemHelper.isMeleeWeapon(weapon)) {
                     Entity vehicle = player.getVehicle();
 
-                    double physicalSpeed = player.getVehicle().position().distanceTo(new Vec3(player.getVehicle().xo, player.getVehicle().yo, player.getVehicle().zo));
+                    double physicalSpeed = vehicle.position().distanceTo(new Vec3(vehicle.xo, vehicle.yo, vehicle.zo));
 
                     double estimatedSpeed = 0.0;
 
                     if (player.zza > 0) {
-                        if (player.getVehicle() instanceof LivingEntity living) {
+                        if (vehicle instanceof LivingEntity living) {
                             double attributeSpeed = living.getAttributeValue(Attributes.MOVEMENT_SPEED);
 
                             estimatedSpeed = attributeSpeed * 2.5;
@@ -101,7 +99,7 @@ public class DamageManager {
                     PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(projectile.getId(), (int) event.getAmount(), isCritical));
                 } else if (ItemHelper.isMeleeWeapon(weapon)) {
                     PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), (int) event.getAmount(), isCritical));
-                    SoundEffects.playImpactSound(target);
+                    SoundEffects.playDamageImpactSound(target);
                 }
             }
         }
@@ -120,15 +118,15 @@ public class DamageManager {
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
 
             if (step != null) {
-                float strength = event.getStrength() * step.damageMultiplier;
+                float strength = event.getStrength() * step.damageMultiplier / 2;
 
                 String animName = step.attack;
                 float rotationOffset = 0f;
 
                 if (animName.contains("right")) {
-                    rotationOffset = 20f;
+                    rotationOffset = 10f;
                 } else if (animName.contains("left")) {
-                    rotationOffset = -20f;
+                    rotationOffset = -10f;
                 }
 
                 if (rotationOffset == 0f) {
@@ -154,9 +152,9 @@ public class DamageManager {
                 double resistance = Math.max(0.0, 1.0 - target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE));
 
                 target.setDeltaMovement(
-                        currentMot.x / 2.0 + motX * resistance,
-                        currentMot.y / 2.0 + motY,
-                        currentMot.z / 2.0 + motZ * resistance
+                        currentMot.x / 2 + motX * resistance,
+                        currentMot.y / 2 + motY,
+                        currentMot.z / 2 + motZ * resistance
                 );
             }
         }
