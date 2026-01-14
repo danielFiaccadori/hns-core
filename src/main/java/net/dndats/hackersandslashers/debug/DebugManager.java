@@ -187,7 +187,7 @@ public class DebugManager {
             Level level = mc.level;
             if (player == null || level == null) return;
 
-            BladeTracker.update(player, event.getPartialTick().getGameTimeDeltaPartialTick(true));
+            BladeTracker.update(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
 
             if (HackersAndSlashersClient.config.debug_mob_detection) {
                 PoseStack poseStack = event.getPoseStack();

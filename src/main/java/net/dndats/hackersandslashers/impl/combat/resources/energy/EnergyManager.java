@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.impl.combat.resources.energy;
 
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -12,6 +13,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 public class EnergyManager {
 
     private static long staggerStartTime = 0;
+    private static long blinkStartTime = 0;
+
     private static boolean wasStaggeredLastTick = false;
     private static float currentEnergy = 20.0f;
 
@@ -78,6 +81,8 @@ public class EnergyManager {
         Player player = Minecraft.getInstance().player;
         if (player == null) return;
 
+        // TODO: energia restaurando enquanto o jogador bloqueia!
+
         if (currentEnergyRestorationDelay > 0) {
             currentEnergyRestorationDelay--;
             return;
@@ -89,6 +94,8 @@ public class EnergyManager {
 
         currentEnergy = Math.min(maxEnergy, currentEnergy + regen);
     }
+
+    // For visual effects
 
     public static void updateStaggerTimer() {
         Player player = Minecraft.getInstance().player;
@@ -110,5 +117,14 @@ public class EnergyManager {
     public static long getStaggerStartTime() {
         return staggerStartTime;
     }
+
+    public static void triggerBlink() {
+        blinkStartTime = System.currentTimeMillis();
+    }
+
+    public static long getBlinkStartTime() {
+        return blinkStartTime;
+    }
+
 
 }

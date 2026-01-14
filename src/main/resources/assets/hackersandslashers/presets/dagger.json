@@ -4,43 +4,43 @@
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_leftswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "2",
       "haste": "1.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_rightswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.5",
       "haste": "1.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_leftswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.5",
       "haste": "1.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_rightswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.5",
       "haste": "1.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_leftswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.5",
       "haste": "1.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_rightswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.5",
       "haste": "1.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
-      "attackSound": "hackersandslashers:light_thrust",
+      "attackSound": "hackersandslashers:thrust",
       "damageMultiplier": "3",
       "haste": "0.75"
     }
@@ -48,49 +48,49 @@
   "dualCombos": [
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_leftswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "2",
       "haste": "3"
     },
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_leftswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.75",
       "haste": "1.25"
     },
     {
       "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_rightswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.75",
       "haste": "3"
     },
     {
       "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_rightswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.75",
       "haste": "1.25"
     },
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_leftswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.75",
       "haste": "3"
     },
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
-      "attackSound": "hackersandslashers:light_leftswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.75",
       "haste": "1"
     },
     {
       "attack": "hackersandslashers:hnsattack_fast_thrust_rh",
-      "attackSound": "hackersandslashers:light_thrust",
+      "attackSound": "hackersandslashers:thrust",
       "damageMultiplier": "1",
       "haste": "3"
     },
     {
       "attack": "hackersandslashers:hnsattack_thrust_rh",
-      "attackSound": "hackersandslashers:light_thrust",
+      "attackSound": "hackersandslashers:thrust",
       "damageMultiplier": "3",
       "dualHit": true,
       "haste": "0.5"

@@ -2,9 +2,8 @@ package net.dndats.hackersandslashers.handlers.keybinds;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
-import net.dndats.hackersandslashers.impl.combat.mechanics.dodge.DodgeManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.defense.dodge.DodgeManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
-import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -39,8 +38,15 @@ public class DodgeKeybindHandler {
         }
 
         if (ModKeybinds.DODGE.consumeClick()) {
+            boolean hasInput = Math.abs(player.input.forwardImpulse) > 0.01f
+                    || Math.abs(player.input.leftImpulse) > 0.01f;
+
+            if (!hasInput) {
+                return;
+            }
+
             if (currentDodgeCooldown >= 20 && DodgeManager.canDodge(player)) {
-                float energyCost = player.isCrouching() ? 8 : 4;
+                float energyCost = player.isCrouching() ? 10 : 5;
 
                 if (EnergyHelper.tryConsume(player, energyCost)) {
                     currentDodgeCooldown = 0;

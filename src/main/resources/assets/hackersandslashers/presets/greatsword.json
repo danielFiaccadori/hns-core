@@ -4,19 +4,19 @@
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_rightswing_fh1_dh",
-      "attackSound": "hackersandslashers:medium_leftswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.125",
       "haste": "1"
     },
     {
       "attack": "hackersandslashers:hnsattack_thrust_fh1_dh",
-      "attackSound": "hackersandslashers:medium_thrust",
+      "attackSound": "hackersandslashers:thrust",
       "damageMultiplier": "0.25",
       "haste": "0.85"
     },
     {
       "attack": "hackersandslashers:hnsattack_slam_fh8_dh",
-      "attackSound": "hackersandslashers:medium_rightswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "2.625",
       "haste": "0.75"
     }

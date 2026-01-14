@@ -4,7 +4,7 @@
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_slam_fh8_dh",
-      "attackSound": "hackersandslashers:medium_rightswing",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "1",
       "haste": "1"
     }

@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
@@ -55,16 +56,11 @@ public class SoundEffects {
         entity.level().playSound(null,
                 pos,
                 ModSounds.GROUND_IMPACT.get(),
-                SoundSource.PLAYERS, 1F, (float)ThreadLocalRandom.current().nextDouble(1, 1.1)
-        );
-        entity.level().playSound(null,
-                pos,
-                SoundEvents.GENERIC_EXPLODE.value(),
-                SoundSource.PLAYERS, 0.2F, (float)ThreadLocalRandom.current().nextDouble(1.5, 1.7)
+                SoundSource.PLAYERS, 0.5F, (float)ThreadLocalRandom.current().nextDouble(1, 1.1)
         );
     }
 
-    public static void playImpactSound(LivingEntity entity) {
+    public static void playDamageImpactSound(LivingEntity entity) {
         entity.level().playSound(null,
                 entity.blockPosition(),
                 ModSounds.IMPACT.get(),
@@ -148,6 +144,14 @@ public class SoundEffects {
                 entity.blockPosition(),
                 ModSounds.PLAYER_ROLL.get(),
                 SoundSource.PLAYERS, 1.5F, 1.0F
+        );
+    }
+
+    public static void playBreakFreeSound(LivingEntity entity) {
+        entity.level().playSound(null,
+                entity.blockPosition(),
+                SoundEvents.PLAYER_ATTACK_STRONG,
+                SoundSource.PLAYERS, 0.75F, 1.2F
         );
     }
 

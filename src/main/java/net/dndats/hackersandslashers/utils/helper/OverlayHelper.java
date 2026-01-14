@@ -187,6 +187,29 @@ public class OverlayHelper {
             );
         }
 
+        long now = System.currentTimeMillis();
+        long timeSinceBlinkStart = now - EnergyManager.getBlinkStartTime();
+        long blinkDuration = 200;
+
+        if (timeSinceBlinkStart < blinkDuration) {
+
+//            float blinkAlpha = (float) (Math.abs(Math.sin((double) timeSinceBlinkStart / blinkDuration * Math.PI)) * 0.7f + 0.3f); <- faded
+            float blinkAlpha = 1;
+
+
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * blinkAlpha);
+
+            event.getGuiGraphics().blit(
+                    ResourceLocation.parse("hackersandslashers:textures/screens/energy/energy_blink.png"),
+                    posX + shakeX, posY + shakeY,
+                    0, 0,
+                    textureWidth, textureHeight,
+                    textureWidth, textureHeight
+            );
+
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);

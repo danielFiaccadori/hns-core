@@ -29,9 +29,9 @@ public class CameraEffects {
     // --- Zoom Variables ---
 
     private static float currentZoomLevel = 0.0f;
-    private static final float ZOOM_PER_HIT = 0.05f;
+    private static final float ZOOM_PER_HIT = 0.015f;
     private static final float MAX_ZOOM_CAP = 1f;
-    private static final float RECOVERY_FACTOR = 0.5f;
+    private static final float RECOVERY_FACTOR = 0.8f;
 
     public static void onAttackTrigger() {
         currentZoomLevel += ZOOM_PER_HIT;

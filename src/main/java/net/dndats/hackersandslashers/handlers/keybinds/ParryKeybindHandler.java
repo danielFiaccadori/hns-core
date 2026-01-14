@@ -3,9 +3,8 @@ package net.dndats.hackersandslashers.handlers.keybinds;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.impl.combat.mechanics.parry.ParryManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -52,17 +51,14 @@ public class ParryKeybindHandler {
                         currentParryCooldown = 0;
 
                         Animator.playParryAnimation(player);
-                        ParryManager.triggerDefensive(10, player, true);
-
-                        float energyToConsume = 2;
-                        EnergyManager.consumeEnergy(energyToConsume);
+                        ParryManager.triggerDefensive(7, player, true);
                     }
                 }
             }
         }
 
         boolean holdingNow = ModKeybinds.PARRY.isDown();
-        if (wasHoldingParry && !holdingNow && PlayerHelper.isParrying(player)) {
+        if ((wasHoldingParry && !holdingNow && PlayerHelper.isParrying(player))) {
             Animator.cancelAnimation(player);
             ParryManager.triggerDefensive(0, player, false);
         }

@@ -4,11 +4,12 @@
     "sounds": [
       "hackersandslashers:player_parry"
     ]
-  },"player_roll": {
-  "subtitle": "Roll",
-  "sounds": [
-    "hackersandslashers:player_roll"
-  ]
+  },
+  "player_roll": {
+    "subtitle": "Roll",
+    "sounds": [
+      "hackersandslashers:player_roll"
+    ]
   },
   "player_sneaky_attack_crit": {
     "subtitle": "Sneaky attack",
@@ -42,28 +43,16 @@
       "hackersandslashers:spyglass_zoom"
     ]
   },
-  "light_rightswing": {
+  "swing": {
     "subtitle": "Weapon swing",
     "sounds": [
-      "hackersandslashers:light_rightswing"
+      "hackersandslashers:swing"
     ]
   },
-  "light_leftswing": {
-    "subtitle": "Weapon swing",
+  "thrust": {
+    "subtitle": "Weapon thrust",
     "sounds": [
-      "hackersandslashers:light_leftswing"
-    ]
-  },
-  "medium_rightswing": {
-    "subtitle": "Weapon swing",
-    "sounds": [
-      "hackersandslashers:medium_rightswing"
-    ]
-  },
-  "medium_leftswing": {
-    "subtitle": "Weapon swing",
-    "sounds": [
-      "hackersandslashers:medium_leftswing"
+      "hackersandslashers:thrust"
     ]
   },
   "light_thrust": {

@@ -36,7 +36,8 @@
     "accessor.TextureShardAccessor",
     "entity.HumanoidArmorLayerMixin",
     "entity.ModelMixin",
-    "entity.PlayerRendererMixin"
+    "entity.PlayerRendererMixin",
+    "invoker.AttackInvoker"
   ],
   "injectors": {
     "defaultRequire": 1
