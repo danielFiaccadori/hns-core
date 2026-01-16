@@ -4,14 +4,26 @@
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",
       "attackSound": "hackersandslashers:swing",
-      "damageMultiplier": "0.75",
+      "damageMultiplier": "0.5",
       "haste": "1.75"
     },
     {
       "attack": "hackersandslashers:hnsattack_rightswing_fh1_rh",
       "attackSound": "hackersandslashers:swing",
+      "damageMultiplier": "0.5",
+      "haste": "1"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_diagonal_leftswing_fh1_rh",
+      "attackSound": "hackersandslashers:swing",
       "damageMultiplier": "0.75",
       "haste": "1.75"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_diagonal_rightswing_fh1_rh",
+      "attackSound": "hackersandslashers:swing",
+      "damageMultiplier": "0.75",
+      "haste": "1"
     },
     {
       "attack": "hackersandslashers:hnsattack_thrust_rh",
@@ -20,5 +32,16 @@
       "haste": "0.75"
     }
   ],
+  "powerAttack": {
+    "charge": "hackersandslashers:charge_generic",
+    "attack": "hackersandslashers:hnsattack_thrust_rh",
+    "chargeSound": "hackersandslashers:charging_loop",
+    "attackSound": "hackersandslashers:thrust",
+
+    "maxDamageMultiplier": 2.0,
+
+    "releaseMovespeedBoost": 1.0,
+    "boostDuration": 10
+  },
   "critAttack": "hackersandslashers:hnsattack_crit_rh"
 }

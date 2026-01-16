@@ -47,7 +47,7 @@ public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) im
                 context.player().setData(ModDataAttachments.IS_PARRYING, message.data());
 
                 if (message.data.getIsParrying()) {
-                    float energyCost = 2;
+                    float energyCost = 4;
 
                     if (EnergyHelper.tryConsume(context.player(), energyCost)) {
                         long now = context.player().level().getGameTime();

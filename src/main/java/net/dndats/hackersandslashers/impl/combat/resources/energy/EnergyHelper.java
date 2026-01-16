@@ -42,6 +42,8 @@ public class EnergyHelper {
     public static boolean tryConsume(Player player, float amount) {
         if (player.isCreative()) return true;
 
+        if (amount >= player.getAttributeValue(ModAttributes.MAX_ENERGY) / 4) EnergyManager.triggerBlink();
+
         if (player.level().isClientSide()) {
             return handleClientSide(player, amount);
         } else {
@@ -51,6 +53,9 @@ public class EnergyHelper {
 
     public static void restoreAdditionalEnergy(Player player, float amount) {
         if (player.level().isClientSide()) return;
+
+        if (amount >= player.getAttributeValue(ModAttributes.MAX_ENERGY)) EnergyManager.triggerBlink();
+
         if (player instanceof ServerPlayer serverPlayer) {
             float currentEnergy = player.getData(ModDataAttachments.CURRENT_ENERGY);
             float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);

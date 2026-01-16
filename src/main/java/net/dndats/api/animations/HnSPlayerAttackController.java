@@ -1,6 +1,7 @@
 package net.dndats.api.animations;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
+import com.zigythebird.playeranimcore.animation.AnimationData;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
@@ -98,7 +99,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         }
 
         @Override
-        public void setupAnim(com.zigythebird.playeranimcore.animation.AnimationData state) {
+        public void setupAnim(AnimationData state) {
             super.setupAnim(state);
         }
 
@@ -107,28 +108,36 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             super.get3DTransform(bone);
 
             boolean isCombatMode = ItemHelper.isHoldingParryItem(player) && !player.isPassenger();
+
             if (!isCombatMode) return bone;
 
-            float globalTickDelta = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
 
-            float bodyYaw = Mth.rotLerp(globalTickDelta, player.yBodyRotO, player.yBodyRot);
-            float headYaw = player.getViewYRot(globalTickDelta);
-            float headPitch = player.getViewXRot(globalTickDelta);
+            float bodyYaw = Mth.rotLerp(partialTicks, player.yBodyRotO, player.yBodyRot);
 
-            float yawDiff = Mth.wrapDegrees(headYaw - bodyYaw);
-            float yawDiffRad = (float) Math.toRadians(yawDiff);
+            float headYaw = player.getViewYRot(partialTicks);
+            float headPitch = player.getViewXRot(partialTicks);
+
+            float netHeadYaw = Mth.wrapDegrees(headYaw - bodyYaw);
+
+            float netHeadYawRad = (float) Math.toRadians(netHeadYaw);
+            float headPitchRad = (float) Math.toRadians(headPitch);
 
             switch (bone.getName()) {
-                case "body" -> bone.setRotY(bone.getRotY() + yawDiffRad);
-                case "head" -> {
-                    bone.setRotY(0);
+                case "body" -> {
 
-                    bone.setRotX((float) Math.toRadians(headPitch));
                 }
+
+                case "head" -> {
+                    bone.setRotY(netHeadYawRad);
+                    bone.setRotX(headPitchRad);
+                }
+
                 case "right_leg", "left_leg" -> {
                     float maxLegRotation = (float) Math.toRadians(50);
-                    float clampedYawDiff = Mth.clamp(yawDiffRad, -maxLegRotation, maxLegRotation);
+                    float clampedYawDiff = Mth.clamp(netHeadYawRad, -maxLegRotation, maxLegRotation);
 
+                    // Isso ajuda as pernas a não cruzarem estranho se o corpo girar
                     bone.setRotY(bone.getRotY() - clampedYawDiff);
                 }
             }

@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.handlers.keybinds;
 
+import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
@@ -43,7 +44,7 @@ public class ParryKeybindHandler {
         }
 
         if (ModKeybinds.PARRY.consumeClick() && HackersAndSlashers.serverConfig.enable_parry_system) {
-            float energyCost = 2;
+            float energyCost = 4;
 
             if (ParryManager.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
                 if (currentParryCooldown >= ParryManager.getCooldown(player, player.getWeaponItem())) {
@@ -59,7 +60,7 @@ public class ParryKeybindHandler {
 
         boolean holdingNow = ModKeybinds.PARRY.isDown();
         if ((wasHoldingParry && !holdingNow && PlayerHelper.isParrying(player))) {
-            Animator.cancelAnimation(player);
+            Animator.cancelAnimation(player, PlayerAnimator.DEFENSE_LAYER);
             ParryManager.triggerDefensive(0, player, false);
         }
 
@@ -84,7 +85,7 @@ public class ParryKeybindHandler {
 
         if (PlayerHelper.isParrying(player) && (Minecraft.getInstance().options.keyAttack.consumeClick()
                 || Minecraft.getInstance().options.keyAttack.isDown())) {
-            Animator.cancelAnimation(player);
+            Animator.cancelAnimation(player, PlayerAnimator.DEFENSE_LAYER);
             ParryManager.cancel(player);
         }
     }

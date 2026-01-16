@@ -40,15 +40,6 @@ public class ClientHandler {
         }
     }
 
-    @SubscribeEvent
-    public static void handleBreakFree(InputEvent.MouseButton.Pre event) {
-        try {
-            BreakFreeManager.breakFree(event);
-        } catch (Exception e) {
-            FancyLogger.log(e);
-        }
-    }
-
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onGatherTooltipComponents(RenderTooltipEvent.GatherComponents event) {
         ItemStack stack = event.getItemStack();
