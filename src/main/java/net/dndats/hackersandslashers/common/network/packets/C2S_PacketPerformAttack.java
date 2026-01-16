@@ -14,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack) implements CustomPacketPayload {
+public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float damageMultiplier) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketPerformAttack> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "perform_attack"));
@@ -24,8 +24,9 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack) imple
                     (buf, msg) -> {
                         buf.writeVarInt(msg.targetId);
                         buf.writeBoolean(msg.isPowerAttack);
+                        buf.writeFloat(msg.damageMultiplier);
                     },
-                    (buf) -> new C2S_PacketPerformAttack(buf.readVarInt(), buf.readBoolean())
+                    (buf) -> new C2S_PacketPerformAttack(buf.readVarInt(), buf.readBoolean(), buf.readFloat())
             );
 
     public static void handleData(final C2S_PacketPerformAttack message, final IPayloadContext context) {
@@ -36,20 +37,12 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack) imple
             if (target instanceof LivingEntity victim && victim.isAlive() && !target.isVehicle()) {
 
                 AttackContext.setHitboxAttack(true);
+                AttackContext.setIsPowerAttack(message.isPowerAttack());
+                AttackContext.setPowerMultiplier(message.damageMultiplier());
 
-                if (message.isPowerAttack) {
-                    float powerAttackCost = 10.0f;
+                player.attack(target);
 
-                    if (EnergyHelper.tryConsume(player, powerAttackCost)) {
-                        player.attack(target);
-                    } else {
-                        player.attack(target);
-                    }
-                } else {
-                    player.attack(target);
-                }
-
-                AttackContext.setHitboxAttack(false);
+                AttackContext.clear();
             }
         }).exceptionally(e -> {
             context.connection().disconnect(Component.literal("HnS Hit Error: " + e.getMessage()));

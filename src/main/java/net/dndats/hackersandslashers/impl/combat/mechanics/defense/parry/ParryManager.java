@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry;
 
+import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.assets.SoundEffects;
 import net.dndats.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -192,8 +193,6 @@ public class ParryManager {
         if (shouldStaggerAttacker(event) && event.getSource().getEntity() instanceof LivingEntity entity) {
             EntityHelper.staggerTarget(player, entity, getParryStats(player.getWeaponItem(), player).staggerDuration);
             EnergyHelper.restoreAdditionalEnergy(player, (float) player.getAttributeValue(ModAttributes.MAX_ENERGY));
-
-            EnergyManager.triggerBlink();
         }
     }
 
@@ -297,7 +296,7 @@ public class ParryManager {
         playerData.setIsParrying(false);
 
         if (player instanceof ServerPlayer serverPlayer) {
-            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketClientCancelAnimation(player.getId()));
+            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketClientCancelAnimation(player.getId(), PlayerAnimator.DEFENSE_LAYER));
         }
 
         PacketDistributor.sendToServer(new C2S_PacketSetPlayerParry(playerData));

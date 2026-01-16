@@ -49,7 +49,7 @@ public record S2C_PacketPlayCritAnimationAtPlayer(String animationName, int enti
         Entity entity = level.getEntity(message.entityId());
         if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
-        PlayerAnimator.cancelClientAnimation(clientPlayer);
+        PlayerAnimator.cancelClientAnimation(clientPlayer, null);
         PlayerAnimator.playAnimation(clientPlayer.level(), clientPlayer, message.animationName(), 1, false);
     }
 

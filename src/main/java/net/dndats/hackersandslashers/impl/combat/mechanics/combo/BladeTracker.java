@@ -33,6 +33,7 @@ public class BladeTracker {
     private static boolean hasHitGround = false;
 
     private static boolean isCurrentAttackPower = false;
+    private static float currentPowerAttackMultiplier = 1.0f;
 
     private static boolean hasTriggeredSweep = false;
     private static float startYaw = 0f;
@@ -76,7 +77,7 @@ public class BladeTracker {
         }
     }
 
-    public static void startAttack(LocalPlayer player, String attackName, int delay, int durationTicks, float rangeMultiplier, boolean isPowerAttack) {
+    public static void startAttack(LocalPlayer player, String attackName, int delay, int durationTicks, float rangeMultiplier, boolean isPowerAttack, float damageMultiplier) {
         currentShape = AttackShape.fromAttack(attackName);
         if (currentShape == AttackShape.NONE) return;
 
@@ -86,7 +87,10 @@ public class BladeTracker {
 
         isHitboxActive = false;
         isAttacking = true;
+
         isCurrentAttackPower = isPowerAttack;
+        currentPowerAttackMultiplier = damageMultiplier;
+
         attackTicksLeft = durationTicks;
 
         hitEntities.clear();
@@ -216,7 +220,7 @@ public class BladeTracker {
 
             if (attackBox.intersects(targetBox)) {
                 hitEntities.add(candidate.getId());
-                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower));
+                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier));
             }
         }
 

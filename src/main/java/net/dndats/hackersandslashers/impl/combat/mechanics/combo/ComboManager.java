@@ -1,13 +1,18 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
+import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketStartPowerAttack;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.AttackNameParser;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
+import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.mixin.invoker.AttackInvoker;
+import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -20,6 +25,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 public class ComboManager {
@@ -30,6 +36,17 @@ public class ComboManager {
     private static long pressStartTime = -1;
     private static final long POWER_ATTACK_THRESHOLD_MS = 250;
 
+    private static long chargeAnimStartTime = -1;
+    private static String pendingChargeAnim = null;
+    private static final int VISUAL_CHARGE_DELAY_MS = 200;
+
+    private static int boostTicksLeft = 0;
+    private static float currentBoostMultiplier = 1.0f;
+
+    private static final float MAX_SLOW_PENALTY = 0.2f;
+    private static final long MAX_CHARGE_TIME_FOR_PENALTY = 2000;
+    private static final long MAX_CHARGE_HOLD_MS = 5000;
+
     public static boolean isNextAttackPowerAttack = false;
 
 
@@ -38,23 +55,40 @@ public class ComboManager {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
 
-        if (!ItemHelper.isHoldingParryItem(mc.player)) return;
         if (event.getButton() == 0) {
+            if (mc.player.hasEffect(ModMobEffects.STAGGER)) {
+                if (event.getAction() == GLFW.GLFW_PRESS) {
+                    BreakFreeManager.tryBreakFree(mc.player);
+                }
+                event.setCanceled(true);
+                return;
+            }
+
+            if (!ItemHelper.isHoldingParryItem(mc.player)) return;
+
             if (event.getAction() == GLFW.GLFW_PRESS) {
                 pressStartTime = System.currentTimeMillis();
                 isNextAttackPowerAttack = false;
 
+                var override = ItemHelper.resolvePresetStats(mc.player.getMainHandItem());
+                if (override != null && override.powerAttack != null) {
+                    pendingChargeAnim = override.powerAttack.charge;
+                    chargeAnimStartTime = System.currentTimeMillis() + VISUAL_CHARGE_DELAY_MS;
+                }
+
                 event.setCanceled(true);
             }
-
             else if (event.getAction() == GLFW.GLFW_RELEASE) {
                 if (pressStartTime != -1) {
                     long holdDuration = System.currentTimeMillis() - pressStartTime;
 
+                    Animator.cancelAnimation(mc.player, PlayerAnimator.ACTION_LAYER);
+
+                    pendingChargeAnim = null;
+                    chargeAnimStartTime = -1;
+
                     isNextAttackPowerAttack = holdDuration >= POWER_ATTACK_THRESHOLD_MS;
-
                     ((AttackInvoker) mc).invokeStartAttack();
-
                     pressStartTime = -1;
                 }
             }
@@ -73,16 +107,47 @@ public class ComboManager {
             PlayerHelper.setComboIndex(player, 0);
             setLastAttackTick(0);
 
-            String powerAnim = "hnsattack_light_doubleswing_fh4";
+            var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
 
-            AnimationHelper.playAnimation(player, powerAnim, 1.0f, false);
+            if (mainOverride != null && mainOverride.powerAttack != null) {
 
-            PlayerHelper.playSoundById(player, "entity.player.attack.strong", 1.2f, 0.5f);
+                PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack());
 
-            BladeTracker.startAttack(player, powerAnim, 0, 8, 1.5f, true);
+                String powerAnim = mainOverride.powerAttack.attack;
+
+                AnimationHelper.playAnimation(player, powerAnim, 1.0f, false);
+
+                String sound = mainOverride.powerAttack.releaseSound != null ?
+                        mainOverride.powerAttack.releaseSound : "entity.player.attack.strong";
+
+                PlayerHelper.playSoundById(player, sound, 1.2f, 0.5f);
+
+                float boostMult = mainOverride.powerAttack.releaseMovespeedBoost != null ? mainOverride.powerAttack.releaseMovespeedBoost : 1.0f;
+                float boostDur = mainOverride.powerAttack.boostDuration != null ? mainOverride.powerAttack.boostDuration : 0f;
+
+                long holdDuration = System.currentTimeMillis() - pressStartTime;
+                float chargeProgress = Mth.clamp((float) holdDuration / MAX_CHARGE_TIME_FOR_PENALTY, 0f, 1f);
+                float maxDmg = mainOverride.powerAttack.maxDamageMultiplier != null ? mainOverride.powerAttack.maxDamageMultiplier : 2.0f;
+                float finalMultiplier = Mth.lerp(chargeProgress, 1.0f, maxDmg);
+
+                if (boostMult > 1.0f && boostDur > 0) {
+                    triggerMovementBoost(boostMult, (int) boostDur);
+                }
+
+                BladeTracker.startAttack(player, powerAnim, 0, 8, 1.5f, true, finalMultiplier);
+            }
         } else {
             comboBehavior();
         }
+    }
+
+    private static void fizzleCharge(Player player) {
+        pressStartTime = -1;
+
+        Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+
+        pendingChargeAnim = null;
+        chargeAnimStartTime = -1;
     }
 
     @OnlyIn(Dist.CLIENT)
@@ -200,8 +265,29 @@ public class ComboManager {
         if (player != null) {
             setLastAttackTick(getLastAttackTick() + 1);
 
+            if (boostTicksLeft > 0) {
+                boostTicksLeft--;
+            }
+
             if (getLastAttackTick() >= getMaxLastAttackTick()) {
                 PlayerHelper.setComboIndex(player, 0);
+            }
+
+            if (pressStartTime != -1) {
+                long heldTime = System.currentTimeMillis() - pressStartTime;
+
+                if (heldTime >= MAX_CHARGE_HOLD_MS) {
+                    fizzleCharge(player);
+                }
+            }
+
+            if (pendingChargeAnim != null && chargeAnimStartTime != -1) {
+                if (System.currentTimeMillis() >= chargeAnimStartTime) {
+                    Animator.playPowerAttackChargeAnimation(player, pendingChargeAnim);
+
+                    pendingChargeAnim = null;
+                    chargeAnimStartTime = -1;
+                }
             }
         }
     }
@@ -232,7 +318,32 @@ public class ComboManager {
             activeDuration = Math.max(2, (int) (activeDuration / animSpeed));
         }
 
-        BladeTracker.startAttack(player, step.attack, startDelay, activeDuration, rangeMultiplier, false);
+        BladeTracker.startAttack(player, step.attack, startDelay, activeDuration, rangeMultiplier, false, 1);
+    }
+
+    public static float getMovementMultiplier(Player player) {
+        if (boostTicksLeft > 0) {
+            return currentBoostMultiplier;
+        }
+
+        if (pressStartTime != -1 && isNextAttackPowerAttack == false) {
+            var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
+            if (override != null && override.powerAttack != null) {
+
+                long holdDuration = System.currentTimeMillis() - pressStartTime;
+
+                float progress = Mth.clamp((float) holdDuration / MAX_CHARGE_TIME_FOR_PENALTY, 0f, 1f);
+
+                return Mth.lerp(progress, 1.0f, MAX_SLOW_PENALTY);
+            }
+        }
+
+        return 1.0f;
+    }
+
+    public static void triggerMovementBoost(float multiplier, int durationTicks) {
+        currentBoostMultiplier = multiplier;
+        boostTicksLeft = durationTicks;
     }
 
     // Helpers

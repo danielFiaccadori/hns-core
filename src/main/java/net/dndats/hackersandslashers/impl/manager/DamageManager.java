@@ -22,6 +22,7 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -224,7 +225,7 @@ public class DamageManager {
                     }
                     // Finish calculation of combo multipliers
 
-                    float baseDamage = event.getAmount() * comboMultiplier;
+                    float baseDamage = AttackContext.isIsPowerAttack() ? (event.getAmount()) * AttackContext.getPowerMultiplier() : event.getAmount() * comboMultiplier;
                     float totalDamageMultiplier = Math.max(1, processCriticalHitMultiplier(event, player));
 
                     float desiredFinalDamage = baseDamage * totalDamageMultiplier;

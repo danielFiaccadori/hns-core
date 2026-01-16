@@ -3,7 +3,7 @@
     "author": "dndats",
     "description": "parry_heavy",
     "emote":{
-        "isLoop": "false",
+        "isLoop": false,
         "returnTick": 5,
         "beginTick":7,
         "endTick":10,

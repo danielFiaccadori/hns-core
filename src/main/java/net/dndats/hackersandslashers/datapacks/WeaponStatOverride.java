@@ -22,6 +22,9 @@ public class WeaponStatOverride {
     public String attackSound = null;
     public String idleAnimation = null;
 
+    public PowerAttackData powerAttack = null;
+
+
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
 
@@ -83,7 +86,7 @@ public class WeaponStatOverride {
         if (json.has("combos")) {
             WeaponComboData comboData = new WeaponComboData();
             for (var element : json.getAsJsonArray("combos")) {
-                comboData.combos.add(parseStep(element.getAsJsonObject()));
+                comboData.combos.add(parseComboStep(element.getAsJsonObject()));
             }
             override.comboData = comboData;
         }
@@ -91,9 +94,13 @@ public class WeaponStatOverride {
         if (json.has("dualCombos")) {
             WeaponComboData dualData = new WeaponComboData();
             for (var element : json.getAsJsonArray("dualCombos")) {
-                dualData.combos.add(parseStep(element.getAsJsonObject()));
+                dualData.combos.add(parseComboStep(element.getAsJsonObject()));
             }
             override.dualComboData = dualData;
+        }
+
+        if (json.has("powerAttack")) {
+            override.powerAttack = parsePowerAttackData(json.getAsJsonObject("powerAttack"));
         }
 
         if (json.has("idleAnimation")) {
@@ -103,7 +110,19 @@ public class WeaponStatOverride {
         return override;
     }
 
-    private static WeaponComboStep parseStep(JsonObject obj) {
+    private static PowerAttackData parsePowerAttackData(JsonObject obj) {
+        PowerAttackData powerAttackData = new PowerAttackData();
+        if (obj.has("charge")) powerAttackData.charge = obj.get("charge").getAsString();
+        if (obj.has("attack")) powerAttackData.attack = obj.get("attack").getAsString();
+        if (obj.has("chargeSound")) powerAttackData.chargeSound = obj.get("chargeSound").getAsString();
+        if (obj.has("releaseSound")) powerAttackData.releaseSound = obj.get("releaseSound").getAsString();
+        if (obj.has("maxDamageMultiplier")) powerAttackData.maxDamageMultiplier = obj.get("maxDamageMultiplier").getAsFloat();
+        if (obj.has("releaseMovespeedBoost")) powerAttackData.releaseMovespeedBoost = obj.get("releaseMovespeedBoost").getAsFloat();
+        if (obj.has("boostDuration")) powerAttackData.boostDuration = obj.get("boostDuration").getAsFloat();
+        return powerAttackData;
+    }
+
+    private static WeaponComboStep parseComboStep(JsonObject obj) {
         WeaponComboStep step = new WeaponComboStep();
         if (obj.has("attack")) step.attack = obj.get("attack").getAsString();
         if (obj.has("attackSound")) step.attackSound = obj.get("attackSound").getAsString();

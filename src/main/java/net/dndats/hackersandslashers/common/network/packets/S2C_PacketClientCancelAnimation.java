@@ -15,13 +15,37 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketClientCancelAnimation(int entityId) implements CustomPacketPayload {
+import javax.annotation.Nullable;
+
+public record S2C_PacketClientCancelAnimation(int entityId, @Nullable ResourceLocation animationId) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketClientCancelAnimation> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "cancel_animation_at_player"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketClientCancelAnimation> STREAM_CODEC =
-            StreamCodec.of((buf, msg) -> buf.writeInt(msg.entityId), buf -> new S2C_PacketClientCancelAnimation(buf.readInt()));
+            StreamCodec.of(
+                    (buf, msg) -> {
+                        buf.writeInt(msg.entityId);
+                        if (msg.animationId != null) {
+                            buf.writeBoolean(true);
+                            buf.writeResourceLocation(msg.animationId);
+                        } else {
+                            buf.writeBoolean(false);
+                        }
+                    },
+                    buf -> {
+                        int entityId = buf.readInt();
+
+                        boolean hasId = buf.readBoolean();
+                        ResourceLocation id = null;
+
+                        if (hasId) {
+                            id = buf.readResourceLocation();
+                        }
+
+                        return new S2C_PacketClientCancelAnimation(entityId, id);
+                    }
+            );
 
     public static void handleData(final S2C_PacketClientCancelAnimation message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
@@ -39,7 +63,11 @@ public record S2C_PacketClientCancelAnimation(int entityId) implements CustomPac
 
         Entity entity = level.getEntity(message.entityId());
         if (entity instanceof Player player) {
-            PlayerAnimator.cancelAnimation(level, player);
+            if (message.animationId() != null) {
+                PlayerAnimator.cancelAnimation(level, player, message.animationId());
+            } else {
+                PlayerAnimator.cancelAnimation(level, player, null);
+            }
         }
     }
 

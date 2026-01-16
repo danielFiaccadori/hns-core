@@ -8,13 +8,17 @@ import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
 import net.dndats.hackersandslashers.utils.ClientTickScheduler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import javax.annotation.Nullable;
+
 import static net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER;
+import static net.dndats.api.animations.PlayerAnimator.DEFENSE_LAYER;
 
 @OnlyIn(Dist.CLIENT)
 public class Animator {
@@ -23,29 +27,25 @@ public class Animator {
         AnimationHelper.playAnimation(player, animationKey, speed, shouldMirror);
     }
 
-    public static void cancelAnimation(Player player) {
-        AnimationHelper.cancelAnimation(player);
+    public static void cancelAnimation(Player player, @Nullable ResourceLocation layerId) {
+        AnimationHelper.cancelAnimation(player, layerId);
     }
 
-    public static void startBlockingAnimation(Player player) {
-        playAnimation(player, getAnimationString(player), 1, false);
-        ClientTickScheduler.scheduleIf(() -> {
-            if (ModKeybinds.PARRY.isDown() && PlayerHelper.isParrying(player)) {
-                if (!isAnimationPlaying(player)) {
-                    playAnimation(player, getAnimationString(player), 1, false);
-                }
-            }
-        }, 5, () -> Minecraft.getInstance().level != null);
-    }
-
-    public static boolean isAnimationPlaying(Player player) {
+    public static boolean isAttackAnimationPlaying(Player player) {
         PlayerAnimationController controller =
                 (PlayerAnimationController) PlayerAnimationAccess
                         .getPlayerAnimationLayer((AbstractClientPlayer) player, ATTACK_LAYER);
         return controller != null && controller.getCurrentRawAnimation() != null;
     }
 
-    private static String getAnimationString(Player player) {
+    public static boolean isDefenseAnimationPlaying(Player player) {
+        PlayerAnimationController controller =
+                (PlayerAnimationController) PlayerAnimationAccess
+                        .getPlayerAnimationLayer((AbstractClientPlayer) player, DEFENSE_LAYER);
+        return controller != null && controller.getCurrentRawAnimation() != null;
+    }
+
+    private static String getParryAnimationString(Player player) {
         String weaponCategory = WeaponCategoryVerifier.getUsingSwordParryAnimation(player.getMainHandItem());
         ItemStack mainHand = player.getMainHandItem();
         ItemStack offHand = player.getOffhandItem();
@@ -72,6 +72,10 @@ public class Animator {
         }
     }
 
+    public static void playPowerAttackChargeAnimation(Player player, String chargeAnimationId) {
+        startPowerAttackChargingAnimation(player, chargeAnimationId);
+    }
+
     public static void playParryAnimation(Player player) {
         startBlockingAnimation(player);
     }
@@ -79,6 +83,31 @@ public class Animator {
     public static void playBashAnimation(Player player) {
         playAnimation(player, "hackersandslashers:bash_generic_rh", 1,
                 !(player.getMainHandItem().getItem() instanceof ShieldItem));
+    }
+
+    // Helper
+
+    private static void startPowerAttackChargingAnimation(Player player, String chargeAnimationId) {
+        playAnimation(player, chargeAnimationId, 1, false);
+
+        ClientTickScheduler.scheduleIf(() -> {
+            if (Minecraft.getInstance().options.keyAttack.isDown()) {
+                if (!isAttackAnimationPlaying(player)) {
+                    playAnimation(player, chargeAnimationId, 1, false);
+                }
+            }
+        }, 5, () -> Minecraft.getInstance().level != null);
+    }
+
+    private static void startBlockingAnimation(Player player) {
+        playAnimation(player, getParryAnimationString(player), 1, false);
+        ClientTickScheduler.scheduleIf(() -> {
+            if (ModKeybinds.PARRY.isDown() && PlayerHelper.isParrying(player)) {
+                if (!isDefenseAnimationPlaying(player)) {
+                    playAnimation(player, getParryAnimationString(player), 1, false);
+                }
+            }
+        }, 5, () -> Minecraft.getInstance().level != null);
     }
 
 }

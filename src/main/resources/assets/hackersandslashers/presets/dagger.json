@@ -1,6 +1,6 @@
 {
   "weaponStyle": "DAGGER",
-  "attackRange": "0.65",
+  "attackRange": "0.85",
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_leftswing_fh1_rh",

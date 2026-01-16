@@ -25,6 +25,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import javax.annotation.Nullable;
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class PlayerAnimator {
 
@@ -101,7 +103,9 @@ public class PlayerAnimator {
 
         boolean isRoll = animationId.contains("roll");
         boolean isDash = animationId.contains("dash");
-        boolean isActionAnim = isRoll || isDash;
+        boolean isCharge = animationId.contains("charge");
+
+        boolean isActionAnim = isRoll || isDash || isCharge;
 
         boolean isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
 
@@ -165,11 +169,15 @@ public class PlayerAnimator {
             AbstractFadeModifier fade;
             FirstPersonMode firstPersonMode;
 
+            fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
+            
             if (isActionAnim || isDefenseAnim) {
-                fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
-                firstPersonMode = isActionAnim ? FirstPersonMode.DISABLED : getFirstPersonAlternatives();
+                if (isCharge) {
+                    firstPersonMode = isActionAnim ? FirstPersonMode.THIRD_PERSON_MODEL : getFirstPersonAlternatives();
+                } else {
+                    firstPersonMode = isActionAnim ? FirstPersonMode.DISABLED : getFirstPersonAlternatives();
+                }
             } else {
-                fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
                 firstPersonMode = getFirstPersonAlternatives();
             }
 
@@ -185,12 +193,12 @@ public class PlayerAnimator {
         }
     }
 
-    public static void cancelAnimation(LevelAccessor world, Entity entity) {
+    public static void cancelAnimation(LevelAccessor world, Entity entity, @Nullable ResourceLocation layerId) {
         try {
             if (world.isClientSide()) {
-                cancelClientAnimation(entity);
+                cancelClientAnimation(entity, layerId);
             } else {
-                cancelServerAnimation(world, entity);
+                cancelServerAnimation(world, entity, layerId);
             }
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::cancelAnimation: {}", e.getMessage(), e);
@@ -209,13 +217,17 @@ public class PlayerAnimator {
         }
     }
 
-    public static void cancelClientAnimation(Entity entity) {
+    public static void cancelClientAnimation(Entity entity, @Nullable ResourceLocation layerId) {
         try {
             if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
-            ResourceLocation[] layersToCancel = {ACTION_LAYER, DEFENSE_LAYER, ATTACK_LAYER};
+            if (layerId == null) {
+                ResourceLocation[] layersToCancel = {ACTION_LAYER, DEFENSE_LAYER, ATTACK_LAYER};
 
-            for (ResourceLocation layerId : layersToCancel) {
+                for (ResourceLocation thisLayerId : layersToCancel) {
+                    cancelLayer(clientPlayer, thisLayerId);
+                }
+            } else {
                 cancelLayer(clientPlayer, layerId);
             }
 
@@ -225,10 +237,10 @@ public class PlayerAnimator {
     }
 
 
-    private static void cancelServerAnimation(LevelAccessor world, Entity entity) {
+    private static void cancelServerAnimation(LevelAccessor world, Entity entity, @Nullable ResourceLocation layerId ) {
         if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
-                    new C2S_PacketServerCancelAnimation());
+                    new C2S_PacketServerCancelAnimation(layerId));
         }
     }
 
