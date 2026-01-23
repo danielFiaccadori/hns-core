@@ -5,10 +5,7 @@ import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketStartPowerAttack;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.datapacks.AttackNameParser;
-import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.*;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.mixin.invoker.AttackInvoker;
@@ -72,7 +69,7 @@ public class ComboManager {
 
                 var override = ItemHelper.resolvePresetStats(mc.player.getMainHandItem());
                 if (override != null && override.powerAttack != null) {
-                    pendingChargeAnim = override.powerAttack.charge;
+                    pendingChargeAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? override.powerAttack.dhCharge :override.powerAttack.ohCharge;
                     chargeAnimStartTime = System.currentTimeMillis() + VISUAL_CHARGE_DELAY_MS;
                 }
 
@@ -113,12 +110,12 @@ public class ComboManager {
 
                 PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack());
 
-                String powerAnim = mainOverride.powerAttack.attack;
+                String powerAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? mainOverride.powerAttack.dhAttack : mainOverride.powerAttack.ohAttack;
 
                 AnimationHelper.playAnimation(player, powerAnim, 1.0f, false);
 
                 String sound = mainOverride.powerAttack.releaseSound != null ?
-                        mainOverride.powerAttack.releaseSound : "entity.player.attack.strong";
+                        mainOverride.powerAttack.releaseSound : "entity.player.ohAttack.strong";
 
                 PlayerHelper.playSoundById(player, sound, 1.2f, 0.5f);
 

@@ -33,15 +33,19 @@
     }
   ],
   "powerAttack": {
-    "charge": "hackersandslashers:charge_generic",
-    "attack": "hackersandslashers:hnsattack_thrust_rh",
+    "oh_charge": "hackersandslashers:charge_generic_oh",
+    "dh_charge": "hackersandslashers:charge_generic_dh",
+    "oh_attack": "hackersandslashers:hnsattack_thrust_rh",
+    "dh_attack": "hackersandslashers:hnsattack_doublethrust",
     "chargeSound": "hackersandslashers:charging_loop",
     "attackSound": "hackersandslashers:thrust",
-
     "maxDamageMultiplier": 2.0,
-
     "releaseMovespeedBoost": 1.0,
     "boostDuration": 10
+  },
+  "visuals": {
+    "trailStart": [0.0, 0.1, 0.0],
+    "trailEnd": [0.0, 1.3, 0.0]
   },
   "critAttack": "hackersandslashers:hnsattack_crit_rh"
 }

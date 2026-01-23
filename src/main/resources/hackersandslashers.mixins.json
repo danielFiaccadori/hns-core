@@ -37,7 +37,8 @@
     "entity.HumanoidArmorLayerMixin",
     "entity.ModelMixin",
     "entity.PlayerRendererMixin",
-    "invoker.AttackInvoker"
+    "invoker.AttackInvoker",
+    "player.ItemInHandRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

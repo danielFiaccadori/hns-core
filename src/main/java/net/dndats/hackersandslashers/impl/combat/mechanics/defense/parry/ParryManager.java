@@ -72,7 +72,7 @@ public class ParryManager {
     /**
      * This method represents the block mechanic behavior
      *
-     * @param damageReduction: the damage damageReduction reduced when blocked an attack
+     * @param damageReduction: the damage damageReduction reduced when blocked an ohAttack
      * @param event: the event that is responsible by applying the block effect
      */
 

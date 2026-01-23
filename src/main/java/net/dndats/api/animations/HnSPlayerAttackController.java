@@ -128,10 +128,10 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
                 }
 
-                case "head" -> {
-                    bone.setRotY(netHeadYawRad);
-                    bone.setRotX(headPitchRad);
-                }
+//                case "head" -> {
+//                    bone.setRotY(netHeadYawRad);
+//                    bone.setRotX(headPitchRad);
+//                }
 
                 case "right_leg", "left_leg" -> {
                     float maxLegRotation = (float) Math.toRadians(50);

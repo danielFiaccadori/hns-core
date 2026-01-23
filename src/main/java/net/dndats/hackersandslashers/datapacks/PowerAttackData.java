@@ -2,8 +2,10 @@ package net.dndats.hackersandslashers.datapacks;
 
 public class PowerAttackData {
 
-    public String charge;
-    public String attack;
+    public String ohCharge;
+    public String dhCharge;
+    public String ohAttack;
+    public String dhAttack;
     public String chargeSound;
     public String releaseSound;
 

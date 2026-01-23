@@ -111,6 +111,11 @@ public class ItemHelper {
         return WeaponPresetManager.getPreset(style);
     }
 
+    public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {
+        if (stack1.isEmpty() || stack2.isEmpty()) return false;
+        return WeaponStyle.identify(stack1).equals(WeaponStyle.identify(stack2));
+    }
+
     public static WeaponHandedness getHandedness(ItemStack stack) {
         if (stack.isEmpty()) return WeaponHandedness.ONE_HANDED;
 

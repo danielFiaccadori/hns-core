@@ -34,7 +34,7 @@ public record S2C_PacketPlayCritAnimationAtPlayer(String animationName, int enti
     public static void handleData(final S2C_PacketPlayCritAnimationAtPlayer message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
             context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
-                HackersAndSlashers.LOGGER.error("Error handling attack critical packet: {}", e.getMessage());
+                HackersAndSlashers.LOGGER.error("Error handling ohAttack critical packet: {}", e.getMessage());
                 return null;
             });
         }

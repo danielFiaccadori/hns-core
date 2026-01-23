@@ -96,5 +96,9 @@
       "haste": "0.5"
     }
   ],
+  "visuals": {
+    "trailStart": [0.0, 0.1, 0.0],
+    "trailEnd": [0.0, 1.0, 0.0]
+  },
   "idleAnimation": "hns_lightweapon_idle"
 }

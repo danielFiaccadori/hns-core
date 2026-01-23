@@ -32,6 +32,9 @@ public class BladeTracker {
     private static boolean isHitboxActive = false;
     private static boolean hasHitGround = false;
 
+    private static int visualTrailTicks = 0;
+    private static final int TRAIL_FADE_EXTENSION = 2;
+
     private static boolean isCurrentAttackPower = false;
     private static float currentPowerAttackMultiplier = 1.0f;
 
@@ -66,6 +69,10 @@ public class BladeTracker {
             return;
         }
 
+        if (visualTrailTicks > 0) {
+            visualTrailTicks--;
+        }
+
         if (isAttacking && isHitboxActive) {
             if (attackTicksLeft > 0) {
                 attackTicksLeft--;
@@ -92,6 +99,7 @@ public class BladeTracker {
         currentPowerAttackMultiplier = damageMultiplier;
 
         attackTicksLeft = durationTicks;
+        visualTrailTicks = durationTicks + TRAIL_FADE_EXTENSION;
 
         hitEntities.clear();
         hasHitGround = false;
@@ -338,4 +346,9 @@ public class BladeTracker {
         }
     }
 
+    // Helper
+
+    public static boolean shouldRenderTrail() {
+        return isHitboxActive || (visualTrailTicks > 0 && warmupTicks == 0);
+    }
 }
