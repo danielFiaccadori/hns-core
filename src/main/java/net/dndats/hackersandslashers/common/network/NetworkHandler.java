@@ -42,6 +42,7 @@ public class NetworkHandler {
         addPayload(S2C_PacketSpawnCritParticle.TYPE, S2C_PacketSpawnCritParticle.STREAM_CODEC, S2C_PacketSpawnCritParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketPutShadowFormTimeout.TYPE, S2C_PacketPutShadowFormTimeout.STREAM_CODEC, S2C_PacketPutShadowFormTimeout::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketClientCancelAnimation.TYPE, S2C_PacketClientCancelAnimation.STREAM_CODEC, S2C_PacketClientCancelAnimation::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSyncAttackVisuals.TYPE, S2C_PacketSyncAttackVisuals.STREAM_CODEC, S2C_PacketSyncAttackVisuals::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketPlayCritAnimationAtPlayer.TYPE, S2C_PacketPlayCritAnimationAtPlayer.STREAM_CODEC, S2C_PacketPlayCritAnimationAtPlayer::handleData, NetworkDirection.TO_CLIENT);
 
         // Register C2S packets
@@ -53,6 +54,7 @@ public class NetworkHandler {
         addPayload(C2S_PacketSetSneakSprintModifier.TYPE, C2S_PacketSetSneakSprintModifier.STREAM_CODEC, C2S_PacketSetSneakSprintModifier::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSpawnShockwave.TYPE, C2S_PacketSpawnShockwave.STREAM_CODEC, C2S_PacketSpawnShockwave::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketTriggerSweepAttack.TYPE, C2S_PacketTriggerSweepAttack.STREAM_CODEC, C2S_PacketTriggerSweepAttack::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketBroadcastAttackTrail.TYPE, C2S_PacketBroadcastAttackTrail.STREAM_CODEC, C2S_PacketBroadcastAttackTrail::handleData, NetworkDirection.TO_SERVER);
 
         // Register BIDIRECTIONAL packets
         addPayload(C2S_PacketSetPlayerParry.TYPE, C2S_PacketSetPlayerParry.STREAM_CODEC, C2S_PacketSetPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);

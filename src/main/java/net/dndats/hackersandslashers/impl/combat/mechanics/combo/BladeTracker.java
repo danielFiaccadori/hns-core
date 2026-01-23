@@ -1,8 +1,11 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
+import com.zigythebird.playeranim.animation.PlayerAnimationController;
+import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.dndats.api.assets.VisualEffects;
 import net.dndats.hackersandslashers.assets.particles.effects.trails.SlashTrailParticle;
 import net.dndats.hackersandslashers.assets.particles.effects.trails.SlashTrailParticleProvider;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketBroadcastAttackTrail;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPerformAttack;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnShockwave;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerSweepAttack;
@@ -11,6 +14,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,7 +37,7 @@ public class BladeTracker {
     private static boolean hasHitGround = false;
 
     private static int visualTrailTicks = 0;
-    private static final int TRAIL_FADE_EXTENSION = 2;
+    private static final int TRAIL_FADE_EXTENSION = 3;
 
     private static boolean isCurrentAttackPower = false;
     private static float currentPowerAttackMultiplier = 1.0f;
@@ -100,6 +104,8 @@ public class BladeTracker {
 
         attackTicksLeft = durationTicks;
         visualTrailTicks = durationTicks + TRAIL_FADE_EXTENSION;
+
+        PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(durationTicks));
 
         hitEntities.clear();
         hasHitGround = false;
@@ -351,4 +357,5 @@ public class BladeTracker {
     public static boolean shouldRenderTrail() {
         return isHitboxActive || (visualTrailTicks > 0 && warmupTicks == 0);
     }
+
 }
