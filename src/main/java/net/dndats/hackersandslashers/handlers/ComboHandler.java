@@ -32,11 +32,6 @@ public class ComboHandler {
 
                 input.leftImpulse *= multiplier;
                 input.forwardImpulse *= multiplier;
-
-                // DICA: Se for um BOOST muito alto (> 1.5), talvez você queira forçar
-                // o forwardImpulse para 1.0 se o jogador não estiver andando,
-                // para criar um efeito de "dash" automático.
-                // Mas multiplicar o input atual dá mais controle pro jogador.
             }
         }
     }

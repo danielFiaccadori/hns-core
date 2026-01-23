@@ -38,6 +38,7 @@
     "entity.ModelMixin",
     "entity.PlayerRendererMixin",
     "invoker.AttackInvoker",
+    "player.ItemInHandLayerMixin",
     "player.ItemInHandRendererMixin"
   ],
   "injectors": {

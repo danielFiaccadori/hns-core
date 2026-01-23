@@ -26,6 +26,30 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
     private boolean lastWasLeftHand = false;
     private ItemStack lastAttackItem = ItemStack.EMPTY;
 
+    private int serverAttackTimer = 0;
+    private boolean isAttackActive = false;
+
+    // -------- ATTACK ----------
+
+    public void tick(ServerPlayer player) {
+        if (isAttackActive) {
+            if (serverAttackTimer > 0) {
+                serverAttackTimer--;
+            } else {
+                isAttackActive = false;
+                this.syncData(player);
+            }
+        }
+    }
+
+    public boolean isAttackActive() {
+        return isAttackActive;
+    }
+
+    public void setAttackActive(boolean active, int duration) {
+        this.isAttackActive = active;
+        this.serverAttackTimer = active ? duration : 0;
+    }
     // -------- INDEX ----------
     public int getComboIndex() {
         return comboIndex;
@@ -92,6 +116,7 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
 
         tag.putInt("comboIndex", comboIndex);
         tag.putBoolean("lastWasLeftHand", lastWasLeftHand);
+        tag.putBoolean("isAttackActive", isAttackActive);
 
         if (!lastAttackItem.isEmpty()) {
             try {
@@ -117,6 +142,7 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, CompoundTag tag) {
         comboIndex = tag.getInt("comboIndex");
         lastWasLeftHand = tag.getBoolean("lastWasLeftHand");
+        isAttackActive = tag.getBoolean("isAttackActive");
 
         if (tag.contains("lastAttackItem")) {
             CompoundTag itemTag = tag.getCompound("lastAttackItem");
