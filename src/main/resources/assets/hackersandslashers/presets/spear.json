@@ -8,5 +8,9 @@
       "damageMultiplier": "1",
       "haste": "1"
     }
-  ]
+  ],
+  "visuals": {
+    "trailStart": [0.0, 0.1, 0.0],
+    "trailEnd": [0.0, 2, 0.0]
+  }
 }

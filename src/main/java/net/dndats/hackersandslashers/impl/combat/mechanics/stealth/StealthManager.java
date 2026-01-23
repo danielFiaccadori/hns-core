@@ -241,7 +241,7 @@ public class StealthManager {
             if (player.level().isClientSide()) return;
             if (mob instanceof AgeableMob) return;
 
-            boolean isInstakill = mob.getPersistentData().getBoolean("was_assassinated"); // Check if the attack is lethal in one hit
+            boolean isInstakill = mob.getPersistentData().getBoolean("was_assassinated"); // Check if the ohAttack is lethal in one hit
             double leashRange = DatapackHelper.getMobLeashRange(mob);
 
             // Check if the mob was seen before deciding alert propagation

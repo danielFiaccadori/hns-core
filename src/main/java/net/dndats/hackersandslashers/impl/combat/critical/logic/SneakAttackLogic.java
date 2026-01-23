@@ -39,7 +39,7 @@ public class SneakAttackLogic extends AbstractCriticalHit {
                     || source.isInvisible();
         }
         if (target instanceof Mob mob) {
-            // Only activates sneaky attack on unsuspecting entities if the stealth system is currently active
+            // Only activates sneaky ohAttack on unsuspecting entities if the stealth system is currently active
             if (HackersAndSlashers.serverConfig.enable_stealth_system) {
                 return EntityHelper.getSightLevel(player, mob) < 60;
             }

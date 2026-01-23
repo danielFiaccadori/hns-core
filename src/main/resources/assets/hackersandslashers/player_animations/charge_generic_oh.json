@@ -1,7 +1,7 @@
 {
-  "name": "charge_generic",
+  "name": "charge_generic_oh",
   "author": "dndats",
-  "description": "charge_generic",
+  "description": "charge_generic_oh",
   "emote": {
     "isLoop": false,
     "returnTick": 10,

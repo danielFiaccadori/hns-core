@@ -42,7 +42,7 @@ public class EnergyHelper {
     public static boolean tryConsume(Player player, float amount) {
         if (player.isCreative()) return true;
 
-        if (amount >= player.getAttributeValue(ModAttributes.MAX_ENERGY) / 4) EnergyManager.triggerBlink();
+        if (amount >= player.getAttributeValue(ModAttributes.MAX_ENERGY) / 2) EnergyManager.triggerBlink();
 
         if (player.level().isClientSide()) {
             return handleClientSide(player, amount);

@@ -18,7 +18,7 @@ public class CombatStats {
     private double totalDamageInWindow = 0; // Tracks damage over 20 ticks
     private int tickCounter = 0;            // Resets every 20 ticks
     private double lastDPS = 0;             // Last recorded DPS
-    private long lastAttackTime = 0;        // Time of last attack
+    private long lastAttackTime = 0;        // Time of last ohAttack
 
     public boolean isAggroLeader() {
         return isAggroLeader;

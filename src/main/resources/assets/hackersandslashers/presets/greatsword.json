@@ -21,5 +21,9 @@
       "haste": "0.75"
     }
   ],
+  "visuals": {
+    "trailStart": [0.0, 0.1, 0.0],
+    "trailEnd": [0.0, 2, 0.0]
+  },
   "critAttack": "hackersandslashers:hnsattack_crit_rh"
 }

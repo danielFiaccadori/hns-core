@@ -1,7 +1,12 @@
 package net.dndats.hackersandslashers.datapacks;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class WeaponStatOverride {
 
@@ -24,6 +29,7 @@ public class WeaponStatOverride {
 
     public PowerAttackData powerAttack = null;
 
+    public WeaponVisualData visuals = null;
 
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
@@ -107,13 +113,41 @@ public class WeaponStatOverride {
             override.idleAnimation = json.get("idleAnimation").getAsString();
         }
 
+        if (json.has("visuals")) {
+            override.visuals = parseVisualData(json.getAsJsonObject("visuals"));
+        }
+
         return override;
+    }
+
+    private static WeaponVisualData parseVisualData(JsonObject obj) {
+        WeaponVisualData visualData = new WeaponVisualData();
+
+        if (obj.has("trailStart")) {
+            visualData.trailStart = jsonArrayToFloatList(obj.getAsJsonArray("trailStart"));
+        }
+
+        if (obj.has("trailEnd")) {
+            visualData.trailEnd = jsonArrayToFloatList(obj.getAsJsonArray("trailEnd"));
+        }
+
+        return visualData;
+    }
+
+    private static List<Float> jsonArrayToFloatList(JsonArray array) {
+        List<Float> list = new ArrayList<>();
+        for (JsonElement element : array) {
+            list.add(element.getAsFloat());
+        }
+        return list;
     }
 
     private static PowerAttackData parsePowerAttackData(JsonObject obj) {
         PowerAttackData powerAttackData = new PowerAttackData();
-        if (obj.has("charge")) powerAttackData.charge = obj.get("charge").getAsString();
-        if (obj.has("attack")) powerAttackData.attack = obj.get("attack").getAsString();
+        if (obj.has("oh_charge")) powerAttackData.ohCharge = obj.get("oh_charge").getAsString();
+        if (obj.has("dh_charge")) powerAttackData.dhCharge = obj.get("dh_charge").getAsString();
+        if (obj.has("oh_attack")) powerAttackData.ohAttack = obj.get("oh_attack").getAsString();
+        if (obj.has("dh_attack")) powerAttackData.dhAttack = obj.get("dh_attack").getAsString();
         if (obj.has("chargeSound")) powerAttackData.chargeSound = obj.get("chargeSound").getAsString();
         if (obj.has("releaseSound")) powerAttackData.releaseSound = obj.get("releaseSound").getAsString();
         if (obj.has("maxDamageMultiplier")) powerAttackData.maxDamageMultiplier = obj.get("maxDamageMultiplier").getAsFloat();
