@@ -26,7 +26,7 @@ public class TrailSystem {
     private static final float TRAIL_FADE_IN_DURATION = 10.0f;
     private static final float TRAIL_START_DELAY = 90.0f;
 
-    private static final float MIN_DISTANCE_SQR = 0.0f * 0.0f;
+    private static final float MIN_DISTANCE_SQR = 0.2f * 0.2f;
 
     private static long currentSequenceStartTime = -1;
 
@@ -76,7 +76,7 @@ public class TrailSystem {
 
         float timeSinceStart = (float)(now - currentSequenceStartTime);
         float effectiveTime = timeSinceStart - TRAIL_START_DELAY;
-        float globalFadeIn = Math.clamp(effectiveTime / TRAIL_FADE_IN_DURATION, 0.0f, 1.0f);
+        float globalFadeIn = Math.clamp(effectiveTime / TRAIL_FADE_IN_DURATION, 0.0f, 0.5f);
 
         int subdivisions = 5;
 
