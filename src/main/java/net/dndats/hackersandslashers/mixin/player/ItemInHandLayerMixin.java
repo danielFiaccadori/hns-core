@@ -4,10 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponColorCache;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -58,7 +60,9 @@ public class ItemInHandLayerMixin {
             Vector3f worldEnd = new Vector3f(endRel.x, endRel.y, endRel.z)
                     .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
-            TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd);
+            int weaponColor = WeaponColorCache.getItemColor(stack);
+
+            TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, weaponColor);
         }
     }
 

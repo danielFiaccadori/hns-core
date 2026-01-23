@@ -1,11 +1,13 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -23,9 +25,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public class TrailSystem {
 
     private static final Map<Integer, Deque<TrailPoint>> entityTrails = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> entityColors = new ConcurrentHashMap<>();
     private static final Map<Integer, Long> entityStartTimes = new ConcurrentHashMap<>();
 
-    private static final long TRAIL_LIFETIME_MS = 75;
+    private static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
+
+    private static final long TRAIL_LIFETIME_MS = 85;
     private static final float TRAIL_FADE_IN_DURATION = 60.0f;
     private static final float TRAIL_START_DELAY = 90.0f;
 
@@ -33,9 +38,10 @@ public class TrailSystem {
 
     private static long currentSequenceStartTime = -1;
 
-    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos) {
+    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int color) {
         Deque<TrailPoint> points = entityTrails.computeIfAbsent(entityId, k -> new ArrayDeque<>());
         long now = System.currentTimeMillis();
+        entityColors.put(entityId, color);
 
         if (points.isEmpty()) {
             entityStartTimes.put(entityId, now);
@@ -56,6 +62,12 @@ public class TrailSystem {
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
 
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        RenderSystem.disableCull();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+
         var iterator = entityTrails.entrySet().iterator();
 
         while (iterator.hasNext()) {
@@ -63,8 +75,13 @@ public class TrailSystem {
             int entityId = entry.getKey();
             Deque<TrailPoint> points = entry.getValue();
 
-            long now = System.currentTimeMillis();
+            int packedColor = entityColors.getOrDefault(entityId, 0xFFFFFFFF);
 
+            float red = ((packedColor >> 16) & 0xFF) / 255.0f;
+            float green = ((packedColor >> 8) & 0xFF) / 255.0f;
+            float blue = (packedColor & 0xFF) / 255.0f;
+
+            long now = System.currentTimeMillis();
             points.removeIf(p -> (now - p.timestamp()) > TRAIL_LIFETIME_MS);
 
             if (points.isEmpty()) {
@@ -75,30 +92,29 @@ public class TrailSystem {
 
             if (points.size() < 4) continue;
 
-            Minecraft mc = Minecraft.getInstance();
-            Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
+            RenderSystem.setShaderTexture(0, TRAIL_TEXTURE);
 
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+
+            Minecraft mc = Minecraft.getInstance();
+
+            Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
             PoseStack poseStack = event.getPoseStack();
             poseStack.pushPose();
             poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
 
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            RenderSystem.disableCull();
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(false);
-
             Tesselator tesselator = Tesselator.getInstance();
-            BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
+
+            BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             var pointList = new java.util.ArrayList<>(points);
+            int totalPoints = pointList.size();
 
             long startTime = entityStartTimes.getOrDefault(entityId, now);
             float timeSinceStart = (float) (now - startTime);
             float effectiveTime = timeSinceStart - TRAIL_START_DELAY;
 
-            float globalFadeIn = Math.clamp(effectiveTime / TRAIL_FADE_IN_DURATION, 0.0f, 0.5f);
+            float globalFadeIn = Math.clamp(effectiveTime / TRAIL_FADE_IN_DURATION, 0.0f, 1.0f);
 
             int subdivisions = 5;
 
@@ -111,11 +127,18 @@ public class TrailSystem {
                 float age1 = now - p1.timestamp();
                 float age2 = now - p2.timestamp();
 
+                float uStart = (float) i / (float) totalPoints;
+                float uEnd = (float) (i + 1) / (float) totalPoints;
+
                 for (int j = 0; j <= subdivisions; j++) {
                     float t = (float) j / subdivisions;
 
                     Vector3f smoothBase = catmullRom(p0.base(), p1.base(), p2.base(), p3.base(), t);
                     Vector3f smoothTip = catmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), t);
+
+                    float currentU = Mth.lerp(t, uStart, uEnd);
+                    float vBase = 1.0f;
+                    float vTip = 0.0f;
 
                     float currentAge = Mth.lerp(t, age1, age2);
                     float fadeOut = 1.0f - (currentAge / TRAIL_LIFETIME_MS);
@@ -123,12 +146,13 @@ public class TrailSystem {
 
                     float finalAlpha = fadeOut * globalFadeIn;
 
-                    // Cor branca com alpha
                     buffer.addVertex(poseStack.last().pose(), smoothBase.x, smoothBase.y, smoothBase.z)
-                            .setColor(0.0f, 1.0f, 1.0f, finalAlpha);
+                            .setUv(currentU, vBase)
+                            .setColor(red, green, blue, finalAlpha);
 
                     buffer.addVertex(poseStack.last().pose(), smoothTip.x, smoothTip.y, smoothTip.z)
-                            .setColor(0.0f, 1.0f, 1.0f, finalAlpha);
+                            .setUv(currentU, vTip)
+                            .setColor(red, green, blue, 0.0f);
                 }
             }
 
@@ -138,10 +162,11 @@ public class TrailSystem {
                 FancyLogger.log(e);
             }
 
-            RenderSystem.enableCull();
-            RenderSystem.disableBlend();
             poseStack.popPose();
         }
+
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
     }
 
     private static Vector3f catmullRom(Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3, float t) {
