@@ -74,12 +74,12 @@ public class ComboManager {
                 }
 
                 event.setCanceled(true);
-            }
-            else if (event.getAction() == GLFW.GLFW_RELEASE) {
+            } else if (event.getAction() == GLFW.GLFW_RELEASE) {
                 if (pressStartTime != -1) {
                     long holdDuration = System.currentTimeMillis() - pressStartTime;
-
-                    Animator.cancelAnimation(mc.player, PlayerAnimator.ACTION_LAYER);
+                    if (holdDuration >= VISUAL_CHARGE_DELAY_MS) {
+                        Animator.cancelAnimation(mc.player, PlayerAnimator.ACTION_LAYER);
+                    }
 
                     pendingChargeAnim = null;
                     chargeAnimStartTime = -1;

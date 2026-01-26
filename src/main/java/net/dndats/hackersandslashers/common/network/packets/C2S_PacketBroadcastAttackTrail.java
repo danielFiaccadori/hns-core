@@ -18,16 +18,16 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketBroadcastAttackTrail(int durationTicks) implements CustomPacketPayload {
+public record C2S_PacketBroadcastAttackTrail(int durationTicks, boolean isOffhand) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketBroadcastAttackTrail> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "attack_trail_sync"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketBroadcastAttackTrail> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.INT,
-            C2S_PacketBroadcastAttackTrail::durationTicks,
-            C2S_PacketBroadcastAttackTrail::new
-    );
+    public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketBroadcastAttackTrail> STREAM_CODEC =
+            StreamCodec.of((RegistryFriendlyByteBuf buffer, C2S_PacketBroadcastAttackTrail message) -> {
+                buffer.writeInt(message.durationTicks);
+                buffer.writeBoolean(message.isOffhand);
+            }, (RegistryFriendlyByteBuf buffer) -> new C2S_PacketBroadcastAttackTrail(buffer.readInt(), buffer.readBoolean()));
 
     public static void handleData(final C2S_PacketBroadcastAttackTrail message, final IPayloadContext context) {
         context.enqueueWork(() -> {
@@ -37,7 +37,7 @@ public record C2S_PacketBroadcastAttackTrail(int durationTicks) implements Custo
             comboData.setAttackActive(true, message.durationTicks);
             comboData.syncData(attacker);
 
-            PacketDistributor.sendToPlayersTrackingEntity(attacker, new S2C_PacketSyncAttackVisuals(attacker.getId(), message.durationTicks));
+            PacketDistributor.sendToPlayersTrackingEntity(attacker, new S2C_PacketSyncAttackVisuals(attacker.getId(), message.durationTicks, message.isOffhand()));
         });
     }
 

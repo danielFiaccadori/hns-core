@@ -98,7 +98,7 @@
   ],
   "visuals": {
     "trailStart": [0.0, 0.1, 0.0],
-    "trailEnd": [0.0, 1.0, 0.0]
+    "trailEnd": [0.0, 0.8, 0.0]
   },
   "idleAnimation": "hns_lightweapon_idle"
 }

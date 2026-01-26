@@ -6,12 +6,14 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackMan
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponColorCache;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -28,18 +30,27 @@ public class ItemInHandLayerMixin {
 
     @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
     private void HnS$captureThirdPersonTrail(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, HumanoidArm arm, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+
         boolean isAttacking;
+        boolean isAttackOffhand;
 
         if (entity == Minecraft.getInstance().player) {
             isAttacking = BladeTracker.shouldRenderTrail();
+            isAttackOffhand = PlayerHelper.wasLastAttackLeftHanded((Player) entity);
         } else {
             isAttacking = RemoteAttackManager.isEntityAttacking(entity.getId());
+            isAttackOffhand = RemoteAttackManager.isOffhandAttack(entity.getId());
         }
 
         if (!isAttacking) return;
 
-        boolean isLeftHand = arm == HumanoidArm.LEFT;
-        if (isLeftHand) return;
+        boolean isRenderArmLeft = (arm == HumanoidArm.LEFT);
+
+        boolean attackShouldBeLeft = isAttackOffhand;
+
+        if (isRenderArmLeft != attackShouldBeLeft) {
+            return;
+        }
 
         var override = ItemHelper.resolvePresetStats(stack);
         if (override != null && override.visuals != null) {

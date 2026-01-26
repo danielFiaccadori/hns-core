@@ -1,6 +1,9 @@
 package net.dndats.hackersandslashers.mixin.player;
 
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -20,10 +23,10 @@ public class VanillaEntitySwingMixin {
             return;
         }
 
-        ItemStack stack = player.getItemInHand(hand);
-
-        if (ItemHelper.resolvePresetStats(stack) != null) {
-            ci.cancel();
+        if (PlayerHelper.lastComboStep(player) != null) {
+            if (BladeTracker.shouldRenderTrail()) {
+                ci.cancel();
+            }
         }
     }
 }

@@ -16,7 +16,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketSyncAttackVisuals(int attackerId, int durationTicks) implements CustomPacketPayload {
+public record S2C_PacketSyncAttackVisuals(int attackerId, int durationTicks, boolean isOffhand) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncAttackVisuals> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_attack_visuals"));
@@ -26,8 +26,9 @@ public record S2C_PacketSyncAttackVisuals(int attackerId, int durationTicks) imp
                     (RegistryFriendlyByteBuf buffer, S2C_PacketSyncAttackVisuals message) -> {
                         buffer.writeInt(message.attackerId());
                         buffer.writeInt(message.durationTicks());
+                        buffer.writeBoolean(message.isOffhand());
                     },
-                    (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSyncAttackVisuals(buffer.readInt(), buffer.readInt())
+                    (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSyncAttackVisuals(buffer.readInt(), buffer.readInt(), buffer.readBoolean())
             );
 
     public static void handleData(final S2C_PacketSyncAttackVisuals message, final IPayloadContext context) {
@@ -45,7 +46,7 @@ public record S2C_PacketSyncAttackVisuals(int attackerId, int durationTicks) imp
         if (level != null) {
             Entity entity = level.getEntity(message.attackerId);
             if (entity instanceof LivingEntity living) {
-                RemoteAttackManager.startAttack(message.attackerId, message.durationTicks);
+                RemoteAttackManager.startAttack(message.attackerId, message.durationTicks, message.isOffhand);
             }
         }
     }
