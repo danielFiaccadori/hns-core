@@ -1,7 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
-import com.zigythebird.playeranim.animation.PlayerAnimationController;
-import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.dndats.api.assets.VisualEffects;
 import net.dndats.hackersandslashers.assets.particles.effects.trails.SlashTrailParticle;
 import net.dndats.hackersandslashers.assets.particles.effects.trails.SlashTrailParticleProvider;
@@ -10,14 +8,15 @@ import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPerformAtt
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnShockwave;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerSweepAttack;
 import net.dndats.hackersandslashers.debug.DebugManager;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -105,7 +104,7 @@ public class BladeTracker {
         attackTicksLeft = durationTicks;
         visualTrailTicks = durationTicks + TRAIL_FADE_EXTENSION;
 
-        PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(durationTicks));
+        PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(durationTicks, PlayerHelper.wasLastAttackLeftHanded(player)));
 
         hitEntities.clear();
         hasHitGround = false;

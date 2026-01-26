@@ -2,6 +2,9 @@ package net.dndats.hackersandslashers.client.effects.layers;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
@@ -10,6 +13,31 @@ public class ModRenderTypes extends RenderType {
     public ModRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
     }
+
+    public static final RenderType TRAIL = RenderType.create(
+            "weapon_trail",
+            DefaultVertexFormat.POSITION_TEX_COLOR,
+            VertexFormat.Mode.QUADS,
+            256,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
+                    .setTextureState(new RenderStateShard.TextureStateShard(
+                            TrailSystem.TRAIL_TEXTURE,
+                            true,
+                            false
+                    ))
+
+                    .setTransparencyState(RenderType.LIGHTNING_TRANSPARENCY)
+
+                    .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(RenderType.COLOR_WRITE)
+                    .setCullState(RenderType.NO_CULL)
+                    .setLightmapState(RenderType.NO_LIGHTMAP)
+
+                    .createCompositeState(false)
+    );
 
     public static RenderType entityDamageFlash(ResourceLocation resourceLocation) {
         CompositeState.CompositeStateBuilder state = CompositeState.builder()
