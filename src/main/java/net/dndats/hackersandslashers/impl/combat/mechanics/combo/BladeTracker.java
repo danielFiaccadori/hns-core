@@ -13,10 +13,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -36,7 +36,7 @@ public class BladeTracker {
     private static boolean hasHitGround = false;
 
     private static int visualTrailTicks = 0;
-    private static final int TRAIL_FADE_EXTENSION = 3;
+    private static final int TRAIL_FADE_EXTENSION = 4;
 
     private static boolean isCurrentAttackPower = false;
     private static float currentPowerAttackMultiplier = 1.0f;
@@ -357,4 +357,11 @@ public class BladeTracker {
         return isHitboxActive || (visualTrailTicks > 0 && warmupTicks == 0);
     }
 
+    public static SwingDirection getCurrentSwingDirection() {
+        return currentDirection;
+    }
+
+    public static AttackShape getCurrentAttackShape() {
+        return currentShape;
+    }
 }
