@@ -21,6 +21,17 @@
       "haste": "0.75"
     }
   ],
+  "powerAttack": {
+    "oh_charge": "hackersandslashers:charge_heavy",
+    "dh_charge": "hackersandslashers:charge_heavy",
+    "oh_attack": "hackersandslashers:hnsattack_slam_fh7_dh",
+    "dh_attack": "hackersandslashers:hnsattack_slam_fh7_dh",
+    "chargeSound": "hackersandslashers:charging_loop",
+    "attackSound": "hackersandslashers:thrust",
+    "maxDamageMultiplier": 2.0,
+    "releaseMovespeedBoost": 1.0,
+    "boostDuration": 10
+  },
   "visuals": {
     "trailStart": [0.0, 0.1, 0.0],
     "trailEnd": [0.0, 2, 0.0]

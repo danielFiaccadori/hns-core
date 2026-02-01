@@ -10,7 +10,7 @@ import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.util.Mth;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -55,25 +55,32 @@ public class ItemInHandLayerMixin {
         var override = ItemHelper.resolvePresetStats(stack);
         if (override != null && override.visuals != null) {
 
-            Vector3f jsonStart = override.visuals.getTrailStart();
-            Vector3f jsonEnd = override.visuals.getTrailEnd();
+            BladeTracker.SwingDirection swingDirection = BladeTracker.getCurrentSwingDirection();
+            BladeTracker.AttackShape attackShape = BladeTracker.getCurrentAttackShape();
 
-            Matrix4f matrix = poseStack.last().pose();
+            if (attackShape == BladeTracker.AttackShape.SWING || attackShape == BladeTracker.AttackShape.OVERHEAD) {
+                boolean isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
 
-            Vector4f startRel = new Vector4f(jsonStart, 1.0f).mul(matrix);
-            Vector4f endRel = new Vector4f(jsonEnd, 1.0f).mul(matrix);
+                Vector3f jsonStart = override.visuals.getTrailStart();
+                Vector3f jsonEnd = override.visuals.getTrailEnd();
 
-            Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+                Matrix4f matrix = poseStack.last().pose();
 
-            Vector3f worldStart = new Vector3f(startRel.x, startRel.y, startRel.z)
-                    .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
+                Vector4f startRel = new Vector4f(jsonStart, 1.0f).mul(matrix);
+                Vector4f endRel = new Vector4f(jsonEnd, 1.0f).mul(matrix);
 
-            Vector3f worldEnd = new Vector3f(endRel.x, endRel.y, endRel.z)
-                    .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
+                Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 
-            int weaponColor = WeaponColorCache.getItemColor(stack);
+                Vector3f worldStart = new Vector3f(startRel.x, startRel.y, startRel.z)
+                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
-            TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, weaponColor);
+                Vector3f worldEnd = new Vector3f(endRel.x, endRel.y, endRel.z)
+                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
+
+                int weaponColor = WeaponColorCache.getItemColor(stack);
+
+                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, weaponColor, isTrailMirrored);
+            }
         }
     }
 
