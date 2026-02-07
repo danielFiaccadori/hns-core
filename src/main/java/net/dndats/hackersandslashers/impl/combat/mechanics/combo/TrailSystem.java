@@ -16,18 +16,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class TrailSystem {
 
-    // --- NOVA ESTRUTURA: Lista de Instâncias por Entidade ---
-    // Em vez de guardar só uma Deque, guardamos uma Lista de "TrailInstance"
     private static final Map<Integer, List<TrailInstance>> entityTrails = new ConcurrentHashMap<>();
 
     private static int currentRenderFrame = 0;
@@ -35,27 +29,28 @@ public class TrailSystem {
 
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
 
-    private static final long TRAIL_LIFETIME_MS = 100;
-    private static final float TRAIL_FADE_IN_DURATION = 20.0f;
-    private static final float TRAIL_START_DELAY = 90.0f;
+    private static final float TRAIL_FADE_IN_DURATION = 120.0f;
+    private static final float TRAIL_START_DELAY = 100.0f;
 
-    private static final float MIN_DISTANCE_SQR = 0.4f * 0.4f;
-    private static final float MAX_JUMP_DISTANCE_SQR = 2.0f * 2.0f;
+    private static final float MIN_DISTANCE_SQR = 0.1f * 0.1f;
+    private static final float MAX_JUMP_DISTANCE_SQR = 2f * 2f;
 
     private static class TrailInstance {
         final Deque<TrailPoint> points = new ArrayDeque<>();
         final int color;
         final boolean isMirrored;
         final long startTime;
+        final long lifetime;
 
-        public TrailInstance(int color, boolean isMirrored, long startTime) {
+        public TrailInstance(int color, boolean isMirrored, long startTime, long lifetime) {
             this.color = color;
             this.isMirrored = isMirrored;
             this.startTime = startTime;
+            this.lifetime = lifetime;
         }
     }
 
-    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int color, boolean isMirrored) {
+    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int color, boolean isMirrored, long lifetimeMs) {
         int lastFrame = lastRecordFrame.getOrDefault(entityId, -1);
         if (lastFrame == currentRenderFrame) {
             return;
@@ -67,7 +62,6 @@ public class TrailSystem {
 
         TrailInstance currentInstance = null;
 
-        // Pega a última instância ativa (se houver)
         if (!instances.isEmpty()) {
             currentInstance = instances.get(instances.size() - 1);
         }
@@ -77,31 +71,23 @@ public class TrailSystem {
         if (currentInstance == null) {
             shouldStartNewTrail = true;
         } else {
-            // CRITÉRIOS DE QUEBRA DE TRAIL (O Segredo do Combo) 🗡️
-
-            // 1. Mudou o espelhamento? (Esquerda -> Direita)
             if (currentInstance.isMirrored != isMirrored) shouldStartNewTrail = true;
 
-            // 2. Mudou a cor? (Normal -> Power Attack)
             if (currentInstance.color != color) shouldStartNewTrail = true;
 
-            // 3. A trail antiga já morreu/está vazia?
             if (currentInstance.points.isEmpty()) shouldStartNewTrail = true;
 
-            // 4. Distância absurda? (Teleporte da mão entre animações)
             if (!currentInstance.points.isEmpty()) {
                 float jumpDist = currentInstance.points.getFirst().tip().distanceSquared(tipWorldPos);
                 if (jumpDist > MAX_JUMP_DISTANCE_SQR) shouldStartNewTrail = true;
             }
         }
 
-        // Se precisarmos quebrar, criamos uma nova instância
         if (shouldStartNewTrail) {
-            currentInstance = new TrailInstance(color, isMirrored, now);
+            currentInstance = new TrailInstance(color, isMirrored, now, lifetimeMs);
             instances.add(currentInstance);
         }
 
-        // Adiciona o ponto na instância atual
         Deque<TrailPoint> points = currentInstance.points;
         if (points.isEmpty()) {
             points.addFirst(new TrailPoint(baseWorldPos, tipWorldPos, now));
@@ -114,8 +100,7 @@ public class TrailSystem {
             }
         }
 
-        // Limita o tamanho dessa trail específica
-        if (points.size() > 80) points.removeLast();
+        if (points.size() > 300) points.removeLast();
     }
 
     @SubscribeEvent
@@ -139,27 +124,24 @@ public class TrailSystem {
 
         poseStack.pushPose();
 
-        // Itera sobre as Entidades
         var entityIterator = entityTrails.entrySet().iterator();
         while (entityIterator.hasNext()) {
             var entry = entityIterator.next();
             List<TrailInstance> instances = entry.getValue();
 
-            // Itera sobre as Instâncias de Trail dessa entidade (usando índice reverso pra poder remover segura)
             for (int k = instances.size() - 1; k >= 0; k--) {
                 TrailInstance instance = instances.get(k);
                 Deque<TrailPoint> points = instance.points;
 
-                // Propriedades FIXAS dessa instância (não mudam mais, mesmo que o player mude o ataque)
+                long dynamicLifetime = instance.lifetime;
                 int packedColor = instance.color;
-                // isMirrored não é usado no V, mas pode ser útil se voltarmos a usar no U, mas por enquanto ignoramos no render
 
                 float red = ((packedColor >> 16) & 0xFF) / 255.0f;
                 float green = ((packedColor >> 8) & 0xFF) / 255.0f;
                 float blue = (packedColor & 0xFF) / 255.0f;
 
                 long now = System.currentTimeMillis();
-                points.removeIf(p -> (now - p.timestamp()) > TRAIL_LIFETIME_MS);
+                points.removeIf(p -> (now - p.timestamp()) > dynamicLifetime);
 
                 // Se a instância esvaziou, remove da lista
                 if (points.isEmpty()) {
@@ -213,12 +195,12 @@ public class TrailSystem {
                         float u1 = 1.0f - rawProgress1;
                         float u2 = 1.0f - rawProgress2;
 
-                        // FIXO: Mão no 1.0, Ponta no 0.0 (sem inverter V)
                         float vBase = 1.0f;
                         float vTip  = 0.0f;
 
                         float currentAge = Mth.lerp(t, age1, age2);
-                        float fadeOut = 1.2f - (currentAge / TRAIL_LIFETIME_MS);
+                        float fadeOut = 1.2f - (currentAge / (float) dynamicLifetime);
+
                         if (fadeOut < 0) fadeOut = 0;
                         float finalAlpha = fadeOut * globalFadeIn;
 

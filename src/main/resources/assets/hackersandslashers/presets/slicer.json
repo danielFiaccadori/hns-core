@@ -1,0 +1,43 @@
+{
+  "handedness": "TWO_HANDED",
+  "attackRange": "1.1",
+  "combos": [
+    {
+      "attack": "hackersandslashers:hnsattack_one_handed_diagonal_leftswing",
+      "attack_sound": "hackersandslashers:swing",
+      "damage_multiplier": "0.75",
+      "haste": "1.75"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_one_handed_diagonal_rightswing",
+      "attack_sound": "hackersandslashers:swing",
+      "damage_multiplier": "0.75",
+      "haste": "1"
+    }
+  ],
+  "powerAttack": {
+    "single_handed_charge": "hackersandslashers:charge_generic_oh",
+    "double_handed_charge": "hackersandslashers:charge_generic_dh",
+    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_thrust",
+    "double_handed_attack": "hackersandslashers:hnsattack_doublethrust",
+    "charge_sound": "hackersandslashers:charging_loop",
+    "attack_sound": "hackersandslashers:thrust",
+    "maxDamageMultiplier": 2.0,
+    "releaseMovespeedBoost": 1.0,
+    "boostDuration": 10
+  },
+  "visuals": {
+    "trailStart": [
+      0.0,
+      0.1,
+      0.0
+    ],
+    "trailEnd": [
+      0.0,
+      1.1,
+      0.0
+    ]
+  },
+  "critAttack": "hackersandslashers:hnsattack_crit_rh",
+  "idleAnimation": "hns_slicer_idle"
+}

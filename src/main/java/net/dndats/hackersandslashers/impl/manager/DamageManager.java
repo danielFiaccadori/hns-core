@@ -86,10 +86,10 @@ public class DamageManager {
                 }
 
                 isCritical = DamageManager.applyDamageModifiers(event);
-                float shakeIntensity = isCritical ? PlayerHelper.lastComboStep(player).damageMultiplier + 1: PlayerHelper.lastComboStep(player).damageMultiplier ;
+                float shakeIntensity = isCritical ? PlayerHelper.lastComboStep(player).damageMultiplier + 1: PlayerHelper.lastComboStep(player).damageMultiplier;
 
                 if (AttackContext.isHitboxAttack()) {
-                    PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(5, shakeIntensity));
+                    PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(5, shakeIntensity * 0.25F));
                 }
 
                 if (isCritical) {

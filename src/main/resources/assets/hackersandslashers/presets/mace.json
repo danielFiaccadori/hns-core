@@ -3,9 +3,10 @@
   "attackRange": "1",
   "combos": [
     {
-      "attack": "hackersandslashers:hnsattack_slam_fh8_dh",
-      "attackSound": "hackersandslashers:swing",
-      "damageMultiplier": "1",
+      "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+      "attack_sound": "hackersandslashers:swing",
+      "frame_hit": 8,
+      "damage_multiplier": "1",
       "haste": "1"
     }
   ],

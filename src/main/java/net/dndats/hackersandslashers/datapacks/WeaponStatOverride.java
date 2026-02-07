@@ -144,25 +144,27 @@ public class WeaponStatOverride {
 
     private static PowerAttackData parsePowerAttackData(JsonObject obj) {
         PowerAttackData powerAttackData = new PowerAttackData();
-        if (obj.has("oh_charge")) powerAttackData.ohCharge = obj.get("oh_charge").getAsString();
-        if (obj.has("dh_charge")) powerAttackData.dhCharge = obj.get("dh_charge").getAsString();
-        if (obj.has("oh_attack")) powerAttackData.ohAttack = obj.get("oh_attack").getAsString();
-        if (obj.has("dh_attack")) powerAttackData.dhAttack = obj.get("dh_attack").getAsString();
-        if (obj.has("chargeSound")) powerAttackData.chargeSound = obj.get("chargeSound").getAsString();
-        if (obj.has("releaseSound")) powerAttackData.releaseSound = obj.get("releaseSound").getAsString();
-        if (obj.has("maxDamageMultiplier")) powerAttackData.maxDamageMultiplier = obj.get("maxDamageMultiplier").getAsFloat();
-        if (obj.has("releaseMovespeedBoost")) powerAttackData.releaseMovespeedBoost = obj.get("releaseMovespeedBoost").getAsFloat();
-        if (obj.has("boostDuration")) powerAttackData.boostDuration = obj.get("boostDuration").getAsFloat();
+        if (obj.has("single_handed_charge")) powerAttackData.singleHandedCharge = obj.get("single_handed_charge").getAsString();
+        if (obj.has("double_handed_charge")) powerAttackData.doubleHandedCharge = obj.get("double_handed_charge").getAsString();
+        if (obj.has("single_handed_attack")) powerAttackData.singleHandedAttack = obj.get("single_handed_attack").getAsString();
+        if (obj.has("double_handed_attack")) powerAttackData.doubleHandedAttack = obj.get("double_handed_attack").getAsString();
+        if (obj.has("frame_hit")) powerAttackData.frameHit = obj.get("frame_hit").getAsInt();
+        if (obj.has("charge_sound")) powerAttackData.chargeSound = obj.get("charge_sound").getAsString();
+        if (obj.has("release_sound")) powerAttackData.releaseSound = obj.get("release_sound").getAsString();
+        if (obj.has("max_damage_multiplier")) powerAttackData.maxDamageMultiplier = obj.get("max_damage_multiplier").getAsFloat();
+        if (obj.has("release_movespeed_boost")) powerAttackData.releaseMovespeedBoost = obj.get("release_movespeed_boost").getAsFloat();
+        if (obj.has("boost_duration")) powerAttackData.boostDuration = obj.get("boost_duration").getAsFloat();
         return powerAttackData;
     }
 
     private static WeaponComboStep parseComboStep(JsonObject obj) {
         WeaponComboStep step = new WeaponComboStep();
         if (obj.has("attack")) step.attack = obj.get("attack").getAsString();
-        if (obj.has("attackSound")) step.attackSound = obj.get("attackSound").getAsString();
-        if (obj.has("damageMultiplier")) step.damageMultiplier = obj.get("damageMultiplier").getAsFloat();
+        if (obj.has("attack_sound")) step.attackSound = obj.get("attack_sound").getAsString();
+        if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
-        if (obj.has("dualHit")) step.dualHit = obj.get("dualHit").getAsBoolean();
+        if (obj.has("double_handed")) step.doubleHanded = obj.get("double_handed").getAsBoolean();
+        if (obj.has("frame_hit")) step.frameHit = obj.get("frame_hit").getAsInt();
         return step;
     }
 

@@ -169,7 +169,7 @@ public class PlayerAnimator {
             AbstractFadeModifier fade;
             FirstPersonMode firstPersonMode;
 
-            fade = AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_QUAD);
+            fade = AbstractFadeModifier.standardFadeIn(1, EasingType.EASE_IN_OUT_QUAD);
             
             if (isActionAnim || isDefenseAnim) {
                 if (isCharge) {
