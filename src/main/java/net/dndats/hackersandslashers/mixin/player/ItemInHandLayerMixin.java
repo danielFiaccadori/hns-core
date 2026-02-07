@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.mixin.player;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponColorCache;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -10,9 +9,9 @@ import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -35,51 +34,56 @@ public class ItemInHandLayerMixin {
         boolean isAttackOffhand;
 
         if (entity == Minecraft.getInstance().player) {
-            isAttacking = BladeTracker.shouldRenderTrail();
+            isAttacking = BladeTracker.isEffectivelyAttacking();
             isAttackOffhand = PlayerHelper.wasLastAttackLeftHanded((Player) entity);
-        } else {
-            isAttacking = RemoteAttackManager.isEntityAttacking(entity.getId());
-            isAttackOffhand = RemoteAttackManager.isOffhandAttack(entity.getId());
-        }
 
-        if (!isAttacking) return;
+            if (!isAttacking) return;
 
-        boolean isRenderArmLeft = (arm == HumanoidArm.LEFT);
+            boolean isRenderArmLeft = (arm == HumanoidArm.LEFT);
 
-        boolean attackShouldBeLeft = isAttackOffhand;
+            boolean attackShouldBeLeft = isAttackOffhand;
 
-        if (isRenderArmLeft != attackShouldBeLeft) {
-            return;
-        }
+            if (isRenderArmLeft != attackShouldBeLeft) {
+                return;
+            }
 
-        var override = ItemHelper.resolvePresetStats(stack);
-        if (override != null && override.visuals != null) {
+            var override = ItemHelper.resolvePresetStats(stack);
+            if (override != null && override.visuals != null) {
 
-            BladeTracker.SwingDirection swingDirection = BladeTracker.getCurrentSwingDirection();
-            BladeTracker.AttackShape attackShape = BladeTracker.getCurrentAttackShape();
+                BladeTracker.SwingDirection swingDirection = BladeTracker.getCurrentSwingDirection();
+                BladeTracker.AttackShape attackShape = BladeTracker.getCurrentAttackShape();
 
-            if (attackShape == BladeTracker.AttackShape.SWING || attackShape == BladeTracker.AttackShape.OVERHEAD) {
-                boolean isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
+                if (attackShape == BladeTracker.AttackShape.SWING || attackShape == BladeTracker.AttackShape.OVERHEAD) {
+                    boolean isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
 
-                Vector3f jsonStart = override.visuals.getTrailStart();
-                Vector3f jsonEnd = override.visuals.getTrailEnd();
+                    Vector3f jsonStart = override.visuals.getTrailStart();
+                    Vector3f jsonEnd = override.visuals.getTrailEnd();
 
-                Matrix4f matrix = poseStack.last().pose();
+                    Matrix4f matrix = poseStack.last().pose();
 
-                Vector4f startRel = new Vector4f(jsonStart, 1.0f).mul(matrix);
-                Vector4f endRel = new Vector4f(jsonEnd, 1.0f).mul(matrix);
+                    Vector4f startRel = new Vector4f(jsonStart, 1.0f).mul(matrix);
+                    Vector4f endRel = new Vector4f(jsonEnd, 1.0f).mul(matrix);
 
-                Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+                    Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 
-                Vector3f worldStart = new Vector3f(startRel.x, startRel.y, startRel.z)
-                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
+                    Vector3f worldStart = new Vector3f(startRel.x, startRel.y, startRel.z)
+                            .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
-                Vector3f worldEnd = new Vector3f(endRel.x, endRel.y, endRel.z)
-                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
+                    Vector3f worldEnd = new Vector3f(endRel.x, endRel.y, endRel.z)
+                            .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
-                int weaponColor = WeaponColorCache.getItemColor(stack);
+                    int weaponColor = WeaponColorCache.getItemColor(stack);
 
-                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, weaponColor, isTrailMirrored);
+                    long baseLifetime = 50L;
+                    float speedFactor;
+                    double attackSpeedAttribute = entity.getAttributeValue(Attributes.ATTACK_SPEED);
+
+                    speedFactor = (float) (attackSpeedAttribute / 4.0);
+                    long dynamicLifetime = (long) (baseLifetime / speedFactor);
+                    dynamicLifetime += 100L;
+
+                    TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, weaponColor, isTrailMirrored, dynamicLifetime);
+                }
             }
         }
     }

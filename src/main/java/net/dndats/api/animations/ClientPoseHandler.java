@@ -7,6 +7,7 @@ import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -32,7 +33,11 @@ public class ClientPoseHandler {
         var poseLayer = (HnSPlayerPoseController) PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER);
 
-        if (poseLayer == null) return;
+        var attackLayer = (HnSPlayerAttackController) PlayerAnimationAccess
+                .getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
+
+        if (poseLayer == null || attackLayer == null) return;
+        if (attackLayer.isActive()) return;
 
         poseLayer.setFirstPersonConfiguration(
                 new FirstPersonConfiguration()
@@ -41,21 +46,26 @@ public class ClientPoseHandler {
 
         ItemStack mainHand = player.getMainHandItem();
 
-        ResourceLocation targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
+        String animPath = "idle";
+        ResourceLocation targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
 
         WeaponStatOverride customIdle = ItemHelper.resolvePresetStats(mainHand);
 
         if (customIdle != null && customIdle.idleAnimation != null && !customIdle.idleAnimation.isEmpty()) {
-            targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, customIdle.idleAnimation);
+            animPath = customIdle.idleAnimation;
+            targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
         } else {
             boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
             if (isTwoHanded) {
-                targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "hns_sword_idle");
+                animPath = "hns_greatsword_idle";
+                targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
             }
         }
 
-        var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
+        boolean isDefaultIdle = animPath.equals("idle");
+        poseLayer.combatModifier.enabled = !isDefaultIdle;
 
+        var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
         poseLayer.replaceAnimationWithFade(fade, targetAnim);
     }
 }

@@ -5,7 +5,10 @@ import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketStartPowerAttack;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.datapacks.*;
+import net.dndats.hackersandslashers.datapacks.AttackParser;
+import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.mixin.invoker.AttackInvoker;
@@ -37,12 +40,13 @@ public class ComboManager {
     private static String pendingChargeAnim = null;
     private static final int VISUAL_CHARGE_DELAY_MS = 200;
 
-    private static int boostTicksLeft = 0;
-    private static float currentBoostMultiplier = 1.0f;
-
     private static final float MAX_SLOW_PENALTY = 0.2f;
     private static final long MAX_CHARGE_TIME_FOR_PENALTY = 2000;
     private static final long MAX_CHARGE_HOLD_MS = 5000;
+
+    private static int attackSlowdownTicks = 0;
+    private static int maxAttackSlowdownDuration = 2;
+    private static final float MIN_ATTACK_SPEED = 0.1f;
 
     public static boolean isNextAttackPowerAttack = false;
 
@@ -69,7 +73,7 @@ public class ComboManager {
 
                 var override = ItemHelper.resolvePresetStats(mc.player.getMainHandItem());
                 if (override != null && override.powerAttack != null) {
-                    pendingChargeAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? override.powerAttack.dhCharge :override.powerAttack.ohCharge;
+                    pendingChargeAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? override.powerAttack.doubleHandedCharge :override.powerAttack.singleHandedCharge;
                     chargeAnimStartTime = System.currentTimeMillis() + VISUAL_CHARGE_DELAY_MS;
                 }
 
@@ -110,7 +114,7 @@ public class ComboManager {
 
                 PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack());
 
-                String powerAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? mainOverride.powerAttack.dhAttack : mainOverride.powerAttack.ohAttack;
+                String powerAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? mainOverride.powerAttack.doubleHandedAttack : mainOverride.powerAttack.singleHandedAttack;
 
                 AnimationHelper.playAnimation(player, powerAnim, 1.0f, false);
 
@@ -119,19 +123,14 @@ public class ComboManager {
 
                 PlayerHelper.playSoundById(player, sound, 1.2f, 0.5f);
 
-                float boostMult = mainOverride.powerAttack.releaseMovespeedBoost != null ? mainOverride.powerAttack.releaseMovespeedBoost : 1.0f;
-                float boostDur = mainOverride.powerAttack.boostDuration != null ? mainOverride.powerAttack.boostDuration : 0f;
-
                 long holdDuration = System.currentTimeMillis() - pressStartTime;
                 float chargeProgress = Mth.clamp((float) holdDuration / MAX_CHARGE_TIME_FOR_PENALTY, 0f, 1f);
                 float maxDmg = mainOverride.powerAttack.maxDamageMultiplier != null ? mainOverride.powerAttack.maxDamageMultiplier : 2.0f;
                 float finalMultiplier = Mth.lerp(chargeProgress, 1.0f, maxDmg);
 
-                if (boostMult > 1.0f && boostDur > 0) {
-                    triggerMovementBoost(boostMult, (int) boostDur);
-                }
+                int frameHit = mainOverride.powerAttack.frameHit != null ? mainOverride.powerAttack.frameHit : 1;
 
-                BladeTracker.startAttack(player, powerAnim, 0, 8, 1.5f, true, finalMultiplier);
+                BladeTracker.startAttack(player, powerAnim, frameHit, 8, 1.5f, true, finalMultiplier);
             }
         } else {
             comboBehavior();
@@ -190,7 +189,7 @@ public class ComboManager {
                 int idx = comboIndex % currentMaxComboLength;
                 step = mainOverride.dualComboData.combos.get(idx);
 
-                if (step.dualHit != null && step.dualHit) {
+                if (step.doubleHanded != null && step.doubleHanded) {
                     useLeft = false;
                 } else {
                     useLeft = !PlayerHelper.wasLastAttackLeftHanded(player);
@@ -262,8 +261,8 @@ public class ComboManager {
         if (player != null) {
             setLastAttackTick(getLastAttackTick() + 1);
 
-            if (boostTicksLeft > 0) {
-                boostTicksLeft--;
+            if (attackSlowdownTicks > 0) {
+                attackSlowdownTicks--;
             }
 
             if (getLastAttackTick() >= getMaxLastAttackTick()) {
@@ -302,25 +301,35 @@ public class ComboManager {
 
     public static void handleAttackLogic(LocalPlayer player, WeaponComboStep step, float animSpeed) {
         int activeDuration = 3;
-        int startDelay = AttackNameParser.getFrameHit(step.attack);
-
+        int startDelay = AttackParser.getFrameHit(step);
 
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
         WeaponStatOverride weaponStats = ItemHelper.resolvePresetStats(weapon);
 
         float rangeMultiplier = weaponStats != null && weaponStats.attackRange != null ? weaponStats.attackRange : 1;
 
+        int finalStartDelay = startDelay;
+        int finalActiveDuration = activeDuration;
+
         if (animSpeed > 0) {
             startDelay = Math.max(0, (int) (startDelay / animSpeed));
             activeDuration = Math.max(2, (int) (activeDuration / animSpeed));
         }
 
+        int recoveryTicks = 5;
+        int totalDuration = finalStartDelay + finalActiveDuration + recoveryTicks;
+
+        attackSlowdownTicks = totalDuration;
+        maxAttackSlowdownDuration = totalDuration;
+
         BladeTracker.startAttack(player, step.attack, startDelay, activeDuration, rangeMultiplier, false, 1);
     }
 
     public static float getMovementMultiplier(Player player) {
-        if (boostTicksLeft > 0) {
-            return currentBoostMultiplier;
+        if (attackSlowdownTicks > 0) {
+            float progress = 1.0f - ((float) attackSlowdownTicks / (float) maxAttackSlowdownDuration);
+            progress = progress * progress;
+            return Mth.lerp(progress, MIN_ATTACK_SPEED, 1.0f);
         }
 
         if (pressStartTime != -1 && isNextAttackPowerAttack == false) {
@@ -336,11 +345,6 @@ public class ComboManager {
         }
 
         return 1.0f;
-    }
-
-    public static void triggerMovementBoost(float multiplier, int durationTicks) {
-        currentBoostMultiplier = multiplier;
-        boostTicksLeft = durationTicks;
     }
 
     // Helpers

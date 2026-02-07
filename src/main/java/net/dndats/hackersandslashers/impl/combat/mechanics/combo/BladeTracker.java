@@ -13,7 +13,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -353,7 +352,7 @@ public class BladeTracker {
 
     // Helper
 
-    public static boolean shouldRenderTrail() {
+    public static boolean isEffectivelyAttacking() {
         return isHitboxActive || (visualTrailTicks > 0 && warmupTicks == 0);
     }
 

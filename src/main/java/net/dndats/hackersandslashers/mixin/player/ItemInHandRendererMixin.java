@@ -27,7 +27,7 @@ public class ItemInHandRendererMixin {
 //
 //        if (entity != Minecraft.getInstance().player) return;
 //
-//        if (!BladeTracker.shouldRenderTrail()) return;
+//        if (!BladeTracker.isEffectivellyAttacking()) return;
 //
 //        if (leftHand) return;
 //
