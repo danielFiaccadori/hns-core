@@ -7,6 +7,7 @@ import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
@@ -16,6 +17,8 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
 
     public final MirrorModifier mirrorModifier;
     public final CombatAlignmentModifier combatModifier;
+    public boolean wasAttacking = false;
+    public ResourceLocation currentPoseAnim = null;
 
     public HnSPlayerPoseController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> PlayState.CONTINUE);

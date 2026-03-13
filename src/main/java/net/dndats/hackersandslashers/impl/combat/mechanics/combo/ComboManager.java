@@ -48,13 +48,11 @@ public class ComboManager {
     private static final long MAX_CHARGE_TIME_FOR_PENALTY = 2000;
     private static final long MAX_CHARGE_HOLD_MS = 5000;
 
-    private static int attackSlowdownTicks = 0;
+    public static int attackSlowdownTicks = 0;
     private static int maxAttackSlowdownDuration = 2;
     private static final float MIN_ATTACK_SPEED = 0.1f;
 
     public static boolean isNextAttackPowerAttack = false;
-
-    public static int sheatheDelayTicks = 0;
 
     @OnlyIn(Dist.CLIENT)
     public static void handleInput(InputEvent.MouseButton.Pre event) {
@@ -86,9 +84,6 @@ public class ComboManager {
             } else if (event.getAction() == GLFW.GLFW_RELEASE) {
                 if (pressStartTime != -1) {
                     long holdDuration = System.currentTimeMillis() - pressStartTime;
-                    if (holdDuration >= VISUAL_CHARGE_DELAY_MS) {
-                        Animator.cancelAnimation(mc.player, PlayerAnimator.ACTION_LAYER);
-                    }
 
                     pendingChargeAnim = null;
                     chargeAnimStartTime = -1;
@@ -116,6 +111,8 @@ public class ComboManager {
             var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
 
             if (mainOverride != null && mainOverride.powerAttack != null) {
+
+                Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
                 PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack());
 
@@ -160,12 +157,11 @@ public class ComboManager {
                 int frameHit = mainOverride.powerAttack.frameHit != null ? mainOverride.powerAttack.frameHit : 1;
 
                 int activeDuration = 8;
-                int recoveryTicks = 5;
+                int recoveryTicks = 1;
                 int totalDuration = frameHit + activeDuration + recoveryTicks;
 
                 attackSlowdownTicks = totalDuration;
                 maxAttackSlowdownDuration = totalDuration;
-                sheatheDelayTicks = 0;
 
                 BladeTracker.startAttack(player, powerAnim, frameHit, activeDuration, 1.5f, true, finalMultiplier);
             }
@@ -275,26 +271,7 @@ public class ComboManager {
                     var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
 
                     if (layer instanceof HnSPlayerAttackController animCtrl) {
-                        animCtrl.speedModifier.setDynamicSpeed(0.5f);
-                    }
-
-                    if (!PlayerHelper.isDodging(player)) {
-                        sheatheDelayTicks = !AttackContext.isIsPowerAttack() ? 5 : 0;
-                    }
-                }
-            }
-
-            if (sheatheDelayTicks > 0) {
-                sheatheDelayTicks--;
-
-                if (sheatheDelayTicks == 0) {
-                    if (!PlayerHelper.isDodging(player) && attackSlowdownTicks == 0) {
-
-                        var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
-
-                        if (override != null && override.sheatheAnimation != null) {
-                            Animator.playSheatheAnimation(player, override.sheatheAnimation);
-                        }
+                        animCtrl.speedModifier.setDynamicSpeed(0.75f);
                     }
                 }
             }
@@ -414,8 +391,6 @@ public class ComboManager {
         attackSlowdownTicks = totalDuration;
         maxAttackSlowdownDuration = totalDuration;
 
-        sheatheDelayTicks = 0;
-
         BladeTracker.startAttack(player, step.attack, startDelay, activeDuration, rangeMultiplier, false, 1);
     }
 
@@ -453,6 +428,10 @@ public class ComboManager {
 
     public static void setLastAttackTick(int currentLastAttackComboTicker) {
         ComboManager.currentLastAttackComboTicker = currentLastAttackComboTicker;
+    }
+
+    public static boolean isChargingPowerAttack() {
+        return pressStartTime != -1;
     }
 
 }

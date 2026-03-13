@@ -30,7 +30,7 @@ public class TrailSystem {
 
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
 
-    private static final float TRAIL_FADE_IN_DURATION = 120.0f;
+    private static final float TRAIL_FADE_IN_DURATION = 130.0f;
     private static final float TRAIL_START_DELAY = 120.0f;
 
     private static class TrailInstance {
