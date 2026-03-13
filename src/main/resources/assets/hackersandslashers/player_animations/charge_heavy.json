@@ -11,19 +11,11 @@
     "degrees": false,
     "moves": [
       {
-        "tick": 5,
-        "easing": "EASEINOUTQUAD",
-        "turn": 0,
-        "torso": {
-          "pitch": -0.03291673585772514
-        }
-      },
-      {
         "tick": 10,
         "easing": "EASEINOUTQUAD",
         "turn": 0,
         "torso": {
-          "pitch": 0.47073623538017273
+          "pitch": 0.08041859418153763
         }
       },
       {
@@ -118,7 +110,7 @@
         "easing": "EASEINOUTQUAD",
         "turn": 0,
         "torso": {
-          "pitch": 0.47073623538017273
+          "pitch": 0.08041859418153763
         }
       },
       {

@@ -3,7 +3,7 @@
   "attackRange": "1",
   "combos": [
     {
-      "attack": "hnsattack_one_handed_heavy_thrust",
+      "attack": "hnsattack_one_handed_strong_thrust",
       "attack_sound": "hackersandslashers:thrust",
       "frame_hit": 1,
       "damage_multiplier": "1",

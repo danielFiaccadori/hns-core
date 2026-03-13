@@ -30,54 +30,35 @@ import javax.annotation.Nullable;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class PlayerAnimator {
 
-    public static final ResourceLocation ATTACK_LAYER =
-            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "attack_layer");
+    public static final ResourceLocation ATTACK_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "attack_layer");
+    public static final ResourceLocation DEFENSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "defense_layer");
+    public static final ResourceLocation ACTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "action_layer");
+    public static final ResourceLocation POSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_layer");
 
-    public static final ResourceLocation DEFENSE_LAYER =
-            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "defense_layer");
-
-    public static final ResourceLocation ACTION_LAYER =
-            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "action_layer");
-
-    public static final ResourceLocation POSE_LAYER =
-            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_layer");
+    private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
-                    ACTION_LAYER, 2000, HnSPlayerActionController::new
-            );
-
-            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
-                    DEFENSE_LAYER, 1750, HnSPlayerDefenseController::new
-            );
-
-            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
-                    ATTACK_LAYER, 1500, HnSPlayerAttackController::new
-            );
-
-            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
-                    POSE_LAYER, 1000, HnSPlayerPoseController::new
-            );
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ACTION_LAYER, 2000, HnSPlayerActionController::new);
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(DEFENSE_LAYER, 1750, HnSPlayerDefenseController::new);
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ATTACK_LAYER, 1500, HnSPlayerAttackController::new);
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(POSE_LAYER, 1000, HnSPlayerPoseController::new);
 
             CustomKeyFrameEvents.SOUND_KEYFRAME_EVENT.register((animationTick, controller, soundData, animationData) -> {
-                if (controller instanceof PlayerAnimationController pController) {
-                    var player = pController.getPlayer();
-                    String soundId = soundData.getSound();
+                if (!(controller instanceof PlayerAnimationController pController)) return EventResult.PASS;
 
-                    if (soundId != null && !soundId.isEmpty()) {
-                        ResourceLocation soundLoc = ResourceLocation.parse(soundId);
+                var player = pController.getPlayer();
+                String soundId = soundData.getSound();
 
-                        player.level().playLocalSound(
-                                player.getX(), player.getY(), player.getZ(),
-                                SoundEvent.createVariableRangeEvent(soundLoc),
-                                SoundSource.PLAYERS,
-                                1.0f,
-                                1.0f,
-                                false
-                        );
-                    }
+                if (soundId != null && !soundId.isEmpty()) {
+                    ResourceLocation soundLoc = ResourceLocation.parse(soundId);
+                    player.level().playLocalSound(
+                            player.getX(), player.getY(), player.getZ(),
+                            SoundEvent.createVariableRangeEvent(soundLoc),
+                            SoundSource.PLAYERS,
+                            1.0f, 1.0f, false
+                    );
                 }
                 return EventResult.PASS;
             });
@@ -89,107 +70,10 @@ public class PlayerAnimator {
             if (world.isClientSide()) {
                 playClientAnimation(player, animationId, speed, shouldMirror);
             } else {
-                playServerAnimation(player.level(), player, animationId, speed, shouldMirror);
+                playServerAnimation(world, player, animationId, speed, shouldMirror);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::playAnimation: {}", e.getMessage(), e);
-        }
-    }
-
-    // Aux methods to play animations on server/client
-
-    public static void playClientAnimation(Player player, String animationId, float speed, boolean shouldMirror) {
-        boolean isDefenseAnim = animationId.contains("parry") || animationId.contains("bash");
-
-        boolean isRoll = animationId.contains("roll");
-        boolean isDash = animationId.contains("dash");
-        boolean isCharge = animationId.contains("charge");
-
-        boolean isActionAnim = isRoll || isDash || isCharge;
-
-        boolean isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
-
-        if (isActionAnim) {
-            cancelLayer(player, ATTACK_LAYER);
-
-            if (!isDash) {
-                cancelLayer(player, DEFENSE_LAYER);
-            }
-        }
-        else if (isDefenseAnim) {
-            cancelLayer(player, ATTACK_LAYER);
-        }
-        else if (isAttackAnim) {
-            cancelLayer(player, DEFENSE_LAYER);
-            cancelLayer(player, ACTION_LAYER);
-        }
-
-        ResourceLocation targetLayer;
-        if (isActionAnim) {
-            targetLayer = ACTION_LAYER;
-        } else if (isDefenseAnim) {
-            targetLayer = DEFENSE_LAYER;
-        } else {
-            targetLayer = ATTACK_LAYER;
-        }
-
-        var animationLayer = PlayerAnimationAccess.getPlayerAnimationLayer((AbstractClientPlayer) player, targetLayer);
-
-        if (!(animationLayer instanceof PlayerAnimationController controller)) {
-            return;
-        }
-
-        ResourceLocation animLoc = animationId.contains(":")
-                ? ResourceLocation.tryParse(animationId)
-                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
-
-        if (controller instanceof HnSPlayerAttackController animCtrl) {
-            animCtrl.mirrorModifier.enabled = isAttackAnim && shouldMirror;
-            float finalSpeed = 1.0f;
-
-            if (isAttackAnim) {
-                finalSpeed = speed;
-                if (finalSpeed <= 0.05f) finalSpeed = 1.0f;
-            }
-
-            animCtrl.speedModifier.setDynamicSpeed(finalSpeed);
-        } else if (controller instanceof HnSPlayerActionController actionCtrl) {
-            actionCtrl.speedModifier.setDynamicSpeed(1.0f);
-            actionCtrl.mirrorModifier.enabled = false;
-        }
-
-        if (animLoc != null) {
-            controller.setFirstPersonConfiguration(
-                    new FirstPersonConfiguration()
-                            .setShowArmor(false)
-                            .setShowRightArm(animationId.contains("unarmed_punch"))
-                            .setShowLeftArm(animationId.contains("unarmed_punch"))
-            );
-
-            AbstractFadeModifier fade;
-            FirstPersonMode firstPersonMode;
-
-            fade = AbstractFadeModifier.standardFadeIn(1, EasingType.EASE_IN_OUT_QUAD);
-            
-            if (isActionAnim || isDefenseAnim) {
-                if (isCharge) {
-                    firstPersonMode = isActionAnim ? FirstPersonMode.THIRD_PERSON_MODEL : getFirstPersonAlternatives();
-                } else {
-                    firstPersonMode = isActionAnim ? FirstPersonMode.DISABLED : getFirstPersonAlternatives();
-                }
-            } else {
-                firstPersonMode = getFirstPersonAlternatives();
-            }
-
-            controller.setFirstPersonMode(firstPersonMode);
-            controller.replaceAnimationWithFade(fade, animLoc);
-        }
-    }
-
-    private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName, float speed, boolean shouldMirror) {
-        if (!world.isClientSide() && entity instanceof Player) {
-            PacketDistributor.sendToPlayersTrackingEntity(entity,
-                    new S2C_PacketPlayAnimationAtPlayer(animationName, entity.getId(), speed, shouldMirror));
+            HackersAndSlashers.LOGGER.error("Erro ao tocar animação: {}", e.getMessage(), e);
         }
     }
 
@@ -201,56 +85,101 @@ public class PlayerAnimator {
                 cancelServerAnimation(world, entity, layerId);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::cancelAnimation: {}", e.getMessage(), e);
+            HackersAndSlashers.LOGGER.error("Erro ao cancelar animação: {}", e.getMessage(), e);
+        }
+    }
+    
+    private static void playClientAnimation(Player player, String animationId, float speed, boolean shouldMirror) {
+        if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
+
+        boolean isDefenseAnim = animationId.contains("parry") || animationId.contains("bash");
+        boolean isDash = animationId.contains("dash");
+        boolean isActionAnim = isDash || animationId.contains("roll") || animationId.contains("charge");
+        boolean isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
+
+        if (isActionAnim) {
+            cancelLayerSafe(clientPlayer, ATTACK_LAYER);
+            cancelLayerSafe(clientPlayer, POSE_LAYER);
+            if (!isDash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
+        } else if (isDefenseAnim) {
+            cancelLayerSafe(clientPlayer, ATTACK_LAYER);
+        } else if (isAttackAnim) {
+            cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
+            cancelLayerSafe(clientPlayer, ACTION_LAYER);
+            cancelLayerSafe(clientPlayer, POSE_LAYER);
+        }
+
+        ResourceLocation targetLayer = isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : ATTACK_LAYER);
+        var animationLayer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, targetLayer);
+
+        if (!(animationLayer instanceof PlayerAnimationController controller)) return;
+
+        if (controller instanceof HnSPlayerAttackController animCtrl) {
+            animCtrl.mirrorModifier.enabled = isAttackAnim && shouldMirror;
+            float finalSpeed = (isAttackAnim && speed > 0.05f) ? speed : 1.0f;
+            animCtrl.speedModifier.setDynamicSpeed(finalSpeed);
+        } else if (controller instanceof HnSPlayerActionController actionCtrl) {
+            actionCtrl.speedModifier.setDynamicSpeed(1.0f);
+            actionCtrl.mirrorModifier.enabled = false;
+        }
+
+        ResourceLocation animLoc = animationId.contains(":")
+                ? ResourceLocation.parse(animationId)
+                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
+
+        controller.setFirstPersonConfiguration(new FirstPersonConfiguration()
+                .setShowArmor(false).setShowRightArm(false).setShowLeftArm(false));
+
+        int fadeLen = animationId.contains("sheathe") ? 10 : 2;
+        AbstractFadeModifier fade = AbstractFadeModifier.standardFadeIn(fadeLen, EasingType.EASE_IN_OUT_QUAD);
+        FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge"));
+
+        controller.setFirstPersonMode(firstPersonMode);
+        controller.replaceAnimationWithFade(fade, animLoc);
+    }
+
+    public static void cancelClientAnimation(Entity entity, @Nullable ResourceLocation layerId) {
+        if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
+
+        if (layerId == null) {
+            cancelLayerSafe(clientPlayer, ACTION_LAYER);
+            cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
+            cancelLayerSafe(clientPlayer, ATTACK_LAYER);
+        } else {
+            cancelLayerSafe(clientPlayer, layerId);
         }
     }
 
-    // Aux methods to cancel animations on server/client
-
-    private static void cancelLayer(Player player, ResourceLocation layerId) {
-        var layer = PlayerAnimationAccess.getPlayerAnimationLayer((AbstractClientPlayer) player, layerId);
+    private static void cancelLayerSafe(AbstractClientPlayer player, ResourceLocation layerId) {
+        var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId);
         if (layer instanceof PlayerAnimationController controller) {
-
             var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
             ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
             controller.replaceAnimationWithFade(fade, idleLoc);
         }
     }
 
-    public static void cancelClientAnimation(Entity entity, @Nullable ResourceLocation layerId) {
-        try {
-            if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
-
-            if (layerId == null) {
-                ResourceLocation[] layersToCancel = {ACTION_LAYER, DEFENSE_LAYER, ATTACK_LAYER};
-
-                for (ResourceLocation thisLayerId : layersToCancel) {
-                    cancelLayer(clientPlayer, thisLayerId);
-                }
-            } else {
-                cancelLayer(clientPlayer, layerId);
-            }
-
-        } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Error in PlayerAnimator::cancelAnimation: {}", e.getMessage(), e);
+    private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName, float speed, boolean shouldMirror) {
+        if (!world.isClientSide() && entity instanceof Player) {
+            PacketDistributor.sendToPlayersTrackingEntity(entity,
+                    new S2C_PacketPlayAnimationAtPlayer(animationName, entity.getId(), speed, shouldMirror));
         }
     }
 
-
-    private static void cancelServerAnimation(LevelAccessor world, Entity entity, @Nullable ResourceLocation layerId ) {
+    private static void cancelServerAnimation(LevelAccessor world, Entity entity, @Nullable ResourceLocation layerId) {
         if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
                     new C2S_PacketServerCancelAnimation(layerId));
         }
     }
 
-    // Used to specify if a first person changing mod is installed
-    private static FirstPersonMode getFirstPersonAlternatives() {
-        if (ModList.get().isLoaded("firstperson")) {
-            return FirstPersonMode.DISABLED;
-        } else {
-            return FirstPersonMode.THIRD_PERSON_MODEL;
+    private static FirstPersonMode determineFirstPersonMode(boolean isAction, boolean isDefense, boolean isCharge) {
+        if (!isAction && !isDefense) {
+            return HAS_FIRSTPERSON_MOD ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL;
         }
+        if (isCharge) {
+            return isAction ? FirstPersonMode.THIRD_PERSON_MODEL : (HAS_FIRSTPERSON_MOD ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL);
+        }
+        return isAction ? FirstPersonMode.DISABLED : (HAS_FIRSTPERSON_MOD ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL);
     }
-
 }

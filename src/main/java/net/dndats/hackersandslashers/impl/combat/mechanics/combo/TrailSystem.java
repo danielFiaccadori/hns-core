@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -30,10 +31,7 @@ public class TrailSystem {
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
 
     private static final float TRAIL_FADE_IN_DURATION = 120.0f;
-    private static final float TRAIL_START_DELAY = 100.0f;
-
-    private static final float MIN_DISTANCE_SQR = 0.1f * 0.1f;
-    private static final float MAX_JUMP_DISTANCE_SQR = 2f * 2f;
+    private static final float TRAIL_START_DELAY = 120.0f;
 
     private static class TrailInstance {
         final Deque<TrailPoint> points = new ArrayDeque<>();
@@ -57,13 +55,25 @@ public class TrailSystem {
         }
         lastRecordFrame.put(entityId, currentRenderFrame);
 
+        float scale = 1.0f;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            net.minecraft.world.entity.Entity entity = mc.level.getEntity(entityId);
+            if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+                scale = (float) living.getAttributeValue(Attributes.SCALE);
+            }
+        }
+
+        float scaledMinDistSqr = (0.5f * scale) * (0.5f * scale);
+        float scaledMaxJumpSqr = (2.0f * scale) * (2.0f * scale);
+
         List<TrailInstance> instances = entityTrails.computeIfAbsent(entityId, k -> new ArrayList<>());
         long now = System.currentTimeMillis();
 
         TrailInstance currentInstance = null;
 
         if (!instances.isEmpty()) {
-            currentInstance = instances.get(instances.size() - 1);
+            currentInstance = instances.getLast();
         }
 
         boolean shouldStartNewTrail = false;
@@ -72,14 +82,14 @@ public class TrailSystem {
             shouldStartNewTrail = true;
         } else {
             if (currentInstance.isMirrored != isMirrored) shouldStartNewTrail = true;
-
             if (currentInstance.color != color) shouldStartNewTrail = true;
-
             if (currentInstance.points.isEmpty()) shouldStartNewTrail = true;
 
             if (!currentInstance.points.isEmpty()) {
                 float jumpDist = currentInstance.points.getFirst().tip().distanceSquared(tipWorldPos);
-                if (jumpDist > MAX_JUMP_DISTANCE_SQR) shouldStartNewTrail = true;
+
+                // 2. Aplica a distância máxima dinâmica
+                if (jumpDist > scaledMaxJumpSqr) shouldStartNewTrail = true;
             }
         }
 
@@ -95,7 +105,8 @@ public class TrailSystem {
             TrailPoint last = points.getFirst();
             float distSqr = last.tip().distanceSquared(tipWorldPos);
 
-            if (distSqr > MIN_DISTANCE_SQR) {
+            // 3. Aplica a distância mínima dinâmica
+            if (distSqr > scaledMinDistSqr) {
                 points.addFirst(new TrailPoint(baseWorldPos, tipWorldPos, now));
             }
         }
@@ -143,18 +154,16 @@ public class TrailSystem {
                 long now = System.currentTimeMillis();
                 points.removeIf(p -> (now - p.timestamp()) > dynamicLifetime);
 
-                // Se a instância esvaziou, remove da lista
                 if (points.isEmpty()) {
                     instances.remove(k);
                     continue;
                 }
 
-                // Catmull-Rom precisa de 4 pontos
                 if (points.size() < 4) continue;
 
                 var pointList = new java.util.ArrayList<>(points);
                 int totalPoints = pointList.size();
-                long startTime = instance.startTime; // Tempo que ESSA trail começou
+                long startTime = instance.startTime;
                 float timeSinceStart = (float) (now - startTime);
                 float effectiveTime = timeSinceStart - TRAIL_START_DELAY;
                 float globalFadeIn = Math.clamp(effectiveTime / TRAIL_FADE_IN_DURATION, 0.0f, 1.0f);
@@ -166,6 +175,12 @@ public class TrailSystem {
                     TrailPoint p1 = pointList.get(i + 1);
                     TrailPoint p2 = pointList.get(i + 2);
                     TrailPoint p3 = pointList.get(i + 3);
+
+                    float segmentDistSq = p1.tip().distanceSquared(p2.tip());
+
+                    if (segmentDistSq < (0.05f * 0.05f)) {
+                        continue;
+                    }
 
                     float age1 = now - p1.timestamp();
                     float age2 = now - p2.timestamp();

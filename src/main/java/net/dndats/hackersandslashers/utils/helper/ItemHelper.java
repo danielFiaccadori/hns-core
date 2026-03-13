@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.datapacks.*;
+import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -133,6 +134,19 @@ public class ItemHelper {
         }
 
         return WeaponHandedness.ONE_HANDED;
+    }
+
+    public static WeaponWeight getWeaponWeight(Player player, ItemStack itemStack) {
+        if (ItemHelper.getAttackSpeed(itemStack, player) >= 2.25) {
+            return WeaponWeight.LIGHT;
+        }
+        if (ItemHelper.getAttackSpeed(itemStack, player) >= 1.5) {
+            return WeaponWeight.MEDIUM;
+        }
+        if (ItemHelper.getAttackSpeed(itemStack, player) < 1.5) {
+            return WeaponWeight.HEAVY;
+        }
+        return WeaponWeight.MEDIUM;
     }
 
     public static boolean isRangedWeapon(ItemStack item) {

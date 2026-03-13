@@ -10,10 +10,10 @@ import org.jetbrains.annotations.NotNull;
 
 public class ShockwaveEntity extends Entity {
 
-    private int maxLife = 5;
+    private int maxLife = 3;
     private int life = 0;
     private float currentWidth = 0.5f;
-    private float growthRate = 1.2f;
+    private float growthRate = 3f;
 
     public ShockwaveEntity(EntityType<?> type, Level level) {
         super(type, level);

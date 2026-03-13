@@ -21,12 +21,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Vector3f;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 public class BladeTracker {
+
+    public static final Vector3f currentMainHandWeaponTipPosition = new Vector3f(0, 0, 0);
+    public static final Vector3f currentOffhandWeaponTipPosition = new Vector3f(0, 0, 0);
 
     private static boolean isAttacking = false;
     private static int attackTicksLeft = 0;
