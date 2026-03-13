@@ -18,7 +18,7 @@
   "powerAttack": {
     "single_handed_charge": "hackersandslashers:charge_slicer",
     "double_handed_charge": "hackersandslashers:charge_slicer",
-    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_slice",
+    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_slice_rightswing",
     "double_handed_attack": "hackersandslashers:hnsattack_doublethrust",
     "charge_sound": "hackersandslashers:charging_loop",
     "attack_sound": "hackersandslashers:thrust",
@@ -39,6 +39,5 @@
     ]
   },
   "critAttack": "hackersandslashers:hnsattack_crit_rh",
-  "idleAnimation": "hns_slicer_idle",
-  "sheatheAnimation": "hns_slicer_sheathe"
+  "idleAnimation": "hns_slicer_idle"
 }

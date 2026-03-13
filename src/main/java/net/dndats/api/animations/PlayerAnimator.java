@@ -11,6 +11,8 @@ import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.event.EventResult;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
+import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -106,7 +108,6 @@ public class PlayerAnimator {
         } else if (isAttackAnim) {
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
-            cancelLayerSafe(clientPlayer, POSE_LAYER);
         }
 
         ResourceLocation targetLayer = isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : ATTACK_LAYER);
@@ -127,8 +128,12 @@ public class PlayerAnimator {
                 ? ResourceLocation.parse(animationId)
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
 
+        boolean shouldAttackDisplayLeftArm = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
+                || ItemHelper.isMeleeWeapon(player.getOffhandItem());
+
         controller.setFirstPersonConfiguration(new FirstPersonConfiguration()
-                .setShowArmor(false).setShowRightArm(false).setShowLeftArm(false));
+                .setShowArmor(false).setShowRightArm(!player.getMainHandItem().isEmpty()).setShowLeftArm(shouldAttackDisplayLeftArm));
+        // TODO: mostrar a mão esquerda caso a arma segurada seja dual-handed
 
         int fadeLen = animationId.contains("sheathe") ? 10 : 2;
         AbstractFadeModifier fade = AbstractFadeModifier.standardFadeIn(fadeLen, EasingType.EASE_IN_OUT_QUAD);
@@ -155,6 +160,11 @@ public class PlayerAnimator {
         if (layer instanceof PlayerAnimationController controller) {
             var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
             ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
+
+            if (controller instanceof HnSPlayerPoseController poseCtrl) {
+                poseCtrl.currentPoseAnim = idleLoc;
+            }
+
             controller.replaceAnimationWithFade(fade, idleLoc);
         }
     }

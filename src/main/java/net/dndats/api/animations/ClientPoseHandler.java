@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -36,8 +37,10 @@ public class ClientPoseHandler {
         var attackLayer = (HnSPlayerAttackController) PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
 
+        var actionLayer = PlayerAnimationAccess
+                .getPlayerAnimationLayer(player, PlayerAnimator.ACTION_LAYER);
+
         if (poseLayer == null || attackLayer == null) return;
-        if (attackLayer.isActive()) return;
 
         poseLayer.setFirstPersonConfiguration(
                 new FirstPersonConfiguration()
@@ -62,10 +65,36 @@ public class ClientPoseHandler {
             }
         }
 
+        int fadeTicks = 10;
+
+        if (poseLayer.wasAttacking) {
+            poseLayer.currentPoseAnim = null;
+            poseLayer.wasAttacking = false;
+            fadeTicks = 0;
+        }
+
+        boolean isCharging = actionLayer != null && actionLayer.isActive();
+        boolean isCombatActive = ComboManager.attackSlowdownTicks > 0 || ComboManager.isChargingPowerAttack() || isCharging;
+
+        if (isCombatActive) {
+            poseLayer.wasAttacking = true;
+
+            if (poseLayer.currentPoseAnim != null) {
+                poseLayer.currentPoseAnim = null;
+                poseLayer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(0, EasingType.LINEAR), targetAnim);
+            }
+            return;
+        }
+
         boolean isDefaultIdle = animPath.equals("idle");
         poseLayer.combatModifier.enabled = !isDefaultIdle;
 
-        var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
+        if (targetAnim.equals(poseLayer.currentPoseAnim)) {
+            return;
+        }
+
+        poseLayer.currentPoseAnim = targetAnim;
+        var fade = AbstractFadeModifier.standardFadeIn(fadeTicks, EasingType.EASE_IN_OUT_QUAD);
         poseLayer.replaceAnimationWithFade(fade, targetAnim);
     }
 }
