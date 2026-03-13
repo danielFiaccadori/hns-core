@@ -26,21 +26,21 @@ public class AttackSpark extends TextureSheetParticle {
 
         float randomSizeFactor = 0.6F + this.random.nextFloat() * 0.4F;
 
-        this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
-        this.quadSize = 0.175F * randomSizeFactor;
-        this.lifetime = 7 + this.random.nextInt(5); // Lifetime between 10 and 20 ticks
+        this.setSize(0.075F * randomSizeFactor, 0.075F * randomSizeFactor);
+        this.quadSize = 0.1F * randomSizeFactor;
+        this.lifetime = 4 + this.random.nextInt(5); // Lifetime between 10 and 20 ticks
 
         this.gravity = 0.1F;
         this.hasPhysics = false;
 
         // Randomized velocity spread
-        double spread = 0.35;
+        double spread = 0.4;
         this.xd = (this.random.nextDouble() - 0.5) * spread;
         this.yd = (this.random.nextDouble() - 0.5) * spread;
         this.zd = (this.random.nextDouble() - 0.5) * spread;
 
-        this.sparkLength = 0.2F + this.random.nextFloat() * 0.5F;
-        this.sparkWidth = 0.08F + this.random.nextFloat() * 0.15F;
+        this.sparkLength = 0.3F + this.random.nextFloat() * 0.5F;
+        this.sparkWidth = 0.15F + this.random.nextFloat() * 0.05F;
 
         int colorValue = HackersAndSlashersClient.config.damage_flash_colors.DEFAULT;
         float baseR = ((colorValue >> 16) & 0xFF) / 255.0F;

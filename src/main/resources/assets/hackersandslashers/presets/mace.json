@@ -5,7 +5,7 @@
     {
       "attack": "hackersandslashers:hnsattack_dual_handed_slam",
       "attack_sound": "hackersandslashers:swing",
-      "frame_hit": 8,
+      "frame_hit": 3,
       "damage_multiplier": "1",
       "haste": "1"
     }

@@ -7,6 +7,6 @@ public class WeaponComboStep {
     public String attackSound;
     public Float damageMultiplier;
     public Float haste;
-    public Boolean doubleHanded;
+    public UsedHand usedHand;
 
 }

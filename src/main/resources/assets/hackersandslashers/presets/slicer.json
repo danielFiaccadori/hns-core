@@ -3,22 +3,22 @@
   "attackRange": "1.1",
   "combos": [
     {
-      "attack": "hackersandslashers:hnsattack_one_handed_diagonal_leftswing",
+      "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
       "attack_sound": "hackersandslashers:swing",
       "damage_multiplier": "0.75",
       "haste": "1.75"
     },
     {
-      "attack": "hackersandslashers:hnsattack_one_handed_diagonal_rightswing",
+      "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
       "attack_sound": "hackersandslashers:swing",
       "damage_multiplier": "0.75",
       "haste": "1"
     }
   ],
   "powerAttack": {
-    "single_handed_charge": "hackersandslashers:charge_generic_oh",
-    "double_handed_charge": "hackersandslashers:charge_generic_dh",
-    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_thrust",
+    "single_handed_charge": "hackersandslashers:charge_slicer",
+    "double_handed_charge": "hackersandslashers:charge_slicer",
+    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_slice",
     "double_handed_attack": "hackersandslashers:hnsattack_doublethrust",
     "charge_sound": "hackersandslashers:charging_loop",
     "attack_sound": "hackersandslashers:thrust",
@@ -39,5 +39,6 @@
     ]
   },
   "critAttack": "hackersandslashers:hnsattack_crit_rh",
-  "idleAnimation": "hns_slicer_idle"
+  "idleAnimation": "hns_slicer_idle",
+  "sheatheAnimation": "hns_slicer_sheathe"
 }

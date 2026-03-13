@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
-public class HealthBar {
+public class HealthIndicatorRenderer {
 
     private static final ResourceLocation WHITE_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/health_bar.png");
 
@@ -35,7 +35,7 @@ public class HealthBar {
     private static final float BAR_WIDTH_PIXELS = 40f;
     private static final float BAR_HEIGHT_PIXELS = 2f;
     private static final long HIDE_DELAY_MS = 6000;
-    private static final float SHAKE_THRESHOLD_PERCENT = 0.3f;
+    private static final float SHAKE_THRESHOLD_PERCENT = 0.2f;
 
     private static class BarData {
         float ghostHealth;

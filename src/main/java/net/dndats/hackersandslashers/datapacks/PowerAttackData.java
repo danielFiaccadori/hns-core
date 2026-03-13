@@ -9,6 +9,7 @@ public class PowerAttackData {
     public Integer frameHit;
     public String chargeSound;
     public String releaseSound;
+    public UsedHand usedHand;
 
     public Float maxDamageMultiplier = 2.0F;
     public Float releaseMovespeedBoost = 1.0F;

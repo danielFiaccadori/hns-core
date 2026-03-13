@@ -6,8 +6,8 @@
     "isLoop": false,
     "returnTick": 10,
     "beginTick": 0,
-    "endTick": 10,
-    "stopTick": 10,
+    "endTick": 12,
+    "stopTick": 12,
     "degrees": false,
     "moves": [
       {

@@ -1,9 +1,11 @@
 package net.dndats.hackersandslashers.mixin.player;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.dndats.hackersandslashers.datapacks.UsedHand;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponColorCache;
+import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -28,22 +30,73 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ItemInHandLayerMixin {
 
     @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
-    private void HnS$captureThirdPersonTrail(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, HumanoidArm arm, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-
-        boolean isAttacking;
-        boolean isAttackOffhand;
+    private void HnS$captureWeaponPosition(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, HumanoidArm arm, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
 
         if (entity == Minecraft.getInstance().player) {
-            isAttacking = BladeTracker.isEffectivelyAttacking();
-            isAttackOffhand = PlayerHelper.wasLastAttackLeftHanded((Player) entity);
 
+            if (stack.isEmpty()) return;
+
+            boolean isRenderMainHand = (stack == entity.getMainHandItem());
+            boolean isRenderOffHand = (stack == entity.getOffhandItem());
+
+            if (!isRenderMainHand && !isRenderOffHand) return;
+
+            try {
+                Matrix4f matrix = poseStack.last().pose();
+                Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+
+                float offsetUp = 0.5f;
+
+                var override = ItemHelper.resolvePresetStats(stack);
+                if (override != null && override.visuals != null) {
+                    Vector3f start = override.visuals.getTrailStart();
+                    Vector3f end = override.visuals.getTrailEnd();
+                    if (start != null && end != null) {
+                        offsetUp = (start.y + end.y) / 2.0f;
+                    }
+                }
+
+                Vector4f centerPos = new Vector4f(0.0f, offsetUp, 0.0f, 1.0f).mul(matrix);
+
+                if (isRenderMainHand) {
+                    BladeTracker.currentMainHandWeaponTipPosition.set(
+                            centerPos.x + (float)cameraPos.x,
+                            centerPos.y + (float)cameraPos.y,
+                            centerPos.z + (float)cameraPos.z
+                    );
+                } else if (isRenderOffHand) {
+                    BladeTracker.currentOffhandWeaponTipPosition.set(
+                            centerPos.x + (float)cameraPos.x,
+                            centerPos.y + (float)cameraPos.y,
+                            centerPos.z + (float)cameraPos.z
+                    );
+                }
+            } catch (Exception e) {
+                FancyLogger.log(e);
+            }
+        }
+    }
+
+    @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
+    private void HnS$captureThirdPersonTrail(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, HumanoidArm arm, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+
+        if (entity == Minecraft.getInstance().player) {
+
+            boolean isAttacking = BladeTracker.isEffectivelyAttacking();
             if (!isAttacking) return;
 
+            Player player = (Player) entity;
             boolean isRenderArmLeft = (arm == HumanoidArm.LEFT);
+            boolean isAttackOffhand = PlayerHelper.wasLastAttackLeftHanded(player);
 
-            boolean attackShouldBeLeft = isAttackOffhand;
+            var currentStep = PlayerHelper.lastComboStep(player);
+            boolean isBothHands = false;
 
-            if (isRenderArmLeft != attackShouldBeLeft) {
+            if (currentStep != null && currentStep.usedHand != null) {
+                isBothHands = currentStep.usedHand.equals(UsedHand.BOTH);
+            }
+
+            if (!isBothHands && (isRenderArmLeft != isAttackOffhand)) {
                 return;
             }
 
@@ -54,17 +107,20 @@ public class ItemInHandLayerMixin {
                 BladeTracker.AttackShape attackShape = BladeTracker.getCurrentAttackShape();
 
                 if (attackShape == BladeTracker.AttackShape.SWING || attackShape == BladeTracker.AttackShape.OVERHEAD) {
+
                     boolean isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
+                    if (isBothHands && isRenderArmLeft) {
+                        isTrailMirrored = !isTrailMirrored;
+                    }
 
                     Vector3f jsonStart = override.visuals.getTrailStart();
                     Vector3f jsonEnd = override.visuals.getTrailEnd();
 
                     Matrix4f matrix = poseStack.last().pose();
+                    Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 
                     Vector4f startRel = new Vector4f(jsonStart, 1.0f).mul(matrix);
                     Vector4f endRel = new Vector4f(jsonEnd, 1.0f).mul(matrix);
-
-                    Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 
                     Vector3f worldStart = new Vector3f(startRel.x, startRel.y, startRel.z)
                             .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
@@ -74,11 +130,9 @@ public class ItemInHandLayerMixin {
 
                     int weaponColor = WeaponColorCache.getItemColor(stack);
 
-                    long baseLifetime = 50L;
-                    float speedFactor;
                     double attackSpeedAttribute = entity.getAttributeValue(Attributes.ATTACK_SPEED);
-
-                    speedFactor = (float) (attackSpeedAttribute / 4.0);
+                    long baseLifetime = 50L;
+                    float speedFactor = (float) (attackSpeedAttribute / 4.0);
                     long dynamicLifetime = (long) (baseLifetime / speedFactor);
                     dynamicLifetime += 100L;
 

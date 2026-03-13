@@ -1,0 +1,37 @@
+package net.dndats.hackersandslashers.assets.particles.effects.attack.providers;
+
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.assets.particles.effects.attack.instance.PowerAttackCharge;
+import net.dndats.hackersandslashers.common.setup.ModParticles;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
+public class PowerAttackChargeProvider implements ParticleProvider<SimpleParticleType> {
+
+    private final SpriteSet spriteSet;
+
+    public PowerAttackChargeProvider(SpriteSet spriteSet) {
+        this.spriteSet = spriteSet;
+    }
+
+    @Override
+    public @Nullable Particle createParticle(@NotNull SimpleParticleType typeIn, @NotNull ClientLevel worldIn, double x, double y, double z, double entityId, double handFlag, double unused) {
+        return new PowerAttackCharge(worldIn, x, y, z, entityId, handFlag, unused, this.spriteSet);
+    }
+
+    @SubscribeEvent
+    public static void register(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(ModParticles.POWER_ATTACK_CHARGE.get(), PowerAttackChargeProvider::new);
+    }
+
+}

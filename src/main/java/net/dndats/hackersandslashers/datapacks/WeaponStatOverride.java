@@ -26,6 +26,7 @@ public class WeaponStatOverride {
     public WeaponComboData dualComboData = null;
     public String attackSound = null;
     public String idleAnimation = null;
+    public String sheatheAnimation = null;
 
     public PowerAttackData powerAttack = null;
 
@@ -113,6 +114,10 @@ public class WeaponStatOverride {
             override.idleAnimation = json.get("idleAnimation").getAsString();
         }
 
+        if (json.has("sheatheAnimation")) {
+            override.sheatheAnimation = json.get("sheatheAnimation").getAsString();
+        }
+
         if (json.has("visuals")) {
             override.visuals = parseVisualData(json.getAsJsonObject("visuals"));
         }
@@ -149,6 +154,7 @@ public class WeaponStatOverride {
         if (obj.has("single_handed_attack")) powerAttackData.singleHandedAttack = obj.get("single_handed_attack").getAsString();
         if (obj.has("double_handed_attack")) powerAttackData.doubleHandedAttack = obj.get("double_handed_attack").getAsString();
         if (obj.has("frame_hit")) powerAttackData.frameHit = obj.get("frame_hit").getAsInt();
+        if (obj.has("used_hand")) powerAttackData.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
         if (obj.has("charge_sound")) powerAttackData.chargeSound = obj.get("charge_sound").getAsString();
         if (obj.has("release_sound")) powerAttackData.releaseSound = obj.get("release_sound").getAsString();
         if (obj.has("max_damage_multiplier")) powerAttackData.maxDamageMultiplier = obj.get("max_damage_multiplier").getAsFloat();
@@ -161,9 +167,9 @@ public class WeaponStatOverride {
         WeaponComboStep step = new WeaponComboStep();
         if (obj.has("attack")) step.attack = obj.get("attack").getAsString();
         if (obj.has("attack_sound")) step.attackSound = obj.get("attack_sound").getAsString();
+        if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
         if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
-        if (obj.has("double_handed")) step.doubleHanded = obj.get("double_handed").getAsBoolean();
         if (obj.has("frame_hit")) step.frameHit = obj.get("frame_hit").getAsInt();
         return step;
     }

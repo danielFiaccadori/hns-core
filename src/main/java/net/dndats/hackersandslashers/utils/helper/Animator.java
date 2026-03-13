@@ -4,7 +4,7 @@ import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
-import net.dndats.hackersandslashers.impl.tooltips.WeaponCategoryVerifier;
+import net.dndats.hackersandslashers.datapacks.WeaponStyle;
 import net.dndats.hackersandslashers.utils.ClientTickScheduler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -46,7 +46,8 @@ public class Animator {
     }
 
     private static String getParryAnimationString(Player player) {
-        String weaponCategory = WeaponCategoryVerifier.getUsingSwordParryAnimation(player.getMainHandItem());
+        WeaponStyle style = WeaponStyle.identify(player.getMainHandItem());
+        String weaponCategory = style.getParryAnimation();
         ItemStack mainHand = player.getMainHandItem();
         ItemStack offHand = player.getOffhandItem();
 
@@ -61,6 +62,10 @@ public class Animator {
 
     public static void playBreakFreeAnimation(Player player) {
         playAnimation(player, "break_free", 1, false);
+    }
+
+    public static void playSheatheAnimation(Player player, String sheatheAnimationId) {
+        playAnimation(player, sheatheAnimationId, 1, false);
     }
 
     public static void playDodgeAnimation(Player player, boolean isGoingBackwards) {

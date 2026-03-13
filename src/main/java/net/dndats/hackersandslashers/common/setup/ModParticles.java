@@ -38,6 +38,11 @@ public class ModParticles {
 
     // PLAYER_ASSISTANCE PARTICLES
 
+    public static final Supplier<SimpleParticleType> POWER_ATTACK_CHARGE = PARTICLES.register(
+            "power_attack_charge",
+            () -> new SimpleParticleType(true)
+    );
+
     public static final Supplier<SimpleParticleType> ATTACK_SPARK = PARTICLES.register(
             "attack_spark",
             () -> new SimpleParticleType(true)
