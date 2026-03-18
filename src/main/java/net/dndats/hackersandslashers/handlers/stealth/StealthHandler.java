@@ -4,7 +4,6 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthExtras;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
-import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;

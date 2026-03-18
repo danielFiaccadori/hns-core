@@ -19,7 +19,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, boolean isCritical) implements CustomPacketPayload {
+public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, boolean isCritical, double dirX, double dirY, double dirZ) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSpawnAttackParticle> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spawn_attack_particle"));
@@ -30,8 +30,12 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
                         buffer.writeInt(message.entityId());
                         buffer.writeInt(message.damageAmount());
                         buffer.writeBoolean(message.isCritical());
+                        buffer.writeDouble(message.dirX());
+                        buffer.writeDouble(message.dirY());
+                        buffer.writeDouble(message.dirZ());
                     },
-                    (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSpawnAttackParticle(buffer.readInt(), buffer.readInt(), buffer.readBoolean())
+                    (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSpawnAttackParticle(buffer.readInt(),
+                            buffer.readInt(), buffer.readBoolean(),  buffer.readDouble(), buffer.readDouble(), buffer.readDouble())
             );
 
     public static void handleData(final S2C_PacketSpawnAttackParticle message, final IPayloadContext context) {
@@ -49,21 +53,23 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
         if (level == null) return;
 
         if (HackersAndSlashersClient.config.enable_attack_particles) {
-            ParticleOptions particleOptions = message.isCritical ? ModParticles.ATTACK_SPARK_CRIT_GENERIC.get() : ModParticles.ATTACK_SPARK.get();
+            ParticleOptions particleOptions = message.isCritical() ? ModParticles.ATTACK_SPARK_CRIT_GENERIC.get() : ModParticles.ATTACK_SPARK.get();
 
             Entity entity = level.getEntity(message.entityId());
             if (entity != null) {
 
+                double dX = message.dirX();
+                double dY = message.dirY();
+                double dZ = message.dirZ();
+
                 if (entity instanceof LivingEntity) {
-                    for (int i = 0; i < Math.clamp(message.damageAmount(), 15, 20); i++) {
+                    for (int i = 0; i < Math.clamp(message.damageAmount(), 5, 20); i++) {
                         level.addParticle(
                                 particleOptions,
                                 entity.getX(),
                                 entity.getY() + entity.getBbHeight() / 2 + 0.25,
                                 entity.getZ(),
-                                (level.random.nextDouble() - 0.5) * 0.5,
-                                (level.random.nextDouble() - 0.5) * 0.5,
-                                (level.random.nextDouble() - 0.5) * 0.5
+                                dX, dY, dZ
                         );
                     }
                 } else if (entity instanceof Projectile projectile) {
@@ -71,9 +77,7 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
                         level.addParticle(
                                 particleOptions,
                                 projectile.getX(), projectile.getY(), projectile.getZ(),
-                                (level.random.nextDouble() - 0.5) * 0.5,
-                                (level.random.nextDouble() - 0.5) * 0.5,
-                                (level.random.nextDouble() - 0.5) * 0.5
+                                dX, dY, dZ
                         );
                     }
                 }

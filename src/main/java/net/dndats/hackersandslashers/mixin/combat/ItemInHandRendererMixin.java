@@ -1,23 +1,7 @@
-package net.dndats.hackersandslashers.mixin.player;
+package net.dndats.hackersandslashers.mixin.combat;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
-import net.dndats.hackersandslashers.utils.helper.ItemHelper;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {

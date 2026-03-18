@@ -82,5 +82,11 @@
       "hackersandslashers:ground_impact2",
       "hackersandslashers:ground_impact3"
     ]
+  },
+  "charging_loop": {
+    "subtitle": "Power attack charge loop",
+    "sounds": [
+      "hackersandslashers:charging_loop"
+    ]
   }
 }

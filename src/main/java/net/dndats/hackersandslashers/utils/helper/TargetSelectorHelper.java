@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.utils.helper;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
+import java.util.Optional;
 
 public class TargetSelectorHelper {
 
@@ -51,6 +53,16 @@ public class TargetSelectorHelper {
     public static void stopTargeting(Mob mob, Player player) {
         TargetSelectorHelper.removeTarget(player, mob);
         if (TargetSelectorHelper.getTargets(mob).isEmpty()) EntityHelper.setAlertState(mob, AlertState.IDLING);
+
+        //TODO: testar se isso tá funcionando contra mobs com IA de tipo brain
+        if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, net.minecraft.world.entity.ai.memory.MemoryStatus.REGISTERED)) {
+            Optional<LivingEntity> currentBrainTarget = mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET);
+
+            if (currentBrainTarget.isPresent() && currentBrainTarget.get() == player) {
+                mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+                mob.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
+            }
+        }
     }
 
     public static void changeTargetTo(Mob mob, LivingEntity newTarget) {

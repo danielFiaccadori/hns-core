@@ -1,5 +1,7 @@
 package net.dndats.hackersandslashers.datapacks;
 
+import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
+
 public class PowerAttackData {
 
     public String singleHandedCharge;

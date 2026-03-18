@@ -48,97 +48,97 @@ public class MarkHandler {
 
     @SubscribeEvent
     public static void handleCleanupExpiredTargets(ClientTickEvent.Pre event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        Player player = minecraft.player;
-        if (player == null) return;
-
-        MarkedTargetsManager.cleanupExpiredTargets();
+//        Minecraft minecraft = Minecraft.getInstance();
+//        Player player = minecraft.player;
+//        if (player == null) return;
+//
+//        MarkedTargetsManager.cleanupExpiredTargets();
     }
 
     @SubscribeEvent
     public static void handleSpyglassPress(InputEvent.MouseButton.Pre event) {
-        if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
-        if (event.getAction() != GLFW.GLFW_PRESS) return;
-
-        Minecraft minecraft = Minecraft.getInstance();
-        Player player = minecraft.player;
-        if (player == null) return;
-
-        if (player.isScoping()) {
-            Optional<Entity> toMarkEntity = performExtendedRaycast(player, false);
-            Optional<Entity> toTriggerDetailsEntity = performExtendedRaycast(player, true);
-
-            toTriggerDetailsEntity.ifPresent(entity -> {
-                if (entity instanceof LivingEntity toSeeDetails) {
-                    if (MarkedTargetsManager.isMarked(toSeeDetails)) {
-                        if (player.level().isClientSide()) {
-                            player.level().playLocalSound(
-                                    player.getX(), player.getY(), player.getZ(),
-                                    SoundEvents.UI_BUTTON_CLICK.value(),
-                                    player.getSoundSource(), 0.1f, 1.5f, false
-                            );
-
-                        }
-                        MarkedTargetsManager.toggleState(toSeeDetails);
-                    }
-                    event.setCanceled(true);
-                }
-            });
-            toMarkEntity.ifPresent(entity -> {
-                if (entity instanceof LivingEntity toMark) {
-                    if (!MarkedTargetsManager.isMarked(toMark)) {
-                        MarkedTargetsManager.addMarkedTarget(toMark, 20 * 20);
-                        if (player.level().isClientSide()) {
-                            player.level().playLocalSound(
-                                    player.getX(), player.getY(), player.getZ(),
-                                    SoundEvents.UI_BUTTON_CLICK.value(),
-                                    player.getSoundSource(), 0.25f, 2f, false
-                            );
-                        }
-                    }
-                    event.setCanceled(true);
-                }
-            });
-        }
+//        if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+//        if (event.getAction() != GLFW.GLFW_PRESS) return;
+//
+//        Minecraft minecraft = Minecraft.getInstance();
+//        Player player = minecraft.player;
+//        if (player == null) return;
+//
+//        if (player.isScoping()) {
+//            Optional<Entity> toMarkEntity = performExtendedRaycast(player, false);
+//            Optional<Entity> toTriggerDetailsEntity = performExtendedRaycast(player, true);
+//
+//            toTriggerDetailsEntity.ifPresent(entity -> {
+//                if (entity instanceof LivingEntity toSeeDetails) {
+//                    if (MarkedTargetsManager.isMarked(toSeeDetails)) {
+//                        if (player.level().isClientSide()) {
+//                            player.level().playLocalSound(
+//                                    player.getX(), player.getY(), player.getZ(),
+//                                    SoundEvents.UI_BUTTON_CLICK.value(),
+//                                    player.getSoundSource(), 0.1f, 1.5f, false
+//                            );
+//
+//                        }
+//                        MarkedTargetsManager.toggleState(toSeeDetails);
+//                    }
+//                    event.setCanceled(true);
+//                }
+//            });
+//            toMarkEntity.ifPresent(entity -> {
+//                if (entity instanceof LivingEntity toMark) {
+//                    if (!MarkedTargetsManager.isMarked(toMark)) {
+//                        MarkedTargetsManager.addMarkedTarget(toMark, 20 * 20);
+//                        if (player.level().isClientSide()) {
+//                            player.level().playLocalSound(
+//                                    player.getX(), player.getY(), player.getZ(),
+//                                    SoundEvents.UI_BUTTON_CLICK.value(),
+//                                    player.getSoundSource(), 0.25f, 2f, false
+//                            );
+//                        }
+//                    }
+//                    event.setCanceled(true);
+//                }
+//            });
+//        }
     }
 
     private static final double MARKING_RANGE = 100.0;
 
     @SubscribeEvent
     public static void renderElements(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-            Minecraft mc = Minecraft.getInstance();
-            Player player = mc.player;
-            Level level = mc.level;
-            if (player == null || level == null) return;
-
-            PoseStack poseStack = event.getPoseStack();
-            MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
-            Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
-
-            poseStack.pushPose();
-            poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-
-            Optional<Entity> pointedEntity = performExtendedRaycast(player, true);
-
-            level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
-                if (mob.isAlive()) {
-                    List<UUID> targetIds = MarkedTargetsManager.getActiveMarkedTargets();
-                    if (targetIds.contains(mob.getUUID())) {
-//                        drawStackedVisionCone(poseStack, bufferSource, mob,
-//                                DatapackHelper.getMobVisionRange(mob),
-//                                DatapackHelper.getMobFov(mob),
-//                                10);
-                        if (pointedEntity.isPresent() && pointedEntity.get() == mob && player.isScoping()) {
-                            drawInfoBox(poseStack, bufferSource, mob, event);
-                        }
-                    }
-                }
-            });
-
-            poseStack.popPose();
-            bufferSource.endBatch();
-        }
+//        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+//            Minecraft mc = Minecraft.getInstance();
+//            Player player = mc.player;
+//            Level level = mc.level;
+//            if (player == null || level == null) return;
+//
+//            PoseStack poseStack = event.getPoseStack();
+//            MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
+//            Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
+//
+//            poseStack.pushPose();
+//            poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
+//
+//            Optional<Entity> pointedEntity = performExtendedRaycast(player, true);
+//
+//            level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64)).forEach(mob -> {
+//                if (mob.isAlive()) {
+//                    List<UUID> targetIds = MarkedTargetsManager.getActiveMarkedTargets();
+//                    if (targetIds.contains(mob.getUUID())) {
+////                        drawStackedVisionCone(poseStack, bufferSource, mob,
+////                                DatapackHelper.getMobVisionRange(mob),
+////                                DatapackHelper.getMobFov(mob),
+////                                10);
+//                        if (pointedEntity.isPresent() && pointedEntity.get() == mob && player.isScoping()) {
+//                            drawInfoBox(poseStack, bufferSource, mob, event);
+//                        }
+//                    }
+//                }
+//            });
+//
+//            poseStack.popPose();
+//            bufferSource.endBatch();
+//        }
     }
 
     private static void drawInfoBox(PoseStack poseStack, MultiBufferSource bufferSource, Mob mob, RenderLevelStageEvent event) {

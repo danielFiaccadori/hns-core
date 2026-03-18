@@ -4,7 +4,7 @@ import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
-import net.dndats.hackersandslashers.datapacks.WeaponStyle;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
 import net.dndats.hackersandslashers.utils.ClientTickScheduler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;

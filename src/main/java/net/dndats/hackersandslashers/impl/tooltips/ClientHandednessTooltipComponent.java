@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
-import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;

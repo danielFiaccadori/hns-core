@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.datapacks;
+package net.dndats.hackersandslashers.datapacks.enums;
 
 public enum WeaponCategory {
 

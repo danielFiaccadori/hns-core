@@ -4,6 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponCategory;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,8 +18,6 @@ public class WeaponStatOverride {
     public Float armorPenetration = null;
     public Float attackRange = null;
     public Float lethality = null;
-    public Integer stagger = null;
-    public Integer parryCooldown = null;
 
     public WeaponCategory weaponCategory = null;
     public WeaponStyle weaponStyle = null;
@@ -49,14 +51,6 @@ public class WeaponStatOverride {
 
         if (json.has("lethality")) {
             override.lethality = json.get("lethality").getAsFloat();
-        }
-
-        if (json.has("stagger")) {
-            override.stagger = json.get("stagger").getAsInt();
-        }
-
-        if (json.has("parryCooldown")) {
-            override.parryCooldown = json.get("parryCooldown").getAsInt();
         }
 
         if (json.has("weaponStyle")) {

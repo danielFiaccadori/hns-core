@@ -1,7 +1,7 @@
-package net.dndats.hackersandslashers.mixin.player;
+package net.dndats.hackersandslashers.mixin.combat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.dndats.hackersandslashers.datapacks.UsedHand;
+import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponColorCache;

@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.resources.energy;
 
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketChargeState;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketEnergySync;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
@@ -65,6 +66,12 @@ public class EnergyHelper {
         }
     }
 
+    public static void setContinuousDrainState(Player player, boolean isDraining) {
+        if (player.level().isClientSide()) {
+            PacketDistributor.sendToServer(new C2S_PacketChargeState(isDraining));
+        }
+    }
+
     public static void consumeAdditionalEnergy(Player player, float amount) {
         if (player.level().isClientSide()) return;
         if (player instanceof ServerPlayer serverPlayer) {
@@ -91,6 +98,7 @@ public class EnergyHelper {
     private static boolean handleClientSide(Player player, float amount) {
         if (EnergyManager.getCurrentEnergy() >= amount) {
             EnergyManager.consumeEnergy(amount);
+            markEnergyUsage(player);
             return true;
         } else {
             return false;
