@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.mixin.player;
+package net.dndats.hackersandslashers.mixin.combat;
 
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;

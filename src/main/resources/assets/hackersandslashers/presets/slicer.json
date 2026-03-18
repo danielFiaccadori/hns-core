@@ -6,19 +6,43 @@
       "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
       "attack_sound": "hackersandslashers:swing",
       "damage_multiplier": "0.75",
-      "haste": "1.75"
+      "haste": "2"
     },
     {
       "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
       "attack_sound": "hackersandslashers:swing",
       "damage_multiplier": "0.75",
-      "haste": "1"
+      "haste": "2"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
+      "attack_sound": "hackersandslashers:swing",
+      "damage_multiplier": "0.75",
+      "haste": "0.75"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
+      "attack_sound": "hackersandslashers:swing",
+      "damage_multiplier": "0.75",
+      "haste": "2"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
+      "attack_sound": "hackersandslashers:swing",
+      "damage_multiplier": "0.75",
+      "haste": "2"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
+      "attack_sound": "hackersandslashers:swing",
+      "damage_multiplier": "0.75",
+      "haste": "0.75"
     }
   ],
   "powerAttack": {
     "single_handed_charge": "hackersandslashers:charge_slicer",
     "double_handed_charge": "hackersandslashers:charge_slicer",
-    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_slice_rightswing",
+    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_diagonal_rightswing",
     "double_handed_attack": "hackersandslashers:hnsattack_doublethrust",
     "charge_sound": "hackersandslashers:charging_loop",
     "attack_sound": "hackersandslashers:thrust",

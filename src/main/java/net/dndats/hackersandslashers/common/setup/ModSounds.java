@@ -20,13 +20,17 @@ public class ModSounds {
     public static final Supplier<SoundEvent> PLAYER_SNEAKY_ATTACK_CRIT = registerSneakyAttackSound();
     public static final Supplier<SoundEvent> PLAYER_RIPOSTE_CRIT = registerRiposteSound();
     public static final Supplier<SoundEvent> PLAYER_HEADSHOT_CRIT = registerHeadshotSound();
-    public static final Supplier<SoundEvent> ARMOR_IMPACT = registerArmorImpactSound();
     public static final Supplier<SoundEvent> SPYGLASS_ZOOM = registerSpyglassZoomSound();
 
     public static final Supplier<SoundEvent> GROUND_IMPACT = registerGroundImpactSound();
     public static final Supplier<SoundEvent> PLAYER_ROLL = registerPlayerRollSound();
     public static final Supplier<SoundEvent> IMPACT = registerImpactSound();
+    public static final Supplier<SoundEvent> POWER_ATTACK_CHARGING_LOOP = registerPowerAttackChargingLoop();
 
+    private static Supplier<SoundEvent> registerPowerAttackChargingLoop() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "charging_loop");
+        return SOUND_EVENTS.register("charging_loop", () -> SoundEvent.createVariableRangeEvent(id));
+    }
     private static Supplier<SoundEvent> registerPlayerRollSound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_roll");
         return SOUND_EVENTS.register("player_roll", () -> SoundEvent.createVariableRangeEvent(id));
@@ -60,11 +64,6 @@ public class ModSounds {
     private static Supplier<SoundEvent> registerHeadshotSound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_headshot_crit");
         return SOUND_EVENTS.register("player_headshot_crit", () -> SoundEvent.createVariableRangeEvent(id));
-    }
-
-    private static Supplier<SoundEvent> registerArmorImpactSound() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "armor_impact");
-        return SOUND_EVENTS.register("armor_impact", () -> SoundEvent.createVariableRangeEvent(id));
     }
 
     private static Supplier<SoundEvent> registerSpyglassZoomSound() {

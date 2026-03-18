@@ -21,26 +21,43 @@ public class AttackSpark extends TextureSheetParticle {
     private float sparkLength;
     private float sparkWidth;
 
+    private final float baseSkew;
+    private final float topSkew;
+
     public AttackSpark(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
         super(world, x, y, z);
 
-        float randomSizeFactor = 0.6F + this.random.nextFloat() * 0.4F;
+        float randomSizeFactor = 0.4F + this.random.nextFloat() * 0.3F;
+
+        this.roll = 0.0F;
+        this.oRoll = 0.0F;
 
         this.setSize(0.075F * randomSizeFactor, 0.075F * randomSizeFactor);
         this.quadSize = 0.1F * randomSizeFactor;
-        this.lifetime = 4 + this.random.nextInt(5); // Lifetime between 10 and 20 ticks
 
-        this.gravity = 0.1F;
+        this.lifetime = 7 + this.random.nextInt(3);
+
+        this.gravity = 0.0F;
         this.hasPhysics = false;
 
-        // Randomized velocity spread
-        double spread = 0.4;
-        this.xd = (this.random.nextDouble() - 0.5) * spread;
-        this.yd = (this.random.nextDouble() - 0.5) * spread;
-        this.zd = (this.random.nextDouble() - 0.5) * spread;
+        double spread = 0.6;
 
-        this.sparkLength = 0.3F + this.random.nextFloat() * 0.5F;
-        this.sparkWidth = 0.15F + this.random.nextFloat() * 0.05F;
+        double speedFactor = 0.6;
+
+        this.xd = (vx + (this.random.nextDouble() - 0.5) * spread) * speedFactor;
+        this.yd = (vy + (this.random.nextDouble() - 0.5) * spread) * speedFactor;
+        this.zd = (vz + (this.random.nextDouble() - 0.5) * spread) * speedFactor;
+
+        if (vy > 0.3) {
+            this.xd = (this.random.nextDouble() - 0.5) * 0.6 * speedFactor;
+            this.zd = (this.random.nextDouble() - 0.5) * 0.6 * speedFactor;
+        }
+
+        this.sparkLength = 0.3F + this.random.nextFloat() * 0.2F;
+        this.sparkWidth = 0.075F + this.random.nextFloat() * 0.1F;
+
+        this.baseSkew = (this.random.nextFloat() - 0.5F) * 0.5F;
+        this.topSkew = (this.random.nextFloat() - 0.5F) * 0.5F;
 
         int colorValue = HackersAndSlashersClient.config.damage_flash_colors.DEFAULT;
         float baseR = ((colorValue >> 16) & 0xFF) / 255.0F;
@@ -48,12 +65,10 @@ public class AttackSpark extends TextureSheetParticle {
         float baseB = (colorValue & 0xFF) / 255.0F;
 
         float colorVariation = this.random.nextFloat() * 0.3F;
-
         this.rCol = Math.min(1.0F, baseR + colorVariation);
         this.gCol = Math.min(1.0F, baseG + colorVariation);
         this.bCol = Math.min(1.0F, baseB + colorVariation);
 
-        // Randomly pick a sprite (if multiple textures are available)
         this.pickSprite(spriteSet);
     }
 
@@ -82,20 +97,22 @@ public class AttackSpark extends TextureSheetParticle {
 
         float halfWidth = this.sparkWidth / 2.0f;
         float halfLength = this.sparkLength / 2.0f;
+
         Vector3f[] vertices = new Vector3f[]{
-                new Vector3f(-halfWidth, -halfLength, 0.0f),
-                new Vector3f( halfWidth, -halfLength, 0.0f),
-                new Vector3f( halfWidth,  halfLength, 0.0f),
-                new Vector3f(-halfWidth,  halfLength, 0.0f)
+                new Vector3f(-halfWidth + (halfWidth * baseSkew), -halfLength, 0.0f),
+                new Vector3f( halfWidth + (halfWidth * baseSkew), -halfLength, 0.0f),
+                new Vector3f( halfWidth + (halfWidth * topSkew),   halfLength, 0.0f),
+                new Vector3f(-halfWidth + (halfWidth * topSkew),   halfLength, 0.0f)
         };
 
         for (Vector3f vertex : vertices) {
             vertex.rotate(billboardRotation);
         }
 
-        float progress = (float)this.age / (float)this.lifetime;
-        float easedProgress = progress * progress;
-        float alpha = 1.0f - Mth.clamp(easedProgress, 0.0f, 1.0f);
+        float progress = ((float)this.age + partialTick) / (float)this.lifetime;
+
+        float alphaCurve = (float) Math.sin(progress * Math.PI);
+        float alpha = Mth.clamp(alphaCurve * alphaCurve, 0.0F, 1.0F);
 
         int light = this.getLightColor(partialTick);
 
@@ -129,17 +146,15 @@ public class AttackSpark extends TextureSheetParticle {
         this.move(this.xd, this.yd, this.zd);
 
         float progress = (float)this.age / (float)this.lifetime;
-
         float easedProgress = progress * progress;
 
-        float dynamicDamping = Mth.lerp(easedProgress, 0.95f, 0.3f);
+        float dynamicDamping = Mth.lerp(easedProgress, 0.8f, 0.3f);
 
         this.xd *= dynamicDamping;
         this.yd *= dynamicDamping;
         this.zd *= dynamicDamping;
 
-        this.sparkLength *= (1.0f - progress * 0.25f);
-        this.sparkWidth *= 0.95f;
+        this.sparkLength *= (1.0f - progress * 0.15f);
+        this.sparkWidth *= 0.98f;
     }
-
 }

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.datapacks;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 

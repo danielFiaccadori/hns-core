@@ -18,14 +18,14 @@
     "accessor.LookControlAccessor",
     "accessor.RangedBowAttackGoalAccessor",
     "accessor.RangedCrossbowAttackAccessor",
+    "combat.PlayerAttackMixin",
+    "combat.VanillaEntitySwingMixin",
     "entity.DeathSoundMixin",
     "entity.EntityDamageMixin",
     "modifier.RangedAttackGoalAccessor",
     "modifier.RangedAttackGoalMixin",
     "modifier.RangedBowAttackGoalMixin",
-    "modifier.RangedCrossbowAttackGoalMixin",
-    "player.PlayerAttackMixin",
-    "player.VanillaEntitySwingMixin"
+    "modifier.RangedCrossbowAttackGoalMixin"
   ],
   "client": [
     "CancelVanillaAttackMixin",
@@ -34,12 +34,12 @@
     "accessor.CompositeStateAccessor",
     "accessor.PostChainAccessor",
     "accessor.TextureShardAccessor",
+    "combat.ItemInHandLayerMixin",
+    "combat.ItemInHandRendererMixin",
     "entity.HumanoidArmorLayerMixin",
     "entity.ModelMixin",
     "entity.PlayerRendererMixin",
-    "invoker.AttackInvoker",
-    "player.ItemInHandLayerMixin",
-    "player.ItemInHandRendererMixin"
+    "invoker.AttackInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

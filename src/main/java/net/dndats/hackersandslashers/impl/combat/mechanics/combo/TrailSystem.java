@@ -64,7 +64,7 @@ public class TrailSystem {
             }
         }
 
-        float scaledMinDistSqr = (0.5f * scale) * (0.5f * scale);
+        float scaledMinDistSqr = (0.4f * scale) * (0.4f * scale);
         float scaledMaxJumpSqr = (2.0f * scale) * (2.0f * scale);
 
         List<TrailInstance> instances = entityTrails.computeIfAbsent(entityId, k -> new ArrayList<>());
@@ -88,7 +88,6 @@ public class TrailSystem {
             if (!currentInstance.points.isEmpty()) {
                 float jumpDist = currentInstance.points.getFirst().tip().distanceSquared(tipWorldPos);
 
-                // 2. Aplica a distância máxima dinâmica
                 if (jumpDist > scaledMaxJumpSqr) shouldStartNewTrail = true;
             }
         }
@@ -105,13 +104,12 @@ public class TrailSystem {
             TrailPoint last = points.getFirst();
             float distSqr = last.tip().distanceSquared(tipWorldPos);
 
-            // 3. Aplica a distância mínima dinâmica
             if (distSqr > scaledMinDistSqr) {
                 points.addFirst(new TrailPoint(baseWorldPos, tipWorldPos, now));
             }
         }
 
-        if (points.size() > 300) points.removeLast();
+        if (points.size() > 1000) points.removeLast();
     }
 
     @SubscribeEvent

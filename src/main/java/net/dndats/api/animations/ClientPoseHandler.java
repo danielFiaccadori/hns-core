@@ -5,9 +5,8 @@ import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeMod
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
@@ -65,7 +64,7 @@ public class ClientPoseHandler {
             }
         }
 
-        int fadeTicks = 10;
+        int fadeTicks = 5;
 
         if (poseLayer.wasAttacking) {
             poseLayer.currentPoseAnim = null;
@@ -74,7 +73,7 @@ public class ClientPoseHandler {
         }
 
         boolean isCharging = actionLayer != null && actionLayer.isActive();
-        boolean isCombatActive = ComboManager.attackSlowdownTicks > 0 || ComboManager.isChargingPowerAttack() || isCharging;
+        boolean isCombatActive = ComboManager.attackSlowdownTicks > 0 || ComboManager.isChargingPowerAttack();
 
         if (isCombatActive) {
             poseLayer.wasAttacking = true;

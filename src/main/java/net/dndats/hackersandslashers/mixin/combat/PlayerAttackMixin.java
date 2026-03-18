@@ -1,7 +1,7 @@
-package net.dndats.hackersandslashers.mixin.player;
+package net.dndats.hackersandslashers.mixin.combat;
 
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.mixin.accessor.AttackStrengthAccessor;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -110,9 +110,7 @@ public class PlayerAttackMixin {
     private boolean hns$disableVanillaSweeping(boolean originalIsSweeping) {
         Player player = (Player) (Object) this;
 
-        if (PlayerHelper.lastComboStep(player) != null) {
-            return false;
-        }
+        PlayerHelper.lastComboStep(player);
 
         return false;
     }

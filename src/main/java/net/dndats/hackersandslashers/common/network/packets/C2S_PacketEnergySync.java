@@ -37,6 +37,7 @@ public record C2S_PacketEnergySync(float energyValue) implements CustomPacketPay
         }
 
         if (context.flow().isServerbound()) {
+
         }
     }
 

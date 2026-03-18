@@ -1,8 +1,12 @@
 package net.dndats.hackersandslashers.mixin;
 
+import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,12 +24,36 @@ public abstract class CancelVanillaAttackMixin {
 
         if (player == null) return;
 
+        if (!ItemHelper.isMeleeWeapon(player.getMainHandItem())) {
+            return;
+        }
+
         if (player.getAttackStrengthScale(0F) < 1.0F) {
             cir.setReturnValue(false);
             cir.cancel();
             return;
         }
 
+        ItemCategory category = ItemHelper.getItemCategory(player.getMainHandItem());
+        boolean isLookingAtBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
+
+        if (ItemHelper.isMeleeWeapon(player.getMainHandItem())) {
+            if (category.equals(ItemCategory.WEAPON_TOOL) || category.equals(ItemCategory.TOOL)) {
+                if (!isLookingAtBlock) {
+                    hns$triggerCombo();
+                    player.resetAttackStrengthTicker();
+                    cir.setReturnValue(false);
+                }
+            } else {
+                hns$triggerCombo();
+                player.resetAttackStrengthTicker();
+                cir.setReturnValue(false);
+            }
+        }
+    }
+
+    @Unique
+    private void hns$triggerCombo() {
         if (ComboManager.isNextAttackPowerAttack) {
             ComboManager.powerAttackBehavior();
             ComboManager.isNextAttackPowerAttack = false;

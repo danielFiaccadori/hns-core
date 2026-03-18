@@ -5,6 +5,7 @@ import net.dndats.api.animations.HnSPlayerAttackController;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketChargeState;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketStartPowerAttack;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
@@ -20,7 +21,10 @@ import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
@@ -31,6 +35,9 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ComboManager {
 
@@ -54,6 +61,8 @@ public class ComboManager {
 
     public static boolean isNextAttackPowerAttack = false;
 
+    private static final Map<Integer, SimpleSoundInstance> activeChargeSounds = new ConcurrentHashMap<>();
+
     @OnlyIn(Dist.CLIENT)
     public static void handleInput(InputEvent.MouseButton.Pre event) {
         Minecraft mc = Minecraft.getInstance();
@@ -76,13 +85,16 @@ public class ComboManager {
 
                 var override = ItemHelper.resolvePresetStats(mc.player.getMainHandItem());
                 if (override != null && override.powerAttack != null) {
-                    pendingChargeAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? override.powerAttack.doubleHandedCharge :override.powerAttack.singleHandedCharge;
+                    pendingChargeAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? override.powerAttack.doubleHandedCharge : override.powerAttack.singleHandedCharge;
                     chargeAnimStartTime = System.currentTimeMillis() + VISUAL_CHARGE_DELAY_MS;
                 }
 
                 event.setCanceled(true);
             } else if (event.getAction() == GLFW.GLFW_RELEASE) {
                 if (pressStartTime != -1) {
+                    EnergyHelper.setContinuousDrainState(mc.player, false);
+                    stopChargeSound(mc.player.getId());
+
                     long holdDuration = System.currentTimeMillis() - pressStartTime;
 
                     pendingChargeAnim = null;
@@ -102,77 +114,72 @@ public class ComboManager {
         LocalPlayer player = mc.player;
         if (player == null) return;
 
-        float energyCost = 10.0f;
+        PlayerHelper.setComboIndex(player, 0);
+        setLastAttackTick(0);
 
-        if (EnergyHelper.tryConsume(player, energyCost)) {
-            PlayerHelper.setComboIndex(player, 0);
-            setLastAttackTick(0);
+        var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
 
-            var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
+        if (mainOverride != null && mainOverride.powerAttack != null) {
 
-            if (mainOverride != null && mainOverride.powerAttack != null) {
+            Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
-                Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+            PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack());
 
-                PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack());
+            String powerAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? mainOverride.powerAttack.doubleHandedAttack : mainOverride.powerAttack.singleHandedAttack;
 
-                String powerAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? mainOverride.powerAttack.doubleHandedAttack : mainOverride.powerAttack.singleHandedAttack;
+            boolean useLeft = false;
+            ItemStack attackItem = player.getMainHandItem();
 
-                boolean useLeft = false;
-                ItemStack attackItem = player.getMainHandItem();
-
-                if (mainOverride.powerAttack.usedHand != null) {
-                    switch (mainOverride.powerAttack.usedHand) {
-                        case LEFT -> {
-                            useLeft = true;
-                            attackItem = player.getOffhandItem();
-                        }
-                        case RIGHT -> {
-                            useLeft = false;
-                            attackItem = player.getMainHandItem();
-                        }
-                        case BOTH -> {
-                            useLeft = false;
-                            attackItem = player.getMainHandItem();
-                            // TODO: também pegar atributos de ambas as mãos
-                        }
+            if (mainOverride.powerAttack.usedHand != null) {
+                switch (mainOverride.powerAttack.usedHand) {
+                    case LEFT -> {
+                        useLeft = true;
+                        attackItem = player.getOffhandItem();
+                    }
+                    case RIGHT -> {
+                        useLeft = false;
+                        attackItem = player.getMainHandItem();
+                    }
+                    case BOTH -> {
+                        useLeft = false;
+                        attackItem = player.getMainHandItem();
+                        // TODO: também pegar atributos de ambas as mãos
                     }
                 }
-
-                PlayerHelper.setLastHandLeft(player, useLeft);
-                PlayerHelper.setLastAttackItem(player, attackItem);
-
-                AnimationHelper.playAnimation(player, powerAnim, 1.0f, useLeft);
-
-                String sound = mainOverride.powerAttack.releaseSound != null ?
-                        mainOverride.powerAttack.releaseSound : "entity.player.ohAttack.strong";
-
-                PlayerHelper.playSoundById(player, sound, 1.2f, 0.5f);
-
-                long holdDuration = System.currentTimeMillis() - pressStartTime;
-                float chargeProgress = Mth.clamp((float) holdDuration / MAX_CHARGE_TIME_FOR_PENALTY, 0f, 1f);
-                float maxDmg = mainOverride.powerAttack.maxDamageMultiplier != null ? mainOverride.powerAttack.maxDamageMultiplier : 2.0f;
-                float finalMultiplier = Mth.lerp(chargeProgress, 1.0f, maxDmg);
-
-                int frameHit = mainOverride.powerAttack.frameHit != null ? mainOverride.powerAttack.frameHit : 1;
-
-                int activeDuration = 8;
-                int recoveryTicks = 1;
-                int totalDuration = frameHit + activeDuration + recoveryTicks;
-
-                attackSlowdownTicks = totalDuration;
-                maxAttackSlowdownDuration = totalDuration;
-
-                BladeTracker.startAttack(player, powerAnim, frameHit, activeDuration, 1.5f, true, finalMultiplier);
             }
-        } else {
-            comboBehavior();
+
+            PlayerHelper.setLastHandLeft(player, useLeft);
+            PlayerHelper.setLastAttackItem(player, attackItem);
+
+            AnimationHelper.playAnimation(player, powerAnim, 1.0f, useLeft);
+
+            String sound = mainOverride.powerAttack.releaseSound != null ?
+                    mainOverride.powerAttack.releaseSound : "entity.player.ohAttack.strong";
+
+            PlayerHelper.playSoundById(player, sound, 1.2f, 0.5f);
+
+            long holdDuration = System.currentTimeMillis() - pressStartTime;
+            float chargeProgress = Mth.clamp((float) holdDuration / MAX_CHARGE_TIME_FOR_PENALTY, 0f, 1f);
+            float maxDmg = mainOverride.powerAttack.maxDamageMultiplier != null ? mainOverride.powerAttack.maxDamageMultiplier : 2.0f;
+            float finalMultiplier = Mth.lerp(chargeProgress, 1.0f, maxDmg);
+
+            int frameHit = mainOverride.powerAttack.frameHit != null ? mainOverride.powerAttack.frameHit : 1;
+
+            int activeDuration = 8;
+            int recoveryTicks = 1;
+            int totalDuration = frameHit + activeDuration + recoveryTicks;
+
+            attackSlowdownTicks = totalDuration;
+            maxAttackSlowdownDuration = totalDuration;
+
+            BladeTracker.startAttack(player, powerAnim, frameHit, activeDuration, 1.5f, true, finalMultiplier);
         }
     }
 
     private static void fizzleCharge(Player player) {
         pressStartTime = -1;
 
+        EnergyHelper.setContinuousDrainState(player, false);
         Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
         pendingChargeAnim = null;
@@ -186,76 +193,73 @@ public class ComboManager {
 
         if (player == null || PlayerHelper.isDodging(player)) return;
 
-        if (mc.hitResult == null || mc.hitResult.getType() == HitResult.Type.MISS || mc.hitResult.getType() == HitResult.Type.ENTITY) {
+        var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
+        var offOverride = ItemHelper.resolvePresetStats(player.getOffhandItem());
 
-            var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
-            var offOverride = ItemHelper.resolvePresetStats(player.getOffhandItem());
+        boolean hasMain = mainOverride != null && mainOverride.comboData != null && !mainOverride.comboData.combos.isEmpty();
+        if (!hasMain) return;
 
-            boolean hasMain = mainOverride != null && mainOverride.comboData != null && !mainOverride.comboData.combos.isEmpty();
-            if (!hasMain) return;
+        boolean hasOff = offOverride != null && offOverride.comboData != null && !offOverride.comboData.combos.isEmpty();
 
-            boolean hasOff = offOverride != null && offOverride.comboData != null && !offOverride.comboData.combos.isEmpty();
+        boolean sameStyle = hasOff && mainOverride.weaponStyle != null && mainOverride.weaponStyle == offOverride.weaponStyle;
+        boolean hasSpecialDualCombo = sameStyle && mainOverride.dualComboData != null && !mainOverride.dualComboData.combos.isEmpty();
 
-            boolean sameStyle = hasOff && mainOverride.weaponStyle != null && mainOverride.weaponStyle == offOverride.weaponStyle;
-            boolean hasSpecialDualCombo = sameStyle && mainOverride.dualComboData != null && !mainOverride.dualComboData.combos.isEmpty();
+        java.util.List<WeaponComboStep> comboList;
 
-            java.util.List<WeaponComboStep> comboList;
+        if (hasSpecialDualCombo) {
+            comboList = mainOverride.dualComboData.combos;
+        } else {
+            comboList = mainOverride.comboData.combos;
+        }
 
-            if (hasSpecialDualCombo) {
-                comboList = mainOverride.dualComboData.combos;
-            } else {
-                comboList = mainOverride.comboData.combos;
-            }
+        int comboIndex = PlayerHelper.getComboIndex(player);
+        int maxComboLength = comboList.size();
+        int idx = comboIndex % maxComboLength;
+        WeaponComboStep step = comboList.get(idx);
 
-            int comboIndex = PlayerHelper.getComboIndex(player);
-            int maxComboLength = comboList.size();
-            int idx = comboIndex % maxComboLength;
-            WeaponComboStep step = comboList.get(idx);
+        boolean useLeft = false;
+        ItemStack attackItem = player.getMainHandItem();
 
-            boolean useLeft = false;
-            ItemStack attackItem = player.getMainHandItem();
-
-            if (step.usedHand != null) {
-                switch (step.usedHand) {
-                    case LEFT -> {
-                        useLeft = true;
-                        attackItem = hasOff ? player.getOffhandItem() : player.getMainHandItem();
-                    }
-                    case RIGHT -> {
-                        useLeft = false;
-                        attackItem = player.getMainHandItem();
-                    }
-                    case BOTH -> {
-                        useLeft = false;
-                        attackItem = player.getMainHandItem();
-                        // TODO: pegar atributos de ambas as mãos
-                    }
+        if (step.usedHand != null) {
+            switch (step.usedHand) {
+                case LEFT -> {
+                    useLeft = true;
+                    attackItem = hasOff ? player.getOffhandItem() : player.getMainHandItem();
+                }
+                case RIGHT -> {
+                    useLeft = false;
+                    attackItem = player.getMainHandItem();
+                }
+                case BOTH -> {
+                    useLeft = false;
+                    attackItem = player.getMainHandItem();
+                    // TODO: pegar atributos de ambas as mãos
                 }
             }
-
-            PlayerHelper.setLastHandLeft(player, useLeft);
-            PlayerHelper.setLastStep(player, step);
-            PlayerHelper.setLastAttackItem(player, attackItem);
-
-            float finalAnimSpeed = calculateClampedSpeed(player, step);
-
-            int next = comboIndex + 1;
-            if (next >= maxComboLength) {
-                next = 0;
-            }
-
-            PlayerHelper.setComboIndex(player, next);
-            setLastAttackTick(0);
-
-            AnimationHelper.playAnimation(player, step.attack, finalAnimSpeed, useLeft);
-
-            PlayerHelper.playSoundById(player, step.attackSound, 1F,
-                    Math.clamp(step.haste, 0.9F, 3F) + (player.getRandom().nextFloat() - 0.5F) * 0.2F);
-
-            CameraEffects.onAttackTrigger();
-
-            handleAttackLogic(player, step, finalAnimSpeed);
         }
+
+        PlayerHelper.setLastHandLeft(player, useLeft);
+        PlayerHelper.setLastStep(player, step);
+        PlayerHelper.setLastAttackItem(player, attackItem);
+
+        float finalAnimSpeed = calculateClampedSpeed(player, step);
+
+        int next = comboIndex + 1;
+        if (next >= maxComboLength) {
+            next = 0;
+        }
+
+        PlayerHelper.setComboIndex(player, next);
+        setLastAttackTick(0);
+
+        AnimationHelper.playAnimation(player, step.attack, finalAnimSpeed, useLeft);
+
+        PlayerHelper.playSoundById(player, step.attackSound, 1F,
+                Math.clamp(step.haste, 0.9F, 3F) + (player.getRandom().nextFloat() - 0.5F) * 0.2F);
+
+        CameraEffects.onAttackTrigger();
+
+        handleAttackLogic(player, step, finalAnimSpeed);
     }
 
     public static void handleComboReset(ClientTickEvent.Post event) {
@@ -271,7 +275,7 @@ public class ComboManager {
                     var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
 
                     if (layer instanceof HnSPlayerAttackController animCtrl) {
-                        animCtrl.speedModifier.setDynamicSpeed(0.75f);
+                        animCtrl.speedModifier.setDynamicSpeed(0.8f);
                     }
                 }
             }
@@ -282,6 +286,15 @@ public class ComboManager {
 
             if (pressStartTime != -1) {
                 long heldTime = System.currentTimeMillis() - pressStartTime;
+
+                if (heldTime > 200) {
+                    EnergyHelper.setContinuousDrainState(player, true);
+
+                    if (!EnergyHelper.tryConsume(player, 0.25f)) {
+                        fizzleCharge(player);
+                        return;
+                    }
+                }
 
                 if (heldTime >= VISUAL_CHARGE_DELAY_MS + 500) {
                     spawnChargeParticles(player, (int) heldTime);
@@ -295,6 +308,8 @@ public class ComboManager {
             if (pendingChargeAnim != null && chargeAnimStartTime != -1) {
                 if (System.currentTimeMillis() >= chargeAnimStartTime) {
                     Animator.playPowerAttackChargeAnimation(player, pendingChargeAnim);
+
+                    startChargeSound(player.getId(), player);
 
                     pendingChargeAnim = null;
                     chargeAnimStartTime = -1;
@@ -417,6 +432,30 @@ public class ComboManager {
     }
 
     // Helpers
+
+    public static void startChargeSound(int entityId, Player player) {
+        stopChargeSound(entityId);
+
+        SimpleSoundInstance newSound = new SimpleSoundInstance(
+                net.dndats.hackersandslashers.common.setup.ModSounds.POWER_ATTACK_CHARGING_LOOP.get(),
+                SoundSource.PLAYERS,
+                1.0F, 1.0F,
+                RandomSource.create(),
+                player.getX(), player.getY(), player.getZ()
+        );
+
+        Minecraft.getInstance().getSoundManager().play(newSound);
+        activeChargeSounds.put(entityId, newSound);
+    }
+
+    public static void stopChargeSound(int entityId) {
+        SimpleSoundInstance soundToStop = activeChargeSounds.get(entityId);
+
+        if (soundToStop != null) {
+            Minecraft.getInstance().getSoundManager().stop(soundToStop);
+            activeChargeSounds.remove(entityId);
+        }
+    }
 
     public static int getMaxLastAttackTick() {
         return MAX_LAST_ATTACK_COMBO_DURATION;
