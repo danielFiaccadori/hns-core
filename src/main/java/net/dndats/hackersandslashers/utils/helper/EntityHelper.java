@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.common.data.MobData;
+import net.dndats.hackersandslashers.common.data.MobNeuralController;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnDetectionIndicatorParticle;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
@@ -10,7 +10,6 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseStimuli;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.EntityTypeTags;
@@ -260,7 +259,7 @@ public class EntityHelper {
 
     // Helper for ModDataAttachments Access
 
-    private static MobData getDetectabilityData(Mob mob) {
+    private static MobNeuralController getDetectabilityData(Mob mob) {
         return mob.getData(ModDataAttachments.MOB_DATA);
     }
 

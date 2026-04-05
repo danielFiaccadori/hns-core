@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class MobData implements INBTSerializable<CompoundTag> {
+public class MobNeuralController implements INBTSerializable<CompoundTag> {
 
     // Changed to final (if it not works, then remove the final)
     private final HashMap<UUID, SuspicionEntry> suspicionEntries = new LinkedHashMap<>();

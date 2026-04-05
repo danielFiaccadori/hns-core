@@ -88,5 +88,11 @@
     "sounds": [
       "hackersandslashers:charging_loop"
     ]
+  },
+  "power_attack": {
+    "subtitle": "Power attack hit",
+    "sounds": [
+      "hackersandslashers:power_attack"
+    ]
   }
 }

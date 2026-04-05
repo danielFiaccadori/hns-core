@@ -107,7 +107,7 @@ public class BladeTracker {
         attackTicksLeft = durationTicks;
         visualTrailTicks = durationTicks + TRAIL_FADE_EXTENSION;
 
-        PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(durationTicks, PlayerHelper.wasLastAttackLeftHanded(player)));
+        PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(durationTicks, warmupTicks, PlayerHelper.wasLastAttackLeftHanded(player), currentDirection, currentShape));
 
         hitEntities.clear();
         hasHitGround = false;

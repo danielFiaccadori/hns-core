@@ -156,7 +156,7 @@ public class ComboManager {
             String sound = mainOverride.powerAttack.releaseSound != null ?
                     mainOverride.powerAttack.releaseSound : "entity.player.ohAttack.strong";
 
-            PlayerHelper.playSoundById(player, sound, 1.2f, 0.5f);
+            PlayerHelper.playSoundById(player, sound, 0.75f, 1f);
 
             long holdDuration = System.currentTimeMillis() - pressStartTime;
             float chargeProgress = Mth.clamp((float) holdDuration / MAX_CHARGE_TIME_FOR_PENALTY, 0f, 1f);
@@ -180,6 +180,7 @@ public class ComboManager {
         pressStartTime = -1;
 
         EnergyHelper.setContinuousDrainState(player, false);
+        stopChargeSound(player.getId());
         Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
         pendingChargeAnim = null;
