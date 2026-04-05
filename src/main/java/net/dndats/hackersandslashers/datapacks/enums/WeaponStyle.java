@@ -15,7 +15,8 @@ public enum WeaponStyle {
 
     // TWO-HANDED
     SLICER(WeaponHandedness.ONE_HANDED, "slicer",  "parry_slicer", List.of("katana", "uchigatana")),
-    GREATSWORD(WeaponHandedness.TWO_HANDED, "greatsword", "parry_long", List.of("claymore", "greatsword", "zweihander", "broadsword")),
+    GREATSWORD(WeaponHandedness.TWO_HANDED, "greatsword", "parry_long", List.of("claymore", "greatsword", "zweihander")),
+    BROADSWORD(WeaponHandedness.TWO_HANDED, "broadsword", "parry_long", List.of("broadsword")),
     SPEAR(WeaponHandedness.TWO_HANDED, "spear", "parry_staff", List.of("spear", "glaive", "halberd", "pike", "lance", "trident")),
     BATTLEAXE(WeaponHandedness.TWO_HANDED, "battleaxe",  "parry_heavy", List.of("battleaxe", "warhammer", "maul")),
     STAFF(WeaponHandedness.TWO_HANDED, "staff",  "parry_staff", List.of("staff", "pole")),
@@ -42,15 +43,23 @@ public enum WeaponStyle {
     public static WeaponStyle identify(ItemStack stack) {
         String name = ItemHelper.getRegistryName(stack).toLowerCase();
 
+        WeaponStyle bestMatch = UNKNOWN;
+        int longestMatch = 0;
+
         for (WeaponStyle style : values()) {
             if (style == UNKNOWN) continue;
+
             for (String keyword : style.keywords) {
                 if (name.contains(keyword)) {
-                    return style;
+                    if (keyword.length() > longestMatch) {
+                        bestMatch = style;
+                        longestMatch = keyword.length();
+                    }
                 }
             }
         }
 
-        return UNKNOWN;
+        return bestMatch;
     }
+
 }

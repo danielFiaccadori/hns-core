@@ -5,9 +5,10 @@ import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeMod
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -25,8 +26,11 @@ public class ClientPoseHandler {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        if (mc.level == null) return;
 
-        updatePlayerPose(mc.player);
+        for (AbstractClientPlayer player : mc.level.players()) {
+            updatePlayerPose(player);
+        }
     }
 
     public static void updatePlayerPose(AbstractClientPlayer player) {
@@ -73,7 +77,17 @@ public class ClientPoseHandler {
         }
 
         boolean isCharging = actionLayer != null && actionLayer.isActive();
-        boolean isCombatActive = ComboManager.attackSlowdownTicks > 0 || ComboManager.isChargingPowerAttack();
+        boolean isCombatActive = false;
+
+        if (player == Minecraft.getInstance().player) {
+            isCombatActive = ComboManager.attackSlowdownTicks > 0 || ComboManager.isChargingPowerAttack();
+        } else {
+            RemoteAttackManager.RemoteTrail info = RemoteAttackManager.getTrail(player.getId());
+
+            if (info != null && (info.ticksLeft > 0 || info.warmupLeft > 0)) {
+                isCombatActive = true;
+            }
+        }
 
         if (isCombatActive) {
             poseLayer.wasAttacking = true;

@@ -45,7 +45,7 @@
     "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_diagonal_rightswing",
     "double_handed_attack": "hackersandslashers:hnsattack_doublethrust",
     "charge_sound": "hackersandslashers:charging_loop",
-    "attack_sound": "hackersandslashers:thrust",
+    "release_sound": "hackersandslashers:power_attack",
     "maxDamageMultiplier": 2.0,
     "releaseMovespeedBoost": 1.0,
     "boostDuration": 10

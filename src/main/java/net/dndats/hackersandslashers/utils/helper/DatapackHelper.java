@@ -67,14 +67,12 @@ public class DatapackHelper {
                 if (jsonConfig.visualAccuracy != null) resolvedConfig.visualAccuracy = jsonConfig.visualAccuracy;
                 if (jsonConfig.auditiveAccuracy != null) resolvedConfig.auditiveAccuracy = jsonConfig.auditiveAccuracy;
                 if (jsonConfig.hasTrueSight != null) resolvedConfig.hasTrueSight = jsonConfig.hasTrueSight;
-                if (jsonConfig.packTactics != null)
-                    resolvedConfig.packTactics = jsonConfig.packTactics;
+                if (jsonConfig.packTactics != null) resolvedConfig.packTactics = jsonConfig.packTactics;
                 if (jsonConfig.canSearch != null) resolvedConfig.canSearch = jsonConfig.canSearch;
                 if (jsonConfig.canLookAround != null) resolvedConfig.canLookAround = jsonConfig.canLookAround;
                 if (jsonConfig.hasTrueSight != null) resolvedConfig.hasTrueSight = jsonConfig.hasTrueSight;
                 if (jsonConfig.canSwitchTargets != null) resolvedConfig.canSwitchTargets = jsonConfig.canSwitchTargets;
-                if (jsonConfig.rangedAttackRange != null)
-                    resolvedConfig.rangedAttackRange = jsonConfig.rangedAttackRange;
+                if (jsonConfig.rangedAttackRange != null) resolvedConfig.rangedAttackRange = jsonConfig.rangedAttackRange;
             }
             if (!override.modifiers.isEmpty()) {
                 for (String modifierId : override.modifiers) {

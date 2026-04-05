@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.mixin.combat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponColorCache;
 import net.dndats.hackersandslashers.utils.FancyLogger;
@@ -80,14 +81,32 @@ public class ItemInHandLayerMixin {
     @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
     private void HnS$captureThirdPersonTrail(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, HumanoidArm arm, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
 
-        if (entity == Minecraft.getInstance().player) {
+        if (entity instanceof Player player) {
 
-            boolean isAttacking = BladeTracker.isEffectivelyAttacking();
+            boolean isAttacking = false;
+            boolean isAttackOffhand = false;
+            BladeTracker.SwingDirection swingDirection = BladeTracker.SwingDirection.ANY;
+            BladeTracker.AttackShape attackShape = BladeTracker.AttackShape.NONE;
+
+            if (player == Minecraft.getInstance().player) {
+                isAttacking = BladeTracker.isEffectivelyAttacking();
+                isAttackOffhand = PlayerHelper.wasLastAttackLeftHanded(player);
+                swingDirection = BladeTracker.getCurrentSwingDirection();
+                attackShape = BladeTracker.getCurrentAttackShape();
+            } else {
+                RemoteAttackManager.RemoteTrail info = RemoteAttackManager.getTrail(player.getId());
+
+                if (info != null && info.warmupLeft <= 0 && info.ticksLeft > 0) {
+                    isAttacking = true;
+                    isAttackOffhand = info.isOffhand;
+                    swingDirection = info.direction;
+                    attackShape = info.shape;
+                }
+            }
+
             if (!isAttacking) return;
 
-            Player player = (Player) entity;
             boolean isRenderArmLeft = (arm == HumanoidArm.LEFT);
-            boolean isAttackOffhand = PlayerHelper.wasLastAttackLeftHanded(player);
 
             var currentStep = PlayerHelper.lastComboStep(player);
             boolean isBothHands = false;
@@ -102,9 +121,6 @@ public class ItemInHandLayerMixin {
 
             var override = ItemHelper.resolvePresetStats(stack);
             if (override != null && override.visuals != null) {
-
-                BladeTracker.SwingDirection swingDirection = BladeTracker.getCurrentSwingDirection();
-                BladeTracker.AttackShape attackShape = BladeTracker.getCurrentAttackShape();
 
                 if (attackShape == BladeTracker.AttackShape.SWING || attackShape == BladeTracker.AttackShape.OVERHEAD) {
 

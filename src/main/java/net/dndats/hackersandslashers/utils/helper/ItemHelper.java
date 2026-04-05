@@ -161,12 +161,13 @@ public class ItemHelper {
 
     public static ItemCategory getItemCategory(ItemStack itemStack) {
         boolean isSword = itemStack.is(ItemTags.SWORD_ENCHANTABLE);
+        boolean isMace = itemStack.is(ItemTags.MACE_ENCHANTABLE);
         boolean isAxe = itemStack.is(ItemTags.AXES);
 
 //        boolean isPickaxe = itemStack.is(ItemTags.PICKAXES);
 //        boolean isShovel = itemStack.is(ItemTags.SHOVELS);
 
-        if (isSword) return ItemCategory.WEAPON;
+        if (isSword || isMace) return ItemCategory.WEAPON;
         else if (isAxe) return ItemCategory.WEAPON_TOOL;
         else return ItemCategory.TOOL;
     }

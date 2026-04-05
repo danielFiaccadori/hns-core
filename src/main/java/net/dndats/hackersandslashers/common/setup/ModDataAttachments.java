@@ -36,8 +36,8 @@ public class ModDataAttachments {
     );
 
     // Mobs
-    public static final Supplier<AttachmentType<MobData>> MOB_DATA = ATTACHMENT_TYPES.register("mob_data", () ->
-            AttachmentType.serializable(MobData::new).build());
+    public static final Supplier<AttachmentType<MobNeuralController>> MOB_DATA = ATTACHMENT_TYPES.register("mob_data", () ->
+            AttachmentType.serializable(MobNeuralController::new).build());
 
     public static void register(IEventBus eventBus) {
         ATTACHMENT_TYPES.register(eventBus);

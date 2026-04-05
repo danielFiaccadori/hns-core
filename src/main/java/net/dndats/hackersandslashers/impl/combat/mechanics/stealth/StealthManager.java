@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.data.MobData;
+import net.dndats.hackersandslashers.common.data.MobNeuralController;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseType;
 import net.dndats.hackersandslashers.utils.helper.*;
@@ -189,7 +189,7 @@ public class StealthManager {
 
     public static void decayMobAlert(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide()) {
-            MobData data = mob.getData(ModDataAttachments.MOB_DATA);
+            MobNeuralController data = mob.getData(ModDataAttachments.MOB_DATA);
             Map<UUID, Double> alerts = data.getSightedPlayers();
 
             if (alerts.isEmpty()) return;

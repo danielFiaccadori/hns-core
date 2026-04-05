@@ -132,25 +132,23 @@ public class TargetSelectorManager {
             if (!TargetSelectorHelper.hasAggroLeader(mob))
                 TargetSelectorHelper.setAggroLeader(effectApplier, mob, true);
 
-            if (event.getEffectInstance() != null) {
-                if (!event.getEffectInstance().getEffect().value().isBeneficial()) {
-                    TargetSelectorHelper.addTarget(effectApplier, mob);
+            event.getEffectInstance();
+            if (!event.getEffectInstance().getEffect().value().isBeneficial()) {
+                TargetSelectorHelper.addTarget(effectApplier, mob);
 
-                    if (!mob.hasEffect(event.getEffectInstance().getEffect()) || event.getEffectInstance().getEffect().value().isInstantenous()) {
-                        updateStats(AggroParameter.EFFECT_APPLIED,
-                                event.getEffectInstance().getDuration(), mob, effectApplier);
-                    }
+                if (!mob.hasEffect(event.getEffectInstance().getEffect()) || event.getEffectInstance().getEffect().value().isInstantenous()) {
+                    updateStats(AggroParameter.EFFECT_APPLIED,
+                            event.getEffectInstance().getDuration(), mob, effectApplier);
                 }
             }
         } else if (event.getEffectSource() instanceof LivingEntity effectApplier && event.getEntity() instanceof Player targetPlayer) {
-            if (event.getEffectInstance() != null) {
-                if (event.getEffectInstance().getEffect().value().isBeneficial()) {
-                    if (!targetPlayer.hasEffect(event.getEffectInstance().getEffect()) || event.getEffectInstance().getEffect().value().isInstantenous()) {
-                        effectApplier.level().getEntitiesOfClass(Mob.class, targetPlayer.getBoundingBox().inflate(32)).stream().filter(mob ->
-                                TargetSelectorHelper.containsTarget(targetPlayer, mob)).forEach(mob ->
-                                updateStats(AggroParameter.EFFECT_APPLIED,
-                                        event.getEffectInstance().getDuration(), mob, effectApplier));
-                    }
+            event.getEffectInstance();
+            if (event.getEffectInstance().getEffect().value().isBeneficial()) {
+                if (!targetPlayer.hasEffect(event.getEffectInstance().getEffect()) || event.getEffectInstance().getEffect().value().isInstantenous()) {
+                    effectApplier.level().getEntitiesOfClass(Mob.class, targetPlayer.getBoundingBox().inflate(32)).stream().filter(mob ->
+                            TargetSelectorHelper.containsTarget(targetPlayer, mob)).forEach(mob ->
+                            updateStats(AggroParameter.EFFECT_APPLIED,
+                                    event.getEffectInstance().getDuration(), mob, effectApplier));
                 }
             }
         }

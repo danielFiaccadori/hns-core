@@ -4,6 +4,7 @@ import me.shedaniel.autoconfig.ConfigData;
 import me.shedaniel.autoconfig.annotation.Config;
 import me.shedaniel.cloth.clothconfig.shadowed.blue.endless.jankson.Comment;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 
 import java.util.HashSet;
@@ -119,6 +120,8 @@ public class ServerConfig implements ConfigData {
             );
 
     private String getSoundKey(SoundEvent soundEvent) {
+        ResourceLocation location = BuiltInRegistries.SOUND_EVENT.getKey(soundEvent);
+        if (location == null) return "";
         return BuiltInRegistries.SOUND_EVENT.getKey(soundEvent).toString();
     }
 
