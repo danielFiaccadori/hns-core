@@ -135,7 +135,7 @@ public class PlayerAnimator {
                 .setShowArmor(false).setShowRightArm(!player.getMainHandItem().isEmpty()).setShowLeftArm(shouldAttackDisplayLeftArm));
         // TODO: mostrar a mão esquerda caso a arma segurada seja dual-handed
 
-        int fadeLen = animationId.contains("sheathe") ? 10 : 2;
+        int fadeLen = animationId.contains("sheathe") ? 5 : 2;
         AbstractFadeModifier fade = AbstractFadeModifier.standardFadeIn(fadeLen, EasingType.EASE_IN_OUT_QUAD);
         FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge"));
 

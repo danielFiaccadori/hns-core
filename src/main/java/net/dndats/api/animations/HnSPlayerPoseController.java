@@ -19,13 +19,18 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
     public final CombatAlignmentModifier combatModifier;
     public boolean wasAttacking = false;
     public ResourceLocation currentPoseAnim = null;
+    public final DynamicAttackSpeedModifier speedModifier;
 
     public HnSPlayerPoseController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> PlayState.CONTINUE);
 
+        this.speedModifier = new DynamicAttackSpeedModifier(1.0F);
+
         this.mirrorModifier = new MirrorModifier();
         this.mirrorModifier.enabled = false;
+
         this.addModifierBefore(this.mirrorModifier);
+        this.addModifierLast(this.speedModifier);
 
         this.combatModifier = new CombatAlignmentModifier(player);
         this.addModifierLast(this.combatModifier);

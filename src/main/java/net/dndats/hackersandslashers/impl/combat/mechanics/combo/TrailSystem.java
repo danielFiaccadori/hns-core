@@ -125,7 +125,7 @@ public class TrailSystem {
         Minecraft mc = Minecraft.getInstance();
         MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
 
-        RenderType renderType = ModRenderTypes.TRAIL;
+        RenderType renderType = ModRenderTypes.TRAIL_TRANSLUCENT;
         VertexConsumer consumer = bufferSource.getBuffer(renderType);
 
         Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();

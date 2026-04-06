@@ -14,8 +14,8 @@ public class ModRenderTypes extends RenderType {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
     }
 
-    public static final RenderType TRAIL = RenderType.create(
-            "weapon_trail",
+    public static final RenderType TRAIL_TRANSLUCENT = RenderType.create(
+            "weapon_trail_base",
             DefaultVertexFormat.POSITION_TEX_COLOR,
             VertexFormat.Mode.QUADS,
             256,
@@ -23,19 +23,30 @@ public class ModRenderTypes extends RenderType {
             true,
             RenderType.CompositeState.builder()
                     .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
-                    .setTextureState(new RenderStateShard.TextureStateShard(
-                            TrailSystem.TRAIL_TEXTURE,
-                            true,
-                            false
-                    ))
-
-                    .setTransparencyState(RenderType.LIGHTNING_TRANSPARENCY)
-
+                    .setTextureState(new RenderStateShard.TextureStateShard(TrailSystem.TRAIL_TEXTURE, true, false))
+                    .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
                     .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
                     .setWriteMaskState(RenderType.COLOR_WRITE)
                     .setCullState(RenderType.NO_CULL)
                     .setLightmapState(RenderType.NO_LIGHTMAP)
+                    .createCompositeState(false)
+    );
 
+    public static final RenderType TRAIL_EMISSIVE = RenderType.create(
+            "weapon_trail_enchant",
+            DefaultVertexFormat.POSITION_TEX_COLOR,
+            VertexFormat.Mode.QUADS,
+            256,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
+                    .setTextureState(new RenderStateShard.TextureStateShard(TrailSystem.TRAIL_TEXTURE, true, false))
+                    .setTransparencyState(RenderType.LIGHTNING_TRANSPARENCY)
+                    .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(RenderType.COLOR_WRITE)
+                    .setCullState(RenderType.NO_CULL)
+                    .setLightmapState(RenderType.NO_LIGHTMAP)
                     .createCompositeState(false)
     );
 
