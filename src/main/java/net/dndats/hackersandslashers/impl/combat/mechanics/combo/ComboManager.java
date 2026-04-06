@@ -393,16 +393,14 @@ public class ComboManager {
 
         float rangeMultiplier = weaponStats != null && weaponStats.attackRange != null ? weaponStats.attackRange : 1;
 
-        int finalStartDelay = startDelay;
-        int finalActiveDuration = activeDuration;
-
         if (animSpeed > 0) {
             startDelay = Math.max(0, (int) (startDelay / animSpeed));
             activeDuration = Math.max(2, (int) (activeDuration / animSpeed));
         }
 
-        int recoveryTicks = 5;
-        int totalDuration = finalStartDelay + finalActiveDuration + recoveryTicks;
+        int recoveryTicks = animSpeed > 0 ? Math.max(1, (int) (5 / animSpeed)) : 5;
+
+        int totalDuration = startDelay + activeDuration + recoveryTicks;
 
         attackSlowdownTicks = totalDuration;
         maxAttackSlowdownDuration = totalDuration;
