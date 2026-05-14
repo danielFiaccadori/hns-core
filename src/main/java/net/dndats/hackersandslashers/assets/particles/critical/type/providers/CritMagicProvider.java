@@ -1,8 +1,8 @@
 package net.dndats.hackersandslashers.assets.particles.critical.type.providers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.assets.particles.critical.type.instance.CritMagic;
+import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;

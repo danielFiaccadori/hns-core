@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
 import net.dndats.hackersandslashers.client.rendering.StealthModeBufferSource;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
@@ -10,13 +9,11 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import net.neoforged.neoforge.event.entity.living.EffectParticleModificationEvent;
 
 import java.util.HashMap;
 import java.util.HashSet;

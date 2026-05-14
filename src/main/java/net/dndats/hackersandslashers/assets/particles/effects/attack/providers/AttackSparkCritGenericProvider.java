@@ -1,8 +1,8 @@
 package net.dndats.hackersandslashers.assets.particles.effects.attack.providers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.assets.particles.effects.attack.instance.AttackSparkCritGeneric;
+import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;

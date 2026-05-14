@@ -1,5 +1,4 @@
 {
-  "handedness": "TWO_HANDED",
   "attackRange": "1",
   "combos": [
     {
@@ -10,6 +9,15 @@
       "haste": "1"
     }
   ],
+  "powerAttack": {
+    "single_handed_charge": "hackersandslashers:charge_generic_oh",
+    "double_handed_charge": "hackersandslashers:charge_generic_dh",
+    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_thrust",
+    "double_handed_attack": "hackersandslashers:hnsattack_double_handed_thrust",
+    "charge_sound": "hackersandslashers:charging_loop",
+    "attack_sound": "hackersandslashers:medium_thrust",
+    "maxDamageMultiplier": 2.0
+  },
   "visuals": {
     "trailStart": [0.0, 0.1, 0.0],
     "trailEnd": [0.0, 2, 0.0]

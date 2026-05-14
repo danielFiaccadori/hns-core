@@ -10,8 +10,10 @@ import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.config.ClientConfigWrapper;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.WeaponPresetManager;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
 import net.dndats.hackersandslashers.impl.tooltips.ClientHandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
@@ -49,6 +51,9 @@ public class HackersAndSlashersClient {
     public static void onRegisterReloadListener(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(WeaponStatOverrideLoader.INSTANCE);
         event.registerReloadListener(MobBehaviorOverrideLoader.INSTANCE);
+        event.registerReloadListener(MoveDefinitionLoader.INSTANCE);
+
+        event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
 
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
             try {

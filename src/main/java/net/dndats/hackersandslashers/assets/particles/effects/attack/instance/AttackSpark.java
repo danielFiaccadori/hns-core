@@ -40,7 +40,7 @@ public class AttackSpark extends TextureSheetParticle {
         this.gravity = 0.0F;
         this.hasPhysics = false;
 
-        double spread = 0.6;
+        double spread = 0.7;
 
         double speedFactor = 0.6;
 
@@ -95,8 +95,17 @@ public class AttackSpark extends TextureSheetParticle {
             billboardRotation.rotateZ(currentRoll);
         }
 
-        float halfWidth = this.sparkWidth / 2.0f;
-        float halfLength = this.sparkLength / 2.0f;
+        float progress = ((float)this.age + partialTick) / (float)this.lifetime;
+
+        float scale = 1.0F;
+
+        if (progress > 0.7F) {
+            float shrinkProgress = (progress - 0.7F) / 0.3F;
+            scale = 1.0F - (shrinkProgress * shrinkProgress);
+        }
+
+        float halfWidth = (this.sparkWidth / 2.0f) * scale;
+        float halfLength = (this.sparkLength / 2.0f) * scale;
 
         Vector3f[] vertices = new Vector3f[]{
                 new Vector3f(-halfWidth + (halfWidth * baseSkew), -halfLength, 0.0f),
@@ -108,8 +117,6 @@ public class AttackSpark extends TextureSheetParticle {
         for (Vector3f vertex : vertices) {
             vertex.rotate(billboardRotation);
         }
-
-        float progress = ((float)this.age + partialTick) / (float)this.lifetime;
 
         float alphaCurve = (float) Math.sin(progress * Math.PI);
         float alpha = Mth.clamp(alphaCurve * alphaCurve, 0.0F, 1.0F);

@@ -106,7 +106,7 @@ public class DamageManager {
                     float rotationOffset = 0f;
 
                     if (step != null) {
-                        String animName = step.attack.toLowerCase();
+                        String animName = step.moveId.toLowerCase();
                         if (animName.contains("right")) {
                             rotationOffset = 45f;
                         } else if (animName.contains("left")) {
@@ -155,7 +155,7 @@ public class DamageManager {
             if (step != null) {
                 float strength = event.getStrength() * step.damageMultiplier / 2;
 
-                String animName = step.attack;
+                String animName = step.moveId;
                 float rotationOffset = 0f;
 
                 if (animName.contains("right")) {

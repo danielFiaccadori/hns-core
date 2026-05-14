@@ -36,7 +36,7 @@ public record S2C_PacketPlayCameraShake(int duration, float intensity) implement
 
     @OnlyIn(Dist.CLIENT)
     private static void handleClientData(S2C_PacketPlayCameraShake message) {
-        if (HackersAndSlashersClient.config != null && HackersAndSlashersClient.config.enable_critical_burst) {
+        if (HackersAndSlashersClient.config != null && HackersAndSlashersClient.config.combat_particles.enable_critical_burst) {
             CameraEffects.triggerCameraShake(message.duration, message.intensity);
         }
     }

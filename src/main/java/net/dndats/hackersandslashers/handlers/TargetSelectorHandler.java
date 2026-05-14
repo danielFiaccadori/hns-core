@@ -1,20 +1,17 @@
 package net.dndats.hackersandslashers.handlers;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.TargetSelectorManager;
-import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
 import net.dndats.api.events.PlayerBashEvent;
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
+import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.TargetSelectorManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
-import net.dndats.hackersandslashers.utils.helper.EntityHelper;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Mob;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
-
-import java.util.Objects;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class TargetSelectorHandler {

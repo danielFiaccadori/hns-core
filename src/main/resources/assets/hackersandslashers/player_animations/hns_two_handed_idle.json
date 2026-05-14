@@ -1,0 +1,26 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"hns_two_handed_idle": {
+			"loop": true,
+			"bones": {
+				"right_arm": {
+					"rotation": {
+						"vector": [-66.5734, -30.2624, 15.1979]
+					},
+					"position": {
+						"vector": [0, -1, 0]
+					}
+				},
+				"left_arm": {
+					"rotation": {
+						"vector": [-36.0051, 18.7475, 23.8586]
+					},
+					"position": {
+						"vector": [-1, 0, -2]
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,18 +1,19 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketUpdateClientTargetData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.CombatStats;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
 
 public class TargetSelectorHelper {
@@ -79,10 +80,14 @@ public class TargetSelectorHelper {
     public static void addTarget(LivingEntity player, Mob mob) {
         mob.getData(ModDataAttachments.MOB_DATA).addTarget(player);
         if (TargetSelectorHelper.getTargets(mob).isEmpty()) EntityHelper.setAlertState(mob, AlertState.COMBAT);
+
+        syncTargetsToClients(mob);
     }
 
     public static void removeTarget(LivingEntity entity, Mob mob) {
         mob.getData(ModDataAttachments.MOB_DATA).removeTarget(entity);
+
+        syncTargetsToClients(mob);
     }
 
     public static CombatStats getTarget(LivingEntity player, Mob mob) {
@@ -95,6 +100,8 @@ public class TargetSelectorHelper {
 
     public static void clearTargets(Mob mob) {
         mob.getData(ModDataAttachments.MOB_DATA).clearTargets();
+
+        syncTargetsToClients(mob);
     }
 
     public static HashMap<LivingEntity, CombatStats> getTargets(Mob mob) {
@@ -111,11 +118,22 @@ public class TargetSelectorHelper {
     }
 
     public static boolean isAggroLeader(LivingEntity player, Mob mob) {
-        return mob.getData(ModDataAttachments.MOB_DATA).queryTargets().get(player).isAggroLeader();
+        CombatStats stats = getTarget(player, mob);
+        return stats != null && stats.isAggroLeader();
     }
 
     public static boolean hasTargets(Mob mob) {
         return !mob.getData(ModDataAttachments.MOB_DATA).queryTargets().isEmpty();
+    }
+
+    public static void syncTargetsToClients(Mob mob) {
+        if (mob.level().isClientSide()) return;
+
+        List<Integer> targetIds = getTargets(mob).keySet().stream()
+                .map(LivingEntity::getId)
+                .toList();
+
+        PacketDistributor.sendToPlayersTrackingEntity(mob, new S2C_PacketUpdateClientTargetData(mob.getId(), targetIds));
     }
 
 }

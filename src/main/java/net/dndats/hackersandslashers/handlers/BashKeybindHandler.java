@@ -1,8 +1,8 @@
 package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerBashExecute;
+import net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.minecraft.client.Minecraft;

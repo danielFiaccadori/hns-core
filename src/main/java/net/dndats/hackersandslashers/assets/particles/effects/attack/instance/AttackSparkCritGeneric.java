@@ -21,6 +21,9 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
     private float sparkLength;
     private float sparkWidth;
 
+    private final float baseSkew;
+    private final float topSkew;
+
     public AttackSparkCritGeneric(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
         super(world, x, y, z);
 
@@ -41,6 +44,9 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
 
         this.sparkLength = 0.2F + this.random.nextFloat();
         this.sparkWidth = 0.08F + this.random.nextFloat() * 0.15F;
+
+        this.baseSkew = (this.random.nextFloat() - 0.5F) * 0.5F;
+        this.topSkew = (this.random.nextFloat() - 0.5F) * 0.5F;
 
         int colorValue = HackersAndSlashersClient.config.damage_flash_colors.CRITICAL_HIT;
         float baseR = ((colorValue >> 16) & 0xFF) / 255.0F;
@@ -80,22 +86,31 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
             billboardRotation.rotateZ(currentRoll);
         }
 
-        float halfWidth = this.sparkWidth / 2.0f;
-        float halfLength = this.sparkLength / 2.0f;
+        float progress = ((float)this.age + partialTick) / (float)this.lifetime;
+
+        float scale = 1.0F;
+
+        if (progress > 0.7F) {
+            float shrinkProgress = (progress - 0.7F) / 0.3F;
+            scale = 1.0F - (shrinkProgress * shrinkProgress);
+        }
+
+        float halfWidth = (this.sparkWidth / 2.0f) * scale;
+        float halfLength = (this.sparkLength / 2.0f) * scale;
+
         Vector3f[] vertices = new Vector3f[]{
-                new Vector3f(-halfWidth, -halfLength, 0.0f),
-                new Vector3f( halfWidth, -halfLength, 0.0f),
-                new Vector3f( halfWidth,  halfLength, 0.0f),
-                new Vector3f(-halfWidth,  halfLength, 0.0f)
+                new Vector3f(-halfWidth + (halfWidth * baseSkew), -halfLength, 0.0f),
+                new Vector3f( halfWidth + (halfWidth * baseSkew), -halfLength, 0.0f),
+                new Vector3f( halfWidth + (halfWidth * topSkew),   halfLength, 0.0f),
+                new Vector3f(-halfWidth + (halfWidth * topSkew),   halfLength, 0.0f)
         };
 
         for (Vector3f vertex : vertices) {
             vertex.rotate(billboardRotation);
         }
 
-        float progress = (float)this.age / (float)this.lifetime;
-        float easedProgress = progress * progress;
-        float alpha = 1.0f - Mth.clamp(easedProgress, 0.0f, 1.0f);
+        float alphaCurve = (float) Math.sin(progress * Math.PI);
+        float alpha = Mth.clamp(alphaCurve * alphaCurve, 0.0F, 1.0F);
 
         int light = this.getLightColor(partialTick);
 

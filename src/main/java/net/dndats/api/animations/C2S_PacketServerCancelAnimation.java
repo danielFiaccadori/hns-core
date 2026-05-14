@@ -1,7 +1,6 @@
 package net.dndats.api.animations;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketClientCancelAnimation;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -14,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 
-import static net.neoforged.neoforge.network.PacketDistributor.*;
+import static net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf;
 
 public record C2S_PacketServerCancelAnimation(@Nullable ResourceLocation animationId) implements CustomPacketPayload {
 
