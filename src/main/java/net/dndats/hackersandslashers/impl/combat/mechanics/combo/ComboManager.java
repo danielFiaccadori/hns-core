@@ -5,11 +5,11 @@ import net.dndats.api.animations.HnSPlayerAttackController;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketChargeState;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketStartPowerAttack;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
-import net.dndats.hackersandslashers.datapacks.AttackParser;
+import net.dndats.hackersandslashers.datapacks.MoveDefinition;
+import net.dndats.hackersandslashers.datapacks.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
@@ -27,7 +27,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -253,14 +252,16 @@ public class ComboManager {
         PlayerHelper.setComboIndex(player, next);
         setLastAttackTick(0);
 
-        AnimationHelper.playAnimation(player, step.attack, finalAnimSpeed, useLeft);
+        MoveDefinition move = MoveDefinitionLoader.getMove(step.moveId);
 
-        PlayerHelper.playSoundById(player, step.attackSound, 1F,
+        AnimationHelper.playAnimation(player, move.animation, finalAnimSpeed, useLeft);
+
+        PlayerHelper.playSoundById(player, move.attackSound, 1F,
                 Math.clamp(step.haste, 0.9F, 3F) + (player.getRandom().nextFloat() - 0.5F) * 0.2F);
 
         CameraEffects.onAttackTrigger();
 
-        handleAttackLogic(player, step, finalAnimSpeed);
+        handleAttackLogic(player, step, move, finalAnimSpeed);
     }
 
     public static void handleComboReset(ClientTickEvent.Post event) {
@@ -384,9 +385,10 @@ public class ComboManager {
         return Mth.clamp(rawAnimSpeed, 0.1f, 2f);
     }
 
-    public static void handleAttackLogic(LocalPlayer player, WeaponComboStep step, float animSpeed) {
+    public static void handleAttackLogic(LocalPlayer player, WeaponComboStep step, MoveDefinition move, float animSpeed) {
         int activeDuration = 3;
-        int startDelay = AttackParser.getFrameHit(step);
+
+        int startDelay = move.frameHit;
 
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
         WeaponStatOverride weaponStats = ItemHelper.resolvePresetStats(weapon);
@@ -405,7 +407,7 @@ public class ComboManager {
         attackSlowdownTicks = totalDuration;
         maxAttackSlowdownDuration = totalDuration;
 
-        BladeTracker.startAttack(player, step.attack, startDelay, activeDuration, rangeMultiplier, false, 1);
+        BladeTracker.startAttack(player, step.moveId, startDelay, activeDuration, rangeMultiplier, false, 1);
     }
 
     public static float getMovementMultiplier(Player player) {

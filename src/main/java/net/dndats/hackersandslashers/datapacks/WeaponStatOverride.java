@@ -159,7 +159,7 @@ public class WeaponStatOverride {
 
     private static WeaponComboStep parseComboStep(JsonObject obj) {
         WeaponComboStep step = new WeaponComboStep();
-        if (obj.has("attack")) step.attack = obj.get("attack").getAsString();
+        if (obj.has("attack")) step.moveId = obj.get("attack").getAsString();
         if (obj.has("attack_sound")) step.attackSound = obj.get("attack_sound").getAsString();
         if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
         if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();

@@ -13,7 +13,6 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -109,9 +108,10 @@ public class ClientPoseHandler {
 
         poseLayer.currentPoseAnim = targetAnim;
 
-        float attackSpeed = ItemHelper.getAttackSpeed(mainHand, player);
-        float normalizedSpeed = Mth.clamp(attackSpeed / 2.0f, 0.1f, 2.0f);
-        poseLayer.speedModifier.setDynamicSpeed(normalizedSpeed);
+//        float attackSpeed = ItemHelper.getAttackSpeed(mainHand, player);
+//        float normalizedSpeed = Mth.clamp(attackSpeed / 2.0f, 0.1f, 2.0f);
+
+        poseLayer.speedModifier.setDynamicSpeed(0.8F);
 
         var fade = AbstractFadeModifier.standardFadeIn(fadeTicks, EasingType.EASE_IN_OUT_QUAD);
         poseLayer.replaceAnimationWithFade(fade, targetAnim);

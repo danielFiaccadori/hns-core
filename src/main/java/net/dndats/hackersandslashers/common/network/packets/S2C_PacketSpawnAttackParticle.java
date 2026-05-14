@@ -52,7 +52,7 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
 
-        if (HackersAndSlashersClient.config.enable_attack_particles) {
+        if (HackersAndSlashersClient.config.combat_particles.enable_attack_particles) {
             ParticleOptions particleOptions = message.isCritical() ? ModParticles.ATTACK_SPARK_CRIT_GENERIC.get() : ModParticles.ATTACK_SPARK.get();
 
             Entity entity = level.getEntity(message.entityId());
@@ -63,7 +63,7 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
                 double dZ = message.dirZ();
 
                 if (entity instanceof LivingEntity) {
-                    for (int i = 0; i < Math.clamp(message.damageAmount(), 5, 20); i++) {
+                    for (int i = 0; i < Math.clamp(message.damageAmount(), 3, 8); i++) {
                         level.addParticle(
                                 particleOptions,
                                 entity.getX(),

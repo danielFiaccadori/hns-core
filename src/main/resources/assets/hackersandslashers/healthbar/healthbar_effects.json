@@ -1,0 +1,12 @@
+{
+  "minecraft:resistance": "resistance_icon.png",
+  "minecraft:fire_resistance": "fire_resistance_icon.png",
+  "minecraft:water_breathing": "water_breathing_icon.png",
+  "minecraft:absorption": "absorption_icon.png",
+
+  "minecraft:weakness": "weakness_icon.png",
+  "minecraft:wither": "wither_icon.png",
+  "minecraft:poison": "poison_icon.png",
+  "minecraft:slowness": "slowness_icon.png",
+  "minecraft:mining_fatigue": "mining_fatigue_icon.png"
+}

@@ -98,8 +98,9 @@ dependencies {
     compileOnly "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     localRuntime "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
 
+    // DESCOMENTAR DEPOIS PARA DISTRIBUIÇÃO!
     compileOnly "io.redspace:irons_spellbooks:${irons_spells_version}:api"
-    localRuntime "io.redspace:irons_spellbooks:${irons_spells_version}"
+//    localRuntime "io.redspace:irons_spellbooks:${irons_spells_version}"
 
 }
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

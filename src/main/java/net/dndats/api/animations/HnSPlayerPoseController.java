@@ -11,8 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Objects;
-
 public class HnSPlayerPoseController extends PlayerAnimationController {
 
     public final MirrorModifier mirrorModifier;

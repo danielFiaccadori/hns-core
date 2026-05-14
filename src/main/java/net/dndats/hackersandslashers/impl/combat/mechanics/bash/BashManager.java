@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.bash;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.api.events.PlayerBashEvent;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerBash;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;

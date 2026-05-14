@@ -1,5 +1,4 @@
 {
-  "weaponStyle": "DAGGER",
   "attackRange": "0.95",
   "combos": [
     {
@@ -101,10 +100,8 @@
     "single_handed_attack": "hackersandslashers:hnsattack_one_handed_thrust",
     "double_handed_attack": "hackersandslashers:hnsattack_double_handed_thrust",
     "charge_sound": "hackersandslashers:charging_loop",
-    "attack_sound": "hackersandslashers:thrust",
-    "maxDamageMultiplier": 3.0,
-    "releaseMovespeedBoost": 1.0,
-    "boostDuration": 10
+    "attack_sound": "hackersandslashers:medium_thrust",
+    "maxDamageMultiplier": 3.0
   },
   "visuals": {
     "trailStart": [

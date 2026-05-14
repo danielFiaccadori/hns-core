@@ -1,12 +1,9 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.api.assets.SoundEffects;
-import net.dndats.api.assets.VisualEffects;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.impl.extras.rework.sweeping.ShockwaveEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
