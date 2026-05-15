@@ -5,13 +5,13 @@ import net.dndats.api.animations.HnSPlayerAttackController;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
+import net.dndats.hackersandslashers.common.data.WeaponStatsData;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketStartPowerAttack;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.datapacks.MoveDefinition;
 import net.dndats.hackersandslashers.datapacks.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.mixin.invoker.AttackInvoker;
@@ -22,9 +22,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -391,9 +393,11 @@ public class ComboManager {
         int startDelay = move.frameHit;
 
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-        WeaponStatOverride weaponStats = ItemHelper.resolvePresetStats(weapon);
 
-        float rangeMultiplier = weaponStats != null && weaponStats.attackRange != null ? weaponStats.attackRange : 1;
+        WeaponStatsData stats = ItemHelper.getOrCalculateWeaponStats(weapon, player);
+        double playerReach = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
+
+        float rangeMultiplier = (float) (stats.attackRange() * (playerReach / 3.0));
 
         if (animSpeed > 0) {
             startDelay = Math.max(0, (int) (startDelay / animSpeed));
