@@ -129,8 +129,13 @@ public class ItemInHandLayerMixin {
                         isTrailMirrored = !isTrailMirrored;
                     }
 
-                    Vector3f jsonStart = override.visuals.getTrailStart();
-                    Vector3f jsonEnd = override.visuals.getTrailEnd();
+                    BladeTracker.AttackShape currentShape = BladeTracker.getCurrentAttackShape();
+                    if (currentShape == BladeTracker.AttackShape.NONE) return;
+
+                    Vector3f jsonStart = new Vector3f(0.0f, 0.1f, 0.0f);
+
+                    float hitboxReach = (float) (currentShape.depth * BladeTracker.getCurrentRangeMultiplier());
+                    Vector3f jsonEnd = new Vector3f(0.0f, hitboxReach, 0.0f);
 
                     Matrix4f matrix = poseStack.last().pose();
                     Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();

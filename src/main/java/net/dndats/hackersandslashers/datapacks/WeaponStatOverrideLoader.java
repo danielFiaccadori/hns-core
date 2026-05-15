@@ -21,7 +21,7 @@ public class WeaponStatOverrideLoader extends SimpleJsonResourceReloadListener {
     public final Map<ResourceLocation, WeaponStatOverride> overrides = new HashMap<>();
 
     public WeaponStatOverrideLoader() {
-        super(GSON, "stat_override");
+        super(GSON, "presets");
     }
 
     public WeaponStatOverride getOverride(ResourceLocation id) {

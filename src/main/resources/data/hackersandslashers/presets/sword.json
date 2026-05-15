@@ -1,5 +1,5 @@
 {
-  "attackRange": "1.1",
+  "attackRange": 0.5,
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
@@ -24,7 +24,7 @@
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
       "attack_sound": "hackersandslashers:swing",
       "damage_multiplier": "1",
-      "used_hand": "RIGHT",
+      "used_hand": "LEFT",
       "haste": "0.75"
     }
   ],

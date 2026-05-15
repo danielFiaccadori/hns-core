@@ -11,7 +11,6 @@ import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.config.ClientConfigWrapper;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.WeaponPresetManager;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
 import net.dndats.hackersandslashers.impl.tooltips.ClientHandednessTooltipComponent;
@@ -52,16 +51,7 @@ public class HackersAndSlashersClient {
         event.registerReloadListener(WeaponStatOverrideLoader.INSTANCE);
         event.registerReloadListener(MobBehaviorOverrideLoader.INSTANCE);
         event.registerReloadListener(MoveDefinitionLoader.INSTANCE);
-
         event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
-
-        event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
-            try {
-                WeaponPresetManager.loadPresets(resourceManager);
-            } catch (IOException e) {
-                HackersAndSlashers.LOGGER.error("Failed to load HnS Weapon Presets!", e);
-            }
-        });
     }
 
     @SubscribeEvent

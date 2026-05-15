@@ -1,12 +1,16 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.datapacks.WeaponPresetManager;
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.data.WeaponStatsData;
+import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponCategory;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
+import net.dndats.hackersandslashers.impl.manager.DamageManager;
+import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -93,7 +97,10 @@ public class ItemHelper {
         if (specific != null) return specific;
 
         WeaponStyle style = WeaponStyle.identify(stack);
-        return WeaponPresetManager.getPreset(style);
+
+        ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
+
+        return WeaponStatOverrideLoader.INSTANCE.getOverride(styleId);
     }
 
     public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {
@@ -198,6 +205,31 @@ public class ItemHelper {
     }
 
     // Attribute Getters
+
+    public static WeaponStatsData getOrCalculateWeaponStats(ItemStack stack, Player player) {
+        boolean isClient = player.level().isClientSide();
+
+        if (stack.has(ModDataComponents.WEAPON_STATS.get())) {
+            return stack.get(ModDataComponents.WEAPON_STATS.get());
+        }
+
+        WeaponStatOverride override = resolvePresetStats(stack);
+
+        float range = (override != null && override.attackRange != null) ? override.attackRange : 1.0f;
+        float crit = (override != null && override.criticalMultiplier != null) ? override.criticalMultiplier : 1.2f;
+
+        PiercingStats pierceStats = DamageManager.calculatePiercingStats(stack, player);
+        float armPen = (override != null && override.armorPenetration != null) ? override.armorPenetration : pierceStats.armorPenetration;
+        float lethality = (override != null && override.lethality != null) ? override.lethality : pierceStats.lethality;
+
+        WeaponStatsData newData = new WeaponStatsData(range, crit, armPen, lethality);
+
+        if (!isClient) {
+            stack.set(ModDataComponents.WEAPON_STATS.get(), newData);
+        }
+
+        return newData;
+    }
 
     public static float getAttackSpeed(ItemStack item, Player player) {
         if (item == null || player == null) return 0;

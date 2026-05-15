@@ -10,10 +10,10 @@ public enum WeaponStyle {
     DAGGER(WeaponHandedness.ONE_HANDED, "dagger",  "parry_light", List.of("dagger", "knife", "sai", "sickle", "shiv")),
     SWORD(WeaponHandedness.ONE_HANDED, "sword",  "parry_generic", List.of("sword", "cutlass", "sabre")),
     AXE(WeaponHandedness.ONE_HANDED, "axe",  "parry_heavy", List.of("axe", "hatchet")),
-    MACE(WeaponHandedness.ONE_HANDED, "mace",  "parry_heavy", List.of("mace", "club", "hammer", "morningstar")),
 
     // TWO-HANDED
-    GREATSWORD(WeaponHandedness.TWO_HANDED, "greatsword", "parry_long", List.of("claymore", "greatsword", "broadsword", "zweihander")),
+    MACE(WeaponHandedness.TWO_HANDED, "mace",  "parry_heavy", List.of("mace", "club", "hammer", "morningstar")),
+    GREATSWORD(WeaponHandedness.TWO_HANDED, "greatsword", "parry_heavy", List.of("claymore", "greatsword", "broadsword", "zweihander")),
     SPEAR(WeaponHandedness.TWO_HANDED, "spear", "parry_staff", List.of("spear", "halberd", "pike", "lance", "trident")),
 
     // FALLBACK

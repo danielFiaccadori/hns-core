@@ -1,5 +1,5 @@
 {
-  "attackRange": "1",
+  "attackRange": 1,
   "combos": [
     {
       "attack": "hnsattack_one_handed_strong_thrust",

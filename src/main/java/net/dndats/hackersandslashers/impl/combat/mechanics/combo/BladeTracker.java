@@ -171,10 +171,11 @@ public class BladeTracker {
     public static void update(LocalPlayer player, float partialTick) {
         if (!isAttacking || !isHitboxActive) return;
 
-        float width = (float) currentShape.width;
+        float width = (float) (currentShape.width * (currentShape == AttackShape.SWING ? currentRangeMultiplier : 1.0));
         float height = (float) currentShape.height;
         float depth = (float) (currentShape.depth * currentRangeMultiplier);
-        double forwardOffset = currentShape.forwardOffset * currentRangeMultiplier;
+
+        double forwardOffset = (depth / 2.0) + 0.5;
 
         float usedYRot;
         float usedXRot;
@@ -362,6 +363,10 @@ public class BladeTracker {
 
     public static SwingDirection getCurrentSwingDirection() {
         return currentDirection;
+    }
+
+    public static double getCurrentRangeMultiplier() {
+        return currentRangeMultiplier;
     }
 
     public static AttackShape getCurrentAttackShape() {

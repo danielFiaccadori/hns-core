@@ -1,5 +1,5 @@
 {
-  "attackRange": "1",
+  "attackRange": 0.5,
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
