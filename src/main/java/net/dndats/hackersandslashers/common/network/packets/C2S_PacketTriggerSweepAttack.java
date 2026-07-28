@@ -30,7 +30,12 @@ public record C2S_PacketTriggerSweepAttack(float damage, float targetYaw) implem
         context.enqueueWork(() -> {
             ServerPlayer player = (ServerPlayer) context.player();
 
-            SweepingWaveEntity wave = new SweepingWaveEntity(player.level(), player, message.damage(), 1.0f, message.targetYaw());
+            int sweepLevel = player.getMainHandItem().getEnchantmentLevel(player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SWEEPING_EDGE));
+            float damageMultiplier = sweepLevel * 0.10f;
+            float baseDamage = (float) player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+            float safeDamage = baseDamage * damageMultiplier;
+
+            SweepingWaveEntity wave = new SweepingWaveEntity(player.level(), player, safeDamage, 1.0f, message.targetYaw());
 
             player.level().addFreshEntity(wave);
 

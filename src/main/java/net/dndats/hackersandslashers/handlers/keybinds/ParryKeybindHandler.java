@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.handlers.keybinds;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -43,7 +44,7 @@ public class ParryKeybindHandler {
             currentParryCooldown++;
         }
 
-        if (ModKeybinds.PARRY.consumeClick() && HackersAndSlashers.serverConfig.enable_parry_system) {
+        if (ModKeybinds.PARRY.consumeClick() && ServerConfig.ENABLE_PARRY_SYSTEM.get()) {
             float energyCost = 4;
 
             if (ParryManager.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {

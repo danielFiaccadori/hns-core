@@ -35,9 +35,19 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
 
             if (target instanceof LivingEntity victim && victim.isAlive() && !target.isVehicle()) {
 
+                double maxReach = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE);
+                double distanceToTarget = player.distanceTo(target);
+
+                // Validation: Target must be within interaction range + leniency (target width + lag comp)
+                if (distanceToTarget > maxReach + target.getBbWidth() + 2.5) {
+                    return; 
+                }
+
+                float safeDamageMultiplier = net.minecraft.util.Mth.clamp(message.damageMultiplier(), 0.0f, 10.0f);
+
                 AttackContext.setHitboxAttack(true);
                 AttackContext.setIsPowerAttack(message.isPowerAttack());
-                AttackContext.setPowerMultiplier(message.damageMultiplier());
+                AttackContext.setPowerMultiplier(safeDamageMultiplier);
 
                 player.attack(target);
 

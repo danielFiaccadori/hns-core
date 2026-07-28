@@ -5,7 +5,6 @@ import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
 public class WeaponComboStep {
 
     public String moveId;
-    public Integer frameHit;
     public String attackSound;
     public Float damageMultiplier;
     public Float haste;

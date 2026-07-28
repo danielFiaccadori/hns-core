@@ -53,9 +53,10 @@ public abstract class CancelVanillaAttackMixin {
 
     @Unique
     private void hns$triggerCombo() {
-        if (ComboManager.isNextAttackPowerAttack) {
+        Minecraft mc = (Minecraft) (Object) this;
+        if (ComboManager.getState(mc.player).isNextAttackPowerAttack) {
             ComboManager.powerAttackBehavior();
-            ComboManager.isNextAttackPowerAttack = false;
+            ComboManager.getState(mc.player).isNextAttackPowerAttack = false;
         } else {
             ComboManager.comboBehavior();
         }

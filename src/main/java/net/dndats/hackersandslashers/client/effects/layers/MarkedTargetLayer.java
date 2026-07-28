@@ -42,9 +42,7 @@ public class MarkedTargetLayer<T extends LivingEntity, M extends EntityModel<T>>
         RenderType renderType = ModRenderTypes.entityMarked(textureLocation);
         VertexConsumer vertexConsumer = buffer.getBuffer(renderType);
 
-        ColorChangingVertexConsumer colorConsumer = new ColorChangingVertexConsumer(vertexConsumer, finalPackedColor);
-
-        entityModel.renderToBuffer(poseStack, colorConsumer, packedLight, OverlayTexture.NO_OVERLAY);
+        entityModel.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, finalPackedColor);
     }
 
 }

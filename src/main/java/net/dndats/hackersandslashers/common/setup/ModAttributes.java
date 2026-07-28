@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.common.setup;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -57,7 +58,7 @@ public class ModAttributes {
 
     public static final DeferredHolder<Attribute, Attribute> PARRY_RECHARGE_REDUCTION = ATTRIBUTES.register(
             "parry_recharge_reduction", () ->
-                    new RangedAttribute("attribute.hackersandslashers.parry_recharge_reduction", HackersAndSlashers.serverConfig.base_parry_cooldown_reduction, 0, 100)
+                    new RangedAttribute("attribute.hackersandslashers.parry_recharge_reduction", 0.0, 0.0, 100.0)
                             .setSyncable(true)
     );
 

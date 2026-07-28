@@ -8,7 +8,6 @@ public class PowerAttackData {
     public String doubleHandedCharge;
     public String singleHandedAttack;
     public String doubleHandedAttack;
-    public Integer frameHit;
     public String chargeSound;
     public String releaseSound;
     public UsedHand usedHand;

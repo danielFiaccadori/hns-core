@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.assets.SoundEffects;
@@ -79,7 +80,7 @@ public class ParryManager {
             float damageIncoming = event.getAmount();
             float damageAbsorbed = damageIncoming * (damageReduction / 100.0f);
 
-            float cost = 4.0f + damageAbsorbed / 2;
+            float cost = Math.max(1.0f, damageAbsorbed * 0.5f);
 
             if (EnergyHelper.tryConsume(player, cost)) {
                 SoundEffects.playBlockSound(player);
@@ -124,7 +125,7 @@ public class ParryManager {
     }
 
     public static void projectileDeflectBehavior(ProjectileImpactEvent event) {
-        if (HackersAndSlashers.serverConfig.should_parry_deflect_projectiles) {
+        if (ServerConfig.SHOULD_PARRY_DEFLECT_PROJECTILES.get()) {
             Projectile projectile = event.getProjectile();
             if (event.getRayTraceResult() instanceof EntityHitResult entityHitResult) {
                 if (entityHitResult.getEntity() instanceof Player player) {
@@ -165,7 +166,7 @@ public class ParryManager {
     }
 
     private static boolean isParrySuccessful(Player player, LivingIncomingDamageEvent event) {
-        return EnergyHelper.tryConsume(player, 2 + event.getAmount() / 2);
+        return true;
     }
 
     private static void handleParryFailEffects(Player player, LivingIncomingDamageEvent event) {
@@ -195,11 +196,11 @@ public class ParryManager {
     }
 
     private static boolean shouldStaggerAttacker(LivingIncomingDamageEvent event) {
-        if (HackersAndSlashers.serverConfig.parry_stagger_mode.equals("DISABLED")) return false;
+        if (ServerConfig.PARRY_STAGGER_MODE.get().equals("DISABLED")) return false;
         if (!event.getSource().isDirect() || !(event.getSource().getEntity() instanceof LivingEntity)) return false;
 
-        if (HackersAndSlashers.serverConfig.parry_stagger_mode.equals("DEFAULT")) return true;
-        if (HackersAndSlashers.serverConfig.parry_stagger_mode.equals("MISSING-HEALTH")) {
+        if (ServerConfig.PARRY_STAGGER_MODE.get().equals("DEFAULT")) return true;
+        if (ServerConfig.PARRY_STAGGER_MODE.get().equals("MISSING-HEALTH")) {
             int chance = lostHealthComparator.nextInt(100);
 
             if (event.getSource().getEntity() instanceof Mob mob) {
@@ -257,7 +258,7 @@ public class ParryManager {
     }
 
     private static boolean overrideUsable(Player player) {
-        if (HackersAndSlashers.serverConfig.should_parry_override_usable_items) {
+        if (ServerConfig.SHOULD_PARRY_OVERRIDE_USABLE_ITEMS.get()) {
             return true;
         }
         return !(player.getOffhandItem().getUseDuration(player) > 0);

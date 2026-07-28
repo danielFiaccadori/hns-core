@@ -27,4 +27,12 @@ public class VanillaEventHandler {
         }
     }
 
+    @SubscribeEvent
+    public static void onPlayerJoin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        event.getEntity().sendSystemMessage(
+                net.minecraft.network.chat.Component.literal("This is an experimental patch of HnS and should not be distributed!")
+                        .withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD)
+        );
+    }
+
 }

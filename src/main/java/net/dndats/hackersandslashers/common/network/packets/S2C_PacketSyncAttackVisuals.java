@@ -17,7 +17,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketSyncAttackVisuals(int attackerId, int durationTicks, int delayTicks, boolean isOffhand, BladeTracker.SwingDirection swingDirection, BladeTracker.AttackShape attackShape) implements CustomPacketPayload {
+public record S2C_PacketSyncAttackVisuals(int attackerId, boolean isActive, boolean isOffhand, BladeTracker.SwingDirection swingDirection, BladeTracker.AttackShape attackShape) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncAttackVisuals> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_attack_visuals"));
@@ -26,16 +26,14 @@ public record S2C_PacketSyncAttackVisuals(int attackerId, int durationTicks, int
             StreamCodec.of(
                     (RegistryFriendlyByteBuf buffer, S2C_PacketSyncAttackVisuals message) -> {
                         buffer.writeInt(message.attackerId());
-                        buffer.writeInt(message.durationTicks());
-                        buffer.writeInt(message.delayTicks());
+                        buffer.writeBoolean(message.isActive());
                         buffer.writeBoolean(message.isOffhand());
                         buffer.writeEnum(message.swingDirection());
                         buffer.writeEnum(message.attackShape());
                     },
                     (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSyncAttackVisuals(
                             buffer.readInt(),
-                            buffer.readInt(),
-                            buffer.readInt(),
+                            buffer.readBoolean(),
                             buffer.readBoolean(),
                             buffer.readEnum(BladeTracker.SwingDirection.class),
                             buffer.readEnum(BladeTracker.AttackShape.class)
@@ -57,14 +55,16 @@ public record S2C_PacketSyncAttackVisuals(int attackerId, int durationTicks, int
         if (level != null) {
             Entity entity = level.getEntity(message.attackerId());
             if (entity instanceof LivingEntity living) {
-                RemoteAttackManager.startAttack(
-                        message.attackerId(),
-                        message.delayTicks(),
-                        message.durationTicks(),
-                        message.isOffhand(),
-                        message.attackShape(),
-                        message.swingDirection()
-                );
+                if (message.isActive()) {
+                    RemoteAttackManager.startAttack(
+                            message.attackerId(),
+                            message.isOffhand(),
+                            message.attackShape(),
+                            message.swingDirection()
+                    );
+                } else {
+                    RemoteAttackManager.stopAttack(message.attackerId());
+                }
             }
         }
     }

@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.mixin;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.mixin.accessor.LookControlAccessor;
@@ -57,7 +58,7 @@ public abstract class LookControlMixin {
 
     @Unique
     private boolean HnS$shouldCancelLook(Entity targetEntity) {
-        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+        if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
             Mob mob = ((LookControlAccessor) this).getMob();
 
             if (targetEntity instanceof Player player) {

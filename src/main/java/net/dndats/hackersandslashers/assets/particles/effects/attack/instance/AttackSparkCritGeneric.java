@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.assets.particles.effects.attack.instance;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
@@ -48,7 +49,7 @@ public class AttackSparkCritGeneric extends TextureSheetParticle {
         this.baseSkew = (this.random.nextFloat() - 0.5F) * 0.5F;
         this.topSkew = (this.random.nextFloat() - 0.5F) * 0.5F;
 
-        int colorValue = HackersAndSlashersClient.config.damage_flash_colors.CRITICAL_HIT;
+        int colorValue = ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get();
         float baseR = ((colorValue >> 16) & 0xFF) / 255.0F;
         float baseG = ((colorValue >> 8) & 0xFF) / 255.0F;
         float baseB = (colorValue & 0xFF) / 255.0F;

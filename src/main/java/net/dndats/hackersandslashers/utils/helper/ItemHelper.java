@@ -96,6 +96,8 @@ public class ItemHelper {
         WeaponStatOverride specific = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
         if (specific != null) return specific;
 
+        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack)) return null;
+
         WeaponStyle style = WeaponStyle.identify(stack);
 
         ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());

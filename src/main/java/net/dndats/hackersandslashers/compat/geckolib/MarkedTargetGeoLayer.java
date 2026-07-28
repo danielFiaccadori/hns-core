@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.compat.geckolib;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
-import net.dndats.hackersandslashers.client.effects.layers.ColorChangingVertexConsumer;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -37,8 +36,6 @@ public class MarkedTargetGeoLayer<T extends LivingEntity & GeoAnimatable> extend
         RenderType customRenderType = ModRenderTypes.entityMarked(this.getTextureResource(entity));
         VertexConsumer customConsumer = bufferSource.getBuffer(customRenderType);
 
-        ColorChangingVertexConsumer colorConsumer = new ColorChangingVertexConsumer(customConsumer, finalPackedColor);
-
-        this.getRenderer().reRender(bakedModel, poseStack, bufferSource, entity, customRenderType, colorConsumer, partialTick, packedLight, packedOverlay, 0x00000000);
+        this.getRenderer().reRender(bakedModel, poseStack, bufferSource, entity, customRenderType, customConsumer, partialTick, packedLight, packedOverlay, finalPackedColor);
     }
 }

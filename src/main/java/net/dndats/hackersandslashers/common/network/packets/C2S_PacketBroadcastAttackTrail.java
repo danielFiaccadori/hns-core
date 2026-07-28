@@ -13,8 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 public record C2S_PacketBroadcastAttackTrail(
-        int durationTicks,
-        int delayTicks,
+        boolean isActive,
         boolean isOffhand,
         BladeTracker.SwingDirection swingDirection,
         BladeTracker.AttackShape attackShape
@@ -25,14 +24,12 @@ public record C2S_PacketBroadcastAttackTrail(
 
     public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketBroadcastAttackTrail> STREAM_CODEC =
             StreamCodec.of((RegistryFriendlyByteBuf buffer, C2S_PacketBroadcastAttackTrail message) -> {
-                buffer.writeInt(message.durationTicks());
-                buffer.writeInt(message.delayTicks());
+                buffer.writeBoolean(message.isActive());
                 buffer.writeBoolean(message.isOffhand());
                 buffer.writeEnum(message.swingDirection());
                 buffer.writeEnum(message.attackShape());
             }, (RegistryFriendlyByteBuf buffer) -> new C2S_PacketBroadcastAttackTrail(
-                    buffer.readInt(),
-                    buffer.readInt(),
+                    buffer.readBoolean(),
                     buffer.readBoolean(),
                     buffer.readEnum(BladeTracker.SwingDirection.class),
                     buffer.readEnum(BladeTracker.AttackShape.class)
@@ -43,13 +40,11 @@ public record C2S_PacketBroadcastAttackTrail(
             ServerPlayer attacker = (ServerPlayer) context.player();
             var comboData = attacker.getData(ModDataAttachments.PLAYER_COMBO_DATA);
 
-            comboData.setAttackActive(true, message.durationTicks());
-            comboData.syncData(attacker);
+            comboData.setAttackActive(message.isActive());
 
             PacketDistributor.sendToPlayersTrackingEntity(attacker, new S2C_PacketSyncAttackVisuals(
                     attacker.getId(),
-                    message.durationTicks(),
-                    message.delayTicks(),
+                    message.isActive(),
                     message.isOffhand(),
                     message.swingDirection(),
                     message.attackShape()

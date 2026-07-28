@@ -41,7 +41,7 @@ public class EnergyHandler {
                 float regen = EnergyHelper.calculateRegenPerTick(player);
 
                 if (regen > 0) {
-                    EnergyHelper.restoreAdditionalEnergy(player, regen);
+                    EnergyHelper.restoreAdditionalEnergy(player, regen, false);
                 }
             }
         } catch (Exception e) {

@@ -51,7 +51,7 @@ public class EnergyHelper {
         }
     }
 
-    public static void restoreAdditionalEnergy(Player player, float amount) {
+    public static void restoreAdditionalEnergy(Player player, float amount, boolean sync) {
         if (player.level().isClientSide()) return;
 
         if (amount >= player.getAttributeValue(ModAttributes.MAX_ENERGY)) EnergyManager.triggerBlink();
@@ -61,8 +61,15 @@ public class EnergyHelper {
             float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);
             float newEnergy = Math.min(maxEnergy, currentEnergy + amount);
             player.setData(ModDataAttachments.CURRENT_ENERGY, newEnergy);
-            PacketDistributor.sendToPlayer(serverPlayer, new C2S_PacketEnergySync(newEnergy));
+            
+            if (sync) {
+                PacketDistributor.sendToPlayer(serverPlayer, new C2S_PacketEnergySync(newEnergy));
+            }
         }
+    }
+
+    public static void restoreAdditionalEnergy(Player player, float amount) {
+        restoreAdditionalEnergy(player, amount, true);
     }
 
     public static void setContinuousDrainState(Player player, boolean isDraining) {
@@ -100,6 +107,7 @@ public class EnergyHelper {
             markEnergyUsage(player);
             return true;
         } else {
+            EnergyManager.triggerBlink();
             return false;
         }
     }

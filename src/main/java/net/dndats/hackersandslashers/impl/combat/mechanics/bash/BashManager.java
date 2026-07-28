@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.bash;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -30,7 +31,7 @@ public class BashManager {
     }
 
     public static double getBashStrength() {
-        return HackersAndSlashers.serverConfig.base_bash_strength;
+        return ServerConfig.BASE_BASH_STRENGTH.get();
     }
 
     public static void triggerBashing(int duration, Player player) {
@@ -77,12 +78,21 @@ public class BashManager {
         double strength = getBashStrength() + (player.getMaxHealth() + player.getAbsorptionAmount()) * 0.01;
         target.knockback(strength, -dx, -dz);
 
-        if (HackersAndSlashers.serverConfig.should_bash_apply_slowness) {
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                    HackersAndSlashers.serverConfig.bash_slowness_duration_ticks, 0, false, false));
+        if (target instanceof Player targetPlayer) {
+            if (targetPlayer.isBlocking()) {
+                targetPlayer.disableShield();
+            }
+            if (net.dndats.hackersandslashers.utils.helper.PlayerHelper.isParrying(targetPlayer)) {
+                net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager.cancel(targetPlayer);
+            }
         }
 
-        if (HackersAndSlashers.serverConfig.should_bash_deal_damage) {
+        if (ServerConfig.SHOULD_BASH_APPLY_SLOWNESS.get()) {
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                    ServerConfig.BASH_SLOWNESS_DURATION_TICKS.get(), 0, false, false));
+        }
+
+        if (ServerConfig.SHOULD_BASH_DEAL_DAMAGE.get()) {
             target.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
                     (float) ((player.getArmorValue() * 0.25)));
         }
@@ -95,9 +105,8 @@ public class BashManager {
     }
 
     public static boolean canBash(Player player) {
-        return player.isBlocking()
-                && !player.hasEffect(ModMobEffects.STAGGER)
-                && ItemHelper.isHoldingBashItem(player);
+        boolean isGuarding = player.isBlocking() || net.dndats.hackersandslashers.utils.helper.PlayerHelper.isParrying(player);
+        return isGuarding && !player.hasEffect(ModMobEffects.STAGGER);
     }
 
 }

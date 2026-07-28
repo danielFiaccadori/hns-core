@@ -38,13 +38,16 @@ public record C2S_PacketPlaySoundById(String soundId, float volume, float pitch)
                     if (soundLoc != null) {
                         SoundEvent soundEvent = SoundEvent.createVariableRangeEvent(soundLoc);
 
+                        float safeVolume = net.minecraft.util.Mth.clamp(message.volume(), 0.0f, 2.0f);
+                        float safePitch = net.minecraft.util.Mth.clamp(message.pitch(), 0.0f, 2.0f);
+
                         player.level().playSound(
                                 player,
                                 player.getX(), player.getY(), player.getZ(),
                                 soundEvent,
                                 SoundSource.PLAYERS,
-                                message.volume(),
-                                message.pitch()
+                                safeVolume,
+                                safePitch
                         );
                     }
                 }

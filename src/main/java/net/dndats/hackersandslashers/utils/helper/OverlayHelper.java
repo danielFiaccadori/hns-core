@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.utils.helper;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
@@ -78,7 +79,7 @@ public class OverlayHelper {
         int posX;
         int posY;
 
-        if (HackersAndSlashersClient.config.stealtho_meter_style == StealthoMeterStyle.CROSSHAIR) {
+        if (ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.CROSSHAIR) {
             posX = (width / 2) - halfTexture - 1;
             posY = (height / 2) - textureSize + 7;
         } else {

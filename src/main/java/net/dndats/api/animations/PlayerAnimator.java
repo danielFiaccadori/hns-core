@@ -64,6 +64,24 @@ public class PlayerAnimator {
                 }
                 return EventResult.PASS;
             });
+
+            /* 
+            Removido para evitar duplicidade! 
+            A timeline agora é processada manualmente no ComboManager via AnimationTimelineCache.
+            
+            CustomKeyFrameEvents.CUSTOM_INSTRUCTION_KEYFRAME_EVENT.register((animationTick, controller, instructionData, animationData) -> {
+                if (!(controller instanceof PlayerAnimationController pController)) return EventResult.PASS;
+
+                String instruction = instructionData.getInstructions();
+                if ("attack_window_start".equals(instruction)) {
+                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.onAttackWindowStart(pController.getPlayer());
+                } else if ("attack_window_end".equals(instruction)) {
+                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.onAttackWindowEnd(pController.getPlayer());
+                }
+
+                return EventResult.PASS;
+            });
+            */
         });
     }
 
@@ -94,15 +112,16 @@ public class PlayerAnimator {
     private static void playClientAnimation(Player player, String animationId, float speed, boolean shouldMirror) {
         if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
 
-        boolean isDefenseAnim = animationId.contains("parry") || animationId.contains("bash");
+        boolean isDefenseAnim = animationId.contains("parry");
         boolean isDash = animationId.contains("dash");
-        boolean isActionAnim = isDash || animationId.contains("roll") || animationId.contains("charge");
+        boolean isBash = animationId.contains("bash");
+        boolean isActionAnim = isDash || isBash || animationId.contains("roll") || animationId.contains("charge");
         boolean isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
 
         if (isActionAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
             cancelLayerSafe(clientPlayer, POSE_LAYER);
-            if (!isDash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
+            if (!isDash && !isBash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
         } else if (isDefenseAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
         } else if (isAttackAnim) {
@@ -135,8 +154,8 @@ public class PlayerAnimator {
                 .setShowArmor(false).setShowRightArm(!player.getMainHandItem().isEmpty()).setShowLeftArm(shouldAttackDisplayLeftArm));
         // TODO: mostrar a mão esquerda caso a arma segurada seja dual-handed
 
-        int fadeLen = animationId.contains("sheathe") ? 5 : 2;
-        AbstractFadeModifier fade = AbstractFadeModifier.standardFadeIn(fadeLen, EasingType.EASE_IN_OUT_QUAD);
+        int fadeLen = animationId.contains("sheathe") ? 5 : 3;
+        AbstractFadeModifier fade = AbstractFadeModifier.standardFadeIn(fadeLen, EasingType.EASE_IN_CUBIC);
         FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge"));
 
         controller.setFirstPersonMode(firstPersonMode);

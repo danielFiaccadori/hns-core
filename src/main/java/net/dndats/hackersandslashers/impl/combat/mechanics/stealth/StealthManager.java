@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobNeuralController;
@@ -311,7 +312,7 @@ public class StealthManager {
         if (event.getSound() == null) return;
 
         SoundEvent sound = event.getSound().value();
-        if (HackersAndSlashers.serverConfig.isSoundAllowed(sound)) {
+        if (ServerConfig.isSoundAllowed(sound)) {
 
             AABB broadSearchArea = new AABB(event.getPosition(), event.getPosition()).inflate(UPDATE_RANGE);
             List<Mob> nearbyMobs = event.getLevel().getEntitiesOfClass(Mob.class, broadSearchArea);

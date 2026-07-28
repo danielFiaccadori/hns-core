@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.ai.goals;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
@@ -36,7 +37,7 @@ public class InvestigateSuspiciousActionGoal extends Goal {
     @Override
     public boolean canUse() {
         return EntityHelper.hasSuspicionEntries(mob)
-                && HackersAndSlashers.serverConfig.enable_stealth_system
+                && ServerConfig.ENABLE_STEALTH_SYSTEM.get()
                 && DatapackHelper.canMobSearchTarget(mob)
                 && !TargetSelectorHelper.hasTargets(mob);
     }

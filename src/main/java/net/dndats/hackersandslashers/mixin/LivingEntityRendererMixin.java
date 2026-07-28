@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.mixin;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.minecraft.client.model.EntityModel;
@@ -32,7 +33,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
             )
     )
     private void HnS$modifyRenderOverlay(Args args) {
-        if (HackersAndSlashersClient.config.enable_custom_damage_flash) {
+        if (ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.get()) {
             args.set(3, OverlayTexture.NO_OVERLAY);
             args.set(4, -1);
         }

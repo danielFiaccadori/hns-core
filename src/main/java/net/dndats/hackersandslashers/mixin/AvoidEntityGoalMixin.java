@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.mixin;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
@@ -31,7 +32,7 @@ public abstract class AvoidEntityGoalMixin {
             cancellable = true
     )
     public void HnS$interruptBasedOnStealth(CallbackInfoReturnable<Boolean> cir) {
-        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+        if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
             if (this.toAvoid instanceof Player player) {
                 double mobAlert = EntityHelper.getSightLevel(player, this.mob);
                 double playerVisibility = PlayerHelper.getVisibilityLevel(player);

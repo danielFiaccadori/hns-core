@@ -1,11 +1,11 @@
 package net.dndats.hackersandslashers.compat.geckolib;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.effects.FlashInfo;
-import net.dndats.hackersandslashers.client.effects.layers.ColorChangingVertexConsumer;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -23,7 +23,7 @@ public class DamageFlashGeoLayer<T extends LivingEntity & GeoAnimatable> extends
 
     @Override
     public void render(PoseStack poseStack, T entity, BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        if (entity.hurtTime <= 0  || !HackersAndSlashersClient.config.enable_custom_damage_flash) {
+        if (entity.hurtTime <= 0  || !ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.get()) {
             DamageFlashManager.clearFlash(entity);
             return;
         }
@@ -57,9 +57,7 @@ public class DamageFlashGeoLayer<T extends LivingEntity & GeoAnimatable> extends
         RenderType customRenderType = ModRenderTypes.entityDamageFlash(this.getTextureResource(entity));
         VertexConsumer customConsumer = bufferSource.getBuffer(customRenderType);
 
-        ColorChangingVertexConsumer colorConsumer = new ColorChangingVertexConsumer(customConsumer, finalPackedColor);
-
-        this.getRenderer().reRender(bakedModel, poseStack, bufferSource, entity, customRenderType, colorConsumer, partialTick, packedLight, packedOverlay, 0x00000000);
+        this.getRenderer().reRender(bakedModel, poseStack, bufferSource, entity, customRenderType, customConsumer, partialTick, packedLight, packedOverlay, finalPackedColor);
     }
 
 }

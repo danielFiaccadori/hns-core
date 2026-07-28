@@ -15,7 +15,6 @@ group = mod_group_id
 repositories {
     mavenLocal()
     maven { url 'https://maven.kosmx.dev/' }
-    maven { url "https://maven.shedaniel.me/" }
     maven {
         name = "Iron's Maven - Release"
         url = "https://code.redspace.io/releases"
@@ -92,8 +91,6 @@ configurations {
 dependencies {
 
     implementation "com.zigythebird.playeranim:PlayerAnimationLibNeo:${project.pal_version}"
-
-    implementation("me.shedaniel.cloth:cloth-config-neoforge:${project.cloth_config_version}")
 
     compileOnly "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     localRuntime "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"

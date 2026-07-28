@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.common.network.packets;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
@@ -36,7 +37,7 @@ public record S2C_PacketPlayCameraShake(int duration, float intensity) implement
 
     @OnlyIn(Dist.CLIENT)
     private static void handleClientData(S2C_PacketPlayCameraShake message) {
-        if (HackersAndSlashersClient.config != null && HackersAndSlashersClient.config.combat_particles.enable_critical_burst) {
+        if (ClientConfig.ENABLE_CRITICAL_BURST.get()) {
             CameraEffects.triggerCameraShake(message.duration, message.intensity);
         }
     }

@@ -32,6 +32,23 @@ public class ModRenderTypes extends RenderType {
                     .createCompositeState(false)
     );
 
+    public static final RenderType PROJECTILE_TRAIL = RenderType.create(
+            "projectile_trail",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,
+            256,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .setLightmapState(NO_LIGHTMAP)
+                    .createCompositeState(false)
+    );
+
     public static final RenderType TRAIL_EMISSIVE = RenderType.create(
             "weapon_trail_enchant",
             DefaultVertexFormat.POSITION_TEX_COLOR,

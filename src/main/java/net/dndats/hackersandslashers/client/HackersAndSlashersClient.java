@@ -1,14 +1,10 @@
 package net.dndats.hackersandslashers.client;
 
-import me.shedaniel.autoconfig.AutoConfig;
-import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
-import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.entity.renderer.ShockwaveRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.SweepingWaveRenderer;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.dndats.hackersandslashers.config.ClientConfig;
-import net.dndats.hackersandslashers.config.ClientConfigWrapper;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
@@ -27,30 +23,19 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-
-import java.io.IOException;
+import net.dndats.hackersandslashers.client.gui.HnSConfigScreen;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class HackersAndSlashersClient {
 
-    public static ClientConfig config;
-
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-
-        AutoConfig.register(ClientConfigWrapper.class, PartitioningSerializer.wrap(JanksonConfigSerializer::new));
-        config = AutoConfig.getConfigHolder(ClientConfigWrapper.class).getConfig().clientConfig;
-
         ModLoadingContext.get().registerExtensionPoint(IConfigScreenFactory.class, () ->
-                (modContainer, parent) -> AutoConfig.getConfigScreen(ClientConfigWrapper.class, parent).get());
-
+                (modContainer, parent) -> new HnSConfigScreen(parent));
     }
 
     @SubscribeEvent
     public static void onRegisterReloadListener(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener(WeaponStatOverrideLoader.INSTANCE);
-        event.registerReloadListener(MobBehaviorOverrideLoader.INSTANCE);
-        event.registerReloadListener(MoveDefinitionLoader.INSTANCE);
         event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
     }
 
