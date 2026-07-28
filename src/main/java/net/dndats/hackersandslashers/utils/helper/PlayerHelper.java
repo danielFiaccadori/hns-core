@@ -145,6 +145,17 @@ public class PlayerHelper {
         return player.getData(ModDataAttachments.IS_BASHING).isBashing();
     }
 
+    /**
+     * Verifica se o jogador está se movendo horizontalmente (andando ou correndo).
+     * Usa o input direto no client (LocalPlayer) para precisão, ou delta movement para players remotos.
+     */
+    public static boolean isWalkingOrRunning(Player player) {
+        if (player instanceof net.minecraft.client.player.LocalPlayer localPlayer) {
+            return localPlayer.input.up || localPlayer.input.down || localPlayer.input.left || localPlayer.input.right;
+        }
+        return player.getDeltaMovement().horizontalDistanceSqr() > 0.001;
+    }
+
     // end of new code
 
     public static ItemStack getLastAttackItem(Player player) {

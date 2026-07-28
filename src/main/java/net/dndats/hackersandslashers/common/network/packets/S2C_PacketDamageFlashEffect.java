@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.common.network.packets;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
+import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -44,17 +45,20 @@ public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, 
 
         Entity targetEntity = mc.level.getEntity(message.targetEntityId());
         if (targetEntity != null) {
-            ClientConfig.DamageFlashColors flashConfig = HackersAndSlashersClient.config.damage_flash_colors;
             int finalColor;
 
             if (message.isCritical()) {
-                finalColor = flashConfig.CRITICAL_HIT;
+                finalColor = ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get();
+
+                // Reuses the packet to start the hit-stop feature
+                HitStopManager.trigger(targetEntity, 4);
+                
             } else if (message.damageTag().contains("fire")) {
-                finalColor = flashConfig.FIRE;
+                finalColor = ClientConfig.DAMAGE_FLASH_FIRE.get();
             } else if (message.damageTag().contains("magic")) {
-                finalColor = flashConfig.MAGIC;
+                finalColor = ClientConfig.DAMAGE_FLASH_MAGIC.get();
             } else {
-                finalColor = flashConfig.DEFAULT;
+                finalColor = ClientConfig.DAMAGE_FLASH_DEFAULT.get();
             }
 
             DamageFlashManager.setFlash(targetEntity, finalColor);

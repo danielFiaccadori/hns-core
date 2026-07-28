@@ -1,15 +1,14 @@
 package net.dndats.hackersandslashers;
 
 import com.mojang.logging.LogUtils;
-import me.shedaniel.autoconfig.AutoConfig;
-import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
-import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
 import net.dndats.api.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.dndats.hackersandslashers.common.setup.*;
 import net.dndats.hackersandslashers.compat.CompatLoader;
 import net.dndats.hackersandslashers.config.ServerConfig;
-import net.dndats.hackersandslashers.config.ServerConfigWrapper;
+import net.dndats.hackersandslashers.config.ClientConfig;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
@@ -32,19 +31,18 @@ import org.slf4j.Logger;
 public class HackersAndSlashers {
     public static final String MODID = "hackersandslashers";
     public static final Logger LOGGER = LogUtils.getLogger();
-    public static ServerConfig serverConfig;
 
     public HackersAndSlashers(IEventBus modEventBus, ModContainer modContainer) {
         // Mod event register
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(CriticalRegistries::registerRegistry);
+        modEventBus.addListener(this::onConfigLoad);
 
         NeoForge.EVENT_BUS.register(this);
 
-        // Register server configs
-        AutoConfig.register(ServerConfigWrapper.class, PartitioningSerializer.wrap(JanksonConfigSerializer::new));
-        serverConfig = AutoConfig.getConfigHolder(ServerConfigWrapper.class).get().serverConfig;
-        HackersAndSlashers.serverConfig.bake();
+        // Register configs
+        modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC, "hackersandslashers-server.toml");
+        modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, "hackersandslashers-client.toml");
 
         // Register data
         ModDataAttachments.register(modEventBus);
@@ -73,6 +71,12 @@ public class HackersAndSlashers {
         ModMobModifiers.registerAll();
     }
 
+    private void onConfigLoad(final ModConfigEvent event) {
+        if (event.getConfig().getSpec() == ServerConfig.SPEC) {
+            ServerConfig.bake();
+        }
+    }
+
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
         FancyLogger.register(event.getServer().getCommands().getDispatcher());
@@ -87,7 +91,7 @@ public class HackersAndSlashers {
 
     @SubscribeEvent
     public void removeVanillaCritical(CriticalHitEvent event) {
-        if (HackersAndSlashers.serverConfig.disable_default_critical) {
+        if (ServerConfig.DISABLE_DEFAULT_CRITICAL.get()) {
             event.setCriticalHit(false);
         }
     }

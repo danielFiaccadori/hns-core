@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.assets.particles.critical.type.instance;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import net.dndats.hackersandslashers.assets.particles.EntityAttachedSheetParticle;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
@@ -24,7 +25,7 @@ public class CritGeneric extends EntityAttachedSheetParticle {
         this.yd = vy * 1;
         this.zd = vz * 1;
 
-        int colorValue = HackersAndSlashersClient.config.damage_flash_colors.CRITICAL_HIT;
+        int colorValue = ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get();
         this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F;
         this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F;
         this.bCol = (colorValue & 0xFF) / 255.0F;

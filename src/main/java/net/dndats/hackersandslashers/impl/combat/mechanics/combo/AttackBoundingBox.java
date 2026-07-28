@@ -21,6 +21,12 @@ public class AttackBoundingBox {
         this.rotation.rotateX((float) Math.toRadians(xRot));
     }
 
+    public AttackBoundingBox(Vec3 center, Vector3f halfSize, Matrix3f rotation) {
+        this.center = center;
+        this.halfSize = new Vector3f(halfSize);
+        this.rotation = new Matrix3f(rotation);
+    }
+
     public AttackBoundingBox(@NotNull AABB box) {
         this.center = box.getCenter();
         this.halfSize = new Vector3f(

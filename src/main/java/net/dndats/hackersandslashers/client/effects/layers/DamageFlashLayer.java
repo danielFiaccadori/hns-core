@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.client.effects.layers;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -23,7 +24,7 @@ public class DamageFlashLayer<T extends LivingEntity, M extends EntityModel<T>> 
 
     @Override
     public void render(@NotNull PoseStack poseStack, @NotNull MultiBufferSource buffer, int packedLight, T entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (entity.hurtTime <= 0 || !HackersAndSlashersClient.config.enable_custom_damage_flash) {
+        if (entity.hurtTime <= 0 || !ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.get()) {
             DamageFlashManager.clearFlash(entity);
             return;
         }
@@ -60,9 +61,7 @@ public class DamageFlashLayer<T extends LivingEntity, M extends EntityModel<T>> 
         RenderType renderType = ModRenderTypes.entityDamageFlash(textureLocation);
         VertexConsumer vertexConsumer = buffer.getBuffer(renderType);
 
-        ColorChangingVertexConsumer colorConsumer = new ColorChangingVertexConsumer(vertexConsumer, finalPackedColor);
-
-        entityModel.renderToBuffer(poseStack, colorConsumer, packedLight, OverlayTexture.NO_OVERLAY);
+        entityModel.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, finalPackedColor);
     }
 
 }

@@ -30,8 +30,6 @@ public class TrailSystem {
 
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
 
-    private static final float TRAIL_FADE_IN_DURATION = 130.0f;
-    private static final float TRAIL_START_DELAY = 120.0f;
 
     private static class TrailInstance {
         final Deque<TrailPoint> points = new ArrayDeque<>();
@@ -54,6 +52,10 @@ public class TrailSystem {
             return;
         }
         lastRecordFrame.put(entityId, currentRenderFrame);
+
+        // Defensive copies — prevents external mutation from corrupting stored trail points
+        Vector3f baseCopy = new Vector3f(baseWorldPos);
+        Vector3f tipCopy = new Vector3f(tipWorldPos);
 
         float scale = 1.0f;
         Minecraft mc = Minecraft.getInstance();
@@ -86,7 +88,7 @@ public class TrailSystem {
             if (currentInstance.points.isEmpty()) shouldStartNewTrail = true;
 
             if (!currentInstance.points.isEmpty()) {
-                float jumpDist = currentInstance.points.getFirst().tip().distanceSquared(tipWorldPos);
+                float jumpDist = currentInstance.points.getFirst().tip().distanceSquared(tipCopy);
 
                 if (jumpDist > scaledMaxJumpSqr) shouldStartNewTrail = true;
             }
@@ -99,13 +101,13 @@ public class TrailSystem {
 
         Deque<TrailPoint> points = currentInstance.points;
         if (points.isEmpty()) {
-            points.addFirst(new TrailPoint(baseWorldPos, tipWorldPos, now));
+            points.addFirst(new TrailPoint(baseCopy, tipCopy, now));
         } else {
             TrailPoint last = points.getFirst();
-            float distSqr = last.tip().distanceSquared(tipWorldPos);
+            float distSqr = last.tip().distanceSquared(tipCopy);
 
             if (distSqr > scaledMinDistSqr) {
-                points.addFirst(new TrailPoint(baseWorldPos, tipWorldPos, now));
+                points.addFirst(new TrailPoint(baseCopy, tipCopy, now));
             }
         }
 
@@ -157,14 +159,45 @@ public class TrailSystem {
                     continue;
                 }
 
-                if (points.size() < 4) continue;
+                // Need at least 2 real points (virtual endpoints bring it to 4 for Catmull-Rom)
+                if (points.size() < 2) continue;
 
-                var pointList = new java.util.ArrayList<>(points);
-                int totalPoints = pointList.size();
-                long startTime = instance.startTime;
-                float timeSinceStart = (float) (now - startTime);
-                float effectiveTime = timeSinceStart - TRAIL_START_DELAY;
-                float globalFadeIn = Math.clamp(effectiveTime / TRAIL_FADE_IN_DURATION, 0.0f, 1.0f);
+                var rawPoints = new java.util.ArrayList<>(points);
+
+                // Build the extended point list with virtual control points at both ends.
+                // Catmull-Rom interpolates between p1→p2, using p0 and p3 only as control points.
+                // Without virtual endpoints, the FIRST and LAST real points are never rendered,
+                // causing the trail to start/end AWAY from the weapon instead of AT the weapon.
+                var pointList = new java.util.ArrayList<TrailPoint>();
+
+                // Virtual leading point: extrapolate from the first two real points
+                TrailPoint first = rawPoints.get(0);
+                if (rawPoints.size() >= 2) {
+                    TrailPoint second = rawPoints.get(1);
+                    Vector3f vBase = new Vector3f(first.base()).add(new Vector3f(first.base()).sub(second.base()));
+                    Vector3f vTip = new Vector3f(first.tip()).add(new Vector3f(first.tip()).sub(second.tip()));
+                    pointList.add(new TrailPoint(vBase, vTip, first.timestamp()));
+                } else {
+                    pointList.add(first);
+                }
+
+                // All real points
+                pointList.addAll(rawPoints);
+
+                // Virtual trailing point: extrapolate from the last two real points
+                int lastIdx = rawPoints.size() - 1;
+                TrailPoint last = rawPoints.get(lastIdx);
+                if (rawPoints.size() >= 2) {
+                    TrailPoint secondLast = rawPoints.get(lastIdx - 1);
+                    Vector3f vBase = new Vector3f(last.base()).add(new Vector3f(last.base()).sub(secondLast.base()));
+                    Vector3f vTip = new Vector3f(last.tip()).add(new Vector3f(last.tip()).sub(secondLast.tip()));
+                    pointList.add(new TrailPoint(vBase, vTip, last.timestamp()));
+                } else {
+                    pointList.add(last);
+                }
+
+                // totalPoints counts only REAL points (for UV mapping)
+                int totalPoints = rawPoints.size();
 
                 int subdivisions = 5;
 
@@ -173,12 +206,6 @@ public class TrailSystem {
                     TrailPoint p1 = pointList.get(i + 1);
                     TrailPoint p2 = pointList.get(i + 2);
                     TrailPoint p3 = pointList.get(i + 3);
-
-                    float segmentDistSq = p1.tip().distanceSquared(p2.tip());
-
-                    if (segmentDistSq < (0.05f * 0.05f)) {
-                        continue;
-                    }
 
                     float age1 = now - p1.timestamp();
                     float age2 = now - p2.timestamp();
@@ -190,11 +217,26 @@ public class TrailSystem {
                         float t = (float) j / subdivisions;
                         float tNext = (float) (j + 1) / subdivisions;
 
-                        Vector3f base1 = catmullRom(p0.base(), p1.base(), p2.base(), p3.base(), t);
-                        Vector3f tip1 = catmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), t);
+                        // Direct interpolation: trace the actual path each point of the weapon took
+                        Vector3f base1 = safeCatmullRom(p0.base(), p1.base(), p2.base(), p3.base(), t);
+                        Vector3f tip1 = safeCatmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), t);
 
-                        Vector3f base2 = catmullRom(p0.base(), p1.base(), p2.base(), p3.base(), tNext);
-                        Vector3f tip2 = catmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), tNext);
+                        Vector3f base2 = safeCatmullRom(p0.base(), p1.base(), p2.base(), p3.base(), tNext);
+                        Vector3f tip2 = safeCatmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), tNext);
+
+                        float currentAge1 = Mth.lerp(t, age1, age2);
+                        float currentAge2 = Mth.lerp(tNext, age1, age2);
+                        
+                        // Tapering (Afinamento da cauda)
+                        float taper1 = Math.clamp(currentAge1 / (float) dynamicLifetime, 0.0f, 1.0f);
+                        Vector3f center1 = new Vector3f(base1).add(tip1).mul(0.5f);
+                        base1.lerp(center1, taper1 * 0.9f);
+                        tip1.lerp(center1, taper1 * 0.9f);
+
+                        float taper2 = Math.clamp(currentAge2 / (float) dynamicLifetime, 0.0f, 1.0f);
+                        Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
+                        base2.lerp(center2, taper2 * 0.9f);
+                        tip2.lerp(center2, taper2 * 0.9f);
 
                         float b1x = base1.x - (float)cameraPos.x; float b1y = base1.y - (float)cameraPos.y; float b1z = base1.z - (float)cameraPos.z;
                         float tp1x = tip1.x - (float)cameraPos.x; float tp1y = tip1.y - (float)cameraPos.y; float tp1z = tip1.z - (float)cameraPos.z;
@@ -211,26 +253,28 @@ public class TrailSystem {
                         float vBase = 1.0f;
                         float vTip  = 0.0f;
 
-                        float currentAge = Mth.lerp(t, age1, age2);
-                        float fadeOut = 1.2f - (currentAge / (float) dynamicLifetime);
-
-                        if (fadeOut < 0) fadeOut = 0;
-                        float finalAlpha = fadeOut * globalFadeIn;
+                        // Fade-Out individual por vértice
+                        float alpha1 = 1.0f - Math.clamp(currentAge1 / (float) dynamicLifetime, 0.0f, 1.0f);
+                        float alpha2 = 1.0f - Math.clamp(currentAge2 / (float) dynamicLifetime, 0.0f, 1.0f);
+                        
+                        // Opcional: Curva ease-out para o fade sumir mais suave
+                        alpha1 = alpha1 * alpha1;
+                        alpha2 = alpha2 * alpha2;
 
                         consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
-                                .setColor(red, green, blue, finalAlpha)
+                                .setColor(red, green, blue, alpha1)
                                 .setUv(u1, vBase);
 
                         consumer.addVertex(poseStack.last().pose(), tp1x, tp1y, tp1z)
-                                .setColor(red, green, blue, finalAlpha)
+                                .setColor(red, green, blue, alpha1)
                                 .setUv(u1, vTip);
 
                         consumer.addVertex(poseStack.last().pose(), tp2x, tp2y, tp2z)
-                                .setColor(red, green, blue, finalAlpha)
+                                .setColor(red, green, blue, alpha2)
                                 .setUv(u2, vTip);
 
                         consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
-                                .setColor(red, green, blue, finalAlpha)
+                                .setColor(red, green, blue, alpha2)
                                 .setUv(u2, vBase);
                     }
                 }
@@ -245,6 +289,32 @@ public class TrailSystem {
         bufferSource.endBatch(renderType);
 
         poseStack.popPose();
+    }
+
+
+    /**
+     * Catmull-Rom with overshoot guard.
+     * If the spline result deviates more than 2x the linear segment distance
+     * from the linear interpolation, it falls back to linear to prevent
+     * wild overshoots during rapid direction changes.
+     */
+    private static Vector3f safeCatmullRom(Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3, float t) {
+        Vector3f splineResult = catmullRom(p0, p1, p2, p3, t);
+
+        // Linear interpolation as reference
+        Vector3f linearResult = new Vector3f(p1).lerp(new Vector3f(p2), t);
+
+        float segmentLength = p1.distance(p2);
+        float maxDeviation = segmentLength * 2.0f;
+
+        float deviation = splineResult.distance(linearResult);
+        if (deviation > maxDeviation && maxDeviation > 0.001f) {
+            // Blend back toward linear proportionally to how far the overshoot is
+            float blend = maxDeviation / deviation;
+            return new Vector3f(linearResult).lerp(splineResult, blend);
+        }
+
+        return splineResult;
     }
 
     private static Vector3f catmullRom(Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3, float t) {

@@ -32,23 +32,16 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
     // -------- ATTACK ----------
 
     public void tick(ServerPlayer player) {
-        if (isAttackActive) {
-            if (serverAttackTimer > 0) {
-                serverAttackTimer--;
-            } else {
-                isAttackActive = false;
-                this.syncData(player);
-            }
-        }
+        // Attack active state is now managed directly by packets, not duration.
     }
 
     public boolean isAttackActive() {
         return isAttackActive;
     }
 
-    public void setAttackActive(boolean active, int duration) {
+    public void setAttackActive(boolean active) {
         this.isAttackActive = active;
-        this.serverAttackTimer = active ? duration : 0;
+        this.serverAttackTimer = 0;
     }
     // -------- INDEX ----------
     public int getComboIndex() {

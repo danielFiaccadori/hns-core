@@ -1,4 +1,5 @@
 package net.dndats.api.assets;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModSounds;
@@ -24,7 +25,7 @@ public class SoundEffects {
      */
 
     public static void playCriticalSound(LivingEntity entity, AbstractCriticalHit type) {
-        if (HackersAndSlashers.serverConfig.enable_custom_critical_sounds) {
+        if (ServerConfig.ENABLE_CUSTOM_CRITICAL_SOUNDS.get()) {
             if (type instanceof SneakAttackLogic) {
                 entity.level().playSound(null,
                         entity.blockPosition(),

@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.debug;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackBoundingBox;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
@@ -33,6 +33,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,56 +45,96 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DebugManager {
 
     private static final Map<Integer, List<Integer>> MOB_TARGETS_CACHE = new ConcurrentHashMap<>();
-    private static final List<DebugOBB> ACTIVE_ABBS = new ArrayList<>();
+    private static final List<DebugQuad> ACTIVE_QUADS = new ArrayList<>();
+    private static final List<DebugOBB> ACTIVE_OBBS = new ArrayList<>();
+
+    private static class DebugQuad {
+        Vector3f p1, p2, p3, p4;
+        int ticks;
+        DebugQuad(Vector3f p1, Vector3f p2, Vector3f p3, Vector3f p4, int t) {
+            this.p1 = p1; this.p2 = p2; this.p3 = p3; this.p4 = p4; this.ticks = t;
+        }
+    }
 
     private static class DebugOBB {
-        AttackBoundingBox box;
+        Vector3f[] corners;
         int ticks;
-        DebugOBB(AttackBoundingBox b, int t) { box = b; ticks = t; }
+        DebugOBB(Vector3f[] corners, int t) {
+            this.corners = corners;
+            this.ticks = t;
+        }
     }
 
-    public static void addDebugOBB(AttackBoundingBox box, int lifetime) {
-        ACTIVE_ABBS.add(new DebugOBB(box, lifetime));
+    public static void addDebugQuad(Vector3f p1, Vector3f p2, Vector3f p3, Vector3f p4, int lifetime) {
+        ACTIVE_QUADS.add(new DebugQuad(p1, p2, p3, p4, lifetime));
     }
 
-    private static void drawABB(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, AttackBoundingBox obb) {
+    /**
+     * Adds a debug OBB wireframe visualization.
+     * Transforms the 8 corners of the oriented box into world space.
+     */
+    public static void addDebugOBB(Vec3 center, Vector3f halfSize, Matrix3f rotation, int lifetime) {
+        Vector3f[] localCorners = {
+                new Vector3f(-halfSize.x, -halfSize.y, -halfSize.z),
+                new Vector3f( halfSize.x, -halfSize.y, -halfSize.z),
+                new Vector3f( halfSize.x,  halfSize.y, -halfSize.z),
+                new Vector3f(-halfSize.x,  halfSize.y, -halfSize.z),
+                new Vector3f(-halfSize.x, -halfSize.y,  halfSize.z),
+                new Vector3f( halfSize.x, -halfSize.y,  halfSize.z),
+                new Vector3f( halfSize.x,  halfSize.y,  halfSize.z),
+                new Vector3f(-halfSize.x,  halfSize.y,  halfSize.z)
+        };
+
+        Vector3f[] worldCorners = new Vector3f[8];
+        for (int i = 0; i < 8; i++) {
+            Vector3f rotated = new Vector3f(localCorners[i]);
+            rotation.transform(rotated);
+            worldCorners[i] = new Vector3f(
+                    rotated.x + (float) center.x,
+                    rotated.y + (float) center.y,
+                    rotated.z + (float) center.z
+            );
+        }
+
+        ACTIVE_OBBS.add(new DebugOBB(worldCorners, lifetime));
+    }
+
+    private static void drawQuad(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, DebugQuad quad) {
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
         Matrix4f matrix = poseStack.last().pose();
 
-        Vec3 center = obb.getCenter();
-        Vector3f half = obb.getHalfSize();
-        Matrix3f rot = obb.getRotation();
+        float r = 1.0f, g = 0.5f, b = 0.0f, a = 1.0f;
 
-        Vector3f[] corners = new Vector3f[8];
-        int i = 0;
+        Vector3f[] corners = {quad.p1, quad.p2, quad.p3, quad.p4};
+        
+        // draw the 4 edges of the quad
+        for (int i = 0; i < 4; i++) {
+            Vector3f c1 = corners[i];
+            Vector3f c2 = corners[(i + 1) % 4];
 
-        for (int x = -1; x <= 1; x += 2) {
-            for (int y = -1; y <= 1; y += 2) {
-                for (int z = -1; z <= 1; z += 2) {
-                    Vector3f localPoint = new Vector3f(x * half.x, y * half.y, z * half.z);
-                    localPoint.mul(rot);
-                    corners[i++] = localPoint;
-                }
-            }
+            buffer.addVertex(matrix, c1.x, c1.y, c1.z).setColor(r, g, b, a).setNormal(1, 0, 0);
+            buffer.addVertex(matrix, c2.x, c2.y, c2.z).setColor(r, g, b, a).setNormal(1, 0, 0);
         }
+    }
 
-        float r = 1.0f, g = 0.0f, b = 0.0f, a = 1.0f;
+    private static void drawOBB(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, DebugOBB obb) {
+        VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
+        Matrix4f matrix = poseStack.last().pose();
 
-        int[][] connections = {
-                {0, 1}, {2, 3}, {4, 5}, {6, 7},
-                {0, 2}, {1, 3}, {4, 6}, {5, 7},
-                {0, 4}, {1, 5}, {2, 6}, {3, 7}
+        float r = 0.0f, g = 1.0f, b = 1.0f, a = 1.0f; // Cyan for thrust OBB
+
+        // 12 edges of a box: 4 bottom, 4 top, 4 vertical pillars
+        int[][] edges = {
+                {0, 1}, {1, 2}, {2, 3}, {3, 0}, // bottom face
+                {4, 5}, {5, 6}, {6, 7}, {7, 4}, // top face
+                {0, 4}, {1, 5}, {2, 6}, {3, 7}  // connecting pillars
         };
 
-        for (int[] pair : connections) {
-            Vector3f c1 = corners[pair[0]];
-            Vector3f c2 = corners[pair[1]];
-
-            buffer.addVertex(matrix, (float)(center.x + c1.x), (float)(center.y + c1.y), (float)(center.z + c1.z))
-                    .setColor(r, g, b, a).setNormal(1, 0, 0);
-
-            buffer.addVertex(matrix, (float)(center.x + c2.x), (float)(center.y + c2.y), (float)(center.z + c2.z))
-                    .setColor(r, g, b, a).setNormal(1, 0, 0);
+        for (int[] edge : edges) {
+            Vector3f c1 = obb.corners[edge[0]];
+            Vector3f c2 = obb.corners[edge[1]];
+            buffer.addVertex(matrix, c1.x, c1.y, c1.z).setColor(r, g, b, a).setNormal(1, 0, 0);
+            buffer.addVertex(matrix, c2.x, c2.y, c2.z).setColor(r, g, b, a).setNormal(1, 0, 0);
         }
     }
 
@@ -131,8 +172,14 @@ public class DebugManager {
     // Methods
 
     private static void updateAttackBoundingBoxes() {
-        if (!ACTIVE_ABBS.isEmpty()) {
-            ACTIVE_ABBS.removeIf(obb -> {
+        if (!ACTIVE_QUADS.isEmpty()) {
+            ACTIVE_QUADS.removeIf(quad -> {
+                quad.ticks--;
+                return quad.ticks <= 0;
+            });
+        }
+        if (!ACTIVE_OBBS.isEmpty()) {
+            ACTIVE_OBBS.removeIf(obb -> {
                 obb.ticks--;
                 return obb.ticks <= 0;
             });
@@ -189,7 +236,7 @@ public class DebugManager {
 
             BladeTracker.update(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
 
-            if (HackersAndSlashersClient.config.debug_mob_detection) {
+            if (ClientConfig.DEBUG_MOB_DETECTION.get()) {
                 PoseStack poseStack = event.getPoseStack();
                 MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
                 Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
@@ -217,8 +264,12 @@ public class DebugManager {
                     }
                 });
 
-                for (DebugOBB debugOBB : ACTIVE_ABBS) {
-                    drawABB(poseStack, bufferSource, debugOBB.box);
+                for (DebugQuad quad : ACTIVE_QUADS) {
+                    drawQuad(poseStack, bufferSource, quad);
+                }
+
+                for (DebugOBB obb : ACTIVE_OBBS) {
+                    drawOBB(poseStack, bufferSource, obb);
                 }
 
                 poseStack.popPose();

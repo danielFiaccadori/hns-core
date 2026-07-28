@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.common.network.packets;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
@@ -52,7 +53,7 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
 
-        if (HackersAndSlashersClient.config.combat_particles.enable_attack_particles) {
+        if (ClientConfig.ENABLE_ATTACK_PARTICLES.get()) {
             ParticleOptions particleOptions = message.isCritical() ? ModParticles.ATTACK_SPARK_CRIT_GENERIC.get() : ModParticles.ATTACK_SPARK.get();
 
             Entity entity = level.getEntity(message.entityId());

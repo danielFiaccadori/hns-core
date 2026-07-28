@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.targeting;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.api.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -75,7 +76,7 @@ public class TargetSelectorManager {
                 // Decays aggro for each entity
                 TargetSelectorHelper.getTargets(mob).values().forEach(stats -> {
                     stats.updateDPS();
-                    stats.decayThreat(HackersAndSlashers.serverConfig.default_per_tick_threat_decay);
+                    stats.decayThreat(ServerConfig.DEFAULT_PER_TICK_THREAT_DECAY.get());
                 });
 
                 // Assign a new aggro leader if the current one dies
@@ -226,7 +227,7 @@ public class TargetSelectorManager {
             double proximityBonus = 2.0 - (clampedDistance / maxDistance); // <-- from 1.0 up to 2.0
 
             double aggroLeaderMultiplier = TargetSelectorHelper.isAggroLeader(toUpdateStats, mob)
-                    ? HackersAndSlashers.serverConfig.aggro_leader_multiplier
+                    ? ServerConfig.AGGRO_LEADER_MULTIPLIER.get()
                     : 1.0;
 
             double threatBonusMultiplier = dpsMultiplier + proximityBonus + aggroLeaderMultiplier;
@@ -234,23 +235,23 @@ public class TargetSelectorManager {
             switch (parameter) {
                 case DAMAGE_DEALT -> {
                     stats.recordDamage(amount);
-                    stats.generateThreat((float) (1 * HackersAndSlashers.serverConfig.damage_dealt_weight * threatBonusMultiplier));
+                    stats.generateThreat((float) (1 * ServerConfig.DAMAGE_DEALT_WEIGHT.get() * threatBonusMultiplier));
                 }
                 case TAUNT_APPLIED -> {
                     stats.recordEffectTicksApplied((int) amount);
-                    stats.generateThreat((float) (1 * HackersAndSlashers.serverConfig.taunt_applied_weight * threatBonusMultiplier));
+                    stats.generateThreat((float) (1 * ServerConfig.TAUNT_APPLIED_WEIGHT.get() * threatBonusMultiplier));
                 }
                 case HEALING_DONE -> {
                     stats.recordHealingDone(amount);
-                    stats.generateThreat((float) (amount * HackersAndSlashers.serverConfig.healing_done_weight * threatBonusMultiplier));
+                    stats.generateThreat((float) (amount * ServerConfig.HEALING_DONE_WEIGHT.get() * threatBonusMultiplier));
                 }
                 case DAMAGE_ABSORBED -> {
                     stats.recordDamageAbsorbed(amount);
-                    stats.generateThreat((float) (1 * HackersAndSlashers.serverConfig.damage_absorbed_weight * threatBonusMultiplier));
+                    stats.generateThreat((float) (1 * ServerConfig.DAMAGE_ABSORBED_WEIGHT.get() * threatBonusMultiplier));
                 }
                 case EFFECT_APPLIED -> {
                     stats.recordEffectTicksApplied((int) amount);
-                    stats.generateThreat((float) (1 * HackersAndSlashers.serverConfig.effect_applied_weight * threatBonusMultiplier));
+                    stats.generateThreat((float) (1 * ServerConfig.EFFECT_APPLIED_WEIGHT.get() * threatBonusMultiplier));
                 }
             }
         }

@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.handlers;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerBashExecute;
@@ -33,20 +34,25 @@ public class BashKeybindHandler {
 
         if (!BashManager.canBash(player)) return;
 
-        if (Minecraft.getInstance().options.keyAttack.consumeClick() && HackersAndSlashers.serverConfig.enable_bash_system) {
-            float energyCost = 10;
-            if (BashManager.canBash(player)) {
-                if (currentBashCooldown >= BashManager.getCooldown(player)) {
-                    if (EnergyHelper.tryConsume(player, energyCost)) {
+        if (Minecraft.getInstance().options.keyAttack.consumeClick()) {
+            tryExecuteBash(player);
+        }
+    }
 
-                        currentBashCooldown = 0;
-                        Animator.playBashAnimation(player);
-                        BashManager.triggerBashing(5, player);
-                        PacketDistributor.sendToServer(new C2S_PacketServerBashExecute());
-                    }
-                }
+    public static boolean tryExecuteBash(LocalPlayer player) {
+        if (!ServerConfig.ENABLE_BASH_SYSTEM.get()) return false;
+        if (!BashManager.canBash(player)) return false;
+
+        if (currentBashCooldown >= BashManager.getCooldown(player)) {
+            float energyCost = 10;
+            if (EnergyHelper.tryConsume(player, energyCost)) {
+                currentBashCooldown = 0;
+                Animator.playBashAnimation(player);
+                BashManager.triggerBashing(5, player);
+                PacketDistributor.sendToServer(new C2S_PacketServerBashExecute());
             }
         }
+        return true;
     }
 
     public static double getCurrentBashCooldownPercent() {

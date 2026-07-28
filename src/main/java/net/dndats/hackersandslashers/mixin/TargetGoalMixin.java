@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.mixin;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.world.entity.Mob;
@@ -24,7 +25,7 @@ public abstract class TargetGoalMixin {
 
 //    @Inject(method = "canContinueToUse", at = @At("HEAD"), cancellable = true)
 //    private void HnS$CanContinueToUse(CallbackInfoReturnable<Boolean> cir) {
-//        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+//        if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
 //            LivingEntity target = mob.getTarget();
 //
 //            if (target instanceof Player player) {
@@ -40,7 +41,7 @@ public abstract class TargetGoalMixin {
 //
 //    @Inject(method = "canAttack", at = @At("HEAD"), cancellable = true)
 //    private void HnS$CanAttack(@Nullable LivingEntity potentialTarget, TargetingConditions targetPredicate, CallbackInfoReturnable<Boolean> cir) {
-//        if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+//        if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
 //            if (potentialTarget instanceof Player player) {
 //                double alertLevel = EntityHelper.getSightLevel(player, mob);
 //                if (alertLevel < 90) {

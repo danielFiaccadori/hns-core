@@ -2,13 +2,9 @@
 	"format_version": "1.8.0",
 	"animations": {
 		"idle": {
-			"animation_length": 0.0833,
-			"sound_effects": {
-				"0.0833": {
-					"effect": "hackersandslashers:medium_rightswing",
-					"locator": "right_item"
-				}
-			}
+			"loop": false,
+			"animation_length": 0.1,
+			"bones": {}
 		}
 	}
 }

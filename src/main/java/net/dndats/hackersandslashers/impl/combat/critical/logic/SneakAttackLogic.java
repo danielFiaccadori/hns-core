@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.critical.logic;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.api.assets.AbstractCriticalHit;
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -40,7 +41,7 @@ public class SneakAttackLogic extends AbstractCriticalHit {
         }
         if (target instanceof Mob mob) {
             // Only activates sneaky ohAttack on unsuspecting entities if the stealth system is currently active
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 return EntityHelper.getSightLevel(player, mob) < 60;
             }
         }
@@ -66,7 +67,7 @@ public class SneakAttackLogic extends AbstractCriticalHit {
 
     @Override
     public boolean isActive() {
-        return HackersAndSlashers.serverConfig.enable_sneak_attack;
+        return ServerConfig.ENABLE_SNEAK_ATTACK.get();
     }
 
 }

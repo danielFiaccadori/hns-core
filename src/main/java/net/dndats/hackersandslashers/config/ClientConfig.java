@@ -1,62 +1,56 @@
 package net.dndats.hackersandslashers.config;
 
-import me.shedaniel.autoconfig.ConfigData;
-import me.shedaniel.autoconfig.annotation.Config;
-import me.shedaniel.autoconfig.annotation.ConfigEntry;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
-@Config(name = "client")
-public class ClientConfig implements ConfigData {
+public class ClientConfig {
+    public static final ModConfigSpec SPEC;
 
-    // --- ABA: INTERFACE (UI) ---
-    @ConfigEntry.Category("ui")
-    @ConfigEntry.Gui.Tooltip
-    public StealthoMeterStyle stealtho_meter_style = StealthoMeterStyle.CROSSHAIR;
+    // --- UI ---
+    public static final ModConfigSpec.EnumValue<StealthoMeterStyle> STEALTHO_METER_STYLE;
 
-    // --- ABA: VISUAIS DE COMBATE ---
-    @ConfigEntry.Category("visuals")
-    @ConfigEntry.Gui.Tooltip
-    public boolean enable_custom_damage_flash = true;
+    // --- VISUALS ---
+    public static final ModConfigSpec.BooleanValue ENABLE_CUSTOM_DAMAGE_FLASH;
+    
+    // Damage Flash Colors
+    public static final ModConfigSpec.IntValue DAMAGE_FLASH_CRITICAL_HIT;
+    public static final ModConfigSpec.IntValue DAMAGE_FLASH_FIRE;
+    public static final ModConfigSpec.IntValue DAMAGE_FLASH_MAGIC;
+    public static final ModConfigSpec.IntValue DAMAGE_FLASH_DEFAULT;
 
-    @ConfigEntry.Category("visuals")
-    @ConfigEntry.Gui.CollapsibleObject
-    public DamageFlashColors damage_flash_colors = new DamageFlashColors();
+    // Combat Particles
+    public static final ModConfigSpec.BooleanValue ENABLE_ATTACK_PARTICLES;
+    public static final ModConfigSpec.BooleanValue ENABLE_CRITICAL_BURST;
 
-    @ConfigEntry.Category("visuals")
-    @ConfigEntry.Gui.CollapsibleObject
-    public CombatParticles combat_particles = new CombatParticles();
+    // --- DEBUG ---
+    public static final ModConfigSpec.BooleanValue DEBUG_MOB_DETECTION;
 
-    // --- ABA: DEBUG ---
-    @ConfigEntry.Category("debug")
-    @ConfigEntry.Gui.Tooltip
-    public boolean debug_mob_detection = false;
+    static {
+        ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
-    // =========================================
-    // CLASSES AGRUPADORAS (COLLAPSIBLE OBJECTS)
-    // =========================================
+        BUILDER.push("UI");
+        STEALTHO_METER_STYLE = BUILDER.defineEnum("stealtho_meter_style", StealthoMeterStyle.CROSSHAIR);
+        BUILDER.pop();
 
-    public static class DamageFlashColors {
-        @ConfigEntry.Gui.Tooltip
-        @ConfigEntry.ColorPicker(allowAlpha = false)
-        public int CRITICAL_HIT = 0xDFD7FC;
+        BUILDER.push("Visuals");
+        ENABLE_CUSTOM_DAMAGE_FLASH = BUILDER.define("enable_custom_damage_flash", true);
+        
+        BUILDER.push("Damage Flash Colors");
+        DAMAGE_FLASH_CRITICAL_HIT = BUILDER.defineInRange("critical_hit", 0xDFD7FC, 0x000000, 0xFFFFFF);
+        DAMAGE_FLASH_FIRE = BUILDER.defineInRange("fire", 0xFF7C17, 0x000000, 0xFFFFFF);
+        DAMAGE_FLASH_MAGIC = BUILDER.defineInRange("magic", 0xF833FF, 0x000000, 0xFFFFFF);
+        DAMAGE_FLASH_DEFAULT = BUILDER.defineInRange("default", 0xFFE97D, 0x000000, 0xFFFFFF);
+        BUILDER.pop();
 
-        @ConfigEntry.Gui.Tooltip
-        @ConfigEntry.ColorPicker(allowAlpha = false)
-        public int FIRE = 0xFF7C17;
+        BUILDER.push("Combat Particles");
+        ENABLE_ATTACK_PARTICLES = BUILDER.define("enable_attack_particles", true);
+        ENABLE_CRITICAL_BURST = BUILDER.define("enable_critical_burst", true);
+        BUILDER.pop();
+        BUILDER.pop();
 
-        @ConfigEntry.Gui.Tooltip
-        @ConfigEntry.ColorPicker(allowAlpha = false)
-        public int MAGIC = 0xF833FF;
+        BUILDER.push("Debug");
+        DEBUG_MOB_DETECTION = BUILDER.define("debug_mob_detection", false);
+        BUILDER.pop();
 
-        @ConfigEntry.Gui.Tooltip
-        @ConfigEntry.ColorPicker(allowAlpha = false)
-        public int DEFAULT = 0xFFE97D;
-    }
-
-    public static class CombatParticles {
-        @ConfigEntry.Gui.Tooltip
-        public boolean enable_attack_particles = true;
-
-        @ConfigEntry.Gui.Tooltip
-        public boolean enable_critical_burst = true;
+        SPEC = BUILDER.build();
     }
 }

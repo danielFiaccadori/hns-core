@@ -26,11 +26,4 @@ config="${mod_id}.mixins.json"
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
-
-[[dependencies.${mod_id}]]
-modId="cloth_config"
-type="required"
-versionRange="[15.0.0,)"
-reason="Hackers and Slashers requires Cloth Config API!"
-ordering="AFTER"
-side="BOTH"
+

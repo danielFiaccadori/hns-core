@@ -147,7 +147,6 @@ public class WeaponStatOverride {
         if (obj.has("double_handed_charge")) powerAttackData.doubleHandedCharge = obj.get("double_handed_charge").getAsString();
         if (obj.has("single_handed_attack")) powerAttackData.singleHandedAttack = obj.get("single_handed_attack").getAsString();
         if (obj.has("double_handed_attack")) powerAttackData.doubleHandedAttack = obj.get("double_handed_attack").getAsString();
-        if (obj.has("frame_hit")) powerAttackData.frameHit = obj.get("frame_hit").getAsInt();
         if (obj.has("used_hand")) powerAttackData.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
         if (obj.has("charge_sound")) powerAttackData.chargeSound = obj.get("charge_sound").getAsString();
         if (obj.has("release_sound")) powerAttackData.releaseSound = obj.get("release_sound").getAsString();
@@ -164,7 +163,6 @@ public class WeaponStatOverride {
         if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
         if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
-        if (obj.has("frame_hit")) step.frameHit = obj.get("frame_hit").getAsInt();
         return step;
     }
 

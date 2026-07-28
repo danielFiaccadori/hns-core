@@ -1,31 +1,32 @@
 {
   "attackRange": 0.5,
+  "weaponStyle": "SWORD",
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
       "damage_multiplier": "1.0",
-      "haste": "2.5"
+      "haste": "1.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
       "damage_multiplier": "1.0",
-      "haste": "0.75"
+      "haste": "1"
     }
   ],
   "dualCombos": [
     {
-      "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
+      "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
       "attack_sound": "hackersandslashers:swing",
       "used_hand": "RIGHT",
       "damage_multiplier": "0.75",
-      "haste": "2.5"
+      "haste": "1.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
       "attack_sound": "hackersandslashers:swing",
       "damage_multiplier": "1",
       "used_hand": "LEFT",
-      "haste": "0.75"
+      "haste": "1"
     }
   ],
   "powerAttack": {
@@ -37,6 +38,7 @@
     "release_sound": "hackersandslashers:power_attack",
     "maxDamageMultiplier": 2.0
   },
+  "idleAnimation": "hns_one_handed_idle",
   "visuals": {
     "trailStart": [
       0.0,

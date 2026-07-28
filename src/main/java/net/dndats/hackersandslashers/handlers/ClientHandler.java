@@ -1,9 +1,13 @@
 package net.dndats.hackersandslashers.handlers;
+import net.dndats.hackersandslashers.config.ClientConfig;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 
 import com.mojang.datafixers.util.Either;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.client.effects.HitStopManager;
+import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
@@ -16,6 +20,7 @@ import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
@@ -68,6 +73,7 @@ public class ClientHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void renderOverlay(RenderGuiEvent.Pre event) {
+        SpeedLineRenderer.render(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
         StealthClientManager.updateAnimation();
         Overlay.renderStealthOMeter(event);
         Overlay.renderCooldownOverlay(event);
@@ -76,10 +82,10 @@ public class ClientHandler {
 
     @SubscribeEvent
     public static void cancelCrosshairRender(RenderGuiLayerEvent.Pre event) {
-        if (Minecraft.getInstance().player == null || !HackersAndSlashers.serverConfig.enable_stealth_system) return;
-        if (HackersAndSlashersClient.config.stealtho_meter_style == StealthoMeterStyle.DISABLED) return;
+        if (Minecraft.getInstance().player == null || !ServerConfig.ENABLE_STEALTH_SYSTEM.get()) return;
+        if (ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.DISABLED) return;
 
-        if (HackersAndSlashersClient.config.stealtho_meter_style == StealthoMeterStyle.CROSSHAIR) {
+        if (ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.CROSSHAIR) {
             if (Minecraft.getInstance().player.isCrouching() && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
                 if (event.getName() == VanillaGuiLayers.CROSSHAIR) {
                     event.setCanceled(true);
@@ -96,8 +102,55 @@ public class ClientHandler {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         CameraEffects.tick();
+        SpeedLineRenderer.tick();
         ComboManager.handleComboReset(event);
         EnergyManager.updateStaggerTimer();
+    }
+
+    // ─── Hit Stop: Timer Tick ──────────────────────────────────────────────────
+
+    /**
+     * Decrementa o timer do Hit Stop a cada tick do client.
+     * Usa ClientTickEvent.Pre para garantir que o estado é atualizado ANTES
+     * de qualquer lógica de animação/render no mesmo frame.
+     */
+    @SubscribeEvent
+    public static void onHitStopTick(ClientTickEvent.Pre event) {
+        HitStopManager.tick();
+    }
+
+    // ─── Hit Stop: Freeze da Vítima ───────────────────────────────────────────
+
+    /**
+     * Intercepta o render de LivingEntities para congelar a pose do modelo
+     * da vítima durante o hit stop.
+     *
+     * IMPORTANTE: NÃO cancela o evento (setCanceled) — isso faria o mob sumir
+     * e impediria o DamageFlashLayer de ser renderizado. Em vez disso,
+     * sobrescrevemos a WalkAnimationState com o snapshot capturado no trigger,
+     * fazendo o modelo virar uma "estátua" com a pose do impacto.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onRenderLivingPre(RenderLivingEvent.Pre<?, ?> event) {
+        if (!HitStopManager.isActive()) return;
+
+        LivingEntity entity = event.getEntity();
+        if (entity == null || entity != HitStopManager.getFrozenTarget()) return;
+
+        // 1. Congela a interpolação de movimento físico!
+        // Impede que o mob deslize para trás com o knockback durante o Hit Stop
+        entity.xo = entity.getX();
+        entity.yo = entity.getY();
+        entity.zo = entity.getZ();
+
+        // 2. Congela a interpolação de rotação (cabeça, corpo e visão)
+        entity.yBodyRotO = entity.yBodyRot;
+        entity.yHeadRotO = entity.yHeadRot;
+        entity.xRotO = entity.getXRot();
+        entity.yRotO = entity.getYRot();
+
+        // 3. Trava a animação de andar das pernas e braços
+        entity.walkAnimation.setSpeed(0.0f);
     }
 
     @SubscribeEvent

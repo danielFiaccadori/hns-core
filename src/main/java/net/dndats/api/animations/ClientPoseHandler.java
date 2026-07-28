@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -68,35 +69,47 @@ public class ClientPoseHandler {
             }
         }
 
-        int fadeTicks = 5;
+        // ONE_HANDED + andando/correndo: desativa a pose customizada para que
+        // o balanço natural dos braços do vanilla prevaleça.
+        // TWO_HANDED mantém o idle ativo (o TwoHandedBobbingModifier injeta o bob).
+        boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
+        boolean isOneHanded = ItemHelper.getHandedness(mainHand) == WeaponHandedness.ONE_HANDED;
+        boolean isUsingItem = player.isUsingItem();
 
-        if (poseLayer.wasAttacking) {
-            poseLayer.currentPoseAnim = null;
-            poseLayer.wasAttacking = false;
-            fadeTicks = 0;
+        if ((isUsingItem || (isOneHanded && isMoving)) && !animPath.equals("idle")) {
+            animPath = "idle";
+            targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
         }
 
         boolean isCharging = actionLayer != null && actionLayer.isActive();
+        boolean isAttackAnimActive = attackLayer != null && attackLayer.isActive();
         boolean isCombatActive = false;
 
         if (player == Minecraft.getInstance().player) {
-            isCombatActive = ComboManager.attackSlowdownTicks > 0 || ComboManager.isChargingPowerAttack();
+            isCombatActive = isAttackAnimActive || ComboManager.getState(player).attackSlowdownTicks > 0 || ComboManager.isChargingPowerAttack(player);
         } else {
             RemoteAttackManager.RemoteTrail info = RemoteAttackManager.getTrail(player.getId());
-
-            if (info != null && (info.ticksLeft > 0 || info.warmupLeft > 0)) {
+            if (info != null || isAttackAnimActive) {
                 isCombatActive = true;
             }
         }
+
+        int fadeTicks = 5;
 
         if (isCombatActive) {
             poseLayer.wasAttacking = true;
 
             if (poseLayer.currentPoseAnim != null) {
                 poseLayer.currentPoseAnim = null;
-                poseLayer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(0, EasingType.LINEAR), targetAnim);
+                // We don't restart the animation here. Let the attack layer visually override it.
             }
             return;
+        }
+
+        if (poseLayer.wasAttacking) {
+            poseLayer.currentPoseAnim = null;
+            poseLayer.wasAttacking = false;
+            fadeTicks = 5; // Smooth fade into the start of the idle (sheathe)
         }
 
         boolean isDefaultIdle = animPath.equals("idle");

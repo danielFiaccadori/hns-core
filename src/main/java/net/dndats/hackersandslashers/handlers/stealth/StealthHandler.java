@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.handlers.stealth;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthExtras;
@@ -35,7 +36,7 @@ public class StealthHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleStealthBehavior(LivingChangeTargetEvent event) {
         try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 StealthManager.stealthBehaviorByTargeting(event);
             }
         } catch (Exception e) {
@@ -61,7 +62,7 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handleStealthExtras(EntityTickEvent.Pre event) {
         try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 StealthExtras.wakeUpSleepingMob(event);
             }
         } catch (Exception e) {
@@ -72,7 +73,7 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handleMobSoundListenLevelBehavior(PlayLevelSoundEvent.AtPosition event) {
         try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 StealthManager.mobListenActions(event);
             }
         } catch (Exception e) {
@@ -83,7 +84,7 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handleMobSoundListenEntityBehavior(PlayLevelSoundEvent.AtPosition event) {
         try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 StealthManager.mobListenMovement(event);
             }
         } catch (Exception e) {
@@ -94,7 +95,7 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handleCalculateMobVisionPenalties(EntityTickEvent.Pre event) {
         try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 StealthManager.calculateMobPenalties(event);
             }
         } catch (Exception e) {
@@ -105,7 +106,7 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handleProjectileImpactBehavior(ProjectileImpactEvent event) {
         try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 StealthManager.projectileImpactBehavior(event);
             }
         } catch (Exception e) {
@@ -116,7 +117,7 @@ public class StealthHandler {
     @SubscribeEvent
     public static void handleOnHitBehavior(LivingIncomingDamageEvent event) {
         try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 StealthManager.onHitBehavior(event);
             }
         } catch (Exception e) {
@@ -127,7 +128,7 @@ public class StealthHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void handleMobAlert(EntityTickEvent.Post event) {
         try {
-            if (HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 StealthManager.decayMobAlert(event);
             }
         } catch (Exception e) {
@@ -145,7 +146,7 @@ public class StealthHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void mobTargetTracker(PlayerTickEvent.Pre event) {
         try {
-            if (!event.getEntity().level().isClientSide && HackersAndSlashers.serverConfig.enable_stealth_system) {
+            if (!event.getEntity().level().isClientSide && ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
                 scheduledTracker++;
                 if (scheduledTracker >= 5) {
                     scheduledTracker = 0;

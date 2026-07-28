@@ -1,4 +1,6 @@
 package net.dndats.hackersandslashers.client.viewport;
+import net.dndats.hackersandslashers.config.ClientConfig;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
@@ -25,8 +27,8 @@ public class Overlay {
      */
 
     public static void renderStealthOMeter(RenderGuiEvent.Pre event) {
-        if (HackersAndSlashersClient.config.stealtho_meter_style != StealthoMeterStyle.DISABLED &&
-                Minecraft.getInstance().options.getCameraType().isFirstPerson() && HackersAndSlashers.serverConfig.enable_stealth_system) {
+        if (ClientConfig.STEALTHO_METER_STYLE.get() != StealthoMeterStyle.DISABLED &&
+                Minecraft.getInstance().options.getCameraType().isFirstPerson() && ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
             Player player = Minecraft.getInstance().player;
             if (player == null || !canRender(player)) return;
 
@@ -58,7 +60,7 @@ public class Overlay {
 
         if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
             if (ItemHelper.isHoldingParryItem(player) && !ItemHelper.isHoldingBashItem(player)
-                    && HackersAndSlashers.serverConfig.enable_parry_system
+                    && ServerConfig.ENABLE_PARRY_SYSTEM.get()
                     && parryCooldownPercent < 100) {
 
                 String texturePath = getParryCooldownOverlayTexture(parryCooldownPercent);
@@ -68,7 +70,7 @@ public class Overlay {
                 OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
 
             } else if (ItemHelper.isHoldingBashItem(player)
-                    && HackersAndSlashers.serverConfig.enable_bash_system
+                    && ServerConfig.ENABLE_BASH_SYSTEM.get()
                     && bashCooldownPercent < 100) {
 
                 String texturePath = getBashCooldownOverlayTexture(bashCooldownPercent);
@@ -134,7 +136,7 @@ public class Overlay {
         int[] thresholds = {10, 20, 30, 40, 50, 60, 70, 80, 90};
         String basePath;
 
-        if (HackersAndSlashersClient.config.stealtho_meter_style == StealthoMeterStyle.CROSSHAIR) {
+        if (ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.CROSSHAIR) {
             basePath = "hackersandslashers:textures/screens/crosshair/alert_";
         } else {
             basePath = "hackersandslashers:textures/screens/legacy/alert_";

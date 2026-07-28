@@ -2,9 +2,7 @@
   "attackRange": 1,
   "combos": [
     {
-      "attack": "hnsattack_one_handed_strong_thrust",
-      "attack_sound": "hackersandslashers:thrust",
-      "frame_hit": 1,
+      "attack": "hnsattack_dual_handed_thrust",
       "damage_multiplier": "1",
       "haste": "1"
     }
@@ -19,7 +17,16 @@
     "maxDamageMultiplier": 2.0
   },
   "visuals": {
-    "trailStart": [0.0, 0.1, 0.0],
-    "trailEnd": [0.0, 2, 0.0]
-  }
+    "trailStart": [
+      0.0,
+      0.1,
+      0.0
+    ],
+    "trailEnd": [
+      0.0,
+      2,
+      0.0
+    ]
+  },
+  "idleAnimation": "hns_spear_idle"
 }

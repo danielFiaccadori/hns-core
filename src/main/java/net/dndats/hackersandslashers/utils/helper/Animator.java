@@ -5,7 +5,6 @@ import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
-import net.dndats.hackersandslashers.utils.ClientTickScheduler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -86,8 +85,7 @@ public class Animator {
     }
 
     public static void playBashAnimation(Player player) {
-        playAnimation(player, "hackersandslashers:bash_generic_rh", 1,
-                !(player.getMainHandItem().getItem() instanceof ShieldItem));
+        playAnimation(player, "hackersandslashers:bash", 1, false);
     }
 
     // Helper

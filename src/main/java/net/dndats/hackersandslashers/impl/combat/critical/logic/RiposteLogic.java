@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.critical.logic;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.api.assets.AbstractCriticalHit;
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -51,7 +52,7 @@ public class RiposteLogic extends AbstractCriticalHit {
 
     @Override
     public boolean isActive() {
-        return HackersAndSlashers.serverConfig.enable_riposte;
+        return ServerConfig.ENABLE_RIPOSTE.get();
     }
 
 }

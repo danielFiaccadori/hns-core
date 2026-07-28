@@ -30,6 +30,11 @@ public record C2S_PacketSpawnShockwave(BlockPos pos) implements CustomPacketPayl
             ServerPlayer player = (ServerPlayer) context.player();
             ServerLevel level = player.serverLevel();
 
+            // Validation: Prevent client from spawning shockwaves far away
+            if (player.distanceToSqr(message.pos().getX(), message.pos().getY(), message.pos().getZ()) > 100.0) {
+                return;
+            }
+
             double spawnX = message.pos.getX();
             double spawnY = message.pos.getY() + 1.2;
             double spawnZ = message.pos.getZ();

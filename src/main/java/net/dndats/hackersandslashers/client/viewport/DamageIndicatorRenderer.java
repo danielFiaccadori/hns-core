@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.client.viewport;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -105,8 +106,8 @@ public class DamageIndicatorRenderer {
 
             String text = String.format(indicator.damage % 1.0 == 0 ? "%.0f" : "%.1f", indicator.damage);
 
-            int critColorValue = HackersAndSlashersClient.config.damage_flash_colors.CRITICAL_HIT;
-            int defaultColorValue = HackersAndSlashersClient.config.damage_flash_colors.DEFAULT;
+            int critColorValue = ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get();
+            int defaultColorValue = ClientConfig.DAMAGE_FLASH_DEFAULT.get();
 
             int colorRGB = indicator.isCrit ? critColorValue : defaultColorValue;
 

@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.mixin;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -29,7 +30,7 @@ public abstract class NearestAttackableTargetGoalMixin extends TargetGoalMixin {
 
 //    @Inject(method = "canUse", at = @At("RETURN"), cancellable = true)
 //    private void HnS$CanUse(CallbackInfoReturnable<Boolean> cir) {
-//        if (HackersAndSlashers.serverConfig.enable_stealth_system && cir.getReturnValue()) {
+//        if (ServerConfig.ENABLE_STEALTH_SYSTEM.get() && cir.getReturnValue()) {
 //
 //            if (target instanceof Player player) {
 //                double alertLevel = EntityHelper.getSightLevel(player, super.mob);

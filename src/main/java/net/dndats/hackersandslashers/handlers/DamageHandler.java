@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.handlers;
+import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.api.events.LivingAttackCriticalEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -23,13 +24,13 @@ public class DamageHandler {
 
     @SubscribeEvent
     public static void disableCritical(LivingAttackCriticalEvent event) {
-        if (event.getCriticalLogic() instanceof SneakAttackLogic && !HackersAndSlashers.serverConfig.enable_sneak_attack) {
+        if (event.getCriticalLogic() instanceof SneakAttackLogic && !ServerConfig.ENABLE_SNEAK_ATTACK.get()) {
             event.setCanceled(true);
         }
-        if (event.getCriticalLogic() instanceof RiposteLogic && !HackersAndSlashers.serverConfig.enable_riposte) {
+        if (event.getCriticalLogic() instanceof RiposteLogic && !ServerConfig.ENABLE_RIPOSTE.get()) {
             event.setCanceled(true);
         }
-        if (event.getCriticalLogic() instanceof HeadshotLogic && !HackersAndSlashers.serverConfig.enable_headshot) {
+        if (event.getCriticalLogic() instanceof HeadshotLogic && !ServerConfig.ENABLE_HEADSHOT.get()) {
             event.setCanceled(true);
         }
     }

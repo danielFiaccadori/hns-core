@@ -21,6 +21,59 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
 
+    // ─── Aim-Following Tuning Constants ──────────────────────────────────────────
+    //
+    // Esses valores controlam o quanto o upper body se curva para seguir o crosshair
+    // verticalmente durante animações de ataque. Referências: Vermintide 2, Chivalry 2.
+    //
+    // BODY_FACTOR + TORSO_FACTOR = proporção total absorvida pela coluna.
+    // O restante (1 - soma) vai para os braços, fazendo a arma apontar na mira.
+    // ──────────────────────────────────────────────────────────────────────────────
+
+    /** Ângulo máximo de curvatura vertical (em graus). Além disso, o soft-clamp suaviza. */
+    private static final float MAX_VERTICAL_AIM_DEGREES = 40.0f;
+
+    /** Fração do pitch absorvida pelo bone "body" (quadril/base da coluna). */
+    private static final float BODY_FACTOR = 0.45f;
+
+    /** Fração do pitch absorvida pelo bone "torso" (peito/ombros). */
+    private static final float TORSO_FACTOR = 0.25f;
+
+    /** Compensação das pernas ao olhar para baixo (contra-peso para não "flutuar"). */
+    private static final float LEG_DOWN_FACTOR = 0.25f;
+
+    /** Compensação das pernas ao olhar para cima (leve contra-peso para estabilidade). */
+    private static final float LEG_UP_FACTOR = 0.10f;
+
+    /**
+     * Soft-clamp suave baseado em smoothstep.
+     * Em vez de cortar abruptamente o pitch no limite, desacelera gradualmente,
+     * permitindo ~20% de overshoot comprimido. Isso evita o "estalo" visual
+     * quando o jogador cruza o ângulo máximo rapidamente.
+     *
+     * @param value  o valor de entrada (pitch em radianos)
+     * @param limit  o limite suave (MAX_VERTICAL_AIM_DEGREES convertido para rad)
+     * @return o valor com soft-clamp aplicado
+     */
+    private static float softClamp(float value, float limit) {
+        float abs = Math.abs(value);
+        if (abs <= limit) return value;
+
+        float sign = Math.signum(value);
+        float excess = abs - limit;
+        float maxExcess = (float) Math.toRadians(90.0) - limit;
+
+        // Evita divisão por zero em edge cases
+        if (maxExcess <= 0.0001f) return sign * limit;
+
+        float t = Math.min(excess / maxExcess, 1.0f);
+
+        // Smoothstep: comprime o excesso em 20% extra do limite
+        // 3t² - 2t³ cria uma curva S que desacelera suavemente
+        float dampened = limit + (limit * 0.2f) * (3.0f * t * t - 2.0f * t * t * t);
+        return sign * dampened;
+    }
+
     public HnSPlayerAttackController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> PlayState.CONTINUE);
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
@@ -31,28 +84,29 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             float pitch = player.getXRot();
             float pitchRad = (float) Math.toRadians(pitch);
 
-            float bodyFactor = 0.5F;
-            float torsoFactor = 0.2F;
+            // Soft-clamp: limita a curvatura vertical com desaceleração suave nos extremos
+            float maxBendRad = (float) Math.toRadians(MAX_VERTICAL_AIM_DEGREES);
+            float clampedPitch = softClamp(pitchRad, maxBendRad);
 
-            float totalSpineBend = (pitchRad * bodyFactor) + (pitchRad * torsoFactor);
+            float totalSpineBend = (clampedPitch * BODY_FACTOR) + (clampedPitch * TORSO_FACTOR);
 
             switch (partName) {
                 case "body" -> {
-                    rotX = pitchRad * bodyFactor;
+                    rotX = clampedPitch * BODY_FACTOR;
                 }
 
                 case "torso" -> {
-                    rotX = pitchRad * torsoFactor;
+                    rotX = clampedPitch * TORSO_FACTOR;
                 }
 
                 case "right_arm" -> {
-                    rotX = pitchRad - totalSpineBend;
+                    rotX = clampedPitch - totalSpineBend;
                     rotY = 0;
                     rotZ = 0;
                 }
 
                 case "left_arm" -> {
-                    rotX = pitchRad - totalSpineBend;
+                    rotX = clampedPitch - totalSpineBend;
                 }
 
                 case "right_leg", "left_leg" -> {
@@ -60,8 +114,12 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                         return Optional.empty();
                     }
 
-                    if (pitch > 0) {
-                        rotX = -pitchRad * 0.30F;
+                    // Olhando para baixo: pernas compensam para evitar "flutuar"
+                    // Olhando para cima: leve contra-peso para estabilidade visual
+                    if (clampedPitch > 0) {
+                        rotX = -clampedPitch * LEG_DOWN_FACTOR;
+                    } else {
+                        rotX = -clampedPitch * LEG_UP_FACTOR;
                     }
                 }
 
