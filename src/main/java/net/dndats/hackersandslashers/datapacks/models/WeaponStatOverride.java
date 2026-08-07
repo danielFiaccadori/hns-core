@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.datapacks;
+package net.dndats.hackersandslashers.datapacks.models;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -12,6 +12,28 @@ import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents the root data structure of a weapon preset JSON file.
+ * These files are usually located under data/modid/weapon_stats.
+ *
+ * <p><b>JSON Example:</b></p>
+ * <pre>
+ * {
+ *   "weaponCategory": "MEDIUM",
+ *   "weaponStyle": "SWORD",
+ *   "handedness": "ONE_HANDED",
+ *   "attackRange": 3.0,
+ *   "criticalMultiplier": 1.5,
+ *   "armorPenetration": 0.2,
+ *   "lethality": 1.0,
+ *   "idleAnimation": "hackersandslashers:hnsidle_one_handed",
+ *   "combos": [ ... ],
+ *   "dualCombos": [ ... ],
+ *   "powerAttack": { ... },
+ *   "visuals": { ... }
+ * }
+ * </pre>
+ */
 public class WeaponStatOverride {
 
     public Float criticalMultiplier = null;
@@ -32,7 +54,7 @@ public class WeaponStatOverride {
 
     public PowerAttackData powerAttack = null;
 
-    public WeaponVisualData visuals = null;
+    public WeaponHitboxData hitboxData = null;
 
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
@@ -87,7 +109,7 @@ public class WeaponStatOverride {
         if (json.has("combos")) {
             WeaponComboData comboData = new WeaponComboData();
             for (var element : json.getAsJsonArray("combos")) {
-                comboData.combos.add(parseComboStep(element.getAsJsonObject()));
+                comboData.combos.add(WeaponComboStep.fromJson(element.getAsJsonObject()));
             }
             override.comboData = comboData;
         }
@@ -95,13 +117,13 @@ public class WeaponStatOverride {
         if (json.has("dualCombos")) {
             WeaponComboData dualData = new WeaponComboData();
             for (var element : json.getAsJsonArray("dualCombos")) {
-                dualData.combos.add(parseComboStep(element.getAsJsonObject()));
+                dualData.combos.add(WeaponComboStep.fromJson(element.getAsJsonObject()));
             }
             override.dualComboData = dualData;
         }
 
         if (json.has("powerAttack")) {
-            override.powerAttack = parsePowerAttackData(json.getAsJsonObject("powerAttack"));
+            override.powerAttack = PowerAttackData.fromJson(json.getAsJsonObject("powerAttack"));
         }
 
         if (json.has("idleAnimation")) {
@@ -112,58 +134,13 @@ public class WeaponStatOverride {
             override.sheatheAnimation = json.get("sheatheAnimation").getAsString();
         }
 
-        if (json.has("visuals")) {
-            override.visuals = parseVisualData(json.getAsJsonObject("visuals"));
+        if (json.has("hitboxData")) {
+            override.hitboxData = WeaponHitboxData.fromJson(json.getAsJsonObject("hitboxData"));
+        } else if (json.has("visuals")) {
+            // Backward compatibility: old JSONs used "visuals" with trailStart/trailEnd at root
+            override.hitboxData = WeaponHitboxData.fromLegacyVisualsJson(json.getAsJsonObject("visuals"));
         }
 
         return override;
     }
-
-    private static WeaponVisualData parseVisualData(JsonObject obj) {
-        WeaponVisualData visualData = new WeaponVisualData();
-
-        if (obj.has("trailStart")) {
-            visualData.trailStart = jsonArrayToFloatList(obj.getAsJsonArray("trailStart"));
-        }
-
-        if (obj.has("trailEnd")) {
-            visualData.trailEnd = jsonArrayToFloatList(obj.getAsJsonArray("trailEnd"));
-        }
-
-        return visualData;
-    }
-
-    private static List<Float> jsonArrayToFloatList(JsonArray array) {
-        List<Float> list = new ArrayList<>();
-        for (JsonElement element : array) {
-            list.add(element.getAsFloat());
-        }
-        return list;
-    }
-
-    private static PowerAttackData parsePowerAttackData(JsonObject obj) {
-        PowerAttackData powerAttackData = new PowerAttackData();
-        if (obj.has("single_handed_charge")) powerAttackData.singleHandedCharge = obj.get("single_handed_charge").getAsString();
-        if (obj.has("double_handed_charge")) powerAttackData.doubleHandedCharge = obj.get("double_handed_charge").getAsString();
-        if (obj.has("single_handed_attack")) powerAttackData.singleHandedAttack = obj.get("single_handed_attack").getAsString();
-        if (obj.has("double_handed_attack")) powerAttackData.doubleHandedAttack = obj.get("double_handed_attack").getAsString();
-        if (obj.has("used_hand")) powerAttackData.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
-        if (obj.has("charge_sound")) powerAttackData.chargeSound = obj.get("charge_sound").getAsString();
-        if (obj.has("release_sound")) powerAttackData.releaseSound = obj.get("release_sound").getAsString();
-        if (obj.has("max_damage_multiplier")) powerAttackData.maxDamageMultiplier = obj.get("max_damage_multiplier").getAsFloat();
-        if (obj.has("release_movespeed_boost")) powerAttackData.releaseMovespeedBoost = obj.get("release_movespeed_boost").getAsFloat();
-        if (obj.has("boost_duration")) powerAttackData.boostDuration = obj.get("boost_duration").getAsFloat();
-        return powerAttackData;
-    }
-
-    private static WeaponComboStep parseComboStep(JsonObject obj) {
-        WeaponComboStep step = new WeaponComboStep();
-        if (obj.has("attack")) step.moveId = obj.get("attack").getAsString();
-        if (obj.has("attack_sound")) step.attackSound = obj.get("attack_sound").getAsString();
-        if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
-        if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
-        if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
-        return step;
-    }
-
 }

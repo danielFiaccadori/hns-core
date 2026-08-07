@@ -1,4 +1,6 @@
-package net.dndats.hackersandslashers.datapacks;
+package net.dndats.hackersandslashers.datapacks.loaders;
+
+import net.dndats.hackersandslashers.datapacks.models.*;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;

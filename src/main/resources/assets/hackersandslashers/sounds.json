@@ -43,16 +43,34 @@
       "hackersandslashers:spyglass_zoom"
     ]
   },
-  "swing": {
-    "subtitle": "Weapon swing",
+  "base_whoosh": {
+    "subtitle": "Weapon swing whoosh",
     "sounds": [
-      "hackersandslashers:swing"
+      {
+        "name": "hackersandslashers:whoosh1",
+        "volume": 0.2
+      },
+      {
+        "name": "hackersandslashers:whoosh2",
+        "volume": 0.2
+      },
+      {
+        "name": "hackersandslashers:whoosh3",
+        "volume": 0.2
+      }
     ]
   },
   "thrust": {
     "subtitle": "Weapon thrust",
     "sounds": [
-      "hackersandslashers:thrust"
+      {
+        "name": "hackersandslashers:thrust1",
+        "volume": 0.8
+      },
+      {
+        "name": "hackersandslashers:thrust2",
+        "volume": 0.8
+      }
     ]
   },
   "light_thrust": {
@@ -93,6 +111,109 @@
     "subtitle": "Power attack hit",
     "sounds": [
       "hackersandslashers:power_attack"
+    ]
+  },
+  "light_power_attack": {
+    "subtitle": "Light power attack hit",
+    "sounds": [
+      "hackersandslashers:light_power_attack"
+    ]
+  },
+  "medium_power_attack": {
+    "subtitle": "Medium power attack hit",
+    "sounds": [
+      "hackersandslashers:medium_power_attack1",
+      "hackersandslashers:medium_power_attack2"
+    ]
+  },
+  "metal_light_swing": {
+    "subtitle": "Metal weapon swing",
+    "sounds": [
+      {
+        "name": "hackersandslashers:metal_light_swing1",
+        "volume": 0.03,
+        "pitch": 1.2
+      },
+      {
+        "name": "hackersandslashers:metal_light_swing2",
+        "volume": 0.03,
+        "pitch": 1.2
+      },
+      {
+        "name": "hackersandslashers:metal_light_swing3",
+        "volume": 0.03,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "metal_medium_swing": {
+    "subtitle": "Metal weapon swing",
+    "sounds": [
+      {
+        "name": "hackersandslashers:metal_medium_swing1",
+        "volume": 0.03,
+        "pitch": 1.0
+      },
+      {
+        "name": "hackersandslashers:metal_medium_swing2",
+        "volume": 0.03,
+        "pitch": 1.0
+      },
+      {
+        "name": "hackersandslashers:metal_medium_swing3",
+        "volume": 0.03,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "metal_heavy_swing": {
+    "subtitle": "Metal weapon swing",
+    "sounds": [
+      {
+        "name": "hackersandslashers:metal_heavy_swing1",
+        "volume": 0.03,
+        "pitch": 0.8
+      },
+      {
+        "name": "hackersandslashers:metal_heavy_swing2",
+        "volume": 0.03,
+        "pitch": 0.8
+      },
+      {
+        "name": "hackersandslashers:metal_heavy_swing3",
+        "volume": 0.03,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "wooden_light_swing": {
+    "subtitle": "Wooden weapon swing",
+    "sounds": [
+      {
+        "name": "hackersandslashers:wooden_light_swing",
+        "volume": 0.03,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "wooden_medium_swing": {
+    "subtitle": "Wooden weapon swing",
+    "sounds": [
+      {
+        "name": "hackersandslashers:wooden_medium_swing",
+        "volume": 0.03,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "wooden_heavy_swing": {
+    "subtitle": "Wooden weapon swing",
+    "sounds": [
+      {
+        "name": "hackersandslashers:wooden_heavy_swing",
+        "volume": 0.03,
+        "pitch": 0.8
+      }
     ]
   }
 }

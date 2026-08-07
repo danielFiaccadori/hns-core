@@ -14,6 +14,7 @@ public enum WeaponStyle {
     // TWO-HANDED
     MACE(WeaponHandedness.TWO_HANDED, "mace",  "parry_heavy", List.of("mace", "club", "hammer", "morningstar")),
     GREATSWORD(WeaponHandedness.TWO_HANDED, "greatsword", "parry_heavy", List.of("claymore", "greatsword", "broadsword", "zweihander")),
+    BATTLEAXE(WeaponHandedness.TWO_HANDED, "battleaxe", "parry_heavy", List.of("battleaxe", "greataxe")),
     SPEAR(WeaponHandedness.TWO_HANDED, "spear", "parry_staff", List.of("spear", "halberd", "pike", "lance", "trident")),
 
     // FALLBACK

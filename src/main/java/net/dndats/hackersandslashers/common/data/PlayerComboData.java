@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.common.data;
 
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayerComboData;
-import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.HolderLookup;

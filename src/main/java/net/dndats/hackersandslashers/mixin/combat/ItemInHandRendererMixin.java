@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.mixin.combat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
+import net.dndats.hackersandslashers.datapacks.models.WeaponHitboxData;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
@@ -56,24 +57,19 @@ public class ItemInHandRendererMixin {
                 Matrix4f matrix = poseStack.last().pose();
                 Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 
-                float offsetUp = 0.5f;
+                var analysis = WeaponAnalyzerCache.getAnalysis(stack);
+                float weaponLength = analysis.modelLength * analysis.modelScale;
+
+                // Center-point offset: use hitbox data (full weapon) for positioning
+                float offsetUp;
 
                 var override = ItemHelper.resolvePresetStats(stack);
-                Vector3f start = null;
-                Vector3f end = null;
-                if (override != null && override.visuals != null) {
-                    start = override.visuals.getTrailStart();
-                    end = override.visuals.getTrailEnd();
-                }
-                
-                if (start != null && end != null) {
-                    offsetUp = (start.y + end.y) / 2.0f;
-                } else {
-                    var analysis = WeaponAnalyzerCache.getAnalysis(stack);
-                    // Use a base unit length for the center point offset
-                    float baseReach = 1.5f; 
-                    offsetUp = baseReach * ((analysis.bladeStartRatio + analysis.bladeEndRatio) / 2.0f);
-                }
+                WeaponHitboxData hitboxData = (override != null) ? override.hitboxData : null;
+
+                Vector3f hitboxStart = resolveHitboxStart(hitboxData);
+                Vector3f hitboxEnd = resolveHitboxEnd(hitboxData, weaponLength);
+
+                offsetUp = (hitboxStart.y + hitboxEnd.y) / 2.0f;
 
                 Vector4f centerPos = new Vector4f(0.0f, offsetUp, 0.0f, 1.0f).mul(matrix);
 
@@ -143,107 +139,150 @@ public class ItemInHandRendererMixin {
                 return;
             }
 
+            // Resolve override data — always proceed even without JSON override
             var override = ItemHelper.resolvePresetStats(stack);
-            if (override != null && override.visuals != null) {
+            if (override == null) return;
 
-                if (attackShape == BladeTracker.AttackShape.SWING || attackShape == BladeTracker.AttackShape.OVERHEAD) {
+            WeaponHitboxData hitboxData = override.hitboxData;
+            var analysis = WeaponAnalyzerCache.getAnalysis(stack);
+            float weaponLength = analysis.modelLength * analysis.modelScale;
 
-                    boolean isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
-                    if (isBothHands && isLeftHand) {
-                        isTrailMirrored = !isTrailMirrored;
+            if (attackShape == BladeTracker.AttackShape.SWING || attackShape == BladeTracker.AttackShape.OVERHEAD) {
+
+                boolean isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
+                if (isBothHands && isLeftHand) {
+                    isTrailMirrored = !isTrailMirrored;
+                }
+
+                BladeTracker.AttackShape currentShape = BladeTracker.getCurrentAttackShape();
+                if (currentShape == BladeTracker.AttackShape.NONE) return;
+
+                // Hitbox: full weapon (or JSON override)
+                Vector3f hitboxStart = resolveHitboxStart(hitboxData);
+                Vector3f hitboxEnd = resolveHitboxEnd(hitboxData, weaponLength);
+
+                // Trail: blade only (or JSON override)
+                Vector3f trailStart = resolveTrailStart(hitboxData, analysis, weaponLength);
+                Vector3f trailEnd = resolveTrailEnd(hitboxData, analysis, weaponLength);
+
+                Matrix4f matrix = poseStack.last().pose();
+                Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+
+                // Transform trail positions to world space
+                Vector4f startRel = new Vector4f(trailStart, 1.0f).mul(matrix);
+                Vector4f endRel = new Vector4f(trailEnd, 1.0f).mul(matrix);
+
+                Vector3f worldTrailStart = new Vector3f(startRel.x, startRel.y, startRel.z)
+                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
+                Vector3f worldTrailEnd = new Vector3f(endRel.x, endRel.y, endRel.z)
+                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
+
+                // Transform hitbox positions to world space
+                Vector4f hitStartRel = new Vector4f(hitboxStart, 1.0f).mul(matrix);
+                Vector4f hitEndRel = new Vector4f(hitboxEnd, 1.0f).mul(matrix);
+
+                Vector3f worldHitboxStart = new Vector3f(hitStartRel.x, hitStartRel.y, hitStartRel.z)
+                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
+                Vector3f worldHitboxEnd = new Vector3f(hitEndRel.x, hitEndRel.y, hitEndRel.z)
+                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
+
+                int weaponColor = analysis.color;
+
+                double attackSpeedAttribute = entity.getAttributeValue(Attributes.ATTACK_SPEED);
+                float speedFactor = (float) (attackSpeedAttribute / 4.0);
+                
+                // Generous base lifetime for retinal persistence (AAA style)
+                long baseLifetime = 250L; 
+                long dynamicLifetime = (long) (baseLifetime / Math.max(1.0f, speedFactor));
+                // Floor minimum to prevent trails from dying too fast
+                dynamicLifetime = Math.max(200L, dynamicLifetime);
+
+                net.minecraft.resources.ResourceLocation trailTexture = null;
+                if (hitboxData != null) {
+                    String particleStr = hitboxData.getTrailParticle();
+                    if (particleStr != null && !particleStr.isEmpty()) {
+                        trailTexture = net.minecraft.resources.ResourceLocation.parse(particleStr);
                     }
+                }
 
-                    BladeTracker.AttackShape currentShape = BladeTracker.getCurrentAttackShape();
-                    if (currentShape == BladeTracker.AttackShape.NONE) return;
+                // Trail uses blade-only positions
+                TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailTexture);
+                
+                // Hitbox uses full weapon positions
+                if (entity == Minecraft.getInstance().player) {
+                    BladeTracker.updateBladePositions(worldHitboxStart, worldHitboxEnd);
+                }
+            } else if (attackShape == BladeTracker.AttackShape.THRUST) {
+                // Thrust: feed blade positions for OBB hitbox, skip trail visuals
 
-                    var analysis = WeaponAnalyzerCache.getAnalysis(stack);
+                // Hitbox: full weapon (or JSON override)
+                Vector3f hitboxStart = resolveHitboxStart(hitboxData);
+                Vector3f hitboxEnd = resolveHitboxEnd(hitboxData, weaponLength);
 
-                    Vector3f jsonStart = null;
-                    Vector3f jsonEnd = null;
+                Matrix4f matrix = poseStack.last().pose();
+                Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 
-                    if (override != null && override.visuals != null) {
-                        jsonStart = override.visuals.getTrailStart();
-                        jsonEnd = override.visuals.getTrailEnd();
-                    }
+                Vector4f startRel = new Vector4f(hitboxStart, 1.0f).mul(matrix);
+                Vector4f endRel = new Vector4f(hitboxEnd, 1.0f).mul(matrix);
 
-                    // Visual model length — independent of hitbox dimensions so the trail
-                    // matches the actual weapon model regardless of attack shape
-                    float visualWeaponLength = 1.5f;
+                Vector3f worldStart = new Vector3f(startRel.x, startRel.y, startRel.z)
+                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
-                    if (jsonStart == null) {
-                        jsonStart = new Vector3f(0.0f, visualWeaponLength * analysis.bladeStartRatio, 0.0f);
-                    }
-                    if (jsonEnd == null) {
-                        jsonEnd = new Vector3f(0.0f, visualWeaponLength * analysis.bladeEndRatio, 0.0f);
-                    }
+                Vector3f worldEnd = new Vector3f(endRel.x, endRel.y, endRel.z)
+                        .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
-                    Matrix4f matrix = poseStack.last().pose();
-                    Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-
-                    Vector4f startRel = new Vector4f(jsonStart, 1.0f).mul(matrix);
-                    Vector4f endRel = new Vector4f(jsonEnd, 1.0f).mul(matrix);
-
-                    Vector3f worldStart = new Vector3f(startRel.x, startRel.y, startRel.z)
-                            .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
-
-                    Vector3f worldEnd = new Vector3f(endRel.x, endRel.y, endRel.z)
-                            .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
-
-                    int weaponColor = analysis.color;
-
-                    double attackSpeedAttribute = entity.getAttributeValue(Attributes.ATTACK_SPEED);
-                    float speedFactor = (float) (attackSpeedAttribute / 4.0);
-                    
-                    // Lifetime base generoso para persistência de retina (AAA style)
-                    long baseLifetime = 250L; 
-                    long dynamicLifetime = (long) (baseLifetime / Math.max(1.0f, speedFactor));
-                    // Adiciona um piso mínimo para NUNCA morrer muito rápido
-                    dynamicLifetime = Math.max(200L, dynamicLifetime);
-
-                    TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, weaponColor, isTrailMirrored, dynamicLifetime);
-                    
-                    if (entity == Minecraft.getInstance().player) {
-                        BladeTracker.updateBladePositions(worldStart, worldEnd);
-                    }
-                } else if (attackShape == BladeTracker.AttackShape.THRUST) {
-                    // Thrust: feed blade positions for OBB hitbox, skip trail visuals for now
-                    var analysis = WeaponAnalyzerCache.getAnalysis(stack);
-
-                    Vector3f jsonStart = null;
-                    Vector3f jsonEnd = null;
-
-                    if (override != null && override.visuals != null) {
-                        jsonStart = override.visuals.getTrailStart();
-                        jsonEnd = override.visuals.getTrailEnd();
-                    }
-
-                    // Visual model length — independent of hitbox dimensions
-                    float visualWeaponLength = 1.5f;
-
-                    if (jsonStart == null) {
-                        jsonStart = new Vector3f(0.0f, visualWeaponLength * analysis.bladeStartRatio, 0.0f);
-                    }
-                    if (jsonEnd == null) {
-                        jsonEnd = new Vector3f(0.0f, visualWeaponLength * analysis.bladeEndRatio, 0.0f);
-                    }
-
-                    Matrix4f matrix = poseStack.last().pose();
-                    Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-
-                    Vector4f startRel = new Vector4f(jsonStart, 1.0f).mul(matrix);
-                    Vector4f endRel = new Vector4f(jsonEnd, 1.0f).mul(matrix);
-
-                    Vector3f worldStart = new Vector3f(startRel.x, startRel.y, startRel.z)
-                            .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
-
-                    Vector3f worldEnd = new Vector3f(endRel.x, endRel.y, endRel.z)
-                            .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
-
-                    if (entity == Minecraft.getInstance().player) {
-                        BladeTracker.updateBladePositions(worldStart, worldEnd);
-                    }
+                if (entity == Minecraft.getInstance().player) {
+                    BladeTracker.updateBladePositions(worldStart, worldEnd);
                 }
             }
         }
+    }
+
+    // --- Resolution helpers: JSON override → heuristic fallback ---
+
+    /**
+     * Resolves the hitbox start position. JSON override takes priority, else defaults to weapon bottom.
+     */
+    private static Vector3f resolveHitboxStart(WeaponHitboxData hitboxData) {
+        if (hitboxData != null) {
+            Vector3f override = hitboxData.getHitboxStart();
+            if (override != null) return override;
+        }
+        return new Vector3f(0.0f, 0.0f, 0.0f);
+    }
+
+    /**
+     * Resolves the hitbox end position. JSON override takes priority, else defaults to full weapon tip.
+     */
+    private static Vector3f resolveHitboxEnd(WeaponHitboxData hitboxData, float weaponLength) {
+        if (hitboxData != null) {
+            Vector3f override = hitboxData.getHitboxEnd();
+            if (override != null) return override;
+        }
+        return new Vector3f(0.0f, weaponLength, 0.0f);
+    }
+
+    /**
+     * Resolves the trail start position. JSON override takes priority, else uses heuristic blade ratio.
+     */
+    private static Vector3f resolveTrailStart(WeaponHitboxData hitboxData, WeaponAnalyzerCache.WeaponAnalysis analysis, float weaponLength) {
+        if (hitboxData != null) {
+            Vector3f override = hitboxData.getTrailStart();
+            if (override != null) return override;
+        }
+        // TEMPORARY FOR DEBUGGING: Use full weapon length for trails (same as hitbox)
+        return new Vector3f(0.0f, weaponLength * analysis.weaponStartRatio, 0.0f);
+    }
+
+    /**
+     * Resolves the trail end position. JSON override takes priority, else uses heuristic blade ratio.
+     */
+    private static Vector3f resolveTrailEnd(WeaponHitboxData hitboxData, WeaponAnalyzerCache.WeaponAnalysis analysis, float weaponLength) {
+        if (hitboxData != null) {
+            Vector3f override = hitboxData.getTrailEnd();
+            if (override != null) return override;
+        }
+        // TEMPORARY FOR DEBUGGING: Use full weapon length for trails (same as hitbox)
+        return new Vector3f(0.0f, weaponLength * analysis.weaponEndRatio, 0.0f);
     }
 }

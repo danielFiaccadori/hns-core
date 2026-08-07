@@ -15,6 +15,44 @@ public class EnergyHelper {
     private static final String LAST_ENERGY_USAGE_KEY = "hns_last_energy_usage";
     private static final int REGEN_DELAY_TICKS = 40;
 
+    public static void consumeEnergyGradually(Player player, boolean condition, float amount, int intervalTicks) {
+        consumeEnergyGradually(player, condition, amount, intervalTicks, 0f);
+    }
+
+    public static void consumeEnergyGradually(Player player, boolean condition, float amount, int intervalTicks, float limitPercentage) {
+        String tickKey = "hns_gradual_drain_tick";
+        if (condition) {
+            int currentTicks = player.getPersistentData().getInt(tickKey);
+            currentTicks++;
+
+            if (currentTicks >= intervalTicks) {
+                currentTicks = 0;
+                float currentEnergy = player.level().isClientSide() ? EnergyManager.getCurrentEnergy() : player.getData(ModDataAttachments.CURRENT_ENERGY);
+                float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);
+                float limit = maxEnergy * (limitPercentage / 100f);
+
+                if (currentEnergy > limit) {
+                    float toConsume = Math.min(amount, currentEnergy - limit);
+                    
+                    if (player.level().isClientSide()) {
+                        handleClientSide(player, toConsume);
+                        // Track how much was consumed during this charge (useful for power attack scaling)
+                        net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+                        if (state != null) {
+                            state.energyConsumedDuringCharge += toConsume;
+                        }
+                    } else {
+                        handleServerSide((ServerPlayer) player, toConsume);
+                    }
+                }
+            }
+            player.getPersistentData().putInt(tickKey, currentTicks);
+        } else {
+            // Reset the counter when the condition is false
+            player.getPersistentData().putInt(tickKey, 0);
+        }
+    }
+
     public static float calculateRegenPerTick(Player player) {
         if (player == null || !player.isAlive()) return 0;
 

@@ -3,10 +3,10 @@ package net.dndats.hackersandslashers.handlers.datapack;
 import com.google.gson.Gson;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCombatData;
-import net.dndats.hackersandslashers.datapacks.MoveDefinition;
-import net.dndats.hackersandslashers.datapacks.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 

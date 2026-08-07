@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.mixin.combat;
 
-import net.dndats.hackersandslashers.datapacks.WeaponComboStep;
+import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.mixin.accessor.AttackStrengthAccessor;

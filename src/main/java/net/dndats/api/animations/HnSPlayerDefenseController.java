@@ -146,15 +146,22 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
 
         @Override
         public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
-            if (this.player.isPassenger()) {
-                String name = bone.getName();
+            super.get3DTransform(bone);
+            
+            if (!player.isPassenger()) return bone;
 
-                if (name.equals("right_leg") || name.equals("left_leg")) {
-                    return bone;
-                }
+            String name = bone.getName();
+            if (name.equals("right_leg")) {
+                bone.setRotX(-1.4137167F);
+                bone.setRotY(0.31415927F);
+                bone.setRotZ(0.07853982F);
+            } else if (name.equals("left_leg")) {
+                bone.setRotX(-1.4137167F);
+                bone.setRotY(-0.31415927F);
+                bone.setRotZ(-0.07853982F);
             }
 
-            return super.get3DTransform(bone);
+            return bone;
         }
     }
 

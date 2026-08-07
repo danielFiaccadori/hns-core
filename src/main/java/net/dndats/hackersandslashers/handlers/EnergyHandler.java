@@ -32,11 +32,7 @@ public class EnergyHandler {
             boolean isCharging = player.getPersistentData().getBoolean("hns_is_charging");
 
             if (isCharging) {
-                float currentEnergy = player.getData(ModDataAttachments.CURRENT_ENERGY);
-                float newEnergy = Math.max(0, currentEnergy - 0.25f);
-                player.setData(ModDataAttachments.CURRENT_ENERGY, newEnergy);
-
-                player.getPersistentData().putLong("hns_last_energy_usage", player.level().getGameTime());
+                EnergyHelper.consumeEnergyGradually(player, true, 0.25f, 1, 25f);
             } else {
                 float regen = EnergyHelper.calculateRegenPerTick(player);
 

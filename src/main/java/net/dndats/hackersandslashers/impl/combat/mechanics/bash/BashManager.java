@@ -75,7 +75,13 @@ public class BashManager {
 
         target.hurtMarked = true;
 
-        double strength = getBashStrength() + (player.getMaxHealth() + player.getAbsorptionAmount()) * 0.01;
+        boolean isShieldBash = net.dndats.hackersandslashers.utils.helper.ItemHelper.isHoldingBashItem(player);
+
+        // Ajustado: Weapon Bash (Knockback forte), Shield Bash (Knockback fraco)
+        double baseBash = getBashStrength() * (isShieldBash ? 0.3 : 0.8); 
+        double scaling = (player.getMaxHealth() + player.getAbsorptionAmount() + player.getArmorValue()) * (isShieldBash ? 0.002 : 0.005);
+        double strength = baseBash + scaling;
+        
         target.knockback(strength, -dx, -dz);
 
         if (target instanceof Player targetPlayer) {
@@ -85,16 +91,22 @@ public class BashManager {
             if (net.dndats.hackersandslashers.utils.helper.PlayerHelper.isParrying(targetPlayer)) {
                 net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager.cancel(targetPlayer);
             }
+        } else {
+            // Controle de grupo extra para Mobs: Stagger APENAS para Shield Bash
+            if (isShieldBash) {
+                target.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, 30, 0, false, false));
+            }
+            
+            // Se for um Creeper, interrompe a explosão e zera o tempo
+            if (target instanceof net.minecraft.world.entity.monster.Creeper creeper) {
+                creeper.setSwellDir(-1);
+                ((net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor) creeper).setSwell(0);
+            }
         }
 
         if (ServerConfig.SHOULD_BASH_APPLY_SLOWNESS.get()) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                     ServerConfig.BASH_SLOWNESS_DURATION_TICKS.get(), 0, false, false));
-        }
-
-        if (ServerConfig.SHOULD_BASH_DEAL_DAMAGE.get()) {
-            target.hurt(new DamageSource(player.level().holderOrThrow(DamageTypes.PLAYER_ATTACK), player),
-                    (float) ((player.getArmorValue() * 0.25)));
         }
     }
 
@@ -105,8 +117,15 @@ public class BashManager {
     }
 
     public static boolean canBash(Player player) {
+        if (player.hasEffect(ModMobEffects.STAGGER)) return false;
+
         boolean isGuarding = player.isBlocking() || net.dndats.hackersandslashers.utils.helper.PlayerHelper.isParrying(player);
-        return isGuarding && !player.hasEffect(ModMobEffects.STAGGER);
+        if (!isGuarding) return false;
+
+        if (net.dndats.hackersandslashers.utils.helper.ItemHelper.isHoldingBashItem(player)) return true;
+
+        net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness handedness = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem());
+        return handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
     }
 
 }

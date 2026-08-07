@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.datapacks;
+package net.dndats.hackersandslashers.datapacks.models;
 
 import java.util.ArrayList;
 import java.util.List;

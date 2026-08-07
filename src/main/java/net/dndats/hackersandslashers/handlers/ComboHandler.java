@@ -10,6 +10,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ComboHandler {
@@ -33,4 +34,16 @@ public class ComboHandler {
         RemoteAttackManager.tick();
     }
 
+    @SubscribeEvent
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof LocalPlayer player) {
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = ComboManager.getState(player);
+            if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
+                net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
+                net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.forceStopAttack();
+                state.currentMoveId = null;
+                state.attackSlowdownTicks = 0;
+            }
+        }
+    }
 }

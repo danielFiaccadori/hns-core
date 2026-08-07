@@ -108,7 +108,6 @@ public class BladeTracker {
         hitEntities.clear();
         hasHitGround = false;
 
-        hasTriggeredSweep = false;
         startYaw = player.getYRot();
 
         String lower = attackName.toLowerCase();
@@ -134,6 +133,15 @@ public class BladeTracker {
     public static void stopAttackWindow() {
         if (!isHitboxActive) return;
         isHitboxActive = false;
+        
+        LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player != null && currentShape == AttackShape.SWING) {
+            int sweepLevel = player.getMainHandItem().getEnchantmentLevel(player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SWEEPING_EDGE));
+            if (sweepLevel > 0) {
+                triggerSweepingEdge(player, sweepLevel);
+            }
+        }
+        
         lastBase = null;
         lastTip = null;
         currentBase = null;
@@ -223,10 +231,11 @@ public class BladeTracker {
 
             boolean hit = false;
             
+            Vector3f pivot = new Vector3f((float)player.getX(), (float)player.getY() + player.getEyeHeight() - 0.2f, (float)player.getZ());
             for (int i = 0; i <= steps; i++) {
                 float t = i / (float)steps;
-                Vector3f baseInterp = new Vector3f(lastBase).lerp(currentBase, t);
-                Vector3f tipInterp = new Vector3f(lastTip).lerp(currentTip, t);
+                Vector3f baseInterp = slerp(lastBase, currentBase, pivot, t);
+                Vector3f tipInterp = slerp(lastTip, currentTip, pivot, t);
                 
                 Optional<Vec3> clip = targetBox.clip(new Vec3(baseInterp.x, baseInterp.y, baseInterp.z), new Vec3(tipInterp.x, tipInterp.y, tipInterp.z));
                 if (clip.isPresent()) {
@@ -253,10 +262,6 @@ public class BladeTracker {
                 PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier));
             }
         }
-
-        if (!hasTriggeredSweep && currentShape == AttackShape.SWING) {
-            checkForSweepTrigger(player);
-        }
     }
 
     /**
@@ -265,53 +270,25 @@ public class BladeTracker {
      * so the hitbox follows the exact direction of the stab animation.
      */
     private static void updateThrust(LocalPlayer player) {
-        // Build the weapon axis from base → tip
-        Vector3f weaponAxis = new Vector3f(currentTip).sub(currentBase);
-        float weaponLength = weaponAxis.length();
-        if (weaponLength < 0.001f) return;
-        weaponAxis.normalize();
-
-        // OBB dimensions from AttackShape.THRUST, scaled by range multiplier
         float obbWidth  = (float) (currentShape.width  * currentRangeMultiplier);
         float obbHeight = (float) (currentShape.height  * currentRangeMultiplier);
         float obbDepth  = (float) (currentShape.depth  * currentRangeMultiplier);
-        float forwardOffset = (float) (currentShape.forwardOffset * currentRangeMultiplier);
-
-        // Center: midpoint of the weapon, so the OBB envelops the weapon instead of starting at the tip
-        Vector3f obbCenter = new Vector3f(currentBase).lerp(currentTip, 0.5f);
-
-        // Build orientation matrix: forward = weapon axis, up ≈ world Y, right = cross
-        Vector3f forward = new Vector3f(weaponAxis);
-        Vector3f worldUp = new Vector3f(0, 1, 0);
-
-        // Handle degenerate case where weapon points straight up/down
-        if (Math.abs(forward.dot(worldUp)) > 0.99f) {
-            worldUp.set(0, 0, 1);
-        }
-
-        Vector3f right = new Vector3f(worldUp).cross(forward).normalize();
-        Vector3f up = new Vector3f(forward).cross(right).normalize();
-
-        // Matrix3f columns: [right, up, forward]
-        org.joml.Matrix3f obbRotation = new org.joml.Matrix3f();
-        obbRotation.setColumn(0, right);
-        obbRotation.setColumn(1, up);
-        obbRotation.setColumn(2, forward);
 
         Vector3f halfSize = new Vector3f(obbWidth / 2f, obbHeight / 2f, obbDepth / 2f);
-        Vec3 center = new Vec3(obbCenter.x, obbCenter.y, obbCenter.z);
+        
+        Vector3f lastCenter = new Vector3f(lastBase).lerp(lastTip, 0.5f);
+        Vector3f currentCenter = new Vector3f(currentBase).lerp(currentTip, 0.5f);
 
-        AttackBoundingBox thrustOBB = new AttackBoundingBox(center, halfSize, obbRotation);
-
-        // Debug rendering
-        DebugManager.addDebugOBB(center, halfSize, obbRotation, 2);
-
-        // Broad-phase: AABB enclosing the OBB for entity query
         float maxExtent = Math.max(obbWidth, Math.max(obbHeight, obbDepth)) / 2f + 0.5f;
-        AABB broadPhaseBox = new AABB(
-                center.x - maxExtent, center.y - maxExtent, center.z - maxExtent,
-                center.x + maxExtent, center.y + maxExtent, center.z + maxExtent
-        );
+        
+        double minX = Math.min(lastCenter.x, currentCenter.x) - maxExtent;
+        double minY = Math.min(lastCenter.y, currentCenter.y) - maxExtent;
+        double minZ = Math.min(lastCenter.z, currentCenter.z) - maxExtent;
+        double maxX = Math.max(lastCenter.x, currentCenter.x) + maxExtent;
+        double maxY = Math.max(lastCenter.y, currentCenter.y) + maxExtent;
+        double maxZ = Math.max(lastCenter.z, currentCenter.z) + maxExtent;
+
+        AABB broadPhaseBox = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
 
         checkBlockCollisions(player, broadPhaseBox, currentShape);
 
@@ -321,47 +298,70 @@ public class BladeTracker {
                 e -> e instanceof LivingEntity && e != player && e.isAlive() && !e.isSpectator()
         );
 
+        float distance = lastCenter.distance(currentCenter);
+        int steps = Math.max(1, (int) (distance / 0.15f));
+
         for (Entity candidate : candidates) {
             if (hitEntities.contains(candidate.getId())) continue;
 
             AttackBoundingBox entityOBB = new AttackBoundingBox(candidate.getBoundingBox().inflate(0.15));
 
-            if (thrustOBB.intersects(entityOBB)) {
+            boolean hit = false;
+
+            for (int i = 0; i <= steps; i++) {
+                float t = i / (float)steps;
+                Vector3f baseInterp = new Vector3f(lastBase).lerp(currentBase, t);
+                Vector3f tipInterp = new Vector3f(lastTip).lerp(currentTip, t);
+
+                Vector3f weaponAxis = new Vector3f(tipInterp).sub(baseInterp);
+                float weaponLength = weaponAxis.length();
+                if (weaponLength < 0.001f) continue;
+                weaponAxis.normalize();
+
+                Vector3f obbCenter = new Vector3f(baseInterp).lerp(tipInterp, 0.5f);
+                Vector3f forward = new Vector3f(weaponAxis);
+                Vector3f worldUp = new Vector3f(0, 1, 0);
+
+                if (Math.abs(forward.dot(worldUp)) > 0.99f) {
+                    worldUp.set(0, 0, 1);
+                }
+
+                Vector3f right = new Vector3f(worldUp).cross(forward).normalize();
+                Vector3f up = new Vector3f(forward).cross(right).normalize();
+
+                org.joml.Matrix3f obbRotation = new org.joml.Matrix3f();
+                obbRotation.setColumn(0, right);
+                obbRotation.setColumn(1, up);
+                obbRotation.setColumn(2, forward);
+
+                Vec3 center = new Vec3(obbCenter.x, obbCenter.y, obbCenter.z);
+                AttackBoundingBox thrustOBB = new AttackBoundingBox(center, halfSize, obbRotation);
+
+                if (i == steps) {
+                    DebugManager.addDebugOBB(center, halfSize, obbRotation, 2);
+                }
+
+                if (thrustOBB.intersects(entityOBB)) {
+                    hit = true;
+                    break;
+                }
+            }
+
+            if (hit) {
                 hitEntities.add(candidate.getId());
                 PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier));
             }
         }
     }
 
-    private static void checkForSweepTrigger(LocalPlayer player) {
-        int sweepLevel = player.getMainHandItem().getEnchantmentLevel(player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SWEEPING_EDGE));
 
-        if (sweepLevel == 0) return;
-
-        float currentYaw = player.getYRot();
-        float deltaYaw = net.minecraft.util.Mth.wrapDegrees(currentYaw - startYaw);
-
-        boolean isMovingWithAttack = false;
-        float threshold = 15.0f;
-
-        if (currentDirection == SwingDirection.RIGHT) {
-            if (deltaYaw > threshold) isMovingWithAttack = true;
-        } else if (currentDirection == SwingDirection.LEFT) {
-            if (deltaYaw < -threshold) isMovingWithAttack = true;
-        }
-
-        if (isMovingWithAttack) {
-            hasTriggeredSweep = true;
-            triggerSweepingEdge(player, sweepLevel);
-        }
-    }
 
     private static void triggerSweepingEdge(LocalPlayer player, int level) {
         float damageMultiplier = level * 0.10f;
         float baseDamage = (float) player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
         float sweepDamage = baseDamage * damageMultiplier;
 
-        PacketDistributor.sendToServer(new C2S_PacketTriggerSweepAttack(sweepDamage, startYaw));
+        PacketDistributor.sendToServer(new C2S_PacketTriggerSweepAttack(sweepDamage, player.getYRot()));
     }
 
     private static void checkBlockCollisions(LocalPlayer player, AABB attackBox, AttackShape currentShape) {
@@ -393,11 +393,12 @@ public class BladeTracker {
 
                     AABB blockAABB = state.getCollisionShape(level, mutablePos).bounds().move(x, y, z);
                     
+                    Vector3f pivot = new Vector3f((float)player.getX(), (float)player.getY() + player.getEyeHeight() - 0.2f, (float)player.getZ());
                     boolean hitBlock = false;
                     for (int i = 0; i <= steps; i++) {
                         float t = i / (float)steps;
-                        Vector3f baseInterp = new Vector3f(lastBase).lerp(currentBase, t);
-                        Vector3f tipInterp = new Vector3f(lastTip).lerp(currentTip, t);
+                        Vector3f baseInterp = slerp(lastBase, currentBase, pivot, t);
+                        Vector3f tipInterp = slerp(lastTip, currentTip, pivot, t);
                         if (blockAABB.clip(new Vec3(baseInterp.x, baseInterp.y, baseInterp.z), new Vec3(tipInterp.x, tipInterp.y, tipInterp.z)).isPresent()) {
                             hitBlock = true;
                             break;
@@ -458,5 +459,30 @@ public class BladeTracker {
 
     public static AttackShape getCurrentAttackShape() {
         return currentShape;
+    }
+
+    public static Vector3f slerp(Vector3f start, Vector3f end, Vector3f pivot, float t) {
+        Vector3f startRel = new Vector3f(start).sub(pivot);
+        Vector3f endRel = new Vector3f(end).sub(pivot);
+
+        float startLen = startRel.length();
+        float endLen = endRel.length();
+
+        if (startLen < 0.001f || endLen < 0.001f) {
+            return new Vector3f(start).lerp(end, t);
+        }
+
+        startRel.normalize();
+        endRel.normalize();
+
+        org.joml.Quaternionf rot = new org.joml.Quaternionf().rotationTo(startRel, endRel);
+        org.joml.Quaternionf interpRot = new org.joml.Quaternionf().slerp(rot, t);
+
+        Vector3f interpRel = new Vector3f(startRel).rotate(interpRot);
+
+        float interpLen = startLen + (endLen - startLen) * t;
+        interpRel.mul(interpLen);
+
+        return new Vector3f(pivot).add(interpRel);
     }
 }

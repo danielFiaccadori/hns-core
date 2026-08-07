@@ -3,11 +3,12 @@ package net.dndats.hackersandslashers.utils.helper;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.WeaponStatsData;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverride;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponCategory;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponMaterial;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
@@ -30,6 +31,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -263,5 +266,29 @@ public class ItemHelper {
         if (itemStack == null || itemStack.isEmpty()) return "unknown_item";
 
         return itemStack.getItem().toString().toLowerCase();
+    }
+
+    public static WeaponMaterial getWeaponMaterial(ItemStack itemStack) {
+        if (itemStack == null || itemStack.isEmpty()) return WeaponMaterial.METAL;
+        
+        if (itemStack.is(ItemTags.PLANKS) || itemStack.is(ItemTags.LOGS) || itemStack.is(ItemTags.WOODEN_BUTTONS) || itemStack.is(ItemTags.WOODEN_DOORS) || itemStack.is(ItemTags.WOODEN_FENCES) || itemStack.is(ItemTags.WOODEN_PRESSURE_PLATES) || itemStack.is(ItemTags.WOODEN_SLABS) || itemStack.is(ItemTags.WOODEN_STAIRS) || itemStack.is(ItemTags.WOODEN_TRAPDOORS)) {
+            return WeaponMaterial.WOOD;
+        }
+
+        if (itemStack.getItem() instanceof TieredItem tieredItem) {
+            if (tieredItem.getTier() == Tiers.WOOD) {
+                return WeaponMaterial.WOOD;
+            }
+        }
+
+        if (itemStack.getTags().anyMatch(tag -> tag.location().getPath().contains("wooden") || tag.location().getPath().contains("wood"))) {
+            return WeaponMaterial.WOOD;
+        }
+
+        if (getRegistryName(itemStack).contains("wood")) {
+            return WeaponMaterial.WOOD;
+        }
+
+        return WeaponMaterial.METAL;
     }
 }

@@ -1,5 +1,3 @@
 {
-  "animation": "hackersandslashers:hnsattack_one_handed_leftswing",
-  "attack_sound": "hackersandslashers:swing",
-  "frame_hit": 1
+  "animation": "hackersandslashers:hnsattack_one_handed_leftswing"
 }

@@ -113,16 +113,20 @@ public class SpeedLineRenderer {
 
         // Spawn new lines while dodging (after aging, so new lines start at age=0)
         if (isDodging) {
-            ThreadLocalRandom rng = ThreadLocalRandom.current();
-            for (int i = 0; i < SPAWN_RATE; i++) {
-                float angle = rng.nextFloat() * (float) (Math.PI * 2.0);
-                float angularWidth = rng.nextFloat(ANGULAR_WIDTH_MIN, ANGULAR_WIDTH_MAX);
-                float outerR = rng.nextFloat(OUTER_RADIUS_MIN, OUTER_RADIUS_MAX);
-                float innerR = outerR - LINE_LENGTH_FRACTION;
-                int lifetime = rng.nextInt(MIN_LIFETIME, MAX_LIFETIME + 1);
+            spawnSpeedLines(SPAWN_RATE);
+        }
+    }
 
-                activeLines.add(new SpeedLine(angle, angularWidth, outerR, innerR, lifetime));
-            }
+    public static void spawnSpeedLines(int count) {
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        for (int i = 0; i < count; i++) {
+            float angle = rng.nextFloat() * (float) (Math.PI * 2.0);
+            float angularWidth = rng.nextFloat(ANGULAR_WIDTH_MIN, ANGULAR_WIDTH_MAX);
+            float outerR = rng.nextFloat(OUTER_RADIUS_MIN, OUTER_RADIUS_MAX);
+            float innerR = outerR - LINE_LENGTH_FRACTION;
+            int lifetime = rng.nextInt(MIN_LIFETIME, MAX_LIFETIME + 1);
+
+            activeLines.add(new SpeedLine(angle, angularWidth, outerR, innerR, lifetime));
         }
     }
 

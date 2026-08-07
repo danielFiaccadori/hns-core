@@ -1,0 +1,40 @@
+{
+  "layers": [
+    {
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_motion1.png",
+        "hackersandslashers:textures/vfx/trail_motion2.png"
+      ],
+      "colorMultiplier": "#FFFFFF",
+      "blendMode": "translucent"
+    },
+    {
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_base1.png",
+        "hackersandslashers:textures/vfx/trail_base2.png",
+        "hackersandslashers:textures/vfx/trail_base3.png"
+      ],
+      "blendMode": "translucent"
+    },
+    {
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_particle.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "fade",
+      "durationMultiplier": 2,
+      "condition": "minecraft:sharpness"
+    },
+    {
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_fire1.png",
+        "hackersandslashers:textures/vfx/trail_fire2.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "fade",
+      "durationMultiplier": 5,
+      "colorMultiplier": "#FF8C00",
+      "condition": "minecraft:fire_aspect"
+    }
+  ]
+}
