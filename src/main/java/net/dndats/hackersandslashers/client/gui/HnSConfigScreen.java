@@ -152,17 +152,6 @@ public class HnSConfigScreen extends Screen {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
         
-        // Centered Logo at the top
-        // A proporção da logo é ~2.85 (1965x690). 
-        int logoHeight = 50;
-        int logoWidth = 142; // 50 * 2.847
-        int logoX = (this.width - logoWidth) / 2;
-        int logoY = 10;
-        
-        RenderSystem.enableBlend();
-        graphics.blit(LOGO_TEXTURE, logoX, logoY, 0, 0, logoWidth, logoHeight, logoWidth, logoHeight);
-        RenderSystem.disableBlend();
-        
         super.render(graphics, mouseX, mouseY, partialTick);
         
         int rightCol = this.width / 2 + 10;
