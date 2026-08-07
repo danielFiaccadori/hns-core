@@ -257,6 +257,32 @@ public class BladeTracker {
                 }
             }
 
+            // Expanded Hitbox: Check the volume between the player's eyes and the blade sweep
+            if (!hit) {
+                Vec3 eye = new Vec3(player.getX(), player.getY() + player.getEyeHeight(), player.getZ());
+                for (int i = 0; i <= steps; i++) {
+                    float t = i / (float)steps;
+                    Vector3f baseInterp = slerp(lastBase, currentBase, pivot, t);
+                    Vector3f tipInterp = slerp(lastTip, currentTip, pivot, t);
+                    
+                    Vec3 vBase = new Vec3(baseInterp.x, baseInterp.y, baseInterp.z);
+                    Vec3 vTip = new Vec3(tipInterp.x, tipInterp.y, tipInterp.z);
+                    Vec3 vMid = vBase.lerp(vTip, 0.5);
+
+                    if (targetBox.clip(eye, vBase).isPresent() || 
+                        targetBox.clip(eye, vTip).isPresent() || 
+                        targetBox.clip(eye, vMid).isPresent()) {
+                        hit = true;
+                        break;
+                    }
+
+                    net.dndats.hackersandslashers.debug.DebugManager.addDebugLine(
+                            new Vector3f((float)eye.x, (float)eye.y, (float)eye.z), baseInterp, 2);
+                    net.dndats.hackersandslashers.debug.DebugManager.addDebugLine(
+                            new Vector3f((float)eye.x, (float)eye.y, (float)eye.z), tipInterp, 2);
+                }
+            }
+
             if (hit) {
                 hitEntities.add(candidate.getId());                
                 PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier));
@@ -434,7 +460,11 @@ public class BladeTracker {
                             BlockPos shockwavePos = new BlockPos((int) center.x, y, (int) center.z);
 
                             if (currentShape.equals(AttackShape.OVERHEAD)) {
+                                // Reset fall speed here, exactly when the shockwave spawns
+                                player.setDeltaMovement(player.getDeltaMovement().x, 0.1, player.getDeltaMovement().z);
+
                                 PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(shockwavePos));
+                                PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerGroundSlam(shockwavePos));
                             }
                         }
                     }

@@ -14,7 +14,7 @@
   ],
   "hitboxData": {
     "visuals": {
-      "trailParticle": "hackersandslashers:trail_base"
+      "trailParticle": "hackersandslashers:trail_slash"
     }
   }
 }

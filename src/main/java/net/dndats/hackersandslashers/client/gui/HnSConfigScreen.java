@@ -18,6 +18,7 @@ public class HnSConfigScreen extends Screen {
     private boolean enableCustomDamageFlash;
     private boolean enableAttackParticles;
     private boolean enableCriticalBurst;
+    private boolean enableSpeedlines;
     private boolean debugMobDetection;
 
     private String flashCriticalHex;
@@ -43,6 +44,7 @@ public class HnSConfigScreen extends Screen {
         this.enableCustomDamageFlash = ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.get();
         this.enableAttackParticles = ClientConfig.ENABLE_ATTACK_PARTICLES.get();
         this.enableCriticalBurst = ClientConfig.ENABLE_CRITICAL_BURST.get();
+        this.enableSpeedlines = ClientConfig.ENABLE_SPEEDLINES.get();
         this.debugMobDetection = ClientConfig.DEBUG_MOB_DETECTION.get();
         
         this.flashCriticalHex = Integer.toHexString(ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get()).toUpperCase();
@@ -92,6 +94,12 @@ public class HnSConfigScreen extends Screen {
             btn.setMessage(Component.literal("Stealth UI: " + stealthoMeterStyle.name()));
         }));
         
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 125, btnWidth, btnHeight, 
+            Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")), btn -> {
+            enableSpeedlines = !enableSpeedlines;
+            btn.setMessage(Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")));
+        }));
+        
         // Right Column (Colors - Hex Inputs)
         criticalColorBox = new EditBox(this.font, rightCol + 65, startY, 85, btnHeight, Component.empty());
         criticalColorBox.setValue(flashCriticalHex);
@@ -122,6 +130,7 @@ public class HnSConfigScreen extends Screen {
         ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.set(enableCustomDamageFlash);
         ClientConfig.ENABLE_ATTACK_PARTICLES.set(enableAttackParticles);
         ClientConfig.ENABLE_CRITICAL_BURST.set(enableCriticalBurst);
+        ClientConfig.ENABLE_SPEEDLINES.set(enableSpeedlines);
         ClientConfig.DEBUG_MOB_DETECTION.set(debugMobDetection);
         
         try { ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.set(Integer.parseInt(criticalColorBox.getValue(), 16)); } catch (Exception e) {}

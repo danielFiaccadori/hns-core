@@ -149,6 +149,30 @@ public class CameraEffects {
         maxShakeIntensity = Math.min(intensity, 5.0f);
     }
 
+    // ================= DASH TILT (Dodge, Bash, Power Dash) =================
+    //
+    // Aplica um Roll na câmera quando o jogador sofre um impulso lateral,
+    // e um Pitch dip quando o impulso é para frente/trás/cima/baixo.
+
+    private static final float DASH_ROLL_AMPLITUDE = 8.0f;    
+    private static final float DASH_PITCH_AMPLITUDE = 3.0f;   
+    private static final float DASH_DECAY_SPEED = 0.15f;       
+
+    private static float dashRollDirection = 0f;   
+    private static float dashPitchDirection = 0f;  
+    private static int activeDashTiltTicks = 0;
+
+    private static float currentDashRoll = 0f;
+    private static float currentDashPitch = 0f;
+    private static float lastDashRoll = 0f;
+    private static float lastDashPitch = 0f;
+
+    public static void triggerDashTilt(float rollDir, float pitchDir) {
+        dashRollDirection = rollDir;
+        dashPitchDirection = pitchDir;
+        activeDashTiltTicks = 8; // Sustain the tilt for 8 ticks before decaying
+    }
+
     // ================= TICK (20 TPS) =================
 
     public static void tick() {
@@ -170,53 +194,27 @@ public class CameraEffects {
         currentSwayYaw = Mth.lerp(lerpSpeed, currentSwayYaw, targetSwayYaw);
         currentSwayPitch = Mth.lerp(lerpSpeed, currentSwayPitch, targetSwayPitch);
 
-        // Snap para zero quando muito pequeno (evita drift infinito)
         if (!isAttackSwayActive && Math.abs(currentSwayYaw) < 0.01f && Math.abs(currentSwayPitch) < 0.01f) {
             currentSwayYaw = 0f;
             currentSwayPitch = 0f;
         }
 
-        // --- Dodge Roll: captura direção e aplica decaimento ---
-        lastDodgeRoll = currentDodgeRoll;
-        lastDodgePitch = currentDodgePitch;
+        // --- Dash Tilt (Roll & Pitch) ---
+        lastDashRoll = currentDashRoll;
+        lastDashPitch = currentDashPitch;
 
-        boolean isDodging = PlayerHelper.isDodging(player);
-        boolean isBashing = PlayerHelper.isBashing(player);
-
-        if (isDodging || isBashing) {
-            if (!isDodgeActive) {
-                isDodgeActive = true;
-                
-                if (isBashing) {
-                    dodgeRollDirection = 0f;
-                    dodgePitchDirection = 1f; // bash = sempre forward pitch dip
-                } else {
-                    // Captura a direção do strafe no MOMENTO do dodge
-                    dodgeRollDirection = -player.input.leftImpulse; // negativo pq roll esquerdo = strafe direito
-                    dodgePitchDirection = player.input.forwardImpulse;
-
-                    // Normaliza: se não há strafe nem forward, usa um pitch dip suave
-                    if (Math.abs(dodgeRollDirection) < 0.01f && Math.abs(dodgePitchDirection) < 0.01f) {
-                        dodgePitchDirection = 1f; // default: pitch dip para frente
-                    }
-                }
-            }
-
-            // Alvo: amplitude máxima durante o dodge
-            float targetRoll = dodgeRollDirection * DODGE_ROLL_AMPLITUDE;
-            float targetPitch = dodgePitchDirection * DODGE_PITCH_AMPLITUDE;
-            currentDodgeRoll = Mth.lerp(0.4f, currentDodgeRoll, targetRoll);
-            currentDodgePitch = Mth.lerp(0.4f, currentDodgePitch, targetPitch);
+        if (activeDashTiltTicks > 0) {
+            activeDashTiltTicks--;
+            float targetRoll = dashRollDirection * DASH_ROLL_AMPLITUDE;
+            float targetPitch = dashPitchDirection * DASH_PITCH_AMPLITUDE;
+            currentDashRoll = Mth.lerp(0.4f, currentDashRoll, targetRoll);
+            currentDashPitch = Mth.lerp(0.4f, currentDashPitch, targetPitch);
         } else {
-            isDodgeActive = false;
+            currentDashRoll = Mth.lerp(DASH_DECAY_SPEED, currentDashRoll, 0f);
+            currentDashPitch = Mth.lerp(DASH_DECAY_SPEED, currentDashPitch, 0f);
 
-            // Decaimento suave de volta a zero
-            currentDodgeRoll = Mth.lerp(DODGE_DECAY_SPEED, currentDodgeRoll, 0f);
-            currentDodgePitch = Mth.lerp(DODGE_DECAY_SPEED, currentDodgePitch, 0f);
-
-            // Snap para zero
-            if (Math.abs(currentDodgeRoll) < 0.05f) currentDodgeRoll = 0f;
-            if (Math.abs(currentDodgePitch) < 0.05f) currentDodgePitch = 0f;
+            if (Math.abs(currentDashRoll) < 0.05f) currentDashRoll = 0f;
+            if (Math.abs(currentDashPitch) < 0.05f) currentDashPitch = 0f;
         }
     }
 
@@ -248,23 +246,23 @@ public class CameraEffects {
         // Verifica se está em primeira pessoa E se a opção de balanço da câmera (bob view) está ativa
         if (mc.options.getCameraType().isFirstPerson() && mc.options.bobView().get()) {
             // --- Attack Sway ---
-            float interpYaw = Mth.lerp(partialTicks, lastSwayYaw, currentSwayYaw);
-            float interpPitch = Mth.lerp(partialTicks, lastSwayPitch, currentSwayPitch);
+            float swayYaw = Mth.lerp(partialTicks, lastSwayYaw, currentSwayYaw);
+            float swayPitch = Mth.lerp(partialTicks, lastSwayPitch, currentSwayPitch);
 
-            if (Math.abs(interpYaw) > 0.001f || Math.abs(interpPitch) > 0.001f) {
-                event.setYaw(event.getYaw() + interpYaw);
-                event.setPitch(event.getPitch() + interpPitch);
+            if (swayYaw != 0f || swayPitch != 0f) {
+                event.setYaw(event.getYaw() + swayYaw);
+                event.setPitch(event.getPitch() + swayPitch);
             }
 
-            // --- Dodge Roll ---
-            float interpRoll = Mth.lerp(partialTicks, lastDodgeRoll, currentDodgeRoll);
-            float interpDodgePitch = Mth.lerp(partialTicks, lastDodgePitch, currentDodgePitch);
+            // 3. Dash Tilt (Roll & Pitch)
+            float dashRoll = Mth.lerp(partialTicks, lastDashRoll, currentDashRoll);
+            float dashPitch = Mth.lerp(partialTicks, lastDashPitch, currentDashPitch);
 
-            if (Math.abs(interpRoll) > 0.01f) {
-                event.setRoll(event.getRoll() + interpRoll);
+            if (dashRoll != 0f) {
+                event.setRoll(event.getRoll() + dashRoll);
             }
-            if (Math.abs(interpDodgePitch) > 0.01f) {
-                event.setPitch(event.getPitch() + interpDodgePitch);
+            if (dashPitch != 0f) {
+                event.setPitch(event.getPitch() + dashPitch);
             }
         }
     }

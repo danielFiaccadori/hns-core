@@ -23,6 +23,11 @@ public class ClientCombatState {
     public float currentPowerAttackMultiplier = 1.0f;
     public boolean isWaitingForPowerAttackHit = false;
     public float energyConsumedDuringCharge = 0.0f;
+    
+    public boolean isWaitingForFallAttack = false;
+    public float fallAttackThreshold = 2.0f;
+
+    public float chargeBlendWeight = 0.0f; // Used for smooth leaning during charge
 
     public float currentAnimationTimeSeconds = 0.0f;
     public java.util.Set<String> firedInstructions = new java.util.HashSet<>();
@@ -38,5 +43,8 @@ public class ClientCombatState {
         pendingChargeAnim = null;
         isPowerAttackCharging = false;
         energyConsumedDuringCharge = 0.0f;
+        isWaitingForFallAttack = false;
+        fallAttackThreshold = 2.0f;
+        chargeBlendWeight = 0.0f;
     }
 }

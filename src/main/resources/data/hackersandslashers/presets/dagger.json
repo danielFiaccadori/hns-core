@@ -83,7 +83,7 @@
   "idleAnimation": "hns_lightweapon_idle",
   "hitboxData": {
     "visuals": {
-      "trailParticle": "hackersandslashers:trail_base"
+      "trailParticle": "hackersandslashers:trail_slash"
     }
   }
 }

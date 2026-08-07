@@ -34,29 +34,48 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
             float spineTotalRotation = (pitchRad * bodyBend) + (pitchRad * torsoBend);
 
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+            float targetCharge = state.isPowerAttackCharging ? 1.0f : 0.0f;
+            
+            // Only update the blend weight once per entity render to avoid super-speed lerping
+            if (partName.equals("body")) {
+                state.chargeBlendWeight = net.minecraft.util.Mth.lerp(0.15f, state.chargeBlendWeight, targetCharge);
+            }
+            float cw = state.chargeBlendWeight;
+            
+            // Dobramento dinâmico baseado na câmera (pitchRad)
+            // Se olha para cima (pitch negativo), dynamicLean é negativo.
+            float dynamicLean = cw * pitchRad; 
+
             switch (partName) {
                 case "body" -> {
-                    rotX = pitchRad * bodyBend;
+                    rotX = (pitchRad * bodyBend) + (dynamicLean * 0.3f);
                 }
 
                 case "torso" -> {
-                    rotX = pitchRad * torsoBend;
+                    rotX = (pitchRad * torsoBend) + (dynamicLean * 0.3f);
                 }
 
                 case "right_arm", "left_arm" -> {
-                    rotX = pitchRad - spineTotalRotation;
+                    // Mantenha os braços "retinhos" em relação à pose (ignora o pitch da câmera)
+                    rotX = net.minecraft.util.Mth.lerp(cw, pitchRad - spineTotalRotation, 0f);
                     rotY = 0;
                     rotZ = 0;
                 }
 
                 case "head" -> {
-                    rotX = pitchRad - spineTotalRotation;
+                    // A cabeça precisa compensar o exagero do torso para continuar olhando para o crosshair
+                    rotX = (pitchRad - spineTotalRotation) - (dynamicLean * 0.6f);
                 }
 
                 case "right_leg", "left_leg" -> {
                     if (pitch > 0) {
-                        rotX = -pitchRad * 0.30F;
+                        rotX = -pitchRad * 0.30F; // Comportamento normal olhando para baixo
+                    } else {
+                        rotX = 0;
                     }
+                    // Pernas vão para trás quando olha para cima (pitch negativo -> dynamicLean negativo -> rotX positivo)
+                    rotX -= dynamicLean * 0.5f;
                 }
 
                 default -> {

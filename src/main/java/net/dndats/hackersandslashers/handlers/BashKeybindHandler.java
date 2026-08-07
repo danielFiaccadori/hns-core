@@ -49,7 +49,6 @@ public class BashKeybindHandler {
                 currentBashCooldown = 0;
                 Animator.playBashAnimation(player);
                 BashManager.triggerBashing(5, player);
-                PacketDistributor.sendToServer(new C2S_PacketServerBashExecute());
             }
         }
         return true;

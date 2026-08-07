@@ -19,7 +19,10 @@
     "double_handed_attack": "hackersandslashers:hnsattack_dual_handed_slam",
     "maxDamageMultiplier": 2.0,
     "charge_movespeed_reduction": 0.6,
-    "dash_impulse_strength": 1.2
+    "dash_impulse_strength": 1.2,
+    "jump_impulse_strength": 1.2,
+    "trigger_on_fall": true,
+    "fall_attack_threshold": 6.0
   },
   "idleAnimation": "hns_two_handed_idle",
   "hitboxData": {

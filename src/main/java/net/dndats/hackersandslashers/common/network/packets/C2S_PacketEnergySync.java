@@ -37,7 +37,15 @@ public record C2S_PacketEnergySync(float energyValue) implements CustomPacketPay
         }
 
         if (context.flow().isServerbound()) {
-
+            context.enqueueWork(() -> {
+                Player player = context.player();
+                if (player != null) {
+                    player.setData(ModDataAttachments.CURRENT_ENERGY, message.energyValue());
+                }
+            }).exceptionally(e -> {
+                context.connection().disconnect(Component.literal(e.getMessage()));
+                return null;
+            });
         }
     }
 

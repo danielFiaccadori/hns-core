@@ -111,9 +111,11 @@ public class BashManager {
     }
 
     public static void applyDash(Player player) {
-        Vec3 lookDirection = player.getLookAngle();
-        Vec3 dashVector = lookDirection.scale(getBashStrength());
-        player.setDeltaMovement(player.getDeltaMovement().add(dashVector));
+        if (player instanceof net.minecraft.client.player.LocalPlayer localPlayer) {
+            Vec3 lookDirection = player.getLookAngle();
+            Vec3 dashVector = lookDirection.scale(getBashStrength());
+            net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVector), false, 0, true);
+        }
     }
 
     public static boolean canBash(Player player) {

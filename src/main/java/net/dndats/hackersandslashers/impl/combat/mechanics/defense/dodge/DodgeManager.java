@@ -19,7 +19,7 @@ public class DodgeManager {
 
     public static void dodgeBehavior(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
-        if (PlayerHelper.isDodging(player) && shouldDodgeDamage(event.getSource())) {
+        if ((PlayerHelper.isDodging(player) || PlayerHelper.isInvulnerable(player)) && shouldDodgeDamage(event.getSource())) {
             event.setCanceled(true);
         }
     }
@@ -33,9 +33,8 @@ public class DodgeManager {
             boolean isGoingBackwards = localPlayer.input.forwardImpulse < 0;
             Animator.playDodgeAnimation(player, isGoingBackwards);
 
-            localPlayer.setDeltaMovement(impulse);
-            localPlayer.hasImpulse = true;
-            
+            // O Dodge sempre aplica 5 ticks de invulnerabilidade e spawna speed lines se em primeira pessoa.
+            net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(localPlayer, impulse, false, 0, true);
             // Força a parada do ataque atual, se houver, para evitar hitbox presa
             net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
             if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
@@ -59,7 +58,7 @@ public class DodgeManager {
             if (source.is(DamageTypes.STARVE) || source.is(DamageTypes.DROWN)) return false;
         }
 
-        if (source.is(DamageTypes.FALL)) return false;
+        // Fall damage is dodged/prevented
         // other damage sources if needed
 
         return true;

@@ -31,7 +31,7 @@ public class TrailSystem {
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
 
 
-    public record LayerState(ResourceLocation texture, String blendMode, int color, String easeMode, float durationMultiplier) {}
+    public record LayerState(ResourceLocation texture, String blendMode, int color, String easeMode, float durationMultiplier, float opacity) {}
 
     public static class TrailInstance {
         public final Deque<TrailPoint> points = new ArrayDeque<>();
@@ -147,11 +147,11 @@ public class TrailSystem {
                             layerColor = Integer.parseInt(hex, 16);
                         } catch (Exception ignored) {}
                     }
-                    layerStates.add(new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), layer.getDurationMultiplier()));
+                    layerStates.add(new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), layer.getDurationMultiplier(), layer.getOpacity()));
                 }
             } else {
                 // Fallback for missing JSON or simple textures
-                layerStates.add(new LayerState(trailId != null ? trailId : TRAIL_TEXTURE, "translucent", weaponColor, "shrink_and_fade", 1.0f));
+                layerStates.add(new LayerState(trailId != null ? trailId : TRAIL_TEXTURE, "translucent", weaponColor, "shrink_and_fade", 1.0f, 1.0f));
             }
 
             currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates);
@@ -357,6 +357,9 @@ public class TrailSystem {
                             // Curva ease-out para o fade sumir mais suave
                             alpha1 = alpha1 * alpha1;
                             alpha2 = alpha2 * alpha2;
+                            
+                            alpha1 *= layer.opacity();
+                            alpha2 *= layer.opacity();
 
                             if (alpha1 <= 0 && alpha2 <= 0) continue;
 
