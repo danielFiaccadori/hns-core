@@ -1,0 +1,52 @@
+package net.dndats.hackersandslashers.datapacks.models;
+
+import com.google.gson.JsonObject;
+
+/**
+ * Represents a predefined movement/attack that dictates its animation and audio effects.
+ * These files are usually located under data/modid/moves.
+ *
+ * <p><b>JSON Example:</b></p>
+ * <pre>
+ * {
+ *   "animation": "hackersandslashers:hnsattack_one_handed_leftswing",
+ *   "sounds": [
+ *     {
+ *       "sound": "hackersandslashers:base_whoosh",
+ *       "pitch": 0.8,
+ *       "volume": 1.0
+ *     },
+ *     {
+ *       "sound": "hackersandslashers:medium_swing",
+ *       "pitch": 1.0,
+ *       "volume": 0.7
+ *     }
+ *   ]
+ * }
+ * </pre>
+ */
+public class MoveDefinition {
+    public String animation;
+    public String attackSound; // Deprecated, keep for backwards compatibility
+    public java.util.List<SoundLayer> sounds = new java.util.ArrayList<>();
+    public Float attackWindowStart;
+    public Float attackWindowEnd;
+
+    public static MoveDefinition fromJson(JsonObject json) {
+        MoveDefinition move = new MoveDefinition();
+        if (json.has("animation")) move.animation = json.get("animation").getAsString();
+        if (json.has("attack_sound")) {
+            move.attackSound = json.get("attack_sound").getAsString();
+            move.sounds.add(new SoundLayer(move.attackSound, 1.0f, 1.0f));
+        }
+        if (json.has("sounds")) {
+            com.google.gson.JsonArray soundsArray = json.getAsJsonArray("sounds");
+            for (com.google.gson.JsonElement el : soundsArray) {
+                move.sounds.add(SoundLayer.fromJson(el.getAsJsonObject()));
+            }
+        }
+        if (json.has("attack_window_start")) move.attackWindowStart = json.get("attack_window_start").getAsFloat();
+        if (json.has("attack_window_end")) move.attackWindowEnd = json.get("attack_window_end").getAsFloat();
+        return move;
+    }
+}

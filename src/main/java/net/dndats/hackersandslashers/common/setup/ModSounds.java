@@ -22,14 +22,43 @@ public class ModSounds {
     public static final Supplier<SoundEvent> PLAYER_HEADSHOT_CRIT = registerHeadshotSound();
     public static final Supplier<SoundEvent> SPYGLASS_ZOOM = registerSpyglassZoomSound();
 
-    public static final Supplier<SoundEvent> GROUND_IMPACT = registerGroundImpactSound();
-    public static final Supplier<SoundEvent> PLAYER_ROLL = registerPlayerRollSound();
-    public static final Supplier<SoundEvent> IMPACT = registerImpactSound();
-    public static final Supplier<SoundEvent> POWER_ATTACK_CHARGING_LOOP = registerPowerAttackChargingLoop();
+    public static final Supplier<SoundEvent> THRUST = registerThrustSound();
+    public static final Supplier<SoundEvent> METAL_LIGHT_SWING = registerSound("metal_light_swing");
+    public static final Supplier<SoundEvent> METAL_MEDIUM_SWING = registerSound("metal_medium_swing");
+    public static final Supplier<SoundEvent> METAL_HEAVY_SWING = registerSound("metal_heavy_swing");
 
-    private static Supplier<SoundEvent> registerPowerAttackChargingLoop() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "charging_loop");
-        return SOUND_EVENTS.register("charging_loop", () -> SoundEvent.createVariableRangeEvent(id));
+    public static final Supplier<SoundEvent> WOODEN_LIGHT_SWING = registerSound("wooden_light_swing");
+    public static final Supplier<SoundEvent> WOODEN_MEDIUM_SWING = registerSound("wooden_medium_swing");
+    public static final Supplier<SoundEvent> WOODEN_HEAVY_SWING = registerSound("wooden_heavy_swing");
+
+    public static final Supplier<SoundEvent> GROUND_IMPACT = registerSound("ground_impact");
+    public static final Supplier<SoundEvent> PLAYER_ROLL = registerSound("player_roll");
+    public static final Supplier<SoundEvent> IMPACT = registerSound("impact");
+    public static final Supplier<SoundEvent> POWER_ATTACK_CHARGING_LOOP = registerSound("charging_loop");
+
+    public static final Supplier<SoundEvent> BASE_WHOOSH = registerSound("base_whoosh");
+    public static final Supplier<SoundEvent> LIGHT_POWER_ATTACK = registerSound("light_power_attack");
+    public static final Supplier<SoundEvent> MEDIUM_POWER_ATTACK = registerSound("medium_power_attack");
+
+    private static Supplier<SoundEvent> registerSound(String name) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, name);
+        return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));
+    }
+
+    private static Supplier<SoundEvent> registerThrustSound() {
+        return registerSound("thrust");
+    }
+    private static Supplier<SoundEvent> registerBaseWhooshSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "base_whoosh");
+        return SOUND_EVENTS.register("base_whoosh", () -> SoundEvent.createVariableRangeEvent(id));
+    }
+    private static Supplier<SoundEvent> registerLightPowerAttackSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "light_power_attack");
+        return SOUND_EVENTS.register("light_power_attack", () -> SoundEvent.createVariableRangeEvent(id));
+    }
+    private static Supplier<SoundEvent> registerMediumPowerAttackSound() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "medium_power_attack");
+        return SOUND_EVENTS.register("medium_power_attack", () -> SoundEvent.createVariableRangeEvent(id));
     }
     private static Supplier<SoundEvent> registerPlayerRollSound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "player_roll");

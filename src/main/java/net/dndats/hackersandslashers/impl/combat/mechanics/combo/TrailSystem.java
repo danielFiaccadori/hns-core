@@ -31,22 +31,40 @@ public class TrailSystem {
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
 
 
-    private static class TrailInstance {
-        final Deque<TrailPoint> points = new ArrayDeque<>();
-        final int color;
-        final boolean isMirrored;
-        final long startTime;
-        final long lifetime;
+    public record LayerState(ResourceLocation texture, String blendMode, int color, String easeMode, float durationMultiplier) {}
 
-        public TrailInstance(int color, boolean isMirrored, long startTime, long lifetime) {
+    public static class TrailInstance {
+        public final Deque<TrailPoint> points = new ArrayDeque<>();
+        public final int color; // The base weapon color used for logic
+        public final boolean isMirrored;
+        public final boolean isLeftHand;
+        public final long startTime;
+        public final long lifetime;
+        public final List<LayerState> layers;
+
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers) {
             this.color = color;
             this.isMirrored = isMirrored;
+            this.isLeftHand = isLeftHand;
             this.startTime = startTime;
             this.lifetime = lifetime;
+            this.layers = layers;
         }
     }
 
-    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int color, boolean isMirrored, long lifetimeMs) {
+    public static TrailInstance cloneLastTrail(int entityId) {
+        List<TrailInstance> instances = entityTrails.get(entityId);
+        if (instances == null || instances.isEmpty()) return null;
+        
+        TrailInstance last = instances.getLast();
+        TrailInstance clone = new TrailInstance(last.color, last.isMirrored, last.isLeftHand, last.startTime, last.lifetime, new ArrayList<>(last.layers));
+        for (TrailPoint p : last.points) {
+            clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp()));
+        }
+        return clone;
+    }
+
+    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, ResourceLocation trailId) {
         int lastFrame = lastRecordFrame.getOrDefault(entityId, -1);
         if (lastFrame == currentRenderFrame) {
             return;
@@ -59,9 +77,11 @@ public class TrailSystem {
 
         float scale = 1.0f;
         Minecraft mc = Minecraft.getInstance();
+        net.minecraft.world.entity.LivingEntity living = null;
         if (mc.level != null) {
             net.minecraft.world.entity.Entity entity = mc.level.getEntity(entityId);
-            if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+            if (entity instanceof net.minecraft.world.entity.LivingEntity le) {
+                living = le;
                 scale = (float) living.getAttributeValue(Attributes.SCALE);
             }
         }
@@ -84,7 +104,8 @@ public class TrailSystem {
             shouldStartNewTrail = true;
         } else {
             if (currentInstance.isMirrored != isMirrored) shouldStartNewTrail = true;
-            if (currentInstance.color != color) shouldStartNewTrail = true;
+            if (currentInstance.isLeftHand != isLeftHand) shouldStartNewTrail = true;
+            if (currentInstance.color != weaponColor) shouldStartNewTrail = true;
             if (currentInstance.points.isEmpty()) shouldStartNewTrail = true;
 
             if (!currentInstance.points.isEmpty()) {
@@ -95,8 +116,46 @@ public class TrailSystem {
         }
 
         if (shouldStartNewTrail) {
-            currentInstance = new TrailInstance(color, isMirrored, now, lifetimeMs);
-            instances.add(currentInstance);
+            List<LayerState> layerStates = new ArrayList<>();
+            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = trailId != null ? net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailId) : null;
+            
+            if (def != null && def.getLayers() != null && !def.getLayers().isEmpty()) {
+                java.util.Random rand = new java.util.Random();
+                for (net.dndats.hackersandslashers.datapacks.models.TrailLayer layer : def.getLayers()) {
+                    if (layer.getCondition() != null && !layer.getCondition().isEmpty()) {
+                        if (living == null) continue;
+                        boolean hasEnchantment = false;
+                        try {
+                            boolean isMainHand = (living.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) == isLeftHand;
+                            net.minecraft.world.item.ItemStack attackItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
+                            var holder = net.dndats.hackersandslashers.utils.helper.ItemHelper.getEnchantmentHolder(living.level(), layer.getCondition());
+                            if (attackItem.getEnchantmentLevel(holder) > 0) {
+                                hasEnchantment = true;
+                            }
+                        } catch (Exception ignored) {}
+                        if (!hasEnchantment) continue;
+                    }
+
+                    List<ResourceLocation> texs = layer.getTextures();
+                    ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+                    
+                    int layerColor = weaponColor;
+                    if (layer.getColorMultiplier() != null && !layer.getColorMultiplier().isEmpty()) {
+                        try {
+                            String hex = layer.getColorMultiplier();
+                            if (hex.startsWith("#")) hex = hex.substring(1);
+                            layerColor = Integer.parseInt(hex, 16);
+                        } catch (Exception ignored) {}
+                    }
+                    layerStates.add(new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), layer.getDurationMultiplier()));
+                }
+            } else {
+                // Fallback for missing JSON or simple textures
+                layerStates.add(new LayerState(trailId != null ? trailId : TRAIL_TEXTURE, "translucent", weaponColor, "shrink_and_fade", 1.0f));
+            }
+
+            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates);
+            instances.addLast(currentInstance);
         }
 
         Deque<TrailPoint> points = currentInstance.points;
@@ -107,6 +166,25 @@ public class TrailSystem {
             float distSqr = last.tip().distanceSquared(tipCopy);
 
             if (distSqr > scaledMinDistSqr) {
+                float distance = last.tip().distance(tipCopy);
+                int steps = Math.max(1, (int) (distance / 0.15f));
+
+                if (steps > 1) {
+                    Vector3f pivot = new Vector3f(baseCopy);
+                    if (mc.level != null) {
+                        net.minecraft.world.entity.Entity entity = mc.level.getEntity(entityId);
+                        if (entity != null) {
+                            pivot = new Vector3f((float)entity.getX(), (float)entity.getY() + entity.getEyeHeight() - 0.2f, (float)entity.getZ());
+                        }
+                    }
+
+                    for (int i = 1; i < steps; i++) {
+                        float t = i / (float)steps;
+                        Vector3f baseInterp = net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.slerp(last.base(), baseCopy, pivot, t);
+                        Vector3f tipInterp = net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.slerp(last.tip(), tipCopy, pivot, t);
+                        points.addFirst(new TrailPoint(baseInterp, tipInterp, now));
+                    }
+                }
                 points.addFirst(new TrailPoint(baseCopy, tipCopy, now));
             }
         }
@@ -127,14 +205,12 @@ public class TrailSystem {
         Minecraft mc = Minecraft.getInstance();
         MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
 
-        RenderType renderType = ModRenderTypes.TRAIL_TRANSLUCENT;
-        VertexConsumer consumer = bufferSource.getBuffer(renderType);
-
         Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
         PoseStack poseStack = event.getPoseStack();
 
         poseStack.pushPose();
 
+        Set<RenderType> usedRenderTypes = new java.util.LinkedHashSet<>();
         var entityIterator = entityTrails.entrySet().iterator();
         while (entityIterator.hasNext()) {
             var entry = entityIterator.next();
@@ -145,14 +221,17 @@ public class TrailSystem {
                 Deque<TrailPoint> points = instance.points;
 
                 long dynamicLifetime = instance.lifetime;
-                int packedColor = instance.color;
-
-                float red = ((packedColor >> 16) & 0xFF) / 255.0f;
-                float green = ((packedColor >> 8) & 0xFF) / 255.0f;
-                float blue = (packedColor & 0xFF) / 255.0f;
-
+                long maxLifetime = dynamicLifetime;
+                for (LayerState layer : instance.layers) {
+                    long layerLifetime = (long)(dynamicLifetime * layer.durationMultiplier());
+                    if (layerLifetime > maxLifetime) {
+                        maxLifetime = layerLifetime;
+                    }
+                }
+                
+                final long finalMaxLifetime = maxLifetime;
                 long now = System.currentTimeMillis();
-                points.removeIf(p -> (now - p.timestamp()) > dynamicLifetime);
+                points.removeIf(p -> (now - p.timestamp()) > finalMaxLifetime);
 
                 if (points.isEmpty()) {
                     instances.remove(k);
@@ -217,33 +296,15 @@ public class TrailSystem {
                         float t = (float) j / subdivisions;
                         float tNext = (float) (j + 1) / subdivisions;
 
-                        // Direct interpolation: trace the actual path each point of the weapon took
-                        Vector3f base1 = safeCatmullRom(p0.base(), p1.base(), p2.base(), p3.base(), t);
-                        Vector3f tip1 = safeCatmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), t);
+                        Vector3f globalBase1 = safeCatmullRom(p0.base(), p1.base(), p2.base(), p3.base(), t);
+                        Vector3f globalTip1 = safeCatmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), t);
 
-                        Vector3f base2 = safeCatmullRom(p0.base(), p1.base(), p2.base(), p3.base(), tNext);
-                        Vector3f tip2 = safeCatmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), tNext);
+                        Vector3f globalBase2 = safeCatmullRom(p0.base(), p1.base(), p2.base(), p3.base(), tNext);
+                        Vector3f globalTip2 = safeCatmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), tNext);
 
                         float currentAge1 = Mth.lerp(t, age1, age2);
                         float currentAge2 = Mth.lerp(tNext, age1, age2);
                         
-                        // Tapering (Afinamento da cauda)
-                        float taper1 = Math.clamp(currentAge1 / (float) dynamicLifetime, 0.0f, 1.0f);
-                        Vector3f center1 = new Vector3f(base1).add(tip1).mul(0.5f);
-                        base1.lerp(center1, taper1 * 0.9f);
-                        tip1.lerp(center1, taper1 * 0.9f);
-
-                        float taper2 = Math.clamp(currentAge2 / (float) dynamicLifetime, 0.0f, 1.0f);
-                        Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
-                        base2.lerp(center2, taper2 * 0.9f);
-                        tip2.lerp(center2, taper2 * 0.9f);
-
-                        float b1x = base1.x - (float)cameraPos.x; float b1y = base1.y - (float)cameraPos.y; float b1z = base1.z - (float)cameraPos.z;
-                        float tp1x = tip1.x - (float)cameraPos.x; float tp1y = tip1.y - (float)cameraPos.y; float tp1z = tip1.z - (float)cameraPos.z;
-
-                        float b2x = base2.x - (float)cameraPos.x; float b2y = base2.y - (float)cameraPos.y; float b2z = base2.z - (float)cameraPos.z;
-                        float tp2x = tip2.x - (float)cameraPos.x; float tp2y = tip2.y - (float)cameraPos.y; float tp2z = tip2.z - (float)cameraPos.z;
-
                         float rawProgress1 = Mth.lerp(t, uStartGlobal, uEndGlobal);
                         float rawProgress2 = Mth.lerp(tNext, uStartGlobal, uEndGlobal);
 
@@ -253,29 +314,68 @@ public class TrailSystem {
                         float vBase = 1.0f;
                         float vTip  = 0.0f;
 
-                        // Fade-Out individual por vértice
-                        float alpha1 = 1.0f - Math.clamp(currentAge1 / (float) dynamicLifetime, 0.0f, 1.0f);
-                        float alpha2 = 1.0f - Math.clamp(currentAge2 / (float) dynamicLifetime, 0.0f, 1.0f);
-                        
-                        // Opcional: Curva ease-out para o fade sumir mais suave
-                        alpha1 = alpha1 * alpha1;
-                        alpha2 = alpha2 * alpha2;
+                        for (LayerState layer : instance.layers) {
+                            RenderType renderType = ModRenderTypes.getTrailRenderType(layer.texture(), layer.blendMode());
+                            usedRenderTypes.add(renderType);
+                            VertexConsumer consumer = bufferSource.getBuffer(renderType);
 
-                        consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
-                                .setColor(red, green, blue, alpha1)
-                                .setUv(u1, vBase);
+                            int packedColor = layer.color();
+                            float red = ((packedColor >> 16) & 0xFF) / 255.0f;
+                            float green = ((packedColor >> 8) & 0xFF) / 255.0f;
+                            float blue = (packedColor & 0xFF) / 255.0f;
+                            
+                            float layerLifetime = dynamicLifetime * layer.durationMultiplier();
+                            
+                            // Tapering (Afinamento da cauda)
+                            Vector3f base1 = new Vector3f(globalBase1);
+                            Vector3f tip1 = new Vector3f(globalTip1);
+                            Vector3f base2 = new Vector3f(globalBase2);
+                            Vector3f tip2 = new Vector3f(globalTip2);
+                            
+                            if ("shrink_and_fade".equals(layer.easeMode())) {
+                                float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
+                                Vector3f center1 = new Vector3f(base1).add(tip1).mul(0.5f);
+                                base1.lerp(center1, taper1 * 0.9f);
+                                tip1.lerp(center1, taper1 * 0.9f);
 
-                        consumer.addVertex(poseStack.last().pose(), tp1x, tp1y, tp1z)
-                                .setColor(red, green, blue, alpha1)
-                                .setUv(u1, vTip);
+                                float taper2 = Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
+                                Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
+                                base2.lerp(center2, taper2 * 0.9f);
+                                tip2.lerp(center2, taper2 * 0.9f);
+                            }
 
-                        consumer.addVertex(poseStack.last().pose(), tp2x, tp2y, tp2z)
-                                .setColor(red, green, blue, alpha2)
-                                .setUv(u2, vTip);
+                            float b1x = base1.x - (float)cameraPos.x; float b1y = base1.y - (float)cameraPos.y; float b1z = base1.z - (float)cameraPos.z;
+                            float tp1x = tip1.x - (float)cameraPos.x; float tp1y = tip1.y - (float)cameraPos.y; float tp1z = tip1.z - (float)cameraPos.z;
 
-                        consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
-                                .setColor(red, green, blue, alpha2)
-                                .setUv(u2, vBase);
+                            float b2x = base2.x - (float)cameraPos.x; float b2y = base2.y - (float)cameraPos.y; float b2z = base2.z - (float)cameraPos.z;
+                            float tp2x = tip2.x - (float)cameraPos.x; float tp2y = tip2.y - (float)cameraPos.y; float tp2z = tip2.z - (float)cameraPos.z;
+
+                            // Fade-Out individual por vértice
+                            float alpha1 = 1.0f - Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
+                            float alpha2 = 1.0f - Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
+                            
+                            // Curva ease-out para o fade sumir mais suave
+                            alpha1 = alpha1 * alpha1;
+                            alpha2 = alpha2 * alpha2;
+
+                            if (alpha1 <= 0 && alpha2 <= 0) continue;
+
+                            consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
+                                    .setColor(red, green, blue, alpha1)
+                                    .setUv(u1, vBase);
+
+                            consumer.addVertex(poseStack.last().pose(), tp1x, tp1y, tp1z)
+                                    .setColor(red, green, blue, alpha1)
+                                    .setUv(u1, vTip);
+
+                            consumer.addVertex(poseStack.last().pose(), tp2x, tp2y, tp2z)
+                                    .setColor(red, green, blue, alpha2)
+                                    .setUv(u2, vTip);
+
+                            consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
+                                    .setColor(red, green, blue, alpha2)
+                                    .setUv(u2, vBase);
+                        }
                     }
                 }
             }
@@ -286,7 +386,9 @@ public class TrailSystem {
             }
         }
 
-        bufferSource.endBatch(renderType);
+        for (RenderType rt : usedRenderTypes) {
+            bufferSource.endBatch(rt);
+        }
 
         poseStack.popPose();
     }

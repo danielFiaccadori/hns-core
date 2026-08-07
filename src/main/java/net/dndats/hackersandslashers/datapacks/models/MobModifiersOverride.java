@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.datapacks;
+package net.dndats.hackersandslashers.datapacks.models;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -6,6 +6,27 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents the root data structure of a mob behavior override JSON file.
+ * These files are usually located under data/modid/mob_modifiers.
+ *
+ * <p><b>JSON Example:</b></p>
+ * <pre>
+ * {
+ *   "priority": 10,
+ *   "modifiers": ["hackersandslashers:agile", "hackersandslashers:cowardly"],
+ *   "perception": {
+ *     "visionRange": 32,
+ *     "listeningRange": 16,
+ *     "fieldOfView": 120,
+ *     "visualAccuracy": 0.8,
+ *     "auditiveAccuracy": 0.9,
+ *     "packTactics": true,
+ *     "hasTrueSight": false
+ *   }
+ * }
+ * </pre>
+ */
 public class MobModifiersOverride {
 
     public PerceptionConfig perception = new PerceptionConfig();

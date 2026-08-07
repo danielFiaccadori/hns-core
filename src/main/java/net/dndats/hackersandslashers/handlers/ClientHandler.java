@@ -94,10 +94,6 @@ public class ClientHandler {
         }
     }
 
-    @SubscribeEvent
-    public static void handleFovModifier(ComputeFovModifierEvent event) {
-        CameraEffects.handleFovModifier(event);
-    }
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -155,8 +151,7 @@ public class ClientHandler {
 
     @SubscribeEvent
     public static void renderCameraEffects(ViewportEvent.ComputeCameraAngles event) {
-        CameraEffects.applyCameraShake(event);
-        CameraEffects.applyDodgeBob(event, event.getPartialTick());
+        CameraEffects.applyCameraEffects(event);
     }
 
 }

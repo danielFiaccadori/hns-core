@@ -2,22 +2,19 @@
   "attackRange": 0.5,
   "combos": [
     {
-      "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
-      "attack_sound": "hackersandslashers:swing",
-      "frame_hit": 1,
+      "attack": "hackersandslashers:hnsattack_one_handed_heavy_leftswing",
       "damage_multiplier": "1",
-      "haste": "2"
+      "haste": "1"
     },
     {
-      "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-      "attack_sound": "hackersandslashers:swing",
-      "frame_hit": 1,
+      "attack": "hackersandslashers:hnsattack_one_handed_heavy_rightswing",
       "damage_multiplier": "1",
       "haste": "1"
     }
   ],
-  "visuals": {
-    "trailStart": [0.0, 0.1, 0.0],
-    "trailEnd": [0.0, 0.9, 0.0]
+  "hitboxData": {
+    "visuals": {
+      "trailParticle": "hackersandslashers:trail_base"
+    }
   }
 }

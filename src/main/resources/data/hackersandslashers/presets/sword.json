@@ -16,14 +16,12 @@
   "dualCombos": [
     {
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-      "attack_sound": "hackersandslashers:swing",
       "used_hand": "RIGHT",
       "damage_multiplier": "0.75",
       "haste": "1.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-      "attack_sound": "hackersandslashers:swing",
       "damage_multiplier": "1",
       "used_hand": "LEFT",
       "haste": "1"
@@ -32,23 +30,16 @@
   "powerAttack": {
     "single_handed_charge": "hackersandslashers:charge_slicer",
     "double_handed_charge": "hackersandslashers:charge_slicer",
-    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_diagonal_rightswing",
-    "double_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_diagonal_rightswing",
-    "charge_sound": "hackersandslashers:charging_loop",
-    "release_sound": "hackersandslashers:power_attack",
-    "maxDamageMultiplier": 2.0
+    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+    "double_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+    "maxDamageMultiplier": 2.0,
+    "charge_movespeed_reduction": 0.6,
+    "dash_impulse_strength": 1.2
   },
   "idleAnimation": "hns_one_handed_idle",
-  "visuals": {
-    "trailStart": [
-      0.0,
-      0.1,
-      0.0
-    ],
-    "trailEnd": [
-      0.0,
-      1.1,
-      0.0
-    ]
+  "hitboxData": {
+    "visuals": {
+      "trailParticle": "hackersandslashers:trail_base"
+    }
   }
 }

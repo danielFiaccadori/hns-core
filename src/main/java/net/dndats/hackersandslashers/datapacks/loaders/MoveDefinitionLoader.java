@@ -1,4 +1,6 @@
-package net.dndats.hackersandslashers.datapacks;
+package net.dndats.hackersandslashers.datapacks.loaders;
+
+import net.dndats.hackersandslashers.datapacks.models.*;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -27,7 +29,10 @@ public class MoveDefinitionLoader extends SimpleJsonResourceReloadListener {
 
     public static MoveDefinition getMove(String idString) {
         if (idString == null || idString.isEmpty()) return null;
-        ResourceLocation id = ResourceLocation.parse(idString);
+        // If no namespace is provided, default to the mod's namespace instead of "minecraft"
+        ResourceLocation id = idString.contains(":")
+                ? ResourceLocation.parse(idString)
+                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idString);
         return INSTANCE.moves.get(id);
     }
 

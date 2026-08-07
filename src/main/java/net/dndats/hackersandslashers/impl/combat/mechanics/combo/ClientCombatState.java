@@ -10,6 +10,7 @@ public class ClientCombatState {
     public int pressStartTick = -1;
     public int chargeAnimStartTick = -1;
     public String pendingChargeAnim = null;
+    public boolean isPowerAttackCharging = false;
 
     public int attackSlowdownTicks = 0;
     public int maxAttackSlowdownDuration = 2;
@@ -21,13 +22,21 @@ public class ClientCombatState {
     public float currentAttackAnimSpeed = 1.0f;
     public float currentPowerAttackMultiplier = 1.0f;
     public boolean isWaitingForPowerAttackHit = false;
+    public float energyConsumedDuringCharge = 0.0f;
 
     public float currentAnimationTimeSeconds = 0.0f;
     public java.util.Set<String> firedInstructions = new java.util.HashSet<>();
+
+    public java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> pendingAttackSounds = new java.util.ArrayList<>();
+
+    public net.minecraft.world.item.ItemStack lastMainHandItem = net.minecraft.world.item.ItemStack.EMPTY;
+    public net.minecraft.world.item.ItemStack lastOffHandItem = net.minecraft.world.item.ItemStack.EMPTY;
 
     public void resetCharge() {
         pressStartTick = -1;
         chargeAnimStartTick = -1;
         pendingChargeAnim = null;
+        isPowerAttackCharging = false;
+        energyConsumedDuringCharge = 0.0f;
     }
 }

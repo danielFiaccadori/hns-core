@@ -8,29 +8,63 @@ import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
+import net.minecraft.Util;
+import java.util.function.Function;
+
 public class ModRenderTypes extends RenderType {
 
     public ModRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
     }
 
-    public static final RenderType TRAIL_TRANSLUCENT = RenderType.create(
-            "weapon_trail_base",
-            DefaultVertexFormat.POSITION_TEX_COLOR,
-            VertexFormat.Mode.QUADS,
-            256,
-            false,
-            true,
-            RenderType.CompositeState.builder()
-                    .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
-                    .setTextureState(new RenderStateShard.TextureStateShard(TrailSystem.TRAIL_TEXTURE, true, false))
-                    .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
-                    .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
-                    .setWriteMaskState(RenderType.COLOR_WRITE)
-                    .setCullState(RenderType.NO_CULL)
-                    .setLightmapState(RenderType.NO_LIGHTMAP)
-                    .createCompositeState(false)
+    private static final Function<ResourceLocation, RenderType> TRAIL_RENDER_TYPE_TRANSLUCENT = Util.memoize((texture) -> 
+            RenderType.create(
+                    "weapon_trail_translucent_" + texture.getPath().replace('/', '_').replace('.', '_'),
+                    DefaultVertexFormat.POSITION_TEX_COLOR,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
+                            .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
+                            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+                            .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.NO_LIGHTMAP)
+                            .createCompositeState(false)
+            )
     );
+
+    private static final Function<ResourceLocation, RenderType> TRAIL_RENDER_TYPE_ADDITIVE = Util.memoize((texture) -> 
+            RenderType.create(
+                    "weapon_trail_additive_" + texture.getPath().replace('/', '_').replace('.', '_'),
+                    DefaultVertexFormat.POSITION_TEX_COLOR,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
+                            .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
+                            .setTransparencyState(RenderType.LIGHTNING_TRANSPARENCY)
+                            .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.NO_LIGHTMAP)
+                            .createCompositeState(false)
+            )
+    );
+
+    public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode) {
+        if ("additive".equalsIgnoreCase(blendMode)) {
+            return TRAIL_RENDER_TYPE_ADDITIVE.apply(texture);
+        }
+        return TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture);
+    }
+
+    public static final RenderType TRAIL_TRANSLUCENT = getTrailRenderType(TrailSystem.TRAIL_TEXTURE, "translucent");
 
     public static final RenderType PROJECTILE_TRAIL = RenderType.create(
             "projectile_trail",

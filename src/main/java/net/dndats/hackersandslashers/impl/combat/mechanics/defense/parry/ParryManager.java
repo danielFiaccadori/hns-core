@@ -233,6 +233,12 @@ public class ParryManager {
     }
 
     public static boolean canParry(Player player) {
+        if (player.level().isClientSide()) {
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+            if (state != null && (state.pressStartTick != -1 || state.isWaitingForPowerAttackHit)) {
+                return false;
+            }
+        }
         return  !player.isCrouching()
                 && !PlayerHelper.isDodging(player)
                 && !player.isPassenger()

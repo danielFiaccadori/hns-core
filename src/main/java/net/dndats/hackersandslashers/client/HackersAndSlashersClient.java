@@ -5,10 +5,11 @@ import net.dndats.hackersandslashers.client.entity.renderer.ShockwaveRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.SweepingWaveRenderer;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.dndats.hackersandslashers.config.ClientConfig;
-import net.dndats.hackersandslashers.datapacks.MobBehaviorOverrideLoader;
-import net.dndats.hackersandslashers.datapacks.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
+import net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.impl.tooltips.ClientHandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
@@ -35,8 +36,9 @@ public class HackersAndSlashersClient {
     }
 
     @SubscribeEvent
-    public static void onRegisterReloadListener(RegisterClientReloadListenersEvent event) {
+    public static void onClientReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
+        event.registerReloadListener(TrailDefinitionLoader.INSTANCE);
     }
 
     @SubscribeEvent

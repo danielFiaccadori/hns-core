@@ -26,6 +26,26 @@ public class SweepingWaveEntity extends Projectile {
     private final List<Integer> hitEntities = new ArrayList<>();
     private float currentWidth = 1.0f;
     private float expansionRate = 1.0f;
+    
+    private Vec3 startPos = Vec3.ZERO;
+    private boolean hasStartPos = false;
+
+    @Override
+    public void setPos(double x, double y, double z) {
+        super.setPos(x, y, z);
+        if (!hasStartPos) {
+            this.startPos = new Vec3(x, y, z);
+            this.hasStartPos = true;
+        }
+    }
+
+    public Vec3 getStartPos() {
+        return startPos;
+    }
+    
+    public float getCurrentWidth() {
+        return currentWidth;
+    }
 
     public int getMaxLife() {
         return maxLife;
@@ -117,24 +137,7 @@ public class SweepingWaveEntity extends Projectile {
         }
     }
 
-    private void spawnArcParticles() {
-        double radius = this.currentWidth / 2.0;
-        double arcAngle = Math.toRadians(120);
-        int particleCount = 10;
 
-        double startAngle = Math.toRadians(-this.getYRot()) - (arcAngle / 2.0);
-
-        for (int i = 0; i <= particleCount; i++) {
-            double currentTheta = startAngle + (arcAngle * ((double)i / particleCount));
-
-            double px = this.getX() + Math.cos(currentTheta) * radius;
-            double pz = this.getZ() + Math.sin(currentTheta) * radius;
-
-            this.level().addParticle(ParticleTypes.SMOKE,
-                    px, this.getY(), pz,
-                    0, 0, 0);
-        }
-    }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {}

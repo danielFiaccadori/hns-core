@@ -35,6 +35,15 @@ public class DodgeManager {
 
             localPlayer.setDeltaMovement(impulse);
             localPlayer.hasImpulse = true;
+            
+            // Força a parada do ataque atual, se houver, para evitar hitbox presa
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+            if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
+                net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
+                net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.forceStopAttack();
+                state.currentMoveId = null;
+                state.attackSlowdownTicks = 0;
+            }
 
             var playerData = localPlayer.getData(ModDataAttachments.IS_DODGING);
             playerData.setDodging(true);
@@ -81,6 +90,12 @@ public class DodgeManager {
     }
 
     public static boolean canDodge(Player player) {
+        if (player.level().isClientSide()) {
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+            if (state != null && (state.pressStartTick != -1 || state.isWaitingForPowerAttackHit)) {
+                return false;
+            }
+        }
         return !PlayerHelper.isDodging(player)
                 && !player.isPassenger()
                 && !player.hasEffect(ModMobEffects.STAGGER)

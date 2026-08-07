@@ -19,6 +19,8 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
     public final CombatAlignmentModifier combatModifier;
     public final TwoHandedBobbingModifier bobbingModifier;
     public final LegFreedomModifier legFreedomModifier;
+    public final WeaponInertiaModifier inertiaModifier;
+    public final PlayerBreathingModifier breathingModifier;
     public boolean wasAttacking = false;
     public ResourceLocation currentPoseAnim = null;
     public final DynamicAttackSpeedModifier speedModifier;
@@ -42,6 +44,14 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
 
         this.legFreedomModifier = new LegFreedomModifier(player);
         this.addModifierLast(this.legFreedomModifier);
+
+        this.inertiaModifier = new WeaponInertiaModifier(player);
+        this.addModifierLast(this.inertiaModifier);
+
+        this.addModifierLast(new RidingModifier(player));
+
+        this.breathingModifier = new PlayerBreathingModifier(player);
+        this.addModifierLast(this.breathingModifier);
     }
 
     // ─── Head/Leg Alignment for Combat Poses ──────────────────────────────────────
@@ -99,6 +109,36 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
                 float maxLegAngle = (float) Math.toRadians(45);
                 float clampedLegRot = Mth.clamp(counterRotation, -maxLegAngle, maxLegAngle);
                 bone.setRotY(bone.getRotY() + clampedLegRot);
+            }
+
+            return bone;
+        }
+    }
+
+    // ─── Riding Modifier: Fix Legs when Mounted ───────────────────────────────
+    
+    public static class RidingModifier extends AbstractModifier {
+        private final AbstractClientPlayer player;
+
+        public RidingModifier(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            super.get3DTransform(bone);
+
+            if (!player.isPassenger()) return bone;
+
+            String name = bone.getName();
+            if (name.equals("right_leg")) {
+                bone.setRotX(-1.4137167F);
+                bone.setRotY(0.31415927F);
+                bone.setRotZ(0.07853982F);
+            } else if (name.equals("left_leg")) {
+                bone.setRotX(-1.4137167F);
+                bone.setRotY(-0.31415927F);
+                bone.setRotZ(-0.07853982F);
             }
 
             return bone;
@@ -166,13 +206,13 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
                 return bone;
             }
 
-            // walkAnimation.speed() → 0.0 parado, ~0.6-1.0 correndo
-            float walkSpeed = player.walkAnimation.speed();
-            if (walkSpeed < 0.01f) return bone; // Parado = sem bobbing
-
             // Partial ticks suave para interpolação dentro do frame
             // Usa getGameTimeDeltaPartialTick(true) para respeitar pausa
             float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+
+            // walkAnimation.speed(partialTicks) → suaviza a intensidade entre ticks
+            float walkSpeed = player.walkAnimation.speed(partialTicks);
+            if (walkSpeed < 0.01f) return bone; // Parado = sem bobbing
 
             // walkAnimation.position() é o acumulador contínuo do ciclo de caminhada.
             // Interpola com partial ticks para eliminar stuttering entre ticks.
@@ -286,7 +326,10 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
                 if (poseCtrl.currentPoseAnim.equals(idleLoc)) return bone;
             }
 
-            float walkSpeed = player.walkAnimation.speed();
+            // Usa partial ticks do CLIENT para interpolação sub-frame suave.
+            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+
+            float walkSpeed = player.walkAnimation.speed(partialTicks);
             if (walkSpeed < WALK_THRESHOLD) return bone; // Parado = idle controla as pernas
 
             // ── Fator de blend suave ──────────────────────────────────────────
@@ -299,8 +342,6 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
             blendFactor = blendFactor * blendFactor;
 
             // ── Calcular o walk cycle do vanilla ─────────────────────────────
-            // Usa partial ticks do CLIENT para interpolação sub-frame suave.
-            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
             float walkPos = player.walkAnimation.position(partialTicks);
 
             // Fórmula do HumanoidModel.setupAnim:
@@ -327,6 +368,147 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
             bone.setRotX(Mth.lerp(blendFactor, bone.getRotX(), vanillaRotX));
             bone.setRotY(Mth.lerp(blendFactor, bone.getRotY(), vanillaRotY));
             bone.setRotZ(Mth.lerp(blendFactor, bone.getRotZ(), vanillaRotZ));
+
+            return bone;
+        }
+    }
+
+    // ─── Procedural Weapon Inertia ─────────────────────────────────────────────
+    //
+    // Adiciona "peso" à arma movendo os braços proceduralmente de acordo com a
+    // inércia do jogador (velocidade de movimento).
+    
+    public static class WeaponInertiaModifier extends AbstractModifier {
+        private final AbstractClientPlayer player;
+        
+        // Multiplicadores ajustáveis para a força do efeito
+        private static final float FORWARD_MULTIPLIER = 0.8f;
+        private static final float VERTICAL_MULTIPLIER = 0.4f;
+
+        private float targetPitch = 0f;
+        private float lastTargetPitch = 0f;
+        private int lastTickCount = -1;
+
+        public WeaponInertiaModifier(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            super.get3DTransform(bone);
+
+            String name = bone.getName();
+            boolean isRightArm = name.equals("right_arm");
+            boolean isLeftArm = name.equals("left_arm");
+
+            if (!isRightArm && !isLeftArm) return bone;
+
+            boolean isTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
+            boolean hasMainHandMelee = ItemHelper.isMeleeWeapon(player.getMainHandItem());
+            boolean hasOffHandMelee = ItemHelper.isMeleeWeapon(player.getOffhandItem());
+
+            // A inércia atua apenas nos braços que estão segurando uma arma
+            boolean shouldAffectRight = (hasMainHandMelee && !isTwoHanded) || isTwoHanded;
+            boolean shouldAffectLeft = hasOffHandMelee || isTwoHanded;
+
+            if (isRightArm && !shouldAffectRight) return bone;
+            if (isLeftArm && !shouldAffectLeft) return bone;
+
+            // Atualiza os alvos apenas 1 vez por game tick (20 TPS)
+            if (player.tickCount != lastTickCount) {
+                lastTickCount = player.tickCount;
+                this.lastTargetPitch = this.targetPitch;
+
+                // Pega a velocidade real do último tick (já suavizada pela física do jogo)
+                double dx = player.getX() - player.xo;
+                double dy = player.getY() - player.yo;
+                double dz = player.getZ() - player.zo;
+
+                // Extrai a velocidade puramente frontal (dot product da velocidade horizontal com o vetor de visão)
+                net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+                double lookLength = Math.sqrt(look.x * look.x + look.z * look.z);
+                double forwardSpeed = 0;
+                
+                if (lookLength > 0.001) {
+                    double normX = look.x / lookLength;
+                    double normZ = look.z / lookLength;
+                    forwardSpeed = (dx * normX + dz * normZ);
+                }
+
+                // pitchOffset positivo = braço gira para baixo/trás
+                // pitchOffset negativo = braço gira para cima/frente
+                float pitchOffset = (float) (forwardSpeed * FORWARD_MULTIPLIER + dy * VERTICAL_MULTIPLIER);
+                
+                // Limita a rotação máxima para não quebrar o braço (aprox 34 graus)
+                this.targetPitch = Mth.clamp(pitchOffset, -0.6f, 0.6f);
+            }
+
+            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float interpolatedPitch = Mth.lerp(partialTicks, this.lastTargetPitch, this.targetPitch);
+
+            bone.setRotX(bone.getRotX() + interpolatedPitch);
+
+            return bone;
+        }
+    }
+
+    // ─── Player Breathing Modifier ─────────────────────────────────────────────
+    //
+    // Replica o ritmo do sway de idle dos braços do vanilla para o torso do
+    // personagem. Ocorre apenas quando o jogador está quase/completamente parado.
+    
+    public static class PlayerBreathingModifier extends AbstractModifier {
+        private final AbstractClientPlayer player;
+
+        // Frequências do vanilla
+        private static final float BREATH_FREQ = 0.067f;
+        private static final float BREATH_AMPLITUDE = 0.02f;
+
+        public PlayerBreathingModifier(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            super.get3DTransform(bone);
+
+            String name = bone.getName();
+            if (!name.equals("torso") && !name.equals("right_arm") && !name.equals("left_arm")) {
+                return bone;
+            }
+
+            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float walkSpeed = player.walkAnimation.speed(partialTicks);
+            
+            // Só aplica o efeito quando o jogador estiver parado
+            if (walkSpeed > 0.05f) {
+                return bone;
+            }
+
+            float ageInTicks = player.tickCount + partialTicks;
+
+            if (name.equals("torso")) {
+                float pitchOffset = Mth.sin(ageInTicks * BREATH_FREQ) * BREATH_AMPLITUDE;
+                bone.setRotX(bone.getRotX() + pitchOffset);
+            } else {
+                WeaponHandedness handedness = ItemHelper.getHandedness(player.getMainHandItem());
+                boolean isTwoHanded = handedness == WeaponHandedness.TWO_HANDED;
+                
+                // Reduz o balanço se estiver segurando uma arma pesada (two-handed)
+                float multiplier = isTwoHanded ? 0.35f : 1.0f;
+                
+                // Sway clássico do vanilla para os braços no idle
+                float armZRot = (Mth.cos(ageInTicks * 0.09f) * 0.05f + 0.05f) * multiplier;
+                float armXRot = Mth.sin(ageInTicks * 0.067f) * 0.05f * multiplier;
+
+                if (name.equals("right_arm")) {
+                    bone.setRotZ(bone.getRotZ() + armZRot);
+                    bone.setRotX(bone.getRotX() + armXRot);
+                } else if (name.equals("left_arm")) {
+                    bone.setRotZ(bone.getRotZ() - armZRot); // Espelha o movimento pro braço esquerdo
+                    bone.setRotX(bone.getRotX() - armXRot);
+                }
+            }
 
             return bone;
         }

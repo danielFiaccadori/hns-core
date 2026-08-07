@@ -6,6 +6,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 public class HnSConfigScreen extends Screen {
 
@@ -29,6 +31,9 @@ public class HnSConfigScreen extends Screen {
     private EditBox magicColorBox;
     private EditBox defaultColorBox;
 
+    private static final ResourceLocation BACKGROUND_TEXTURE = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/config_background.png");
+    private static final ResourceLocation LOGO_TEXTURE = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/logo.png");
+
     public HnSConfigScreen(Screen parent) {
         super(Component.literal("Hackers & Slashers Configuration"));
         this.parent = parent;
@@ -48,7 +53,7 @@ public class HnSConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        int startY = 40;
+        int startY = 75; // Descendo os botões para dar espaço para a logo
         int btnWidth = 150;
         int btnHeight = 20;
         int leftCol = this.width / 2 - 160;
@@ -131,21 +136,28 @@ public class HnSConfigScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         
-        // Dark panel in the center
-        int panelWidth = 340;
-        int panelHeight = 150;
-        int startX = (this.width - panelWidth) / 2;
-        int startY = 30;
+        // Full screen semitransparent background
+        RenderSystem.enableBlend();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.7F);
+        graphics.blit(BACKGROUND_TEXTURE, 0, 0, 0, 0, this.width, this.height, this.width, this.height);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
         
-        graphics.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0xAA000000);
-        graphics.renderOutline(startX, startY, panelWidth, panelHeight, 0xFF88631B);
+        // Centered Logo at the top
+        // A proporção da logo é ~2.85 (1965x690). 
+        int logoHeight = 50;
+        int logoWidth = 142; // 50 * 2.847
+        int logoX = (this.width - logoWidth) / 2;
+        int logoY = 10;
+        
+        RenderSystem.enableBlend();
+        graphics.blit(LOGO_TEXTURE, logoX, logoY, 0, 0, logoWidth, logoHeight, logoWidth, logoHeight);
+        RenderSystem.disableBlend();
         
         super.render(graphics, mouseX, mouseY, partialTick);
-
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFF1B72A);
         
         int rightCol = this.width / 2 + 10;
-        int textY = 40;
+        int textY = 75;
         graphics.drawString(this.font, "Crit Hex:", rightCol, textY + 6, 0xFFFFFF);
         graphics.drawString(this.font, "Fire Hex:", rightCol, textY + 31, 0xFFFFFF);
         graphics.drawString(this.font, "Magic Hex:", rightCol, textY + 56, 0xFFFFFF);
