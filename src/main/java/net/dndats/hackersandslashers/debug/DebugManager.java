@@ -47,12 +47,21 @@ public class DebugManager {
     private static final Map<Integer, List<Integer>> MOB_TARGETS_CACHE = new ConcurrentHashMap<>();
     private static final List<DebugQuad> ACTIVE_QUADS = new ArrayList<>();
     private static final List<DebugOBB> ACTIVE_OBBS = new ArrayList<>();
+    private static final List<DebugLine> ACTIVE_LINES = new ArrayList<>();
 
     private static class DebugQuad {
         Vector3f p1, p2, p3, p4;
         int ticks;
         DebugQuad(Vector3f p1, Vector3f p2, Vector3f p3, Vector3f p4, int t) {
             this.p1 = p1; this.p2 = p2; this.p3 = p3; this.p4 = p4; this.ticks = t;
+        }
+    }
+
+    private static class DebugLine {
+        Vector3f p1, p2;
+        int ticks;
+        DebugLine(Vector3f p1, Vector3f p2, int t) {
+            this.p1 = p1; this.p2 = p2; this.ticks = t;
         }
     }
 
@@ -67,6 +76,10 @@ public class DebugManager {
 
     public static void addDebugQuad(Vector3f p1, Vector3f p2, Vector3f p3, Vector3f p4, int lifetime) {
         ACTIVE_QUADS.add(new DebugQuad(p1, p2, p3, p4, lifetime));
+    }
+
+    public static void addDebugLine(Vector3f p1, Vector3f p2, int lifetime) {
+        ACTIVE_LINES.add(new DebugLine(p1, p2, lifetime));
     }
 
     /**
@@ -138,6 +151,16 @@ public class DebugManager {
         }
     }
 
+    private static void drawLine(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, DebugLine line) {
+        VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
+        Matrix4f matrix = poseStack.last().pose();
+
+        float r = 0.0f, g = 0.5f, b = 1.0f, a = 1.0f; // Blueish line
+
+        buffer.addVertex(matrix, line.p1.x, line.p1.y, line.p1.z).setColor(r, g, b, a).setNormal(1, 0, 0);
+        buffer.addVertex(matrix, line.p2.x, line.p2.y, line.p2.z).setColor(r, g, b, a).setNormal(1, 0, 0);
+    }
+
     private static int tickCounter = 0;
 
     @SubscribeEvent
@@ -182,6 +205,12 @@ public class DebugManager {
             ACTIVE_OBBS.removeIf(obb -> {
                 obb.ticks--;
                 return obb.ticks <= 0;
+            });
+        }
+        if (!ACTIVE_LINES.isEmpty()) {
+            ACTIVE_LINES.removeIf(line -> {
+                line.ticks--;
+                return line.ticks <= 0;
             });
         }
     }
@@ -270,6 +299,10 @@ public class DebugManager {
 
                 for (DebugOBB obb : ACTIVE_OBBS) {
                     drawOBB(poseStack, bufferSource, obb);
+                }
+
+                for (DebugLine line : ACTIVE_LINES) {
+                    drawLine(poseStack, bufferSource, line);
                 }
 
                 poseStack.popPose();

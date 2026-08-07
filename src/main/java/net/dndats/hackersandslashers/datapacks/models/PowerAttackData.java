@@ -34,6 +34,9 @@ public class PowerAttackData {
     
     public Float chargeMovespeedReduction = 0.5F;
     public Float dashImpulseStrength = 0.0F;
+    public Float jumpImpulseStrength = 0.0F;
+    public Boolean triggerOnFall = false;
+    public Float fallAttackThreshold = 2.0F;
 
     public static PowerAttackData fromJson(JsonObject obj) {
         PowerAttackData powerAttackData = new PowerAttackData();
@@ -49,6 +52,9 @@ public class PowerAttackData {
         if (obj.has("boost_duration")) powerAttackData.boostDuration = obj.get("boost_duration").getAsFloat();
         if (obj.has("charge_movespeed_reduction")) powerAttackData.chargeMovespeedReduction = obj.get("charge_movespeed_reduction").getAsFloat();
         if (obj.has("dash_impulse_strength")) powerAttackData.dashImpulseStrength = obj.get("dash_impulse_strength").getAsFloat();
+        if (obj.has("jump_impulse_strength")) powerAttackData.jumpImpulseStrength = obj.get("jump_impulse_strength").getAsFloat();
+        if (obj.has("trigger_on_fall")) powerAttackData.triggerOnFall = obj.get("trigger_on_fall").getAsBoolean();
+        if (obj.has("fall_attack_threshold")) powerAttackData.fallAttackThreshold = obj.get("fall_attack_threshold").getAsFloat();
         return powerAttackData;
     }
 }

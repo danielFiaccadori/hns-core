@@ -39,7 +39,7 @@
   "idleAnimation": "hns_one_handed_idle",
   "hitboxData": {
     "visuals": {
-      "trailParticle": "hackersandslashers:trail_base"
+      "trailParticle": "hackersandslashers:trail_slash"
     }
   }
 }

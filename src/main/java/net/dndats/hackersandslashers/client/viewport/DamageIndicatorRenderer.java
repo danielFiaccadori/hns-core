@@ -33,7 +33,8 @@ public class DamageIndicatorRenderer {
 
     // Configs
     private static final float FLOAT_SPEED = 0.04f;
-    private static final long LIFETIME_MS = 800;
+    private static final long LIFETIME_DEFAULT_MS = 500;
+    private static final long LIFETIME_CRIT_MS = 800;
 
     public static class DamageNumber {
         float damage;
@@ -80,8 +81,9 @@ public class DamageIndicatorRenderer {
         while (iterator.hasNext()) {
             DamageNumber indicator = iterator.next();
 
+            long maxLifetime = indicator.isCrit ? LIFETIME_CRIT_MS : LIFETIME_DEFAULT_MS;
             long age = now - indicator.spawnTime;
-            if (age > LIFETIME_MS) {
+            if (age > maxLifetime) {
                 iterator.remove();
                 continue;
             }
@@ -112,8 +114,9 @@ public class DamageIndicatorRenderer {
             int colorRGB = indicator.isCrit ? critColorValue : defaultColorValue;
 
             int alpha = 255;
-            if (age > (LIFETIME_MS - 300)) {
-                float fadePct = 1.0f - ((float)(age - (LIFETIME_MS - 300)) / 300f);
+            long fadeDuration = indicator.isCrit ? 300 : 200;
+            if (age > (maxLifetime - fadeDuration)) {
+                float fadePct = 1.0f - ((float)(age - (maxLifetime - fadeDuration)) / (float)fadeDuration);
                 alpha = (int) (255 * fadePct);
                 if (alpha < 10) alpha = 10;
             }
@@ -126,10 +129,22 @@ public class DamageIndicatorRenderer {
 
             float iconSize = 10.0f;
             float padding = 2.0f;
+            float iconWidth = iconSize;
+
+            if (indicator.isCrit) {
+                float stretchDuration = 300.0f; // Aumentado para 300ms para podermos ver o efeito
+                if (age < stretchDuration) {
+                    float progress = age / stretchDuration;
+                    // Curva Ease-Out Cubic (começa rápido e freia suave no final)
+                    float easeOut = 1.0f - (float) Math.pow(1.0f - progress, 3);
+                    float startWidth = iconSize * 10.0f; 
+                    iconWidth = startWidth + (iconSize - startWidth) * easeOut;
+                }
+            }
 
             float totalWidth = textWidth;
             if (indicator.isCrit) {
-                totalWidth += padding + iconSize;
+                totalWidth += padding + iconWidth;
             }
 
             float startX = -totalWidth / 2.0f;
@@ -142,12 +157,12 @@ public class DamageIndicatorRenderer {
                 float iconX = startX;
                 float iconY = -1.25f;
 
-                drawTexture(iconConsumer, matrix, iconX, iconY, iconSize, iconSize, colorRGB, alpha, light);
+                drawTexture(iconConsumer, matrix, iconX, iconY, iconWidth, iconSize, colorRGB, alpha, light);
             }
 
             float textX = startX;
             if (indicator.isCrit) {
-                textX += iconSize + padding;
+                textX += iconWidth + padding;
             }
 
             font.drawInBatch(
@@ -176,9 +191,39 @@ public class DamageIndicatorRenderer {
     private static float getFinalScale(double distSq, DamageNumber indicator, long age) {
         float distance = (float) Math.sqrt(distSq);
         float fixedSizeFactor = 0.005f;
-        float baseScale = (indicator.isCrit ? 1.5f : 0.8f) * fixedSizeFactor * distance;
+
+        // Fator de escala baseado no dano (Damage Scaling)
+        float maxDamageThreshold = 50.0f; // Dano máximo para atingir a escala máxima
+        float clampedDamage = Math.min(indicator.damage, maxDamageThreshold);
+        float damagePct = clampedDamage / maxDamageThreshold; // Vai de 0.0 até 1.0
+
+        // Multiplicador de tamanho: varia de 0.8x (dano zero/baixo) até 1.8x (dano máximo)
+        float minScale = 0.8f;
+        float maxScale = 1.8f;
+        float damageScaleMult = minScale + (maxScale - minScale) * damagePct;
+
+        // Críticos são naturalmente 50% maiores na base
+        float critMult = indicator.isCrit ? 1.5f : 1.0f;
+
+        float baseScale = critMult * damageScaleMult * fixedSizeFactor * distance;
         baseScale = Math.max(baseScale, 0.01f);
-        float popScale = Math.min(1.0f, age / 150.0f);
+
+        // Curva de "pop-in" mais rápida (cresce em 50ms para podermos ver o resto dos efeitos)
+        float popDuration = indicator.isCrit ? 80.0f : 50.0f;
+        float popScale = Math.min(1.0f, age / popDuration);
+
+        // Se for um "porradão" e for crítico, damos um overshoot para impacto extra
+        if (indicator.isCrit && damagePct > 0.8f) {
+            float overshootDuration = 250.0f;
+            if (age < overshootDuration) {
+                float progress = age / overshootDuration;
+                float easeOutProgress = 1.0f - (1.0f - progress) * (1.0f - progress);
+                // Dá um bônus de tamanho que cai de 0.4x até 0
+                float extraScale = 0.4f * (1.0f - easeOutProgress);
+                popScale += extraScale;
+            }
+        }
+
         return baseScale * popScale;
     }
 

@@ -20,6 +20,7 @@ public class ClientConfig {
     // Combat Particles
     public static final ModConfigSpec.BooleanValue ENABLE_ATTACK_PARTICLES;
     public static final ModConfigSpec.BooleanValue ENABLE_CRITICAL_BURST;
+    public static final ModConfigSpec.BooleanValue ENABLE_SPEEDLINES;
 
     // --- DEBUG ---
     public static final ModConfigSpec.BooleanValue DEBUG_MOB_DETECTION;
@@ -44,6 +45,7 @@ public class ClientConfig {
         BUILDER.push("Combat Particles");
         ENABLE_ATTACK_PARTICLES = BUILDER.define("enable_attack_particles", true);
         ENABLE_CRITICAL_BURST = BUILDER.define("enable_critical_burst", true);
+        ENABLE_SPEEDLINES = BUILDER.define("enable_speedlines", true);
         BUILDER.pop();
         BUILDER.pop();
 

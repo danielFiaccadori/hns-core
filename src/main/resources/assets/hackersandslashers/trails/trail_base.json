@@ -6,7 +6,8 @@
         "hackersandslashers:textures/vfx/trail_motion2.png"
       ],
       "colorMultiplier": "#FFFFFF",
-      "blendMode": "translucent"
+      "blendMode": "translucent",
+      "opacity": 0.5
     },
     {
       "textures": [
@@ -14,7 +15,8 @@
         "hackersandslashers:textures/vfx/trail_base2.png",
         "hackersandslashers:textures/vfx/trail_base3.png"
       ],
-      "blendMode": "translucent"
+      "blendMode": "translucent",
+      "opacity": 0.75
     },
     {
       "textures": [

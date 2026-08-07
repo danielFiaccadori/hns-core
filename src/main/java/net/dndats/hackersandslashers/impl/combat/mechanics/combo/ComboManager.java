@@ -101,15 +101,46 @@ public class ComboManager {
                     int holdDurationTicks = mc.player.tickCount - state.pressStartTick;
                     
                     if (state.isPowerAttackCharging) {
-                        state.isNextAttackPowerAttack = true;
-                        ((AttackInvoker) mc).invokeStartAttack();
+                        var override = ItemHelper.resolvePresetStats(mc.player.getMainHandItem());
+                        if (override != null && override.powerAttack != null && override.powerAttack.triggerOnFall) {
+                            state.isWaitingForFallAttack = true;
+                            state.fallAttackThreshold = override.powerAttack.fallAttackThreshold;
+                            
+                            net.minecraft.world.phys.Vec3 totalImpulse = mc.player.getDeltaMovement();
+                            boolean hasImpulse = false;
+
+                            if (override.powerAttack.jumpImpulseStrength > 0.0f) {
+                                totalImpulse = totalImpulse.add(0, override.powerAttack.jumpImpulseStrength, 0);
+                                hasImpulse = true;
+                            }
+                            
+                            if (override.powerAttack.dashImpulseStrength > 0.0f && (mc.player.input.hasForwardImpulse() || mc.player.input.leftImpulse != 0.0f)) {
+                                net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
+                                net.minecraft.world.phys.Vec3 dashVec = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(override.powerAttack.dashImpulseStrength);
+                                totalImpulse = totalImpulse.add(dashVec);
+                                hasImpulse = true;
+                            }
+                            
+                            if (hasImpulse) {
+                                net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(mc.player, totalImpulse, true, 100, true);
+                            } else {
+                                var invData = mc.player.getData(net.dndats.hackersandslashers.common.setup.ModDataAttachments.IS_INVULNERABLE);
+                                invData.setInvulnerable(true);
+                                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable(invData, 100));
+                            }
+                        } else {
+                            state.isNextAttackPowerAttack = true;
+                            ((AttackInvoker) mc).invokeStartAttack();
+                            state.resetCharge();
+                        }
                     } else if (holdDurationTicks < 10) {
                         // Soltou rápido: ataque normal
                         state.isNextAttackPowerAttack = false;
                         ((AttackInvoker) mc).invokeStartAttack();
+                        state.resetCharge();
+                    } else {
+                        state.resetCharge();
                     }
-                    
-                    state.resetCharge();
                 }
             }
         }
@@ -425,10 +456,19 @@ public class ComboManager {
                 }
             } else if (state.attackSlowdownTicks == 0) {
                 // Mecânica de Animation Canceling
-                // Só é permitida DEPOIS que o Attack Cooldown termina (ou seja, na fase de Recovery)
+                // Só é permitida DEPOIS que o Attack Cooldown termina e a Hitbox já foi fechada!
                 boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
 
-                if ((player.isSprinting() || isMoving) && state.currentMoveId != null) {
+                boolean canCancel = true;
+                if (state.currentMoveId != null) {
+                    net.dndats.hackersandslashers.datapacks.models.MoveDefinition move = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
+                    boolean hasHitboxOverride = move != null && move.attackWindowStart != null && move.attackWindowEnd != null;
+                    if (hasHitboxOverride) {
+                        canCancel = state.firedInstructions.contains("attack_window_end");
+                    }
+                }
+
+                if ((player.isSprinting() || isMoving) && state.currentMoveId != null && canCancel) {
                     net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
                     BladeTracker.forceStopAttack();
                     state.currentMoveId = null; // Apenas limpa a memória da animação cancelada, sem resetar o combo!
@@ -442,7 +482,18 @@ public class ComboManager {
             if (state.pressStartTick != -1) {
                 int heldTimeTicks = player.tickCount - state.pressStartTick;
                 
-                if (heldTimeTicks >= 10 && !state.isPowerAttackCharging) {
+                if (heldTimeTicks >= 200) {
+                    EnergyHelper.setContinuousDrainState(player, false);
+                    
+                    float maxEnergy = (float) player.getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.MAX_ENERGY);
+                    float newEnergy = Math.min(maxEnergy, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() + state.energyConsumedDuringCharge);
+                    net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.setClientEnergy(newEnergy);
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketEnergySync(newEnergy));
+                    
+                    net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
+                    
+                    state.resetCharge();
+                } else if (heldTimeTicks >= 10 && !state.isPowerAttackCharging) {
                     // Entra no estado de charge (animação)
                     state.isPowerAttackCharging = true;
                     
@@ -462,6 +513,31 @@ public class ComboManager {
                     if (heldTimeTicks > 10) {
                         EnergyHelper.consumeEnergyGradually(player, true, 0.25f, 1, 25f);
                     }
+                }
+            }
+
+            if (state.isWaitingForFallAttack) {
+                boolean shouldTrigger = false;
+                if (player.onGround()) {
+                    shouldTrigger = true;
+                } else if (player.getDeltaMovement().y < -0.1) {
+                    net.minecraft.world.phys.Vec3 start = player.position();
+                    net.minecraft.world.phys.Vec3 end = start.add(0, -state.fallAttackThreshold, 0);
+                    net.minecraft.world.phys.HitResult hit = player.level().clip(new net.minecraft.world.level.ClipContext(start, end, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+                    if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                        shouldTrigger = true;
+                    }
+                }
+                
+                if (shouldTrigger) {
+                    state.isWaitingForFallAttack = false;
+                    state.isNextAttackPowerAttack = true;
+                    ((AttackInvoker) Minecraft.getInstance()).invokeStartAttack();
+                    state.resetCharge();
+
+                    var invData = player.getData(net.dndats.hackersandslashers.common.setup.ModDataAttachments.IS_INVULNERABLE);
+                    invData.setInvulnerable(false);
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable(invData, 0));
                 }
             }
         }
@@ -557,18 +633,18 @@ public class ComboManager {
         CameraEffects.onAttackStart(state.currentMoveId, PlayerHelper.wasLastAttackLeftHanded(localPlayer));
 
         if (state.isWaitingForPowerAttackHit) {
+            Minecraft mc = Minecraft.getInstance();
             var override = ItemHelper.resolvePresetStats(localPlayer.getMainHandItem());
             if (override != null && override.powerAttack != null) {
-                if (override.powerAttack.dashImpulseStrength > 0.0f) {
-                    if (localPlayer.input.hasForwardImpulse() || localPlayer.input.leftImpulse != 0.0f) {
-                        net.minecraft.world.phys.Vec3 look = localPlayer.getLookAngle();
+                if (override.powerAttack.dashImpulseStrength > 0.0f && !override.powerAttack.triggerOnFall) {
+                    if (override.powerAttack.dashImpulseStrength > 0.0f) {
+                        net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
                         net.minecraft.world.phys.Vec3 dashVec = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(override.powerAttack.dashImpulseStrength);
-                        localPlayer.addDeltaMovement(dashVec);
-                        
-                        Minecraft mc = Minecraft.getInstance();
-                        if (mc.options.getCameraType().isFirstPerson()) {
-                            net.dndats.hackersandslashers.client.effects.SpeedLineRenderer.spawnSpeedLines(30);
-                        }
+                        net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(mc.player, localPlayer.getDeltaMovement().add(dashVec), true, 15, true);
+                    } else {
+                        var invData = mc.player.getData(net.dndats.hackersandslashers.common.setup.ModDataAttachments.IS_INVULNERABLE);
+                        invData.setInvulnerable(true);
+                        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable(invData, 15));
                     }
                 }
             }

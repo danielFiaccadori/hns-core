@@ -32,14 +32,14 @@ public class SpeedLineRenderer {
      * Outer radius as a fraction of the half-diagonal of the screen.
      * Values > 1.0 mean the line starts slightly off-screen (nice bleed effect).
      */
-    private static final float OUTER_RADIUS_MIN = 1.08f;
-    private static final float OUTER_RADIUS_MAX = 1.25f;
+    private static final float OUTER_RADIUS_MIN = 1.05f;
+    private static final float OUTER_RADIUS_MAX = 1.05f;
 
     /**
-     * The line length is 25% of the screen half-diagonal measured inward
-     * from the outer radius. So inner = outer - 0.25.
+     * The line length is 20% of the screen half-diagonal measured inward
+     * from the outer radius. So inner = outer - 0.20.
      */
-    private static final float LINE_LENGTH_FRACTION = 0.35f;
+    private static final float LINE_LENGTH_FRACTION = 0.20f;
 
     /** Angular half-width of each triangle (radians). Smaller = thinner lines. */
     private static final float ANGULAR_WIDTH_MIN = 0.006f;
@@ -93,40 +93,100 @@ public class SpeedLineRenderer {
 
     // ─── Tick Logic ─────────────────────────────────────────────────────────────
 
+    public static int activeSpeedLineTicks = 0;
+    private static double smoothedSpeed = 0.0;
+
+    public static void triggerSpeedLines(int ticks) {
+        activeSpeedLineTicks = ticks;
+    }
+
     public static void tick() {
+        if (!net.dndats.hackersandslashers.config.ClientConfig.ENABLE_SPEEDLINES.get()) {
+            activeLines.clear();
+            activeSpeedLineTicks = 0;
+            return;
+        }
+
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
 
-        boolean isDodging = player != null && PlayerHelper.isDodging(player) && mc.options.getCameraType().isFirstPerson();
-
-        // Age existing lines FIRST (before spawning new ones)
+        // Age existing lines FIRST
         Iterator<SpeedLine> it = activeLines.iterator();
         while (it.hasNext()) {
             SpeedLine line = it.next();
             line.age++;
-            line.outerRadius -= RADIAL_SPEED;
+            // Apenas a ponta (innerRadius) avança para o centro, esticando a linha.
+            // O outerRadius fica fixo (ancorado) na borda, escondendo a reta de nascimento.
             line.innerRadius -= RADIAL_SPEED;
             if (line.isDead()) {
                 it.remove();
             }
         }
 
-        // Spawn new lines while dodging (after aging, so new lines start at age=0)
-        if (isDodging) {
-            spawnSpeedLines(SPAWN_RATE);
-        }
-    }
+        if (player == null || !mc.options.getCameraType().isFirstPerson()) return;
 
-    public static void spawnSpeedLines(int count) {
-        ThreadLocalRandom rng = ThreadLocalRandom.current();
-        for (int i = 0; i < count; i++) {
-            float angle = rng.nextFloat() * (float) (Math.PI * 2.0);
-            float angularWidth = rng.nextFloat(ANGULAR_WIDTH_MIN, ANGULAR_WIDTH_MAX);
-            float outerR = rng.nextFloat(OUTER_RADIUS_MIN, OUTER_RADIUS_MAX);
-            float innerR = outerR - LINE_LENGTH_FRACTION;
-            int lifetime = rng.nextInt(MIN_LIFETIME, MAX_LIFETIME + 1);
+        net.minecraft.world.phys.Vec3 delta = player.getDeltaMovement();
+        double actualSpeed = delta.length();
+        
+        // Suaviza a velocidade para manter as linhas vivas mesmo após o pico inicial do dash
+        smoothedSpeed = net.minecraft.util.Mth.lerp(0.15, smoothedSpeed, actualSpeed);
+        
+        if (activeSpeedLineTicks > 0) {
+            activeSpeedLineTicks--;
 
-            activeLines.add(new SpeedLine(angle, angularWidth, outerR, innerR, lifetime));
+            // O "Burst" é a diferença entre a velocidade atual e a suavizada.
+            // Quando a habilidade joga a velocidade lá no alto de uma vez, burst é grande.
+            double burst = Math.max(0, actualSpeed - smoothedSpeed);
+            double visualSpeed = smoothedSpeed + burst;
+
+            if (visualSpeed > 0.05) {
+                // Calculate camera vectors
+                float yRot = player.getYRot() * (float) (Math.PI / 180.0);
+                net.minecraft.world.phys.Vec3 view = player.getViewVector(1.0f);
+                net.minecraft.world.phys.Vec3 right = new net.minecraft.world.phys.Vec3(-Math.cos(yRot), 0, -Math.sin(yRot)).normalize();
+                net.minecraft.world.phys.Vec3 up = right.cross(view).normalize();
+
+                double vFwd = delta.dot(view);
+                double vRight = delta.dot(right);
+                double vUp = delta.dot(up);
+
+                // Determine spawn rate based on visual speed (burst + smooth)
+                int count = Math.min((int) (visualSpeed * 12), 15);
+                if (count < 1 && visualSpeed > 0.1) count = 1;
+
+                ThreadLocalRandom rng = ThreadLocalRandom.current();
+                double lateralSpeed = Math.hypot(vRight, vUp);
+
+                for (int i = 0; i < count; i++) {
+                    float angle;
+
+                    if (lateralSpeed > 0.1 && rng.nextFloat() > (vFwd / (actualSpeed + 0.001))) {
+                        double baseAngle = Math.atan2(-vUp, vRight);
+                        angle = (float) (baseAngle + rng.nextDouble(-1.2, 1.2));
+                    } else {
+                        angle = rng.nextFloat() * (float) (Math.PI * 2.0);
+                    }
+
+                    float angularWidth = rng.nextFloat(ANGULAR_WIDTH_MIN, ANGULAR_WIDTH_MAX);
+                    float outerR = OUTER_RADIUS_MAX;
+
+                    float verticality = (float) Math.abs(Math.sin(angle));
+                    
+                    // O bônus de burst faz a linha ser MUITO mais comprida no momento inicial (aumento de velocidade)
+                    float dynamicLength = LINE_LENGTH_FRACTION * (1.0f + (float) (burst * 1.5));
+                    
+                    // Encurta nas verticais
+                    float lengthFraction = dynamicLength * (1.0f - (0.5f * verticality));
+
+                    float innerR = outerR - lengthFraction;
+                    int lifetime = rng.nextInt(MIN_LIFETIME, MAX_LIFETIME + 1);
+
+                    activeLines.add(new SpeedLine(angle, angularWidth, outerR, innerR, lifetime));
+                }
+            }
+        } else {
+            // Decai a velocidade quando não está spawnando
+            smoothedSpeed = net.minecraft.util.Mth.lerp(0.1, smoothedSpeed, 0);
         }
     }
 

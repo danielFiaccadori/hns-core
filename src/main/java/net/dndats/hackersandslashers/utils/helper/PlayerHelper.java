@@ -133,6 +133,10 @@ public class PlayerHelper {
         return player.getData(ModDataAttachments.IS_DODGING).getIsDodging();
     }
 
+    public static boolean isInvulnerable(Player player) {
+        return player.getData(ModDataAttachments.IS_INVULNERABLE).getIsInvulnerable();
+    }
+
     public static boolean isParrying(Player player) {
         return player.getData(ModDataAttachments.IS_PARRYING).getIsParrying();
     }

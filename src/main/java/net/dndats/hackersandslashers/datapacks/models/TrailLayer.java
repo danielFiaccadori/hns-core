@@ -15,14 +15,16 @@ public class TrailLayer {
     private final String easeMode;
     private final float durationMultiplier;
     private final String condition;
+    private final float opacity;
 
-    public TrailLayer(List<ResourceLocation> textures, String blendMode, String colorMultiplier, String easeMode, float durationMultiplier, String condition) {
+    public TrailLayer(List<ResourceLocation> textures, String blendMode, String colorMultiplier, String easeMode, float durationMultiplier, String condition, float opacity) {
         this.textures = textures;
         this.blendMode = blendMode;
         this.colorMultiplier = colorMultiplier;
         this.easeMode = easeMode;
         this.durationMultiplier = durationMultiplier;
         this.condition = condition;
+        this.opacity = opacity;
     }
 
     public List<ResourceLocation> getTextures() {
@@ -49,6 +51,10 @@ public class TrailLayer {
         return condition;
     }
 
+    public float getOpacity() {
+        return opacity;
+    }
+
     public static TrailLayer fromJson(JsonObject obj) {
         List<ResourceLocation> textures = new ArrayList<>();
         if (obj.has("textures")) {
@@ -63,7 +69,8 @@ public class TrailLayer {
         String easeMode = obj.has("easeMode") ? obj.get("easeMode").getAsString() : "shrink_and_fade";
         float durationMultiplier = obj.has("durationMultiplier") ? obj.get("durationMultiplier").getAsFloat() : 1.0f;
         String condition = obj.has("condition") ? obj.get("condition").getAsString() : null;
+        float opacity = obj.has("opacity") ? obj.get("opacity").getAsFloat() : 1.0f;
 
-        return new TrailLayer(textures, blendMode, colorMultiplier, easeMode, durationMultiplier, condition);
+        return new TrailLayer(textures, blendMode, colorMultiplier, easeMode, durationMultiplier, condition, opacity);
     }
 }
