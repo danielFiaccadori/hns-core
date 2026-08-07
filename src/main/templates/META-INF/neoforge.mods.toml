@@ -26,4 +26,11 @@ config="${mod_id}.mixins.json"
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
-
+
+[[dependencies.${mod_id}]]
+    modId="bettercombat"
+    type="incompatible"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+    reason="Hackers 'n Slashers and Better Combat aren't compatible due to mechanic conflicts"
