@@ -38,22 +38,15 @@ public class BashManager {
         if (player == null) return;
         if (!canBash(player)) return;
 
-        Vec3 direction = player.getLookAngle().normalize();
-        double strength = getBashStrength() + player.getMaxHealth() + player.getAbsorptionAmount();
+        if (player.level().isClientSide()) {
+            applyDash(player);
 
-        var aabb = player.getBoundingBox().expandTowards(direction.scale(strength)).inflate(1.0);
-        var targets = player.level().getEntitiesOfClass(LivingEntity.class, aabb,
-                e -> e != player && e.isAlive());
-
-        for (LivingEntity target : targets) {
-            handleBashHit(player, target);
+            var playerData = player.getData(ModDataAttachments.IS_BASHING);
+            playerData.setBashing(true);
+            
+            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerBash(playerData, duration));
+            PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketServerBashExecute());
         }
-
-        applyDash(player);
-
-        var playerData = player.getData(ModDataAttachments.IS_BASHING);
-        playerData.setBashing(true);
-        PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerBash(playerData, duration));
     }
 
     public static void handleBashHit(Player player, LivingEntity target) {

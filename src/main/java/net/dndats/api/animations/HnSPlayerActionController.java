@@ -14,6 +14,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
+    public net.minecraft.resources.ResourceLocation currentAnim = null;
 
     public HnSPlayerActionController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> {
@@ -131,4 +132,9 @@ public class HnSPlayerActionController extends PlayerAnimationController {
         }
     }
 
+    @Override
+    public boolean replaceAnimationWithFade(com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier, net.minecraft.resources.ResourceLocation resourceLocation) {
+        this.currentAnim = resourceLocation;
+        return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
+    }
 }

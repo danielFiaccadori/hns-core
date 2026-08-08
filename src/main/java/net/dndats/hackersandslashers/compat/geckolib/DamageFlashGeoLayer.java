@@ -1,63 +1,55 @@
 package net.dndats.hackersandslashers.compat.geckolib;
-import net.dndats.hackersandslashers.config.ClientConfig;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.effects.FlashInfo;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoRenderer;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 public class DamageFlashGeoLayer<T extends LivingEntity & GeoAnimatable> extends GeoRenderLayer<T> {
 
-    public DamageFlashGeoLayer(GeoRenderer<T> entityRendererIn) {
+    public DamageFlashGeoLayer(GeoEntityRenderer<T> entityRendererIn) {
         super(entityRendererIn);
     }
 
     @Override
     public void render(PoseStack poseStack, T entity, BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        if (entity.hurtTime <= 0  || !ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.get()) {
+        FlashInfo info = DamageFlashManager.getFlashInfo(entity);
+        if (info == null) {
+            return;
+        }
+
+        long age = System.currentTimeMillis() - info.spawnTime();
+        if (age > 50) {
             DamageFlashManager.clearFlash(entity);
             return;
         }
 
-        FlashInfo flashInfo = DamageFlashManager.getFlashInfo(entity);
-        if (flashInfo == null) return;
+        int color = info.color();
+        float a = ((color >> 24) & 0xFF) / 255.0F;
+        float r = ((color >> 16) & 0xFF) / 255.0F;
+        float g = ((color >> 8) & 0xFF) / 255.0F;
+        float b = (color & 0xFF) / 255.0F;
 
-
-        final int VIRTUAL_DURATION_TICKS = 4;
-
-        if (entity.hurtTime <= entity.hurtDuration - VIRTUAL_DURATION_TICKS) {
-            return;
-        }
-
-        float virtualTimeLeft = entity.hurtTime - (entity.hurtDuration - VIRTUAL_DURATION_TICKS);
-
-        final float fadeStartTick = VIRTUAL_DURATION_TICKS / 2.0F;
-
-        float alphaFactor;
-
-        if (virtualTimeLeft > fadeStartTick) {
-            alphaFactor = 1F;
+        if (a <= 0.01f) {
+            a = 1.0f;
         } else {
-            alphaFactor = virtualTimeLeft / fadeStartTick;
+            a = 1.0f;
         }
 
-        int baseColorRGB = flashInfo.color();
-        int alphaByte = (int) (alphaFactor * 255);
-        int finalPackedColor = (alphaByte << 24) | baseColorRGB;
+        int finalPackedColor = ((int)(a * 255) << 24) | ((int)(r * 255) << 16) | ((int)(g * 255) << 8) | (int)(b * 255);
 
         RenderType customRenderType = ModRenderTypes.entityDamageFlash(this.getTextureResource(entity));
         VertexConsumer customConsumer = bufferSource.getBuffer(customRenderType);
 
-        this.getRenderer().reRender(bakedModel, poseStack, bufferSource, entity, customRenderType, customConsumer, partialTick, packedLight, packedOverlay, finalPackedColor);
+        this.getRenderer().reRender(bakedModel, poseStack, bufferSource, entity, customRenderType, customConsumer, partialTick, packedLight, OverlayTexture.NO_OVERLAY, finalPackedColor);
     }
-
 }

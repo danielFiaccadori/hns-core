@@ -21,6 +21,7 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
     public final LegFreedomModifier legFreedomModifier;
     public final WeaponInertiaModifier inertiaModifier;
     public final PlayerBreathingModifier breathingModifier;
+    public final SprintArmBobModifier sprintArmBobModifier;
     public boolean wasAttacking = false;
     public ResourceLocation currentPoseAnim = null;
     public final DynamicAttackSpeedModifier speedModifier;
@@ -52,6 +53,9 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
 
         this.breathingModifier = new PlayerBreathingModifier(player);
         this.addModifierLast(this.breathingModifier);
+
+        this.sprintArmBobModifier = new SprintArmBobModifier(player);
+        this.addModifierLast(this.sprintArmBobModifier);
     }
 
     // ─── Head/Leg Alignment for Combat Poses ──────────────────────────────────────
@@ -508,6 +512,64 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
                     bone.setRotZ(bone.getRotZ() - armZRot); // Espelha o movimento pro braço esquerdo
                     bone.setRotX(bone.getRotX() - armXRot);
                 }
+            }
+
+            return bone;
+        }
+    }
+
+    // ─── Sprint Arm Bob Modifier ─────────────────────────────────────────────
+    //
+    // Adiciona um balanço vertical suave e uma leve abertura lateral nos braços
+    // enquanto o jogador está correndo (sprintando).
+    
+    public static class SprintArmBobModifier extends AbstractModifier {
+        private final AbstractClientPlayer player;
+
+        // Frequência do ciclo de corrida
+        private static final float FREQUENCY = 1.0f;
+        
+        // Amplitudes
+        private static final float PITCH_AMPLITUDE = 0.08f; // Cima/baixo
+        private static final float ROLL_AMPLITUDE = 0.04f;  // Abertura lateral
+
+        public SprintArmBobModifier(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            super.get3DTransform(bone);
+
+            if (!player.isSprinting()) {
+                return bone;
+            }
+
+            String name = bone.getName();
+            boolean isRightArm = name.equals("right_arm");
+            boolean isLeftArm = name.equals("left_arm");
+
+            if (!isRightArm && !isLeftArm) {
+                return bone;
+            }
+
+            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float walkPos = player.walkAnimation.position(partialTicks);
+            float phase = walkPos * FREQUENCY;
+
+            // sin(phase) para o balanço de cima/baixo
+            float pitchOffset = Mth.sin(phase) * PITCH_AMPLITUDE;
+            
+            // cos(phase) defasado para criar a leve abertura/fechamento orgânico
+            float rollOffset = Mth.cos(phase) * ROLL_AMPLITUDE;
+
+            if (isRightArm) {
+                bone.setRotX(bone.getRotX() + pitchOffset);
+                bone.setRotZ(bone.getRotZ() + rollOffset);
+            } else {
+                bone.setRotX(bone.getRotX() + pitchOffset);
+                // Inverte o roll para o braço esquerdo para que ambos abram/fechem juntos
+                bone.setRotZ(bone.getRotZ() - rollOffset);
             }
 
             return bone;

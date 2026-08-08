@@ -1,5 +1,4 @@
 {
-  "attackRange": 0.5,
   "weaponStyle": "DAGGER",
   "combos": [
     {
@@ -80,7 +79,7 @@
     "charge_movespeed_reduction": 0.6,
     "dash_impulse_strength": 1.2
   },
-  "idleAnimation": "hns_lightweapon_idle",
+  "idleAnimation": "hackersandslashers:one_handed_pose",
   "hitboxData": {
     "visuals": {
       "trailParticle": "hackersandslashers:trail_slash"

@@ -122,8 +122,10 @@ public class PlayerAnimator {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
             cancelLayerSafe(clientPlayer, POSE_LAYER);
             if (!isDash && !isBash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
+            if (isBash) clientPlayer.setSprinting(false);
         } else if (isDefenseAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
+            clientPlayer.setSprinting(false);
         } else if (isAttackAnim) {
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);

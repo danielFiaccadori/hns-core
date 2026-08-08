@@ -68,10 +68,15 @@ public class DodgeManager {
         float forward = player.input.forwardImpulse;
         float strafe = player.input.leftImpulse;
         float strength = player.isCrouching() ? 2.0F : 0.75F;
+        
+        boolean isTwoHanded = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem()) == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
+        if (isTwoHanded) {
+            strength = 0.45F;
+        }
 
         if (forward == 0 && strafe == 0) {
             forward = 0.0f;
-            strength = 0.6f;
+            strength = isTwoHanded ? 0.35F : 0.6f;
         }
 
         float f = player.getYRot() * ((float) Math.PI / 180F);
@@ -91,8 +96,14 @@ public class DodgeManager {
     public static boolean canDodge(Player player) {
         if (player.level().isClientSide()) {
             net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
-            if (state != null && (state.pressStartTick != -1 || state.isWaitingForPowerAttackHit)) {
-                return false;
+            if (state != null) {
+                if (state.pressStartTick != -1 || state.isWaitingForPowerAttackHit) {
+                    return false;
+                }
+                // Previne o dodge (esquiva) durante o balanço da arma, antes do attack_window terminar
+                if (state.currentMoveId != null && !state.firedInstructions.contains("attack_window_end")) {
+                    return false;
+                }
             }
         }
         return !PlayerHelper.isDodging(player)

@@ -27,6 +27,24 @@ public class VanillaEventHandler {
         }
     }
 
+    @SubscribeEvent
+    public static void onItemToss(net.neoforged.neoforge.event.entity.item.ItemTossEvent event) {
+        Player player = event.getPlayer();
+        if (player.getTags().contains("hns_butterfingers_drop")) {
+            player.getTags().remove("hns_butterfingers_drop");
+            
+            net.minecraft.world.entity.item.ItemEntity itemEntity = event.getEntity();
+            net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+            itemEntity.setDeltaMovement(look.scale(1.5));
+            itemEntity.hasImpulse = true;
 
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                net.minecraft.advancements.AdvancementHolder advancement = serverPlayer.server.getAdvancements().get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "butterfingers"));
+                if (advancement != null) {
+                    serverPlayer.getAdvancements().award(advancement, "dropped_weapon");
+                }
+            }
+        }
+    }
 
 }

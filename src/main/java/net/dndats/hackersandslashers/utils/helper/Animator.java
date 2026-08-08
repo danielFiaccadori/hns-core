@@ -68,7 +68,8 @@ public class Animator {
     }
 
     public static void playDodgeAnimation(Player player, boolean isGoingBackwards) {
-        if (PlayerHelper.isParrying(player)) {
+        boolean isTwoHanded = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem()) == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
+        if (PlayerHelper.isParrying(player) || isTwoHanded) {
             playAnimation(player, "dash", 1, false);
         } else {
             String animationName = isGoingBackwards ? "roll_back" : "roll_front";

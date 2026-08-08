@@ -2,11 +2,11 @@
   "layers": [
     {
       "textures": [
-        "hackersandslashers:textures/vfx/trail_motion1.png",
-        "hackersandslashers:textures/vfx/trail_motion2.png"
+        "hackersandslashers:textures/vfx/trail_motion.png"
       ],
       "colorMultiplier": "#FFFFFF",
       "blendMode": "translucent",
+      "durationMultiplier": 1.2,
       "opacity": 0.5
     },
     {
@@ -16,7 +16,7 @@
         "hackersandslashers:textures/vfx/trail_base3.png"
       ],
       "blendMode": "translucent",
-      "opacity": 0.75
+      "opacity": 1
     },
     {
       "textures": [

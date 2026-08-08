@@ -39,7 +39,7 @@ public class BladeTracker {
     private static Vector3f currentBase = null;
     private static Vector3f currentTip = null;
 
-    private static boolean isHitboxActive = false;
+    public static boolean isHitboxActive = false;
     private static boolean hasHitGround = false;
 
     private static boolean isCurrentAttackPower = false;

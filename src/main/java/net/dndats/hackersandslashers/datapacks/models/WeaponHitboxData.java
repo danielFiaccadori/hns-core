@@ -36,6 +36,9 @@ public class WeaponHitboxData {
     /** Nested trail visual data. Null = use heuristic blade detection for trail. */
     public TrailVisualData visuals;
 
+    /** Multiplier to extend the visual trail length and the physical hitbox reach. */
+    public Float rangeMultiplier = null;
+
     /**
      * Returns the hitbox start position, or null if not overridden.
      */
@@ -108,6 +111,10 @@ public class WeaponHitboxData {
             if (obj.has("trailEnd")) {
                 data.visuals.trailEnd = jsonArrayToFloatList(obj.getAsJsonArray("trailEnd"));
             }
+        }
+
+        if (obj.has("rangeMultiplier")) {
+            data.rangeMultiplier = obj.get("rangeMultiplier").getAsFloat();
         }
 
         return data;

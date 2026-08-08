@@ -53,7 +53,15 @@ public class DamageManager {
 
         if (event.getSource().getEntity() != null) {
             if (event.getSource().getEntity() instanceof Player player && DamageManager.isAnyCriticalEnabled()) {
-                ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+                
+                ItemStack weapon;
+                if (event.getSource().getDirectEntity() instanceof Projectile) {
+                    weapon = player.getMainHandItem();
+                } else {
+                    ItemStack cachedWeapon = PlayerHelper.getLastAttackItem(player);
+                    weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
+                }
+
                 float mountedBonusMultiplier = 1.0f;
 
                 // Apply mounted modifiers
@@ -101,8 +109,8 @@ public class DamageManager {
                     dirY = -projVelocity.y * 0.5 + 0.1;
                     dirZ = -projVelocity.z * 0.5;
 
-                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(projectile.getId(), 10, isCritical, dirX, dirY, dirZ));
-                } else if (ItemHelper.isMeleeWeapon(weapon)) {
+                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), 10, isCritical, dirX, dirY, dirZ));
+                } else if (ItemHelper.isMeleeWeapon(weapon) || ItemHelper.isRangedWeapon(weapon)) {
                     WeaponComboStep step = PlayerHelper.lastComboStep(player);
                     float rotationOffset = 0f;
 
@@ -207,7 +215,13 @@ public class DamageManager {
                     && !event.getSource().is(DamageTypes.THROWN)
                     && !event.getSource().is(DamageTypes.INDIRECT_MAGIC)) {
 
-                ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+                ItemStack weapon;
+                if (event.getSource().getDirectEntity() instanceof Projectile) {
+                    weapon = player.getMainHandItem();
+                } else {
+                    ItemStack cachedWeapon = PlayerHelper.getLastAttackItem(player);
+                    weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
+                }
 
                 boolean isRangedOrMeleeWeapon = ItemHelper.isMeleeWeapon(weapon)
                         || ItemHelper.isRangedWeapon(weapon);
@@ -283,7 +297,13 @@ public class DamageManager {
 
     public static void injectArmorPenetrationModifier(LivingIncomingDamageEvent event, Player player) {
         try {
-            ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+                ItemStack weapon;
+                if (event.getSource().getDirectEntity() instanceof Projectile) {
+                    weapon = player.getMainHandItem();
+                } else {
+                    ItemStack cachedWeapon = PlayerHelper.getLastAttackItem(player);
+                    weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
+                }
             if (weapon.isEmpty()) return;
 
             PiercingStats generatedStats = calculatePiercingStats(weapon, player);
@@ -416,7 +436,14 @@ public class DamageManager {
 
     private static float processCriticalHitMultiplier(LivingIncomingDamageEvent event, Player player) {
         float totalDamageMultiplier = 0;
-        ItemStack weapon = PlayerHelper.getLastAttackItem(player);
+        
+        ItemStack weapon;
+        if (event.getSource().getDirectEntity() instanceof Projectile) {
+            weapon = player.getMainHandItem();
+        } else {
+            ItemStack cachedWeapon = PlayerHelper.getLastAttackItem(player);
+            weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
+        }
 
         Registry<AbstractCriticalHit> criticalRegistry = CriticalRegistries.getRegistry(event.getEntity().level().registryAccess());
 

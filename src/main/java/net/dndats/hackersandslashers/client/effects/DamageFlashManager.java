@@ -10,7 +10,7 @@ public class DamageFlashManager {
     private static final ConcurrentHashMap<UUID, FlashInfo> ACTIVE_FLASHES = new ConcurrentHashMap<UUID, FlashInfo>();
 
     public static void setFlash(Entity entity, int color) {
-        ACTIVE_FLASHES.put(entity.getUUID(), new FlashInfo(color));
+        ACTIVE_FLASHES.put(entity.getUUID(), new FlashInfo(color, System.currentTimeMillis()));
     }
 
     public static FlashInfo getFlashInfo(Entity entity) {

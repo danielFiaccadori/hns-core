@@ -7,6 +7,8 @@ public class ClientConfig {
 
     // --- UI ---
     public static final ModConfigSpec.EnumValue<StealthoMeterStyle> STEALTHO_METER_STYLE;
+    public static final ModConfigSpec.BooleanValue ENABLE_HEALTH_BAR;
+    public static final ModConfigSpec.BooleanValue ENABLE_DAMAGE_NUMBERS;
 
     // --- VISUALS ---
     public static final ModConfigSpec.BooleanValue ENABLE_CUSTOM_DAMAGE_FLASH;
@@ -30,6 +32,8 @@ public class ClientConfig {
 
         BUILDER.push("UI");
         STEALTHO_METER_STYLE = BUILDER.defineEnum("stealtho_meter_style", StealthoMeterStyle.CROSSHAIR);
+        ENABLE_HEALTH_BAR = BUILDER.define("enable_health_bar", true);
+        ENABLE_DAMAGE_NUMBERS = BUILDER.define("enable_damage_numbers", true);
         BUILDER.pop();
 
         BUILDER.push("Visuals");

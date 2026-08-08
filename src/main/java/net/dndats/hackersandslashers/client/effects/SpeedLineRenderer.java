@@ -64,13 +64,15 @@ public class SpeedLineRenderer {
         float outerRadius; // current outer radius (shrinks over time)
         float innerRadius; // current inner radius (shrinks over time)
         int age; // current age in ticks
+        float alphaMod;
 
-        SpeedLine(float angle, float angularWidth, float outerRadius, float innerRadius, int maxAge) {
+        SpeedLine(float angle, float angularWidth, float outerRadius, float innerRadius, int maxAge, float alphaMod) {
             this.angle = angle;
             this.angularWidth = angularWidth;
             this.outerRadius = outerRadius;
             this.innerRadius = innerRadius;
             this.maxAge = maxAge;
+            this.alphaMod = alphaMod;
             this.age = 0;
         }
 
@@ -79,11 +81,11 @@ public class SpeedLineRenderer {
             float progress = partialAge / maxAge;
             // Fast attack (first 20% of life), smooth release
             if (progress < 0.2f) {
-                return BASE_ALPHA * (progress / 0.2f);
+                return BASE_ALPHA * alphaMod * (progress / 0.2f);
             }
             // Quadratic ease-out for the remaining 80%
             float release = (progress - 0.2f) / 0.8f;
-            return BASE_ALPHA * (1.0f - release * release);
+            return BASE_ALPHA * alphaMod * (1.0f - release * release);
         }
 
         boolean isDead() {
@@ -131,8 +133,10 @@ public class SpeedLineRenderer {
         // Suaviza a velocidade para manter as linhas vivas mesmo após o pico inicial do dash
         smoothedSpeed = net.minecraft.util.Mth.lerp(0.15, smoothedSpeed, actualSpeed);
         
-        if (activeSpeedLineTicks > 0) {
-            activeSpeedLineTicks--;
+        boolean isSprinting = player.isSprinting();
+        
+        if (activeSpeedLineTicks > 0 || isSprinting) {
+            if (activeSpeedLineTicks > 0) activeSpeedLineTicks--;
 
             // O "Burst" é a diferença entre a velocidade atual e a suavizada.
             // Quando a habilidade joga a velocidade lá no alto de uma vez, burst é grande.
@@ -151,8 +155,14 @@ public class SpeedLineRenderer {
                 double vUp = delta.dot(up);
 
                 // Determine spawn rate based on visual speed (burst + smooth)
-                int count = Math.min((int) (visualSpeed * 12), 15);
+                int count = Math.min((int) (visualSpeed * 6), 8);
                 if (count < 1 && visualSpeed > 0.1) count = 1;
+                
+                boolean isJustSprinting = (activeSpeedLineTicks <= 0 && isSprinting);
+                if (isJustSprinting) {
+                    count = (int) (actualSpeed * 5);
+                    if (count < 1 && actualSpeed > 0.1) count = 1;
+                }
 
                 ThreadLocalRandom rng = ThreadLocalRandom.current();
                 double lateralSpeed = Math.hypot(vRight, vUp);
@@ -172,16 +182,22 @@ public class SpeedLineRenderer {
 
                     float verticality = (float) Math.abs(Math.sin(angle));
                     
+                    float speedFactor = (float) (actualSpeed / 0.28); // 0.28 is roughly vanilla sprint speed
+                    
                     // O bônus de burst faz a linha ser MUITO mais comprida no momento inicial (aumento de velocidade)
-                    float dynamicLength = LINE_LENGTH_FRACTION * (1.0f + (float) (burst * 1.5));
+                    float dynamicLength = LINE_LENGTH_FRACTION * speedFactor * (1.0f + (float) (burst * 1.5f));
+                    
+                    // Limita a linha para ocupar no máximo 40% da tela (0.4f do raio)
+                    dynamicLength = Math.min(dynamicLength, 0.40f);
                     
                     // Encurta nas verticais
                     float lengthFraction = dynamicLength * (1.0f - (0.5f * verticality));
 
                     float innerR = outerR - lengthFraction;
                     int lifetime = rng.nextInt(MIN_LIFETIME, MAX_LIFETIME + 1);
+                    float alphaMod = Math.min(1.0f, speedFactor);
 
-                    activeLines.add(new SpeedLine(angle, angularWidth, outerR, innerR, lifetime));
+                    activeLines.add(new SpeedLine(angle, angularWidth, outerR, innerR, lifetime, alphaMod));
                 }
             }
         } else {
