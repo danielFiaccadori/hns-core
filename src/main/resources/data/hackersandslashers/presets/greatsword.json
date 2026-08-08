@@ -1,5 +1,4 @@
 {
-  "attackRange": 1,
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
@@ -22,8 +21,9 @@
     "dash_impulse_strength": 1.2
   },
   "critAttack": "hackersandslashers:hnsattack_crit_rh",
-  "idleAnimation": "hns_two_handed_idle",
+  "idleAnimation": "hackersandslashers:dual_handed_pose",
   "hitboxData": {
+    "rangeMultiplier": 1.25,
     "visuals": {
       "trailParticle": "hackersandslashers:trail_slash"
     }

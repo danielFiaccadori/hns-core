@@ -74,6 +74,7 @@ public class HealthIndicatorRenderer {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (!net.dndats.hackersandslashers.config.ClientConfig.ENABLE_HEALTH_BAR.get()) return;
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
 
         Minecraft mc = Minecraft.getInstance();
@@ -252,6 +253,7 @@ public class HealthIndicatorRenderer {
         drawLayer(buffer, matrix, currentOverlay, 0, 0, BAR_WIDTH, BAR_HEIGHT, 0.04f, 1, 1, 1, alpha);
 
         //Feature do Totem Baseada no Item (Hardcoded pra itens)
+        /* DESATIVADO TEMPORARIAMENTE
         if (hasTotem) {
             float featurePadding = 3f;
             float featureX = 0 - featurePadding;
@@ -295,6 +297,7 @@ public class HealthIndicatorRenderer {
                 }
             }
         }
+        */
 
         // ==========================================
         // Z = 0.07f: ÍCONE DE AGGRO (Sempre no Topo)

@@ -244,9 +244,10 @@ public class ItemInHandRendererMixin {
      * Resolves the hitbox start position. JSON override takes priority, else defaults to weapon bottom.
      */
     private static Vector3f resolveHitboxStart(WeaponHitboxData hitboxData) {
+        float multiplier = (hitboxData != null && hitboxData.rangeMultiplier != null) ? hitboxData.rangeMultiplier : 1.0f;
         if (hitboxData != null) {
             Vector3f override = hitboxData.getHitboxStart();
-            if (override != null) return override;
+            if (override != null) return new Vector3f(override.x, override.y * multiplier, override.z);
         }
         return new Vector3f(0.0f, 0.0f, 0.0f);
     }
@@ -255,34 +256,37 @@ public class ItemInHandRendererMixin {
      * Resolves the hitbox end position. JSON override takes priority, else defaults to full weapon tip.
      */
     private static Vector3f resolveHitboxEnd(WeaponHitboxData hitboxData, float weaponLength) {
+        float multiplier = (hitboxData != null && hitboxData.rangeMultiplier != null) ? hitboxData.rangeMultiplier : 1.0f;
         if (hitboxData != null) {
             Vector3f override = hitboxData.getHitboxEnd();
-            if (override != null) return override;
+            if (override != null) return new Vector3f(override.x, override.y * multiplier, override.z);
         }
-        return new Vector3f(0.0f, weaponLength, 0.0f);
+        return new Vector3f(0.0f, weaponLength * multiplier, 0.0f);
     }
 
     /**
      * Resolves the trail start position. JSON override takes priority, else uses heuristic blade ratio.
      */
     private static Vector3f resolveTrailStart(WeaponHitboxData hitboxData, WeaponAnalyzerCache.WeaponAnalysis analysis, float weaponLength) {
+        float multiplier = (hitboxData != null && hitboxData.rangeMultiplier != null) ? hitboxData.rangeMultiplier : 1.0f;
         if (hitboxData != null) {
             Vector3f override = hitboxData.getTrailStart();
-            if (override != null) return override;
+            if (override != null) return new Vector3f(override.x, override.y * multiplier, override.z);
         }
         // TEMPORARY FOR DEBUGGING: Use full weapon length for trails (same as hitbox)
-        return new Vector3f(0.0f, weaponLength * analysis.weaponStartRatio, 0.0f);
+        return new Vector3f(0.0f, weaponLength * analysis.weaponStartRatio * multiplier, 0.0f);
     }
 
     /**
      * Resolves the trail end position. JSON override takes priority, else uses heuristic blade ratio.
      */
     private static Vector3f resolveTrailEnd(WeaponHitboxData hitboxData, WeaponAnalyzerCache.WeaponAnalysis analysis, float weaponLength) {
+        float multiplier = (hitboxData != null && hitboxData.rangeMultiplier != null) ? hitboxData.rangeMultiplier : 1.0f;
         if (hitboxData != null) {
             Vector3f override = hitboxData.getTrailEnd();
-            if (override != null) return override;
+            if (override != null) return new Vector3f(override.x, override.y * multiplier, override.z);
         }
         // TEMPORARY FOR DEBUGGING: Use full weapon length for trails (same as hitbox)
-        return new Vector3f(0.0f, weaponLength * analysis.weaponEndRatio, 0.0f);
+        return new Vector3f(0.0f, weaponLength * analysis.weaponEndRatio * multiplier, 0.0f);
     }
 }

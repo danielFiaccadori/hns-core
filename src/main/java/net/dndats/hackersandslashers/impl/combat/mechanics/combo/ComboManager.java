@@ -92,6 +92,17 @@ public class ComboManager {
                     return;
                 }
 
+                if (PlayerHelper.isParrying(mc.player)) {
+                    net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager.cancel(mc.player);
+                    mc.player.stopUsingItem();
+                    
+                    state.isNextAttackPowerAttack = false;
+                    ((AttackInvoker) mc).invokeStartAttack();
+                    state.resetCharge();
+                    event.setCanceled(true);
+                    return;
+                }
+
                 state.pressStartTick = mc.player.tickCount;
                 state.isNextAttackPowerAttack = false;
                 event.setCanceled(true);
@@ -109,12 +120,12 @@ public class ComboManager {
                             net.minecraft.world.phys.Vec3 totalImpulse = mc.player.getDeltaMovement();
                             boolean hasImpulse = false;
 
-                            if (override.powerAttack.jumpImpulseStrength > 0.0f) {
+                            if (override.powerAttack.jumpImpulseStrength > 0.0f && !mc.player.onGround()) {
                                 totalImpulse = totalImpulse.add(0, override.powerAttack.jumpImpulseStrength, 0);
                                 hasImpulse = true;
                             }
                             
-                            if (override.powerAttack.dashImpulseStrength > 0.0f && (mc.player.input.hasForwardImpulse() || mc.player.input.leftImpulse != 0.0f)) {
+                            if (override.powerAttack.dashImpulseStrength > 0.0f && mc.player.input.up) {
                                 net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
                                 net.minecraft.world.phys.Vec3 dashVec = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(override.powerAttack.dashImpulseStrength);
                                 totalImpulse = totalImpulse.add(dashVec);
@@ -367,12 +378,13 @@ public class ComboManager {
             boolean offHandSwapped = !net.minecraft.world.item.ItemStack.isSameItem(player.getOffhandItem(), state.lastOffHandItem);
 
             if (mainHandSwapped || offHandSwapped) {
-                if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
+                if (state.currentMoveId != null || state.attackSlowdownTicks > 0 || state.isPowerAttackCharging || state.pressStartTick != -1) {
                     net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
                     BladeTracker.forceStopAttack();
                     state.currentMoveId = null;
                     state.attackSlowdownTicks = 0;
                     PlayerHelper.setComboIndex(player, 0);
+                    state.resetCharge();
                 }
             }
             
@@ -628,7 +640,7 @@ public class ComboManager {
         ItemStack weapon = PlayerHelper.getLastAttackItem(localPlayer);
         WeaponStatsData stats = ItemHelper.getOrCalculateWeaponStats(weapon, localPlayer);
         double playerReach = localPlayer.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
-        float rangeMultiplier = (float) (stats.attackRange() * (playerReach / 3.0));
+        float rangeMultiplier = (float) (stats.rangeMultiplier() * (playerReach / 3.0));
         
         CameraEffects.onAttackStart(state.currentMoveId, PlayerHelper.wasLastAttackLeftHanded(localPlayer));
 
@@ -636,8 +648,8 @@ public class ComboManager {
             Minecraft mc = Minecraft.getInstance();
             var override = ItemHelper.resolvePresetStats(localPlayer.getMainHandItem());
             if (override != null && override.powerAttack != null) {
-                if (override.powerAttack.dashImpulseStrength > 0.0f && !override.powerAttack.triggerOnFall) {
-                    if (override.powerAttack.dashImpulseStrength > 0.0f) {
+                if (!override.powerAttack.triggerOnFall) {
+                    if (override.powerAttack.dashImpulseStrength > 0.0f && mc.player.input.up) {
                         net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
                         net.minecraft.world.phys.Vec3 dashVec = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(override.powerAttack.dashImpulseStrength);
                         net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(mc.player, localPlayer.getDeltaMovement().add(dashVec), true, 15, true);

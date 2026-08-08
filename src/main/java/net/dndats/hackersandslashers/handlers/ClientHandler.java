@@ -20,6 +20,7 @@ import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -101,6 +102,39 @@ public class ClientHandler {
         SpeedLineRenderer.tick();
         ComboManager.handleComboReset(event);
         EnergyManager.updateStaggerTimer();
+    }
+
+    @SubscribeEvent
+    public static void enforceSprintCancellation(ClientTickEvent.Pre event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && player.isSprinting()) {
+            boolean shouldCancelSprint = false;
+
+            if (player.isUsingItem()) {
+                shouldCancelSprint = true;
+            } else {
+                var actionLayer = com.zigythebird.playeranim.api.PlayerAnimationAccess.getPlayerAnimationLayer(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
+                var defenseLayer = com.zigythebird.playeranim.api.PlayerAnimationAccess.getPlayerAnimationLayer(player, net.dndats.api.animations.PlayerAnimator.DEFENSE_LAYER);
+
+                if (actionLayer instanceof net.dndats.api.animations.HnSPlayerActionController actCtrl) {
+                    if (actCtrl.isActive() && actCtrl.currentAnim != null) {
+                        String animPath = actCtrl.currentAnim.getPath();
+                        if (!animPath.equals("idle") && !animPath.contains("dash") && !animPath.contains("roll")) {
+                            shouldCancelSprint = true;
+                        }
+                    }
+                }
+                if (defenseLayer instanceof net.dndats.api.animations.HnSPlayerDefenseController defCtrl) {
+                    if (defCtrl.isActive() && defCtrl.currentAnim != null && !defCtrl.currentAnim.getPath().equals("idle")) {
+                        shouldCancelSprint = true;
+                    }
+                }
+            }
+
+            if (shouldCancelSprint) {
+                player.setSprinting(false);
+            }
+        }
     }
 
     // ─── Hit Stop: Timer Tick ──────────────────────────────────────────────────

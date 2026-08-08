@@ -19,6 +19,7 @@
     "accessor.LookControlAccessor",
     "accessor.RangedBowAttackGoalAccessor",
     "accessor.RangedCrossbowAttackAccessor",
+    "client.HumanoidModelMixin",
     "combat.PlayerAttackMixin",
     "combat.VanillaEntitySwingMixin",
     "entity.AbstractArrowMixin",

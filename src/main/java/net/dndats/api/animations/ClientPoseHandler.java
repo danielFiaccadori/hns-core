@@ -58,60 +58,75 @@ public class ClientPoseHandler {
 
         WeaponStatOverride customIdle = ItemHelper.resolvePresetStats(mainHand);
 
-        if (customIdle != null && customIdle.idleAnimation != null && !customIdle.idleAnimation.isEmpty()) {
-            animPath = customIdle.idleAnimation;
+        boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
+        boolean isCrouching = player.isCrouching();
+        boolean isUsingItem = player.isUsingItem();
+        
+        boolean isDefending = false;
+        var defenseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.DEFENSE_LAYER);
+        if (defenseLayer instanceof HnSPlayerDefenseController defCtrl) {
+            isDefending = defCtrl.isActive() && defCtrl.currentAnim != null && !defCtrl.currentAnim.getPath().equals("idle");
+        }
+        
+        boolean isAction = false;
+        if (actionLayer instanceof HnSPlayerActionController actCtrl) {
+            if (actCtrl.isActive() && actCtrl.currentAnim != null) {
+                String path = actCtrl.currentAnim.getPath();
+                isAction = !path.equals("idle") && !path.contains("dash") && !path.contains("roll");
+            }
+        }
+        
+        // Force disable sprint state visually if performing these actions
+        boolean isSprinting = player.isSprinting() && !isDefending && !isAction && !isUsingItem;
+
+        if (isUsingItem) {
+            animPath = "idle";
             targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
         } else {
-            boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
-            if (isTwoHanded) {
-                animPath = "hns_greatsword_idle";
-                targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+            if (customIdle != null && customIdle.idleAnimation != null && !customIdle.idleAnimation.isEmpty()) {
+                ResourceLocation poseId = customIdle.idleAnimation.contains(":") 
+                        ? ResourceLocation.parse(customIdle.idleAnimation)
+                        : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, customIdle.idleAnimation);
+                        
+                net.dndats.hackersandslashers.datapacks.models.PoseDefinition poseDef = 
+                        net.dndats.hackersandslashers.datapacks.loaders.PoseDefinitionLoader.INSTANCE.getPose(poseId);
+
+                if (poseDef != null) {
+                    if (isCrouching) {
+                        animPath = poseDef.getSneakingPose();
+                    } else if (isSprinting) {
+                        animPath = poseDef.getSprintingPose();
+                    } else if (isMoving) {
+                        animPath = poseDef.getWalkingPose();
+                    } else {
+                        animPath = poseDef.getIdlePose();
+                    }
+                    targetAnim = animPath.contains(":") ? ResourceLocation.parse(animPath) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+                } else {
+                    animPath = customIdle.idleAnimation;
+                    targetAnim = animPath.contains(":") ? ResourceLocation.parse(animPath) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+                }
+            } else {
+                boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
+                if (isTwoHanded) {
+                    animPath = "hns_greatsword_idle";
+                    targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+                }
             }
         }
 
-        // ONE_HANDED + andando/correndo: desativa a pose customizada para que
-        // o balanço natural dos braços do vanilla prevaleça.
-        // TWO_HANDED mantém o idle ativo (o TwoHandedBobbingModifier injeta o bob).
-        boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
-        boolean isOneHanded = ItemHelper.getHandedness(mainHand) == WeaponHandedness.ONE_HANDED;
-        boolean isUsingItem = player.isUsingItem();
-
-        if ((isUsingItem || (isOneHanded && isMoving)) && !animPath.equals("idle")) {
+        // Se o jogador estiver agachado e atacar, ou estiver agachado e usar parry/block,
+        // voltamos a pose para "idle" para não conflitar com a animação da layer superior.
+        if (isCrouching && ((attackLayer != null && attackLayer.isActive()) || isDefending || isUsingItem)) {
             animPath = "idle";
             targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
         }
 
-        boolean isCharging = actionLayer != null && actionLayer.isActive();
-        boolean isAttackAnimActive = attackLayer != null && attackLayer.isActive();
-        boolean isCombatActive = false;
-
-        if (player == Minecraft.getInstance().player) {
-            isCombatActive = isAttackAnimActive || ComboManager.getState(player).attackSlowdownTicks > 0 || ComboManager.isChargingPowerAttack(player);
-        } else {
-            RemoteAttackManager.RemoteTrail info = RemoteAttackManager.getTrail(player.getId());
-            if (info != null || isAttackAnimActive) {
-                isCombatActive = true;
-            }
-        }
-
+        // Sempre mantemos a pose layer (Mod Idle) rodando por baixo das animações de ataque.
+        // O PlayerAnimator cuida de sobrescrever os ossos automaticamente quando a ATTACK_LAYER está ativa,
+        // garantindo um fade perfeito da animação de ataque direto para o Mod Idle (sem passar pelo vanilla).
         int fadeTicks = 5;
-
-        if (isCombatActive) {
-            poseLayer.wasAttacking = true;
-
-            if (poseLayer.currentPoseAnim != null) {
-                poseLayer.currentPoseAnim = null;
-                // We don't restart the animation here. Let the attack layer visually override it.
-            }
-            return;
-        }
-
-        if (poseLayer.wasAttacking) {
-            poseLayer.currentPoseAnim = null;
-            poseLayer.wasAttacking = false;
-            fadeTicks = 5; // Smooth fade into the start of the idle (sheathe)
-        }
-
+        
         boolean isDefaultIdle = animPath.equals("idle");
         poseLayer.combatModifier.enabled = !isDefaultIdle;
 

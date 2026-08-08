@@ -64,6 +64,7 @@ public class DamageIndicatorRenderer {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (!ClientConfig.ENABLE_DAMAGE_NUMBERS.get()) return;
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
 
         Minecraft mc = Minecraft.getInstance();

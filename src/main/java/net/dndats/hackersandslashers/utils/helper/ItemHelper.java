@@ -220,7 +220,14 @@ public class ItemHelper {
 
         WeaponStatOverride override = resolvePresetStats(stack);
 
-        float range = (override != null && override.attackRange != null) ? override.attackRange : 1.0f;
+        float range = 1.0f;
+        if (override != null) {
+            if (override.hitboxData != null && override.hitboxData.rangeMultiplier != null) {
+                range = override.hitboxData.rangeMultiplier;
+            } else if (override.attackRange != null) {
+                range = override.attackRange;
+            }
+        }
         float crit = (override != null && override.criticalMultiplier != null) ? override.criticalMultiplier : 1.2f;
 
         PiercingStats pierceStats = DamageManager.calculatePiercingStats(stack, player);

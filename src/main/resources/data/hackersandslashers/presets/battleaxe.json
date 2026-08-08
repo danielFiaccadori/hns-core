@@ -1,5 +1,4 @@
 {
-  "attackRange": 1,
   "weaponStyle": "BATTLEAXE",
   "combos": [
     {
@@ -23,7 +22,7 @@
     "dash_impulse_strength": 1.2
   },
   "critAttack": "hackersandslashers:hnsattack_crit_rh",
-  "idleAnimation": "hns_two_handed_idle",
+  "idleAnimation": "hackersandslashers:dual_handed_pose",
   "hitboxData": {
     "visuals": {
       "trailParticle": "hackersandslashers:trail_slash"

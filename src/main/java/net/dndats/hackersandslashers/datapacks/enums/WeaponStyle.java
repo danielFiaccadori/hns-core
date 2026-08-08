@@ -17,6 +17,10 @@ public enum WeaponStyle {
     BATTLEAXE(WeaponHandedness.TWO_HANDED, "battleaxe", "parry_heavy", List.of("battleaxe", "greataxe")),
     SPEAR(WeaponHandedness.TWO_HANDED, "spear", "parry_staff", List.of("spear", "halberd", "pike", "lance", "trident")),
 
+    // RANGED
+    BOW(WeaponHandedness.ONE_HANDED, "bow", "parry_generic", List.of("bow")),
+    CROSSBOW(WeaponHandedness.ONE_HANDED, "crossbow", "parry_generic", List.of("crossbow")),
+
     // FALLBACK
     UNKNOWN(WeaponHandedness.ONE_HANDED, "sword", "parry_generic", List.of());
 

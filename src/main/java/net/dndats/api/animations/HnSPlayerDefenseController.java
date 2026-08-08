@@ -1,6 +1,7 @@
 package net.dndats.api.animations;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
+import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
@@ -19,6 +20,7 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
+    public net.minecraft.resources.ResourceLocation currentAnim = null;
 
     public HnSPlayerDefenseController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> PlayState.CONTINUE);
@@ -163,6 +165,12 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
 
             return bone;
         }
+    }
+    
+    @Override
+    public boolean replaceAnimationWithFade(AbstractFadeModifier fadeModifier, net.minecraft.resources.ResourceLocation resourceLocation) {
+        this.currentAnim = resourceLocation;
+        return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
     }
 
 }

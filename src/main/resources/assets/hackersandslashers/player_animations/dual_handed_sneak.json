@@ -1,0 +1,59 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"dual_handed_sneak": {
+			"loop": "hold_on_last_frame",
+			"animation_length": 1,
+			"bones": {
+				"body": {
+					"position": {
+						"vector": [0, -4, 0]
+					}
+				},
+				"torso": {
+					"rotation": {
+						"vector": [22.5, 0, 0]
+					}
+				},
+				"right_arm": {
+					"rotation": {
+						"vector": [-49.9873, -24.8331, 9.4522],
+						"easing": "easeOutBack",
+						"easingArgs": [0.5]
+					},
+					"position": {
+						"vector": [0, 0, 0],
+						"easing": "easeOutBack"
+					}
+				},
+				"right_item": {
+					"rotation": {
+						"vector": [-22.5, 0, 0]
+					}
+				},
+				"left_arm": {
+					"rotation": {
+						"vector": [-34.6785, 39.3379, 31.6221],
+						"easing": "easeOutBack",
+						"easingArgs": [0.5]
+					},
+					"position": {
+						"vector": [-1.5, 0, -0.5],
+						"easing": "easeOutBack",
+						"easingArgs": [0.5]
+					}
+				},
+				"right_leg": {
+					"position": {
+						"vector": [0, 4, 2]
+					}
+				},
+				"left_leg": {
+					"position": {
+						"vector": [0, 4, 2]
+					}
+				}
+			}
+		}
+	}
+}

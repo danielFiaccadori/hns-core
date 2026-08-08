@@ -33,15 +33,13 @@ public class ClientMovementHelper {
         player.setDeltaMovement(impulse);
         player.hasImpulse = true;
 
-        // 2. Partículas POOF (Explosão de fumaça simulando força/velocidade)
-        for (int i = 0; i < 8; i++) {
-            mc.level.addParticle(ParticleTypes.POOF,
-                    player.getX() + (player.getRandom().nextDouble() - 0.5) * 0.8,
-                    player.getY() + 0.8 + (player.getRandom().nextDouble() - 0.5) * 0.8,
-                    player.getZ() + (player.getRandom().nextDouble() - 0.5) * 0.8,
-                    impulse.x * 0.2, 0.05, impulse.z * 0.2
-            );
-        }
+        // 2. Partícula POOF (Explosão de fumaça simulando força/velocidade)
+        mc.level.addParticle(ParticleTypes.POOF,
+                player.getX(),
+                player.getY() + 0.8,
+                player.getZ(),
+                impulse.x * 0.2, 0.05, impulse.z * 0.2
+        );
 
         // 3. Speed Lines (Se em primeira pessoa e habilitado via parâmetro)
         if (spawnSpeedLines && mc.options.getCameraType().isFirstPerson()) {
