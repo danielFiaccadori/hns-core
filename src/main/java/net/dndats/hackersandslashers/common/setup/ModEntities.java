@@ -1,7 +1,6 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.extras.rework.sweeping.ShockwaveEntity;
 import net.dndats.hackersandslashers.impl.extras.rework.sweeping.SweepingWaveEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
@@ -23,13 +22,7 @@ public class ModEntities {
                     .setShouldReceiveVelocityUpdates(true)
                     .build("sweeping_wave"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<ShockwaveEntity>> SHOCKWAVE =
-            ENTITY_TYPES.register("shockwave", () -> EntityType.Builder.<ShockwaveEntity>of(ShockwaveEntity::new, MobCategory.MISC)
-                    .sized(1.0F, 0.5F)
-                    .clientTrackingRange(4)
-                    .updateInterval(2)
-                    .setShouldReceiveVelocityUpdates(true)
-                    .build("shockwave"));
+
 
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);

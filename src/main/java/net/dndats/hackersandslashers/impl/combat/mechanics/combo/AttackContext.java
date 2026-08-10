@@ -34,6 +34,8 @@ public class AttackContext {
         isHitboxAttack = false;
         isPowerAttack = false;
         powerAttackMultiplier = 1.0f;
+        hasExactHitPos = false;
+        hitX = 0; hitY = 0; hitZ = 0;
     }
 
     public static boolean isIsSweepAttack() {
@@ -59,4 +61,22 @@ public class AttackContext {
     public static void setIsPowerAttack(boolean isPowerAttack) {
         AttackContext.isPowerAttack = isPowerAttack;
     }
+    
+    // Exact Hit Position Tracking
+    private static boolean hasExactHitPos = false;
+    private static double hitX = 0;
+    private static double hitY = 0;
+    private static double hitZ = 0;
+    
+    public static boolean hasExactHitPos() { return hasExactHitPos; }
+    public static void setHasExactHitPos(boolean value) { hasExactHitPos = value; }
+    
+    public static double getHitX() { return hitX; }
+    public static void setHitX(double value) { hitX = value; }
+    
+    public static double getHitY() { return hitY; }
+    public static void setHitY(double value) { hitY = value; }
+    
+    public static double getHitZ() { return hitZ; }
+    public static void setHitZ(double value) { hitZ = value; }
 }

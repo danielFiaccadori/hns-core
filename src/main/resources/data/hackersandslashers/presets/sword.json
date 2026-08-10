@@ -4,7 +4,7 @@
     {
       "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
       "damage_multiplier": "1.0",
-      "haste": "1.5"
+      "haste": "2.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -17,7 +17,7 @@
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
       "used_hand": "RIGHT",
       "damage_multiplier": "0.75",
-      "haste": "1.5"
+      "haste": "2.5"
     },
     {
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",

@@ -34,4 +34,22 @@ public interface ModParticleRenderTypes {
         }
     };
 
+    ParticleRenderType PARTICLE_SHEET_ADDITIVE = new ParticleRenderType() {
+        public BufferBuilder begin(Tesselator tesselator, @NotNull TextureManager textureManager) {
+            RenderSystem.depthMask(false);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
+            return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        }
+
+        public String toString() {
+            return "PARTICLE_SHEET_ADDITIVE";
+        }
+
+        public boolean isTranslucent() {
+            return true;
+        }
+    };
+
 }

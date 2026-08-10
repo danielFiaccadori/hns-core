@@ -1,7 +1,6 @@
 package net.dndats.hackersandslashers.client;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.client.entity.renderer.ShockwaveRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.SweepingWaveRenderer;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.dndats.hackersandslashers.config.ClientConfig;
@@ -50,7 +49,6 @@ public class HackersAndSlashersClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SWEEPING_WAVE.get(), SweepingWaveRenderer::new);
-        event.registerEntityRenderer(ModEntities.SHOCKWAVE.get(), ShockwaveRenderer::new);
     }
 
 }

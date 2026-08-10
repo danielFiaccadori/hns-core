@@ -29,6 +29,8 @@ public class ClientCombatState {
 
     public float chargeBlendWeight = 0.0f; // Used for smooth leaning during charge
 
+    public float currentWeaponReachScale = 0.0f;
+
     public float currentAnimationTimeSeconds = 0.0f;
     public java.util.Set<String> firedInstructions = new java.util.HashSet<>();
 

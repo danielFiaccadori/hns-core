@@ -48,6 +48,7 @@ public class NetworkHandler {
         addPayload(S2C_PacketSyncHealthIndicatorInfo.TYPE, S2C_PacketSyncHealthIndicatorInfo.STREAM_CODEC, S2C_PacketSyncHealthIndicatorInfo::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncHealthIndicatorEffects.TYPE, S2C_PacketSyncHealthIndicatorEffects.STREAM_CODEC,  S2C_PacketSyncHealthIndicatorEffects::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncCombatData.TYPE, S2C_PacketSyncCombatData.STREAM_CODEC,  S2C_PacketSyncCombatData::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSpawnShockwaveParticle.TYPE, S2C_PacketSpawnShockwaveParticle.STREAM_CODEC,  S2C_PacketSpawnShockwaveParticle::handleData, NetworkDirection.TO_CLIENT);
 
         // Register C2S packets
         addPayload(C2S_PacketServerCancelAnimation.TYPE, C2S_PacketServerCancelAnimation.STREAM_CODEC, C2S_PacketServerCancelAnimation::handleData, NetworkDirection.TO_SERVER);

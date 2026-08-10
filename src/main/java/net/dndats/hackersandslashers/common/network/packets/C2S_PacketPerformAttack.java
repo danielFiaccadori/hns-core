@@ -13,7 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float damageMultiplier) implements CustomPacketPayload {
+public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float damageMultiplier, boolean hasExactHitPos, double hitX, double hitY, double hitZ) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketPerformAttack> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "perform_attack"));
@@ -24,8 +24,12 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                         buf.writeVarInt(msg.targetId);
                         buf.writeBoolean(msg.isPowerAttack);
                         buf.writeFloat(msg.damageMultiplier);
+                        buf.writeBoolean(msg.hasExactHitPos);
+                        buf.writeDouble(msg.hitX);
+                        buf.writeDouble(msg.hitY);
+                        buf.writeDouble(msg.hitZ);
                     },
-                    (buf) -> new C2S_PacketPerformAttack(buf.readVarInt(), buf.readBoolean(), buf.readFloat())
+                    (buf) -> new C2S_PacketPerformAttack(buf.readVarInt(), buf.readBoolean(), buf.readFloat(), buf.readBoolean(), buf.readDouble(), buf.readDouble(), buf.readDouble())
             );
 
     public static void handleData(final C2S_PacketPerformAttack message, final IPayloadContext context) {
@@ -48,6 +52,11 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                 AttackContext.setHitboxAttack(true);
                 AttackContext.setIsPowerAttack(message.isPowerAttack());
                 AttackContext.setPowerMultiplier(safeDamageMultiplier);
+                
+                AttackContext.setHasExactHitPos(message.hasExactHitPos());
+                AttackContext.setHitX(message.hitX());
+                AttackContext.setHitY(message.hitY());
+                AttackContext.setHitZ(message.hitZ());
 
                 player.attack(target);
 

@@ -1,0 +1,148 @@
+package net.dndats.hackersandslashers.assets.particles.effects.attack.instance;
+
+import net.dndats.hackersandslashers.config.ClientConfig;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.NotNull;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import net.dndats.hackersandslashers.assets.particles.ModParticleRenderTypes;
+
+@OnlyIn(Dist.CLIENT)
+public class HeavyAttackSpark extends TextureSheetParticle {
+
+    private float sparkLength;
+    private float sparkWidth;
+
+    private final float baseSkew;
+    private final float topSkew;
+
+    public HeavyAttackSpark(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
+        super(world, x, y, z);
+
+        float randomSizeFactor = 0.8F + this.random.nextFloat() * 0.4F;
+
+        this.roll = 0.0F;
+        this.oRoll = 0.0F;
+
+        this.setSize(0.1F * randomSizeFactor, 0.1F * randomSizeFactor);
+        this.quadSize = 0.15F * randomSizeFactor;
+
+        this.lifetime = 5 + this.random.nextInt(2); // Despawns very fast
+
+        this.gravity = 0.0F;
+        this.hasPhysics = false;
+
+        double speedFactor = 0.65; // Slower sparks
+
+        this.xd = vx * speedFactor;
+        this.yd = vy * speedFactor;
+        this.zd = vz * speedFactor;
+
+        // Fatter, larger sparks
+        this.sparkLength = 0.7F + this.random.nextFloat() * 0.4F;
+        this.sparkWidth = 0.15F + this.random.nextFloat() * 0.15F;
+
+        this.baseSkew = (this.random.nextFloat() - 0.5F) * 0.5F;
+        this.topSkew = (this.random.nextFloat() - 0.5F) * 0.5F;
+
+        int colorValue = ClientConfig.DAMAGE_FLASH_DEFAULT.get();
+        float baseR = ((colorValue >> 16) & 0xFF) / 255.0F;
+        float baseG = ((colorValue >> 8) & 0xFF) / 255.0F;
+        float baseB = (colorValue & 0xFF) / 255.0F;
+
+        float colorVariation = this.random.nextFloat() * 0.3F;
+        this.rCol = Math.min(1.0F, baseR + colorVariation);
+        this.gCol = Math.min(1.0F, baseG + colorVariation);
+        this.bCol = Math.min(1.0F, baseB + colorVariation);
+
+        this.pickSprite(spriteSet);
+    }
+
+    @Override
+    public void render(@NotNull VertexConsumer vertexConsumer, Camera camera, float partialTick) {
+        Vec3 camPos = camera.getPosition();
+        float particleX = (float)(Mth.lerp(partialTick, this.xo, this.x) - camPos.x());
+        float particleY = (float)(Mth.lerp(partialTick, this.yo, this.y) - camPos.y());
+        float particleZ = (float)(Mth.lerp(partialTick, this.zo, this.z) - camPos.z());
+
+        Quaternionf billboardRotation = new Quaternionf(camera.rotation());
+
+        Vector3f velDir = new Vector3f((float)this.xd, (float)this.yd, (float)this.zd);
+        if (velDir.lengthSquared() > 0.00001f) {
+            Quaternionf inverseCamRotation = new Quaternionf(billboardRotation).invert();
+            velDir.rotate(inverseCamRotation);
+
+            float angle = (float)Mth.atan2(velDir.y, velDir.x);
+            billboardRotation.rotateZ(angle - (float)(Math.PI / 2.0));
+        }
+
+        float progress = ((float)this.age + partialTick) / (float)this.lifetime;
+
+        float scale = 1.0F;
+
+        if (progress > 0.6F) {
+            float shrinkProgress = (progress - 0.6F) / 0.4F;
+            scale = 1.0F - (shrinkProgress * shrinkProgress);
+        }
+
+        float halfWidth = (this.sparkWidth / 2.0f) * scale;
+        float halfLength = (this.sparkLength / 2.0f) * scale;
+
+        Vector3f[] vertices = new Vector3f[]{
+                new Vector3f(-halfWidth + (halfWidth * baseSkew), -halfLength, 0.0f),
+                new Vector3f( halfWidth + (halfWidth * baseSkew), -halfLength, 0.0f),
+                new Vector3f( halfWidth + (halfWidth * topSkew),   halfLength, 0.0f),
+                new Vector3f(-halfWidth + (halfWidth * topSkew),   halfLength, 0.0f)
+        };
+
+        for (Vector3f vertex : vertices) {
+            vertex.rotate(billboardRotation);
+        }
+
+        float alphaCurve = 1.0F - (progress * progress);
+        float alpha = Mth.clamp(alphaCurve, 0.0F, 1.0F);
+
+        int light = this.getLightColor(partialTick);
+
+        vertexConsumer.addVertex(particleX + vertices[0].x, particleY + vertices[0].y, particleZ + vertices[0].z).setUv(this.getU0(), this.getV1()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv2(light, light);
+        vertexConsumer.addVertex(particleX + vertices[1].x, particleY + vertices[1].y, particleZ + vertices[1].z).setUv(this.getU1(), this.getV1()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv2(light, light);
+        vertexConsumer.addVertex(particleX + vertices[2].x, particleY + vertices[2].y, particleZ + vertices[2].z).setUv(this.getU1(), this.getV0()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv2(light, light);
+        vertexConsumer.addVertex(particleX + vertices[3].x, particleY + vertices[3].y, particleZ + vertices[3].z).setUv(this.getU0(), this.getV0()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv2(light, light);
+    }
+
+    @Override
+    public int getLightColor(float partialTick) {
+        return 15728880;
+    }
+
+    @Override
+    public @NotNull ParticleRenderType getRenderType() {
+        return ModParticleRenderTypes.PARTICLE_SHEET_ADDITIVE;
+    }
+
+    @Override
+    public void tick() {
+        this.xo = this.x;
+        this.yo = this.y;
+        this.zo = this.z;
+
+        if (this.age++ >= this.lifetime) {
+            this.remove();
+            return;
+        }
+
+        this.move(this.xd, this.yd, this.zd);
+
+        // No dynamic damping (no slowdown)
+        // Kept speed constant
+    }
+}

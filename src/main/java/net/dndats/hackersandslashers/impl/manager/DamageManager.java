@@ -109,7 +109,7 @@ public class DamageManager {
                     dirY = -projVelocity.y * 0.5 + 0.1;
                     dirZ = -projVelocity.z * 0.5;
 
-                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), 10, isCritical, dirX, dirY, dirZ));
+                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), 10, isCritical, dirX, dirY, dirZ, AttackContext.hasExactHitPos(), AttackContext.getHitX(), AttackContext.getHitY(), AttackContext.getHitZ()));
                 } else if (ItemHelper.isMeleeWeapon(weapon) || ItemHelper.isRangedWeapon(weapon)) {
                     WeaponComboStep step = PlayerHelper.lastComboStep(player);
                     float rotationOffset = 0f;
@@ -134,7 +134,7 @@ public class DamageManager {
                         dirY = 0.1;
                     }
 
-                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), 10, isCritical, dirX, dirY, dirZ));
+                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), 10, isCritical, dirX, dirY, dirZ, AttackContext.hasExactHitPos(), AttackContext.getHitX(), AttackContext.getHitY(), AttackContext.getHitZ()));
                     SoundEffects.playDamageImpactSound(target);
                 }
 

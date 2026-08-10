@@ -20,7 +20,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, boolean isCritical, double dirX, double dirY, double dirZ) implements CustomPacketPayload {
+public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, boolean isCritical, double dirX, double dirY, double dirZ, boolean hasExactHitPos, double hitX, double hitY, double hitZ) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSpawnAttackParticle> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spawn_attack_particle"));
@@ -34,9 +34,14 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
                         buffer.writeDouble(message.dirX());
                         buffer.writeDouble(message.dirY());
                         buffer.writeDouble(message.dirZ());
+                        buffer.writeBoolean(message.hasExactHitPos());
+                        buffer.writeDouble(message.hitX());
+                        buffer.writeDouble(message.hitY());
+                        buffer.writeDouble(message.hitZ());
                     },
                     (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSpawnAttackParticle(buffer.readInt(),
-                            buffer.readInt(), buffer.readBoolean(),  buffer.readDouble(), buffer.readDouble(), buffer.readDouble())
+                            buffer.readInt(), buffer.readBoolean(),  buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
+                            buffer.readBoolean(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble())
             );
 
     public static void handleData(final S2C_PacketSpawnAttackParticle message, final IPayloadContext context) {
@@ -65,11 +70,15 @@ public record S2C_PacketSpawnAttackParticle(int entityId, int damageAmount, bool
 
                 if (entity instanceof LivingEntity) {
                     for (int i = 0; i < Math.clamp(message.damageAmount(), 3, 8); i++) {
+                        double spawnX = message.hasExactHitPos() ? message.hitX() : entity.getX();
+                        double spawnY = message.hasExactHitPos() ? message.hitY() : entity.getY() + entity.getBbHeight() / 2 + 0.25;
+                        double spawnZ = message.hasExactHitPos() ? message.hitZ() : entity.getZ();
+                        
                         level.addParticle(
                                 particleOptions,
-                                entity.getX(),
-                                entity.getY() + entity.getBbHeight() / 2 + 0.25,
-                                entity.getZ(),
+                                spawnX,
+                                spawnY,
+                                spawnZ,
                                 dX, dY, dZ
                         );
                     }

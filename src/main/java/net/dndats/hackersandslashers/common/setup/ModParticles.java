@@ -48,6 +48,16 @@ public class ModParticles {
             () -> new SimpleParticleType(true)
     );
 
+    public static final Supplier<SimpleParticleType> HEAVY_ATTACK_SPARK = PARTICLES.register(
+            "heavy_attack_spark",
+            () -> new SimpleParticleType(true)
+    );
+
+    public static final Supplier<SimpleParticleType> SHOCKWAVE = PARTICLES.register(
+            "shockwave",
+            () -> new SimpleParticleType(true)
+    );
+
     public static final Supplier<SimpleParticleType> STAGGER_INDICATOR = PARTICLES.register(
             "stagger_indicator",
             () -> new SimpleParticleType(true)

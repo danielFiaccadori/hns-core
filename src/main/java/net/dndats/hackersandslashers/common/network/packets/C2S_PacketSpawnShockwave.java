@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.api.assets.SoundEffects;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.extras.rework.sweeping.ShockwaveEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -11,18 +10,24 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketSpawnShockwave(BlockPos pos) implements CustomPacketPayload {
+public record C2S_PacketSpawnShockwave(double x, double y, double z, float radius) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketSpawnShockwave> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spawn_shockwave"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketSpawnShockwave> STREAM_CODEC =
             StreamCodec.of(
-                    (buf, msg) -> buf.writeBlockPos(msg.pos()),
-                    (buf) -> new C2S_PacketSpawnShockwave(buf.readBlockPos())
+                    (buf, msg) -> {
+                        buf.writeDouble(msg.x());
+                        buf.writeDouble(msg.y());
+                        buf.writeDouble(msg.z());
+                        buf.writeFloat(msg.radius());
+                    },
+                    (buf) -> new C2S_PacketSpawnShockwave(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat())
             );
 
     public static void handleData(final C2S_PacketSpawnShockwave message, final IPayloadContext context) {
@@ -31,18 +36,19 @@ public record C2S_PacketSpawnShockwave(BlockPos pos) implements CustomPacketPayl
             ServerLevel level = player.serverLevel();
 
             // Validation: Prevent client from spawning shockwaves far away
-            if (player.distanceToSqr(message.pos().getX(), message.pos().getY(), message.pos().getZ()) > 100.0) {
+            if (player.distanceToSqr(message.x(), message.y(), message.z()) > 100.0) {
                 return;
             }
 
-            double spawnX = message.pos.getX();
-            double spawnY = message.pos.getY() + 1.2;
-            double spawnZ = message.pos.getZ();
+            double spawnX = message.x();
+            double spawnY = message.y();
+            double spawnZ = message.z();
+            float radius = message.radius();
 
-            SoundEffects.playGroundImpactSound(player, message.pos());
+            SoundEffects.playGroundImpactSound(player, new BlockPos((int)spawnX, (int)spawnY, (int)spawnZ));
 
-            ShockwaveEntity shockwave = new ShockwaveEntity(level, spawnX, spawnY, spawnZ);
-            level.addFreshEntity(shockwave);
+            // Broadcast the new particle to everyone tracking the area
+            PacketDistributor.sendToPlayersInDimension(level, new S2C_PacketSpawnShockwaveParticle(spawnX, spawnY, spawnZ, radius));
 
         }).exceptionally(e -> {
             context.connection().disconnect(Component.literal("HnS Hit Error: " + e.getMessage()));

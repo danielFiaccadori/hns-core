@@ -62,6 +62,12 @@ public class ModAttributes {
                             .setSyncable(true)
     );
 
+    public static final DeferredHolder<Attribute, Attribute> ATTACK_REACH = ATTRIBUTES.register(
+            "attack_reach", () ->
+                    new RangedAttribute("attribute.hackersandslashers.attack_reach", 0.65, 0.0, 5.0)
+                            .setSyncable(true)
+    );
+
     @SubscribeEvent
     public static void addAttributesToPlayers(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, ModAttributes.SNEAKINESS);
@@ -71,6 +77,7 @@ public class ModAttributes {
         event.add(EntityType.PLAYER, ModAttributes.RIPOSTE_POWER);
         event.add(EntityType.PLAYER, ModAttributes.HEADSHOT_POWER);
         event.add(EntityType.PLAYER, ModAttributes.MAX_ENERGY);
+        event.add(EntityType.PLAYER, ModAttributes.ATTACK_REACH);
     }
 
     public static void register(IEventBus eventBus) {

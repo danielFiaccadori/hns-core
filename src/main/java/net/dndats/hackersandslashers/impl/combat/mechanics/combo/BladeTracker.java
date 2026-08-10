@@ -40,6 +40,7 @@ public class BladeTracker {
     private static Vector3f currentTip = null;
 
     public static boolean isHitboxActive = false;
+    private static double startY;
     private static boolean hasHitGround = false;
 
     private static boolean isCurrentAttackPower = false;
@@ -108,6 +109,7 @@ public class BladeTracker {
         hitEntities.clear();
         hasHitGround = false;
 
+        startY = player.getY();
         startYaw = player.getYRot();
 
         String lower = attackName.toLowerCase();
@@ -230,6 +232,7 @@ public class BladeTracker {
             AABB targetBox = candidate.getBoundingBox().inflate(0.1);
 
             boolean hit = false;
+            Vec3 exactHitPos = null;
             
             Vector3f pivot = new Vector3f((float)player.getX(), (float)player.getY() + player.getEyeHeight() - 0.2f, (float)player.getZ());
             for (int i = 0; i <= steps; i++) {
@@ -240,6 +243,7 @@ public class BladeTracker {
                 Optional<Vec3> clip = targetBox.clip(new Vec3(baseInterp.x, baseInterp.y, baseInterp.z), new Vec3(tipInterp.x, tipInterp.y, tipInterp.z));
                 if (clip.isPresent()) {
                     hit = true;
+                    exactHitPos = clip.get();
                     break;
                 }
             }
@@ -252,6 +256,7 @@ public class BladeTracker {
                     Optional<Vec3> clip = targetBox.clip(new Vec3(lastInterp.x, lastInterp.y, lastInterp.z), new Vec3(currentInterp.x, currentInterp.y, currentInterp.z));
                     if (clip.isPresent()) {
                         hit = true;
+                        exactHitPos = clip.get();
                         break;
                     }
                 }
@@ -269,11 +274,16 @@ public class BladeTracker {
                     Vec3 vTip = new Vec3(tipInterp.x, tipInterp.y, tipInterp.z);
                     Vec3 vMid = vBase.lerp(vTip, 0.5);
 
-                    if (targetBox.clip(eye, vBase).isPresent() || 
-                        targetBox.clip(eye, vTip).isPresent() || 
-                        targetBox.clip(eye, vMid).isPresent()) {
-                        hit = true;
-                        break;
+                    Optional<Vec3> clipBase = targetBox.clip(eye, vBase);
+                    Optional<Vec3> clipTip = targetBox.clip(eye, vTip);
+                    Optional<Vec3> clipMid = targetBox.clip(eye, vMid);
+
+                    if (clipBase.isPresent()) {
+                        hit = true; exactHitPos = clipBase.get(); break;
+                    } else if (clipTip.isPresent()) {
+                        hit = true; exactHitPos = clipTip.get(); break;
+                    } else if (clipMid.isPresent()) {
+                        hit = true; exactHitPos = clipMid.get(); break;
                     }
 
                     net.dndats.hackersandslashers.debug.DebugManager.addDebugLine(
@@ -284,8 +294,12 @@ public class BladeTracker {
             }
 
             if (hit) {
-                hitEntities.add(candidate.getId());                
-                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier));
+                hitEntities.add(candidate.getId());
+                if (exactHitPos != null) {
+                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, exactHitPos.x, exactHitPos.y, exactHitPos.z));
+                } else {
+                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, false, 0, 0, 0));
+                }
             }
         }
     }
@@ -375,7 +389,8 @@ public class BladeTracker {
 
             if (hit) {
                 hitEntities.add(candidate.getId());
-                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier));
+                Vec3 entCenter = candidate.getBoundingBox().getCenter();
+                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, entCenter.x, entCenter.y, entCenter.z));
             }
         }
     }
@@ -421,12 +436,15 @@ public class BladeTracker {
                     
                     Vector3f pivot = new Vector3f((float)player.getX(), (float)player.getY() + player.getEyeHeight() - 0.2f, (float)player.getZ());
                     boolean hitBlock = false;
+                    Vec3 exactHitPos = null;
                     for (int i = 0; i <= steps; i++) {
                         float t = i / (float)steps;
                         Vector3f baseInterp = slerp(lastBase, currentBase, pivot, t);
                         Vector3f tipInterp = slerp(lastTip, currentTip, pivot, t);
-                        if (blockAABB.clip(new Vec3(baseInterp.x, baseInterp.y, baseInterp.z), new Vec3(tipInterp.x, tipInterp.y, tipInterp.z)).isPresent()) {
+                        Optional<Vec3> clip = blockAABB.clip(new Vec3(baseInterp.x, baseInterp.y, baseInterp.z), new Vec3(tipInterp.x, tipInterp.y, tipInterp.z));
+                        if (clip.isPresent()) {
                             hitBlock = true;
+                            exactHitPos = clip.get();
                             break;
                         }
                     }
@@ -435,8 +453,10 @@ public class BladeTracker {
                             float t = i / (float)lenSteps;
                             Vector3f lastInterp = new Vector3f(lastBase).lerp(lastTip, t);
                             Vector3f currentInterp = new Vector3f(currentBase).lerp(currentTip, t);
-                            if (blockAABB.clip(new Vec3(lastInterp.x, lastInterp.y, lastInterp.z), new Vec3(currentInterp.x, currentInterp.y, currentInterp.z)).isPresent()) {
+                            Optional<Vec3> clip = blockAABB.clip(new Vec3(lastInterp.x, lastInterp.y, lastInterp.z), new Vec3(currentInterp.x, currentInterp.y, currentInterp.z));
+                            if (clip.isPresent()) {
                                 hitBlock = true;
+                                exactHitPos = clip.get();
                                 break;
                             }
                         }
@@ -458,14 +478,23 @@ public class BladeTracker {
                             hasHitGround = true;
 
                             BlockPos shockwavePos = new BlockPos((int) center.x, y, (int) center.z);
+                            
+                            double finalX = exactHitPos != null ? exactHitPos.x : shockwavePos.getX() + 0.5;
+                            double finalY = exactHitPos != null ? exactHitPos.y : shockwavePos.getY() + 1.0;
+                            double finalZ = exactHitPos != null ? exactHitPos.z : shockwavePos.getZ() + 0.5;
 
                             if (currentShape.equals(AttackShape.OVERHEAD)) {
                                 // Reset fall speed here, exactly when the shockwave spawns
                                 player.setDeltaMovement(player.getDeltaMovement().x, 0.1, player.getDeltaMovement().z);
 
-                                PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(shockwavePos));
+                                double dropHeight = Math.max(0, startY - player.getY());
+                                float radius = 1.5f + (float) dropHeight * 0.5f;
+
+                                PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(finalX, finalY, finalZ, radius));
                                 PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerGroundSlam(shockwavePos));
                             }
+                            
+                            break;
                         }
                     }
                 }

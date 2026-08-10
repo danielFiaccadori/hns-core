@@ -557,6 +557,7 @@ public class ComboManager {
     private static float calculateClampedSpeed(Player player, WeaponComboStep step, MoveDefinition move) {
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
         float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
+        attackSpeed = (float) Math.sqrt(attackSpeed);
 
         float hasteFactor = (float) Math.sqrt(step.haste);
         float finalAttackSpeed = attackSpeed * hasteFactor;
@@ -603,6 +604,8 @@ public class ComboManager {
     public static void handleAttackLogic(LocalPlayer player, WeaponComboStep step, MoveDefinition move, float animSpeed, ClientCombatState state) {
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
         float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
+        attackSpeed = (float) Math.sqrt(attackSpeed);
+
         float hasteFactor = (float) Math.sqrt(step.haste);
         float finalAttackSpeed = attackSpeed * hasteFactor;
         

@@ -20,7 +20,7 @@
     "charge_movespeed_reduction": 0.6,
     "jump_impulse_strength": 1.2,
     "trigger_on_fall": true,
-    "fall_attack_threshold": 6.0
+    "fall_attack_threshold": 10.0
   },
   "idleAnimation": "hackersandslashers:dual_handed_pose",
   "hitboxData": {
