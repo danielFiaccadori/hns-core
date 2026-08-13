@@ -39,6 +39,17 @@ public class ClientCombatState {
     public net.minecraft.world.item.ItemStack lastMainHandItem = net.minecraft.world.item.ItemStack.EMPTY;
     public net.minecraft.world.item.ItemStack lastOffHandItem = net.minecraft.world.item.ItemStack.EMPTY;
 
+    // Parkour System State
+    public boolean hasPerformedAirRoll = false;
+    public boolean hasPerformedAirDash = false;
+    public boolean isDashing = false;
+    public boolean isRolling = false;
+    public int shiftPressTick = -1;
+    public boolean isShiftBufferActive = false;
+    public float vaultTiltX = 0f;
+    public float vaultTiltZ = 0f;
+    public int vaultAnimStartTick = -1;
+
     public void resetCharge() {
         pressStartTick = -1;
         chargeAnimStartTick = -1;

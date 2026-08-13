@@ -1,3 +1,4 @@
 {
-  "animation": "hackersandslashers:hnsattack_dual_handed_leftswing_spin"
+    "animation": "hackersandslashers:hnsattack_dual_handed_leftswing_spin",
+    "hitType": "SLASH"
 }

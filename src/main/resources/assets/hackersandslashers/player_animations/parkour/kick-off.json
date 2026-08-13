@@ -1,0 +1,13 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"kick-off_right": {
+			"loop": true,
+			"animation_length": 0.5
+		},
+		"kick-off_left": {
+			"loop": true,
+			"animation_length": 0.5
+		}
+	}
+}

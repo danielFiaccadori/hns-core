@@ -70,12 +70,8 @@ public class WeaponHitboxData {
     }
 
     /**
-     * Returns the trail particle texture resource location string, or null if not overridden.
+     * Backward compatibility removed for trailParticle here.
      */
-    public String getTrailParticle() {
-        if (visuals == null) return null;
-        return visuals.trailParticle;
-    }
 
     private Vector3f listToVectorOrNull(List<Float> list) {
         if (list == null || list.size() < 3) {
@@ -145,7 +141,6 @@ public class WeaponHitboxData {
     public static class TrailVisualData {
         public List<Float> trailStart;
         public List<Float> trailEnd;
-        public String trailParticle;
 
         public static TrailVisualData fromJson(JsonObject obj) {
             TrailVisualData data = new TrailVisualData();
@@ -154,9 +149,6 @@ public class WeaponHitboxData {
             }
             if (obj.has("trailEnd")) {
                 data.trailEnd = jsonArrayToFloatList(obj.getAsJsonArray("trailEnd"));
-            }
-            if (obj.has("trailParticle")) {
-                data.trailParticle = obj.get("trailParticle").getAsString();
             }
             return data;
         }

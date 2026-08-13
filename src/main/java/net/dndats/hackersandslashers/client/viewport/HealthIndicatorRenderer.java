@@ -99,6 +99,17 @@ public class HealthIndicatorRenderer {
         });
     }
 
+    @SubscribeEvent
+    public static void onRenderNameTag(net.neoforged.neoforge.client.event.RenderNameTagEvent event) {
+        if (!net.dndats.hackersandslashers.config.ClientConfig.ENABLE_HEALTH_BAR.get()) return;
+        
+        if (event.getEntity() instanceof LivingEntity living && shouldShowBar(living)) {
+            // Empurra a nametag Vanilla 0.35 blocos para cima, 
+            // criando um espaço perfeito e harmônico entre a nametag e a nossa healthbar.
+            event.getPoseStack().translate(0.0D, 0.35D, 0.0D);
+        }
+    }
+
     private static void updateBarLogic(LivingEntity entity, BarData data, Minecraft mc) {
         float health = entity.getHealth();
         float absorption = entity.getAbsorptionAmount();

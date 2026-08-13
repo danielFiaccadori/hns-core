@@ -17,7 +17,9 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, boolean isCritical) implements CustomPacketPayload {
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
+
+public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, boolean isCritical, HitType hitType, float squashRatio, boolean isLethal, float moveDirX, float moveDirY, float moveDirZ) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketDamageFlashEffect> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "damage_flash_effect_message"));
@@ -27,7 +29,13 @@ public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, 
                 buffer.writeInt(message.targetEntityId);
                 buffer.writeUtf(message.damageTag);
                 buffer.writeBoolean(message.isCritical);
-            }, (RegistryFriendlyByteBuf buffer) -> new S2C_PacketDamageFlashEffect(buffer.readInt(), buffer.readUtf(), buffer.readBoolean()));
+                buffer.writeUtf(message.hitType.name());
+                buffer.writeFloat(message.squashRatio);
+                buffer.writeBoolean(message.isLethal);
+                buffer.writeFloat(message.moveDirX);
+                buffer.writeFloat(message.moveDirY);
+                buffer.writeFloat(message.moveDirZ);
+            }, (RegistryFriendlyByteBuf buffer) -> new S2C_PacketDamageFlashEffect(buffer.readInt(), buffer.readUtf(), buffer.readBoolean(), HitType.fromString(buffer.readUtf()), buffer.readFloat(), buffer.readBoolean(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat()));
 
     public static void handleData(final S2C_PacketDamageFlashEffect message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
@@ -61,7 +69,7 @@ public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, 
                 finalColor = ClientConfig.DAMAGE_FLASH_DEFAULT.get();
             }
 
-            DamageFlashManager.setFlash(targetEntity, finalColor);
+            DamageFlashManager.setFlash(targetEntity, finalColor, message.hitType(), message.squashRatio(), message.isLethal(), message.moveDirX(), message.moveDirY(), message.moveDirZ());
         }
     }
 

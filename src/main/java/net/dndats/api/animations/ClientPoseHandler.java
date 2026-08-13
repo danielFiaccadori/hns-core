@@ -130,16 +130,21 @@ public class ClientPoseHandler {
         boolean isDefaultIdle = animPath.equals("idle");
         poseLayer.combatModifier.enabled = !isDefaultIdle;
 
-        if (targetAnim.equals(poseLayer.currentPoseAnim)) {
+        if (animPath.contains("idle") && !isDefaultIdle) {
+            float attackSpeed = ItemHelper.getAttackSpeed(mainHand, player);
+            poseLayer.speedModifier.setDynamicSpeed(attackSpeed);
+        } else {
+            poseLayer.speedModifier.setDynamicSpeed(1.0F);
+        }
+
+        boolean itemChanged = !ItemStack.isSameItem(poseLayer.lastMainHandItem, mainHand);
+
+        if (!itemChanged && targetAnim.equals(poseLayer.currentPoseAnim)) {
             return;
         }
 
+        poseLayer.lastMainHandItem = mainHand.copy();
         poseLayer.currentPoseAnim = targetAnim;
-
-//        float attackSpeed = ItemHelper.getAttackSpeed(mainHand, player);
-//        float normalizedSpeed = Mth.clamp(attackSpeed / 2.0f, 0.1f, 2.0f);
-
-        poseLayer.speedModifier.setDynamicSpeed(0.8F);
 
         var fade = AbstractFadeModifier.standardFadeIn(fadeTicks, EasingType.EASE_IN_OUT_QUAD);
         poseLayer.replaceAnimationWithFade(fade, targetAnim);

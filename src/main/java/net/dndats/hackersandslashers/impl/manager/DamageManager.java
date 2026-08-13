@@ -154,7 +154,20 @@ public class DamageManager {
             damageCategory = source.toString().toLowerCase();
         }
 
-        PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(target.getId(), damageCategory, isCritical));
+        net.dndats.hackersandslashers.datapacks.enums.HitType hitType = AttackContext.getCurrentHitType();
+        float squashRatio = 0f;
+        boolean isLethal = false;
+        
+        if (hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH) {
+            squashRatio = net.minecraft.util.Mth.clamp((float)event.getAmount() / target.getMaxHealth(), 0.1f, 0.95f);
+            isLethal = (target.getHealth() - event.getAmount()) <= 0;
+        }
+
+        PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(
+                target.getId(), damageCategory, isCritical, 
+                hitType, squashRatio, isLethal, 
+                (float)AttackContext.getMoveDirX(), (float)AttackContext.getMoveDirY(), (float)AttackContext.getMoveDirZ()
+        ));
     }
 
     public static void modifyAttackKnockback(LivingKnockBackEvent event) {

@@ -12,6 +12,11 @@ public class AttackContext {
     private static boolean isSweepAttack = false;
     private static final ThreadLocal<ItemStack> OVERRIDE_ITEM = new ThreadLocal<>();
 
+    private static net.dndats.hackersandslashers.datapacks.enums.HitType currentHitType = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
+    private static double moveDirX = 0;
+    private static double moveDirY = 0;
+    private static double moveDirZ = 0;
+
     public static void setPowerMultiplier(float multiplier) {
         powerAttackMultiplier = multiplier;
     }
@@ -36,6 +41,8 @@ public class AttackContext {
         powerAttackMultiplier = 1.0f;
         hasExactHitPos = false;
         hitX = 0; hitY = 0; hitZ = 0;
+        currentHitType = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
+        moveDirX = 0; moveDirY = 0; moveDirZ = 0;
     }
 
     public static boolean isIsSweepAttack() {
@@ -79,4 +86,16 @@ public class AttackContext {
     
     public static double getHitZ() { return hitZ; }
     public static void setHitZ(double value) { hitZ = value; }
+
+    public static net.dndats.hackersandslashers.datapacks.enums.HitType getCurrentHitType() { return currentHitType; }
+    public static void setCurrentHitType(net.dndats.hackersandslashers.datapacks.enums.HitType type) { currentHitType = type; }
+
+    public static double getMoveDirX() { return moveDirX; }
+    public static void setMoveDirX(double value) { moveDirX = value; }
+
+    public static double getMoveDirY() { return moveDirY; }
+    public static void setMoveDirY(double value) { moveDirY = value; }
+
+    public static double getMoveDirZ() { return moveDirZ; }
+    public static void setMoveDirZ(double value) { moveDirZ = value; }
 }

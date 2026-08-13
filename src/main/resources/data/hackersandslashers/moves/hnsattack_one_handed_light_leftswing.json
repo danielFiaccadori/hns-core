@@ -1,3 +1,4 @@
 {
-  "animation": "hackersandslashers:hnsattack_one_handed_light_leftswing"
+    "animation": "hackersandslashers:hnsattack_one_handed_light_leftswing",
+    "hitType": "SLASH"
 }

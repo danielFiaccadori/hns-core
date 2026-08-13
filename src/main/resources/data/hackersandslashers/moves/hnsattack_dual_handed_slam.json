@@ -1,3 +1,4 @@
 {
-  "animation": "hackersandslashers:hnsattack_dual_handed_slam"
+    "animation": "hackersandslashers:hnsattack_dual_handed_slam",
+    "hitType": "SMASH"
 }

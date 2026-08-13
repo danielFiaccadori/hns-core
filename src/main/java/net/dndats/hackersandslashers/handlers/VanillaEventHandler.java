@@ -35,7 +35,7 @@ public class VanillaEventHandler {
             
             net.minecraft.world.entity.item.ItemEntity itemEntity = event.getEntity();
             net.minecraft.world.phys.Vec3 look = player.getLookAngle();
-            itemEntity.setDeltaMovement(look.scale(1.5));
+            itemEntity.setDeltaMovement(look.scale(0.4));
             itemEntity.hasImpulse = true;
 
             if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {

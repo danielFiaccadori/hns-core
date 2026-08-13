@@ -29,7 +29,8 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
             float rotY = 0;
             float rotZ = 0;
 
-            float pitch = player.getXRot();
+            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float pitch = player.getViewXRot(partialTicks);
             float pitchRad = (float) Math.toRadians(pitch);
 
             float bodyFactor = 0.5F;

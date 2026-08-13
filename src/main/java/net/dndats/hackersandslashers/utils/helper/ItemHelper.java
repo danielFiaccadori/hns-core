@@ -243,6 +243,18 @@ public class ItemHelper {
         return newData;
     }
 
+    public static net.dndats.hackersandslashers.datapacks.models.PoseDefinition getPoseDefinition(ItemStack stack) {
+        WeaponStatOverride customIdle = resolvePresetStats(stack);
+        if (customIdle != null && customIdle.idleAnimation != null && !customIdle.idleAnimation.isEmpty()) {
+            net.minecraft.resources.ResourceLocation poseId = customIdle.idleAnimation.contains(":") 
+                    ? net.minecraft.resources.ResourceLocation.parse(customIdle.idleAnimation)
+                    : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(net.dndats.hackersandslashers.HackersAndSlashers.MODID, customIdle.idleAnimation);
+                    
+            return net.dndats.hackersandslashers.datapacks.loaders.PoseDefinitionLoader.INSTANCE.getPose(poseId);
+        }
+        return null;
+    }
+
     public static float getAttackSpeed(ItemStack item, Player player) {
         if (item == null || player == null) return 0;
 

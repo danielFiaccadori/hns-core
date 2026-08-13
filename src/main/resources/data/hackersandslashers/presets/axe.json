@@ -3,12 +3,14 @@
     {
       "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
       "damage_multiplier": "1.0",
-      "haste": "2"
+      "haste": "2",
+      "trailParticle": "hackersandslashers:trail_slash"
     },
     {
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
       "damage_multiplier": "1.0",
-      "haste": "1"
+      "haste": "1",
+      "trailParticle": "hackersandslashers:trail_slash"
     }
   ],
   "dualCombos": [
@@ -16,18 +18,18 @@
       "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
       "used_hand": "RIGHT",
       "damage_multiplier": "0.75",
-      "haste": "2"
+      "haste": "2",
+      "trailParticle": "hackersandslashers:trail_slash"
     },
     {
       "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
       "damage_multiplier": "1",
       "used_hand": "LEFT",
-      "haste": "1"
+      "haste": "1",
+      "trailParticle": "hackersandslashers:trail_slash"
     }
   ],
   "hitboxData": {
-    "visuals": {
-      "trailParticle": "hackersandslashers:trail_slash"
-    }
+    "visuals": {}
   }
 }

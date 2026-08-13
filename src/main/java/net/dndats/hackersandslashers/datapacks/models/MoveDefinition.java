@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.datapacks.models;
 
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
 
 /**
  * Represents a predefined movement/attack that dictates its animation and audio effects.
@@ -31,6 +32,7 @@ public class MoveDefinition {
     public java.util.List<SoundLayer> sounds = new java.util.ArrayList<>();
     public Float attackWindowStart;
     public Float attackWindowEnd;
+    public HitType hitType = HitType.SLASH;
 
     public static MoveDefinition fromJson(JsonObject json) {
         MoveDefinition move = new MoveDefinition();
@@ -47,6 +49,9 @@ public class MoveDefinition {
         }
         if (json.has("attack_window_start")) move.attackWindowStart = json.get("attack_window_start").getAsFloat();
         if (json.has("attack_window_end")) move.attackWindowEnd = json.get("attack_window_end").getAsFloat();
+        if (json.has("hitType")) {
+            move.hitType = HitType.fromString(json.get("hitType").getAsString());
+        }
         return move;
     }
 }

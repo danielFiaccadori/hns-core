@@ -9,6 +9,7 @@ public enum WeaponStyle {
     // ONE-HANDED
     DAGGER(WeaponHandedness.ONE_HANDED, "dagger",  "parry_light", List.of("dagger", "knife", "sai", "sickle", "shiv")),
     SWORD(WeaponHandedness.ONE_HANDED, "sword",  "parry_generic", List.of("sword", "cutlass", "sabre")),
+    KATANA(WeaponHandedness.ONE_HANDED, "katana",  "parry_generic", List.of("katana", "wakizashi", "tanto")),
     AXE(WeaponHandedness.ONE_HANDED, "axe",  "parry_heavy", List.of("axe", "hatchet")),
 
     // TWO-HANDED

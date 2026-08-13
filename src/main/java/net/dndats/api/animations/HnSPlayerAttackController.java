@@ -83,13 +83,14 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             float rotY = 0;
             float rotZ = 0;
 
-            float pitch = player.getXRot();
+            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float pitch = player.getViewXRot(partialTicks);
             float pitchRad = (float) Math.toRadians(pitch);
 
             // Soft-clamp: limita a curvatura vertical com desaceleração suave nos extremos
             float maxBendRad = (float) Math.toRadians(MAX_VERTICAL_AIM_DEGREES);
             float clampedPitch = softClamp(pitchRad, maxBendRad);
-
+            
             float totalSpineBend = (clampedPitch * BODY_FACTOR) + (clampedPitch * TORSO_FACTOR);
 
             switch (partName) {
@@ -318,8 +319,26 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             if (name.equals("right_item") || name.equals("left_item")) {
                 ClientCombatState state = ComboManager.getState(player);
                 if (state.currentWeaponReachScale > 0.001f) {
-                    // Estica a arma no eixo Y, que é o padrão de comprimento no Minecraft
-                    bone.setScaleY(bone.getScaleY() + state.currentWeaponReachScale);
+                    boolean isLeftHand = name.equals("left_item");
+                    boolean shouldScale = true;
+                    
+                    var currentStep = net.dndats.hackersandslashers.utils.helper.PlayerHelper.lastComboStep(player);
+                    if (currentStep != null && currentStep.usedHand != null) {
+                        if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.RIGHT && isLeftHand) {
+                            shouldScale = false;
+                        } else if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.LEFT && !isLeftHand) {
+                            shouldScale = false;
+                        }
+                    } else {
+                        boolean lastAttackLeft = net.dndats.hackersandslashers.utils.helper.PlayerHelper.wasLastAttackLeftHanded(player);
+                        if (lastAttackLeft && !isLeftHand) shouldScale = false;
+                        if (!lastAttackLeft && isLeftHand) shouldScale = false;
+                    }
+                    
+                    if (shouldScale) {
+                        // Estica a arma no eixo Y, que é o padrão de comprimento no Minecraft
+                        bone.setScaleY(bone.getScaleY() + state.currentWeaponReachScale);
+                    }
                 }
             }
 

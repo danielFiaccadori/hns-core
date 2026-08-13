@@ -73,18 +73,15 @@ public class ItemInHandRendererMixin {
 
                 Vector4f centerPos = new Vector4f(0.0f, offsetUp, 0.0f, 1.0f).mul(matrix);
 
+                Vector3f worldCenter = new Vector3f(centerPos.x + (float)cameraPos.x, centerPos.y + (float)cameraPos.y, centerPos.z + (float)cameraPos.z);
+                if (worldCenter.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > 10.0f) {
+                    return; // Ignore GUI rendering
+                }
+
                 if (isRenderMainHand) {
-                    BladeTracker.currentMainHandWeaponTipPosition.set(
-                            centerPos.x + (float)cameraPos.x,
-                            centerPos.y + (float)cameraPos.y,
-                            centerPos.z + (float)cameraPos.z
-                    );
+                    BladeTracker.currentMainHandWeaponTipPosition.set(worldCenter);
                 } else if (isRenderOffHand) {
-                    BladeTracker.currentOffhandWeaponTipPosition.set(
-                            centerPos.x + (float)cameraPos.x,
-                            centerPos.y + (float)cameraPos.y,
-                            centerPos.z + (float)cameraPos.z
-                    );
+                    BladeTracker.currentOffhandWeaponTipPosition.set(worldCenter);
                 }
             } catch (Exception e) {
                 FancyLogger.log(e);
@@ -108,7 +105,7 @@ public class ItemInHandRendererMixin {
             boolean isAttacking = false;
             boolean isAttackOffhand = false;
             BladeTracker.SwingDirection swingDirection = BladeTracker.SwingDirection.ANY;
-            BladeTracker.AttackShape attackShape = BladeTracker.AttackShape.NONE;
+            net.dndats.hackersandslashers.datapacks.enums.HitType attackShape = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
 
             if (player == Minecraft.getInstance().player) {
                 isAttacking = BladeTracker.isEffectivelyAttacking();
@@ -147,15 +144,15 @@ public class ItemInHandRendererMixin {
             var analysis = WeaponAnalyzerCache.getAnalysis(stack);
             float weaponLength = analysis.modelLength * analysis.modelScale;
 
-            if (attackShape == BladeTracker.AttackShape.SWING || attackShape == BladeTracker.AttackShape.OVERHEAD) {
+            if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH || attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH) {
 
                 boolean isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
                 if (isBothHands && isLeftHand) {
                     isTrailMirrored = !isTrailMirrored;
                 }
 
-                BladeTracker.AttackShape currentShape = BladeTracker.getCurrentAttackShape();
-                if (currentShape == BladeTracker.AttackShape.NONE) return;
+                net.dndats.hackersandslashers.datapacks.enums.HitType currentShape = BladeTracker.getCurrentAttackShape();
+                if (currentShape == net.dndats.hackersandslashers.datapacks.enums.HitType.NONE) return;
 
                 // Hitbox: full weapon (or JSON override)
                 Vector3f hitboxStart = resolveHitboxStart(hitboxData);
@@ -186,6 +183,12 @@ public class ItemInHandRendererMixin {
                 Vector3f worldHitboxEnd = new Vector3f(hitEndRel.x, hitEndRel.y, hitEndRel.z)
                         .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
+                if (entity == Minecraft.getInstance().player) {
+                    if (worldHitboxStart.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > 10.0f) {
+                        return; // Ignore GUI rendering
+                    }
+                }
+
                 int weaponColor = analysis.color;
 
                 double attackSpeedAttribute = entity.getAttributeValue(Attributes.ATTACK_SPEED);
@@ -198,11 +201,15 @@ public class ItemInHandRendererMixin {
                 dynamicLifetime = Math.max(200L, dynamicLifetime);
 
                 net.minecraft.resources.ResourceLocation trailTexture = null;
-                if (hitboxData != null) {
-                    String particleStr = hitboxData.getTrailParticle();
-                    if (particleStr != null && !particleStr.isEmpty()) {
-                        trailTexture = net.minecraft.resources.ResourceLocation.parse(particleStr);
-                    }
+                String particleStr = null;
+                if (BladeTracker.isCurrentAttackPower() && override.powerAttack != null) {
+                    particleStr = override.powerAttack.trailParticle;
+                } else if (currentStep != null) {
+                    particleStr = currentStep.trailParticle;
+                }
+                
+                if (particleStr != null && !particleStr.isEmpty()) {
+                    trailTexture = net.minecraft.resources.ResourceLocation.parse(particleStr);
                 }
 
                 // Trail uses blade-only positions
@@ -212,7 +219,7 @@ public class ItemInHandRendererMixin {
                 if (entity == Minecraft.getInstance().player) {
                     BladeTracker.updateBladePositions(worldHitboxStart, worldHitboxEnd);
                 }
-            } else if (attackShape == BladeTracker.AttackShape.THRUST) {
+            } else if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.THRUST) {
                 // Thrust: feed blade positions for OBB hitbox, skip trail visuals
 
                 // Hitbox: full weapon (or JSON override)
@@ -232,6 +239,9 @@ public class ItemInHandRendererMixin {
                         .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
                 if (entity == Minecraft.getInstance().player) {
+                    if (worldStart.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > 10.0f) {
+                        return; // Ignore GUI rendering
+                    }
                     BladeTracker.updateBladePositions(worldStart, worldEnd);
                 }
             }

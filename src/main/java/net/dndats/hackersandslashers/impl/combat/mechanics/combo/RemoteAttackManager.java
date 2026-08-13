@@ -7,10 +7,10 @@ public class RemoteAttackManager {
 
     public static class RemoteTrail {
         public boolean isOffhand;
-        public BladeTracker.AttackShape shape;
+        public net.dndats.hackersandslashers.datapacks.enums.HitType shape;
         public BladeTracker.SwingDirection direction;
 
-        public RemoteTrail(boolean isOffhand, BladeTracker.AttackShape shape, BladeTracker.SwingDirection direction) {
+        public RemoteTrail(boolean isOffhand, net.dndats.hackersandslashers.datapacks.enums.HitType shape, BladeTracker.SwingDirection direction) {
             this.isOffhand = isOffhand;
             this.shape = shape;
             this.direction = direction;
@@ -19,7 +19,7 @@ public class RemoteAttackManager {
 
     private static final Map<Integer, RemoteTrail> activeAttacks = new ConcurrentHashMap<>();
 
-    public static void startAttack(int entityId, boolean isOffhand, BladeTracker.AttackShape shape, BladeTracker.SwingDirection direction) {
+    public static void startAttack(int entityId, boolean isOffhand, net.dndats.hackersandslashers.datapacks.enums.HitType shape, BladeTracker.SwingDirection direction) {
         activeAttacks.put(entityId, new RemoteTrail(isOffhand, shape, direction));
     }
 

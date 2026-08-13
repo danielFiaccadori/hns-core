@@ -63,7 +63,7 @@ public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, dou
 
                         if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
                             serverLevel.sendParticles(
-                                    ParticleTypes.CLOUD,
+                                    ParticleTypes.CAMPFIRE_COSY_SMOKE,
                                     player.getX(), player.getY(), player.getZ(),
                                     1,
                                     0,

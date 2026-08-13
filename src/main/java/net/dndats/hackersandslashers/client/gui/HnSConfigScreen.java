@@ -20,6 +20,8 @@ public class HnSConfigScreen extends Screen {
     private boolean enableCriticalBurst;
     private boolean enableSpeedlines;
     private boolean debugMobDetection;
+    private boolean enableHealthBar;
+    private boolean enableDamageNumbers;
 
     private String flashCriticalHex;
     private String flashFireHex;
@@ -46,6 +48,8 @@ public class HnSConfigScreen extends Screen {
         this.enableCriticalBurst = ClientConfig.ENABLE_CRITICAL_BURST.get();
         this.enableSpeedlines = ClientConfig.ENABLE_SPEEDLINES.get();
         this.debugMobDetection = ClientConfig.DEBUG_MOB_DETECTION.get();
+        this.enableHealthBar = ClientConfig.ENABLE_HEALTH_BAR.get();
+        this.enableDamageNumbers = ClientConfig.ENABLE_DAMAGE_NUMBERS.get();
         
         this.flashCriticalHex = Integer.toHexString(ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get()).toUpperCase();
         this.flashFireHex = Integer.toHexString(ClientConfig.DAMAGE_FLASH_FIRE.get()).toUpperCase();
@@ -99,6 +103,18 @@ public class HnSConfigScreen extends Screen {
             enableSpeedlines = !enableSpeedlines;
             btn.setMessage(Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")));
         }));
+
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 150, btnWidth, btnHeight, 
+            Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")), btn -> {
+            enableHealthBar = !enableHealthBar;
+            btn.setMessage(Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")));
+        }));
+
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 175, btnWidth, btnHeight, 
+            Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")), btn -> {
+            enableDamageNumbers = !enableDamageNumbers;
+            btn.setMessage(Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")));
+        }));
         
         // Right Column (Colors - Hex Inputs)
         criticalColorBox = new EditBox(this.font, rightCol + 65, startY, 85, btnHeight, Component.empty());
@@ -132,6 +148,8 @@ public class HnSConfigScreen extends Screen {
         ClientConfig.ENABLE_CRITICAL_BURST.set(enableCriticalBurst);
         ClientConfig.ENABLE_SPEEDLINES.set(enableSpeedlines);
         ClientConfig.DEBUG_MOB_DETECTION.set(debugMobDetection);
+        ClientConfig.ENABLE_HEALTH_BAR.set(enableHealthBar);
+        ClientConfig.ENABLE_DAMAGE_NUMBERS.set(enableDamageNumbers);
         
         try { ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.set(Integer.parseInt(criticalColorBox.getValue(), 16)); } catch (Exception e) {}
         try { ClientConfig.DAMAGE_FLASH_FIRE.set(Integer.parseInt(fireColorBox.getValue(), 16)); } catch (Exception e) {}

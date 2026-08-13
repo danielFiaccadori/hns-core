@@ -16,7 +16,7 @@ public record C2S_PacketBroadcastAttackTrail(
         boolean isActive,
         boolean isOffhand,
         BladeTracker.SwingDirection swingDirection,
-        BladeTracker.AttackShape attackShape
+        net.dndats.hackersandslashers.datapacks.enums.HitType attackShape
 ) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketBroadcastAttackTrail> TYPE =
@@ -32,7 +32,7 @@ public record C2S_PacketBroadcastAttackTrail(
                     buffer.readBoolean(),
                     buffer.readBoolean(),
                     buffer.readEnum(BladeTracker.SwingDirection.class),
-                    buffer.readEnum(BladeTracker.AttackShape.class)
+                    buffer.readEnum(net.dndats.hackersandslashers.datapacks.enums.HitType.class)
             ));
 
     public static void handleData(final C2S_PacketBroadcastAttackTrail message, final IPayloadContext context) {

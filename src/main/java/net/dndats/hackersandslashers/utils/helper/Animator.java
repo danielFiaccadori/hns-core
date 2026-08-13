@@ -22,7 +22,7 @@ import static net.dndats.api.animations.PlayerAnimator.DEFENSE_LAYER;
 @OnlyIn(Dist.CLIENT)
 public class Animator {
 
-    private static void playAnimation(Player player, String animationKey, float speed, boolean shouldMirror) {
+    public static void playAnimation(Player player, String animationKey, float speed, boolean shouldMirror) {
         AnimationHelper.playAnimation(player, animationKey, speed, shouldMirror);
     }
 
@@ -68,12 +68,27 @@ public class Animator {
     }
 
     public static void playDodgeAnimation(Player player, boolean isGoingBackwards) {
+        net.dndats.hackersandslashers.datapacks.models.PoseDefinition pose = net.dndats.hackersandslashers.utils.helper.ItemHelper.getPoseDefinition(player.getMainHandItem());
+        
         boolean isTwoHanded = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem()) == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
+        boolean inAir = !player.onGround();
+        
         if (PlayerHelper.isParrying(player) || isTwoHanded) {
-            playAnimation(player, "dash", 1, false);
+            String defaultDash = "dash";
+            String anim = defaultDash;
+            if (pose != null) {
+                if (inAir && pose.airDashAnimation != null) anim = pose.airDashAnimation;
+                else if (pose.dashAnimation != null) anim = pose.dashAnimation;
+            }
+            playAnimation(player, anim, 1, false);
         } else {
-            String animationName = isGoingBackwards ? "roll_back" : "roll_front";
-            playAnimation(player, animationName, 1, false);
+            String defaultRoll = isGoingBackwards ? "roll_back" : "roll_front";
+            String anim = defaultRoll;
+            if (pose != null) {
+                if (inAir && pose.airRollAnimation != null) anim = pose.airRollAnimation;
+                else if (pose.rollAnimation != null) anim = pose.rollAnimation;
+            }
+            playAnimation(player, anim, 1, false);
         }
     }
 
@@ -86,7 +101,9 @@ public class Animator {
     }
 
     public static void playBashAnimation(Player player) {
-        playAnimation(player, "hackersandslashers:bash", 1, false);
+        net.dndats.hackersandslashers.datapacks.models.PoseDefinition pose = net.dndats.hackersandslashers.utils.helper.ItemHelper.getPoseDefinition(player.getMainHandItem());
+        String anim = (pose != null && pose.bashAnimation != null) ? pose.bashAnimation : "hackersandslashers:bash";
+        playAnimation(player, anim, 1, false);
     }
 
     // Helper
@@ -95,7 +112,7 @@ public class Animator {
         playAnimation(player, chargeAnimationId, 1, false);
 
         ClientTickScheduler.scheduleIf(() -> {
-            if (Minecraft.getInstance().options.keyAttack.isDown()) {
+            if (Minecraft.getInstance().options.keyAttack.isDown() && net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.isChargingPowerAttack(player)) {
                 if (!isAttackAnimationPlaying(player)) {
                     playAnimation(player, chargeAnimationId, 1, false);
                 }

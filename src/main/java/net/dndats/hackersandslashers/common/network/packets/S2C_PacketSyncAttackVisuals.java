@@ -17,7 +17,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketSyncAttackVisuals(int attackerId, boolean isActive, boolean isOffhand, BladeTracker.SwingDirection swingDirection, BladeTracker.AttackShape attackShape) implements CustomPacketPayload {
+public record S2C_PacketSyncAttackVisuals(int attackerId, boolean isActive, boolean isOffhand, BladeTracker.SwingDirection swingDirection, net.dndats.hackersandslashers.datapacks.enums.HitType attackShape) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncAttackVisuals> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_attack_visuals"));
@@ -36,7 +36,7 @@ public record S2C_PacketSyncAttackVisuals(int attackerId, boolean isActive, bool
                             buffer.readBoolean(),
                             buffer.readBoolean(),
                             buffer.readEnum(BladeTracker.SwingDirection.class),
-                            buffer.readEnum(BladeTracker.AttackShape.class)
+                            buffer.readEnum(net.dndats.hackersandslashers.datapacks.enums.HitType.class)
                     )
             );
 

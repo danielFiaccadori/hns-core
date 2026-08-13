@@ -48,7 +48,7 @@ public class DamageHelper {
                     PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + originalAmount / 100));
                 }
                 PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketSpawnCritParticle(target.getId()));
-                PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(target.getId(), source.toString(), true));
+                PacketDistributor.sendToPlayersTrackingEntity(target, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect(target.getId(), source.toString(), true, net.dndats.hackersandslashers.datapacks.enums.HitType.NONE, 0f, false, 0f, 0f, 0f));
 
 //                PacketDistributor.sendToPlayersInDimension((ServerLevel) sourceEntity.level(),
 //                        new S2C_PacketSpawnAttackParticle(target.getId(),
@@ -90,7 +90,7 @@ public class DamageHelper {
                     PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(10, 1 + event.getAmount() / 100));
                 }
                 PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new S2C_PacketSpawnCritParticle(event.getEntity().getId()));
-                PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new S2C_PacketDamageFlashEffect(event.getEntity().getId(), event.getSource().toString(), true));
+                PacketDistributor.sendToPlayersTrackingEntity(event.getEntity(), new net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect(event.getEntity().getId(), event.getSource().toString(), true, net.dndats.hackersandslashers.datapacks.enums.HitType.NONE, 0f, false, 0f, 0f, 0f));
 
 //                PacketDistributor.sendToPlayersInDimension((ServerLevel) sourceEntity.level(),
 //                        new S2C_PacketSpawnAttackParticle(event.getEntity().getId(),

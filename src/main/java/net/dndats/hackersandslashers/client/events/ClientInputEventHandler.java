@@ -33,6 +33,15 @@ public class ClientInputEventHandler {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null) return;
 
+            if (mc.options.keySwapOffhand.matches(event.getKey(), event.getScanCode())) {
+                boolean isTwoHanded = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(mc.player.getMainHandItem()) == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
+                if (BladeTracker.isHitboxActive || isTwoHanded) {
+                    while (mc.options.keySwapOffhand.consumeClick()) {}
+                    if (BladeTracker.isHitboxActive) playWeaponLockSound();
+                    return;
+                }
+            }
+
             if (BladeTracker.isHitboxActive) {
                 // Check hotbar keys
                 for (int i = 0; i < 9; i++) {
@@ -42,15 +51,10 @@ public class ClientInputEventHandler {
                         return;
                     }
                 }
-                
-                // Check swap offhand
-                if (mc.options.keySwapOffhand.matches(event.getKey(), event.getScanCode())) {
-                    while (mc.options.keySwapOffhand.consumeClick()) {}
-                    playWeaponLockSound();
-                    return;
-                }
+            }
 
-                // Check drop item (Butterfingers!)
+            // Check drop item (Butterfingers!)
+            if (BladeTracker.isHitboxActive || ComboManager.getState(mc.player).currentMoveId != null) {
                 if (mc.options.keyDrop.matches(event.getKey(), event.getScanCode())) {
                     BladeTracker.forceStopAttack();
                     ClientCombatState state = ComboManager.getState(mc.player);

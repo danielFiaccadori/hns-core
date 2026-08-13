@@ -39,6 +39,7 @@ public class ModSounds {
     public static final Supplier<SoundEvent> BASE_WHOOSH = registerSound("base_whoosh");
     public static final Supplier<SoundEvent> LIGHT_POWER_ATTACK = registerSound("light_power_attack");
     public static final Supplier<SoundEvent> MEDIUM_POWER_ATTACK = registerSound("medium_power_attack");
+    public static final Supplier<SoundEvent> POWER_ATTACK_SWING = registerSound("power_attack_swing");
 
     private static Supplier<SoundEvent> registerSound(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, name);

@@ -108,7 +108,6 @@ public class ComboManager {
                 event.setCanceled(true);
             } else if (event.getAction() == GLFW.GLFW_RELEASE) {
                 if (state.pressStartTick != -1) {
-                    EnergyHelper.setContinuousDrainState(mc.player, false);
                     int holdDurationTicks = mc.player.tickCount - state.pressStartTick;
                     
                     if (state.isPowerAttackCharging) {
@@ -163,6 +162,17 @@ public class ComboManager {
         LocalPlayer player = mc.player;
         if (player == null) return;
         ClientCombatState state = getState(player);
+
+        float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);
+        float cost = maxEnergy * 0.5f;
+
+        if (net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() < cost) {
+            net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
+            state.resetCharge();
+            return;
+        }
+
+        net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.consumeEnergy(cost);
 
         PlayerHelper.setComboIndex(player, 0);
         state.currentLastAttackComboTicker = 0;
@@ -232,12 +242,7 @@ public class ComboManager {
             state.pendingAttackSounds.add(new SoundLayer("hackersandslashers:base_whoosh", 1.0f, 1.0f));
             state.pendingAttackSounds.add(new SoundLayer(sound, 1.0f, 1.0f));
 
-            float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);
-            float maxPossibleConsumption = maxEnergy * 0.75f;
-            float chargeProgress = Mth.clamp(state.energyConsumedDuringCharge / maxPossibleConsumption, 0f, 1f);
-            
-            float maxDmg = mainOverride.powerAttack.maxDamageMultiplier != null ? mainOverride.powerAttack.maxDamageMultiplier : 2.0f;
-            float finalMultiplier = Mth.lerp(chargeProgress, 1.0f, maxDmg);
+            float finalMultiplier = 2.0f;
 
             float attackSpeed = ItemHelper.getAttackSpeed(attackItem, player);
             String animIdForLength = powerAnim.replace("hackersandslashers:", "");
@@ -380,6 +385,7 @@ public class ComboManager {
             if (mainHandSwapped || offHandSwapped) {
                 if (state.currentMoveId != null || state.attackSlowdownTicks > 0 || state.isPowerAttackCharging || state.pressStartTick != -1) {
                     net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
+                    net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
                     BladeTracker.forceStopAttack();
                     state.currentMoveId = null;
                     state.attackSlowdownTicks = 0;
@@ -495,14 +501,8 @@ public class ComboManager {
                 int heldTimeTicks = player.tickCount - state.pressStartTick;
                 
                 if (heldTimeTicks >= 200) {
-                    EnergyHelper.setContinuousDrainState(player, false);
-                    
-                    float maxEnergy = (float) player.getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.MAX_ENERGY);
-                    float newEnergy = Math.min(maxEnergy, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() + state.energyConsumedDuringCharge);
-                    net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.setClientEnergy(newEnergy);
-                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketEnergySync(newEnergy));
-                    
                     net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
+                    net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
                     
                     state.resetCharge();
                 } else if (heldTimeTicks >= 10 && !state.isPowerAttackCharging) {
@@ -515,15 +515,6 @@ public class ComboManager {
                                 ? override.powerAttack.doubleHandedCharge 
                                 : override.powerAttack.singleHandedCharge;
                         Animator.playPowerAttackChargeAnimation(player, animId);
-                    }
-                }
-                
-                if (state.isPowerAttackCharging) {
-                    if (heldTimeTicks == 10) {
-                        EnergyHelper.setContinuousDrainState(player, true);
-                    }
-                    if (heldTimeTicks > 10) {
-                        EnergyHelper.consumeEnergyGradually(player, true, 0.25f, 1, 25f);
                     }
                 }
             }
@@ -663,9 +654,13 @@ public class ComboManager {
                     }
                 }
             }
-            BladeTracker.startAttackWindow(localPlayer, state.currentMoveId, 1.5f, true, state.currentPowerAttackMultiplier);
+            net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
+            net.dndats.hackersandslashers.datapacks.enums.HitType hitType = moveDef != null ? moveDef.hitType : net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH;
+            BladeTracker.startAttackWindow(localPlayer, hitType, 1.5f, true, state.currentPowerAttackMultiplier);
         } else {
-            BladeTracker.startAttackWindow(localPlayer, state.currentMoveId, rangeMultiplier, false, 1);
+            net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
+            net.dndats.hackersandslashers.datapacks.enums.HitType hitType = moveDef != null ? moveDef.hitType : net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH;
+            BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, false, 1);
         }
     }
 

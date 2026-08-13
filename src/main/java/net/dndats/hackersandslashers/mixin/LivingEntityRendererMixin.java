@@ -21,8 +21,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     @Inject(method = "getOverlayCoords(Lnet/minecraft/world/entity/LivingEntity;F)I", at = @At("RETURN"), cancellable = true)
     private static void HnS$disableWhiteDamageFlash(LivingEntity livingEntity, float u, CallbackInfoReturnable<Integer> cir) {
         if (ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.get()) {
-            // Em vez de retornar 0 para o V, retornamos 10 (que é o NO_OVERLAY padrão do Minecraft)
-            // Isso desabilita completamente a piscada vermelha no modelo e em todas as camadas (como a lã da ovelha)
+
             if (livingEntity.hurtTime > 0 || livingEntity.deathTime > 0) {
                 cir.setReturnValue(OverlayTexture.pack(OverlayTexture.u(u), 10));
             }
@@ -43,4 +42,32 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
         }
     }
 
+    @Inject(method = "setupRotations", at = @At("TAIL"))
+    private void HnS$applySmashSquash(T entity, com.mojang.blaze3d.vertex.PoseStack poseStack, float p_115319_, float p_115320_, float p_115321_, float p_115322_, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        net.dndats.hackersandslashers.client.effects.FlashInfo info = net.dndats.hackersandslashers.client.effects.DamageFlashManager.getFlashInfo(entity);
+        if (info != null && info.hitType() == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH && info.squashRatio() > 0) {
+            float ratio = info.squashRatio();
+            
+            if (Math.abs(info.moveDirY()) > Math.max(Math.abs(info.moveDirX()), Math.abs(info.moveDirZ()))) {
+                poseStack.scale(1.0f + (ratio * 0.4f), 1.0f - ratio, 1.0f + (ratio * 0.4f));
+            } else {
+                poseStack.scale(1.0f - (ratio * 0.4f), 1.0f, 1.0f - (ratio * 0.4f));
+            }
+        }
+    }
+
+    @org.spongepowered.asm.mixin.injection.Redirect(method = "setupRotations", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/LivingEntity;deathTime:I"))
+    private int HnS$preventDeathRotation(LivingEntity instance) {
+        int deathTime = instance.deathTime;
+        if (deathTime > 0) {
+            net.dndats.hackersandslashers.client.effects.FlashInfo info = net.dndats.hackersandslashers.client.effects.DamageFlashManager.getFlashInfo(instance);
+            if (info != null && info.hitType() == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH && info.isLethal()) {
+                boolean isVertical = Math.abs(info.moveDirY()) > Math.max(Math.abs(info.moveDirX()), Math.abs(info.moveDirZ()));
+                if (isVertical && instance.getBbHeight() < 1.5f && instance.getBbWidth() < 1.0f) {
+                    return 0; 
+                }
+            }
+        }
+        return deathTime;
+    }
 }

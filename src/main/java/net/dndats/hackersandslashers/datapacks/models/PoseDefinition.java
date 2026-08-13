@@ -15,6 +15,15 @@ public class PoseDefinition {
     public String sprintingPose;
     public String sneakingPose;
 
+    // Custom movement/mechanic animations
+    public String rollAnimation;
+    public String dashAnimation;
+    public String kickOffAnimation;
+    public String airDashAnimation;
+    public String airRollAnimation;
+    public String vaultAnimation;
+    public String bashAnimation;
+
     public String getIdlePose() {
         return idlePose;
     }
@@ -48,6 +57,28 @@ public class PoseDefinition {
 
         if (json.has("sneaking_pose")) {
             def.sneakingPose = json.get("sneaking_pose").getAsString();
+        }
+
+        if (json.has("rollAnimation")) {
+            def.rollAnimation = json.get("rollAnimation").getAsString();
+        }
+        if (json.has("dashAnimation")) {
+            def.dashAnimation = json.get("dashAnimation").getAsString();
+        }
+        if (json.has("kickOffAnimation")) {
+            def.kickOffAnimation = json.get("kickOffAnimation").getAsString();
+        }
+        if (json.has("airDashAnimation")) {
+            def.airDashAnimation = json.get("airDashAnimation").getAsString();
+        }
+        if (json.has("airRollAnimation")) {
+            def.airRollAnimation = json.get("airRollAnimation").getAsString();
+        }
+        if (json.has("vaultAnimation")) {
+            def.vaultAnimation = json.get("vaultAnimation").getAsString();
+        }
+        if (json.has("bashAnimation")) {
+            def.bashAnimation = json.get("bashAnimation").getAsString();
         }
 
         return def;

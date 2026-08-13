@@ -115,7 +115,10 @@ public class PlayerAnimator {
         boolean isDefenseAnim = animationId.contains("parry");
         boolean isDash = animationId.contains("dash");
         boolean isBash = animationId.contains("bash");
-        boolean isActionAnim = isDash || isBash || animationId.contains("roll") || animationId.contains("charge");
+        boolean isVault = animationId.contains("vault");
+        boolean isRoll = animationId.contains("roll");
+        
+        boolean isActionAnim = isDash || isBash || isVault || isRoll || animationId.contains("charge");
         boolean isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
 
         if (isActionAnim) {

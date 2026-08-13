@@ -21,9 +21,10 @@ public record C2S_PacketStartPowerAttack() implements CustomPacketPayload {
     public static void handleData(final C2S_PacketStartPowerAttack message, final IPayloadContext context) {
         context.enqueueWork(() -> {
             ServerPlayer player = (ServerPlayer) context.player();
-            float cost = 0.0f;
+            float maxEnergy = (float) player.getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.MAX_ENERGY);
+            float cost = maxEnergy * 0.5f;
 
-            EnergyHelper.tryConsume(player, cost);
+            EnergyHelper.consumeAdditionalEnergy(player, cost);
         });
     }
 

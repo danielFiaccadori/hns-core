@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 public class HnSPlayerPoseController extends PlayerAnimationController {
@@ -24,6 +25,7 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
     public final SprintArmBobModifier sprintArmBobModifier;
     public boolean wasAttacking = false;
     public ResourceLocation currentPoseAnim = null;
+    public ItemStack lastMainHandItem = ItemStack.EMPTY;
     public final DynamicAttackSpeedModifier speedModifier;
 
     public HnSPlayerPoseController(AbstractClientPlayer player) {

@@ -20,9 +20,11 @@ public class VanillaEntitySwingMixin {
             return;
         }
 
-        if (PlayerHelper.lastComboStep(player) != null) {
-            if (BladeTracker.isEffectivelyAttacking()) {
-                ci.cancel();
+        if (player == net.minecraft.client.Minecraft.getInstance().player) {
+            if (PlayerHelper.lastComboStep(player) != null) {
+                if (BladeTracker.isEffectivelyAttacking()) {
+                    ci.cancel();
+                }
             }
         }
     }

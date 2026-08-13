@@ -41,6 +41,11 @@ public class WeaponStatOverride {
     public Float attackRange = null;
     public Float lethality = null;
 
+    public Float scale_override = null;
+    public Float offset_x = null;
+    public Float offset_y = null;
+    public Float offset_z = null;
+
     public WeaponCategory weaponCategory = null;
     public WeaponStyle weaponStyle = null;
     public WeaponHandedness handedness = null;
@@ -73,6 +78,22 @@ public class WeaponStatOverride {
 
         if (json.has("lethality")) {
             override.lethality = json.get("lethality").getAsFloat();
+        }
+
+        if (json.has("scale_override")) {
+            override.scale_override = json.get("scale_override").getAsFloat();
+        }
+
+        if (json.has("offset_x")) {
+            override.offset_x = json.get("offset_x").getAsFloat();
+        }
+
+        if (json.has("offset_y")) {
+            override.offset_y = json.get("offset_y").getAsFloat();
+        }
+
+        if (json.has("offset_z")) {
+            override.offset_z = json.get("offset_z").getAsFloat();
         }
 
         if (json.has("weaponStyle")) {

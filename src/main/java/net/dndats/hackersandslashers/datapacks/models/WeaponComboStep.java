@@ -32,6 +32,7 @@ public class WeaponComboStep {
     public Float damageMultiplier;
     public Float haste;
     public UsedHand usedHand;
+    public String trailParticle;
 
     public static WeaponComboStep fromJson(JsonObject obj) {
         WeaponComboStep step = new WeaponComboStep();
@@ -49,6 +50,7 @@ public class WeaponComboStep {
         if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
         if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
+        if (obj.has("trailParticle")) step.trailParticle = obj.get("trailParticle").getAsString();
         return step;
     }
 }

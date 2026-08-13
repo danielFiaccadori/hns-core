@@ -113,6 +113,15 @@
       "hackersandslashers:power_attack"
     ]
   },
+  "power_attack_swing": {
+    "subtitle": "Power attack swing",
+    "sounds": [
+      {
+        "name": "hackersandslashers:power_attack_swing",
+        "volume": 0.25
+      }
+    ]
+  },
   "light_power_attack": {
     "subtitle": "Light power attack hit",
     "sounds": [
