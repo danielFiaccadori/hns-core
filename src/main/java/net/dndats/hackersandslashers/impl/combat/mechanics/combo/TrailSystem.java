@@ -29,6 +29,7 @@ public class TrailSystem {
     private static final Map<Integer, Integer> lastRecordFrame = new ConcurrentHashMap<>();
 
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
+    private static final java.util.Set<ResourceLocation> loggedCorruptedTrails = new java.util.HashSet<>();
 
 
     public record LayerState(ResourceLocation texture, String blendMode, int color, String easeMode, float durationMultiplier, float opacity) {}
@@ -116,8 +117,12 @@ public class TrailSystem {
         }
 
         if (shouldStartNewTrail) {
+            if (trailId == null) {
+                return;
+            }
+
             List<LayerState> layerStates = new ArrayList<>();
-            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = trailId != null ? net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailId) : null;
+            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailId);
             
             if (def != null && def.getLayers() != null && !def.getLayers().isEmpty()) {
                 java.util.Random rand = new java.util.Random();
@@ -150,8 +155,11 @@ public class TrailSystem {
                     layerStates.add(new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), layer.getDurationMultiplier(), layer.getOpacity()));
                 }
             } else {
-                // Fallback for missing JSON or simple textures
-                layerStates.add(new LayerState(trailId != null ? trailId : TRAIL_TEXTURE, "translucent", weaponColor, "shrink_and_fade", 1.0f, 1.0f));
+                if (!loggedCorruptedTrails.contains(trailId)) {
+                    HackersAndSlashers.LOGGER.error("Weapon tried to spawn a corrupted trail: " + trailId);
+                    loggedCorruptedTrails.add(trailId);
+                }
+                return;
             }
 
             currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates);

@@ -11,6 +11,7 @@ public enum WeaponStyle {
     SWORD(WeaponHandedness.ONE_HANDED, "sword",  "parry_generic", List.of("sword", "cutlass", "sabre")),
     KATANA(WeaponHandedness.ONE_HANDED, "katana",  "parry_generic", List.of("katana", "wakizashi", "tanto")),
     AXE(WeaponHandedness.ONE_HANDED, "axe",  "parry_heavy", List.of("axe", "hatchet")),
+    RAPIER(WeaponHandedness.ONE_HANDED, "rapier",  "parry_generic", List.of("rapier")),
 
     // TWO-HANDED
     MACE(WeaponHandedness.TWO_HANDED, "mace",  "parry_heavy", List.of("mace", "club", "hammer", "morningstar")),

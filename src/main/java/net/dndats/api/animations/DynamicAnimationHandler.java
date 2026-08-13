@@ -21,7 +21,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
-public class ClientPoseHandler {
+public class DynamicAnimationHandler {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -148,5 +148,28 @@ public class ClientPoseHandler {
 
         var fade = AbstractFadeModifier.standardFadeIn(fadeTicks, EasingType.EASE_IN_OUT_QUAD);
         poseLayer.replaceAnimationWithFade(fade, targetAnim);
+
+        var parkourLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
+        if (parkourLayer instanceof HnSPlayerParkourController parkourCtrl) {
+            float targetSpeed = 1.0f;
+            if (!player.onGround()) {
+                net.minecraft.world.level.Level level = player.level();
+                net.minecraft.core.BlockPos pos = player.blockPosition();
+                boolean blockBelow = false;
+                for (int i = 1; i <= 2; i++) {
+                    net.minecraft.core.BlockPos p = pos.below(i);
+                    if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty()) {
+                        blockBelow = true;
+                        break;
+                    }
+                }
+                if (!blockBelow) {
+                    targetSpeed = 0.05f; // Pause/slow down when high up
+                }
+                parkourCtrl.setDynamicSpeed(targetSpeed, false);
+            } else {
+                parkourCtrl.setDynamicSpeed(1.0f, true);
+            }
+        }
     }
 }

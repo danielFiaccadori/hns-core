@@ -60,12 +60,12 @@ public record S2C_PacketSyncCombatData(String weaponsJson, String movesJson) imp
                 rawMoves.forEach((k, v) -> MoveDefinitionLoader.INSTANCE.moves.put(ResourceLocation.parse(k), v));
             }
 
-            HackersAndSlashers.LOGGER.info("Combat Data sincronizado! Armas: {} | Moves: {}",
+            HackersAndSlashers.LOGGER.info("Successfully Synced Combat Data! Weapons: {} | Moves: {}",
                     rawWeapons != null ? rawWeapons.size() : 0,
                     rawMoves != null ? rawMoves.size() : 0);
 
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Falha fatal ao sincronizar dados de combate!", e);
+            HackersAndSlashers.LOGGER.error("Failed to Sync Combat Data!", e);
         }
     }
 

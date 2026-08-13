@@ -53,6 +53,26 @@ public class ClientHandler {
         if (player != null && (ItemHelper.isMeleeWeapon(stack) || ItemHelper.isRangedWeapon(stack) || stack.getItem() instanceof ArmorItem)) {
             var tooltipElements = event.getTooltipElements();
 
+            // Remove the vanilla item name (first element is always Either.left(Component))
+            if (!tooltipElements.isEmpty()) {
+                tooltipElements.remove(0);
+            }
+
+            net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride override = ItemHelper.resolvePresetStats(stack);
+            String category = "";
+            if (override != null) {
+                if (override.tooltipData != null && override.tooltipData.tooltipItemCategory != null) {
+                    category = override.tooltipData.tooltipItemCategory;
+                } else if (override.weaponStyle != null) {
+                    String styleName = override.weaponStyle.name();
+                    category = styleName.substring(0, 1).toUpperCase() + styleName.substring(1).toLowerCase();
+                }
+            }
+
+            // Insert the weapon header (baked model + name) at position 0
+            net.minecraft.network.chat.Component itemName = stack.getHoverName();
+            tooltipElements.add(0, Either.right(new net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent(stack, itemName, category)));
+
             int desiredIndex;
             if (ModList.get().isLoaded("legendarytooltips")) {
                 desiredIndex = 3;
@@ -64,12 +84,164 @@ public class ClientHandler {
             if (ItemHelper.isMeleeWeapon(stack)) {
                 WeaponHandedness handedness = ItemHelper.getHandedness(stack);
                 event.getTooltipElements().add(insertionIndex, Either.right(new HandednessTooltipComponent(handedness)));
-
                 insertionIndex++;
             }
 
-            event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(stack, player)));
+
+
+            if (stack.getItem() instanceof ArmorItem armorItem) {
+                net.dndats.hackersandslashers.impl.manager.stats.WeightStats weightStats = net.dndats.hackersandslashers.utils.helper.StealthHelper.getArmorWeight(armorItem, player);
+                java.util.List<net.dndats.hackersandslashers.impl.tooltips.TooltipElement> armorElements = new java.util.ArrayList<>();
+                armorElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.ImageElement(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/armor_weight.png"), 9, 9));
+                armorElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.TextElement(buildStatText(weightStats.getArmorWeight().getDescription(), "Armor Weight", false)));
+                event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(armorElements)));
+                insertionIndex++;
+            } else {
+                float attackDamage = ItemHelper.getBaseAttackDamage(stack, player);
+                if (attackDamage > 0) {
+                    java.util.List<net.dndats.hackersandslashers.impl.tooltips.TooltipElement> dmgElements = new java.util.ArrayList<>();
+                    dmgElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.ImageElement(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/attack_damage.png"), 9, 9));
+                    dmgElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.TextElement(buildStatText(String.format(java.util.Locale.US, "%.1f", attackDamage), "Attack Damage", false)));
+                    event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(dmgElements)));
+                    insertionIndex++;
+                }
+
+                float attackSpeed = ItemHelper.getAttackSpeed(stack, player);
+                if (attackSpeed > 0) {
+                    java.util.List<net.dndats.hackersandslashers.impl.tooltips.TooltipElement> speedElements = new java.util.ArrayList<>();
+                    speedElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.ImageElement(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/attack_speed.png"), 9, 9));
+                    speedElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.TextElement(buildStatText(String.format(java.util.Locale.US, "%.1f", attackSpeed), "Attack Speed", false)));
+                    event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(speedElements)));
+                    insertionIndex++;
+                }
+
+                net.dndats.hackersandslashers.impl.manager.stats.CriticalStats criticalStats = net.dndats.hackersandslashers.impl.manager.DamageManager.calculateCriticalStats(stack, player);
+                float critMultiplier = criticalStats.getFinalRounded();
+                if (critMultiplier > 1) {
+                    java.util.List<net.dndats.hackersandslashers.impl.tooltips.TooltipElement> critElements = new java.util.ArrayList<>();
+                    critElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.ImageElement(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/crit.png"), 9, 9));
+                    boolean isEnchanted = criticalStats.enchantmentBonus > 1;
+                    critElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.TextElement(buildStatText(critMultiplier + "x", "Critical Multiplier", isEnchanted)));
+                    event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(critElements)));
+                    insertionIndex++;
+                }
+
+                net.dndats.hackersandslashers.impl.manager.stats.PiercingStats piercingStats = net.dndats.hackersandslashers.impl.manager.DamageManager.calculatePiercingStats(stack, player);
+                float armorPenetration = piercingStats.getFinalArmorPenetrationRounded();
+                float lethality = piercingStats.getFinalLethalityRounded();
+
+                if (armorPenetration > 0) {
+                    java.util.List<net.dndats.hackersandslashers.impl.tooltips.TooltipElement> penElements = new java.util.ArrayList<>();
+                    penElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.ImageElement(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/pen.png"), 9, 9));
+                    penElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.TextElement(buildStatText(armorPenetration + "%", "Armor Penetration", false)));
+                    event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(penElements)));
+                    insertionIndex++;
+                }
+
+                if (lethality > 0) {
+                    java.util.List<net.dndats.hackersandslashers.impl.tooltips.TooltipElement> letElements = new java.util.ArrayList<>();
+                    letElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.ImageElement(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/pen.png"), 9, 9));
+                    letElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.TextElement(buildStatText(String.valueOf(lethality), "Lethality", false)));
+                    event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(letElements)));
+                    insertionIndex++;
+                }
+
+                net.dndats.hackersandslashers.common.data.SoulWeaponData soulData = stack.get(net.dndats.hackersandslashers.common.setup.ModDataComponents.SOUL_WEAPON_DATA);
+                if (soulData != null) {
+                    java.util.List<net.dndats.hackersandslashers.impl.tooltips.TooltipElement> soulElements = new java.util.ArrayList<>();
+                    soulElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.ImageElement(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/soul.png"), 9, 9));
+                    soulElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.TextElement(buildStatText(String.valueOf(soulData.soulCount()), "Souls", false)));
+                    event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(soulElements)));
+                    insertionIndex++;
+                }
+            }
+
+            if (override != null && override.tooltipData != null) {
+                boolean addedSpacing = false;
+
+                if (override.tooltipData.tooltipItemDescription != null) {
+                    event.getTooltipElements().add(insertionIndex, Either.left(net.minecraft.network.chat.Component.literal(" ")));
+                    insertionIndex++;
+                    addedSpacing = true;
+
+                    event.getTooltipElements().add(insertionIndex, Either.left(net.minecraft.network.chat.Component.literal(override.tooltipData.tooltipItemDescription.replace('&', '§'))
+                            .withStyle(style -> style.withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_NORMAL_FONT))));
+                    insertionIndex++;
+                }
+
+                if (override.tooltipData.tooltipItemAbilities != null && !override.tooltipData.tooltipItemAbilities.isEmpty()) {
+                    if (!addedSpacing) {
+                        event.getTooltipElements().add(insertionIndex, Either.left(net.minecraft.network.chat.Component.literal(" ")));
+                        insertionIndex++;
+                    } else {
+                        event.getTooltipElements().add(insertionIndex, Either.left(net.minecraft.network.chat.Component.empty()));
+                        insertionIndex++;
+                    }
+
+                    for (net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.TooltipAbility ability : override.tooltipData.tooltipItemAbilities) {
+                        if (ability.abilityTitle != null) {
+                            event.getTooltipElements().add(insertionIndex, Either.left(net.minecraft.network.chat.Component.literal(ability.abilityTitle.replace('&', '§'))
+                                    .withStyle(style -> style.withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_BOLD_FONT))));
+                            insertionIndex++;
+                        }
+                        if (ability.abilityDescription != null) {
+                            event.getTooltipElements().add(insertionIndex, Either.left(net.minecraft.network.chat.Component.literal(ability.abilityDescription.replace('&', '§'))
+                                    .withStyle(style -> style.withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_NORMAL_FONT))));
+                            insertionIndex++;
+                        }
+                    }
+                }
+
+                if (override.tooltipData.tooltipItemLore != null) {
+                    event.getTooltipElements().add(insertionIndex, Either.left(net.minecraft.network.chat.Component.empty()));
+                    insertionIndex++;
+                    net.minecraft.network.chat.Component loreComponent = net.minecraft.network.chat.Component.literal(override.tooltipData.tooltipItemLore.replace('&', '§'))
+                            .withStyle(style -> style.withColor(net.minecraft.ChatFormatting.DARK_PURPLE)
+                                    .withItalic(true)
+                                    .withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_NORMAL_FONT));
+                    event.getTooltipElements().add(insertionIndex, Either.left(loreComponent));
+                    insertionIndex++;
+                }
+            }
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onItemTooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        Player player = event.getEntity();
+
+        if (player != null && (ItemHelper.isMeleeWeapon(stack) || ItemHelper.isRangedWeapon(stack) || stack.getItem() instanceof ArmorItem)) {
+            event.getToolTip().removeIf(component -> containsVanillaAttributeKey(component));
+        }
+    }
+
+    /**
+     * Recursively checks a Component and all its siblings for TranslatableContents
+     * with keys matching vanilla attribute tooltip patterns.
+     */
+    private static boolean containsVanillaAttributeKey(net.minecraft.network.chat.Component component) {
+        if (component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translatable) {
+            String key = translatable.getKey();
+            if (key.startsWith("item.modifiers.") || key.startsWith("attribute.name.") || key.startsWith("attribute.modifier.") || key.startsWith("itemGroup.")) {
+                return true;
+            }
+        }
+        for (net.minecraft.network.chat.Component sibling : component.getSiblings()) {
+            if (containsVanillaAttributeKey(sibling)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static net.minecraft.network.chat.Component buildStatText(String value, String name, boolean isYellow) {
+        int valColor = isYellow ? 0xFFFF55 : 0xFFFFFF; // Yellow if enchanted, white otherwise
+        net.minecraft.network.chat.MutableComponent valComp = net.minecraft.network.chat.Component.literal(" " + value)
+                .withStyle(style -> style.withColor(valColor).withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_BOLD_FONT));
+        net.minecraft.network.chat.MutableComponent nameComp = net.minecraft.network.chat.Component.literal(" " + name)
+                .withStyle(style -> style.withColor(0xAAAAAA).withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_NORMAL_FONT));
+        return valComp.append(nameComp);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)

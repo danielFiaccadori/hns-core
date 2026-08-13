@@ -59,7 +59,7 @@ public class ComboManager {
 
     private static final int MAX_LAST_ATTACK_COMBO_DURATION = 80;
     
-    private static final int POWER_ATTACK_THRESHOLD_TICKS = 5;
+    private static final int POWER_ATTACK_HOLD_TICKS = 7;
     private static final int VISUAL_CHARGE_DELAY_TICKS = 4;
 
     private static final float MAX_SLOW_PENALTY = 0.2f;
@@ -143,7 +143,7 @@ public class ComboManager {
                             ((AttackInvoker) mc).invokeStartAttack();
                             state.resetCharge();
                         }
-                    } else if (holdDurationTicks < 10) {
+                    } else if (holdDurationTicks < POWER_ATTACK_HOLD_TICKS) {
                         // Soltou rápido: ataque normal
                         state.isNextAttackPowerAttack = false;
                         ((AttackInvoker) mc).invokeStartAttack();
@@ -505,7 +505,7 @@ public class ComboManager {
                     net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
                     
                     state.resetCharge();
-                } else if (heldTimeTicks >= 10 && !state.isPowerAttackCharging) {
+                } else if (heldTimeTicks >= POWER_ATTACK_HOLD_TICKS && !state.isPowerAttackCharging) {
                     // Entra no estado de charge (animação)
                     state.isPowerAttackCharging = true;
                     

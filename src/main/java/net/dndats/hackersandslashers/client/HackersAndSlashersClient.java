@@ -34,7 +34,7 @@ public class HackersAndSlashersClient {
                 (modContainer, parent) -> new HnSConfigScreen(parent));
     }
 
-    @SubscribeEvent
+    @SubscribeEvent
     public static void onClientReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
         event.registerReloadListener(TrailDefinitionLoader.INSTANCE);
@@ -44,6 +44,7 @@ public class HackersAndSlashersClient {
     public static void onRegisterTooltipFactories(RegisterClientTooltipComponentFactoriesEvent event) {
         event.register(StatTooltipComponent.class, ClientStatTooltipComponent::new);
         event.register(HandednessTooltipComponent.class, ClientHandednessTooltipComponent::new);
+        event.register(net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent.class, net.dndats.hackersandslashers.impl.tooltips.ClientWeaponHeaderTooltipComponent::new);
     }
 
     @SubscribeEvent

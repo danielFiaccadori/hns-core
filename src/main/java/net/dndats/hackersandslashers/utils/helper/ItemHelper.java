@@ -97,15 +97,25 @@ public class ItemHelper {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
 
         WeaponStatOverride specific = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
-        if (specific != null) return specific;
 
-        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack)) return null;
+        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack)) return specific;
 
-        WeaponStyle style = WeaponStyle.identify(stack);
+        WeaponStyle style = null;
+        if (specific != null && specific.weaponStyle != null) {
+            style = specific.weaponStyle;
+        } else {
+            style = WeaponStyle.identify(stack);
+        }
 
         ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
+        WeaponStatOverride preset = WeaponStatOverrideLoader.INSTANCE.getOverride(styleId);
 
-        return WeaponStatOverrideLoader.INSTANCE.getOverride(styleId);
+        if (specific != null && preset != null) {
+            return specific.mergeWith(preset);
+        }
+
+        if (specific != null) return specific;
+        return preset;
     }
 
     public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {
@@ -176,12 +186,13 @@ public class ItemHelper {
         boolean isMace = itemStack.is(ItemTags.MACE_ENCHANTABLE);
         boolean isTrident = itemStack.is(ItemTags.TRIDENT_ENCHANTABLE);
         boolean isAxe = itemStack.is(ItemTags.AXES);
+        boolean isKnife = itemStack.getTags().anyMatch(tag -> tag.location().getPath().contains("knife"));
 
 //        boolean isPickaxe = itemStack.is(ItemTags.,PICKAXES);
 //        boolean isShovel = itemStack.is(ItemTags.SHOVELS);
 
         if (isSword || isMace || isTrident) return ItemCategory.WEAPON;
-        else if (isAxe) return ItemCategory.WEAPON_TOOL;
+        else if (isAxe || isKnife) return ItemCategory.WEAPON_TOOL;
         else return ItemCategory.TOOL;
     }
 
@@ -274,7 +285,11 @@ public class ItemHelper {
 
         return item.getAttributeModifiers().modifiers().stream()
                         .filter(entry -> entry.attribute() == Attributes.ATTACK_DAMAGE)
-                        .map(entry -> (float) entry.modifier().amount())
+                        .map(entry -> {
+                            double baseAttackDamage = Objects.requireNonNull(player.getAttribute(Attributes.ATTACK_DAMAGE)).getBaseValue();
+                            double additionalAttackDamage = entry.modifier().amount();
+                            return (float) (baseAttackDamage + additionalAttackDamage);
+                        })
                         .findFirst()
                         .orElse(0f);
     }

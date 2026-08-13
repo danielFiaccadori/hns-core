@@ -10,7 +10,10 @@ import org.jetbrains.annotations.NotNull;
 public class ClientHandednessTooltipComponent implements ClientTooltipComponent {
 
     private final WeaponHandedness handedness;
-    private static final int ICON_SIZE = 7;
+    private static final int ICON_SIZE = 9;
+    private static final int HORIZONTAL_MARGIN = 4;
+
+    public static final ResourceLocation QUINQUEFIVE_FONT = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "quinquefive");
 
     public ClientHandednessTooltipComponent(HandednessTooltipComponent data) {
         this.handedness = data.handedness();
@@ -18,26 +21,33 @@ public class ClientHandednessTooltipComponent implements ClientTooltipComponent 
 
     @Override
     public int getHeight() {
-        return 10;
+        return 10; // Keep the same line-height for handedness as requested
     }
 
     @Override
     public int getWidth(@NotNull Font font) {
         String text = getHandednessText();
-        return ICON_SIZE + 2 + font.width(text);
+        net.minecraft.network.chat.Component styledText = net.minecraft.network.chat.Component.literal(text)
+                .withStyle(style -> style.withFont(QUINQUEFIVE_FONT));
+        // text scale is 0.6f
+        return HORIZONTAL_MARGIN + ICON_SIZE + 2 + (int) (font.width(styledText) * 0.6f) + HORIZONTAL_MARGIN;
     }
 
     @Override
     public void renderImage(@NotNull Font font, int x, int y, @NotNull GuiGraphics guiGraphics) {
+        int renderX = x + HORIZONTAL_MARGIN;
         ResourceLocation texture = getTexture();
-        guiGraphics.blit(texture, x, y, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+        // Center the 9x9 icon vertically inside the 10-pixel height
+        float centeredY = y + (this.getHeight() - ICON_SIZE) / 2f;
+        guiGraphics.blit(texture, renderX, (int) centeredY, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
 
-        String text = getHandednessText();
-        int color = getHandednessColor();
+        net.minecraft.network.chat.Component styledText = net.minecraft.network.chat.Component.literal(getHandednessText())
+                .withStyle(style -> style.withFont(QUINQUEFIVE_FONT).withColor(getHandednessColor()));
         float scale = 0.6f;
 
-        float textX = x + ICON_SIZE + 2;
-        float textY = y + 1;
+        float textX = renderX + ICON_SIZE + 2;
+        // Align text vertically centered in the 10-pixel space
+        float textY = centeredY + (ICON_SIZE / 2f) - (font.lineHeight * scale / 2f);
 
         guiGraphics.pose().pushPose();
 
@@ -45,7 +55,7 @@ public class ClientHandednessTooltipComponent implements ClientTooltipComponent 
 
         guiGraphics.pose().scale(scale, scale, 1.0f);
 
-        guiGraphics.drawString(font, text, 0, 0, color, true);
+        guiGraphics.drawString(font, styledText, 0, 0, 0xFFFFFF, true);
 
         guiGraphics.pose().popPose();
     }

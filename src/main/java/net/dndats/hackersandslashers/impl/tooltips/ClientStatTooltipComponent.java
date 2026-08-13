@@ -23,15 +23,19 @@ import java.util.List;
 
 public class ClientStatTooltipComponent implements ClientTooltipComponent {
 
-    private static final int ICON_SIZE = 7;
+    private static final int ICON_SIZE = 9;
     private static final int PADDING = 1;
-    private static final int VERTICAL_PADDING = 4;
+    private static final int VERTICAL_PADDING = 1; // Reduced from 4 to make the lines closer
+    private static final int HORIZONTAL_MARGIN = 4;
     private final float textScale = 0.75f;
+
+    public static final ResourceLocation PIXELOID_NORMAL_FONT = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "pixeloidsans");
+    public static final ResourceLocation PIXELOID_BOLD_FONT = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "pixeloidsansbold");
 
     private final List<TooltipElement> elements;
 
     public ClientStatTooltipComponent(StatTooltipComponent dataComponent) {
-        this.elements = buildTooltipElements(dataComponent.stack(), dataComponent.player());
+        this.elements = dataComponent.elements();
     }
 
     @Override
@@ -50,86 +54,36 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
             }
             totalWidth += PADDING;
         }
-        return totalWidth > 0 ? totalWidth - PADDING : 0;
+        return totalWidth > 0 ? HORIZONTAL_MARGIN + totalWidth - PADDING + HORIZONTAL_MARGIN : 0;
     }
 
     @Override
     public void renderImage(@NotNull Font font, int x, int y, @NotNull GuiGraphics guiGraphics) {
-        int currentX = x;
-        float centeredY = y + (this.getHeight() - ICON_SIZE) / 2f - 1;
+        int currentX = x + HORIZONTAL_MARGIN;
 
         for (TooltipElement element : this.elements) {
             if (element instanceof TooltipElement.ImageElement img) {
+                float centeredY = y + (this.getHeight() - img.height()) / 2f;
                 guiGraphics.blit(img.texture(), currentX, (int)centeredY, 0, 0, img.width(), img.height(), img.width(), img.height());
                 currentX += img.width() + PADDING;
             } else if (element instanceof TooltipElement.TextElement txt) {
+                Component styledText = txt.text();
+
                 guiGraphics.pose().pushPose();
 
+                // Compute centered Y dynamically using the standard line height and text scale
+                float centeredY = y + (this.getHeight() - ICON_SIZE) / 2f;
                 float yOffsetText = centeredY + (ICON_SIZE / 2f) - (font.lineHeight * this.textScale / 2f);
 
                 guiGraphics.pose().translate(currentX, yOffsetText, 0);
                 guiGraphics.pose().scale(this.textScale, this.textScale, 1.0f);
 
-                guiGraphics.drawString(font, txt.text(), 0, 0, -1, false);
+                guiGraphics.drawString(font, styledText, 0, 0, -1, false);
 
                 guiGraphics.pose().popPose();
 
-                currentX += (int) (font.width(txt.text()) * this.textScale) + PADDING;
+                currentX += (int) (font.width(styledText) * this.textScale) + PADDING;
             }
         }
-    }
-
-    private List<TooltipElement> buildTooltipElements(ItemStack stack, Player player) {
-
-        List<TooltipElement> result = new ArrayList<>();
-
-        if (stack.getItem() instanceof ArmorItem armorItem) {
-            WeightStats weightStats = StealthHelper.getArmorWeight(armorItem, player);
-            result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/armor_weight.png"), ICON_SIZE, ICON_SIZE ));
-            result.add(new TooltipElement.TextElement(Component.literal(" " + weightStats.getArmorWeight().getDescription())));
-
-            return result;
-        }
-
-        CriticalStats criticalStats = DamageManager.calculateCriticalStats(stack, player);
-        PiercingStats piercingStats = DamageManager.calculatePiercingStats(stack, player);
-        SoulWeaponData soulData = stack.get(ModDataComponents.SOUL_WEAPON_DATA);
-
-        float critMultiplier = criticalStats.getFinalRounded();
-        float lethality = piercingStats.getFinalLethalityRounded();
-        float armorPenetration = piercingStats.getFinalArmorPenetrationRounded();
-
-        if (critMultiplier > 1) {
-            result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/crit.png"), ICON_SIZE, ICON_SIZE));
-            if (criticalStats.enchantmentBonus > 1) {
-                result.add(new TooltipElement.TextElement(Component.literal(" " + critMultiplier + "x").withColor(Color.YELLOW.getRGB())));
-            } else {
-                result.add(new TooltipElement.TextElement(Component.literal(" " + critMultiplier + "x")));
-            }
-        }
-
-        if (armorPenetration > 0) {
-            result.add(new TooltipElement.TextElement(Component.literal("§7 | ")));
-
-            result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/pen.png"), ICON_SIZE, ICON_SIZE));
-            result.add(new TooltipElement.TextElement(Component.literal(" " + armorPenetration + "%")));
-
-        }
-
-        if (lethality > 0) {
-            result.add(new TooltipElement.TextElement(Component.literal("§7 | ")));
-
-            result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/pen.png"), ICON_SIZE, ICON_SIZE));
-            result.add(new TooltipElement.TextElement(Component.literal(lethality + "")));
-        }
-
-        if (soulData != null) {
-            result.add(new TooltipElement.TextElement(Component.literal("§7 | ")));
-
-            result.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/soul.png"), ICON_SIZE, ICON_SIZE));
-            result.add(new TooltipElement.TextElement(Component.literal(" " + soulData.soulCount() + " souls")));
-        }
-
-        return result;
     }
 }

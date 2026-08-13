@@ -35,6 +35,7 @@ public class PlayerAnimator {
     public static final ResourceLocation ATTACK_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "attack_layer");
     public static final ResourceLocation DEFENSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "defense_layer");
     public static final ResourceLocation ACTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "action_layer");
+    public static final ResourceLocation PARKOUR_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "parkour_layer");
     public static final ResourceLocation POSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_layer");
 
     private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
@@ -42,6 +43,7 @@ public class PlayerAnimator {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(PARKOUR_LAYER, 2100, HnSPlayerParkourController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ACTION_LAYER, 2000, HnSPlayerActionController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(DEFENSE_LAYER, 1750, HnSPlayerDefenseController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ATTACK_LAYER, 1500, HnSPlayerAttackController::new);
@@ -117,14 +119,19 @@ public class PlayerAnimator {
         boolean isBash = animationId.contains("bash");
         boolean isVault = animationId.contains("vault");
         boolean isRoll = animationId.contains("roll");
-        
-        boolean isActionAnim = isDash || isBash || isVault || isRoll || animationId.contains("charge");
+        boolean isKickOff = animationId.contains("kick_off");
+        boolean isParkour = isDash || isVault || isRoll || isKickOff;
+
+        boolean isActionAnim = animationId.contains("action") || isBash || animationId.contains("charge");
         boolean isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
 
-        if (isActionAnim) {
+        if (isParkour) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
             cancelLayerSafe(clientPlayer, POSE_LAYER);
-            if (!isDash && !isBash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
+        } else if (isActionAnim) {
+            cancelLayerSafe(clientPlayer, ATTACK_LAYER);
+            cancelLayerSafe(clientPlayer, POSE_LAYER);
+            if (!isBash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             if (isBash) clientPlayer.setSprinting(false);
         } else if (isDefenseAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
@@ -132,9 +139,10 @@ public class PlayerAnimator {
         } else if (isAttackAnim) {
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
+            cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
         }
 
-        ResourceLocation targetLayer = isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : ATTACK_LAYER);
+        ResourceLocation targetLayer = isParkour ? PARKOUR_LAYER : (isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : ATTACK_LAYER));
         var animationLayer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, targetLayer);
 
         if (!(animationLayer instanceof PlayerAnimationController controller)) return;
@@ -146,6 +154,8 @@ public class PlayerAnimator {
         } else if (controller instanceof HnSPlayerActionController actionCtrl) {
             actionCtrl.speedModifier.setDynamicSpeed(1.0f);
             actionCtrl.mirrorModifier.enabled = false;
+        } else if (controller instanceof HnSPlayerParkourController parkourCtrl) {
+            parkourCtrl.mirrorModifier.enabled = false;
         }
 
         ResourceLocation animLoc = animationId.contains(":")
@@ -161,7 +171,7 @@ public class PlayerAnimator {
 
         int fadeLen = animationId.contains("sheathe") ? 5 : 3;
         AbstractFadeModifier fade = AbstractFadeModifier.standardFadeIn(fadeLen, EasingType.EASE_IN_CUBIC);
-        FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge"));
+        FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge"), isParkour);
 
         controller.setFirstPersonMode(firstPersonMode);
         controller.replaceAnimationWithFade(fade, animLoc);
@@ -171,6 +181,7 @@ public class PlayerAnimator {
         if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
         if (layerId == null) {
+            cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
@@ -207,7 +218,10 @@ public class PlayerAnimator {
         }
     }
 
-    private static FirstPersonMode determineFirstPersonMode(boolean isAction, boolean isDefense, boolean isCharge) {
+    private static FirstPersonMode determineFirstPersonMode(boolean isAction, boolean isDefense, boolean isCharge, boolean isParkour) {
+        if (isParkour) {
+            return FirstPersonMode.DISABLED;
+        }
         if (!isAction && !isDefense) {
             return HAS_FIRSTPERSON_MOD ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL;
         }

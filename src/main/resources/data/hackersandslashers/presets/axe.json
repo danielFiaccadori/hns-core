@@ -1,4 +1,5 @@
 {
+  "weaponStyle": "AXE",
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_one_handed_leftswing",

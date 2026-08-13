@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -40,6 +41,9 @@ public class PlayerHelper {
 
     private static final double HEAVY_ATTACK_SPEED = 1.4;
     private static final double LIGHT_ATTACK_SPEED = 1.9;
+
+    private static final java.util.Map<Class<?>, Boolean> INTERACTABLE_BLOCK_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Class<?>, Boolean> INTERACTABLE_ENTITY_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final Map<String, AttributeModifier> PARRY_MODIFIERS = Map.of(
             "heavy", new AttributeModifier(
@@ -243,27 +247,77 @@ public class PlayerHelper {
         }
     }
 
-    public static boolean isPointingAtInteractable(Player player) {
+    public static boolean isPointingAtInteractable(Player player, boolean isRightClick) {
+        if (player.isCrouching()) return false;
+        
         HitResult hit = player.pick(5, 0, false);
-        ItemStack currentItem = player.getMainHandItem();
+        
+        if (hit.getType() == HitResult.Type.ENTITY) {
+            if (!isRightClick) return false;
+            
+            EntityHitResult entityHit = (EntityHitResult) hit;
+            Entity entity = entityHit.getEntity();
+            return hasEntityInteraction(entity.getClass());
+        }
+        
         if (hit.getType() == HitResult.Type.BLOCK) {
-            BlockHitResult blockHitResult = (BlockHitResult) hit;
-            BlockPos blockPos = blockHitResult.getBlockPos();
+            BlockHitResult blockHit = (BlockHitResult) hit;
+            BlockPos blockPos = blockHit.getBlockPos();
             Level world = player.level();
             BlockState blockState = world.getBlockState(blockPos);
-            BlockEntity blockEntity = world.getBlockEntity(blockPos);
-            boolean isInteractiveBlock = false;
-            if (currentItem.getItem() instanceof AxeItem) {
-                isInteractiveBlock = blockState.is(BlockTags.LOGS);
-            }
-            return blockEntity != null
-                    || blockState.getBlock() instanceof DoorBlock
-                    || blockState.getBlock() instanceof TrapDoorBlock
-                    || blockState.getBlock() instanceof LeverBlock
-                    || blockState.getBlock() instanceof ButtonBlock
-                    || isInteractiveBlock;
+            
+            return hasBlockInteraction(blockState.getBlock().getClass());
         }
         return false;
+    }
+
+    public static boolean isPointingAtInteractable(Player player) {
+        return isPointingAtInteractable(player, true);
+    }
+
+    private static boolean hasBlockInteraction(Class<?> blockClass) {
+        return INTERACTABLE_BLOCK_CACHE.computeIfAbsent(blockClass, clazz -> {
+            Class<?> current = clazz;
+            while (current != null && current != net.minecraft.world.level.block.Block.class && current != net.minecraft.world.level.block.state.BlockBehaviour.class) {
+                try {
+                    current.getDeclaredMethod("useWithoutItem", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.Level.class, net.minecraft.core.BlockPos.class, net.minecraft.world.entity.player.Player.class, net.minecraft.world.phys.BlockHitResult.class);
+                    return true;
+                } catch (NoSuchMethodException ignored) {}
+                
+                try {
+                    current.getDeclaredMethod("useItemOn", net.minecraft.world.item.ItemStack.class, net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.Level.class, net.minecraft.core.BlockPos.class, net.minecraft.world.entity.player.Player.class, net.minecraft.world.InteractionHand.class, net.minecraft.world.phys.BlockHitResult.class);
+                    return true;
+                } catch (NoSuchMethodException ignored) {}
+                
+                current = current.getSuperclass();
+            }
+            return false;
+        });
+    }
+
+    private static boolean hasEntityInteraction(Class<?> entityClass) {
+        return INTERACTABLE_ENTITY_CACHE.computeIfAbsent(entityClass, clazz -> {
+            Class<?> current = clazz;
+            while (current != null && current != net.minecraft.world.entity.Entity.class && current != net.minecraft.world.entity.LivingEntity.class && current != net.minecraft.world.entity.Mob.class) {
+                try {
+                    current.getDeclaredMethod("mobInteract", net.minecraft.world.entity.player.Player.class, net.minecraft.world.InteractionHand.class);
+                    return true;
+                } catch (NoSuchMethodException ignored) {}
+                
+                try {
+                    current.getDeclaredMethod("interact", net.minecraft.world.entity.player.Player.class, net.minecraft.world.InteractionHand.class);
+                    return true;
+                } catch (NoSuchMethodException ignored) {}
+                
+                try {
+                    current.getDeclaredMethod("interactAt", net.minecraft.world.entity.player.Player.class, net.minecraft.world.phys.Vec3.class, net.minecraft.world.InteractionHand.class);
+                    return true;
+                } catch (NoSuchMethodException ignored) {}
+                
+                current = current.getSuperclass();
+            }
+            return false;
+        });
     }
 
     // Setters

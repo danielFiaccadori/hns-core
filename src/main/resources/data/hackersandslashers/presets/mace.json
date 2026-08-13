@@ -3,8 +3,7 @@
     {
       "attack": "hackersandslashers:hnsattack_dual_handed_smash_leftswing",
       "damage_multiplier": "1",
-      "haste": "2",
-      "trailParticle": "hackersandslashers:trail_smash"
+      "haste": "2"
     }
   ],
   "powerAttack": {
@@ -14,11 +13,7 @@
     "double_handed_attack": "hackersandslashers:hnsattack_dual_handed_slam",
     "maxDamageMultiplier": 2.0,
     "charge_movespeed_reduction": 0.6,
-    "jump_impulse_strength": 0.75,
-    "trigger_on_fall": true,
-    "fall_attack_threshold": 10.0,
-    "release_sound": "hackersandslashers:power_attack_swing",
-    "trailParticle": "hackersandslashers:trail_smash"
+    "release_sound": "hackersandslashers:power_attack_swing"
   },
   "idleAnimation": "hackersandslashers:mace_pose",
   "hitboxData": {

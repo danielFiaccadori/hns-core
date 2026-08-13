@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "hackersandslashers:pixeloidsans.ttf",
+      "shift": [0, 1],
+      "size": 6.5,
+      "oversample": 4.0
+    }
+  ]
+}
