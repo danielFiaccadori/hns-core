@@ -45,33 +45,29 @@ public record C2S_PacketTriggerPlayerParry(IsParryingData data, int duration) im
                 context.player().setData(ModDataAttachments.IS_PARRYING, message.data());
 
                 if (message.data.getIsParrying()) {
-                    float energyCost = 4;
+                    long now = context.player().level().getGameTime();
+                    context.player().getData(ModDataAttachments.IS_PARRYING).setGuardHardCapEnd((int) (now + 200));
 
-                    if (EnergyHelper.tryConsume(context.player(), energyCost)) {
-                        long now = context.player().level().getGameTime();
-                        context.player().getData(ModDataAttachments.IS_PARRYING).setGuardHardCapEnd((int) (now + 200));
+                    SoundEffects.playParrySwingSound(context.player());
+                    PlayerHelper.addSpeedModifier(context.player(), context.player().getMainHandItem());
 
-                        SoundEffects.playParrySwingSound(context.player());
-                        PlayerHelper.addSpeedModifier(context.player(), context.player().getMainHandItem());
+                    int startupFrames = 1;
 
-                        int startupFrames = 1;
+                    TickScheduler.schedule(() -> {
+                        var currentData = context.player().getData(ModDataAttachments.IS_PARRYING);
+                        if (currentData.getIsParrying()) {
 
-                        TickScheduler.schedule(() -> {
-                            var currentData = context.player().getData(ModDataAttachments.IS_PARRYING);
-                            if (currentData.getIsParrying()) {
+                            currentData.setParryWindow(true);
+                            currentData.syncData(context.player());
 
-                                currentData.setParryWindow(true);
-                                currentData.syncData(context.player());
-
-                                TickScheduler.schedule(() -> {
-                                    if (currentData.isParryWindow()) {
-                                        currentData.setParryWindow(false);
-                                        currentData.syncData(context.player());
-                                    }
-                                }, message.duration());
-                            }
-                        }, startupFrames);
-                    }
+                            TickScheduler.schedule(() -> {
+                                if (currentData.isParryWindow()) {
+                                    currentData.setParryWindow(false);
+                                    currentData.syncData(context.player());
+                                }
+                            }, message.duration());
+                        }
+                    }, startupFrames);
                 } else {
                     PlayerHelper.removeSpeedModifier(context.player());
                     Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_PARRYING, message.data())).setIsParrying(false);

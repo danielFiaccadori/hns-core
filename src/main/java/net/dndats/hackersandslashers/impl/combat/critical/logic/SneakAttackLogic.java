@@ -35,6 +35,10 @@ public class SneakAttackLogic extends AbstractCriticalHit {
     @Override
     public boolean canBeApplied(Entity source, LivingEntity target) {
         if (!(source instanceof Player player)) return false;
+
+        if (player.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH))) {
+            return true;
+        }
         if (target instanceof Player) {
             return !StealthHelper.isOnFov(target, player, 180)
                     || source.isInvisible();

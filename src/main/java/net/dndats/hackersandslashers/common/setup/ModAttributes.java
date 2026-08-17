@@ -50,21 +50,15 @@ public class ModAttributes {
                             .setSyncable(true)
     );
 
-    public static final DeferredHolder<Attribute, Attribute> MAX_ENERGY = ATTRIBUTES.register(
-            "max_energy", () ->
-                    new RangedAttribute("attribute.hackersandslashers.max_energy", 20, 0, 2000)
-                            .setSyncable(true)
-    );
-
-    public static final DeferredHolder<Attribute, Attribute> PARRY_RECHARGE_REDUCTION = ATTRIBUTES.register(
-            "parry_recharge_reduction", () ->
-                    new RangedAttribute("attribute.hackersandslashers.parry_recharge_reduction", 0.0, 0.0, 100.0)
+    public static final DeferredHolder<Attribute, Attribute> ENERGY_RECHARGE = ATTRIBUTES.register(
+            "energy_recharge", () ->
+                    new RangedAttribute("attribute.hackersandslashers.energy_recharge", 40.0, 1.0, 1024.0)
                             .setSyncable(true)
     );
 
     public static final DeferredHolder<Attribute, Attribute> ATTACK_REACH = ATTRIBUTES.register(
             "attack_reach", () ->
-                    new RangedAttribute("attribute.hackersandslashers.attack_reach", 0.65, 0.0, 5.0)
+                    new RangedAttribute("attribute.hackersandslashers.attack_reach", 0, 0.0, 5.0)
                             .setSyncable(true)
     );
 
@@ -72,11 +66,10 @@ public class ModAttributes {
     public static void addAttributesToPlayers(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, ModAttributes.SNEAKINESS);
         event.add(EntityType.PLAYER, ModAttributes.POSTURE);
-        event.add(EntityType.PLAYER, ModAttributes.PARRY_RECHARGE_REDUCTION);
         event.add(EntityType.PLAYER, ModAttributes.SNEAKY_ATTACK_POWER);
         event.add(EntityType.PLAYER, ModAttributes.RIPOSTE_POWER);
         event.add(EntityType.PLAYER, ModAttributes.HEADSHOT_POWER);
-        event.add(EntityType.PLAYER, ModAttributes.MAX_ENERGY);
+        event.add(EntityType.PLAYER, ModAttributes.ENERGY_RECHARGE);
         event.add(EntityType.PLAYER, ModAttributes.ATTACK_REACH);
     }
 

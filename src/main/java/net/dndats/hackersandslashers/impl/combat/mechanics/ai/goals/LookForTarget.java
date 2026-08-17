@@ -35,7 +35,13 @@ public class LookForTarget extends Goal {
     @Override
     public void start() {
         this.duration = mob.getRandom().nextInt(100);
-        this.searchAngle = mob.getRandom().nextInt(0, 180);
+        
+        if (net.dndats.hackersandslashers.utils.helper.StealthHelper.isAbsoluteStealthPlayerNearby(mob, 5.0)) {
+            this.searchAngle = mob.getRandom().nextInt(20, 50); // Confused: narrow look angle, won't turn around
+        } else {
+            this.searchAngle = mob.getRandom().nextInt(0, 180);
+        }
+        
         this.ticksPassed = 0;
     }
 

@@ -43,14 +43,7 @@ public class ParryManager {
     private static final Random lostHealthComparator = new Random();
 
     public static int getCooldown(Player player, ItemStack item) {
-//        int baseCooldown = getParryStats(item, player).parryCooldown;
-//        double reductionPercentage = PlayerHelper.getAttributeValue(player, ModAttributes.PARRY_RECHARGE_REDUCTION);
-//        reductionPercentage = Math.max(0, Math.min(100, reductionPercentage));
-//        int modifiedDuration = (int) (baseCooldown * (1 - (reductionPercentage / 100)));
-//
-//        return Math.max(15, modifiedDuration);
-
-        return 40;
+        return 20;
     }
 
     private static final HashSet<ResourceKey<DamageType>> damageSourcesAccepted = new HashSet<>(
@@ -80,7 +73,17 @@ public class ParryManager {
             float damageIncoming = event.getAmount();
             float damageAbsorbed = damageIncoming * (damageReduction / 100.0f);
 
-            float cost = Math.max(1.0f, damageAbsorbed * 0.5f);
+            float damageAfterArmor = net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(
+                    player,
+                    event.getAmount(), 
+                    event.getSource(),
+                    (float) player.getArmorValue(), 
+                    (float) player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS)
+            );
+            
+            float cost = (damageAfterArmor >= player.getHealth()) 
+                    ? net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.BLOCK_FATAL 
+                    : net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.BLOCK_MISS;
 
             if (EnergyHelper.tryConsume(player, cost)) {
                 SoundEffects.playBlockSound(player);
@@ -184,10 +187,10 @@ public class ParryManager {
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
 
         event.setAmount(calculateReducedDamage(event.getAmount(), damageReduction));
+        EnergyHelper.restoreAdditionalEnergy(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.PERFECT_PARRY_RECOVERY);
 
         if (shouldStaggerAttacker(event) && event.getSource().getEntity() instanceof LivingEntity entity) {
             EntityHelper.staggerTarget(player, entity, 30);
-            EnergyHelper.restoreAdditionalEnergy(player, (float) player.getAttributeValue(ModAttributes.MAX_ENERGY));
         }
     }
 

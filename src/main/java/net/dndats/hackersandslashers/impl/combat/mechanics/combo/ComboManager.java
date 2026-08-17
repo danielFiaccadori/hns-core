@@ -126,7 +126,9 @@ public class ComboManager {
                             
                             if (override.powerAttack.dashImpulseStrength > 0.0f && mc.player.input.up) {
                                 net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
-                                net.minecraft.world.phys.Vec3 dashVec = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(override.powerAttack.dashImpulseStrength);
+                                net.minecraft.world.phys.Vec3 dashVec = mc.player.onGround() 
+                                    ? new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(override.powerAttack.dashImpulseStrength)
+                                    : look.scale(override.powerAttack.dashImpulseStrength);
                                 totalImpulse = totalImpulse.add(dashVec);
                                 hasImpulse = true;
                             }
@@ -163,8 +165,7 @@ public class ComboManager {
         if (player == null) return;
         ClientCombatState state = getState(player);
 
-        float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);
-        float cost = maxEnergy * 0.5f;
+        float cost = 2.0f; // 1 pod
 
         if (net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() < cost) {
             net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
@@ -173,6 +174,8 @@ public class ComboManager {
         }
 
         net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.consumeEnergy(cost);
+
+        float finalMultiplier = 2.0f;
 
         PlayerHelper.setComboIndex(player, 0);
         state.currentLastAttackComboTicker = 0;
@@ -183,7 +186,7 @@ public class ComboManager {
 
             Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
-            PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack());
+            PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack(cost));
 
 
             String powerAnim = ItemHelper.isSameStyle(mc.player.getMainHandItem(), mc.player.getOffhandItem()) ? mainOverride.powerAttack.doubleHandedAttack : mainOverride.powerAttack.singleHandedAttack;
@@ -242,7 +245,7 @@ public class ComboManager {
             state.pendingAttackSounds.add(new SoundLayer("hackersandslashers:base_whoosh", 1.0f, 1.0f));
             state.pendingAttackSounds.add(new SoundLayer(sound, 1.0f, 1.0f));
 
-            float finalMultiplier = 2.0f;
+            // finalMultiplier is already calculated above
 
             float attackSpeed = ItemHelper.getAttackSpeed(attackItem, player);
             String animIdForLength = powerAnim.replace("hackersandslashers:", "");
@@ -645,7 +648,9 @@ public class ComboManager {
                 if (!override.powerAttack.triggerOnFall) {
                     if (override.powerAttack.dashImpulseStrength > 0.0f && mc.player.input.up) {
                         net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
-                        net.minecraft.world.phys.Vec3 dashVec = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(override.powerAttack.dashImpulseStrength);
+                        net.minecraft.world.phys.Vec3 dashVec = mc.player.onGround() 
+                            ? new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(override.powerAttack.dashImpulseStrength)
+                            : look.scale(override.powerAttack.dashImpulseStrength);
                         net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(mc.player, localPlayer.getDeltaMovement().add(dashVec), true, 15, true);
                     } else {
                         var invData = mc.player.getData(net.dndats.hackersandslashers.common.setup.ModDataAttachments.IS_INVULNERABLE);
@@ -656,11 +661,23 @@ public class ComboManager {
             }
             net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
             net.dndats.hackersandslashers.datapacks.enums.HitType hitType = moveDef != null ? moveDef.hitType : net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH;
-            BladeTracker.startAttackWindow(localPlayer, hitType, 1.5f, true, state.currentPowerAttackMultiplier);
+            String impactSound = override != null && override.powerAttack != null ? override.powerAttack.impactSound : null;
+            BladeTracker.startAttackWindow(localPlayer, hitType, 1.5f, true, state.currentPowerAttackMultiplier, impactSound);
         } else {
             net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
             net.dndats.hackersandslashers.datapacks.enums.HitType hitType = moveDef != null ? moveDef.hitType : net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH;
-            BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, false, 1);
+            
+            String impactSound = null;
+            var override = ItemHelper.resolvePresetStats(localPlayer.getMainHandItem());
+            int comboIndex = PlayerHelper.getComboIndex(localPlayer);
+            if (override != null && override.comboData != null && override.comboData.combos != null && comboIndex < override.comboData.combos.size()) {
+                impactSound = override.comboData.combos.get(comboIndex).impactSound;
+            }
+            if (impactSound == null && override != null && override.dualComboData != null && override.dualComboData.combos != null && comboIndex < override.dualComboData.combos.size() && PlayerHelper.wasLastAttackLeftHanded(localPlayer)) {
+                impactSound = override.dualComboData.combos.get(comboIndex).impactSound;
+            }
+            
+            BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, false, 1, impactSound);
         }
     }
 

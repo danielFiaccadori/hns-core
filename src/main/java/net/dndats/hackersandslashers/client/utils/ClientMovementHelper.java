@@ -47,9 +47,16 @@ public class ClientMovementHelper {
         }
 
         // 4. Dash Tilt (Calcula roll e pitch baseado na direção do input do jogador)
-        // Usaremos o leftImpulse para o Roll (Strafe) e o forwardImpulse para o Pitch
-        float rollDir = -player.input.leftImpulse;
-        float pitchDir = player.input.forwardImpulse;
+        boolean up = mc.options.keyUp.isDown();
+        boolean down = mc.options.keyDown.isDown();
+        boolean left = mc.options.keyLeft.isDown();
+        boolean right = mc.options.keyRight.isDown();
+
+        float forward = up == down ? 0.0F : (up ? 1.0F : -1.0F);
+        float strafe = left == right ? 0.0F : (left ? 1.0F : -1.0F);
+
+        float rollDir = -strafe;
+        float pitchDir = forward;
         
         // Se o jogador não estiver apertando nada (ex: Bash estacionário ou pulo), força um pitch dip pra frente
         if (Math.abs(rollDir) < 0.01f && Math.abs(pitchDir) < 0.01f) {

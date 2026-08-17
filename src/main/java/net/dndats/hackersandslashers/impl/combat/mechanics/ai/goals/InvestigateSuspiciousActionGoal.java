@@ -36,6 +36,8 @@ public class InvestigateSuspiciousActionGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (net.dndats.hackersandslashers.utils.helper.StealthHelper.isAbsoluteStealthPlayerNearby(mob, 5.0)) return false;
+
         return EntityHelper.hasSuspicionEntries(mob)
                 && ServerConfig.ENABLE_STEALTH_SYSTEM.get()
                 && DatapackHelper.canMobSearchTarget(mob)
@@ -103,6 +105,8 @@ public class InvestigateSuspiciousActionGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
+        if (net.dndats.hackersandslashers.utils.helper.StealthHelper.isAbsoluteStealthPlayerNearby(mob, 5.0)) return false;
+
         if (this.mob.getTarget() != null || this.currentInvestigatingEntry == null) {
             return false;
         }

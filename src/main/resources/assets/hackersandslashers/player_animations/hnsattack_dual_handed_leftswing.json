@@ -280,30 +280,6 @@
                 }
             },
             {
-                "tick":3,
-                "easing": "EASEINOUTQUAD",
-                "turn": 0,
-                "rightArm":{
-                    "scaleY":1.0
-                }
-            },
-            {
-                "tick":5,
-                "easing": "EASEINOUTQUAD",
-                "turn": 0,
-                "rightArm":{
-                    "scaleY":1.5
-                }
-            },
-            {
-                "tick":9,
-                "easing": "EASEINOUTQUAD",
-                "turn": 0,
-                "rightArm":{
-                    "scaleY":1.0
-                }
-            },
-            {
                 "tick":1,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,

@@ -45,16 +45,12 @@ public class ParryKeybindHandler {
         }
 
         if (ModKeybinds.PARRY.consumeClick() && ServerConfig.ENABLE_PARRY_SYSTEM.get()) {
-            float energyCost = 4;
-
             if (ParryManager.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
                 if (currentParryCooldown >= ParryManager.getCooldown(player, player.getWeaponItem())) {
-                    if (EnergyHelper.tryConsume(player, energyCost)) {
-                        currentParryCooldown = 0;
+                    currentParryCooldown = 0;
 
-                        Animator.playParryAnimation(player);
-                        ParryManager.triggerDefensive(7, player, true);
-                    }
+                    Animator.playParryAnimation(player);
+                    ParryManager.triggerDefensive(7, player, true);
                 }
             }
         }

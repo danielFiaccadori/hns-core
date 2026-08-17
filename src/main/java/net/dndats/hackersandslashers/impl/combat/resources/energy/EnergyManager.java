@@ -15,7 +15,7 @@ public class EnergyManager {
     private static long blinkStartTime = 0;
 
     private static boolean wasStaggeredLastTick = false;
-    private static float currentEnergy = 20.0f;
+    private static float currentEnergy = 10.0f;
 
     private static int currentEnergyRestorationDelay = 0;
 
@@ -54,7 +54,7 @@ public class EnergyManager {
         if (player == null) return 0f;
 
         long now = System.currentTimeMillis();
-        float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);
+        float maxEnergy = 10.0f;
 
         boolean isNotFull = currentEnergy < maxEnergy;
         boolean recentlyActive = (now - lastActivityTime) < FADE_DELAY_MS;
@@ -77,6 +77,7 @@ public class EnergyManager {
     }
 
     public static void restoreEnergy(ClientTickEvent.Pre event) {
+        if (Minecraft.getInstance().isPaused()) return;
         Player player = Minecraft.getInstance().player;
         if (player == null) return;
 
@@ -87,7 +88,7 @@ public class EnergyManager {
             return;
         }
 
-        float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);
+        float maxEnergy = 10.0f;
         if (currentEnergy >= maxEnergy) return;
         float regen = EnergyHelper.calculateRegenPerTick(player);
 

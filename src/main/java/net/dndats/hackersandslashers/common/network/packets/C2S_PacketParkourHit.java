@@ -11,7 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketParkourHit(int entityId, double pushX, double pushY, double pushZ) implements CustomPacketPayload {
+public record C2S_PacketParkourHit(int entityId, double pushX, double pushY, double pushZ, float cost) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketParkourHit> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "parkour_hit"));
@@ -22,12 +22,14 @@ public record C2S_PacketParkourHit(int entityId, double pushX, double pushY, dou
                 buffer.writeDouble(packet.pushX());
                 buffer.writeDouble(packet.pushY());
                 buffer.writeDouble(packet.pushZ());
+                buffer.writeFloat(packet.cost());
             }, (RegistryFriendlyByteBuf buffer) -> {
                 int entityId = buffer.readInt();
                 double px = buffer.readDouble();
                 double py = buffer.readDouble();
                 double pz = buffer.readDouble();
-                return new C2S_PacketParkourHit(entityId, px, py, pz);
+                float cost = buffer.readFloat();
+                return new C2S_PacketParkourHit(entityId, px, py, pz, cost);
             });
 
     public static void handleData(final C2S_PacketParkourHit message, final IPayloadContext context) {
@@ -44,8 +46,16 @@ public record C2S_PacketParkourHit(int entityId, double pushX, double pushY, dou
                             );
                             livingTarget.hasImpulse = true;
                             livingTarget.hurtMarked = true;
+                            
+                            if (message.cost() == net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.KICK_OFF) {
+                                livingTarget.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH, 20, 0, false, false));
+                                livingTarget.stopUsingItem();
+                            }
                             // Optionally play a sound or particle
                         }
+                    }
+                    if (message.cost() > 0) {
+                        net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper.consumeAdditionalEnergy((net.minecraft.server.level.ServerPlayer) player, message.cost());
                     }
                 }
             }).exceptionally(e -> {

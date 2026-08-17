@@ -67,28 +67,36 @@ public class Animator {
         playAnimation(player, sheatheAnimationId, 1, false);
     }
 
-    public static void playDodgeAnimation(Player player, boolean isGoingBackwards) {
+    public static void playDashAnimation(Player player) {
         net.dndats.hackersandslashers.datapacks.models.PoseDefinition pose = net.dndats.hackersandslashers.utils.helper.ItemHelper.getPoseDefinition(player.getMainHandItem());
-        
-        boolean isTwoHanded = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem()) == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
         boolean inAir = !player.onGround();
+        String anim = "dash";
+        if (pose != null) {
+            if (inAir && pose.airDashAnimation != null) anim = pose.airDashAnimation;
+            else if (pose.dashAnimation != null) anim = pose.dashAnimation;
+        }
+        playAnimation(player, anim, 1, false);
+    }
+
+    public static void playRollAnimation(Player player, boolean isGoingBackwards) {
+        net.dndats.hackersandslashers.datapacks.models.PoseDefinition pose = net.dndats.hackersandslashers.utils.helper.ItemHelper.getPoseDefinition(player.getMainHandItem());
+        boolean inAir = !player.onGround();
+        String defaultRoll = isGoingBackwards ? "roll_back" : "roll_front";
+        String anim = defaultRoll;
+        if (pose != null) {
+            if (inAir && pose.airRollAnimation != null) anim = pose.airRollAnimation;
+            else if (pose.rollAnimation != null) anim = pose.rollAnimation;
+        }
+        playAnimation(player, anim, 1, false);
+    }
+
+    public static void playDodgeAnimation(Player player, boolean isGoingBackwards) {
+        boolean isTwoHanded = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem()) == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
         
         if (PlayerHelper.isParrying(player) || isTwoHanded) {
-            String defaultDash = "dash";
-            String anim = defaultDash;
-            if (pose != null) {
-                if (inAir && pose.airDashAnimation != null) anim = pose.airDashAnimation;
-                else if (pose.dashAnimation != null) anim = pose.dashAnimation;
-            }
-            playAnimation(player, anim, 1, false);
+            playDashAnimation(player);
         } else {
-            String defaultRoll = isGoingBackwards ? "roll_back" : "roll_front";
-            String anim = defaultRoll;
-            if (pose != null) {
-                if (inAir && pose.airRollAnimation != null) anim = pose.airRollAnimation;
-                else if (pose.rollAnimation != null) anim = pose.rollAnimation;
-            }
-            playAnimation(player, anim, 1, false);
+            playRollAnimation(player, isGoingBackwards);
         }
     }
 

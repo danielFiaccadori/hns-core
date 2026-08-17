@@ -165,4 +165,20 @@ public class ModRenderTypes extends RenderType {
         return create("marked_target_overlay", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
     }
 
+    public static RenderType entityAdditiveEmissive(ResourceLocation resourceLocation) {
+        CompositeState.CompositeStateBuilder state = CompositeState.builder()
+                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                .setTextureState(new TextureStateShard(resourceLocation, false, false))
+                .setCullState(NO_CULL)
+                .setLightmapState(LIGHTMAP)
+                .setOverlayState(OVERLAY)
+                .setWriteMaskState(COLOR_WRITE)
+                .setDepthTestState(LEQUAL_DEPTH_TEST)
+                .setTransparencyState(ADDITIVE_TRANSPARENCY);
+
+        CompositeState compositeState = state.createCompositeState(true);
+
+        return create("entity_additive_emissive", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
+    }
+
 }

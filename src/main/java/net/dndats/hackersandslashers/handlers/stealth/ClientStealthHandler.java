@@ -96,7 +96,7 @@ public class ClientStealthHandler {
             poseStack.pushPose();
             poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
 
-            ResourceLocation senseTexture = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/entity/reward_orb.png");
+            ResourceLocation senseTexture = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/entity/mob_alert.png");
 
             effectsToRender.forEach((mobId, ticksLeft) -> {
                 Entity entity = level.getEntity(mobId);
@@ -115,6 +115,17 @@ public class ClientStealthHandler {
             });
 
             poseStack.popPose();
+        }
+    }
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void forceRenderHandInShadowForm(net.neoforged.neoforge.client.event.RenderHandEvent event) {
+        Player player = Minecraft.getInstance().player;
+        if (player != null && event.isCanceled()) {
+            float alpha = StealthClientManager.getShadowFormIntensity(player.getUUID());
+            if (alpha > 0.0f && alpha < 1.0f) {
+                event.setCanceled(false);
+            }
         }
     }
 

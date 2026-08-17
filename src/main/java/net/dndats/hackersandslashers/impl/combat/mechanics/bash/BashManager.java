@@ -71,8 +71,8 @@ public class BashManager {
         boolean isShieldBash = net.dndats.hackersandslashers.utils.helper.ItemHelper.isHoldingBashItem(player);
 
         // Ajustado: Weapon Bash (Knockback forte), Shield Bash (Knockback fraco)
-        double baseBash = getBashStrength() * (isShieldBash ? 0.3 : 0.8); 
-        double scaling = (player.getMaxHealth() + player.getAbsorptionAmount() + player.getArmorValue()) * (isShieldBash ? 0.002 : 0.005);
+        double baseBash = getBashStrength() * (isShieldBash ? 0.3 : 0.8);
+        double scaling = (player.getHealth() + player.getAbsorptionAmount()) * (isShieldBash ? 0.002 : 0.005);
         double strength = baseBash + scaling;
         
         target.knockback(strength, -dx, -dz);
@@ -85,10 +85,9 @@ public class BashManager {
                 net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager.cancel(targetPlayer);
             }
         } else {
-            // Controle de grupo extra para Mobs: Stagger APENAS para Shield Bash
-            if (isShieldBash) {
-                target.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, 30, 0, false, false));
-            }
+            // Controle de grupo extra para Mobs: Flinch
+            target.addEffect(new MobEffectInstance(ModMobEffects.FLINCH, 20, 0, false, false));
+            target.stopUsingItem();
             
             // Se for um Creeper, interrompe a explosão e zera o tempo
             if (target instanceof net.minecraft.world.entity.monster.Creeper creeper) {
@@ -121,6 +120,20 @@ public class BashManager {
 
         net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness handedness = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem());
         return handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
+    }
+
+    public static void checkWallCollision(LivingEntity entity) {
+        if (entity.level().isClientSide) return;
+        if (entity.hasEffect(ModMobEffects.FLINCH) && entity.horizontalCollision) {
+            // Check if hurtTime is recent or we can just apply it anytime horizontalCollision happens during Flinch
+            entity.removeEffect(ModMobEffects.FLINCH);
+            entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, 30, 0, false, false));
+            
+            if (entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                PacketDistributor.sendToPlayersInDimension(serverLevel, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle(entity.getId()));
+            }
+            entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
     }
 
 }

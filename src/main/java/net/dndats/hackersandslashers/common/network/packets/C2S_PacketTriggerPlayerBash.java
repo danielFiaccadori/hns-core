@@ -44,9 +44,7 @@ public record C2S_PacketTriggerPlayerBash(IsBashingData data, int duration) impl
                         message.data().serializeNBT(context.player().registryAccess()));
                 context.player().setData(ModDataAttachments.IS_BASHING, message.data());
                 if (message.data.isBashing()) {
-                    float energyCost = 10;
-
-                    if (EnergyHelper.tryConsume(context.player(), energyCost)) {
+                    if (EnergyHelper.tryConsume(context.player(), net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.BASH)) {
                         SoundEffects.playBashSwingSound(context.player());
                         TickScheduler.schedule(() -> {
                             PlayerHelper.removeSpeedModifier(context.player());

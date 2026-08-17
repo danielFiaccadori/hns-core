@@ -8,13 +8,14 @@ import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
-public class DamageFlashGeoLayer<T extends LivingEntity & GeoAnimatable> extends GeoRenderLayer<T> {
+public class DamageFlashGeoLayer<T extends Entity & GeoAnimatable> extends GeoRenderLayer<T> {
 
     public DamageFlashGeoLayer(GeoEntityRenderer<T> entityRendererIn) {
         super(entityRendererIn);
@@ -22,14 +23,18 @@ public class DamageFlashGeoLayer<T extends LivingEntity & GeoAnimatable> extends
 
     @Override
     public void render(PoseStack poseStack, T entity, BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        FlashInfo info = DamageFlashManager.getFlashInfo(entity);
+        if (!(entity instanceof LivingEntity livingEntity)) {
+            return;
+        }
+
+        FlashInfo info = DamageFlashManager.getFlashInfo(livingEntity);
         if (info == null) {
             return;
         }
 
         long age = System.currentTimeMillis() - info.spawnTime();
         if (age > 50) {
-            DamageFlashManager.clearFlash(entity);
+            DamageFlashManager.clearFlash(livingEntity);
             return;
         }
 

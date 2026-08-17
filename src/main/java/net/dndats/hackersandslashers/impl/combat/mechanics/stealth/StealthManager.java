@@ -294,6 +294,11 @@ public class StealthManager {
             return;
         }
 
+        String soundName = event.getSound().value().getLocation().getPath().toLowerCase();
+        if (soundName.contains("teleport") || soundName.contains("tp")) {
+            return;
+        }
+
         if (event.getSound().toString().contains("step")) {
             AABB playerSearchArea = new AABB(event.getPosition(), event.getPosition()).inflate(1.5);
             List<Player> playersNearSound = event.getLevel().getEntitiesOfClass(Player.class, playerSearchArea);
@@ -302,6 +307,11 @@ public class StealthManager {
             }
 
             Player player = playersNearSound.getFirst();
+
+            if (player.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH))) {
+                return;
+            }
+
             StealthHelper.processPlayerStepSound(event.getOriginalVolume(), player);
         }
     }
@@ -312,6 +322,11 @@ public class StealthManager {
         if (event.getSound() == null) return;
 
         SoundEvent sound = event.getSound().value();
+        String soundName = sound.getLocation().getPath().toLowerCase();
+        if (soundName.contains("teleport") || soundName.contains("tp")) {
+            return;
+        }
+
         if (ServerConfig.isSoundAllowed(sound)) {
 
             AABB broadSearchArea = new AABB(event.getPosition(), event.getPosition()).inflate(UPDATE_RANGE);
@@ -320,6 +335,10 @@ public class StealthManager {
             List<Player> playersNearSound = event.getLevel().getEntitiesOfClass(Player.class, new AABB(event.getPosition(), event.getPosition()).inflate(5));
             if (playersNearSound.isEmpty()) return;
             Player closestPlayer = playersNearSound.getFirst();
+
+            if (closestPlayer.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH))) {
+                return;
+            }
 
             for (Mob mob : nearbyMobs) {
                 double mobHearingRange = DatapackHelper.getMobListeningRange(mob);

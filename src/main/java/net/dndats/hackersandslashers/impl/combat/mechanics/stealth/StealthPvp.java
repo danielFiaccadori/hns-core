@@ -36,6 +36,15 @@ public class StealthPvp {
         if (isRenderingShadowForm) return;
 
         Player player = event.getEntity();
+        boolean isLocalPlayer = player == Minecraft.getInstance().player;
+
+        if (isLocalPlayer) {
+            boolean hasAbsolute = player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH));
+            if (!hasAbsolute) {
+                // Vanilla invisibility local player shouldn't use the full-body shadow form replacement
+                return;
+            }
+        }
 
         float currentAlpha = StealthClientManager.getShadowFormIntensity(player.getUUID());
 
@@ -68,13 +77,21 @@ public class StealthPvp {
         }
 
         for (Player player : observerPlayer.level().players()) {
-            if (player.getUUID().equals(observerPlayer.getUUID())) {
-                continue;
+            boolean isLocalPlayer = player.getUUID().equals(observerPlayer.getUUID());
+            boolean shouldBeInStealth;
+
+            if (isLocalPlayer) {
+                shouldBeInStealth = player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH)) || player.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY);
+            } else {
+                shouldBeInStealth = isPvpStealth(player, observerPlayer);
             }
 
-            boolean shouldBeInStealth = isPvpStealth(player, observerPlayer);
-
-            float targetAlpha = shouldBeInStealth ? SHADOW_FORM_ALPHA : 1.0f;
+            float targetAlpha;
+            if (shouldBeInStealth) {
+                targetAlpha = isLocalPlayer ? 0.3f : SHADOW_FORM_ALPHA;
+            } else {
+                targetAlpha = 1.0f;
+            }
 
             float currentAlpha = StealthClientManager.getShadowFormIntensity(player.getUUID());
 

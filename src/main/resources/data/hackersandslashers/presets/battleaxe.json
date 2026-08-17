@@ -1,5 +1,6 @@
 {
   "weaponStyle": "BATTLEAXE",
+  "scale_override": 1.5,
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
@@ -28,7 +29,11 @@
   "critAttack": "hackersandslashers:hnsattack_crit_rh",
   "idleAnimation": "hackersandslashers:dual_handed_pose",
   "hitboxData": {
-    "visuals": {}
-  },
-  "scale_override": 1.35
+    "hitboxStart": [0.0, 0.0, 0.0],
+    "hitboxEnd": [0.0, 2.0, 0.0],
+    "visuals": {
+      "trailStart": [0.0, 0.0, 0.0],
+      "trailEnd": [0.0, 2.0, 0.0]
+    }
+  }
 }

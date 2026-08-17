@@ -32,20 +32,8 @@ public class CustomWeaponBakedModel extends BakedModelWrapper<BakedModel> {
             WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(itemLocation);
 
             if (override != null) {
-                // Apply offsets if present
-                float offsetX = override.offset_x != null ? override.offset_x : 0.0f;
-                float offsetY = override.offset_y != null ? override.offset_y : 0.0f;
-                float offsetZ = override.offset_z != null ? override.offset_z : 0.0f;
-
-                if (offsetX != 0.0f || offsetY != 0.0f || offsetZ != 0.0f) {
-                    poseStack.translate(offsetX, offsetY, offsetZ);
-                }
-
-                // Apply scale override if present
-                if (override.scale_override != null && override.scale_override != 1.0f) {
-                    float scale = override.scale_override;
-                    poseStack.scale(scale, scale, scale);
-                }
+                // Transformations are now handled natively in ItemInHandRenderer
+                // This ensures full compatibility with BEWLR and GeckoLib animated models
             }
         }
 

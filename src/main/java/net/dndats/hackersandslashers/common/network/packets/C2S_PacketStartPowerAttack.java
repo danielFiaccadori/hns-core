@@ -10,21 +10,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketStartPowerAttack() implements CustomPacketPayload {
+public record C2S_PacketStartPowerAttack(float remainingCost) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketStartPowerAttack> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "start_power_attack"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketStartPowerAttack> STREAM_CODEC =
-            StreamCodec.unit(new C2S_PacketStartPowerAttack());
+            StreamCodec.composite(
+                    net.minecraft.network.codec.ByteBufCodecs.FLOAT, C2S_PacketStartPowerAttack::remainingCost,
+                    C2S_PacketStartPowerAttack::new
+            );
 
     public static void handleData(final C2S_PacketStartPowerAttack message, final IPayloadContext context) {
         context.enqueueWork(() -> {
             ServerPlayer player = (ServerPlayer) context.player();
-            float maxEnergy = (float) player.getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.MAX_ENERGY);
-            float cost = maxEnergy * 0.5f;
-
-            EnergyHelper.consumeAdditionalEnergy(player, cost);
+            if (message.remainingCost() > 0) {
+                EnergyHelper.consumeAdditionalEnergy(player, message.remainingCost());
+            }
         });
     }
 

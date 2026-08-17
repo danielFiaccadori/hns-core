@@ -44,8 +44,7 @@ public class BashKeybindHandler {
         if (!BashManager.canBash(player)) return false;
 
         if (currentBashCooldown >= BashManager.getCooldown(player)) {
-            float energyCost = 10;
-            if (EnergyHelper.tryConsume(player, energyCost)) {
+            if (EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.BASH)) {
                 currentBashCooldown = 0;
                 Animator.playBashAnimation(player);
                 BashManager.triggerBashing(5, player);

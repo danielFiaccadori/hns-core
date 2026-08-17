@@ -1,9 +1,18 @@
 {
+  "weaponStyle": "MACE",
+  "scale_override": 1.5,
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_dual_handed_smash_leftswing",
       "damage_multiplier": "1",
-      "haste": "2"
+      "haste": "2",
+      "impact_sound": "hackersandslashers:mace_impact"
+    },
+    {
+      "attack": "hackersandslashers:hnsattack_dual_handed_smash_rightswing",
+      "damage_multiplier": "1",
+      "haste": "2",
+      "impact_sound": "hackersandslashers:mace_impact"
     }
   ],
   "powerAttack": {
@@ -13,11 +22,16 @@
     "double_handed_attack": "hackersandslashers:hnsattack_dual_handed_slam",
     "maxDamageMultiplier": 2.0,
     "charge_movespeed_reduction": 0.6,
-    "release_sound": "hackersandslashers:power_attack_swing"
+    "release_sound": "hackersandslashers:power_attack_swing",
+    "impact_sound": "hackersandslashers:mace_impact"
   },
   "idleAnimation": "hackersandslashers:mace_pose",
   "hitboxData": {
-    "visuals": {}
-  },
-  "scale_override": 2
+    "hitboxStart": [0.0, 0.0, 0.0],
+    "hitboxEnd": [0.0, 1.7, 0.0],
+    "visuals": {
+      "trailStart": [0.0, 0.0, 0.0],
+      "trailEnd": [0.0, 1.7, 0.0]
+    }
+  }
 }

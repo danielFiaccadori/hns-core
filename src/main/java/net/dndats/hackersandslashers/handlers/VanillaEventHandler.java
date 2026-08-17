@@ -47,4 +47,17 @@ public class VanillaEventHandler {
         }
     }
 
+    @SubscribeEvent
+    public static void onEntityTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity entity) {
+            net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager.checkWallCollision(entity);
+
+            if (entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER)) {
+                if (entity.isUsingItem()) {
+                    entity.stopUsingItem();
+                }
+            }
+        }
+    }
+
 }

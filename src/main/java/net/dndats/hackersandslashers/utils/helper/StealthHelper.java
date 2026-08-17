@@ -30,6 +30,11 @@ import java.util.Optional;
 
 public class StealthHelper {
 
+    public static boolean isAbsoluteStealthPlayerNearby(Mob mob, double radius) {
+        return mob.level().getEntitiesOfClass(Player.class, mob.getBoundingBox().inflate(radius)).stream()
+                .anyMatch(p -> p.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH)));
+    }
+
     public static double getSneakiness(Player player) {
         return PlayerHelper.getAttributeValue(player, ModAttributes.SNEAKINESS);
     }

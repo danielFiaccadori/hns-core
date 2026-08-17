@@ -110,18 +110,19 @@ public class OverlayHelper {
         );
     }
 
-    public static void renderEnergyOverlay(RenderGuiEvent.Pre event, String barTexturePath, Player player, float alpha, boolean isStaggered) {
+    public static void renderEnergyOverlay(RenderGuiEvent.Pre event, double currentEnergy, Player player, float alpha, boolean isStaggered) {
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();
         int width = (int) (window.getScreenWidth() / scale);
         int height = (int) (window.getScreenHeight() / scale);
 
-        int textureWidth = 80;
-        int textureHeight = 9;
+        int textureWidth = 17;
+        int textureHeight = 7;
+        int spacing = -1;
         int xOffset = 0;
         int yOffset = -22;
 
-        int posX = (width / 2) + 10 + xOffset;
+        int startX = (width / 2) + 10 + xOffset;
         int posY = height - 39 - textureHeight + 20 + yOffset;
 
         boolean hasBubbles = player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
@@ -154,7 +155,6 @@ public class OverlayHelper {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
 
         boolean hasHunger = player.hasEffect(MobEffects.HUNGER);
-        boolean hasSaturation = player.getFoodData().getSaturationLevel() > 0;
 
         if (isStaggered) {
             RenderSystem.setShaderColor(1.0f, 0.2f, 0.2f, alpha);
@@ -164,92 +164,42 @@ public class OverlayHelper {
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
         }
 
-        event.getGuiGraphics().blit(
-                ResourceLocation.parse(barTexturePath),
-                posX + shakeX, posY + shakeY,
-                0, 0,
-                textureWidth, textureHeight,
-                textureWidth, textureHeight
-        );
+        for (int i = 0; i < 5; i++) {
+            double energyOffset = (4 - i) * 20.0;
+            double podEnergy = currentEnergy - energyOffset;
 
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
+            String podTexture;
+            if (podEnergy <= 0) {
+                podTexture = "hackersandslashers:textures/screens/energy/energy_empty.png";
+            } else if (podEnergy < 20) {
+                if (i == 0) {
+                    podTexture = "hackersandslashers:textures/screens/energy/energy_1_full.png";
+                } else {
+                    podTexture = "hackersandslashers:textures/screens/energy/energy_1.png";
+                }
+            } else {
+                if (i == 0) {
+                    podTexture = "hackersandslashers:textures/screens/energy/energy_2_full.png";
+                } else {
+                    podTexture = "hackersandslashers:textures/screens/energy/energy_2.png";
+                }
+            }
 
-        if (hasSaturation && !isStaggered) {
-            renderGlintEffect(event, posX, posY, textureWidth, textureHeight, alpha);
-        }
+            int podX = startX + i * (textureWidth + spacing);
 
-        if (isStaggered) {
             event.getGuiGraphics().blit(
-                    ResourceLocation.parse("hackersandslashers:textures/screens/energy/energy_shattered.png"),
-                    posX + shakeX, posY + shakeY,
+                    ResourceLocation.parse(podTexture),
+                    podX + shakeX, posY + shakeY,
                     0, 0,
                     textureWidth, textureHeight,
                     textureWidth, textureHeight
             );
-        }
-
-        long now = System.currentTimeMillis();
-        long timeSinceBlinkStart = now - EnergyManager.getBlinkStartTime();
-        long blinkDuration = 200;
-
-        if (timeSinceBlinkStart < blinkDuration) {
-
-//            float blinkAlpha = (float) (Math.abs(Math.sin((double) timeSinceBlinkStart / blinkDuration * Math.PI)) * 0.7f + 0.3f); <- faded
-            float blinkAlpha = 1;
-
-
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * blinkAlpha);
-
-            event.getGuiGraphics().blit(
-                    ResourceLocation.parse("hackersandslashers:textures/screens/energy/energy_blink.png"),
-                    posX + shakeX, posY + shakeY,
-                    0, 0,
-                    textureWidth, textureHeight,
-                    textureWidth, textureHeight
-            );
-
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         }
 
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-    }
-
-    private static void renderGlintEffect(RenderGuiEvent.Pre event, int x, int y, int width, int height, float alpha) {
-//        long time = System.currentTimeMillis();
-//
-//        long offset = time % 2000;
-//
-//        double smoothX = ((double) offset / 2000.0) * (width * 2) - width;
-//
-//        int stepSize = 7;
-//
-//        int steppedX = (int) (Math.floor(smoothX / stepSize) * stepSize);
-//
-//        Window window = Minecraft.getInstance().getWindow();
-//        double scale = window.getGuiScale();
-//
-//        RenderSystem.enableScissor(
-//                (int) (x * scale),
-//                (int) (window.getHeight() - ((y + height) * scale)),
-//                (int) (width * scale),
-//                (int) (height * scale)
-//        );
-//
-//        RenderSystem.setShaderColor(1.0f, 1.0f, 0.6f, alpha * 0.6f);
-//
-//        event.getGuiGraphics().blit(
-//                ResourceLocation.parse("hackersandslashers:textures/screens/energy/energy_glint.png"),
-//                x + steppedX, y,
-//                0, 0,
-//                width, height,
-//                width, height
-//        );
-//
-//        RenderSystem.disableScissor();
-//        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
     /**

@@ -1,5 +1,6 @@
 {
   "weaponStyle": "SPEAR",
+  "scale_override": 2.0,
   "combos": [
     {
       "attack": "hnsattack_one_handed_fast_thrust",
@@ -27,6 +28,11 @@
   },
   "idleAnimation": "hackersandslashers:one_handed_pose",
   "hitboxData": {
-    "visuals": {}
+    "hitboxStart": [0.0, 0.0, 0.0],
+    "hitboxEnd": [0.0, 2.5, 0.0],
+    "visuals": {
+      "trailStart": [0.0, 0.0, 0.0],
+      "trailEnd": [0.0, 2.5, 0.0]
+    }
   }
 }

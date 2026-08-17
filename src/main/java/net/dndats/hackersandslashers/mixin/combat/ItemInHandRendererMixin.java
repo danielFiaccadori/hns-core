@@ -248,6 +248,51 @@ public class ItemInHandRendererMixin {
         }
     }
 
+    @Inject(method = "renderItem", at = @At("HEAD"))
+    private void HnS$applyWeaponTransforms(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, boolean isLeftHand, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+        if (displayContext != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND &&
+            displayContext != ItemDisplayContext.FIRST_PERSON_LEFT_HAND &&
+            displayContext != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND &&
+            displayContext != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
+            return;
+        }
+
+        if (stack.isEmpty()) return;
+
+        var override = ItemHelper.resolvePresetStats(stack);
+        if (override != null) {
+            float offsetX = override.offset_x != null ? override.offset_x : 0.0f;
+            float offsetY = override.offset_y != null ? override.offset_y : 0.0f;
+            float offsetZ = override.offset_z != null ? override.offset_z : 0.0f;
+
+            if (offsetX != 0.0f || offsetY != 0.0f || offsetZ != 0.0f) {
+                poseStack.translate(offsetX, offsetY, offsetZ);
+            }
+
+            if (override.scale_override != null) {
+                var analysis = WeaponAnalyzerCache.getAnalysis(stack);
+
+                if (override.scale_override.size() >= 3) {
+                    float dx = analysis.modelBounds[0] * analysis.modelScale;
+                    float dy = analysis.modelBounds[1] * analysis.modelScale;
+                    float dz = analysis.modelBounds[2] * analysis.modelScale;
+
+                    float scaleX = dx > 0.001f ? override.scale_override.get(0) / dx : 1.0f;
+                    float scaleY = dy > 0.001f ? override.scale_override.get(1) / dy : 1.0f;
+                    float scaleZ = dz > 0.001f ? override.scale_override.get(2) / dz : 1.0f;
+
+                    poseStack.scale(scaleX, scaleY, scaleZ);
+                } else if (override.scale_override.size() == 1) {
+                    float baseLength = analysis.modelLength * analysis.modelScale;
+                    if (baseLength > 0.001f) {
+                        float s = override.scale_override.get(0) / baseLength;
+                        poseStack.scale(s, s, s);
+                    }
+                }
+            }
+        }
+    }
+
     // --- Resolution helpers: JSON override → heuristic fallback ---
 
     /**
@@ -283,8 +328,7 @@ public class ItemInHandRendererMixin {
             Vector3f override = hitboxData.getTrailStart();
             if (override != null) return new Vector3f(override.x, override.y * multiplier, override.z);
         }
-        // TEMPORARY FOR DEBUGGING: Use full weapon length for trails (same as hitbox)
-        return new Vector3f(0.0f, weaponLength * analysis.weaponStartRatio * multiplier, 0.0f);
+        return new Vector3f(0.0f, weaponLength * analysis.bladeStartRatio * multiplier, 0.0f);
     }
 
     /**
@@ -296,7 +340,6 @@ public class ItemInHandRendererMixin {
             Vector3f override = hitboxData.getTrailEnd();
             if (override != null) return new Vector3f(override.x, override.y * multiplier, override.z);
         }
-        // TEMPORARY FOR DEBUGGING: Use full weapon length for trails (same as hitbox)
-        return new Vector3f(0.0f, weaponLength * analysis.weaponEndRatio * multiplier, 0.0f);
+        return new Vector3f(0.0f, weaponLength * analysis.bladeEndRatio * multiplier, 0.0f);
     }
 }

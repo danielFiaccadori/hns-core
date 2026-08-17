@@ -28,6 +28,7 @@ public class PowerAttackData {
     public String releaseSound;
     public UsedHand usedHand;
     public String trailParticle;
+    public String impactSound;
 
     public Float maxDamageMultiplier = 2.0F;
     public Float releaseMovespeedBoost = 1.0F;
@@ -57,6 +58,7 @@ public class PowerAttackData {
         if (obj.has("trigger_on_fall")) powerAttackData.triggerOnFall = obj.get("trigger_on_fall").getAsBoolean();
         if (obj.has("fall_attack_threshold")) powerAttackData.fallAttackThreshold = obj.get("fall_attack_threshold").getAsFloat();
         if (obj.has("trailParticle")) powerAttackData.trailParticle = obj.get("trailParticle").getAsString();
+        if (obj.has("impact_sound")) powerAttackData.impactSound = obj.get("impact_sound").getAsString();
         return powerAttackData;
     }
 }

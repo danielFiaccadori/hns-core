@@ -108,5 +108,13 @@ public class CombatStats {
         return damageDealt;
     }
 
+    /**
+     * Returns the total combat contribution score for this participant.
+     * Used for proportional XP distribution in group fights.
+     */
+    public double getCombatScore() {
+        return damageDealt + damageAbsorbed + effectTicksApplied + healingDone;
+    }
+
 }
 

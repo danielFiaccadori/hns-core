@@ -154,6 +154,41 @@ public class ClientHandler {
                     event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(soulElements)));
                     insertionIndex++;
                 }
+                // Add Attack Reach
+                double baseReach = player != null ? player.getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.ATTACK_REACH) : 0.0;
+                float weaponReach = 0.0f;
+                if (override != null && override.hitboxData != null) {
+                    org.joml.Vector3f trailEnd = override.hitboxData.getTrailEnd();
+                    if (trailEnd != null) {
+                        float multiplier = override.hitboxData.rangeMultiplier != null ? override.hitboxData.rangeMultiplier : 1.0f;
+                        weaponReach = trailEnd.y * multiplier;
+                    }
+                }
+                
+                if (weaponReach == 0.0f) {
+                    var analysis = net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache.getAnalysis(stack);
+                    float baseLen = analysis.modelLength * analysis.modelScale;
+                    weaponReach = baseLen * analysis.bladeEndRatio;
+                    if (override != null && override.hitboxData != null && override.hitboxData.rangeMultiplier != null) {
+                        weaponReach *= override.hitboxData.rangeMultiplier;
+                    }
+                    if (override != null && override.scale_override != null) {
+                        if (override.scale_override.size() >= 3) {
+                            weaponReach *= (override.scale_override.get(1) / (analysis.modelBounds[1] * analysis.modelScale));
+                        } else if (override.scale_override.size() == 1) {
+                            weaponReach *= (override.scale_override.get(0) / baseLen);
+                        }
+                    }
+                }
+
+                double totalReach = baseReach + weaponReach;
+                if (totalReach > 0) {
+                    java.util.List<net.dndats.hackersandslashers.impl.tooltips.TooltipElement> reachElements = new java.util.ArrayList<>();
+                    reachElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.ImageElement(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/attack_reach.png"), 9, 9));
+                    reachElements.add(new net.dndats.hackersandslashers.impl.tooltips.TooltipElement.TextElement(buildStatText(String.format(java.util.Locale.US, "%.1f", totalReach), "Attack Reach", false)));
+                    event.getTooltipElements().add(insertionIndex, Either.right(new StatTooltipComponent(reachElements)));
+                    insertionIndex++;
+                }
             }
 
             if (override != null && override.tooltipData != null) {

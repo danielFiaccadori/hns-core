@@ -21,18 +21,23 @@ public class EnergyHelper {
 
     public static void consumeEnergyGradually(Player player, boolean condition, float amount, int intervalTicks, float limitPercentage) {
         String tickKey = "hns_gradual_drain_tick";
+        String consumedKey = "hns_gradual_drain_consumed";
         if (condition) {
             int currentTicks = player.getPersistentData().getInt(tickKey);
+            float totalConsumed = player.getPersistentData().getFloat(consumedKey);
             currentTicks++;
 
             if (currentTicks >= intervalTicks) {
                 currentTicks = 0;
                 float currentEnergy = player.level().isClientSide() ? EnergyManager.getCurrentEnergy() : player.getData(ModDataAttachments.CURRENT_ENERGY);
-                float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);
+                float maxEnergy = 10.0f;
                 float limit = maxEnergy * (limitPercentage / 100f);
 
-                if (currentEnergy > limit) {
+                if (currentEnergy > limit && totalConsumed < 8.0f) {
                     float toConsume = Math.min(amount, currentEnergy - limit);
+                    toConsume = Math.min(toConsume, 8.0f - totalConsumed);
+                    
+                    player.getPersistentData().putFloat(consumedKey, totalConsumed + toConsume);
                     
                     if (player.level().isClientSide()) {
                         handleClientSide(player, toConsume);
@@ -50,6 +55,7 @@ public class EnergyHelper {
         } else {
             // Reset the counter when the condition is false
             player.getPersistentData().putInt(tickKey, 0);
+            player.getPersistentData().putFloat(consumedKey, 0f);
         }
     }
 
@@ -70,11 +76,13 @@ public class EnergyHelper {
         float foodLevel = player.getFoodData().getFoodLevel();
         if (foodLevel <= 6) return 0;
 
-        float saturation = Math.min(20, player.getFoodData().getSaturationLevel());
-        float baseRegen = foodLevel * 0.005F;
-        float saturationMultiplier = 1.0F + (saturation / 20.0f);
+        int rechargeTicks = (int) player.getAttributeValue(ModAttributes.ENERGY_RECHARGE);
+        if (rechargeTicks <= 0) rechargeTicks = 20;
 
-        return baseRegen * saturationMultiplier;
+        if (player.tickCount % rechargeTicks == 0) {
+            return 1.0f;
+        }
+        return 0f;
     }
 
     public static boolean tryConsume(Player player, float amount) {
@@ -92,7 +100,7 @@ public class EnergyHelper {
 
         if (player instanceof ServerPlayer serverPlayer) {
             float currentEnergy = player.getData(ModDataAttachments.CURRENT_ENERGY);
-            float maxEnergy = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY);
+            float maxEnergy = 10.0f;
             float newEnergy = Math.min(maxEnergy, currentEnergy + amount);
             player.setData(ModDataAttachments.CURRENT_ENERGY, newEnergy);
             

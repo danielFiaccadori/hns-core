@@ -29,6 +29,7 @@ public class WeaponComboStep {
     public String moveId;
     public String attackSound; // Deprecated
     public java.util.List<SoundLayer> sounds = new java.util.ArrayList<>();
+    public String impactSound;
     public Float damageMultiplier;
     public Float haste;
     public UsedHand usedHand;
@@ -51,6 +52,7 @@ public class WeaponComboStep {
         if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
         if (obj.has("trailParticle")) step.trailParticle = obj.get("trailParticle").getAsString();
+        if (obj.has("impact_sound")) step.impactSound = obj.get("impact_sound").getAsString();
         return step;
     }
 }

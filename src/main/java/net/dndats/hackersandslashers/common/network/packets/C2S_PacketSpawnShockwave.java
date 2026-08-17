@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketSpawnShockwave(double x, double y, double z, float radius) implements CustomPacketPayload {
+public record C2S_PacketSpawnShockwave(double x, double y, double z, float radius, String impactSound) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketSpawnShockwave> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spawn_shockwave"));
@@ -26,8 +26,17 @@ public record C2S_PacketSpawnShockwave(double x, double y, double z, float radiu
                         buf.writeDouble(msg.y());
                         buf.writeDouble(msg.z());
                         buf.writeFloat(msg.radius());
+                        buf.writeUtf(msg.impactSound != null ? msg.impactSound : "");
                     },
-                    (buf) -> new C2S_PacketSpawnShockwave(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat())
+                    (buf) -> {
+                        double x = buf.readDouble();
+                        double y = buf.readDouble();
+                        double z = buf.readDouble();
+                        float radius = buf.readFloat();
+                        String impactSound = buf.readUtf();
+                        if (impactSound.isEmpty()) impactSound = null;
+                        return new C2S_PacketSpawnShockwave(x, y, z, radius, impactSound);
+                    }
             );
 
     public static void handleData(final C2S_PacketSpawnShockwave message, final IPayloadContext context) {
@@ -45,7 +54,7 @@ public record C2S_PacketSpawnShockwave(double x, double y, double z, float radiu
             double spawnZ = message.z();
             float radius = message.radius();
 
-            SoundEffects.playGroundImpactSound(player, new BlockPos((int)spawnX, (int)spawnY, (int)spawnZ));
+            SoundEffects.playGroundImpactSound(player, new BlockPos((int)spawnX, (int)spawnY, (int)spawnZ), message.impactSound());
 
             // Broadcast the new particle to everyone tracking the area
             PacketDistributor.sendToPlayersInDimension(level, new S2C_PacketSpawnShockwaveParticle(spawnX, spawnY, spawnZ, radius));

@@ -47,7 +47,9 @@ public class WeaponAnalyzerCache {
         /** Model physical length derived from BakedQuad bounds. */
         public final float modelLength;
 
-        public WeaponAnalysis(int color, float bladeStartRatio, float bladeEndRatio, float modelScale, float modelLength) {
+        public final float[] modelBounds;
+
+        public WeaponAnalysis(int color, float bladeStartRatio, float bladeEndRatio, float modelScale, float modelLength, float[] modelBounds) {
             this.color = color;
             this.bladeStartRatio = bladeStartRatio;
             this.bladeEndRatio = bladeEndRatio;
@@ -55,11 +57,12 @@ public class WeaponAnalyzerCache {
             this.weaponEndRatio = 1.0f;
             this.modelScale = modelScale;
             this.modelLength = modelLength;
+            this.modelBounds = modelBounds;
         }
     }
 
     private static final Map<Item, WeaponAnalysis> CACHE = new HashMap<>();
-    private static final WeaponAnalysis DEFAULT_ANALYSIS = new WeaponAnalysis(0xFFFFFFFF, 0.1f, 1.0f, 1.0f, 1.5f);
+    private static final WeaponAnalysis DEFAULT_ANALYSIS = new WeaponAnalysis(0xFFFFFFFF, 0.1f, 1.0f, 1.0f, 1.5f, new float[]{1.0f, 1.0f, 0.0625f});
 
     public static WeaponAnalysis getAnalysis(ItemStack stack) {
         if (stack.isEmpty()) return DEFAULT_ANALYSIS;
@@ -132,12 +135,12 @@ public class WeaponAnalyzerCache {
         }
 
         if (sprite == null || sprite.contents() == null) {
-            return new WeaponAnalysis(finalColor, 0.1f, 1.0f, modelScale, modelLength);
+            return new WeaponAnalysis(finalColor, 0.1f, 1.0f, modelScale, modelLength, new float[]{dx, dy, dz});
         }
 
         NativeImage image = sprite.contents().getOriginalImage();
         if (image == null) {
-            return new WeaponAnalysis(finalColor, 0.1f, 1.0f, modelScale, modelLength);
+            return new WeaponAnalysis(finalColor, 0.1f, 1.0f, modelScale, modelLength, new float[]{dx, dy, dz});
         }
 
         int width = image.getWidth();
@@ -191,7 +194,7 @@ public class WeaponAnalyzerCache {
             }
         }
 
-        if (pixelCount == 0) return new WeaponAnalysis(finalColor, 0.1f, 1.0f, modelScale, modelLength);
+        if (pixelCount == 0) return new WeaponAnalysis(finalColor, 0.1f, 1.0f, modelScale, modelLength, new float[]{dx, dy, dz});
 
         // --- Compute average color ---
         if (finalColor == 0xFFFFFFFF) {
@@ -232,7 +235,13 @@ public class WeaponAnalyzerCache {
 
         bladeStartRatio = Math.max(0.05f, Math.min(0.9f, bladeStartRatio));
 
-        return new WeaponAnalysis(finalColor, bladeStartRatio, 1.0f, modelScale, modelLength);
+        boolean isStaff = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("staff");
+        if (isStaff) {
+            bladeStartRatio = 0.5f;
+            modelLength *= 0.85f;
+        }
+
+        return new WeaponAnalysis(finalColor, bladeStartRatio, 1.0f, modelScale, modelLength, new float[]{dx, dy, dz});
     }
 
     /**

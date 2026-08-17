@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.impl.combat.resources.reward.RewardOrbEntity;
 import net.dndats.hackersandslashers.impl.extras.rework.sweeping.SweepingWaveEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
@@ -22,7 +23,13 @@ public class ModEntities {
                     .setShouldReceiveVelocityUpdates(true)
                     .build("sweeping_wave"));
 
-
+    public static final DeferredHolder<EntityType<?>, EntityType<RewardOrbEntity>> REWARD_ORB =
+            ENTITY_TYPES.register("reward_orb", () -> EntityType.Builder.<RewardOrbEntity>of(RewardOrbEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(6)
+                    .updateInterval(2)
+                    .setShouldReceiveVelocityUpdates(true)
+                    .build("reward_orb"));
 
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);

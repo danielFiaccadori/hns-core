@@ -93,6 +93,13 @@
       "hackersandslashers:impact3"
     ]
   },
+  "mace_impact": {
+    "subtitle": "Mace impact",
+    "sounds": [
+      "hackersandslashers:mace_impact1",
+      "hackersandslashers:mace_impact2"
+    ]
+  },
   "ground_impact": {
     "subtitle": "Weapon ground impact",
     "sounds": [

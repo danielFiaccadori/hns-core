@@ -41,7 +41,7 @@ public class WeaponStatOverride {
     public Float attackRange = null;
     public Float lethality = null;
 
-    public Float scale_override = null;
+    public List<Float> scale_override = null;
     public Float offset_x = null;
     public Float offset_y = null;
     public Float offset_z = null;
@@ -165,7 +165,17 @@ public class WeaponStatOverride {
         }
 
         if (json.has("scale_override")) {
-            override.scale_override = json.get("scale_override").getAsFloat();
+            JsonElement scaleElement = json.get("scale_override");
+            if (scaleElement.isJsonArray()) {
+                List<Float> scales = new ArrayList<>();
+                for (JsonElement e : scaleElement.getAsJsonArray()) {
+                    scales.add(e.getAsFloat());
+                }
+                override.scale_override = scales;
+            } else {
+                float s = scaleElement.getAsFloat();
+                override.scale_override = List.of(s);
+            }
         }
 
         if (json.has("offset_x")) {

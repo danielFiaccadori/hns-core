@@ -31,9 +31,7 @@ public class EnergyHandler {
 
             boolean isCharging = player.getPersistentData().getBoolean("hns_is_charging");
 
-            if (isCharging) {
-                EnergyHelper.consumeEnergyGradually(player, true, 0.25f, 1, 25f);
-            } else {
+            if (!isCharging) {
                 float regen = EnergyHelper.calculateRegenPerTick(player);
 
                 if (regen > 0) {

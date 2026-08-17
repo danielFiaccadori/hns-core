@@ -174,6 +174,11 @@ public class ItemHelper {
             return override.weaponCategory.equals(WeaponCategory.MELEE);
         }
 
+        WeaponStyle style = WeaponStyle.identify(item);
+        if (style != WeaponStyle.UNKNOWN && !style.equals(WeaponStyle.BOW) && !style.equals(WeaponStyle.CROSSBOW)) {
+            return true;
+        }
+
         boolean hasAttackDamageAttribute = item.getAttributeModifiers().modifiers().stream()
                 .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
 

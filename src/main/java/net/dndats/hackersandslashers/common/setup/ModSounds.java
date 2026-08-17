@@ -34,6 +34,7 @@ public class ModSounds {
     public static final Supplier<SoundEvent> GROUND_IMPACT = registerSound("ground_impact");
     public static final Supplier<SoundEvent> PLAYER_ROLL = registerSound("player_roll");
     public static final Supplier<SoundEvent> IMPACT = registerSound("impact");
+    public static final Supplier<SoundEvent> MACE_IMPACT = registerSound("mace_impact");
     public static final Supplier<SoundEvent> POWER_ATTACK_CHARGING_LOOP = registerSound("charging_loop");
 
     public static final Supplier<SoundEvent> BASE_WHOOSH = registerSound("base_whoosh");

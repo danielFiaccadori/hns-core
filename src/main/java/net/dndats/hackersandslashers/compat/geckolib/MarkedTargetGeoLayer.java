@@ -6,13 +6,14 @@ import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
-public class MarkedTargetGeoLayer<T extends LivingEntity & GeoAnimatable> extends GeoRenderLayer<T> {
+public class MarkedTargetGeoLayer<T extends Entity & GeoAnimatable> extends GeoRenderLayer<T> {
 
     public MarkedTargetGeoLayer(GeoEntityRenderer<T> entityRendererIn) {
         super(entityRendererIn);
@@ -20,11 +21,15 @@ public class MarkedTargetGeoLayer<T extends LivingEntity & GeoAnimatable> extend
 
     @Override
     public void render(PoseStack poseStack, T entity, BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        if (!MarkedTargetsManager.isMarked(entity)) {
+        if (!(entity instanceof LivingEntity livingEntity)) {
             return;
         }
 
-        float alphaFactor = MarkedTargetsManager.getRemainingAlpha(entity);
+        if (!MarkedTargetsManager.isMarked(livingEntity)) {
+            return;
+        }
+
+        float alphaFactor = MarkedTargetsManager.getRemainingAlpha(livingEntity);
         if (alphaFactor <= 0.0f) {
             return;
         }

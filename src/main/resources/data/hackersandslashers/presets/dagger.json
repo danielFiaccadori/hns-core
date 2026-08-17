@@ -1,5 +1,6 @@
 {
   "weaponStyle": "DAGGER",
+  "scale_override": 0.8,
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
@@ -94,7 +95,12 @@
     "trailParticle": "hackersandslashers:trail_slash"
   },
   "idleAnimation": "hackersandslashers:one_handed_pose",
-  "hitboxData": {
-    "visuals": {}
+   "hitboxData": {
+    "hitboxStart": [0.0, 0.0, 0.0],
+    "hitboxEnd": [0.0, 1, 0.0],
+    "visuals": {
+      "trailStart": [0.0, 0.0, 0.0],
+      "trailEnd": [0.0, 1, 0.0]
+    }
   }
 }

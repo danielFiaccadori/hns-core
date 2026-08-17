@@ -52,18 +52,31 @@ public class SoundEffects {
         }
     }
 
-    public static void playGroundImpactSound(LivingEntity entity, BlockPos pos) {
+    public static void playGroundImpactSound(LivingEntity entity, BlockPos pos, String impactSoundStr) {
+        SoundEvent soundEvent = ModSounds.GROUND_IMPACT.get();
+        if (impactSoundStr != null && !impactSoundStr.isEmpty()) {
+            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(impactSoundStr);
+            soundEvent = SoundEvent.createVariableRangeEvent(id);
+        }
         entity.level().playSound(null,
                 pos,
-                ModSounds.GROUND_IMPACT.get(),
+                soundEvent,
                 SoundSource.PLAYERS, 0.5F, (float)ThreadLocalRandom.current().nextDouble(1, 1.1)
         );
     }
 
     public static void playDamageImpactSound(LivingEntity entity) {
+        String impactSoundStr = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext.getCurrentImpactSound();
+        SoundEvent soundEvent = ModSounds.IMPACT.get();
+        
+        if (impactSoundStr != null && !impactSoundStr.isEmpty()) {
+            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(impactSoundStr);
+            soundEvent = SoundEvent.createVariableRangeEvent(id);
+        }
+        
         entity.level().playSound(null,
                 entity.blockPosition(),
-                ModSounds.IMPACT.get(),
+                soundEvent,
                 SoundSource.PLAYERS, 0.5F, (float)ThreadLocalRandom.current().nextDouble(0.9, 1.1)
         );
     }

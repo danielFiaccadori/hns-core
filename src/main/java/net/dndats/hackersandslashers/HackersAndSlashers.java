@@ -98,11 +98,6 @@ public class HackersAndSlashers {
         }
     }
 
-    @SubscribeEvent
-    public void removeInvisibilityPotionOnHit(LivingIncomingDamageEvent event) {
-        if (event.getEntity().hasEffect(MobEffects.INVISIBILITY)) {
-            event.getEntity().removeEffect(MobEffects.INVISIBILITY);
-        }
-    }
+
 
 }

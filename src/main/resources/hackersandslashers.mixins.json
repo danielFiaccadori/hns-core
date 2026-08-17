@@ -44,7 +44,10 @@
     "entity.HumanoidArmorLayerMixin",
     "entity.ModelMixin",
     "entity.PlayerRendererMixin",
-    "invoker.AttackInvoker"
+    "invoker.AttackInvoker",
+    "client.LocalPlayerMixin",
+    "client.TranslucentFirstPersonMixin",
+    "client.LocalPlayerVisibilityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

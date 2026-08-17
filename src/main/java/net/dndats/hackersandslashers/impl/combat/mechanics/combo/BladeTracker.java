@@ -92,7 +92,9 @@ public class BladeTracker {
     /**
      * Starts an attack window, activating the hitbox and visual trails.
      */
-    public static void startAttackWindow(LocalPlayer player, HitType hitType, float rangeMultiplier, boolean isPowerAttack, float damageMultiplier) {
+    public static String currentImpactSound = null;
+
+    public static void startAttackWindow(LocalPlayer player, HitType hitType, float rangeMultiplier, boolean isPowerAttack, float damageMultiplier, String impactSound) {
         currentShape = hitType;
         if (currentShape == HitType.NONE) return;
 
@@ -101,6 +103,7 @@ public class BladeTracker {
         isHitboxActive = true;
         isCurrentAttackPower = isPowerAttack;
         currentPowerAttackMultiplier = damageMultiplier;
+        currentImpactSound = impactSound;
 
         lastBase = null;
         lastTip = null;
@@ -160,6 +163,7 @@ public class BladeTracker {
 
     public static void update(LocalPlayer player, float partialTick) {
         if (!isHitboxActive) return;
+
         if (lastBase == null || lastTip == null || currentBase == null || currentTip == null) return;
 
         if (currentShape == HitType.THRUST || currentShape == HitType.SMASH) {
@@ -262,9 +266,9 @@ public class BladeTracker {
             if (hit) {
                 hitEntities.add(candidate.getId());
                 if (exactHitPos != null) {
-                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, exactHitPos.x, exactHitPos.y, exactHitPos.z, currentShape, 0, 0, 0));
+                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, exactHitPos.x, exactHitPos.y, exactHitPos.z, currentShape, 0, 0, 0, currentImpactSound));
                 } else {
-                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, false, 0, 0, 0, currentShape, 0, 0, 0));
+                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, false, 0, 0, 0, currentShape, 0, 0, 0, currentImpactSound));
                 }
             }
         }
@@ -354,7 +358,7 @@ public class BladeTracker {
             if (isHitValid) {
                 hitEntities.add(candidate.getId());
                 Vec3 entCenter = candidate.getBoundingBox().getCenter();
-                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, entCenter.x, entCenter.y, entCenter.z, currentShape, moveDir.x, moveDir.y, moveDir.z));
+                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, entCenter.x, entCenter.y, entCenter.z, currentShape, moveDir.x, moveDir.y, moveDir.z, currentImpactSound));
             }
         }
     }
@@ -454,7 +458,7 @@ public class BladeTracker {
                                 double dropHeight = Math.max(0, startY - player.getY());
                                 float radius = 1.5f + (float) dropHeight * 0.5f;
 
-                                PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(finalX, finalY, finalZ, radius));
+                                PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(finalX, finalY, finalZ, radius, currentImpactSound));
                                 PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerGroundSlam(shockwavePos));
                             }
                             

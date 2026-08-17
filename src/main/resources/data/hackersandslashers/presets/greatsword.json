@@ -1,5 +1,6 @@
 {
   "weaponStyle": "GREATSWORD",
+  "scale_override": 1.5,
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
@@ -28,8 +29,11 @@
   "critAttack": "hackersandslashers:hnsattack_crit_rh",
   "idleAnimation": "hackersandslashers:dual_handed_pose",
   "hitboxData": {
-    "rangeMultiplier": 1.25,
-    "visuals": {}
-  },
-  "scale_override": 1.5
+    "hitboxStart": [0.0, 0.0, 0.0],
+    "hitboxEnd": [0.0, 2, 0.0],
+    "visuals": {
+      "trailStart": [0.0, 0.0, 0.0],
+      "trailEnd": [0.0, 2, 0.0]
+    }
+  }
 }

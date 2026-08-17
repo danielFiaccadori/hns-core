@@ -15,7 +15,7 @@ import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -57,8 +57,8 @@ public class CombatParkourManager {
         if (parkourCooldown > 0) {
             parkourCooldown--;
         }
-        if (dodgeCooldown < 20) {
-            dodgeCooldown++;
+        if (dodgeCooldown > 0) {
+            dodgeCooldown--;
         }
     }
 
@@ -94,7 +94,7 @@ public class CombatParkourManager {
         if (player == null) return;
         if (player instanceof LocalPlayer localPlayer) {
             Vec3 impulse = calculateDodgeVector(localPlayer, true);
-            Animator.playAnimation(player, "dash", 1, false);
+            Animator.playDashAnimation(player);
 
             // Dash is fast and has no i-frames
             ClientMovementHelper.applyDashEffects(localPlayer, impulse, false, 0, true);
@@ -162,8 +162,18 @@ public class CombatParkourManager {
     }
 
     private static Vec3 calculateDodgeVector(LocalPlayer player, boolean isDash) {
-        float forward = player.input.forwardImpulse;
-        float strafe = player.input.leftImpulse;
+        boolean up = Minecraft.getInstance().options.keyUp.isDown();
+        boolean down = Minecraft.getInstance().options.keyDown.isDown();
+        boolean left = Minecraft.getInstance().options.keyLeft.isDown();
+        boolean right = Minecraft.getInstance().options.keyRight.isDown();
+
+        float forward = up == down ? 0.0F : (up ? 1.0F : -1.0F);
+        float strafe = left == right ? 0.0F : (left ? 1.0F : -1.0F);
+
+        if (player.isCrouching()) {
+            forward *= 0.3F;
+            strafe *= 0.3F;
+        }
         float strength = isDash ? 0.75F : 0.85F;
 
         boolean isTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
@@ -174,6 +184,10 @@ public class CombatParkourManager {
         if (forward == 0 && strafe == 0) {
             forward = 1.0f;
             strength = isTwoHanded ? 0.35F : 0.6f;
+        }
+
+        if (player.isCrouching()) {
+            strength *= 3.0F;
         }
 
         float f = player.getYRot() * ((float) Math.PI / 180F);
@@ -252,7 +266,7 @@ public class CombatParkourManager {
         Animator.playAnimation(player, anim, 1, false);
 
         Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
-        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z));
+        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.KICK_OFF));
 
         player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.2f);
 
@@ -317,7 +331,7 @@ public class CombatParkourManager {
 
         Vec3 toTarget = target.position().subtract(player.position()).normalize();
         Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
-        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z));
+        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.VAULT));
 
         player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.5f);
         

@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import org.jetbrains.annotations.NotNull;
 
-public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float damageMultiplier, boolean hasExactHitPos, double hitX, double hitY, double hitZ, HitType hitType, double moveDirX, double moveDirY, double moveDirZ) implements CustomPacketPayload {
+public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float damageMultiplier, boolean hasExactHitPos, double hitX, double hitY, double hitZ, HitType hitType, double moveDirX, double moveDirY, double moveDirZ, String impactSound) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketPerformAttack> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "perform_attack"));
@@ -33,8 +33,24 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                         buf.writeDouble(msg.moveDirX);
                         buf.writeDouble(msg.moveDirY);
                         buf.writeDouble(msg.moveDirZ);
+                        buf.writeUtf(msg.impactSound != null ? msg.impactSound : "");
                     },
-                    (buf) -> new C2S_PacketPerformAttack(buf.readVarInt(), buf.readBoolean(), buf.readFloat(), buf.readBoolean(), buf.readDouble(), buf.readDouble(), buf.readDouble(), HitType.fromString(buf.readUtf()), buf.readDouble(), buf.readDouble(), buf.readDouble())
+                    (buf) -> {
+                        int targetId = buf.readVarInt();
+                        boolean isPowerAttack = buf.readBoolean();
+                        float damageMultiplier = buf.readFloat();
+                        boolean hasExactHitPos = buf.readBoolean();
+                        double hitX = buf.readDouble();
+                        double hitY = buf.readDouble();
+                        double hitZ = buf.readDouble();
+                        HitType hitType = HitType.fromString(buf.readUtf());
+                        double moveDirX = buf.readDouble();
+                        double moveDirY = buf.readDouble();
+                        double moveDirZ = buf.readDouble();
+                        String impactSound = buf.readUtf();
+                        if (impactSound.isEmpty()) impactSound = null;
+                        return new C2S_PacketPerformAttack(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSound);
+                    }
             );
 
     public static void handleData(final C2S_PacketPerformAttack message, final IPayloadContext context) {
@@ -67,6 +83,7 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                 AttackContext.setMoveDirX(message.moveDirX());
                 AttackContext.setMoveDirY(message.moveDirY());
                 AttackContext.setMoveDirZ(message.moveDirZ());
+                AttackContext.setCurrentImpactSound(message.impactSound());
 
                 player.attack(target);
 

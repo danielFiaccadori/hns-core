@@ -1,5 +1,6 @@
 {
   "weaponStyle": "SWORD",
+  "scale_override": 1.2,
   "combos": [
     {
       "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
@@ -43,6 +44,11 @@
   },
   "idleAnimation": "hackersandslashers:one_handed_pose",
   "hitboxData": {
-    "visuals": {}
+    "hitboxStart": [0.0, 0.0, 0.0],
+    "hitboxEnd": [0.0, 1.2, 0.0],
+    "visuals": {
+      "trailStart": [0.0, 0.0, 0.0],
+      "trailEnd": [0.0, 1.2, 0.0]
+    }
   }
 }

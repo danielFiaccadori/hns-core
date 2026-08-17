@@ -16,15 +16,15 @@ public class SwellGoalMixin {
 
     @Inject(method = "canUse", at = @At("HEAD"), cancellable = true)
     private void hackersandslashers$onCanUse(CallbackInfoReturnable<Boolean> cir) {
-        if (this.creeper.hasEffect(ModMobEffects.STAGGER)) {
+        if (this.creeper.hasEffect(ModMobEffects.STAGGER) || this.creeper.hasEffect(ModMobEffects.FLINCH)) {
             cir.setReturnValue(false);
         }
     }
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void hackersandslashers$onTick(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-        if (this.creeper.hasEffect(ModMobEffects.STAGGER)) {
-            // Garante que o creeper murche enquanto estiver com stagger e o objetivo tentar rodar
+        if (this.creeper.hasEffect(ModMobEffects.STAGGER) || this.creeper.hasEffect(ModMobEffects.FLINCH)) {
+            // Garante que o creeper murche enquanto estiver com stagger/flinch e o objetivo tentar rodar
             this.creeper.setSwellDir(-1);
             ci.cancel();
         }

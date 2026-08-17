@@ -46,11 +46,12 @@ public class Overlay {
         boolean isStaggered = player.hasEffect(ModMobEffects.STAGGER);
 
         double currentEnergy = EnergyManager.getCurrentEnergy();
+        double maxEnergy = 10.0f;
+        double scaledEnergy = maxEnergy > 0 ? (currentEnergy / maxEnergy) * 100.0 : 0;
+        
         float alpha = isStaggered ? 1.0f : EnergyManager.calculateFadeAlpha();
 
-        String texturePath = getEnergyOverlayTexture(currentEnergy);
-
-        OverlayHelper.renderEnergyOverlay(event, texturePath, player, alpha, isStaggered);
+        OverlayHelper.renderEnergyOverlay(event, scaledEnergy, player, alpha, isStaggered);
     }
 
     public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {
@@ -119,18 +120,7 @@ public class Overlay {
         return basePath + "100.png";
     }
 
-    public static String getEnergyOverlayTexture(double cooldown) {
-        int[] thresholds = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20};
-        String basePath = "hackersandslashers:textures/screens/energy/energy_";
 
-        for (int threshold : thresholds) {
-            if (cooldown <= threshold) {
-                return basePath + threshold + ".png";
-            }
-        }
-
-        return basePath + "0.png";
-    }
 
     public static String getStealthOMeterOverlayTexture(double visibilityLevel, Player player) {
         int[] thresholds = {10, 20, 30, 40, 50, 60, 70, 80, 90};

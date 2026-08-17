@@ -25,7 +25,7 @@ public record C2S_PacketServerBreakFree() implements CustomPacketPayload {
     public static void handleData(final C2S_PacketServerBreakFree message, final IPayloadContext context) {
         if (context.flow().isServerbound()) {
             context.enqueueWork(() -> {
-                float cost = (float) context.player().getAttributeValue(ModAttributes.MAX_ENERGY) / 2;
+                float cost = net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.BREAK_FREE;
 
                 if (EnergyHelper.tryConsume(context.player(), cost)) {
                     Player player = context.player();

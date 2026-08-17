@@ -510,22 +510,6 @@
                 "rightItem":{
                     "roll":0.0759345069527626
                 }
-            },
-            {
-                "tick":4,
-                "easing": "EASEINOUTQUAD",
-                "turn": 0,
-                "rightItem":{
-                    "scaleY":1.5
-                }
-            },
-            {
-                "tick":6,
-                "easing": "EASEINOUTQUAD",
-                "turn": 0,
-                "rightItem":{
-                    "scaleY":1.0
-                }
             }
         ]
     }

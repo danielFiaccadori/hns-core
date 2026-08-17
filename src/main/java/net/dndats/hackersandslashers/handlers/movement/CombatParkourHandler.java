@@ -40,6 +40,15 @@ public class CombatParkourHandler {
     public static class Client {
 
         private static boolean wasJumping = false;
+        private static boolean wasWDown = false;
+        private static boolean wasADown = false;
+        private static boolean wasSDown = false;
+        private static boolean wasDDown = false;
+
+        private static int lastWReleaseTick = -100;
+        private static int lastAReleaseTick = -100;
+        private static int lastSReleaseTick = -100;
+        private static int lastDReleaseTick = -100;
 
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Pre event) {
@@ -56,97 +65,118 @@ public class CombatParkourHandler {
             wasJumping = isJumping;
 
             if (!player.onGround() && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
-                AABB searchBox = player.getBoundingBox().inflate(1.0);
+                AABB searchBox = player.getBoundingBox().inflate(1.25);
                 List<LivingEntity> entities = player.level().getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
 
                 if (!entities.isEmpty()) {
                     LivingEntity target = entities.get(0);
-                    
-                    ClientCombatState state = ComboManager.getState(player);
-                    boolean isShiftActive = state.isShiftBufferActive || Minecraft.getInstance().options.keyShift.isDown();
+
+                    boolean isMoveBackwardDown = Minecraft.getInstance().options.keyDown.isDown();
                     boolean isTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
-                    
-                    if (isShiftActive) {
-                        if (!isTwoHanded) {
-                            CombatParkourManager.performKickOff(player, target);
-                            state.isShiftBufferActive = false;
-                            state.shiftPressTick = -1;
-                            CombatParkourManager.setParkourCooldown(15);
+                    boolean hasShield = player.getOffhandItem().getItem() instanceof net.minecraft.world.item.ShieldItem;
+
+                    if (!isTwoHanded && !hasShield) {
+                        if (isMoveBackwardDown) {
+                            if (EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.KICK_OFF)) {
+                                CombatParkourManager.performKickOff(player, target);
+                                CombatParkourManager.setParkourCooldown(5);
+                            }
+                        } else {
+                            if (EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.VAULT)) {
+                                CombatParkourManager.performVault(player, target);
+                                CombatParkourManager.setParkourCooldown(5);
+                            }
                         }
-                    } else {
-                        CombatParkourManager.performVault(player, target);
-                        CombatParkourManager.setParkourCooldown(15);
                     }
                 }
             }
 
-            // -- Dodge Logic --
-            if (ModKeybinds.DODGE.consumeClick()) { // Alt Key
-                ClientCombatState state = ComboManager.getState(player);
-                
-                if (state.isShiftBufferActive || Minecraft.getInstance().options.keyShift.isDown()) {
-                    // Shift + Alt -> Roll / Air Roll
-                    tryTriggerRoll(player, state);
-                } else {
-                    // Alt -> Dash / Air Dash
+            // -- Dodge Logic (Alt = Roll) --
+            if (ModKeybinds.DODGE.consumeClick()) {
+                tryTriggerRoll(player);
+            }
+
+            // -- Dash Logic (Double Tap W, A, S, D) --
+            int currentTick = player.tickCount;
+            boolean isWDown = Minecraft.getInstance().options.keyUp.isDown();
+            boolean isADown = Minecraft.getInstance().options.keyLeft.isDown();
+            boolean isSDown = Minecraft.getInstance().options.keyDown.isDown();
+            boolean isDDown = Minecraft.getInstance().options.keyRight.isDown();
+
+            if (!isWDown && wasWDown) {
+                lastWReleaseTick = currentTick;
+            }
+            if (isWDown && !wasWDown) {
+                if (currentTick - lastWReleaseTick <= 7) {
                     tryTriggerDash(player);
+                    lastWReleaseTick = -100; // Consume the double tap
                 }
             }
+
+            if (!isADown && wasADown) {
+                lastAReleaseTick = currentTick;
+            }
+            if (isADown && !wasADown) {
+                if (currentTick - lastAReleaseTick <= 7) {
+                    tryTriggerDash(player);
+                    lastAReleaseTick = -100;
+                }
+            }
+
+            if (!isSDown && wasSDown) {
+                lastSReleaseTick = currentTick;
+            }
+            if (isSDown && !wasSDown) {
+                if (currentTick - lastSReleaseTick <= 7) {
+                    tryTriggerDash(player);
+                    lastSReleaseTick = -100;
+                }
+            }
+
+            if (!isDDown && wasDDown) {
+                lastDReleaseTick = currentTick;
+            }
+            if (isDDown && !wasDDown) {
+                if (currentTick - lastDReleaseTick <= 7) {
+                    tryTriggerDash(player);
+                    lastDReleaseTick = -100;
+                }
+            }
+
+            wasWDown = isWDown;
+            wasADown = isADown;
+            wasSDown = isSDown;
+            wasDDown = isDDown;
         }
 
         @SubscribeEvent
         public static void onMovementInput(MovementInputUpdateEvent event) {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) return;
-            
+
             ClientCombatState state = ComboManager.getState(player);
-            
+
+            // Reset aerial action charges when landing
             if (player.onGround()) {
                 state.hasPerformedAirRoll = false;
                 state.hasPerformedAirDash = false;
             }
-
-            boolean isShiftDown = Minecraft.getInstance().options.keyShift.isDown();
-            
-            if (isShiftDown) {
-                if (state.shiftPressTick == -1) {
-                    state.shiftPressTick = player.tickCount;
-                    state.isShiftBufferActive = true;
-                }
-                
-                if (state.isShiftBufferActive) {
-                    if (player.tickCount - state.shiftPressTick <= 3) {
-                        event.getInput().shiftKeyDown = false; // Block sneak
-                    } else {
-                        state.isShiftBufferActive = false; // Buffer expired
-                    }
-                }
-            } else {
-                if (state.shiftPressTick != -1 && state.isShiftBufferActive) {
-                    // Tapped shift
-                    tryTriggerRoll(player, state);
-                }
-                state.shiftPressTick = -1;
-                state.isShiftBufferActive = false;
-            }
         }
 
-        private static void tryTriggerRoll(LocalPlayer player, ClientCombatState state) {
-            if (CombatParkourManager.getDodgeCooldown() >= 20 && CombatParkourManager.canRoll(player)) {
-                if (EnergyHelper.tryConsume(player, 10)) {
-                    CombatParkourManager.setDodgeCooldown(0);
+        private static void tryTriggerRoll(LocalPlayer player) {
+            if (CombatParkourManager.getDodgeCooldown() == 0 && CombatParkourManager.canRoll(player)) {
+                if (EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.ROLL)) {
+                    CombatParkourManager.setDodgeCooldown(10);
                     CombatParkourManager.triggerRoll(player);
-                    
-                    state.isShiftBufferActive = false;
-                    state.shiftPressTick = -1;
                 }
             }
         }
 
         private static void tryTriggerDash(LocalPlayer player) {
-            if (CombatParkourManager.getDodgeCooldown() >= 20 && CombatParkourManager.canDash(player)) {
-                if (EnergyHelper.tryConsume(player, 5)) {
-                    CombatParkourManager.setDodgeCooldown(0);
+            if (player.isCrouching()) return;
+            if (CombatParkourManager.getDodgeCooldown() == 0 && CombatParkourManager.canDash(player)) {
+                if (EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.DASH)) {
+                    CombatParkourManager.setDodgeCooldown(10);
                     CombatParkourManager.triggerDash(player);
                 }
             }

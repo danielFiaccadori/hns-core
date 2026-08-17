@@ -56,9 +56,8 @@ public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, dou
                 player.hasImpulse = true;
 
                 if (message.data.getIsDodging()) {
-                    float energyCost = player.isCrouching() ? 8 : 4;
-
-                    if (EnergyHelper.tryConsume(player, energyCost)) {
+                    float cost = message.duration() > 0 ? net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.ROLL : net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.DASH;
+                    if (EnergyHelper.tryConsume(player, cost)) {
                         SoundEffects.playPlayerRollSound(context.player());
 
                         if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {

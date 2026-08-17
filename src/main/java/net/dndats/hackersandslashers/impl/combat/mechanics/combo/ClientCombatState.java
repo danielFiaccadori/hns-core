@@ -44,8 +44,6 @@ public class ClientCombatState {
     public boolean hasPerformedAirDash = false;
     public boolean isDashing = false;
     public boolean isRolling = false;
-    public int shiftPressTick = -1;
-    public boolean isShiftBufferActive = false;
     public float vaultTiltX = 0f;
     public float vaultTiltZ = 0f;
     public int vaultAnimStartTick = -1;

@@ -15,7 +15,7 @@ public class BreakFreeManager {
 
         if (mc.options.keyUse.isDown()) {
 
-            float cost = (float) player.getAttributeValue(ModAttributes.MAX_ENERGY) / 2;
+            float cost = net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.BREAK_FREE;
 
             if (EnergyHelper.tryConsume(player, cost)) {
                 Animator.playBreakFreeAnimation(player);
