@@ -263,8 +263,9 @@ public class DamageManager {
                     float haste;
 
                     if (override == null ||
-                            override.comboData == null ||
-                            override.comboData.combos.isEmpty()) {
+                            override.moveset == null ||
+                            override.moveset.onBasicAttack == null ||
+                            override.moveset.onBasicAttack.oneHanded.isEmpty()) {
                         comboMultiplier = 1;
                     } else {
                         WeaponComboStep step = PlayerHelper.lastComboStep(player);

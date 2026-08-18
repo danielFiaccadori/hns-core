@@ -7,6 +7,7 @@ import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -83,29 +84,25 @@ public class DynamicAnimationHandler {
             animPath = "idle";
             targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
         } else {
-            if (customIdle != null && customIdle.idleAnimation != null && !customIdle.idleAnimation.isEmpty()) {
-                ResourceLocation poseId = customIdle.idleAnimation.contains(":") 
-                        ? ResourceLocation.parse(customIdle.idleAnimation)
-                        : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, customIdle.idleAnimation);
-                        
-                net.dndats.hackersandslashers.datapacks.models.PoseDefinition poseDef = 
-                        net.dndats.hackersandslashers.datapacks.loaders.PoseDefinitionLoader.INSTANCE.getPose(poseId);
-
-                if (poseDef != null) {
-                    if (isCrouching) {
-                        animPath = poseDef.getSneakingPose();
-                    } else if (isSprinting) {
-                        animPath = poseDef.getSprintingPose();
-                    } else if (isMoving) {
-                        animPath = poseDef.getWalkingPose();
-                    } else {
-                        animPath = poseDef.getIdlePose();
-                    }
-                    targetAnim = animPath.contains(":") ? ResourceLocation.parse(animPath) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+            if (customIdle != null && customIdle.stances != null && customIdle.stances.onIdle != null) {
+                var stances = customIdle.stances;
+                
+                ClientCombatState state = ComboManager.getState(player);
+                boolean isGrappling = state != null && state.grappledEntity != null;
+                
+                if (isGrappling && stances.onGrappleHold != null) {
+                    animPath = stances.onGrappleHold;
+                } else if (isCrouching) {
+                    animPath = stances.getOnSneak();
+                } else if (isSprinting) {
+                    animPath = stances.getOnSprint();
+                } else if (isMoving) {
+                    animPath = stances.getOnWalk();
                 } else {
-                    animPath = customIdle.idleAnimation;
-                    targetAnim = animPath.contains(":") ? ResourceLocation.parse(animPath) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+                    animPath = stances.getOnIdle();
                 }
+                
+                targetAnim = animPath.contains(":") ? ResourceLocation.parse(animPath) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
             } else {
                 boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
                 if (isTwoHanded) {

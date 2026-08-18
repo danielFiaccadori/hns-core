@@ -1,38 +1,80 @@
 {
   "weaponStyle": "SPEAR",
   "scale_override": 2.0,
-  "combos": [
-    {
-      "attack": "hnsattack_one_handed_fast_thrust",
-      "damage_multiplier": "1",
-      "haste": "3",
-      "trailParticle": "hackersandslashers:trail_base"
-    },
-    {
-      "attack": "hnsattack_one_handed_fast_thrust",
-      "damage_multiplier": "1.5",
-      "haste": "1",
-      "trailParticle": "hackersandslashers:trail_base"
-    }
-  ],
-  "powerAttack": {
-    "single_handed_charge": "hackersandslashers:charge_generic_oh",
-    "double_handed_charge": "hackersandslashers:charge_generic_dh",
-    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_thrust",
-    "double_handed_attack": "hackersandslashers:hnsattack_double_handed_thrust",
-    "maxDamageMultiplier": 2.0,
-    "charge_movespeed_reduction": 0.6,
-    "dash_impulse_strength": 1.2,
-    "release_sound": "hackersandslashers:power_attack_swing",
-    "trailParticle": "hackersandslashers:trail_base"
-  },
-  "idleAnimation": "hackersandslashers:one_handed_pose",
   "hitboxData": {
-    "hitboxStart": [0.0, 0.0, 0.0],
-    "hitboxEnd": [0.0, 2.5, 0.0],
+    "hitboxStart": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hitboxEnd": [
+      0.0,
+      2.5,
+      0.0
+    ],
     "visuals": {
-      "trailStart": [0.0, 0.0, 0.0],
-      "trailEnd": [0.0, 2.5, 0.0]
+      "trailStart": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "trailEnd": [
+        0.0,
+        2.5,
+        0.0
+      ]
+    }
+  },
+  "stances": {
+    "onIdle": "hackersandslashers:hns_one_handed_idle",
+    "onSprint": "hackersandslashers:one_handed_sprint",
+    "onSneak": "hackersandslashers:one_handed_sneak",
+    "onDash": "one_handed_dash",
+    "onKickOff": "one_handed_kick_off",
+    "onPowerChargeOneHanded": "hackersandslashers:charge_generic_oh",
+    "onPowerChargeDualHanded": "hackersandslashers:charge_generic_dh"
+  },
+  "moveset": {
+    "onBasicAttack": {
+      "oneHanded": [
+        {
+          "attack": "hnsattack_one_handed_fast_thrust",
+          "damage_multiplier": "1",
+          "haste": "3",
+          "trailParticle": "hackersandslashers:trail_base"
+        },
+        {
+          "attack": "hnsattack_one_handed_fast_thrust",
+          "damage_multiplier": "1.5",
+          "haste": "1",
+          "trailParticle": "hackersandslashers:trail_base"
+        }
+      ],
+      "dualHanded": []
+    },
+    "onPowerAttack": {
+      "oneHanded": [
+        {
+          "attack": "hackersandslashers:hnsattack_one_handed_strong_thrust",
+          "used_hand": "RIGHT",
+          "releaseSound": "hackersandslashers:power_attack_swing",
+          "dashImpulseStrength": 1.2,
+          "chargeMovespeedReduction": 0.6
+        }
+      ],
+      "dualHanded": [
+        {
+          "attack": "hackersandslashers:hnsattack_double_handed_thrust",
+          "used_hand": "RIGHT",
+          "releaseSound": "hackersandslashers:power_attack_swing",
+          "dashImpulseStrength": 1.2,
+          "chargeMovespeedReduction": 0.6
+        }
+      ]
+    },
+    "onGrappleAttack": {
+      "oneHanded": [],
+      "dualHanded": []
     }
   }
 }

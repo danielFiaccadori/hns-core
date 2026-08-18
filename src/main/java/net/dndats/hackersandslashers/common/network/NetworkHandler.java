@@ -40,10 +40,10 @@ public class NetworkHandler {
         addPayload(S2C_PacketUpdateClientTargetData.TYPE, S2C_PacketUpdateClientTargetData.STREAM_CODEC, S2C_PacketUpdateClientTargetData::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnAttackParticle.TYPE, S2C_PacketSpawnAttackParticle.STREAM_CODEC, S2C_PacketSpawnAttackParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnCritParticle.TYPE, S2C_PacketSpawnCritParticle.STREAM_CODEC, S2C_PacketSpawnCritParticle::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSyncMobSightLevel.TYPE, S2C_PacketSyncMobSightLevel.STREAM_CODEC, S2C_PacketSyncMobSightLevel::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketPutShadowFormTimeout.TYPE, S2C_PacketPutShadowFormTimeout.STREAM_CODEC, S2C_PacketPutShadowFormTimeout::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketClientCancelAnimation.TYPE, S2C_PacketClientCancelAnimation.STREAM_CODEC, S2C_PacketClientCancelAnimation::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncAttackVisuals.TYPE, S2C_PacketSyncAttackVisuals.STREAM_CODEC, S2C_PacketSyncAttackVisuals::handleData, NetworkDirection.TO_CLIENT);
-        addPayload(S2C_PacketPlayCritAnimationAtPlayer.TYPE, S2C_PacketPlayCritAnimationAtPlayer.STREAM_CODEC, S2C_PacketPlayCritAnimationAtPlayer::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnDamageNumber.TYPE, S2C_PacketSpawnDamageNumber.STREAM_CODEC, S2C_PacketSpawnDamageNumber::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncHealthIndicatorInfo.TYPE, S2C_PacketSyncHealthIndicatorInfo.STREAM_CODEC, S2C_PacketSyncHealthIndicatorInfo::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncHealthIndicatorEffects.TYPE, S2C_PacketSyncHealthIndicatorEffects.STREAM_CODEC,  S2C_PacketSyncHealthIndicatorEffects::handleData, NetworkDirection.TO_CLIENT);
@@ -65,6 +65,7 @@ public class NetworkHandler {
         addPayload(C2S_PacketPlaySoundById.TYPE, C2S_PacketPlaySoundById.STREAM_CODEC,  C2S_PacketPlaySoundById::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketButterfingers.TYPE, C2S_PacketButterfingers.STREAM_CODEC, C2S_PacketButterfingers::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketParkourHit.TYPE, C2S_PacketParkourHit.STREAM_CODEC, C2S_PacketParkourHit::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketGrappleState.TYPE, C2S_PacketGrappleState.STREAM_CODEC, C2S_PacketGrappleState::handle, NetworkDirection.TO_SERVER);
 
         // Register BIDIRECTIONAL packets
         addPayload(C2S_PacketSetPlayerParry.TYPE, C2S_PacketSetPlayerParry.STREAM_CODEC, C2S_PacketSetPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);

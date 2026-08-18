@@ -107,7 +107,7 @@ public class PlayerHelper {
 
         float haste = 1;
 
-        if (override != null && override.comboData != null && !override.comboData.combos.isEmpty()) {
+        if (override != null && override.moveset != null && !override.moveset.onBasicAttack.oneHanded.isEmpty()) {
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
             haste = step.haste;
         }
@@ -217,8 +217,8 @@ public class PlayerHelper {
 
     public static List<WeaponComboStep> buildAlternatingCombo(WeaponStatOverride main, WeaponStatOverride off) {
 
-        List<WeaponComboStep> mainList = main.comboData.combos;
-        List<WeaponComboStep> offList  = off.comboData.combos;
+        List<WeaponComboStep> mainList = main.moveset.onBasicAttack.oneHanded;
+        List<WeaponComboStep> offList  = off.moveset.onBasicAttack.oneHanded;
 
         List<WeaponComboStep> result = new ArrayList<>();
 
@@ -269,6 +269,20 @@ public class PlayerHelper {
             return hasBlockInteraction(blockState.getBlock().getClass());
         }
         return false;
+    }
+
+    public static boolean isInWaterAndNotOnGround(Player player) {
+        return player.isInWater() && !player.onGround();
+    }
+
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    public static boolean isClientPlayerInCombatAction(Player player) {
+        net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+        if (state == null) return false;
+        
+        return state.currentMoveId != null 
+            || state.isPowerAttackCharging 
+            || net.dndats.hackersandslashers.utils.helper.PlayerHelper.isParrying(player);
     }
 
     public static boolean isPointingAtInteractable(Player player) {

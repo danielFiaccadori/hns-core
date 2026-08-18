@@ -191,7 +191,16 @@ public class EntityHelper {
     }
 
     public static void setSightLevel(Player player, Mob mob, double alertLevel) {
-        getDetectabilityData(mob).setAlertForPlayer(player, alertLevel);
+        var data = getDetectabilityData(mob);
+        data.setAlertForPlayer(player, alertLevel);
+        
+        if (!mob.level().isClientSide) {
+            byte currentLevelByte = (byte) data.getAlertForPlayer(player);
+            if (data.shouldSyncSightLevel(player, currentLevelByte)) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(mob, 
+                    new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncMobSightLevel(mob.getId(), player.getUUID(), currentLevelByte));
+            }
+        }
     }
 
     public static double getSightLevel(Player player, Mob mob) {
@@ -234,7 +243,7 @@ public class EntityHelper {
         if (entity == null) {
             throw new IllegalArgumentException("Entity cannot be null.");
         }
-        PacketDistributor.sendToPlayersInDimension((ServerLevel) source.level(), new S2C_PacketSpawnStaggerParticle(entity.getId()));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersInDimension((ServerLevel) source.level(), new S2C_PacketSpawnStaggerParticle(entity.getId(), duration));
         entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false));
     }
 

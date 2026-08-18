@@ -24,10 +24,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class MobNeuralController implements INBTSerializable<CompoundTag> {
 
-    // Changed to final (if it not works, then remove the final)
+    // Changed to final (if it not works, then make it not final :P)
     private final HashMap<UUID, SuspicionEntry> suspicionEntries = new LinkedHashMap<>();
     private final HashMap<LivingEntity, CombatStats> targets = new HashMap<>();
     private final ConcurrentHashMap<UUID, Double> sightLevels = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, Byte> lastSyncedSightLevels = new ConcurrentHashMap<>();
 
     private double patience = 100;
     private AlertState alertState = AlertState.IDLING;
@@ -133,6 +134,17 @@ public class MobNeuralController implements INBTSerializable<CompoundTag> {
         } else {
             sightLevels.put(player.getUUID(), clampedAlert);
         }
+    }
+
+    public boolean shouldSyncSightLevel(Player player, byte currentSightLevel) {
+        byte lastSynced = lastSyncedSightLevels.getOrDefault(player.getUUID(), (byte) -1);
+        
+        if (lastSynced == -1 || Math.abs(currentSightLevel - lastSynced) >= 5 || 
+           (lastSynced < 60 && currentSightLevel >= 60) || (lastSynced >= 60 && currentSightLevel < 60)) {
+            lastSyncedSightLevels.put(player.getUUID(), currentSightLevel);
+            return true;
+        }
+        return false;
     }
 
 

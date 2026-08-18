@@ -1,54 +1,91 @@
 {
   "weaponStyle": "CHAKRAM",
   "scale_override": 1.0,
-  "combos": [
-    {
-  "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
-      "damage_multiplier": "1.0",
-      "haste": "2.5",
-      "trailParticle": "hackersandslashers:trail_slash"
-    },
-    {
-  "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-      "damage_multiplier": "1.0",
-      "haste": "1",
-      "trailParticle": "hackersandslashers:trail_slash"
-    }
-  ],
-  "dualCombos": [
-    {
-  "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-      "used_hand": "RIGHT",
-      "damage_multiplier": "0.75",
-      "haste": "2.5",
-      "trailParticle": "hackersandslashers:trail_slash"
-    },
-    {
-  "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-      "damage_multiplier": "1",
-      "used_hand": "LEFT",
-      "haste": "1",
-      "trailParticle": "hackersandslashers:trail_slash"
-    }
-  ],
-  "powerAttack": {
-  "single_handed_charge": "hackersandslashers:charge_slicer",
-    "double_handed_charge": "hackersandslashers:charge_slicer",
-    "single_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
-    "double_handed_attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
-    "maxDamageMultiplier": 2.0,
-    "charge_movespeed_reduction": 0.6,
-    "dash_impulse_strength": 1.2,
-    "release_sound": "hackersandslashers:power_attack_swing",
-    "trailParticle": "hackersandslashers:trail_slash"
-  },
-  "idleAnimation": "hackersandslashers:chakram_pose",
   "hitboxData": {
-    "hitboxStart": [0.0, 0.0, 0.0],
-    "hitboxEnd": [0.0, 1.5, 0.0],
+    "hitboxStart": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hitboxEnd": [
+      0.0,
+      1.5,
+      0.0
+    ],
     "visuals": {
-      "trailStart": [0.0, 0.0, 0.0],
-      "trailEnd": [0.0, 1.5, 0.0]
+      "trailStart": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "trailEnd": [
+        0.0,
+        1.5,
+        0.0
+      ]
+    }
+  },
+  "stances": {
+    "onIdle": "hackersandslashers:hns_chakram_idle",
+    "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
+    "onPowerChargeDualHanded": "hackersandslashers:charge_slicer"
+  },
+  "moveset": {
+    "onBasicAttack": {
+      "oneHanded": [
+        {
+          "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
+          "damage_multiplier": "1.0",
+          "haste": "2.5",
+          "trailParticle": "hackersandslashers:trail_slash"
+        },
+        {
+          "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
+          "damage_multiplier": "1.0",
+          "haste": "1",
+          "trailParticle": "hackersandslashers:trail_slash"
+        }
+      ],
+      "dualHanded": [
+        {
+          "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
+          "used_hand": "RIGHT",
+          "damage_multiplier": "0.75",
+          "haste": "2.5",
+          "trailParticle": "hackersandslashers:trail_slash"
+        },
+        {
+          "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
+          "damage_multiplier": "1",
+          "used_hand": "LEFT",
+          "haste": "1",
+          "trailParticle": "hackersandslashers:trail_slash"
+        }
+      ]
+    },
+    "onPowerAttack": {
+      "oneHanded": [
+        {
+          "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+          "used_hand": "RIGHT",
+          "releaseSound": "hackersandslashers:power_attack_swing",
+          "dashImpulseStrength": 1.2,
+          "chargeMovespeedReduction": 0.6
+        }
+      ],
+      "dualHanded": [
+        {
+          "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+          "used_hand": "RIGHT",
+          "releaseSound": "hackersandslashers:power_attack_swing",
+          "dashImpulseStrength": 1.2,
+          "chargeMovespeedReduction": 0.6
+        }
+      ]
+    },
+    "onGrappleAttack": {
+      "oneHanded": [],
+      "dualHanded": []
     }
   }
 }

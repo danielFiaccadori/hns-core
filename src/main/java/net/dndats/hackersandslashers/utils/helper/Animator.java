@@ -68,24 +68,24 @@ public class Animator {
     }
 
     public static void playDashAnimation(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.PoseDefinition pose = net.dndats.hackersandslashers.utils.helper.ItemHelper.getPoseDefinition(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
         boolean inAir = !player.onGround();
         String anim = "dash";
-        if (pose != null) {
-            if (inAir && pose.airDashAnimation != null) anim = pose.airDashAnimation;
-            else if (pose.dashAnimation != null) anim = pose.dashAnimation;
+        if (stances != null) {
+            if (inAir && stances.onAirDash != null) anim = stances.onAirDash;
+            else if (stances.onDash != null) anim = stances.onDash;
         }
         playAnimation(player, anim, 1, false);
     }
 
     public static void playRollAnimation(Player player, boolean isGoingBackwards) {
-        net.dndats.hackersandslashers.datapacks.models.PoseDefinition pose = net.dndats.hackersandslashers.utils.helper.ItemHelper.getPoseDefinition(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
         boolean inAir = !player.onGround();
         String defaultRoll = isGoingBackwards ? "roll_back" : "roll_front";
         String anim = defaultRoll;
-        if (pose != null) {
-            if (inAir && pose.airRollAnimation != null) anim = pose.airRollAnimation;
-            else if (pose.rollAnimation != null) anim = pose.rollAnimation;
+        if (stances != null) {
+            if (inAir && stances.onAirRoll != null) anim = stances.onAirRoll;
+            else if (stances.onRoll != null) anim = stances.onRoll;
         }
         playAnimation(player, anim, 1, false);
     }
@@ -109,8 +109,8 @@ public class Animator {
     }
 
     public static void playBashAnimation(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.PoseDefinition pose = net.dndats.hackersandslashers.utils.helper.ItemHelper.getPoseDefinition(player.getMainHandItem());
-        String anim = (pose != null && pose.bashAnimation != null) ? pose.bashAnimation : "hackersandslashers:bash";
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        String anim = (stances != null && stances.onBash != null) ? stances.onBash : "hackersandslashers:bash";
         playAnimation(player, anim, 1, false);
     }
 

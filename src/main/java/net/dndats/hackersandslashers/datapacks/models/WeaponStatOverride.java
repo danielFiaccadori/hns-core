@@ -51,13 +51,76 @@ public class WeaponStatOverride {
     public WeaponHandedness handedness = null;
     public String weaponDisplayIcon = null;
 
-    public WeaponComboData comboData = null;
-    public WeaponComboData dualComboData = null;
+    public WeaponMovesetData moveset = new WeaponMovesetData();
     public String attackSound = null;
-    public String idleAnimation = null;
-    public String sheatheAnimation = null;
 
-    public PowerAttackData powerAttack = null;
+    public static class WeaponStancesData {
+        public String onIdle;
+        public String onWalk;
+        public String onSprint;
+        public String onSneak;
+        public String onRoll;
+        public String onDash;
+        public String onKickOff;
+        public String onAirDash;
+        public String onAirRoll;
+        public String onVault;
+        public String onBash;
+        
+        public String onGrappleHold;
+        public String onPowerChargeOneHanded;
+        public String onPowerChargeDualHanded;
+
+        public String getOnIdle() { return onIdle; }
+        public String getOnWalk() { return onWalk != null && !onWalk.isEmpty() ? onWalk : "idle"; }
+        public String getOnSprint() { return onSprint != null && !onSprint.isEmpty() ? onSprint : getOnWalk(); }
+        public String getOnSneak() { return onSneak != null && !onSneak.isEmpty() ? onSneak : "idle"; }
+
+        public static WeaponStancesData fromJson(JsonObject json) {
+            WeaponStancesData stances = new WeaponStancesData();
+            if (json.has("onIdle")) stances.onIdle = json.get("onIdle").getAsString();
+            if (json.has("onWalk")) stances.onWalk = json.get("onWalk").getAsString();
+            if (json.has("onSprint")) stances.onSprint = json.get("onSprint").getAsString();
+            if (json.has("onSneak")) stances.onSneak = json.get("onSneak").getAsString();
+            if (json.has("onRoll")) stances.onRoll = json.get("onRoll").getAsString();
+            if (json.has("onDash")) stances.onDash = json.get("onDash").getAsString();
+            if (json.has("onKickOff")) stances.onKickOff = json.get("onKickOff").getAsString();
+            if (json.has("onAirDash")) stances.onAirDash = json.get("onAirDash").getAsString();
+            if (json.has("onAirRoll")) stances.onAirRoll = json.get("onAirRoll").getAsString();
+            if (json.has("onVault")) stances.onVault = json.get("onVault").getAsString();
+            if (json.has("onBash")) stances.onBash = json.get("onBash").getAsString();
+            
+            if (json.has("onGrappleHold")) stances.onGrappleHold = json.get("onGrappleHold").getAsString();
+            if (json.has("onPowerChargeOneHanded")) stances.onPowerChargeOneHanded = json.get("onPowerChargeOneHanded").getAsString();
+            if (json.has("onPowerChargeDualHanded")) stances.onPowerChargeDualHanded = json.get("onPowerChargeDualHanded").getAsString();
+            
+            return stances;
+        }
+
+        public WeaponStancesData mergeWith(WeaponStancesData fallback) {
+            if (fallback == null) return this;
+            WeaponStancesData merged = new WeaponStancesData();
+            merged.onIdle = this.onIdle != null ? this.onIdle : fallback.onIdle;
+            merged.onWalk = this.onWalk != null ? this.onWalk : fallback.onWalk;
+            merged.onSprint = this.onSprint != null ? this.onSprint : fallback.onSprint;
+            merged.onSneak = this.onSneak != null ? this.onSneak : fallback.onSneak;
+            merged.onRoll = this.onRoll != null ? this.onRoll : fallback.onRoll;
+            merged.onDash = this.onDash != null ? this.onDash : fallback.onDash;
+            merged.onKickOff = this.onKickOff != null ? this.onKickOff : fallback.onKickOff;
+            merged.onAirDash = this.onAirDash != null ? this.onAirDash : fallback.onAirDash;
+            merged.onAirRoll = this.onAirRoll != null ? this.onAirRoll : fallback.onAirRoll;
+            merged.onVault = this.onVault != null ? this.onVault : fallback.onVault;
+            merged.onBash = this.onBash != null ? this.onBash : fallback.onBash;
+            
+            merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold : fallback.onGrappleHold;
+            merged.onPowerChargeOneHanded = this.onPowerChargeOneHanded != null ? this.onPowerChargeOneHanded : fallback.onPowerChargeOneHanded;
+            merged.onPowerChargeDualHanded = this.onPowerChargeDualHanded != null ? this.onPowerChargeDualHanded : fallback.onPowerChargeDualHanded;
+            
+            return merged;
+        }
+    }
+
+    public WeaponStancesData stances = null;
 
     public WeaponHitboxData hitboxData = null;
 
@@ -113,13 +176,15 @@ public class WeaponStatOverride {
         merged.handedness = this.handedness != null ? this.handedness : fallback.handedness;
         merged.weaponDisplayIcon = this.weaponDisplayIcon != null ? this.weaponDisplayIcon : fallback.weaponDisplayIcon;
 
-        merged.comboData = this.comboData != null ? this.comboData : fallback.comboData;
-        merged.dualComboData = this.dualComboData != null ? this.dualComboData : fallback.dualComboData;
+        merged.moveset = this.moveset != null ? this.moveset : fallback.moveset;
         merged.attackSound = this.attackSound != null ? this.attackSound : fallback.attackSound;
-        merged.idleAnimation = this.idleAnimation != null ? this.idleAnimation : fallback.idleAnimation;
-        merged.sheatheAnimation = this.sheatheAnimation != null ? this.sheatheAnimation : fallback.sheatheAnimation;
+        
+        if (this.stances != null) {
+            merged.stances = this.stances.mergeWith(fallback.stances);
+        } else {
+            merged.stances = fallback.stances;
+        }
 
-        merged.powerAttack = this.powerAttack != null ? this.powerAttack : fallback.powerAttack;
         merged.hitboxData = this.hitboxData != null ? this.hitboxData : fallback.hitboxData;
         
         if (this.tooltipData != null || fallback.tooltipData != null) {
@@ -221,32 +286,19 @@ public class WeaponStatOverride {
             }
         }
 
-        if (json.has("combos")) {
-            WeaponComboData comboData = new WeaponComboData();
-            for (var element : json.getAsJsonArray("combos")) {
-                comboData.combos.add(WeaponComboStep.fromJson(element.getAsJsonObject()));
+        if (json.has("moveset")) {
+            override.moveset = WeaponMovesetData.fromJson(json.getAsJsonObject("moveset"));
+        }
+
+        if (json.has("stances")) {
+            override.stances = WeaponStancesData.fromJson(json.getAsJsonObject("stances"));
+        } else {
+            // Backward compatibility for idleAnimation
+            if (json.has("idleAnimation")) {
+                WeaponStancesData sd = new WeaponStancesData();
+                sd.onIdle = json.get("idleAnimation").getAsString();
+                override.stances = sd;
             }
-            override.comboData = comboData;
-        }
-
-        if (json.has("dualCombos")) {
-            WeaponComboData dualData = new WeaponComboData();
-            for (var element : json.getAsJsonArray("dualCombos")) {
-                dualData.combos.add(WeaponComboStep.fromJson(element.getAsJsonObject()));
-            }
-            override.dualComboData = dualData;
-        }
-
-        if (json.has("powerAttack")) {
-            override.powerAttack = PowerAttackData.fromJson(json.getAsJsonObject("powerAttack"));
-        }
-
-        if (json.has("idleAnimation")) {
-            override.idleAnimation = json.get("idleAnimation").getAsString();
-        }
-
-        if (json.has("sheatheAnimation")) {
-            override.sheatheAnimation = json.get("sheatheAnimation").getAsString();
         }
 
         if (json.has("hitboxData")) {

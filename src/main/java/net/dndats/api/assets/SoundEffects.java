@@ -153,11 +153,19 @@ public class SoundEffects {
     }
 
     public static void playPlayerRollSound(LivingEntity entity) {
-        entity.level().playSound(null,
-                entity.blockPosition(),
-                ModSounds.PLAYER_ROLL.get(),
-                SoundSource.PLAYERS, 1.5F, 1.0F
-        );
+        if (entity.isInWater()) {
+            entity.level().playSound(null,
+                    entity.blockPosition(),
+                    SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE,
+                    SoundSource.PLAYERS, 1.5F, 1.0F
+            );
+        } else {
+            entity.level().playSound(null,
+                    entity.blockPosition(),
+                    ModSounds.PLAYER_ROLL.get(),
+                    SoundSource.PLAYERS, 1.5F, 1.0F
+            );
+        }
     }
 
     public static void playBreakFreeSound(LivingEntity entity) {

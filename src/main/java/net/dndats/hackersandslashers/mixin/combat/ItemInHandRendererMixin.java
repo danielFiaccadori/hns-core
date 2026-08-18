@@ -2,6 +2,8 @@ package net.dndats.hackersandslashers.mixin.combat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
+import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.models.WeaponHitboxData;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
@@ -202,10 +204,19 @@ public class ItemInHandRendererMixin {
 
                 net.minecraft.resources.ResourceLocation trailTexture = null;
                 String particleStr = null;
-                if (BladeTracker.isCurrentAttackPower() && override.powerAttack != null) {
-                    particleStr = override.powerAttack.trailParticle;
-                } else if (currentStep != null) {
-                    particleStr = currentStep.trailParticle;
+                if (override != null) {
+                    WeaponComboStep powerStep = null;
+                    if (override.moveset != null && override.moveset.onPowerAttack != null) {
+                        boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
+                        if (sameStyle && !override.moveset.onPowerAttack.dualHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.dualHanded.get(0);
+                        else if (!override.moveset.onPowerAttack.oneHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.oneHanded.get(0);
+                    }
+                    
+                    if (BladeTracker.isCurrentAttackPower() && powerStep != null) {
+                        particleStr = powerStep.trailParticle;
+                    } else if (currentStep != null) {
+                        particleStr = currentStep.trailParticle;
+                    }
                 }
                 
                 if (particleStr != null && !particleStr.isEmpty()) {

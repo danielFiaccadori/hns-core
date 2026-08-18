@@ -17,7 +17,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketSpawnStaggerParticle(int entityId) implements CustomPacketPayload {
+public record S2C_PacketSpawnStaggerParticle(int entityId, int duration) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSpawnStaggerParticle> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spawn_entity_stagger_particle"));
@@ -26,8 +26,9 @@ public record S2C_PacketSpawnStaggerParticle(int entityId) implements CustomPack
             StreamCodec.of(
                     (RegistryFriendlyByteBuf buffer, S2C_PacketSpawnStaggerParticle message) -> {
                         buffer.writeInt(message.entityId());
+                        buffer.writeInt(message.duration());
                     },
-                    (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSpawnStaggerParticle(buffer.readInt())
+                    (RegistryFriendlyByteBuf buffer) -> new S2C_PacketSpawnStaggerParticle(buffer.readInt(), buffer.readInt())
             );
 
     public static void handleData(final S2C_PacketSpawnStaggerParticle message, final IPayloadContext context) {
@@ -45,7 +46,8 @@ public record S2C_PacketSpawnStaggerParticle(int entityId) implements CustomPack
         if (level == null) return;
 
         Entity entity = level.getEntity(message.entityId());
-        if (entity != null) {
+        if (entity instanceof net.minecraft.world.entity.LivingEntity livingEntity) {
+            livingEntity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER, message.duration(), 0, false, false));
             VisualEffects.spawnParticles(
                     entity,
                     (thisLevel, ent) -> new StaggerIndicator(

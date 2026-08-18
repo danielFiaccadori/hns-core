@@ -130,7 +130,7 @@ public class BashManager {
             entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, 30, 0, false, false));
             
             if (entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                PacketDistributor.sendToPlayersInDimension(serverLevel, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle(entity.getId()));
+                PacketDistributor.sendToPlayersInDimension(serverLevel, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle(entity.getId(), 30));
             }
             entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
         }

@@ -109,6 +109,55 @@
 					}
 				}
 			}
+		},
+		"hns_one_handed_grapple": {
+			"loop": "hold_on_last_frame",
+			"animation_length": 1,
+			"bones": {
+				"body": {
+					"position": {
+						"vector": [0, -4, 0]
+					}
+				},
+				"torso": {
+					"rotation": {
+						"vector": [22.5, 0, 0]
+					}
+				},
+				"right_arm": {
+					"rotation": {
+						"vector": [4.5863, -7.3934, 10.9705],
+						"easing": "easeOutBack",
+						"easingArgs": [0.5]
+					},
+					"position": {
+						"vector": [0, 0, 0],
+						"easing": "easeOutBack"
+					}
+				},
+				"left_arm": {
+					"rotation": {
+						"vector": [-47.0235, -13.4745, -17.6709],
+						"easing": "easeOutBack",
+						"easingArgs": [0.5]
+					},
+					"position": {
+						"vector": [0, 0, 0],
+						"easing": "easeOutBack",
+						"easingArgs": [0.5]
+					}
+				},
+				"right_leg": {
+					"position": {
+						"vector": [0, 4, 2]
+					}
+				},
+				"left_leg": {
+					"position": {
+						"vector": [0, 4, 2]
+					}
+				}
+			}
 		}
 	}
 }

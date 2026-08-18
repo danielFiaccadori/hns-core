@@ -1,7 +1,0 @@
-{
-  "idle_pose": "hackersandslashers:dual_handed_idle",
-  "sprinting_pose": "hackersandslashers:dual_handed_sprint",
-  "walking_pose": "hackersandslashers:dual_handed_walk",
-  "sneaking_pose": "hackersandslashers:dual_handed_sneak",
-  "bashAnimation": "dual_handed_bash"
-}

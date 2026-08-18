@@ -27,6 +27,7 @@ import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
 public class WeaponComboStep {
 
     public String moveId;
+    public String moveCritId;
     public String attackSound; // Deprecated
     public java.util.List<SoundLayer> sounds = new java.util.ArrayList<>();
     public String impactSound;
@@ -35,9 +36,19 @@ public class WeaponComboStep {
     public UsedHand usedHand;
     public String trailParticle;
 
+    // Power Attack / Grapple Attack specific attributes
+    public String chargeSound;
+    public String releaseSound;
+    public Float dashImpulseStrength;
+    public Float jumpImpulseStrength;
+    public Float chargeMovespeedReduction;
+    public Boolean autoKickoff;
+    public Float energyCost;
+
     public static WeaponComboStep fromJson(JsonObject obj) {
         WeaponComboStep step = new WeaponComboStep();
         if (obj.has("attack")) step.moveId = obj.get("attack").getAsString();
+        if (obj.has("attack_crit")) step.moveCritId = obj.get("attack_crit").getAsString();
         if (obj.has("attack_sound")) {
             step.attackSound = obj.get("attack_sound").getAsString();
             step.sounds.add(new SoundLayer(step.attackSound, 1.0f, 1.0f));
@@ -53,6 +64,15 @@ public class WeaponComboStep {
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
         if (obj.has("trailParticle")) step.trailParticle = obj.get("trailParticle").getAsString();
         if (obj.has("impact_sound")) step.impactSound = obj.get("impact_sound").getAsString();
+        
+        if (obj.has("chargeSound")) step.chargeSound = obj.get("chargeSound").getAsString();
+        if (obj.has("releaseSound")) step.releaseSound = obj.get("releaseSound").getAsString();
+        if (obj.has("dashImpulseStrength")) step.dashImpulseStrength = obj.get("dashImpulseStrength").getAsFloat();
+        if (obj.has("jumpImpulseStrength")) step.jumpImpulseStrength = obj.get("jumpImpulseStrength").getAsFloat();
+        if (obj.has("chargeMovespeedReduction")) step.chargeMovespeedReduction = obj.get("chargeMovespeedReduction").getAsFloat();
+        if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
+        if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();
+        
         return step;
     }
 }

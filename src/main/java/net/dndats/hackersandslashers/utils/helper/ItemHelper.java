@@ -259,14 +259,10 @@ public class ItemHelper {
         return newData;
     }
 
-    public static net.dndats.hackersandslashers.datapacks.models.PoseDefinition getPoseDefinition(ItemStack stack) {
-        WeaponStatOverride customIdle = resolvePresetStats(stack);
-        if (customIdle != null && customIdle.idleAnimation != null && !customIdle.idleAnimation.isEmpty()) {
-            net.minecraft.resources.ResourceLocation poseId = customIdle.idleAnimation.contains(":") 
-                    ? net.minecraft.resources.ResourceLocation.parse(customIdle.idleAnimation)
-                    : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(net.dndats.hackersandslashers.HackersAndSlashers.MODID, customIdle.idleAnimation);
-                    
-            return net.dndats.hackersandslashers.datapacks.loaders.PoseDefinitionLoader.INSTANCE.getPose(poseId);
+    public static net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData getStances(ItemStack stack) {
+        WeaponStatOverride preset = resolvePresetStats(stack);
+        if (preset != null && preset.stances != null) {
+            return preset.stances;
         }
         return null;
     }
@@ -274,7 +270,7 @@ public class ItemHelper {
     public static float getAttackSpeed(ItemStack item, Player player) {
         if (item == null || player == null) return 0;
 
-        return item.getAttributeModifiers().modifiers().stream()
+        float speed = item.getAttributeModifiers().modifiers().stream()
                 .filter(entry -> entry.attribute() == Attributes.ATTACK_SPEED)
                 .map(entry -> {
                     double baseAttackSpeed = Objects.requireNonNull(player.getAttribute(Attributes.ATTACK_SPEED)).getBaseValue();
@@ -283,6 +279,29 @@ public class ItemHelper {
                 })
                 .findFirst()
                 .orElse(0f);
+                
+        if (player.isInWater()) {
+            boolean ignorePenalty = player.hasEffect(net.minecraft.world.effect.MobEffects.CONDUIT_POWER);
+            if (!ignorePenalty) {
+                try {
+                    var aqua = getEnchantmentHolder(player.level(), "aqua_affinity");
+                    var depth = getEnchantmentHolder(player.level(), "depth_strider");
+                    for (ItemStack armor : player.getArmorSlots()) {
+                        if (armor.getEnchantmentLevel(aqua) > 0 || armor.getEnchantmentLevel(depth) > 0) {
+                            ignorePenalty = true;
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+            if (!ignorePenalty) {
+                speed *= 0.6f;
+            }
+        } else if (player.isInLava()) {
+            speed *= 0.3f;
+        }
+        
+        return speed;
     }
 
     public static float getBaseAttackDamage(ItemStack item, Player player) {

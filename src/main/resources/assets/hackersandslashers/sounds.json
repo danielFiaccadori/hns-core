@@ -231,5 +231,15 @@
         "pitch": 0.8
       }
     ]
+  },
+  "underwater_swing": {
+    "subtitle": "Underwater swing",
+    "sounds": [
+      {
+        "name": "hackersandslashers:underwater_swing",
+        "volume": 0.5,
+        "pitch": 1.0
+      }
+    ]
   }
 }

@@ -11,7 +11,6 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.loaders.PoseDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
 import net.dndats.hackersandslashers.utils.FancyLogger;
@@ -88,7 +87,6 @@ public class HackersAndSlashers {
         event.addListener(WeaponStatOverrideLoader.INSTANCE);
         event.addListener(MobBehaviorOverrideLoader.INSTANCE);
         event.addListener(MoveDefinitionLoader.INSTANCE);
-        event.addListener(PoseDefinitionLoader.INSTANCE);
     }
 
     @SubscribeEvent

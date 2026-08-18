@@ -52,9 +52,26 @@ public class VanillaEventHandler {
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity entity) {
             net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager.checkWallCollision(entity);
 
-            if (entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER)) {
+            if (entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER) || entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH)) {
                 if (entity.isUsingItem()) {
                     entity.stopUsingItem();
+                }
+                if (entity.level().isClientSide() && entity instanceof net.minecraft.client.player.LocalPlayer localPlayer) {
+                    var state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(localPlayer);
+                    if (state.isPowerAttackCharging || state.currentMoveId != null || state.pressStartTick != -1) {
+                        net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(localPlayer, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
+                        net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(localPlayer, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
+                        net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.forceStopAttack();
+                        state.resetCharge();
+                        state.currentMoveId = null;
+                        state.attackSlowdownTicks = 0;
+                    }
+                }
+            }
+            
+            if (entity.level().isClientSide() && entity instanceof Player player) {
+                if (player.isSwimming() && net.dndats.hackersandslashers.utils.helper.PlayerHelper.isClientPlayerInCombatAction(player)) {
+                    player.setPose(net.minecraft.world.entity.Pose.STANDING);
                 }
             }
         }

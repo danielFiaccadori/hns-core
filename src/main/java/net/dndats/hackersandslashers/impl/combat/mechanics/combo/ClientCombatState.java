@@ -24,8 +24,7 @@ public class ClientCombatState {
     public boolean isWaitingForPowerAttackHit = false;
     public float energyConsumedDuringCharge = 0.0f;
     
-    public boolean isWaitingForFallAttack = false;
-    public float fallAttackThreshold = 2.0f;
+    
 
     public float chargeBlendWeight = 0.0f; // Used for smooth leaning during charge
 
@@ -48,14 +47,19 @@ public class ClientCombatState {
     public float vaultTiltZ = 0f;
     public int vaultAnimStartTick = -1;
 
+    public net.minecraft.world.entity.LivingEntity grappledEntity = null;
+    public int grappleTicks = 0;
+    public net.minecraft.world.phys.Vec3 grappleOffset = null;
+    public int grappleBasicAttackCount = 0;
+    public int grapplePowerAttackCount = 0;
+
     public void resetCharge() {
         pressStartTick = -1;
         chargeAnimStartTick = -1;
         pendingChargeAnim = null;
         isPowerAttackCharging = false;
         energyConsumedDuringCharge = 0.0f;
-        isWaitingForFallAttack = false;
-        fallAttackThreshold = 2.0f;
+        
         chargeBlendWeight = 0.0f;
     }
 }

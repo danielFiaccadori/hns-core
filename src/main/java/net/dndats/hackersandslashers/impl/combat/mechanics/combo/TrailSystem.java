@@ -101,6 +101,24 @@ public class TrailSystem {
 
         boolean shouldStartNewTrail = false;
 
+        if (living != null && living.isInWater()) {
+            float length = baseCopy.distance(tipCopy);
+            int bubbles = Math.max(2, (int) (length * 8));
+            for (int i = 0; i <= bubbles; i++) {
+                float t = i / (float)bubbles;
+                Vector3f pos = new Vector3f(baseCopy).lerp(tipCopy, t);
+                
+                // Optional: add a bit of random offset
+                float rx = (living.getRandom().nextFloat() - 0.5f) * 0.1f;
+                float ry = (living.getRandom().nextFloat() - 0.5f) * 0.1f;
+                float rz = (living.getRandom().nextFloat() - 0.5f) * 0.1f;
+                
+                mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.BUBBLE, pos.x() + rx, pos.y() + ry, pos.z() + rz, 0, 0, 0);
+            }
+            // Skip recording trail mesh
+            return;
+        }
+
         if (currentInstance == null) {
             shouldStartNewTrail = true;
         } else {

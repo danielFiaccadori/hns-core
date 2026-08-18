@@ -1,8 +1,0 @@
-{
-    "idle_pose": "hackersandslashers:hns_one_handed_idle",
-    "sprinting_pose": "hackersandslashers:one_handed_sprint",
-    "sneaking_pose": "hackersandslashers:one_handed_sneak",
-    "kickOffAnimation": "one_handed_kick_off",
-    "dashAnimation": "one_handed_dash"
-}
-  

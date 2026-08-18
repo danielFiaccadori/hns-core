@@ -80,7 +80,50 @@ public class CombatParkourManager {
                 state.isDashing = false;
                 state.isRolling = false;
             }
+        } else if (state != null && state.isRolling) {
+            boolean animPlaying = false;
+            var parkourLayer = com.zigythebird.playeranim.api.PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
+            if (parkourLayer instanceof net.dndats.api.animations.HnSPlayerParkourController pkCtrl) {
+                if (pkCtrl.isActive() && pkCtrl.currentAnim != null && pkCtrl.currentAnim.getPath().contains("dodge")) {
+                    animPlaying = true;
+                }
+            }
+            
+            if (!animPlaying && player.onGround() && player.getDeltaMovement().horizontalDistanceSqr() < 0.05) {
+                state.isRolling = false;
+                var playerData = player.getData(ModDataAttachments.IS_DODGING);
+                if (playerData.getIsDodging()) {
+                    playerData.setDodging(false);
+                    PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
+                }
+            }
         }
+    }
+
+    public static void tickGrapple(LocalPlayer player, LivingEntity target) {
+        if (player == null || target == null) return;
+        
+        // Cancel vertical/horizontal velocity to stick to target
+        player.setDeltaMovement(0, 0, 0);
+
+        ClientCombatState state = ComboManager.getState(player);
+        if (state == null || state.grappleOffset == null) {
+            double targetY = target.getY() + (target.getBbHeight() * 0.6);
+            Vec3 currentPos = player.position();
+            Vec3 newPos = new Vec3(
+                currentPos.x + (target.getX() - currentPos.x) * 0.5,
+                currentPos.y + (targetY - currentPos.y) * 0.5,
+                currentPos.z + (target.getZ() - currentPos.z) * 0.5
+            );
+            player.setPos(newPos.x, newPos.y, newPos.z);
+            return;
+        }
+
+        Vec3 targetPos = target.position().add(state.grappleOffset);
+        Vec3 currentPos = player.position();
+        Vec3 newPos = currentPos.lerp(targetPos, 0.5);
+
+        player.setPos(newPos.x, newPos.y, newPos.z);
     }
 
     public static void dodgeBehavior(LivingIncomingDamageEvent event) {
@@ -137,7 +180,7 @@ public class CombatParkourManager {
 
             var playerData = localPlayer.getData(ModDataAttachments.IS_DODGING);
             playerData.setDodging(true);
-            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 5, impulse.x, impulse.y, impulse.z));
+            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 20, impulse.x, impulse.y, impulse.z));
         }
     }
 
@@ -190,18 +233,24 @@ public class CombatParkourManager {
             strength *= 3.0F;
         }
 
-        float f = player.getYRot() * ((float) Math.PI / 180F);
-        float ax = (float) -Math.sin(f);
-        float az = (float) Math.cos(f);
-        float sx = (float) Math.cos(f);
-        float sz = (float) Math.sin(f);
+        if (player.isInWater()) {
+            Vec3 look = player.getLookAngle();
+            Vec3 leftDir = player.getUpVector(1.0f).cross(look).normalize();
+            return look.scale(forward * strength).add(leftDir.scale(-strafe * strength));
+        } else {
+            float f = player.getYRot() * ((float) Math.PI / 180F);
+            float ax = (float) -Math.sin(f);
+            float az = (float) Math.cos(f);
+            float sx = (float) Math.cos(f);
+            float sz = (float) Math.sin(f);
 
-        double impulseX = (forward * ax * strength) + (strafe * sx * strength);
-        double impulseZ = (forward * az * strength) + (strafe * sz * strength);
+            double impulseX = (forward * ax * strength) + (strafe * sx * strength);
+            double impulseZ = (forward * az * strength) + (strafe * sz * strength);
 
-        double impulseY = player.onGround() ? 0 : 0.25F;
+            double impulseY = player.onGround() ? 0 : 0.25F;
 
-        return new Vec3(impulseX, impulseY, impulseZ);
+            return new Vec3(impulseX, impulseY, impulseZ);
+        }
     }
 
     public static boolean canDash(Player player) {
@@ -261,14 +310,18 @@ public class CombatParkourManager {
         player.setDeltaMovement(jumpBack);
 
         // Animation and Effects
-        net.dndats.hackersandslashers.datapacks.models.PoseDefinition pose = net.dndats.hackersandslashers.utils.helper.ItemHelper.getPoseDefinition(player.getMainHandItem());
-        String anim = (pose != null && pose.kickOffAnimation != null) ? pose.kickOffAnimation : "kick_off";
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        String anim = (stances != null && stances.onKickOff != null) ? stances.onKickOff : "kick_off";
         Animator.playAnimation(player, anim, 1, false);
 
         Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
         PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.KICK_OFF));
 
-        player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.2f);
+        if (player.isInWater()) {
+            player.playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.0f, 1.2f);
+        } else {
+            player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.2f);
+        }
 
         // Interrupts Creeper explosion and resets its timer
         if (target instanceof Creeper creeper) {
@@ -322,9 +375,9 @@ public class CombatParkourManager {
         Vec3 vaultJump = vaultDir.scale(0.8).add(0, 0.4, 0);
         player.setDeltaMovement(vaultJump);
 
-        net.dndats.hackersandslashers.datapacks.models.PoseDefinition pose = net.dndats.hackersandslashers.utils.helper.ItemHelper.getPoseDefinition(player.getMainHandItem());
-        if (pose != null && pose.vaultAnimation != null) {
-            anim = pose.vaultAnimation;
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        if (stances != null && stances.onVault != null) {
+            anim = stances.onVault;
         }
 
         Animator.playAnimation(player, anim, 1, false);
@@ -333,7 +386,11 @@ public class CombatParkourManager {
         Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
         PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.VAULT));
 
-        player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.5f);
+        if (player.isInWater()) {
+            player.playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.0f, 1.5f);
+        } else {
+            player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.5f);
+        }
         
         ClientCombatState state = ComboManager.getState(player);
         if (state != null) {
