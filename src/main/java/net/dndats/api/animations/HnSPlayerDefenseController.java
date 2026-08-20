@@ -23,7 +23,10 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
     public net.minecraft.resources.ResourceLocation currentAnim = null;
 
     public HnSPlayerDefenseController(AbstractClientPlayer player) {
-        super(player, (controller, state, setter) -> PlayState.CONTINUE);
+        super(player, (controller, state, setter) -> {
+            if (!controller.isActive()) return PlayState.STOP;
+            return PlayState.CONTINUE;
+        });
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
             float rotX = 0;
             float rotY = 0;
@@ -170,7 +173,10 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
     
     @Override
     public boolean replaceAnimationWithFade(AbstractFadeModifier fadeModifier, net.minecraft.resources.ResourceLocation resourceLocation) {
-        this.currentAnim = resourceLocation;
+        // Only track real animations, not the idle.json cancel placeholder
+        if (resourceLocation != null && !resourceLocation.getPath().equals("idle")) {
+            this.currentAnim = resourceLocation;
+        }
         return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
     }
 

@@ -10,10 +10,14 @@ import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
 import net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader;
+import net.dndats.hackersandslashers.impl.tooltips.ClientCustomTextTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientHandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent;
+import net.dndats.hackersandslashers.impl.tooltips.ClientWeaponHeaderTooltipComponent;
+import net.dndats.hackersandslashers.impl.tooltips.CustomTextTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
+import net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -45,7 +49,8 @@ public class HackersAndSlashersClient {
     public static void onRegisterTooltipFactories(RegisterClientTooltipComponentFactoriesEvent event) {
         event.register(StatTooltipComponent.class, ClientStatTooltipComponent::new);
         event.register(HandednessTooltipComponent.class, ClientHandednessTooltipComponent::new);
-        event.register(net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent.class, net.dndats.hackersandslashers.impl.tooltips.ClientWeaponHeaderTooltipComponent::new);
+        event.register(WeaponHeaderTooltipComponent.class, ClientWeaponHeaderTooltipComponent::new);
+        event.register(CustomTextTooltipComponent.class, ClientCustomTextTooltipComponent::new);
     }
 
     @SubscribeEvent

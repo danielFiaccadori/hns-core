@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public record C2S_PacketGrappleState(int targetId, boolean isGrappling) implements CustomPacketPayload {
+public record C2S_PacketGrappleState(int targetId, boolean isGrappling, boolean isGrappledToBack) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketGrappleState> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "c2s_grapple_state"));
 
@@ -15,8 +15,9 @@ public record C2S_PacketGrappleState(int targetId, boolean isGrappling) implemen
             (buf, pkt) -> {
                 buf.writeInt(pkt.targetId());
                 buf.writeBoolean(pkt.isGrappling());
+                buf.writeBoolean(pkt.isGrappledToBack());
             },
-            buf -> new C2S_PacketGrappleState(buf.readInt(), buf.readBoolean())
+            buf -> new C2S_PacketGrappleState(buf.readInt(), buf.readBoolean(), buf.readBoolean())
     );
 
     @Override
@@ -30,6 +31,10 @@ public record C2S_PacketGrappleState(int targetId, boolean isGrappling) implemen
             if (player != null) {
                 // If grappling, we set no gravity to prevent the server pulling the player down
                 player.setNoGravity(isGrappling);
+                var data = player.getData(net.dndats.hackersandslashers.common.setup.ModDataAttachments.PLAYER_COMBO_DATA);
+                data.setGrappling(isGrappling);
+                data.setGrappledTargetId(targetId);
+                data.setGrappledToBack(isGrappledToBack);
             }
         });
     }

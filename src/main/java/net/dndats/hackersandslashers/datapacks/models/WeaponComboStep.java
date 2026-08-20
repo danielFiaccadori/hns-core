@@ -41,7 +41,7 @@ public class WeaponComboStep {
     public String releaseSound;
     public Float dashImpulseStrength;
     public Float jumpImpulseStrength;
-    public Float chargeMovespeedReduction;
+    public Float attackMovespeedReduction;
     public Boolean autoKickoff;
     public Float energyCost;
 
@@ -69,7 +69,7 @@ public class WeaponComboStep {
         if (obj.has("releaseSound")) step.releaseSound = obj.get("releaseSound").getAsString();
         if (obj.has("dashImpulseStrength")) step.dashImpulseStrength = obj.get("dashImpulseStrength").getAsFloat();
         if (obj.has("jumpImpulseStrength")) step.jumpImpulseStrength = obj.get("jumpImpulseStrength").getAsFloat();
-        if (obj.has("chargeMovespeedReduction")) step.chargeMovespeedReduction = obj.get("chargeMovespeedReduction").getAsFloat();
+        if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = obj.get("attackMovespeedReduction").getAsFloat();
         if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
         if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();
         

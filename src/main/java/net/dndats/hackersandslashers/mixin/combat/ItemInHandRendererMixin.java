@@ -127,11 +127,15 @@ public class ItemInHandRendererMixin {
 
             if (!isAttacking) return;
 
-            var currentStep = PlayerHelper.lastComboStep(player);
             boolean isBothHands = false;
 
-            if (currentStep != null && currentStep.usedHand != null) {
-                isBothHands = currentStep.usedHand.equals(UsedHand.BOTH);
+            if (player == Minecraft.getInstance().player) {
+                isBothHands = BladeTracker.isCachedBothHands();
+            } else {
+                var currentStep = PlayerHelper.lastComboStep(player);
+                if (currentStep != null && currentStep.usedHand != null) {
+                    isBothHands = currentStep.usedHand.equals(UsedHand.BOTH);
+                }
             }
 
             if (!isBothHands && (isLeftHand != isAttackOffhand)) {
@@ -204,7 +208,10 @@ public class ItemInHandRendererMixin {
 
                 net.minecraft.resources.ResourceLocation trailTexture = null;
                 String particleStr = null;
-                if (override != null) {
+                
+                if (player == Minecraft.getInstance().player) {
+                    particleStr = BladeTracker.getCachedTrailParticle();
+                } else if (override != null) {
                     WeaponComboStep powerStep = null;
                     if (override.moveset != null && override.moveset.onPowerAttack != null) {
                         boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
@@ -212,7 +219,8 @@ public class ItemInHandRendererMixin {
                         else if (!override.moveset.onPowerAttack.oneHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.oneHanded.get(0);
                     }
                     
-                    if (BladeTracker.isCurrentAttackPower() && powerStep != null) {
+                    var currentStep = PlayerHelper.lastComboStep(player);
+                    if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH && powerStep != null) {
                         particleStr = powerStep.trailParticle;
                     } else if (currentStep != null) {
                         particleStr = currentStep.trailParticle;
@@ -223,12 +231,19 @@ public class ItemInHandRendererMixin {
                     trailTexture = net.minecraft.resources.ResourceLocation.parse(particleStr);
                 }
 
-                // Trail uses blade-only positions
+                if (net.dndats.hackersandslashers.config.ClientConfig.DEBUG_MOB_DETECTION.get()) {
+                    worldTrailStart = worldHitboxStart;
+                    worldTrailEnd = worldHitboxEnd;
+                    trailTexture = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(net.dndats.hackersandslashers.HackersAndSlashers.MODID, "trail_debug");
+                    dynamicLifetime = 1500L;
+                }
+
+                // Trail uses blade-only positions (or hitbox positions in debug mode)
                 TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailTexture);
                 
                 // Hitbox uses full weapon positions
                 if (entity == Minecraft.getInstance().player) {
-                    BladeTracker.updateBladePositions(worldHitboxStart, worldHitboxEnd);
+                    BladeTracker.updateBladePositions(worldHitboxStart, worldHitboxEnd, isLeftHand);
                 }
             } else if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.THRUST) {
                 // Thrust: feed blade positions for OBB hitbox, skip trail visuals
@@ -253,7 +268,7 @@ public class ItemInHandRendererMixin {
                     if (worldStart.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > 10.0f) {
                         return; // Ignore GUI rendering
                     }
-                    BladeTracker.updateBladePositions(worldStart, worldEnd);
+                    BladeTracker.updateBladePositions(worldStart, worldEnd, isLeftHand);
                 }
             }
         }

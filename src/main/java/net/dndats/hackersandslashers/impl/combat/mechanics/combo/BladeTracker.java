@@ -36,10 +36,15 @@ public class BladeTracker {
     public static final Vector3f currentMainHandWeaponTipPosition = new Vector3f(0, 0, 0);
     public static final Vector3f currentOffhandWeaponTipPosition = new Vector3f(0, 0, 0);
 
-    private static Vector3f lastBase = null;
-    private static Vector3f lastTip = null;
-    private static Vector3f currentBase = null;
-    private static Vector3f currentTip = null;
+    private static Vector3f lastBaseMain = null;
+    private static Vector3f lastTipMain = null;
+    private static Vector3f currentBaseMain = null;
+    private static Vector3f currentTipMain = null;
+
+    private static Vector3f lastBaseOff = null;
+    private static Vector3f lastTipOff = null;
+    private static Vector3f currentBaseOff = null;
+    private static Vector3f currentTipOff = null;
 
     public static boolean isHitboxActive = false;
     private static double startY;
@@ -61,6 +66,22 @@ public class BladeTracker {
 
     private static double currentRangeMultiplier = 1.0;
 
+    private static boolean cachedIsBothHands = false;
+    private static String cachedTrailParticle = null;
+
+    public static void cacheAttackVisuals(boolean isBothHands, String trailParticle) {
+        cachedIsBothHands = isBothHands;
+        cachedTrailParticle = trailParticle;
+    }
+
+    public static boolean isCachedBothHands() {
+        return cachedIsBothHands;
+    }
+
+    public static String getCachedTrailParticle() {
+        return cachedTrailParticle;
+    }
+
     private static final Set<Integer> hitEntities = new HashSet<>();
 
     private static void captureRotation(LocalPlayer player) {
@@ -74,19 +95,41 @@ public class BladeTracker {
         // Ticks are no longer used for attack duration
     }
 
-    public static void updateBladePositions(Vector3f base, Vector3f tip) {
-        if (!isHitboxActive) return;
+    private static int lastUpdateFrameLeft = -1;
+    private static int lastUpdateFrameRight = -1;
 
-        if (currentBase != null) {
-            lastBase = currentBase;
-            lastTip = currentTip;
+    public static void updateBladePositions(Vector3f base, Vector3f tip, boolean isLeftHand) {
+        if (!isHitboxActive) return;
+        
+        int currentFrame = net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem.getCurrentRenderFrame();
+
+        if (isLeftHand) {
+            if (lastUpdateFrameLeft == currentFrame) return;
+            lastUpdateFrameLeft = currentFrame;
+            
+            if (currentBaseOff != null) {
+                lastBaseOff = currentBaseOff;
+                lastTipOff = currentTipOff;
+            } else {
+                lastBaseOff = base;
+                lastTipOff = tip;
+            }
+            currentBaseOff = base;
+            currentTipOff = tip;
         } else {
-            // First frame
-            lastBase = base;
-            lastTip = tip;
+            if (lastUpdateFrameRight == currentFrame) return;
+            lastUpdateFrameRight = currentFrame;
+
+            if (currentBaseMain != null) {
+                lastBaseMain = currentBaseMain;
+                lastTipMain = currentTipMain;
+            } else {
+                lastBaseMain = base;
+                lastTipMain = tip;
+            }
+            currentBaseMain = base;
+            currentTipMain = tip;
         }
-        currentBase = base;
-        currentTip = tip;
     }
 
     /**
@@ -105,10 +148,15 @@ public class BladeTracker {
         currentPowerAttackMultiplier = damageMultiplier;
         currentImpactSound = impactSound;
 
-        lastBase = null;
-        lastTip = null;
-        currentBase = null;
-        currentTip = null;
+        lastBaseMain = null;
+        lastTipMain = null;
+        currentBaseMain = null;
+        currentTipMain = null;
+
+        lastBaseOff = null;
+        lastTipOff = null;
+        currentBaseOff = null;
+        currentTipOff = null;
 
         PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(true, PlayerHelper.wasLastAttackLeftHanded(player), currentDirection, currentShape));
 
@@ -139,10 +187,15 @@ public class BladeTracker {
             }
         }
         
-        lastBase = null;
-        lastTip = null;
-        currentBase = null;
-        currentTip = null;
+        lastBaseMain = null;
+        lastTipMain = null;
+        currentBaseMain = null;
+        currentTipMain = null;
+
+        lastBaseOff = null;
+        lastTipOff = null;
+        currentBaseOff = null;
+        currentTipOff = null;
         lockedDirection = SwingDirection.ANY;
         PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(false, false, currentDirection, currentShape));
     }
@@ -164,12 +217,24 @@ public class BladeTracker {
     public static void update(LocalPlayer player, float partialTick) {
         if (!isHitboxActive) return;
 
-        if (lastBase == null || lastTip == null || currentBase == null || currentTip == null) return;
-
-        if (currentShape == HitType.THRUST || currentShape == HitType.SMASH) {
-            updateFixedAABBHitbox(player);
-            return;
+        if (lastBaseMain != null && lastTipMain != null && currentBaseMain != null && currentTipMain != null) {
+            if (currentShape == HitType.THRUST || currentShape == HitType.SMASH) {
+                processFixedAABBHitbox(player, lastBaseMain, lastTipMain, currentBaseMain, currentTipMain, false);
+            } else {
+                processBladeCollision(player, lastBaseMain, lastTipMain, currentBaseMain, currentTipMain, false);
+            }
         }
+
+        if (lastBaseOff != null && lastTipOff != null && currentBaseOff != null && currentTipOff != null) {
+            if (currentShape == HitType.THRUST || currentShape == HitType.SMASH) {
+                processFixedAABBHitbox(player, lastBaseOff, lastTipOff, currentBaseOff, currentTipOff, true);
+            } else {
+                processBladeCollision(player, lastBaseOff, lastTipOff, currentBaseOff, currentTipOff, true);
+            }
+        }
+    }
+
+    private static void processBladeCollision(LocalPlayer player, Vector3f lastBase, Vector3f lastTip, Vector3f currentBase, Vector3f currentTip, boolean isLeftHand) {
 
         double minX = Math.min(Math.min(lastBase.x, lastTip.x), Math.min(currentBase.x, currentTip.x));
         double minY = Math.min(Math.min(lastBase.y, lastTip.y), Math.min(currentBase.y, currentTip.y));
@@ -180,9 +245,8 @@ public class BladeTracker {
 
         AABB attackBox = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
 
-        DebugManager.addDebugQuad(lastBase, lastTip, currentTip, currentBase, 2);
 
-        checkBlockCollisions(player, attackBox, currentShape);
+        checkBlockCollisions(player, attackBox, currentShape, lastBase, lastTip, currentBase, currentTip);
 
         List<Entity> candidates = player.level().getEntities(
                 player,
@@ -232,41 +296,26 @@ public class BladeTracker {
                 }
             }
 
-            // Expanded Hitbox: Check the volume between the player's eyes and the blade sweep
-            if (!hit) {
-                Vec3 eye = new Vec3(player.getX(), player.getY() + player.getEyeHeight(), player.getZ());
-                for (int i = 0; i <= steps; i++) {
-                    float t = i / (float)steps;
-                    Vector3f baseInterp = slerp(lastBase, currentBase, pivot, t);
-                    Vector3f tipInterp = slerp(lastTip, currentTip, pivot, t);
-                    
-                    Vec3 vBase = new Vec3(baseInterp.x, baseInterp.y, baseInterp.z);
-                    Vec3 vTip = new Vec3(tipInterp.x, tipInterp.y, tipInterp.z);
-                    Vec3 vMid = vBase.lerp(vTip, 0.5);
-
-                    Optional<Vec3> clipBase = targetBox.clip(eye, vBase);
-                    Optional<Vec3> clipTip = targetBox.clip(eye, vTip);
-                    Optional<Vec3> clipMid = targetBox.clip(eye, vMid);
-
-                    if (clipBase.isPresent()) {
-                        hit = true; exactHitPos = clipBase.get(); break;
-                    } else if (clipTip.isPresent()) {
-                        hit = true; exactHitPos = clipTip.get(); break;
-                    } else if (clipMid.isPresent()) {
-                        hit = true; exactHitPos = clipMid.get(); break;
-                    }
-
-                    net.dndats.hackersandslashers.debug.DebugManager.addDebugLine(
-                            new Vector3f((float)eye.x, (float)eye.y, (float)eye.z), baseInterp, 2);
-                    net.dndats.hackersandslashers.debug.DebugManager.addDebugLine(
-                            new Vector3f((float)eye.x, (float)eye.y, (float)eye.z), tipInterp, 2);
-                }
-            }
 
             if (hit) {
                 hitEntities.add(candidate.getId());
                 if (exactHitPos != null) {
                     PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, exactHitPos.x, exactHitPos.y, exactHitPos.z, currentShape, 0, 0, 0, currentImpactSound));
+                    
+                    TrailSystem.TrailInstance activeTrail = TrailSystem.cloneLastTrail(player.getId(), isLeftHand);
+                    if (activeTrail != null) {
+                        Vector3f moveDir = new Vector3f(currentTip).sub(lastTip);
+                        float trailLength = currentBase.distance(currentTip);
+                        TrailSystem.spawnImpactParticle(
+                            new Vector3f((float)exactHitPos.x, (float)exactHitPos.y, (float)exactHitPos.z),
+                            moveDir,
+                            trailLength,
+                            activeTrail.color,
+                            activeTrail.isMirrored,
+                            activeTrail.isLeftHand,
+                            activeTrail.trailId
+                        );
+                    }
                 } else {
                     PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, false, 0, 0, 0, currentShape, 0, 0, 0, currentImpactSound));
                 }
@@ -278,7 +327,7 @@ public class BladeTracker {
      * Fixed AABB hit detection for THRUST and SMASH.
      * Uses movement physics to determine which 'chapa' (face) hit the entity.
      */
-    private static void updateFixedAABBHitbox(LocalPlayer player) {
+    private static void processFixedAABBHitbox(LocalPlayer player, Vector3f lastBase, Vector3f lastTip, Vector3f currentBase, Vector3f currentTip, boolean isLeftHand) {
         Vector3f weaponAxis = new Vector3f(currentTip).sub(currentBase);
         float weaponLength = weaponAxis.length();
         if (weaponLength < 0.001f) return;
@@ -316,7 +365,7 @@ public class BladeTracker {
             obbCenter.x + maxExtent, obbCenter.y + maxExtent, obbCenter.z + maxExtent
         );
         
-        checkBlockCollisions(player, broadPhaseBox, currentShape);
+        checkBlockCollisions(player, broadPhaseBox, currentShape, lastBase, lastTip, currentBase, currentTip);
         
         List<Entity> candidates = player.level().getEntities(
                 player,
@@ -359,6 +408,20 @@ public class BladeTracker {
                 hitEntities.add(candidate.getId());
                 Vec3 entCenter = candidate.getBoundingBox().getCenter();
                 PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, entCenter.x, entCenter.y, entCenter.z, currentShape, moveDir.x, moveDir.y, moveDir.z, currentImpactSound));
+                
+                TrailSystem.TrailInstance activeTrail = TrailSystem.cloneLastTrail(player.getId(), isLeftHand);
+                if (activeTrail != null) {
+                    float trailLength = currentBase.distance(currentTip);
+                    TrailSystem.spawnImpactParticle(
+                        new Vector3f((float)entCenter.x, (float)entCenter.y, (float)entCenter.z),
+                        moveDir,
+                        trailLength,
+                        activeTrail.color,
+                        activeTrail.isMirrored,
+                        activeTrail.isLeftHand,
+                        activeTrail.trailId
+                    );
+                }
             }
         }
     }
@@ -373,7 +436,7 @@ public class BladeTracker {
         PacketDistributor.sendToServer(new C2S_PacketTriggerSweepAttack(sweepDamage, player.getYRot()));
     }
 
-    private static void checkBlockCollisions(LocalPlayer player, AABB attackBox, HitType currentShape) {
+    private static void checkBlockCollisions(LocalPlayer player, AABB attackBox, HitType currentShape, Vector3f lastBase, Vector3f lastTip, Vector3f currentBase, Vector3f currentTip) {
         Level level = player.level();
         Vec3 center = attackBox.getCenter();
 
@@ -486,14 +549,26 @@ public class BladeTracker {
 
     public static SwingDirection getCurrentSwingDirection() {
         if (lockedDirection != SwingDirection.ANY) return lockedDirection;
-        if (lastTip == null || currentTip == null) return SwingDirection.ANY;
+        
+        Vector3f tLastTip = null;
+        Vector3f tCurrentTip = null;
+        
+        if (lastTipMain != null && currentTipMain != null) {
+            tLastTip = lastTipMain;
+            tCurrentTip = currentTipMain;
+        } else if (lastTipOff != null && currentTipOff != null) {
+            tLastTip = lastTipOff;
+            tCurrentTip = currentTipOff;
+        }
+        
+        if (tLastTip == null || tCurrentTip == null) return SwingDirection.ANY;
         LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
         if (player == null) return SwingDirection.ANY;
 
         Vec3 lookVec = player.getViewVector(1.0f);
         Vec3 rightVec = new Vec3(-lookVec.z, 0, lookVec.x).normalize();
         
-        Vector3f moveDir = new Vector3f(currentTip).sub(lastTip);
+        Vector3f moveDir = new Vector3f(tCurrentTip).sub(tLastTip);
         float dot = (float) (moveDir.x * rightVec.x + moveDir.z * rightVec.z);
         
         if (Math.abs(dot) < 0.05f) return SwingDirection.ANY;

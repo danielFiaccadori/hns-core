@@ -28,6 +28,33 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
 
     private int serverAttackTimer = 0;
     private boolean isAttackActive = false;
+    private boolean isGrappling = false;
+    private int grappledTargetId = -1;
+    private boolean isGrappledToBack = false;
+
+    public boolean isGrappling() {
+        return isGrappling;
+    }
+
+    public void setGrappling(boolean grappling) {
+        this.isGrappling = grappling;
+    }
+    
+    public int getGrappledTargetId() {
+        return grappledTargetId;
+    }
+    
+    public void setGrappledTargetId(int id) {
+        this.grappledTargetId = id;
+    }
+
+    public boolean isGrappledToBack() {
+        return isGrappledToBack;
+    }
+
+    public void setGrappledToBack(boolean grappledToBack) {
+        isGrappledToBack = grappledToBack;
+    }
 
     // -------- ATTACK ----------
 
@@ -110,6 +137,9 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         tag.putInt("comboIndex", comboIndex);
         tag.putBoolean("lastWasLeftHand", lastWasLeftHand);
         tag.putBoolean("isAttackActive", isAttackActive);
+        tag.putBoolean("isGrappling", isGrappling);
+        tag.putInt("grappledTargetId", grappledTargetId);
+        tag.putBoolean("isGrappledToBack", isGrappledToBack);
 
         if (!lastAttackItem.isEmpty()) {
             try {
@@ -136,6 +166,9 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         comboIndex = tag.getInt("comboIndex");
         lastWasLeftHand = tag.getBoolean("lastWasLeftHand");
         isAttackActive = tag.getBoolean("isAttackActive");
+        isGrappling = tag.getBoolean("isGrappling");
+        grappledTargetId = tag.getInt("grappledTargetId");
+        isGrappledToBack = tag.getBoolean("isGrappledToBack");
 
         if (tag.contains("lastAttackItem")) {
             CompoundTag itemTag = tag.getCompound("lastAttackItem");

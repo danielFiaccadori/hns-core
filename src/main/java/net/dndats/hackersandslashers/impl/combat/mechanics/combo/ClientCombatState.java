@@ -21,7 +21,7 @@ public class ClientCombatState {
     public String currentMoveId = null;
     public float currentAttackAnimSpeed = 1.0f;
     public float currentPowerAttackMultiplier = 1.0f;
-    public boolean isWaitingForPowerAttackHit = false;
+    public float currentAttackMovespeedReduction = 0.9f;
     public float energyConsumedDuringCharge = 0.0f;
     
     
@@ -49,7 +49,8 @@ public class ClientCombatState {
 
     public net.minecraft.world.entity.LivingEntity grappledEntity = null;
     public int grappleTicks = 0;
-    public net.minecraft.world.phys.Vec3 grappleOffset = null;
+    public net.minecraft.world.phys.Vec3 grappleLocalOffset = null;
+    public float lastTargetYRot = 0f;
     public int grappleBasicAttackCount = 0;
     public int grapplePowerAttackCount = 0;
 

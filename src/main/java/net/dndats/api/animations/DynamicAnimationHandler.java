@@ -3,6 +3,7 @@ package net.dndats.api.animations;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
@@ -32,6 +33,7 @@ public class DynamicAnimationHandler {
 
         for (AbstractClientPlayer player : mc.level.players()) {
             updatePlayerPose(player);
+            sanitizeOrphanedLayers(player);
         }
     }
 
@@ -145,5 +147,55 @@ public class DynamicAnimationHandler {
 
         var fade = AbstractFadeModifier.standardFadeIn(fadeTicks, EasingType.EASE_IN_OUT_QUAD);
         poseLayer.replaceAnimationWithFade(fade, targetAnim);
+    }
+
+    // ─── Watchdog: Cleanup Orphaned Layers ─────────────────────────────────────
+    //
+    // Safety net that runs every tick. Detects layers that are still isActive()
+    // but have no real animation (currentAnim == null — set by cancelLayerSafe).
+    // During the idle.json fade-out period (~7 ticks), the controller stays active
+    // and its modifiers/FirstPersonConfig persist. This method ensures those
+    // properties are cleaned up even if the cancel was interrupted by a new input.
+
+    private static void sanitizeOrphanedLayers(AbstractClientPlayer player) {
+        // ACTION_LAYER: Should only be active during bash, charge, or ground slam
+        var actionLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ACTION_LAYER);
+        if (actionLayer instanceof HnSPlayerActionController actCtrl) {
+            if (actCtrl.isActive() && actCtrl.currentAnim == null) {
+                actCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                actCtrl.setFirstPersonMode(FirstPersonMode.DISABLED);
+            }
+        }
+
+        // DEFENSE_LAYER: Should only be active while parrying
+        var defenseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.DEFENSE_LAYER);
+        if (defenseLayer instanceof HnSPlayerDefenseController defCtrl) {
+            if (defCtrl.isActive() && defCtrl.currentAnim == null) {
+                defCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                defCtrl.setFirstPersonMode(FirstPersonMode.DISABLED);
+            }
+        }
+
+        // ATTACK_LAYER: Should only be active during attack cooldown
+        var attackLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
+        if (attackLayer instanceof HnSPlayerAttackController atkCtrl) {
+            if (player == Minecraft.getInstance().player) {
+                ClientCombatState state = ComboManager.getState(player);
+                boolean hasNoActiveAttack = state.currentMoveId == null && state.attackSlowdownTicks <= 0;
+                if (atkCtrl.isActive() && hasNoActiveAttack && PlayerHelper.isWalkingOrRunning(player)) {
+                    atkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                    atkCtrl.setFirstPersonMode(FirstPersonMode.DISABLED);
+                }
+            }
+        }
+
+        // PARKOUR_LAYER: Should only be active during dodge/roll/dash
+        var parkourLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
+        if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
+            if (pkCtrl.isActive() && pkCtrl.currentAnim == null) {
+                pkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                pkCtrl.setFirstPersonMode(FirstPersonMode.DISABLED);
+            }
+        }
     }
 }

@@ -1,0 +1,13 @@
+{
+  "layers": [
+    {
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_debug.png"
+      ],
+      "colorMultiplier": "#FFFFFF",
+      "blendMode": "additive",
+      "durationMultiplier": 1.1,
+      "opacity": 1
+    }
+  ]
+}

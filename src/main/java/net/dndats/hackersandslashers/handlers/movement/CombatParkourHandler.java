@@ -42,16 +42,6 @@ public class CombatParkourHandler {
     public static class Client {
 
         private static boolean wasJumping = false;
-        private static boolean wasWDown = false;
-        private static boolean wasADown = false;
-        private static boolean wasSDown = false;
-        private static boolean wasDDown = false;
-
-        private static int lastWReleaseTick = -100;
-        private static int lastAReleaseTick = -100;
-        private static int lastSReleaseTick = -100;
-        private static int lastDReleaseTick = -100;
-
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Pre event) {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -113,8 +103,17 @@ public class CombatParkourHandler {
                             diff = new net.minecraft.world.phys.Vec3(diff.x, 0, diff.z).normalize().scale(maxDistance).add(0, diff.y, 0);
                         }
                         
-                        state.grappleOffset = diff;
-                        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(target.getId(), true));
+                        // Store the offset in local space relative to the target's rotation
+                        float rads = target.getYRot() * (float)Math.PI / 180F;
+                        state.grappleLocalOffset = diff.yRot(rads);
+                        state.lastTargetYRot = target.getYRot();
+                        
+                        // Check if player is behind the mob (dot product < 0.0 means behind 180 deg)
+                        net.minecraft.world.phys.Vec3 mobLook = net.minecraft.world.phys.Vec3.directionFromRotation(0, target.yBodyRot).normalize();
+                        net.minecraft.world.phys.Vec3 mobToPlayer = new net.minecraft.world.phys.Vec3(diff.x, 0, diff.z).normalize();
+                        boolean isBehind = mobToPlayer.dot(mobLook) < 0.0;
+                        
+                        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(target.getId(), true, isBehind));
                     }
                 }
             }
@@ -122,7 +121,7 @@ public class CombatParkourHandler {
             // Dead entity check
             if (state.grappledEntity != null && !state.grappledEntity.isAlive()) {
                 state.grappledEntity = null;
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false));
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
             }
 
             // Grapple Tick
@@ -130,7 +129,7 @@ public class CombatParkourHandler {
                 if (state.grappledEntity.distanceToSqr(player) > 16.0) {
                     // Target got too far, break grapple
                     state.grappledEntity = null;
-                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false));
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
                 } else {
                     CombatParkourManager.tickGrapple(player, state.grappledEntity);
                     state.grappleTicks++;
@@ -154,65 +153,20 @@ public class CombatParkourHandler {
                 }
                 
                 state.grappledEntity = null;
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false));
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
             }
 
-            // -- Dodge Logic (Alt = Roll) --
-            if (ModKeybinds.DODGE.consumeClick()) {
+            // -- Roll Logic --
+            if (ModKeybinds.ROLL.consumeClick()) {
+                net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("ROLL");
                 tryTriggerRoll(player);
             }
 
-            // -- Dash Logic (Double Tap W, A, S, D) --
-            int currentTick = player.tickCount;
-            boolean isWDown = Minecraft.getInstance().options.keyUp.isDown();
-            boolean isADown = Minecraft.getInstance().options.keyLeft.isDown();
-            boolean isSDown = Minecraft.getInstance().options.keyDown.isDown();
-            boolean isDDown = Minecraft.getInstance().options.keyRight.isDown();
-
-            if (!isWDown && wasWDown) {
-                lastWReleaseTick = currentTick;
+            // -- Dash Logic --
+            if (ModKeybinds.DASH.consumeClick()) {
+                net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("DASH");
+                tryTriggerDash(player);
             }
-            if (isWDown && !wasWDown) {
-                if (currentTick - lastWReleaseTick <= 4) {
-                    tryTriggerDash(player);
-                    lastWReleaseTick = -100; // Consume the double tap
-                }
-            }
-
-            if (!isADown && wasADown) {
-                lastAReleaseTick = currentTick;
-            }
-            if (isADown && !wasADown) {
-                if (currentTick - lastAReleaseTick <= 4) {
-                    tryTriggerDash(player);
-                    lastAReleaseTick = -100;
-                }
-            }
-
-            if (!isSDown && wasSDown) {
-                lastSReleaseTick = currentTick;
-            }
-            if (isSDown && !wasSDown) {
-                if (currentTick - lastSReleaseTick <= 4) {
-                    tryTriggerDash(player);
-                    lastSReleaseTick = -100;
-                }
-            }
-
-            if (!isDDown && wasDDown) {
-                lastDReleaseTick = currentTick;
-            }
-            if (isDDown && !wasDDown) {
-                if (currentTick - lastDReleaseTick <= 4) {
-                    tryTriggerDash(player);
-                    lastDReleaseTick = -100;
-                }
-            }
-
-            wasWDown = isWDown;
-            wasADown = isADown;
-            wasSDown = isSDown;
-            wasDDown = isDDown;
         }
 
         @SubscribeEvent

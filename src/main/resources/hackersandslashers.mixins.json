@@ -45,7 +45,6 @@
     "entity.ModelMixin",
     "entity.PlayerRendererMixin",
     "invoker.AttackInvoker",
-    "client.LocalPlayerMixin",
     "client.TranslucentFirstPersonMixin",
     "client.LocalPlayerVisibilityMixin"
   ],

@@ -34,12 +34,18 @@ public class ClientMovementHelper {
         player.hasImpulse = true;
 
         // 2. Partícula POOF (Explosão de fumaça simulando força/velocidade)
-        mc.level.addParticle(ParticleTypes.POOF,
-                player.getX(),
-                player.getY() + 0.8,
-                player.getZ(),
-                impulse.x * 0.2, 0.05, impulse.z * 0.2
-        );
+        for (int i = 0; i < 5; i++) {
+            double offsetX = (mc.level.random.nextDouble() - 0.5) * 0.4;
+            double offsetY = (mc.level.random.nextDouble() - 0.5) * 0.4;
+            double offsetZ = (mc.level.random.nextDouble() - 0.5) * 0.4;
+            
+            mc.level.addParticle(net.dndats.hackersandslashers.common.setup.ModParticles.ACTION_SMOKE.get(),
+                    player.getX() + offsetX,
+                    player.getY() + 0.1 + offsetY,
+                    player.getZ() + offsetZ,
+                    impulse.x * 0.2, 0.05, impulse.z * 0.2
+            );
+        }
 
         // 3. Speed Lines (Se em primeira pessoa e habilitado via parâmetro)
         if (spawnSpeedLines && mc.options.getCameraType().isFirstPerson()) {

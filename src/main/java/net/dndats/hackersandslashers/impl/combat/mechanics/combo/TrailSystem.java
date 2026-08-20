@@ -23,54 +23,118 @@ import java.util.concurrent.ConcurrentHashMap;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class TrailSystem {
 
-    private static final Map<Integer, List<TrailInstance>> entityTrails = new ConcurrentHashMap<>();
+    private static final Map<String, List<TrailInstance>> entityTrails = new ConcurrentHashMap<>();
+    
+    private static long lastRenderTime = 0;
 
     private static int currentRenderFrame = 0;
-    private static final Map<Integer, Integer> lastRecordFrame = new ConcurrentHashMap<>();
+    
+    public static int getCurrentRenderFrame() {
+        return currentRenderFrame;
+    }
+    
+    private static final Map<String, Integer> lastRecordFrame = new ConcurrentHashMap<>();
 
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
     private static final java.util.Set<ResourceLocation> loggedCorruptedTrails = new java.util.HashSet<>();
 
+    private static final List<ImpactParticleInstance> impactParticles = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    public record LayerState(ResourceLocation texture, String blendMode, int color, String easeMode, float durationMultiplier, float opacity) {}
+
+    public record LayerState(ResourceLocation texture, String blendMode, int color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier) {}
 
     public static class TrailInstance {
         public final Deque<TrailPoint> points = new ArrayDeque<>();
         public final int color; // The base weapon color used for logic
         public final boolean isMirrored;
         public final boolean isLeftHand;
-        public final long startTime;
+        public long startTime;
         public final long lifetime;
         public final List<LayerState> layers;
+        public final ResourceLocation trailId;
 
-        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers) {
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, ResourceLocation trailId) {
             this.color = color;
             this.isMirrored = isMirrored;
             this.isLeftHand = isLeftHand;
             this.startTime = startTime;
             this.lifetime = lifetime;
             this.layers = layers;
+            this.trailId = trailId;
         }
     }
 
-    public static TrailInstance cloneLastTrail(int entityId) {
-        List<TrailInstance> instances = entityTrails.get(entityId);
+    public static TrailInstance cloneLastTrail(int entityId, boolean isLeftHand) {
+        String key = entityId + "_" + isLeftHand;
+        List<TrailInstance> instances = entityTrails.get(key);
         if (instances == null || instances.isEmpty()) return null;
         
-        TrailInstance last = instances.getLast();
-        TrailInstance clone = new TrailInstance(last.color, last.isMirrored, last.isLeftHand, last.startTime, last.lifetime, new ArrayList<>(last.layers));
-        for (TrailPoint p : last.points) {
-            clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp()));
+        for (int i = instances.size() - 1; i >= 0; i--) {
+            TrailInstance inst = instances.get(i);
+            if (inst.isLeftHand == isLeftHand) {
+                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.trailId);
+                for (TrailPoint p : inst.points) {
+                    clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp()));
+                }
+                return clone;
+            }
         }
-        return clone;
+        return null;
+    }
+
+    public static class ImpactParticleInstance {
+        public final Vector3f pos;
+        public final Vector3f moveDir;
+        public final float size;
+        public final long startTime;
+        public final LayerState layer;
+        public final boolean isMirrored;
+        public final boolean isLeftHand;
+        public final ResourceLocation texture;
+
+        public ImpactParticleInstance(Vector3f pos, Vector3f moveDir, float size, long startTime, LayerState layer, boolean isMirrored, boolean isLeftHand, ResourceLocation texture) {
+            this.pos = pos;
+            this.moveDir = moveDir;
+            this.size = size;
+            this.startTime = startTime;
+            this.layer = layer;
+            this.isMirrored = isMirrored;
+            this.isLeftHand = isLeftHand;
+            this.texture = texture;
+        }
+    }
+
+    public static void spawnImpactParticle(Vector3f exactHitPos, Vector3f moveDir, float weaponLength, int weaponColor, boolean isMirrored, boolean isLeftHand, ResourceLocation trailId) {
+        if (trailId == null) return;
+        net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailId);
+        if (def != null && def.getImpactParticle() != null) {
+            net.dndats.hackersandslashers.datapacks.models.TrailLayer impactLayer = def.getImpactParticle();
+            
+            java.util.Random rand = new java.util.Random();
+            List<ResourceLocation> texs = impactLayer.getTextures();
+            ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+            
+            int layerColor = weaponColor;
+            if (impactLayer.getColorMultiplier() != null && !impactLayer.getColorMultiplier().isEmpty()) {
+                try {
+                    String hex = impactLayer.getColorMultiplier();
+                    if (hex.startsWith("#")) hex = hex.substring(1);
+                    layerColor = Integer.parseInt(hex, 16);
+                } catch (Exception ignored) {}
+            }
+            
+            LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), impactLayer.getDurationMultiplier(), impactLayer.getOpacity(), impactLayer.getScaleMultiplier());
+            impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, System.currentTimeMillis(), state, isMirrored, isLeftHand, tex));
+        }
     }
 
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, ResourceLocation trailId) {
-        int lastFrame = lastRecordFrame.getOrDefault(entityId, -1);
+        String key = entityId + "_" + isLeftHand;
+        int lastFrame = lastRecordFrame.getOrDefault(key, -1);
         if (lastFrame == currentRenderFrame) {
             return;
         }
-        lastRecordFrame.put(entityId, currentRenderFrame);
+        lastRecordFrame.put(key, currentRenderFrame);
 
         // Defensive copies — prevents external mutation from corrupting stored trail points
         Vector3f baseCopy = new Vector3f(baseWorldPos);
@@ -90,13 +154,23 @@ public class TrailSystem {
         float scaledMinDistSqr = (0.4f * scale) * (0.4f * scale);
         float scaledMaxJumpSqr = (2.0f * scale) * (2.0f * scale);
 
-        List<TrailInstance> instances = entityTrails.computeIfAbsent(entityId, k -> new ArrayList<>());
+        List<TrailInstance> instances = entityTrails.computeIfAbsent(key, k -> new ArrayList<>());
         long now = System.currentTimeMillis();
 
         TrailInstance currentInstance = null;
+        for (int i = instances.size() - 1; i >= 0; i--) {
+            TrailInstance inst = instances.get(i);
+            if (inst.isLeftHand == isLeftHand) {
+                currentInstance = inst;
+                break;
+            }
+        }
 
-        if (!instances.isEmpty()) {
-            currentInstance = instances.getLast();
+        if (currentInstance != null && (now - currentInstance.startTime > currentInstance.lifetime ||
+                currentInstance.color != weaponColor ||
+                currentInstance.isMirrored != isMirrored ||
+                !Objects.equals(currentInstance.trailId, trailId))) {
+            currentInstance = null;
         }
 
         boolean shouldStartNewTrail = false;
@@ -170,7 +244,8 @@ public class TrailSystem {
                             layerColor = Integer.parseInt(hex, 16);
                         } catch (Exception ignored) {}
                     }
-                    layerStates.add(new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), layer.getDurationMultiplier(), layer.getOpacity()));
+                    LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), layer.getDurationMultiplier(), layer.getOpacity(), layer.getScaleMultiplier());
+                    layerStates.add(state);
                 }
             } else {
                 if (!loggedCorruptedTrails.contains(trailId)) {
@@ -180,7 +255,7 @@ public class TrailSystem {
                 return;
             }
 
-            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates);
+            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, trailId);
             instances.addLast(currentInstance);
         }
 
@@ -237,13 +312,43 @@ public class TrailSystem {
         poseStack.pushPose();
 
         Set<RenderType> usedRenderTypes = new java.util.LinkedHashSet<>();
+        
+        long now = System.currentTimeMillis();
+        if (lastRenderTime == 0) lastRenderTime = now;
+        long deltaMs = now - lastRenderTime;
+        lastRenderTime = now;
+
         var entityIterator = entityTrails.entrySet().iterator();
         while (entityIterator.hasNext()) {
             var entry = entityIterator.next();
+            String key = entry.getKey();
+            int entityId = -1;
+            try {
+                entityId = Integer.parseInt(key.split("_")[0]);
+            } catch (Exception ignored) {}
+            
             List<TrailInstance> instances = entry.getValue();
+
+            boolean freezeEntityTrails = false;
+            if (entityId != -1 && Minecraft.getInstance().player != null && entityId == Minecraft.getInstance().player.getId()) {
+                if (net.dndats.hackersandslashers.client.effects.HitStopManager.getRemainingTicks() > 0) {
+                    freezeEntityTrails = true;
+                }
+            }
 
             for (int k = instances.size() - 1; k >= 0; k--) {
                 TrailInstance instance = instances.get(k);
+
+                if (freezeEntityTrails) {
+                    instance.startTime += deltaMs;
+                    Deque<TrailPoint> newPoints = new ArrayDeque<>();
+                    for (TrailPoint p : instance.points) {
+                        newPoints.addLast(new TrailPoint(p.base(), p.tip(), p.timestamp() + deltaMs));
+                    }
+                    instance.points.clear();
+                    instance.points.addAll(newPoints);
+                }
+
                 Deque<TrailPoint> points = instance.points;
 
                 long dynamicLifetime = instance.lifetime;
@@ -255,8 +360,8 @@ public class TrailSystem {
                     }
                 }
                 
-                final long finalMaxLifetime = maxLifetime;
-                long now = System.currentTimeMillis();
+                long finalMaxLifetime = maxLifetime;
+                
                 points.removeIf(p -> (now - p.timestamp()) > finalMaxLifetime);
 
                 if (points.isEmpty()) {
@@ -413,6 +518,82 @@ public class TrailSystem {
             if (instances.isEmpty()) {
                 entityIterator.remove();
             }
+        }
+        impactParticles.removeIf(p -> (now - p.startTime) > 500 * p.layer.durationMultiplier());
+
+        for (ImpactParticleInstance particle : impactParticles) {
+            long lifetime = (long)(500 * particle.layer.durationMultiplier());
+            float age = now - particle.startTime;
+            
+            float progress = Math.clamp(age / (float)lifetime, 0.0f, 1.0f);
+            float alpha = 1.0f;
+            
+            if ("fade".equals(particle.layer.easeMode())) {
+                alpha = 1.0f - (progress * progress); // Stays opaque longer, then fades
+            } else if ("shrink_and_fade".equals(particle.layer.easeMode())) {
+                alpha = 1.0f - (progress * progress);
+            } else {
+                alpha = 1.0f - progress;
+            }
+            alpha *= particle.layer.opacity();
+            if (alpha <= 0) continue;
+
+            RenderType renderType = ModRenderTypes.getTrailRenderType(particle.texture, particle.layer.blendMode());
+            usedRenderTypes.add(renderType);
+            VertexConsumer consumer = bufferSource.getBuffer(renderType);
+
+            int packedColor = particle.layer.color();
+            float red = ((packedColor >> 16) & 0xFF) / 255.0f;
+            float green = ((packedColor >> 8) & 0xFF) / 255.0f;
+            float blue = (packedColor & 0xFF) / 255.0f;
+
+            float size = particle.size * 0.5f * particle.layer.scaleMultiplier(); // Quad goes from -size to +size, so total width = particle.size * scaleMultiplier
+            if ("shrink_and_fade".equals(particle.layer.easeMode())) {
+                size *= (1.0f - progress * 0.5f);
+            }
+
+            Vector3f right = new Vector3f(particle.moveDir);
+            if (right.lengthSquared() < 0.0001f) {
+                right.set(1, 0, 0);
+            } else {
+                right.normalize();
+            }
+
+            Vector3f viewDir = new Vector3f(particle.pos).sub(new Vector3f((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z));
+            if (viewDir.lengthSquared() < 0.0001f) {
+                viewDir.set(0, 0, 1);
+            } else {
+                viewDir.normalize();
+            }
+
+            Vector3f up = new Vector3f(viewDir).cross(right);
+            if (up.lengthSquared() < 0.0001f) {
+                up.set(0, 1, 0);
+            } else {
+                up.normalize();
+            }
+
+            boolean flip = particle.isMirrored;
+            if (particle.isLeftHand) flip = !flip;
+
+            float u0 = flip ? 1.0f : 0.0f;
+            float u1 = flip ? 0.0f : 1.0f;
+            float v0 = 0.0f;
+            float v1 = 1.0f;
+
+            Vector3f p1 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-size)).add(new Vector3f(up).mul(-size));
+            Vector3f p2 = new Vector3f(particle.pos).add(new Vector3f(right).mul(size)).add(new Vector3f(up).mul(-size));
+            Vector3f p3 = new Vector3f(particle.pos).add(new Vector3f(right).mul(size)).add(new Vector3f(up).mul(size));
+            Vector3f p4 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-size)).add(new Vector3f(up).mul(size));
+
+            consumer.addVertex(poseStack.last().pose(), p1.x - (float)cameraPos.x, p1.y - (float)cameraPos.y, p1.z - (float)cameraPos.z)
+                    .setColor(red, green, blue, alpha).setUv(u0, v1);
+            consumer.addVertex(poseStack.last().pose(), p2.x - (float)cameraPos.x, p2.y - (float)cameraPos.y, p2.z - (float)cameraPos.z)
+                    .setColor(red, green, blue, alpha).setUv(u1, v1);
+            consumer.addVertex(poseStack.last().pose(), p3.x - (float)cameraPos.x, p3.y - (float)cameraPos.y, p3.z - (float)cameraPos.z)
+                    .setColor(red, green, blue, alpha).setUv(u1, v0);
+            consumer.addVertex(poseStack.last().pose(), p4.x - (float)cameraPos.x, p4.y - (float)cameraPos.y, p4.z - (float)cameraPos.z)
+                    .setColor(red, green, blue, alpha).setUv(u0, v0);
         }
 
         for (RenderType rt : usedRenderTypes) {

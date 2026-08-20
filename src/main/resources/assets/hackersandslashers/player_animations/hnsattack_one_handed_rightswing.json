@@ -156,7 +156,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightArm":{
-                    "yaw":-0.0472809374332428
+                    "yaw":-0.06108652427792549
                 }
             },
             {
@@ -180,7 +180,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightArm":{
-                    "roll":1.5973097085952759
+                    "roll":1.3962633609771729
                 }
             },
             {
@@ -204,7 +204,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightArm":{
-                    "pitch":-2.3179235458374023
+                    "pitch":-2.1293015480041504
                 }
             },
             {
@@ -312,7 +312,7 @@
                 }
             },
             {
-                "tick":2,
+                "tick":1,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "leftArm":{
@@ -324,7 +324,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "leftArm":{
-                    "roll":-0.8674240708351135
+                    "roll":-0.7634401917457581
                 }
             },
             {
@@ -336,7 +336,7 @@
                 }
             },
             {
-                "tick":2,
+                "tick":1,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "leftArm":{
@@ -348,7 +348,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "leftArm":{
-                    "yaw":-0.630805253982544
+                    "yaw":0.3766472339630127
                 }
             },
             {
@@ -360,7 +360,7 @@
                 }
             },
             {
-                "tick":2,
+                "tick":1,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "leftArm":{
@@ -372,7 +372,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "leftArm":{
-                    "pitch":0.33816978335380554
+                    "pitch":0.7091935873031616
                 }
             },
             {

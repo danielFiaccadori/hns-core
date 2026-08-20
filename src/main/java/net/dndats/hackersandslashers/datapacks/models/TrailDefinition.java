@@ -9,13 +9,19 @@ import java.util.List;
 
 public class TrailDefinition {
     private final List<TrailLayer> layers;
+    private final TrailLayer impactParticle;
 
-    public TrailDefinition(List<TrailLayer> layers) {
+    public TrailDefinition(List<TrailLayer> layers, TrailLayer impactParticle) {
         this.layers = layers;
+        this.impactParticle = impactParticle;
     }
 
     public List<TrailLayer> getLayers() {
         return layers;
+    }
+
+    public TrailLayer getImpactParticle() {
+        return impactParticle;
     }
 
     public static TrailDefinition fromJson(JsonObject obj) {
@@ -26,6 +32,10 @@ public class TrailDefinition {
                 layers.add(TrailLayer.fromJson(element.getAsJsonObject()));
             }
         }
-        return new TrailDefinition(layers);
+        TrailLayer impactParticle = null;
+        if (obj.has("impactParticle")) {
+            impactParticle = TrailLayer.fromJson(obj.getAsJsonObject("impactParticle"));
+        }
+        return new TrailDefinition(layers, impactParticle);
     }
 }

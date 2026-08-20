@@ -1,81 +1,81 @@
 {
-  "weaponStyle": "BATTLEAXE",
-  "scale_override": 1.5,
-  "critAttack": "hackersandslashers:hnsattack_crit_rh",
-  "hitboxData": {
-    "hitboxStart": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "hitboxEnd": [
-      0.0,
-      2.0,
-      0.0
-    ],
-    "visuals": {
-      "trailStart": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "trailEnd": [
-        0.0,
-        2.0,
-        0.0
-      ]
-    }
-  },
-  "stances": {
-    "onIdle": "hackersandslashers:dual_handed_idle",
-    "onWalk": "hackersandslashers:dual_handed_walk",
-    "onSprint": "hackersandslashers:dual_handed_sprint",
-    "onSneak": "hackersandslashers:dual_handed_sneak",
-    "onBash": "dual_handed_bash",
-    "onPowerChargeOneHanded": "hackersandslashers:charge_side",
-    "onPowerChargeDualHanded": "hackersandslashers:charge_side"
-  },
-  "moveset": {
-    "onBasicAttack": {
-      "oneHanded": [
-        {
-          "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
-          "damage_multiplier": "1",
-          "haste": "1",
-          "trailParticle": "hackersandslashers:trail_slash"
+    "weaponStyle": "BATTLEAXE",
+    "scale_override": 1.5,
+    "critAttack": "hackersandslashers:hnsattack_crit_rh",
+    "hitboxData": {
+        "hitboxStart": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "hitboxEnd": [
+            0.0,
+            2.0,
+            0.0
+        ],
+        "visuals": {
+            "trailStart": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "trailEnd": [
+                0.0,
+                2.0,
+                0.0
+            ]
+        }
+    },
+    "stances": {
+        "onIdle": "hackersandslashers:dual_handed_idle",
+        "onWalk": "hackersandslashers:dual_handed_walk",
+        "onSprint": "hackersandslashers:dual_handed_sprint",
+        "onSneak": "hackersandslashers:dual_handed_sneak",
+        "onBash": "dual_handed_bash",
+        "onPowerChargeOneHanded": "hackersandslashers:charge_side",
+        "onPowerChargeDualHanded": "hackersandslashers:charge_side"
+    },
+    "moveset": {
+        "onBasicAttack": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
+                    "damage_multiplier": "1",
+                    "haste": "1",
+                    "trailParticle": "hackersandslashers:trail_slash"
+                },
+                {
+                    "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
+                    "damage_multiplier": "1",
+                    "haste": "1",
+                    "trailParticle": "hackersandslashers:trail_slash"
+                }
+            ],
+            "dualHanded": []
         },
-        {
-          "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
-          "damage_multiplier": "1",
-          "haste": "1",
-          "trailParticle": "hackersandslashers:trail_slash"
+        "onPowerAttack": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_dual_handed_leftswing_spin",
+                    "used_hand": "RIGHT",
+                    "dashImpulseStrength": 1.2,
+                    "attackMovespeedReduction": 0.9,
+                    "trailParticle": "hackersandslashers:trail_slash"
+                }
+            ],
+            "dualHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_dual_handed_leftswing_spin",
+                    "used_hand": "RIGHT",
+                    "dashImpulseStrength": 1.2,
+                    "attackMovespeedReduction": 0.9,
+                    "trailParticle": "hackersandslashers:trail_slash"
+                }
+            ]
+        },
+        "onGrappleAttack": {
+            "oneHanded": [],
+            "dualHanded": []
         }
-      ],
-      "dualHanded": []
-    },
-    "onPowerAttack": {
-      "oneHanded": [
-        {
-          "attack": "hackersandslashers:hnsattack_dual_handed_leftswing_spin",
-          "used_hand": "RIGHT",
-          "releaseSound": "hackersandslashers:power_attack_swing",
-          "dashImpulseStrength": 1.2,
-          "chargeMovespeedReduction": 0.6
-        }
-      ],
-      "dualHanded": [
-        {
-          "attack": "hackersandslashers:hnsattack_dual_handed_leftswing_spin",
-          "used_hand": "RIGHT",
-          "releaseSound": "hackersandslashers:power_attack_swing",
-          "dashImpulseStrength": 1.2,
-          "chargeMovespeedReduction": 0.6
-        }
-      ]
-    },
-    "onGrappleAttack": {
-      "oneHanded": [],
-      "dualHanded": []
     }
-  }
 }

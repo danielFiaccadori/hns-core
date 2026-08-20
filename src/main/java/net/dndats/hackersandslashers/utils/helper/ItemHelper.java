@@ -174,16 +174,21 @@ public class ItemHelper {
             return override.weaponCategory.equals(WeaponCategory.MELEE);
         }
 
+        boolean hasAttackDamageAttribute = item.getAttributeModifiers().modifiers().stream()
+                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
+
+        // Se não possui modificador de ataque, não pode ser classificado via fallback (nome/categoria) como arma melee.
+        // Isso evita que ferramentas pacíficas (ex: foice de plantação) sejam tratadas como armas do HnS.
+        if (!hasAttackDamageAttribute) {
+            return false;
+        }
+
         WeaponStyle style = WeaponStyle.identify(item);
         if (style != WeaponStyle.UNKNOWN && !style.equals(WeaponStyle.BOW) && !style.equals(WeaponStyle.CROSSBOW)) {
             return true;
         }
 
-        boolean hasAttackDamageAttribute = item.getAttributeModifiers().modifiers().stream()
-                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
-
-        // TODO: itens como tesouras e etc... Estão sendo também tratadas como armas
-        return (getItemCategory(item).equals(ItemCategory.WEAPON) || getItemCategory(item).equals(ItemCategory.WEAPON_TOOL)) && hasAttackDamageAttribute;
+        return getItemCategory(item).equals(ItemCategory.WEAPON) || getItemCategory(item).equals(ItemCategory.WEAPON_TOOL);
     }
 
     public static ItemCategory getItemCategory(ItemStack itemStack) {

@@ -16,10 +16,17 @@ public class ModKeybinds {
             "key.categories.hackersandslashers"
     );
 
-    public static final KeyMapping DODGE = new KeyMapping(
-            "key.hackersandslashers.dodge",
+    public static final KeyMapping ROLL = new KeyMapping(
+            "key.hackersandslashers.roll",
             InputConstants.Type.KEYSYM,
             InputConstants.KEY_LALT,
+            "key.categories.hackersandslashers"
+    );
+
+    public static final KeyMapping DASH = new KeyMapping(
+            "key.hackersandslashers.dash",
+            InputConstants.Type.KEYSYM,
+            InputConstants.KEY_X,
             "key.categories.hackersandslashers"
     );
 

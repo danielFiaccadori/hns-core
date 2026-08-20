@@ -77,7 +77,10 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
     }
 
     public HnSPlayerAttackController(AbstractClientPlayer player) {
-        super(player, (controller, state, setter) -> PlayState.CONTINUE);
+        super(player, (controller, state, setter) -> {
+            if (!controller.isActive()) return PlayState.STOP;
+            return PlayState.CONTINUE;
+        });
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
             float rotX = 0;
             float rotY = 0;

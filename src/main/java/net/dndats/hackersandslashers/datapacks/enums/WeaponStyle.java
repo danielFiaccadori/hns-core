@@ -14,6 +14,7 @@ public enum WeaponStyle {
     SWORD(WeaponHandedness.ONE_HANDED, "sword",  "parry_generic", List.of("sword", "cutlass", "sabre"), ModTags.Items.SWORD),
     KATANA(WeaponHandedness.ONE_HANDED, "katana",  "parry_generic", List.of("katana", "wakizashi", "tanto"), ModTags.Items.KATANA),
     AXE(WeaponHandedness.ONE_HANDED, "axe",  "parry_heavy", List.of("axe", "hatchet"), ModTags.Items.AXE),
+    PICKAXE(WeaponHandedness.ONE_HANDED, "pickaxe",  "parry_heavy", List.of("pickaxe"), ModTags.Items.PICKAXE),
     RAPIER(WeaponHandedness.ONE_HANDED, "rapier",  "parry_generic", List.of("rapier"), ModTags.Items.RAPIER),
 
     // TWO-HANDED
@@ -22,6 +23,7 @@ public enum WeaponStyle {
     BATTLEAXE(WeaponHandedness.TWO_HANDED, "battleaxe", "parry_heavy", List.of("battleaxe", "greataxe"), ModTags.Items.BATTLEAXE),
     SPEAR(WeaponHandedness.TWO_HANDED, "spear", "parry_staff", List.of("spear", "halberd", "pike", "lance", "trident"), ModTags.Items.SPEAR),
     CHAKRAM(WeaponHandedness.TWO_HANDED, "chakram", "parry_generic", List.of("chakram"), ModTags.Items.CHAKRAM),
+    STAFF(WeaponHandedness.TWO_HANDED, "staff", "parry_staff", List.of("staff", "rod", "cane"), ModTags.Items.STAFF),
 
     // RANGED
     BOW(WeaponHandedness.ONE_HANDED, "bow", "parry_generic", List.of("bow"), ModTags.Items.BOW),
@@ -62,6 +64,9 @@ public enum WeaponStyle {
 
         // 2. Keyword fallback match
         String name = ItemHelper.getRegistryName(stack).toLowerCase();
+        
+        // Extract all alphabetic words from the registry name (e.g. "modid:corrupted_arcane_crystal" -> "modid", "corrupted", "arcane", "crystal")
+        String[] words = name.split("[^a-z]+");
 
         WeaponStyle bestMatch = UNKNOWN;
         int longestMatch = 0;
@@ -70,10 +75,12 @@ public enum WeaponStyle {
             if (style == UNKNOWN) continue;
 
             for (String keyword : style.keywords) {
-                if (name.contains(keyword)) {
-                    if (keyword.length() > longestMatch) {
-                        bestMatch = style;
-                        longestMatch = keyword.length();
+                for (String word : words) {
+                    if (word.equals(keyword)) {
+                        if (keyword.length() > longestMatch) {
+                            bestMatch = style;
+                            longestMatch = keyword.length();
+                        }
                     }
                 }
             }

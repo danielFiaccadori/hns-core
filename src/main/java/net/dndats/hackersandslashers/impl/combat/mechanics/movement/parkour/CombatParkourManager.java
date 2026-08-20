@@ -107,7 +107,7 @@ public class CombatParkourManager {
         player.setDeltaMovement(0, 0, 0);
 
         ClientCombatState state = ComboManager.getState(player);
-        if (state == null || state.grappleOffset == null) {
+        if (state == null || state.grappleLocalOffset == null) {
             double targetY = target.getY() + (target.getBbHeight() * 0.6);
             Vec3 currentPos = player.position();
             Vec3 newPos = new Vec3(
@@ -119,17 +119,34 @@ public class CombatParkourManager {
             return;
         }
 
-        Vec3 targetPos = target.position().add(state.grappleOffset);
-        Vec3 currentPos = player.position();
-        Vec3 newPos = currentPos.lerp(targetPos, 0.5);
-
-        player.setPos(newPos.x, newPos.y, newPos.z);
+        // Convert local offset back to world offset based on target's CURRENT rotation
+        float currentRads = -target.getYRot() * (float)Math.PI / 180F;
+        Vec3 worldOffset = state.grappleLocalOffset.yRot(currentRads);
+        
+        Vec3 targetPos = target.position().add(worldOffset);
+        player.setPos(targetPos.x, targetPos.y, targetPos.z);
+        
+        // We removed the forced camera rotation (player.setYRot) because it causes severe screen shaking
+        // when the mob's rotation updates from the server. The player will still physically rotate 
+        // around the mob thanks to the worldOffset calculation above.
+        state.lastTargetYRot = target.getYRot();
     }
 
     public static void dodgeBehavior(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
+        
+        // Check for dodge / invulnerability frames
         if ((PlayerHelper.isDodging(player) || PlayerHelper.isInvulnerable(player)) && shouldDodgeDamage(event.getSource())) {
             event.setCanceled(true);
+            return;
+        }
+        
+        // Check for Grapple backstab immunity
+        if (event.getSource().getEntity() != null) {
+            var data = player.getData(net.dndats.hackersandslashers.common.setup.ModDataAttachments.PLAYER_COMBO_DATA);
+            if (data.isGrappling() && data.isGrappledToBack() && event.getSource().getEntity().getId() == data.getGrappledTargetId()) {
+                event.setCanceled(true);
+            }
         }
     }
 
@@ -257,7 +274,7 @@ public class CombatParkourManager {
         if (player.level().isClientSide()) {
             ClientCombatState state = ComboManager.getState(player);
             if (state != null) {
-                if (state.pressStartTick != -1 || state.isWaitingForPowerAttackHit) {
+                if (state.pressStartTick != -1) {
                     return false;
                 }
                 // Prevents dash during weapon swing before attack_window ends

@@ -69,6 +69,12 @@ public class EnergyHelper {
         long lastUsage = player.getPersistentData().getLong(LAST_ENERGY_USAGE_KEY);
         long now = player.level().getGameTime();
 
+        // Fix for world/dimension changes where time might jump backwards
+        if (lastUsage > now) {
+            lastUsage = now;
+            player.getPersistentData().putLong(LAST_ENERGY_USAGE_KEY, now);
+        }
+
         if (now - lastUsage < REGEN_DELAY_TICKS) {
             return 0;
         }

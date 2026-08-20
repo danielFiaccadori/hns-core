@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:damaged_anvil"
+    },
+    "title": {
+      "translate": "Glitches'n Slashers"
+    },
+    "description": {
+      "translate": "You tried to bug the mod again, didn't you? :)"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "spammed_mechanics": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

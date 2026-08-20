@@ -153,6 +153,15 @@ public class PlayerHelper {
         return player.getData(ModDataAttachments.IS_BASHING).isBashing();
     }
 
+    public static boolean isGrappling(Player player) {
+        if (player == null) return false;
+        if (player.level().isClientSide()) {
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+            return state != null && state.grappledEntity != null;
+        }
+        return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).isGrappling();
+    }
+
     /**
      * Verifica se o jogador está se movendo horizontalmente (andando ou correndo).
      * Usa o input direto no client (LocalPlayer) para precisão, ou delta movement para players remotos.

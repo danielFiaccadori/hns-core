@@ -21,5 +21,15 @@
       "blendMode": "translucent",
       "opacity": 0.75
     }
-  ]
+  ],
+  "impactParticle": {
+    "textures": [
+      "hackersandslashers:textures/vfx/slash_impact1.png"
+    ],
+    "blendMode": "additive",
+    "easeMode": "fade",
+    "durationMultiplier": 0.25,
+    "opacity": 1,
+    "scaleMultiplier": 1.3
+  }
 }

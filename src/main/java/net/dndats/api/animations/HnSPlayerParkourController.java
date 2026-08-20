@@ -13,6 +13,7 @@ public class HnSPlayerParkourController extends PlayerAnimationController {
 
     public HnSPlayerParkourController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> {
+            if (!controller.isActive()) return PlayState.STOP;
             return PlayState.CONTINUE;
         });
 
@@ -26,7 +27,10 @@ public class HnSPlayerParkourController extends PlayerAnimationController {
     public boolean replaceAnimationWithFade(
             com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
             ResourceLocation resourceLocation) {
-        this.currentAnim = resourceLocation;
+        // Only track real animations, not the idle.json cancel placeholder
+        if (resourceLocation != null && !resourceLocation.getPath().equals("idle")) {
+            this.currentAnim = resourceLocation;
+        }
         return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
     }
 }

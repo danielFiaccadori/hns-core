@@ -13,69 +13,290 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Represents the root data structure of a weapon preset JSON file.
- * These files are usually located under data/modid/weapon_stats.
+ * Represents the root data structure of a weapon preset and override JSON file.
+ * These files are usually located under {@code data/<modid>/weapon_stats/} or {@code data/<modid>/presets/}.
  *
- * <p><b>JSON Example:</b></p>
- * <pre>
+ * <p><b>Complete JSON Example:</b></p>
+ * <pre>{@code
  * {
- *   "weaponCategory": "MEDIUM",
- *   "weaponStyle": "SWORD",
- *   "handedness": "ONE_HANDED",
- *   "attackRange": 3.0,
  *   "criticalMultiplier": 1.5,
  *   "armorPenetration": 0.2,
+ *   "attackRange": 3.0,
  *   "lethality": 1.0,
- *   "idleAnimation": "hackersandslashers:hnsidle_one_handed",
- *   "combos": [ ... ],
- *   "dualCombos": [ ... ],
- *   "powerAttack": { ... },
- *   "visuals": { ... }
+ *   "scale_override": [1.0, 1.0, 1.0],
+ *   "offset_x": 0.0,
+ *   "offset_y": -0.1,
+ *   "offset_z": 0.0,
+ *   "weaponCategory": "MELEE",
+ *   "weaponStyle": "DAGGER",
+ *   "handedness": "ONE_HANDED",
+ *   "weaponDisplayIcon": "hackersandslashers:textures/gui/icons/dagger.png",
+ *   "attackSound": "hackersandslashers:base_whoosh",
+ *   "stances": {
+ *     "onIdle": "hackersandslashers:hns_one_handed_idle",
+ *     "onWalk": "hackersandslashers:one_handed_walk",
+ *     "onSprint": "hackersandslashers:one_handed_sprint",
+ *     "onSneak": "hackersandslashers:one_handed_sneak",
+ *     "onRoll": "hackersandslashers:one_handed_roll",
+ *     "onDash": "hackersandslashers:one_handed_dash",
+ *     "onKickOff": "hackersandslashers:one_handed_kick_off",
+ *     "onAirDash": "hackersandslashers:one_handed_air_dash",
+ *     "onAirRoll": "hackersandslashers:one_handed_air_roll",
+ *     "onVault": "hackersandslashers:one_handed_vault",
+ *     "onBash": "hackersandslashers:one_handed_bash",
+ *     "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+ *     "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
+ *     "onPowerChargeDualHanded": "hackersandslashers:charge_slicer"
+ *   },
+ *   "hitboxData": {
+ *     "hitboxStart": [0.0, 0.0, 0.0],
+ *     "hitboxEnd": [0.0, 1.0, 0.0],
+ *     "rangeMultiplier": 1.0,
+ *     "visuals": {
+ *       "trailStart": [0.0, 0.0, 0.0],
+ *       "trailEnd": [0.0, 1.0, 0.0]
+ *     }
+ *   },
+ *   "moveset": {
+ *     "onBasicAttack": {
+ *       "oneHanded": [
+ *         {
+ *           "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
+ *           "attack_crit": "hackersandslashers:hnsattack_one_handed_light_leftswing_crit",
+ *           "damage_multiplier": 1.0,
+ *           "haste": 1.5,
+ *           "used_hand": "RIGHT",
+ *           "trailParticle": "hackersandslashers:trail_slash",
+ *           "impact_sound": "hackersandslashers:blade_impact",
+ *           "sounds": [
+ *             {
+ *               "sound": "hackersandslashers:base_whoosh",
+ *               "pitch": 1.0,
+ *               "volume": 1.0
+ *             }
+ *           ]
+ *         }
+ *       ],
+ *       "dualHanded": []
+ *     },
+ *     "onPowerAttack": {
+ *       "oneHanded": [
+ *         {
+ *           "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+ *           "used_hand": "RIGHT",
+ *           "damage_multiplier": 2.0,
+ *           "haste": 1.0,
+ *           "chargeSound": "hackersandslashers:power_attack_charge",
+ *           "releaseSound": "hackersandslashers:power_attack_swing",
+ *           "dashImpulseStrength": 1.2,
+ *           "jumpImpulseStrength": 0.0,
+ *           "chargeMovespeedReduction": 0.25,
+ *           "autoKickoff": false,
+ *           "energyCost": 20.0
+ *         }
+ *       ],
+ *       "dualHanded": []
+ *     },
+ *     "onGrappleAttack": {
+ *       "oneHanded": [],
+ *       "dualHanded": []
+ *     }
+ *   },
+ *   "tooltipData": {
+ *     "tooltipItemCategory": "Dagger / Light Weapon",
+ *     "tooltipItemDescription": "A swift and deadly short blade.",
+ *     "tooltipItemLore": "Forged in the shadows of the ancient citadel.",
+ *     "tooltipItemAbilities": [
+ *       {
+ *         "abilityTitle": "Shadow Flurry",
+ *         "abilityDescription": "Striking repeatedly increases attack haste by 10%."
+ *       }
+ *     ]
+ *   }
  * }
- * </pre>
+ * }</pre>
  */
 public class WeaponStatOverride {
 
+    /**
+     * Critical strike damage multiplier.
+     * <p><b>Example:</b> {@code "criticalMultiplier": 1.5}</p>
+     */
     public Float criticalMultiplier = null;
+
+    /**
+     * Percentage of target's armor ignored on hit (ranging from 0.0 to 1.0).
+     * <p><b>Example:</b> {@code "armorPenetration": 0.2}</p>
+     */
     public Float armorPenetration = null;
+
+    /**
+     * Base melee reach / attack distance in blocks.
+     * <p><b>Example:</b> {@code "attackRange": 3.0}</p>
+     */
     public Float attackRange = null;
+
+    /**
+     * Flat lethality bonus applied during armor calculation.
+     * <p><b>Example:</b> {@code "lethality": 1.0}</p>
+     */
     public Float lethality = null;
 
+    /**
+     * Model scale override. Can be defined as a single float or a 3D scale vector [x, y, z].
+     * <p><b>Example (scalar):</b> {@code "scale_override": 0.8}</p>
+     * <p><b>Example (vector):</b> {@code "scale_override": [1.0, 1.2, 1.0]}</p>
+     */
     public List<Float> scale_override = null;
+
+    /**
+     * Visual model rendering offset along the X axis.
+     * <p><b>Example:</b> {@code "offset_x": 0.0}</p>
+     */
     public Float offset_x = null;
+
+    /**
+     * Visual model rendering offset along the Y axis.
+     * <p><b>Example:</b> {@code "offset_y": -0.1}</p>
+     */
     public Float offset_y = null;
+
+    /**
+     * Visual model rendering offset along the Z axis.
+     * <p><b>Example:</b> {@code "offset_z": 0.0}</p>
+     */
     public Float offset_z = null;
 
+    /**
+     * Category of the weapon: {@code MELEE} or {@code RANGED}.
+     * <p><b>Example:</b> {@code "weaponCategory": "MELEE"}</p>
+     */
     public WeaponCategory weaponCategory = null;
+
+    /**
+     * Weapon combat style / archetype (e.g., {@code DAGGER}, {@code SWORD}, {@code KATANA}, {@code GREATSWORD}, etc.).
+     * <p><b>Example:</b> {@code "weaponStyle": "DAGGER"}</p>
+     */
     public WeaponStyle weaponStyle = null;
+
+    /**
+     * Handedness requirement: {@code ONE_HANDED} or {@code TWO_HANDED}.
+     * <p><b>Example:</b> {@code "handedness": "ONE_HANDED"}</p>
+     */
     public WeaponHandedness handedness = null;
+
+    /**
+     * Texture icon resource path or identifier used in the HUD/GUI.
+     * <p><b>Example:</b> {@code "weaponDisplayIcon": "hackersandslashers:textures/gui/icons/dagger.png"}</p>
+     */
     public String weaponDisplayIcon = null;
 
+    /**
+     * Moveset definitions containing attacks, animations, damage multipliers, and sound layers.
+     * <p><b>Example:</b> See {@link WeaponMovesetData}.</p>
+     */
     public WeaponMovesetData moveset = new WeaponMovesetData();
+
+    /**
+     * Global fallback attack sound when an attack step does not specify its own sound.
+     * <p><b>Example:</b> {@code "attackSound": "hackersandslashers:base_whoosh"}</p>
+     */
     public String attackSound = null;
 
+    /**
+     * Holds player animation mappings for various movement states and stances when holding this weapon.
+     *
+     * <p><b>JSON Example:</b></p>
+     * <pre>{@code
+     * "stances": {
+     *   "onIdle": "hackersandslashers:hns_one_handed_idle",
+     *   "onWalk": "hackersandslashers:one_handed_walk",
+     *   "onSprint": "hackersandslashers:one_handed_sprint",
+     *   "onSneak": "hackersandslashers:one_handed_sneak",
+     *   "onRoll": "hackersandslashers:one_handed_roll",
+     *   "onDash": "hackersandslashers:one_handed_dash",
+     *   "onKickOff": "hackersandslashers:one_handed_kick_off",
+     *   "onAirDash": "hackersandslashers:one_handed_air_dash",
+     *   "onAirRoll": "hackersandslashers:one_handed_air_roll",
+     *   "onVault": "hackersandslashers:one_handed_vault",
+     *   "onBash": "hackersandslashers:one_handed_bash",
+     *   "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+     *   "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
+     *   "onPowerChargeDualHanded": "hackersandslashers:charge_slicer"
+     * }
+     * }</pre>
+     */
     public static class WeaponStancesData {
+        /** Idle animation identifier. */
         public String onIdle;
+        /** Walking animation identifier. */
         public String onWalk;
+        /** Sprinting animation identifier. */
         public String onSprint;
+        /** Sneaking animation identifier. */
         public String onSneak;
+        /** Dodge roll animation identifier. */
         public String onRoll;
+        /** Dash animation identifier. */
         public String onDash;
+        /** Kick-off maneuver animation identifier. */
         public String onKickOff;
+        /** Air dash animation identifier. */
         public String onAirDash;
+        /** Air roll animation identifier. */
         public String onAirRoll;
+        /** Obstacle vault animation identifier. */
         public String onVault;
+        /** Shield/weapon bash animation identifier. */
         public String onBash;
         
+        /** Grapple hold animation identifier. */
         public String onGrappleHold;
+        /** One-handed power attack charge animation identifier. */
         public String onPowerChargeOneHanded;
+        /** Dual-handed power attack charge animation identifier. */
         public String onPowerChargeDualHanded;
 
+        /**
+         * Returns the idle animation ID, or {@code null} if not configured.
+         *
+         * @return the idle animation ID
+         */
         public String getOnIdle() { return onIdle; }
+
+        /**
+         * Returns the walking animation ID, falling back to {@code "idle"} if unassigned.
+         *
+         * @return the walking animation ID or fallback
+         */
         public String getOnWalk() { return onWalk != null && !onWalk.isEmpty() ? onWalk : "idle"; }
+
+        /**
+         * Returns the sprinting animation ID, falling back to the walking animation if unassigned.
+         *
+         * @return the sprinting animation ID or fallback
+         */
         public String getOnSprint() { return onSprint != null && !onSprint.isEmpty() ? onSprint : getOnWalk(); }
+
+        /**
+         * Returns the sneaking animation ID, falling back to {@code "idle"} if unassigned.
+         *
+         * @return the sneaking animation ID or fallback
+         */
         public String getOnSneak() { return onSneak != null && !onSneak.isEmpty() ? onSneak : "idle"; }
 
+        /**
+         * Deserializes a {@link WeaponStancesData} instance from a JSON object.
+         *
+         * <p><b>Example:</b></p>
+         * <pre>{@code
+         * JsonObject stancesJson = json.getAsJsonObject("stances");
+         * WeaponStancesData stances = WeaponStancesData.fromJson(stancesJson);
+         * }</pre>
+         *
+         * @param json the JSON object containing stance animation keys
+         * @return the parsed {@link WeaponStancesData}
+         */
         public static WeaponStancesData fromJson(JsonObject json) {
             WeaponStancesData stances = new WeaponStancesData();
             if (json.has("onIdle")) stances.onIdle = json.get("onIdle").getAsString();
@@ -97,6 +318,17 @@ public class WeaponStatOverride {
             return stances;
         }
 
+        /**
+         * Merges this stance dataset with a fallback dataset, retaining current values where defined.
+         *
+         * <p><b>Example:</b></p>
+         * <pre>{@code
+         * WeaponStancesData mergedStances = customStances.mergeWith(defaultPresetStances);
+         * }</pre>
+         *
+         * @param fallback the fallback stance dataset
+         * @return a new merged {@link WeaponStancesData} instance
+         */
         public WeaponStancesData mergeWith(WeaponStancesData fallback) {
             if (fallback == null) return this;
             WeaponStancesData merged = new WeaponStancesData();
@@ -120,14 +352,40 @@ public class WeaponStatOverride {
         }
     }
 
+    /** Stance animation mappings for player actions with this weapon. */
     public WeaponStancesData stances = null;
 
+    /** Hitbox and visual trail override configuration. */
     public WeaponHitboxData hitboxData = null;
 
+    /**
+     * Represents a single unique ability or passive effect displayed in the weapon tooltip.
+     *
+     * <p><b>JSON Example:</b></p>
+     * <pre>{@code
+     * {
+     *   "abilityTitle": "Shadow Flurry",
+     *   "abilityDescription": "Striking repeatedly increases attack haste by 10%."
+     * }
+     * }</pre>
+     */
     public static class TooltipAbility {
+        /** Title or name of the ability. */
         public String abilityTitle;
+        /** Detailed description of the ability effect. */
         public String abilityDescription;
         
+        /**
+         * Deserializes a {@link TooltipAbility} from a JSON object.
+         *
+         * <p><b>Example:</b></p>
+         * <pre>{@code
+         * TooltipAbility ability = TooltipAbility.fromJson(abilityJsonObject);
+         * }</pre>
+         *
+         * @param json the JSON object representing the ability
+         * @return the parsed {@link TooltipAbility}
+         */
         public static TooltipAbility fromJson(JsonObject json) {
             TooltipAbility ability = new TooltipAbility();
             if (json.has("abilityTitle")) ability.abilityTitle = json.get("abilityTitle").getAsString();
@@ -136,12 +394,46 @@ public class WeaponStatOverride {
         }
     }
 
+    /**
+     * Custom tooltip metadata, lore, category titles, and special abilities for item tooltips.
+     *
+     * <p><b>JSON Example:</b></p>
+     * <pre>{@code
+     * "tooltipData": {
+     *   "tooltipItemCategory": "Dagger / Light Weapon",
+     *   "tooltipItemDescription": "A swift and deadly short blade.",
+     *   "tooltipItemLore": "Forged in the shadows of the ancient citadel.",
+     *   "tooltipItemAbilities": [
+     *     {
+     *       "abilityTitle": "Shadow Flurry",
+     *       "abilityDescription": "Striking repeatedly increases attack haste by 10%."
+     *     }
+     *   ]
+     * }
+     * }</pre>
+     */
     public static class TooltipData {
+        /** Display category shown in the tooltip header (e.g. "Dagger / Light Weapon"). */
         public String tooltipItemCategory = null;
+        /** Short summary or flavor text of the weapon. */
         public String tooltipItemDescription = null;
+        /** Lore description displayed in the item tooltip. */
         public String tooltipItemLore = null;
+        /** List of unique abilities and passives displayed in the tooltip. */
         public List<TooltipAbility> tooltipItemAbilities = new ArrayList<>();
         
+        /**
+         * Deserializes a {@link TooltipData} instance from a JSON object.
+         *
+         * <p><b>Example:</b></p>
+         * <pre>{@code
+         * JsonObject tooltipJson = json.getAsJsonObject("tooltipData");
+         * TooltipData data = TooltipData.fromJson(tooltipJson);
+         * }</pre>
+         *
+         * @param json the JSON object containing tooltip fields
+         * @return the parsed {@link TooltipData}
+         */
         public static TooltipData fromJson(JsonObject json) {
             TooltipData data = new TooltipData();
             if (json.has("tooltipItemCategory")) data.tooltipItemCategory = json.get("tooltipItemCategory").getAsString();
@@ -156,9 +448,22 @@ public class WeaponStatOverride {
         }
     }
 
+    /** Custom tooltip styling and lore definitions. */
     public TooltipData tooltipData = null;
 
-    // Fallback for weapons that not specify certain stats
+    /**
+     * Merges this override configuration with a base fallback preset, filling in any unset (null) properties.
+     *
+     * <p><b>Example:</b></p>
+     * <pre>{@code
+     * WeaponStatOverride customOverride = WeaponStatOverride.fromJson(customJson);
+     * WeaponStatOverride fallbackPreset = WeaponStatOverride.fromJson(presetJson);
+     * WeaponStatOverride effectiveStats = customOverride.mergeWith(fallbackPreset);
+     * }</pre>
+     *
+     * @param fallback the default or preset configuration to supply missing fields
+     * @return a new merged {@link WeaponStatOverride} instance
+     */
     public WeaponStatOverride mergeWith(WeaponStatOverride fallback) {
         WeaponStatOverride merged = new WeaponStatOverride();
         merged.criticalMultiplier = this.criticalMultiplier != null ? this.criticalMultiplier : fallback.criticalMultiplier;
@@ -210,6 +515,18 @@ public class WeaponStatOverride {
         return merged;
     }
 
+    /**
+     * Parses a {@link WeaponStatOverride} model from a JSON object with backward-compatibility support.
+     *
+     * <p><b>Example:</b></p>
+     * <pre>{@code
+     * JsonObject json = GsonHelper.parse(reader);
+     * WeaponStatOverride override = WeaponStatOverride.fromJson(json);
+     * }</pre>
+     *
+     * @param json the root JSON object
+     * @return the deserialized {@link WeaponStatOverride}
+     */
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
 

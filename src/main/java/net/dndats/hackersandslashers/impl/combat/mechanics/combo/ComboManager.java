@@ -65,14 +65,14 @@ public class ComboManager {
     private static final float MAX_SLOW_PENALTY = 0.2f;
     private static final int MAX_CHARGE_TICKS_FOR_PENALTY = 40;
     private static final int MAX_CHARGE_HOLD_TICKS = 100;
-
-    private static final float MIN_ATTACK_SPEED = 0.1f;
+    private static final int ATTACK_TICKS_RESET = 20;
 
     @OnlyIn(Dist.CLIENT)
     public static void handleInput(InputEvent.MouseButton.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
         ClientCombatState state = getState(mc.player);
+        net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("ATTACK");
 
         if (event.getButton() == 0) {
             if (mc.player.hasEffect(ModMobEffects.STAGGER)) {
@@ -137,8 +137,10 @@ public class ComboManager {
 
         float cost = 2.0f; // 1 pod
 
+        // Cancela a animação de "charging" que fica presa na layer
+        net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
+
         if (net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() < cost) {
-            net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
             state.resetCharge();
             return;
         }
@@ -177,19 +179,30 @@ public class ComboManager {
         PlayerHelper.setComboIndex(player, comboIndex + 1);
 
         if (powerStep != null) {
+            BladeTracker.cacheAttackVisuals(powerStep.usedHand != null && powerStep.usedHand.equals(net.dndats.hackersandslashers.datapacks.enums.UsedHand.BOTH), powerStep.trailParticle);
             finalMultiplier = powerStep.damageMultiplier != null ? powerStep.damageMultiplier : 1.0f;
+
+            if (powerStep.dashImpulseStrength != null && powerStep.dashImpulseStrength > 0.0f && player.input.up) {
+                net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+                net.minecraft.world.phys.Vec3 dashVec;
+                if (player.isInWater()) {
+                    dashVec = look.scale(powerStep.dashImpulseStrength);
+                } else {
+                    dashVec = player.onGround() 
+                        ? new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(powerStep.dashImpulseStrength)
+                        : look.scale(powerStep.dashImpulseStrength);
+                }
+                net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(player, player.getDeltaMovement().add(dashVec), true, 15, true);
+            }
+
+            if (powerStep.jumpImpulseStrength != null && powerStep.jumpImpulseStrength > 0.0f && !player.onGround()) {
+                player.setDeltaMovement(player.getDeltaMovement().add(0, powerStep.jumpImpulseStrength, 0));
+                player.hasImpulse = true;
+            }
 
             Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
             PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack(cost));
-
-            if (powerStep.dashImpulseStrength != null && powerStep.dashImpulseStrength > 0.0f && player.input.up) {
-                net.minecraft.world.phys.Vec3 look = player.getLookAngle();
-                net.minecraft.world.phys.Vec3 dashVec = player.onGround() 
-                    ? new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(powerStep.dashImpulseStrength)
-                    : look.scale(powerStep.dashImpulseStrength);
-                net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(player, player.getDeltaMovement().add(dashVec), true, 100, true);
-            }
 
             String powerAnim = powerStep.moveId;
 
@@ -262,7 +275,7 @@ public class ComboManager {
             state.currentMoveId = powerAnim;
             state.currentPowerAttackMultiplier = finalMultiplier;
             state.currentAttackAnimSpeed = 1.0f;
-            state.isWaitingForPowerAttackHit = true;
+            state.currentAttackMovespeedReduction = powerStep.attackMovespeedReduction != null ? powerStep.attackMovespeedReduction : 0.9f;
             
             if (BladeTracker.isEffectivelyAttacking()) {
                 BladeTracker.forceStopAttack();
@@ -344,6 +357,7 @@ public class ComboManager {
 
         PlayerHelper.setLastHandLeft(player, useLeft);
         PlayerHelper.setLastStep(player, step);
+        BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(net.dndats.hackersandslashers.datapacks.enums.UsedHand.BOTH), step.trailParticle);
         PlayerHelper.setLastAttackItem(player, attackItem);
 
         String chosenMoveId = step.moveId;
@@ -421,8 +435,9 @@ public class ComboManager {
 
         state.currentMoveId = chosenMoveId;
         state.currentAttackAnimSpeed = finalAnimSpeed;
-        state.isWaitingForPowerAttackHit = false;
-
+        state.currentAttackMovespeedReduction = step.attackMovespeedReduction != null ? step.attackMovespeedReduction : 0.9f;
+        
+        state.firedInstructions.clear();
         handleAttackLogic(player, step, move, finalAnimSpeed, state);
     }
 
@@ -522,7 +537,6 @@ public class ComboManager {
                     if (layer instanceof HnSPlayerAttackController animCtrl) {
                         animCtrl.speedModifier.setDynamicSpeed(0.8f);
                     }
-                    state.isWaitingForPowerAttackHit = false;
                     // Removemos o forceStopAttack() daqui para a hitbox durar o tempo que a Timeline mandar!
                 }
             } else if (state.attackSlowdownTicks == 0) {
@@ -689,58 +703,25 @@ public class ComboManager {
         
         CameraEffects.onAttackStart(state.currentMoveId, PlayerHelper.wasLastAttackLeftHanded(localPlayer));
 
-        if (state.isWaitingForPowerAttackHit) {
-            Minecraft mc = Minecraft.getInstance();
-            var override = ItemHelper.resolvePresetStats(localPlayer.getMainHandItem());
-            WeaponComboStep powerStep = null;
-            if (override != null && override.moveset != null && override.moveset.onPowerAttack != null) {
-                boolean sameStyle = ItemHelper.isSameStyle(localPlayer.getMainHandItem(), localPlayer.getOffhandItem());
-                if (sameStyle && !override.moveset.onPowerAttack.dualHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.dualHanded.get(0);
-                else if (!override.moveset.onPowerAttack.oneHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.oneHanded.get(0);
-            }
-            if (powerStep != null) {
-                    if (powerStep.dashImpulseStrength != null && powerStep.dashImpulseStrength > 0.0f && mc.player.input.up) {
-                        net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
-                        net.minecraft.world.phys.Vec3 dashVec;
-                        if (mc.player.isInWater()) {
-                            dashVec = look.scale(powerStep.dashImpulseStrength);
-                        } else {
-                            dashVec = mc.player.onGround() 
-                                ? new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(powerStep.dashImpulseStrength)
-                                : look.scale(powerStep.dashImpulseStrength);
-                        }
-                        net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(mc.player, localPlayer.getDeltaMovement().add(dashVec), true, 15, true);
-                    } else {
-                        var invData = mc.player.getData(net.dndats.hackersandslashers.common.setup.ModDataAttachments.IS_INVULNERABLE);
-                        invData.setInvulnerable(true);
-                        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable(invData, 15));
-                    }
-            }
-            net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
-            net.dndats.hackersandslashers.datapacks.enums.HitType hitType = moveDef != null ? moveDef.hitType : net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH;
-            String impactSound = powerStep != null ? powerStep.impactSound : null;
-            BladeTracker.startAttackWindow(localPlayer, hitType, 1.5f, true, state.currentPowerAttackMultiplier, impactSound);
-        } else {
-            net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
-            net.dndats.hackersandslashers.datapacks.enums.HitType hitType = moveDef != null ? moveDef.hitType : net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH;
-            
-            String impactSound = null;
-            var override = ItemHelper.resolvePresetStats(localPlayer.getMainHandItem());
-            int comboIndex = PlayerHelper.getComboIndex(localPlayer);
-            if (override != null && override.moveset != null) {
-                var activeAction = state.grappledEntity != null && !override.moveset.onGrappleAttack.oneHanded.isEmpty() ? override.moveset.onGrappleAttack : override.moveset.onBasicAttack;
-                if (activeAction != null) {
-                    if (comboIndex < activeAction.oneHanded.size()) {
-                        impactSound = activeAction.oneHanded.get(comboIndex).impactSound;
-                    }
-                    if (impactSound == null && PlayerHelper.wasLastAttackLeftHanded(localPlayer) && comboIndex < activeAction.dualHanded.size()) {
-                        impactSound = activeAction.dualHanded.get(comboIndex).impactSound;
-                    }
+        net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
+        net.dndats.hackersandslashers.datapacks.enums.HitType hitType = moveDef != null ? moveDef.hitType : net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH;
+        
+        String impactSound = null;
+        var override = ItemHelper.resolvePresetStats(localPlayer.getMainHandItem());
+        int comboIndex = PlayerHelper.getComboIndex(localPlayer);
+        if (override != null && override.moveset != null) {
+            var activeAction = state.grappledEntity != null && !override.moveset.onGrappleAttack.oneHanded.isEmpty() ? override.moveset.onGrappleAttack : override.moveset.onBasicAttack;
+            if (activeAction != null) {
+                if (comboIndex < activeAction.oneHanded.size()) {
+                    impactSound = activeAction.oneHanded.get(comboIndex).impactSound;
+                }
+                if (impactSound == null && PlayerHelper.wasLastAttackLeftHanded(localPlayer) && comboIndex < activeAction.dualHanded.size()) {
+                    impactSound = activeAction.dualHanded.get(comboIndex).impactSound;
                 }
             }
-            
-            BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, false, 1, impactSound);
         }
+        
+        BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, false, 1, impactSound);
     }
 
     @OnlyIn(Dist.CLIENT)
@@ -753,20 +734,22 @@ public class ComboManager {
         if (state.attackSlowdownTicks > 0) {
             float transitionTicks = 4.0f; // 4 ticks de ease para suavizar a transição
             int elapsedTicks = state.maxAttackSlowdownDuration - state.attackSlowdownTicks;
+            float targetSpeed = 1.0f - state.currentAttackMovespeedReduction;
             
             // Ease-in (desaceleração rápida no começo do ataque)
             if (elapsedTicks < transitionTicks) {
                 float progress = elapsedTicks / transitionTicks;
-                return net.minecraft.util.Mth.lerp(progress, 1.0f, MIN_ATTACK_SPEED);
+                return net.minecraft.util.Mth.lerp(progress, 1.0f, targetSpeed);
             }
             
             // Ease-out (aceleração no final do ataque)
-            if (state.attackSlowdownTicks < transitionTicks) {
-                float progress = (transitionTicks - state.attackSlowdownTicks) / transitionTicks;
-                return net.minecraft.util.Mth.lerp(progress, MIN_ATTACK_SPEED, 1.0f);
+            int remainingTicks = state.attackSlowdownTicks;
+            if (remainingTicks < transitionTicks) {
+                float progress = (transitionTicks - remainingTicks) / transitionTicks;
+                return net.minecraft.util.Mth.lerp(progress, targetSpeed, 1.0f);
             }
             
-            return MIN_ATTACK_SPEED;
+            return targetSpeed;
         }
 
         if (state.pressStartTick != -1 && !state.isNextAttackPowerAttack) {
@@ -777,15 +760,16 @@ public class ComboManager {
                 if (sameStyle && !override.moveset.onPowerAttack.dualHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.dualHanded.get(0);
                 else if (!override.moveset.onPowerAttack.oneHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.oneHanded.get(0);
             }
-            if (powerStep != null && powerStep.chargeMovespeedReduction != null) {
+            if (powerStep != null && powerStep.attackMovespeedReduction != null) {
 
                 int holdDurationTicks = player.tickCount - state.pressStartTick;
 
-                // A reduction of 0.5 means target speed is 0.5.
-                float targetSpeed = 1.0f - powerStep.chargeMovespeedReduction;
-                float progress = net.minecraft.util.Mth.clamp((float) holdDurationTicks / 20.0f, 0f, 1f); // max slowdown reached in 1 second
+                if (powerStep.attackMovespeedReduction != null) {
+                    float targetSpeed = 1.0f - powerStep.attackMovespeedReduction;
+                    float progress = net.minecraft.util.Mth.clamp((float) holdDurationTicks / 20.0f, 0f, 1f); // max slowdown reached in 1 second
 
-                return net.minecraft.util.Mth.lerp(progress, 1.0f, targetSpeed);
+                    return net.minecraft.util.Mth.lerp(progress, 1.0f, targetSpeed);
+                }
             }
         }
 

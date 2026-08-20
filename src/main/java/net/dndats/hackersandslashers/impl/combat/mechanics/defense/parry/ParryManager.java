@@ -236,9 +236,10 @@ public class ParryManager {
     }
 
     public static boolean canParry(Player player) {
+        if (PlayerHelper.isGrappling(player)) return false;
         if (player.level().isClientSide()) {
             net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
-            if (state != null && (state.pressStartTick != -1 || state.isWaitingForPowerAttackHit)) {
+            if (state != null && state.pressStartTick != -1) {
                 return false;
             }
         }

@@ -61,15 +61,20 @@ public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, dou
                         SoundEffects.playPlayerRollSound(context.player());
 
                         if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                            serverLevel.sendParticles(
-                                    ParticleTypes.CAMPFIRE_COSY_SMOKE,
-                                    player.getX(), player.getY(), player.getZ(),
-                                    1,
-                                    0,
-                                    0.2,
-                                    0,
-                                    0.02
-                            );
+                            for (int i = 0; i < 10; i++) {
+                                double offsetX = (serverLevel.random.nextDouble() - 0.5) * 0.4;
+                                double offsetY = (serverLevel.random.nextDouble() - 0.5) * 0.4;
+                                double offsetZ = (serverLevel.random.nextDouble() - 0.5) * 0.4;
+                                serverLevel.sendParticles(
+                                        net.dndats.hackersandslashers.common.setup.ModParticles.ACTION_SMOKE.get(),
+                                        player.getX() + offsetX, player.getY() + 0.1 + offsetY, player.getZ() + offsetZ,
+                                        0,
+                                        message.forceX * 0.025,
+                                        0.05,
+                                        message.forceZ * 0.025,
+                                        1.0
+                                );
+                            }
                         }
 
                         TickScheduler.schedule(() -> {

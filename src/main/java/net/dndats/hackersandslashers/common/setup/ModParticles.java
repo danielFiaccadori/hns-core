@@ -19,6 +19,11 @@ public class ModParticles {
             () -> new SimpleParticleType(true)
     );
 
+    public static final Supplier<SimpleParticleType> ACTION_SMOKE = PARTICLES.register(
+            "action_smoke",
+            () -> new SimpleParticleType(true)
+    );
+
     // CRITICAL HIT PARTICLES
 
     public static final Supplier<SimpleParticleType> CRIT_GENERIC = PARTICLES.register(

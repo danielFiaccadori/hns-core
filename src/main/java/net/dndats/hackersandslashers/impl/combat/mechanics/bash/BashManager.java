@@ -112,6 +112,7 @@ public class BashManager {
 
     public static boolean canBash(Player player) {
         if (player.hasEffect(ModMobEffects.STAGGER)) return false;
+        if (net.dndats.hackersandslashers.utils.helper.PlayerHelper.isGrappling(player)) return false;
 
         boolean isGuarding = player.isBlocking() || net.dndats.hackersandslashers.utils.helper.PlayerHelper.isParrying(player);
         if (!isGuarding) return false;

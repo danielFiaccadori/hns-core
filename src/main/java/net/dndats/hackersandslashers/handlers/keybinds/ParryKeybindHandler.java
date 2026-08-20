@@ -45,6 +45,7 @@ public class ParryKeybindHandler {
         }
 
         if (ModKeybinds.PARRY.consumeClick() && ServerConfig.ENABLE_PARRY_SYSTEM.get()) {
+            net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("PARRY");
             if (ParryManager.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
                 if (currentParryCooldown >= ParryManager.getCooldown(player, player.getWeaponItem())) {
                     currentParryCooldown = 0;

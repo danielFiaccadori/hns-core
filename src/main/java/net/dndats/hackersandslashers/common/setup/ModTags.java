@@ -24,6 +24,8 @@ public class ModTags {
         public static final TagKey<net.minecraft.world.item.Item> CHAKRAM = create("chakram");
         public static final TagKey<net.minecraft.world.item.Item> BOW = create("bow");
         public static final TagKey<net.minecraft.world.item.Item> CROSSBOW = create("crossbow");
+        public static final TagKey<net.minecraft.world.item.Item> PICKAXE = create("pickaxe");
+        public static final TagKey<net.minecraft.world.item.Item> STAFF = create("staff");
 
         private static TagKey<net.minecraft.world.item.Item> create(String name) {
             return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, name));

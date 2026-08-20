@@ -3,11 +3,13 @@
 	"animations": {
 		"kick-off_right": {
 			"loop": true,
-			"animation_length": 0.5
+			"animation_length": 0.5,
+			"bones": {}
 		},
 		"kick-off_left": {
 			"loop": true,
-			"animation_length": 0.5
+			"animation_length": 0.5,
+			"bones": {}
 		}
 	}
 }

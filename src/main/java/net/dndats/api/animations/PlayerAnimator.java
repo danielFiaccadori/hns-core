@@ -193,13 +193,26 @@ public class PlayerAnimator {
     private static void cancelLayerSafe(AbstractClientPlayer player, ResourceLocation layerId) {
         var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId);
         if (layer instanceof PlayerAnimationController controller) {
-            var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
-            ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
+            // Reset first-person rendering to prevent arms from staying visible
+            controller.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+            controller.setFirstPersonMode(FirstPersonMode.DISABLED);
 
-            if (controller instanceof HnSPlayerPoseController poseCtrl) {
-                poseCtrl.currentPoseAnim = idleLoc;
+            // Reset currentAnim tracking so checks like enforceSprintCancellation
+            // and DynamicAnimationHandler don't see a stale animation
+            if (controller instanceof HnSPlayerActionController actCtrl) {
+                actCtrl.currentAnim = null;
+            } else if (controller instanceof HnSPlayerDefenseController defCtrl) {
+                defCtrl.currentAnim = null;
+            } else if (controller instanceof HnSPlayerParkourController pkCtrl) {
+                pkCtrl.currentAnim = null;
+            } else if (controller instanceof HnSPlayerPoseController poseCtrl) {
+                poseCtrl.currentPoseAnim = null;
             }
 
+            // Fade to idle.json (a 0.1s no-keyframe animation) for smooth visual transition.
+            // We don't pass null because PAL doesn't support fade transitions with null.
+            var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
+            ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
             controller.replaceAnimationWithFade(fade, idleLoc);
         }
     }

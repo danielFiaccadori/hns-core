@@ -18,7 +18,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
     public HnSPlayerActionController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> {
-
+            if (!controller.isActive()) return PlayState.STOP;
             return PlayState.CONTINUE;
         });
 
@@ -167,7 +167,10 @@ public class HnSPlayerActionController extends PlayerAnimationController {
     public boolean replaceAnimationWithFade(
             com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
             net.minecraft.resources.ResourceLocation resourceLocation) {
-        this.currentAnim = resourceLocation;
+        // Only track real animations, not the idle.json cancel placeholder
+        if (resourceLocation != null && !resourceLocation.getPath().equals("idle")) {
+            this.currentAnim = resourceLocation;
+        }
         return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
     }
 }

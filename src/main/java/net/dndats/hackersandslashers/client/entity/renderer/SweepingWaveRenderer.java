@@ -33,7 +33,8 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
         if (entity.getOwner() == null) return;
 
         if (!cachedTrails.containsKey(entity.getId())) {
-            TrailSystem.TrailInstance trail = TrailSystem.cloneLastTrail(entity.getOwner().getId());
+            boolean isLeft = net.dndats.hackersandslashers.utils.helper.PlayerHelper.wasLastAttackLeftHanded((net.minecraft.world.entity.player.Player)entity.getOwner());
+            TrailSystem.TrailInstance trail = TrailSystem.cloneLastTrail(entity.getOwner().getId(), isLeft);
             if (trail != null && !trail.points.isEmpty()) {
                 cachedTrails.put(entity.getId(), trail);
             } else {

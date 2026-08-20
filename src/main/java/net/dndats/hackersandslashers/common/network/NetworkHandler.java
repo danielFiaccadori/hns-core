@@ -66,6 +66,7 @@ public class NetworkHandler {
         addPayload(C2S_PacketButterfingers.TYPE, C2S_PacketButterfingers.STREAM_CODEC, C2S_PacketButterfingers::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketParkourHit.TYPE, C2S_PacketParkourHit.STREAM_CODEC, C2S_PacketParkourHit::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketGrappleState.TYPE, C2S_PacketGrappleState.STREAM_CODEC, C2S_PacketGrappleState::handle, NetworkDirection.TO_SERVER);
+        addPayload(net.dndats.hackersandslashers.common.network.packets.C2S_PacketAwardGlitchAchievement.TYPE, net.dndats.hackersandslashers.common.network.packets.C2S_PacketAwardGlitchAchievement.STREAM_CODEC, net.dndats.hackersandslashers.common.network.packets.C2S_PacketAwardGlitchAchievement::handleData, NetworkDirection.TO_SERVER);
 
         // Register BIDIRECTIONAL packets
         addPayload(C2S_PacketSetPlayerParry.TYPE, C2S_PacketSetPlayerParry.STREAM_CODEC, C2S_PacketSetPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);
