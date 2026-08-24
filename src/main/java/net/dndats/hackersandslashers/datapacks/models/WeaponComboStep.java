@@ -41,7 +41,32 @@ public class WeaponComboStep {
     public String releaseSound;
     public Float dashImpulseStrength;
     public Float jumpImpulseStrength;
-    public Float attackMovespeedReduction;
+    public static class MovespeedReductionData {
+        public float preAttack = 0.0f;
+        public float duringAttack = 0.0f;
+        public float postAttack = 0.0f;
+
+        public static MovespeedReductionData defaultReduction() {
+            MovespeedReductionData data = new MovespeedReductionData();
+            data.duringAttack = 0.9f;
+            return data;
+        }
+
+        public static MovespeedReductionData fromJson(com.google.gson.JsonElement el) {
+            MovespeedReductionData data = new MovespeedReductionData();
+            if (el.isJsonPrimitive()) {
+                data.duringAttack = el.getAsFloat();
+            } else if (el.isJsonObject()) {
+                JsonObject obj = el.getAsJsonObject();
+                if (obj.has("preAttack")) data.preAttack = obj.get("preAttack").getAsFloat();
+                if (obj.has("duringAttack")) data.duringAttack = obj.get("duringAttack").getAsFloat();
+                if (obj.has("postAttack")) data.postAttack = obj.get("postAttack").getAsFloat();
+            }
+            return data;
+        }
+    }
+
+    public MovespeedReductionData attackMovespeedReduction;
     public Boolean autoKickoff;
     public Float energyCost;
 
@@ -69,7 +94,7 @@ public class WeaponComboStep {
         if (obj.has("releaseSound")) step.releaseSound = obj.get("releaseSound").getAsString();
         if (obj.has("dashImpulseStrength")) step.dashImpulseStrength = obj.get("dashImpulseStrength").getAsFloat();
         if (obj.has("jumpImpulseStrength")) step.jumpImpulseStrength = obj.get("jumpImpulseStrength").getAsFloat();
-        if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = obj.get("attackMovespeedReduction").getAsFloat();
+        if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = MovespeedReductionData.fromJson(obj.get("attackMovespeedReduction"));
         if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
         if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();
         

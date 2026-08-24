@@ -19,7 +19,7 @@ public record C2S_PacketServerPlayAnimation(String animationName, float speed, b
     public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketServerPlayAnimation> STREAM_CODEC =
             StreamCodec.of(
                     (RegistryFriendlyByteBuf buffer, C2S_PacketServerPlayAnimation message) -> {
-                        buffer.writeUtf(message.animationName());
+                        buffer.writeUtf(message.animationName() != null ? message.animationName() : "");
                         buffer.writeFloat(message.speed());
                         buffer.writeBoolean(message.shouldMirror());
                     },

@@ -169,6 +169,12 @@
 						}
 					}
 				}
+			},
+			"sound_effects": {
+				"0.9167": {
+					"effect": "dagger_twirl",
+					"locator": "hackersandslashers"
+				}
 			}
 		}
 	}

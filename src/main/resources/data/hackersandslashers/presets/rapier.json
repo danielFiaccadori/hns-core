@@ -27,7 +27,7 @@
     },
     "stances": {
         "onIdle": "hackersandslashers:hns_rapier_idle",
-        "onDash": "one_handed_dash",
+        "onDash": "hackersandslashers:one_handed_dash",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
         "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
         "onPowerChargeDualHanded": "hackersandslashers:charge_slicer"
@@ -36,33 +36,46 @@
         "onBasicAttack": {
             "oneHanded": [
                 {
-                    "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
+                    "attack": "hackersandslashers:hnsattack_one_handed_rapier_leftswing",
                     "damage_multiplier": "1.0",
                     "haste": "2.5",
                     "trailParticle": "hackersandslashers:trail_slash"
                 },
                 {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
+                    "attack": "hackersandslashers:hnsattack_one_handed_rapier_rightswing",
                     "damage_multiplier": "1.0",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash"
                 }
             ],
-            "dualHanded": [
-            ]
+            "dualHanded": []
         },
         "onPowerAttack": {
             "oneHanded": [
                 {
-                    "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                    "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust1",
                     "used_hand": "RIGHT",
-                    "dashImpulseStrength": 1.1,
-                    "attackMovespeedReduction": 0.9,
+                    "dashImpulseStrength": 1.2,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
+                    "trailParticle": "hackersandslashers:trail_slash"
+                },
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust2",
+                    "used_hand": "RIGHT",
+                    "dashImpulseStrength": 1.2,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "trailParticle": "hackersandslashers:trail_slash"
                 }
             ],
-            "dualHanded": [
-            ]
+            "dualHanded": []
         },
         "onGrappleAttack": {
             "oneHanded": [],

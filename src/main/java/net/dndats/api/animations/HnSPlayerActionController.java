@@ -15,6 +15,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
     public net.minecraft.resources.ResourceLocation currentAnim = null;
+    public boolean isCancelling = false;
 
     public HnSPlayerActionController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> {
@@ -23,6 +24,12 @@ public class HnSPlayerActionController extends PlayerAnimationController {
         });
 
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
+            if (this.isCancelling) return Optional.of(new AdjustmentModifier.PartModifier(
+                    new com.zigythebird.playeranimcore.math.Vec3f(0, 0, 0),
+                    com.zigythebird.playeranimcore.math.Vec3f.ZERO,
+                    com.zigythebird.playeranimcore.math.Vec3f.ZERO
+            ));
+
             float rotX = 0;
             float rotY = 0;
             float rotZ = 0;
@@ -131,6 +138,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
         this.addModifierBefore(this.mirrorModifier);
 
         this.addModifierLast(new RidingLegBlocker(player));
+        this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 
     public static class RidingLegBlocker extends AbstractModifier {
@@ -167,8 +175,10 @@ public class HnSPlayerActionController extends PlayerAnimationController {
     public boolean replaceAnimationWithFade(
             com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
             net.minecraft.resources.ResourceLocation resourceLocation) {
-        // Only track real animations, not the idle.json cancel placeholder
-        if (resourceLocation != null && !resourceLocation.getPath().equals("idle")) {
+        if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
+            this.isCancelling = true;
+        } else {
+            this.isCancelling = false;
             this.currentAnim = resourceLocation;
         }
         return super.replaceAnimationWithFade(fadeModifier, resourceLocation);

@@ -36,6 +36,7 @@ public class PlayerAnimator {
     public static final ResourceLocation DEFENSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "defense_layer");
     public static final ResourceLocation ACTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "action_layer");
     public static final ResourceLocation PARKOUR_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "parkour_layer");
+    public static final ResourceLocation POSE_ACTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_action_layer");
     public static final ResourceLocation POSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_layer");
 
     private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
@@ -47,6 +48,7 @@ public class PlayerAnimator {
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ACTION_LAYER, 2000, HnSPlayerActionController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(DEFENSE_LAYER, 1750, HnSPlayerDefenseController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ATTACK_LAYER, 1500, HnSPlayerAttackController::new);
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(POSE_ACTION_LAYER, 1250, HnSPlayerPoseActionController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(POSE_LAYER, 1000, HnSPlayerPoseController::new);
 
             CustomKeyFrameEvents.SOUND_KEYFRAME_EVENT.register((animationTick, controller, soundData, animationData) -> {
@@ -56,13 +58,7 @@ public class PlayerAnimator {
                 String soundId = soundData.getSound();
 
                 if (soundId != null && !soundId.isEmpty()) {
-                    ResourceLocation soundLoc = ResourceLocation.parse(soundId);
-                    player.level().playLocalSound(
-                            player.getX(), player.getY(), player.getZ(),
-                            SoundEvent.createVariableRangeEvent(soundLoc),
-                            SoundSource.PLAYERS,
-                            1.0f, 1.0f, false
-                    );
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(soundId));
                 }
                 return EventResult.PASS;
             });
@@ -122,6 +118,7 @@ public class PlayerAnimator {
         boolean isKickOff = animationId.contains("kick_off");
         boolean isParkour = isDash || isVault || isRoll || isKickOff;
 
+        boolean isPoseActionAnim = animationId.contains("ult_activate") || animationId.contains("ultimate_activate") || animationId.contains("ult_deactivate") || animationId.contains("ultimate_deactivate");
         boolean isActionAnim = animationId.contains("action") || isBash || animationId.contains("charge");
         boolean isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
 
@@ -130,19 +127,24 @@ public class PlayerAnimator {
             cancelLayerSafe(clientPlayer, POSE_LAYER);
         } else if (isActionAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
+            cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
             cancelLayerSafe(clientPlayer, POSE_LAYER);
             if (!isBash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             if (isBash) clientPlayer.setSprinting(false);
         } else if (isDefenseAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
+            cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
             clientPlayer.setSprinting(false);
         } else if (isAttackAnim) {
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
             cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
+            cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
+        } else if (isPoseActionAnim) {
+            // Can't be canceled by pose, so we don't cancel anything except maybe old ones on the same layer (done automatically)
         }
 
-        ResourceLocation targetLayer = isParkour ? PARKOUR_LAYER : (isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : ATTACK_LAYER));
+        ResourceLocation targetLayer = isParkour ? PARKOUR_LAYER : (isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : (isPoseActionAnim ? POSE_ACTION_LAYER : ATTACK_LAYER)));
         var animationLayer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, targetLayer);
 
         if (!(animationLayer instanceof PlayerAnimationController controller)) return;
@@ -154,6 +156,8 @@ public class PlayerAnimator {
         } else if (controller instanceof HnSPlayerActionController actionCtrl) {
             actionCtrl.speedModifier.setDynamicSpeed(1.0f);
             actionCtrl.mirrorModifier.enabled = false;
+        } else if (controller instanceof HnSPlayerPoseActionController poseActCtrl) {
+            poseActCtrl.speedModifier.setDynamicSpeed(1.0f);
         } else if (controller instanceof HnSPlayerParkourController parkourCtrl) {
             parkourCtrl.mirrorModifier.enabled = false;
         }
@@ -184,6 +188,7 @@ public class PlayerAnimator {
             cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
+            cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
         } else {
             cancelLayerSafe(clientPlayer, layerId);
@@ -195,12 +200,14 @@ public class PlayerAnimator {
         if (layer instanceof PlayerAnimationController controller) {
             // Reset first-person rendering to prevent arms from staying visible
             controller.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-            controller.setFirstPersonMode(FirstPersonMode.DISABLED);
+            controller.setFirstPersonMode(FirstPersonMode.NONE);
 
             // Reset currentAnim tracking so checks like enforceSprintCancellation
             // and DynamicAnimationHandler don't see a stale animation
             if (controller instanceof HnSPlayerActionController actCtrl) {
                 actCtrl.currentAnim = null;
+            } else if (controller instanceof HnSPlayerPoseActionController poseActCtrl) {
+                poseActCtrl.currentAnim = null;
             } else if (controller instanceof HnSPlayerDefenseController defCtrl) {
                 defCtrl.currentAnim = null;
             } else if (controller instanceof HnSPlayerParkourController pkCtrl) {

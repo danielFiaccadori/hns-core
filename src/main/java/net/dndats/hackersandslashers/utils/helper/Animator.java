@@ -72,8 +72,8 @@ public class Animator {
         boolean inAir = !player.onGround();
         String anim = "dash";
         if (stances != null) {
-            if (inAir && stances.onAirDash != null) anim = stances.onAirDash;
-            else if (stances.onDash != null) anim = stances.onDash;
+            if (inAir && stances.getOnAirDash(player) != null) anim = stances.getOnAirDash(player);
+            else if (stances.getOnDash(player) != null) anim = stances.getOnDash(player);
         }
         playAnimation(player, anim, 1, false);
     }
@@ -84,8 +84,8 @@ public class Animator {
         String defaultRoll = isGoingBackwards ? "roll_back" : "roll_front";
         String anim = defaultRoll;
         if (stances != null) {
-            if (inAir && stances.onAirRoll != null) anim = stances.onAirRoll;
-            else if (stances.onRoll != null) anim = stances.onRoll;
+            if (inAir && stances.getOnAirRoll(player) != null) anim = stances.getOnAirRoll(player);
+            else if (stances.getOnRoll(player) != null) anim = stances.getOnRoll(player);
         }
         playAnimation(player, anim, 1, false);
     }
@@ -110,7 +110,7 @@ public class Animator {
 
     public static void playBashAnimation(Player player) {
         net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
-        String anim = (stances != null && stances.onBash != null) ? stances.onBash : "hackersandslashers:bash";
+        String anim = (stances != null && stances.getOnBash(player) != null) ? stances.getOnBash(player) : "hackersandslashers:bash";
         playAnimation(player, anim, 1, false);
     }
 

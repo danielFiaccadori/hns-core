@@ -57,7 +57,7 @@ public class CombatParkourHandler {
             boolean justReleasedJump = !isJumping && wasJumping;
             wasJumping = isJumping;
 
-            if (justPressedJump) {
+            if (justPressedJump && !player.isPassenger()) {
                 if (PlayerHelper.lastComboStep(player) != null && BladeTracker.isCurrentAttackPower()) {
                     var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
                     WeaponComboStep powerStep = null;
@@ -78,7 +78,7 @@ public class CombatParkourHandler {
             ClientCombatState state = ComboManager.getState(player);
 
             // Grapple Start
-            if (!player.onGround() && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
+            if (!player.onGround() && !player.isPassenger() && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
                 AABB searchBox = player.getBoundingBox().inflate(1.25);
                 List<LivingEntity> entities = player.level().getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
 
@@ -159,13 +159,13 @@ public class CombatParkourHandler {
             // -- Roll Logic --
             if (ModKeybinds.ROLL.consumeClick()) {
                 net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("ROLL");
-                tryTriggerRoll(player);
+                if (!player.isPassenger()) tryTriggerRoll(player);
             }
 
             // -- Dash Logic --
             if (ModKeybinds.DASH.consumeClick()) {
                 net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("DASH");
-                tryTriggerDash(player);
+                if (!player.isPassenger()) tryTriggerDash(player);
             }
         }
 

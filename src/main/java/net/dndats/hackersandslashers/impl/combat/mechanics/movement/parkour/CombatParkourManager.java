@@ -328,7 +328,7 @@ public class CombatParkourManager {
 
         // Animation and Effects
         net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
-        String anim = (stances != null && stances.onKickOff != null) ? stances.onKickOff : "kick_off";
+        String anim = (stances != null && stances.getOnKickOff(player) != null) ? stances.getOnKickOff(player) : "kick_off";
         Animator.playAnimation(player, anim, 1, false);
 
         Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
@@ -393,8 +393,8 @@ public class CombatParkourManager {
         player.setDeltaMovement(vaultJump);
 
         net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
-        if (stances != null && stances.onVault != null) {
-            anim = stances.onVault;
+        if (stances != null && stances.getOnVault(player) != null) {
+            anim = stances.getOnVault(player);
         }
 
         Animator.playAnimation(player, anim, 1, false);

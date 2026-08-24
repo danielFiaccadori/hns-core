@@ -22,6 +22,8 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
+    public net.minecraft.resources.ResourceLocation currentAnim = null;
+    public boolean isCancelling = false;
 
     // ─── Aim-Following Tuning Constants ──────────────────────────────────────────
     //
@@ -82,6 +84,12 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             return PlayState.CONTINUE;
         });
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
+            if (this.isCancelling) return Optional.of(new AdjustmentModifier.PartModifier(
+                    new com.zigythebird.playeranimcore.math.Vec3f(0, 0, 0),
+                    com.zigythebird.playeranimcore.math.Vec3f.ZERO,
+                    com.zigythebird.playeranimcore.math.Vec3f.ZERO
+            ));
+
             float rotX = 0;
             float rotY = 0;
             float rotZ = 0;
@@ -154,6 +162,20 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         this.addModifierLast(new BodyAlignmentModifier(player));
         this.addModifierLast(new RidingLegBlocker(player));
         this.addModifierLast(new WeaponReachModifier(player));
+        this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
+    }
+
+    @Override
+    public boolean replaceAnimationWithFade(
+            com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
+            net.minecraft.resources.ResourceLocation resourceLocation) {
+        if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
+            this.isCancelling = true;
+        } else {
+            this.isCancelling = false;
+            this.currentAnim = resourceLocation;
+        }
+        return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
     }
 
     public static class BodyAlignmentModifier extends AbstractModifier {

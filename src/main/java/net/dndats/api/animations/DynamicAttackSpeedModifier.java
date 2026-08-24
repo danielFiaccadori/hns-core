@@ -13,4 +13,8 @@ public class DynamicAttackSpeedModifier extends SpeedModifier {
         this.speed = newSpeed;
     }
 
+    public float getDynamicSpeed() {
+        return this.speed;
+    }
+
 }

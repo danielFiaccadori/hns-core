@@ -152,9 +152,9 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
 
         if (lastStep != null) {
             CompoundTag stepTag = new CompoundTag();
-            stepTag.putString("attack", lastStep.moveId);
-            stepTag.putFloat("damageMultiplier", lastStep.damageMultiplier);
-            stepTag.putFloat("haste", lastStep.haste);
+            stepTag.putString("attack", lastStep.moveId != null ? lastStep.moveId : "");
+            stepTag.putFloat("damageMultiplier", lastStep.damageMultiplier != null ? lastStep.damageMultiplier : 1.0f);
+            stepTag.putFloat("haste", lastStep.haste != null ? lastStep.haste : 1.0f);
             tag.put("lastStep", stepTag);
         }
 

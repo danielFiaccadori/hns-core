@@ -44,6 +44,10 @@ public class ModSounds {
     public static final Supplier<SoundEvent> MEDIUM_POWER_ATTACK = registerSound("medium_power_attack");
     public static final Supplier<SoundEvent> POWER_ATTACK_SWING = registerSound("power_attack_swing");
 
+    public static final Supplier<SoundEvent> DAGGER_TWIRL = registerSound("dagger_twirl");
+
+    public static final Supplier<SoundEvent> BATTLEAXE_ULTIMATE_SLASH = registerSound("battleaxe_ultimate_slash");
+    public static final Supplier<SoundEvent> BATTLEAXE_ULTIMATE_BUILD_UP = registerSound("battleaxe_ultimate_build_up");
     private static Supplier<SoundEvent> registerSound(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, name);
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));

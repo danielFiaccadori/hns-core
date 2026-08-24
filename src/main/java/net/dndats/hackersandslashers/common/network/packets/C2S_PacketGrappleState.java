@@ -35,6 +35,10 @@ public record C2S_PacketGrappleState(int targetId, boolean isGrappling, boolean 
                 data.setGrappling(isGrappling);
                 data.setGrappledTargetId(targetId);
                 data.setGrappledToBack(isGrappledToBack);
+
+                if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(serverPlayer, new S2C_PacketGrappleSync(player.getId(), targetId, isGrappling));
+                }
             }
         });
     }

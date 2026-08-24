@@ -375,10 +375,64 @@ public class ClientHandler {
         EnergyManager.updateStaggerTimer();
     }
 
+    private static boolean wasOnGround = true;
+    private static double lastYMotion = 0;
+
+    @SubscribeEvent
+    public static void checkLanding(ClientTickEvent.Pre event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+
+        if (!wasOnGround && player.onGround()) {
+            if (lastYMotion < -0.3) {
+                spawnLandingParticles(player);
+            }
+        }
+        
+        wasOnGround = player.onGround();
+        lastYMotion = player.getDeltaMovement().y;
+    }
+
+    private static void spawnLandingParticles(LocalPlayer player) {
+        int count = 12 + player.getRandom().nextInt(5); // 12 to 16 particles
+        double radius = 0.5;
+        
+        for (int i = 0; i < count; i++) {
+            // Randomize angle completely for a natural clumpy distribution
+            double angle = player.getRandom().nextDouble() * 2 * Math.PI;
+            
+            double offsetX = Math.cos(angle) * radius;
+            double offsetZ = Math.sin(angle) * radius;
+            
+            // Reduced speed significantly so it travels max 1.5 blocks
+            double speed = 0.005; 
+            double vx = Math.cos(angle) * speed;
+            double vz = Math.sin(angle) * speed;
+            double vy = 0.02 + player.getRandom().nextDouble() * 0.03;
+            
+            player.level().addParticle(
+                net.dndats.hackersandslashers.common.setup.ModParticles.ACTION_SMOKE.get(),
+                player.getX() + offsetX, player.getY(), player.getZ() + offsetZ,
+                vx, vy, vz
+            );
+        }
+    }
+
     @SubscribeEvent
     public static void enforceSprintCancellation(ClientTickEvent.Pre event) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && player.isSprinting()) {
+        if (player == null) return;
+        
+        if (net.dndats.hackersandslashers.utils.helper.PlayerHelper.isMounted(player)) {
+            boolean sprintKeyDown = Minecraft.getInstance().options.keySprint.isDown();
+            if (sprintKeyDown && player.input.forwardImpulse > 0) {
+                player.setSprinting(true);
+            } else {
+                player.setSprinting(false);
+            }
+        }
+
+        if (player.isSprinting()) {
             boolean shouldCancelSprint = false;
 
             if (player.isUsingItem()) {

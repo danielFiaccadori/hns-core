@@ -1,4 +1,13 @@
 {
+  "dagger_twirl": {
+    "subtitle": "Dagger Twirl",
+    "sounds": [
+      {
+        "name": "hackersandslashers:dagger_twirl",
+        "volume": 0.5
+      }
+    ]
+  },
   "player_parry": {
     "subtitle": "Parry",
     "sounds": [
@@ -238,6 +247,26 @@
       {
         "name": "hackersandslashers:underwater_swing",
         "volume": 0.5,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "battleaxe_ultimate_slash": {
+    "subtitle": "Battleaxe ultimate slash",
+    "sounds": [
+      {
+        "name": "hackersandslashers:battleaxe_ultimate_slash",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "battleaxe_ultimate_build_up": {
+    "subtitle": "Battleaxe ultimate build up",
+    "sounds": [
+      {
+        "name": "hackersandslashers:battleaxe_ultimate_build_up",
+        "volume": 1.0,
         "pitch": 1.0
       }
     ]

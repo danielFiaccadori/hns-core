@@ -19,7 +19,7 @@ public class ActionSmokeParticle extends TextureSheetParticle {
         // Randomize size between 1.0x and 2.5x of base size
         this.quadSize *= (0.5F + this.random.nextFloat() * 1.5F);
         
-        this.lifetime = 10 + this.random.nextInt(6); // Short lifetime, 10-15 ticks
+        this.lifetime = 10 + this.random.nextInt(10); // Slower transition, 20-30 ticks
         this.setSpriteFromAge(sprites);
         this.hasPhysics = true;
         

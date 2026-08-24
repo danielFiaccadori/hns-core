@@ -21,6 +21,7 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
     public net.minecraft.resources.ResourceLocation currentAnim = null;
+    public boolean isCancelling = false;
 
     public HnSPlayerDefenseController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> {
@@ -28,6 +29,12 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
             return PlayState.CONTINUE;
         });
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
+            if (this.isCancelling) return Optional.of(new AdjustmentModifier.PartModifier(
+                    new com.zigythebird.playeranimcore.math.Vec3f(0, 0, 0),
+                    com.zigythebird.playeranimcore.math.Vec3f.ZERO,
+                    com.zigythebird.playeranimcore.math.Vec3f.ZERO
+            ));
+            
             float rotX = 0;
             float rotY = 0;
             float rotZ = 0;
@@ -92,14 +99,17 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
         this.addModifierLast(this.speedModifier);
         this.addModifierBefore(this.mirrorModifier);
 
-        this.addModifierLast(new BodyAlignmentModifier(player));
+        this.addModifierLast(new BodyAlignmentModifier(this, player));
         this.addModifierLast(new RidingLegBlocker(player));
+        this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 
     public static class BodyAlignmentModifier extends AbstractModifier {
+        private final HnSPlayerDefenseController controller;
         private final AbstractClientPlayer player;
 
-        public BodyAlignmentModifier(AbstractClientPlayer player) {
+        public BodyAlignmentModifier(HnSPlayerDefenseController controller, AbstractClientPlayer player) {
+            this.controller = controller;
             this.player = player;
         }
 
@@ -111,6 +121,8 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
         @Override
         public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
             super.get3DTransform(bone);
+
+            if (controller.isCancelling) return bone;
 
             boolean isCombatMode = ItemHelper.isHoldingParryItem(player) && !player.isPassenger();
             if (!isCombatMode) return bone;
@@ -173,8 +185,10 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
     
     @Override
     public boolean replaceAnimationWithFade(AbstractFadeModifier fadeModifier, net.minecraft.resources.ResourceLocation resourceLocation) {
-        // Only track real animations, not the idle.json cancel placeholder
-        if (resourceLocation != null && !resourceLocation.getPath().equals("idle")) {
+        if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
+            this.isCancelling = true;
+        } else {
+            this.isCancelling = false;
             this.currentAnim = resourceLocation;
         }
         return super.replaceAnimationWithFade(fadeModifier, resourceLocation);

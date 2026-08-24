@@ -23,6 +23,7 @@
     "combat.PlayerAttackMixin",
     "entity.AbstractArrowMixin",
     "entity.DeathSoundMixin",
+    "entity.EntityCollisionMixin",
     "entity.EntityDamageMixin",
     "entity.SwellGoalMixin",
     "modifier.RangedAttackGoalAccessor",
@@ -46,7 +47,8 @@
     "entity.PlayerRendererMixin",
     "invoker.AttackInvoker",
     "client.TranslucentFirstPersonMixin",
-    "client.LocalPlayerVisibilityMixin"
+    "client.LocalPlayerVisibilityMixin",
+    "client.CameraMixin"
   ],
   "injectors": {
     "defaultRequire": 1

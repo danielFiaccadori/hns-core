@@ -37,81 +37,19 @@
         "onBasicAttack": {
             "oneHanded": [
                 {
-                    "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
+                    "attack": "hackersandslashers:hnsattack_one_handed_katana_rightswing",
                     "damage_multiplier": "1.0",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash"
                 },
                 {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
+                    "attack": "hackersandslashers:hnsattack_one_handed_katana_leftswing",
                     "damage_multiplier": "1.0",
                     "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "4",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "0.5",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "4",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "0.5",
                     "trailParticle": "hackersandslashers:trail_slash"
                 }
             ],
             "dualHanded": [
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-                    "used_hand": "RIGHT",
-                    "damage_multiplier": "0.75",
-                    "haste": "2.5",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-                    "damage_multiplier": "1",
-                    "used_hand": "LEFT",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                }
             ]
         },
         "onPowerAttack": {
@@ -119,8 +57,12 @@
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                     "used_hand": "RIGHT",
-                    "dashImpulseStrength": 1.2,
-                    "attackMovespeedReduction": 0.9,
+                    "dashImpulseStrength": 1.5,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.9,
+                        "duringAttack": 0.0,
+                        "postAttack": 0.0
+                    },
                     "trailParticle": "hackersandslashers:trail_slash"
                 }
             ],
@@ -129,8 +71,29 @@
                     "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                     "used_hand": "RIGHT",
                     "dashImpulseStrength": 1.2,
-                    "attackMovespeedReduction": 0.9,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "trailParticle": "hackersandslashers:trail_slash"
+                }
+            ]
+        },
+        "onUltimateAttack": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_katana_ultimate",
+                    "damage_multiplier": 3,
+                    "haste": 1.0,
+                    "used_hand": "RIGHT",
+                    "dashImpulseStrength": 2,
+                    "attackMovespeedReduction": {
+                        "preAttack": 2,
+                        "duringAttack": 0.0,
+                        "postAttack": 2
+                    },
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
                 }
             ]
         },

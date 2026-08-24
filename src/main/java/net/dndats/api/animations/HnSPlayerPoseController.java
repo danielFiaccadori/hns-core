@@ -58,6 +58,7 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
 
         this.sprintArmBobModifier = new SprintArmBobModifier(player);
         this.addModifierLast(this.sprintArmBobModifier);
+        this.addModifierLast(new AnimationSoundModifier(() -> this.currentPoseAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 
     // ─── Head/Leg Alignment for Combat Poses ──────────────────────────────────────

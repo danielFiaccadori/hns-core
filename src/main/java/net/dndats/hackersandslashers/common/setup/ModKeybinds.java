@@ -23,6 +23,13 @@ public class ModKeybinds {
             "key.categories.hackersandslashers"
     );
 
+    public static final KeyMapping ULTIMATE = new KeyMapping(
+            "key.hackersandslashers.ultimate",
+            InputConstants.Type.KEYSYM,
+            InputConstants.KEY_R,
+            "key.categories.hackersandslashers"
+    );
+
     public static final KeyMapping DASH = new KeyMapping(
             "key.hackersandslashers.dash",
             InputConstants.Type.KEYSYM,

@@ -38,6 +38,18 @@ public class ModDataAttachments {
             "current_energy", () -> AttachmentType.builder(() -> 20.0f).serialize(Codec.FLOAT).build()
     );
 
+    public static final Supplier<AttachmentType<Byte>> STYLE_POINTS = ATTACHMENT_TYPES.register(
+            "style_points", () -> AttachmentType.builder(() -> (byte) 0).serialize(Codec.BYTE).build()
+    );
+
+    public static final Supplier<AttachmentType<Integer>> STYLE_COMBAT_TIMER = ATTACHMENT_TYPES.register(
+            "style_combat_timer", () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).build()
+    );
+
+    public static final Supplier<AttachmentType<Boolean>> IS_ULTIMATE_ACTIVE = ATTACHMENT_TYPES.register(
+            "is_ultimate_active", () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build()
+    );
+
     // Mobs
     public static final Supplier<AttachmentType<MobNeuralController>> MOB_DATA = ATTACHMENT_TYPES.register("mob_data", () ->
             AttachmentType.serializable(MobNeuralController::new).build());

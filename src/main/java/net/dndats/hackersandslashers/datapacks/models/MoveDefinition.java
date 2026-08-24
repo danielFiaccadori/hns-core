@@ -33,6 +33,7 @@ public class MoveDefinition {
     public Float attackWindowStart;
     public Float attackWindowEnd;
     public HitType hitType = HitType.SLASH;
+    public Boolean isRootMotion = null;
 
     public static MoveDefinition fromJson(JsonObject json) {
         MoveDefinition move = new MoveDefinition();
@@ -51,6 +52,9 @@ public class MoveDefinition {
         if (json.has("attack_window_end")) move.attackWindowEnd = json.get("attack_window_end").getAsFloat();
         if (json.has("hitType")) {
             move.hitType = HitType.fromString(json.get("hitType").getAsString());
+        }
+        if (json.has("isRootMotion")) {
+            move.isRootMotion = json.get("isRootMotion").getAsBoolean();
         }
         return move;
     }

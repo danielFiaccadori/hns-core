@@ -21,6 +21,7 @@ public class HnSPlayerParkourController extends PlayerAnimationController {
         this.mirrorModifier.enabled = false;
 
         this.addModifierBefore(this.mirrorModifier);
+        this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> 1.0f));
     }
 
     @Override

@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -171,6 +172,11 @@ public class PlayerHelper {
             return localPlayer.input.up || localPlayer.input.down || localPlayer.input.left || localPlayer.input.right;
         }
         return player.getDeltaMovement().horizontalDistanceSqr() > 0.001;
+    }
+
+    // verifies if a player is mounted on a living entity
+    public static boolean isMounted(Player player) {
+        return player.isPassenger() && player.getVehicle() instanceof LivingEntity;
     }
 
     // end of new code

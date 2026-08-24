@@ -62,7 +62,12 @@
                     "used_hand": "RIGHT",
                     "damage_multiplier": 2,
                     "impact_sound": "hackersandslashers:mace_impact",
-                    "attackMovespeedReduction": 0.9,
+                    "haste": 2,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "trailParticle": "hackersandslashers:trail_slash"
                 }
             ],
@@ -72,7 +77,12 @@
                     "used_hand": "RIGHT",
                     "damage_multiplier": 2,
                     "impact_sound": "hackersandslashers:mace_impact",
-                    "attackMovespeedReduction": 0.9,
+                    "haste": 2,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "trailParticle": "hackersandslashers:trail_slash"
                 }
             ]

@@ -92,16 +92,16 @@ public class DynamicAnimationHandler {
                 ClientCombatState state = ComboManager.getState(player);
                 boolean isGrappling = state != null && state.grappledEntity != null;
                 
-                if (isGrappling && stances.onGrappleHold != null) {
-                    animPath = stances.onGrappleHold;
+                if (isGrappling && stances.getOnGrappleHold(player) != null) {
+                    animPath = stances.getOnGrappleHold(player);
                 } else if (isCrouching) {
-                    animPath = stances.getOnSneak();
+                    animPath = stances.getOnSneak(player);
                 } else if (isSprinting) {
-                    animPath = stances.getOnSprint();
+                    animPath = stances.getOnSprint(player);
                 } else if (isMoving) {
-                    animPath = stances.getOnWalk();
+                    animPath = stances.getOnWalk(player);
                 } else {
-                    animPath = stances.getOnIdle();
+                    animPath = stances.getOnIdle(player);
                 }
                 
                 targetAnim = animPath.contains(":") ? ResourceLocation.parse(animPath) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
@@ -163,7 +163,7 @@ public class DynamicAnimationHandler {
         if (actionLayer instanceof HnSPlayerActionController actCtrl) {
             if (actCtrl.isActive() && actCtrl.currentAnim == null) {
                 actCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                actCtrl.setFirstPersonMode(FirstPersonMode.DISABLED);
+                actCtrl.setFirstPersonMode(FirstPersonMode.NONE);
             }
         }
 
@@ -172,7 +172,7 @@ public class DynamicAnimationHandler {
         if (defenseLayer instanceof HnSPlayerDefenseController defCtrl) {
             if (defCtrl.isActive() && defCtrl.currentAnim == null) {
                 defCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                defCtrl.setFirstPersonMode(FirstPersonMode.DISABLED);
+                defCtrl.setFirstPersonMode(FirstPersonMode.NONE);
             }
         }
 
@@ -184,7 +184,7 @@ public class DynamicAnimationHandler {
                 boolean hasNoActiveAttack = state.currentMoveId == null && state.attackSlowdownTicks <= 0;
                 if (atkCtrl.isActive() && hasNoActiveAttack && PlayerHelper.isWalkingOrRunning(player)) {
                     atkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                    atkCtrl.setFirstPersonMode(FirstPersonMode.DISABLED);
+                    atkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
                 }
             }
         }
@@ -194,7 +194,7 @@ public class DynamicAnimationHandler {
         if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
             if (pkCtrl.isActive() && pkCtrl.currentAnim == null) {
                 pkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                pkCtrl.setFirstPersonMode(FirstPersonMode.DISABLED);
+                pkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
             }
         }
     }

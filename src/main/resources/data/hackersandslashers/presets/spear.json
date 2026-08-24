@@ -38,13 +38,13 @@
         "onBasicAttack": {
             "oneHanded": [
                 {
-                    "attack": "hnsattack_one_handed_fast_thrust",
+                    "attack": "hnsattack_one_handed_trident_thrust1",
                     "damage_multiplier": "1",
                     "haste": "3",
                     "trailParticle": "hackersandslashers:trail_base"
                 },
                 {
-                    "attack": "hnsattack_one_handed_fast_thrust",
+                    "attack": "hnsattack_one_handed_trident_thrust2",
                     "damage_multiplier": "1.5",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_base"
@@ -54,22 +54,8 @@
         },
         "onPowerAttack": {
             "oneHanded": [
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_strong_thrust",
-                    "used_hand": "RIGHT",
-                    "dashImpulseStrength": 1.2,
-                    "attackMovespeedReduction": 0.9,
-                    "trailParticle": "hackersandslashers:trail_slash"
-                }
             ],
             "dualHanded": [
-                {
-                    "attack": "hackersandslashers:hnsattack_double_handed_thrust",
-                    "used_hand": "RIGHT",
-                    "dashImpulseStrength": 1.2,
-                    "attackMovespeedReduction": 0.9,
-                    "trailParticle": "hackersandslashers:trail_slash"
-                }
             ]
         },
         "onGrappleAttack": {

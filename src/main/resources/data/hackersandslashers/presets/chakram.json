@@ -69,7 +69,11 @@
                     "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                     "used_hand": "RIGHT",
                     "dashImpulseStrength": 1.2,
-                    "attackMovespeedReduction": 0.9,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "trailParticle": "hackersandslashers:trail_slash"
                 }
             ],
@@ -78,7 +82,11 @@
                     "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                     "used_hand": "RIGHT",
                     "dashImpulseStrength": 1.2,
-                    "attackMovespeedReduction": 0.9,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "trailParticle": "hackersandslashers:trail_slash"
                 }
             ]

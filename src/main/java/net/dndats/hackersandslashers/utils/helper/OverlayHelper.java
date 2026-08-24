@@ -110,7 +110,7 @@ public class OverlayHelper {
         );
     }
 
-    public static void renderEnergyOverlay(RenderGuiEvent.Pre event, double currentEnergy, Player player, float alpha, boolean isStaggered) {
+    public static void renderEnergyOverlay(RenderGuiEvent.Pre event, double currentEnergy, Player player, float alpha, boolean isStaggered, int barColor) {
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();
         int width = (int) (window.getScreenWidth() / scale);
@@ -161,7 +161,7 @@ public class OverlayHelper {
         } else if (hasHunger) {
             RenderSystem.setShaderColor(0.6f, 0.8f, 0.6f, alpha);
         } else {
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
+            RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha); // Roxo neon
         }
 
         for (int i = 0; i < 5; i++) {
@@ -172,17 +172,9 @@ public class OverlayHelper {
             if (podEnergy <= 0) {
                 podTexture = "hackersandslashers:textures/screens/energy/energy_empty.png";
             } else if (podEnergy < 20) {
-                if (i == 0) {
-                    podTexture = "hackersandslashers:textures/screens/energy/energy_1_full.png";
-                } else {
-                    podTexture = "hackersandslashers:textures/screens/energy/energy_1.png";
-                }
+                podTexture = "hackersandslashers:textures/screens/energy/energy_1.png";
             } else {
-                if (i == 0) {
-                    podTexture = "hackersandslashers:textures/screens/energy/energy_2_full.png";
-                } else {
-                    podTexture = "hackersandslashers:textures/screens/energy/energy_2.png";
-                }
+                podTexture = "hackersandslashers:textures/screens/energy/energy_2.png";
             }
 
             int podX = startX + i * (textureWidth + spacing);
@@ -194,6 +186,159 @@ public class OverlayHelper {
                     textureWidth, textureHeight,
                     textureWidth, textureHeight
             );
+
+            if (podEnergy > 0) {
+                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                
+                float podOpacity = 1.0f - (i * 0.15f);
+                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * podOpacity);
+
+                String lightmapTexture = podEnergy < 20 ? "hackersandslashers:textures/screens/energy/energy_1_lightmap.png" : "hackersandslashers:textures/screens/energy/energy_2_lightmap.png";
+
+                event.getGuiGraphics().blit(
+                        ResourceLocation.parse(lightmapTexture),
+                        podX + shakeX, posY + shakeY,
+                        0, 0,
+                        textureWidth, textureHeight,
+                        textureWidth, textureHeight
+                );
+
+                RenderSystem.defaultBlendFunc();
+                if (isStaggered) {
+                    RenderSystem.setShaderColor(1.0f, 0.2f, 0.2f, alpha);
+                } else if (hasHunger) {
+                    RenderSystem.setShaderColor(0.6f, 0.8f, 0.6f, alpha);
+                } else {
+                    RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
+                }
+            }
+        }
+
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+    public static void renderStyleMeterOverlay(RenderGuiEvent.Pre event, byte stylePoints, Player player, float alpha) {
+        if (stylePoints <= 0) return;
+
+        Window window = Minecraft.getInstance().getWindow();
+        double scale = window.getGuiScale();
+        int width = (int) (window.getScreenWidth() / scale);
+        int height = (int) (window.getScreenHeight() / scale);
+
+        int textureWidth = 16;
+        int textureHeight = 3;
+        int spacing = 1; 
+        int xOffset = 2;
+        int yOffset = -22;
+
+        int startX = (width / 2) + 10 + xOffset;
+        int energyPosY = height - 39 - 7 + 20 + yOffset;
+        boolean hasBubbles = player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
+        if (hasBubbles) {
+            energyPosY -= 10;
+        }
+
+        int posY = energyPosY - 4; // 1 pixel above the 7px high energy pod. Style pod is 3px high. 
+
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        boolean isUltimateActive = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
+        if (isUltimateActive) {
+            RenderSystem.setShaderColor(1.0f, 0.8f, 0.0f, alpha); // Dourado
+        } else {
+            RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha); // Roxo neon
+        }
+
+        boolean isAnimating = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isAnimatingBounce();
+
+        int fullPods = stylePoints / 20;
+
+        for (int i = 0; i < fullPods && i < 5; i++) {
+            int podX = startX + i * (textureWidth + spacing);
+
+            com.mojang.blaze3d.vertex.PoseStack poseStack = event.getGuiGraphics().pose();
+            poseStack.pushPose();
+            
+            // Animation for the last acquired pod
+            if (isAnimating && i == fullPods - 1) {
+                long elapsed = System.currentTimeMillis() - net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.getLastStyleGainTime();
+                float progress = Math.min(1.0f, elapsed / 300.0f);
+                float scaleBump = (float) Math.sin(progress * Math.PI) * 0.8f; // peaks at 1.8x height
+                float scaleY = 1.0f + scaleBump;
+
+                // translate to bottom-center of the pod to scale from there
+                poseStack.translate(podX + (textureWidth / 2.0f), posY + textureHeight, 0);
+                poseStack.scale(1.0f, scaleY, 1.0f);
+                poseStack.translate(-(podX + (textureWidth / 2.0f)), -(posY + textureHeight), 0);
+            }
+
+            event.getGuiGraphics().blit(
+                    ResourceLocation.parse("hackersandslashers:textures/screens/style/style_meter20.png"),
+                    podX, posY,
+                    0, 0,
+                    textureWidth, textureHeight,
+                    textureWidth, textureHeight
+            );
+            
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            
+            float podOpacity = 0.4f + (i * 0.15f);
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * podOpacity);
+            
+            event.getGuiGraphics().blit(
+                    ResourceLocation.parse("hackersandslashers:textures/screens/style/style_lightmap.png"),
+                    podX, posY,
+                    0, 0,
+                    textureWidth, textureHeight,
+                    textureWidth, textureHeight
+            );
+            
+            RenderSystem.defaultBlendFunc();
+            if (isUltimateActive) {
+                RenderSystem.setShaderColor(1.0f, 0.8f, 0.0f, alpha);
+            } else {
+                RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
+            }
+
+            poseStack.popPose();
+        }
+
+        boolean isUltimateReadyOrActive = stylePoints >= 100 || isUltimateActive;
+        if (isUltimateReadyOrActive) {
+            long time = System.currentTimeMillis();
+            int frameDuration = 50; // 50ms por quadro = bem rápido
+            int numFrames = 6;
+            int cycleDuration = 3000; // Toca a cada 3 segundos
+            int cycleTime = (int) (time % cycleDuration);
+            int totalAnimationTime = frameDuration * numFrames;
+            
+            if (cycleTime < totalAnimationTime) {
+                int currentFrame = cycleTime / frameDuration;
+                float uOffset = currentFrame * 85.0f;
+                
+                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
+                
+                int activeWidth = Math.min(85, fullPods * 17);
+                
+                if (activeWidth > 0) {
+                    event.getGuiGraphics().blit(
+                            ResourceLocation.parse("hackersandslashers:textures/screens/style/style_glint.png"),
+                            startX, posY,
+                            uOffset, 0,
+                            activeWidth, 3,
+                            510, 3
+                    );
+                }
+                
+                RenderSystem.defaultBlendFunc();
+            }
         }
 
         RenderSystem.disableBlend();

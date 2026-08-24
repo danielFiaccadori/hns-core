@@ -257,33 +257,110 @@ public class WeaponStatOverride {
         /** Dual-handed power attack charge animation identifier. */
         public String onPowerChargeDualHanded;
 
+        public java.util.Map<String, String> onUltimateStance = new java.util.HashMap<>();
+        
+        public java.util.Map<String, String> mounted = new java.util.HashMap<>();
+
+        private boolean hasUltimateStance(net.minecraft.world.entity.player.Player player) {
+            return player != null && !onUltimateStance.isEmpty() && net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
+        }
+
+        private boolean isMounted(net.minecraft.world.entity.player.Player player) {
+            return player != null && net.dndats.hackersandslashers.utils.helper.PlayerHelper.isMounted(player);
+        }
+
         /**
          * Returns the idle animation ID, or {@code null} if not configured.
          *
          * @return the idle animation ID
          */
-        public String getOnIdle() { return onIdle; }
+        public String getOnIdle(net.minecraft.world.entity.player.Player player) { 
+            if (isMounted(player) && mounted.containsKey("onIdle")) return mounted.get("onIdle");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onIdle")) return onUltimateStance.get("onIdle");
+            return onIdle; 
+        }
 
         /**
          * Returns the walking animation ID, falling back to {@code "idle"} if unassigned.
          *
          * @return the walking animation ID or fallback
          */
-        public String getOnWalk() { return onWalk != null && !onWalk.isEmpty() ? onWalk : "idle"; }
+        public String getOnWalk(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onWalk")) return mounted.get("onWalk");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onWalk")) return onUltimateStance.get("onWalk");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onIdle")) return onUltimateStance.get("onIdle");
+            return onWalk != null && !onWalk.isEmpty() ? onWalk : "idle";
+        }
 
         /**
          * Returns the sprinting animation ID, falling back to the walking animation if unassigned.
          *
          * @return the sprinting animation ID or fallback
          */
-        public String getOnSprint() { return onSprint != null && !onSprint.isEmpty() ? onSprint : getOnWalk(); }
+        public String getOnSprint(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onSprint")) return mounted.get("onSprint");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onSprint")) return onUltimateStance.get("onSprint");
+            return onSprint != null && !onSprint.isEmpty() ? onSprint : getOnWalk(player);
+        }
 
         /**
-         * Returns the sneaking animation ID, falling back to {@code "idle"} if unassigned.
+         * Returns the sneaking animation ID, falling back to the idle animation if unassigned.
          *
          * @return the sneaking animation ID or fallback
          */
-        public String getOnSneak() { return onSneak != null && !onSneak.isEmpty() ? onSneak : "idle"; }
+        public String getOnSneak(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onSneak")) return mounted.get("onSneak");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onSneak")) return onUltimateStance.get("onSneak");
+            return onSneak != null && !onSneak.isEmpty() ? onSneak : "idle";
+        }
+
+        public String getOnRoll(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onRoll")) return mounted.get("onRoll");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onRoll")) return onUltimateStance.get("onRoll");
+            return onRoll;
+        }
+
+        public String getOnDash(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onDash")) return mounted.get("onDash");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onDash")) return onUltimateStance.get("onDash");
+            return onDash;
+        }
+
+        public String getOnKickOff(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onKickOff")) return mounted.get("onKickOff");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onKickOff")) return onUltimateStance.get("onKickOff");
+            return onKickOff;
+        }
+
+        public String getOnAirDash(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onAirDash")) return mounted.get("onAirDash");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onAirDash")) return onUltimateStance.get("onAirDash");
+            return onAirDash;
+        }
+
+        public String getOnAirRoll(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onAirRoll")) return mounted.get("onAirRoll");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onAirRoll")) return onUltimateStance.get("onAirRoll");
+            return onAirRoll;
+        }
+
+        public String getOnVault(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onVault")) return mounted.get("onVault");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onVault")) return onUltimateStance.get("onVault");
+            return onVault;
+        }
+
+        public String getOnBash(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onBash")) return mounted.get("onBash");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onBash")) return onUltimateStance.get("onBash");
+            return onBash;
+        }
+
+        public String getOnGrappleHold(net.minecraft.world.entity.player.Player player) {
+            if (isMounted(player) && mounted.containsKey("onGrappleHold")) return mounted.get("onGrappleHold");
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onGrappleHold")) return onUltimateStance.get("onGrappleHold");
+            return onGrappleHold;
+        }
 
         /**
          * Deserializes a {@link WeaponStancesData} instance from a JSON object.
@@ -314,6 +391,20 @@ public class WeaponStatOverride {
             if (json.has("onGrappleHold")) stances.onGrappleHold = json.get("onGrappleHold").getAsString();
             if (json.has("onPowerChargeOneHanded")) stances.onPowerChargeOneHanded = json.get("onPowerChargeOneHanded").getAsString();
             if (json.has("onPowerChargeDualHanded")) stances.onPowerChargeDualHanded = json.get("onPowerChargeDualHanded").getAsString();
+            
+            if (json.has("onUltimateStance")) {
+                JsonObject stanceJson = json.getAsJsonObject("onUltimateStance");
+                for (java.util.Map.Entry<String, JsonElement> entry : stanceJson.entrySet()) {
+                    stances.onUltimateStance.put(entry.getKey(), entry.getValue().getAsString());
+                }
+            }
+            
+            if (json.has("mounted")) {
+                JsonObject mountedJson = json.getAsJsonObject("mounted");
+                for (java.util.Map.Entry<String, JsonElement> entry : mountedJson.entrySet()) {
+                    stances.mounted.put(entry.getKey(), entry.getValue().getAsString());
+                }
+            }
             
             return stances;
         }
@@ -347,6 +438,13 @@ public class WeaponStatOverride {
             merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold : fallback.onGrappleHold;
             merged.onPowerChargeOneHanded = this.onPowerChargeOneHanded != null ? this.onPowerChargeOneHanded : fallback.onPowerChargeOneHanded;
             merged.onPowerChargeDualHanded = this.onPowerChargeDualHanded != null ? this.onPowerChargeDualHanded : fallback.onPowerChargeDualHanded;
+            
+            merged.mounted.putAll(this.mounted);
+            if (fallback.mounted != null) {
+                for (java.util.Map.Entry<String, String> entry : fallback.mounted.entrySet()) {
+                    merged.mounted.putIfAbsent(entry.getKey(), entry.getValue());
+                }
+            }
             
             return merged;
         }

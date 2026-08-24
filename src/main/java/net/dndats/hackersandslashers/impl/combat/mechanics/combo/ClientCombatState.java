@@ -21,14 +21,24 @@ public class ClientCombatState {
     public String currentMoveId = null;
     public float currentAttackAnimSpeed = 1.0f;
     public float currentPowerAttackMultiplier = 1.0f;
-    public float currentAttackMovespeedReduction = 0.9f;
+    public net.dndats.hackersandslashers.datapacks.models.WeaponComboStep.MovespeedReductionData currentAttackMovespeedReduction = null;
+    public float currentLerpedMovespeedReduction = 0.0f;
     public float energyConsumedDuringCharge = 0.0f;
+    
+    // Pending impulse values (applied on attack window start)
+    public Float pendingDashImpulse = null;
+    public Float pendingJumpImpulse = null;
+    public boolean pendingImpulseRequiresForward = true;
     
     
 
     public float chargeBlendWeight = 0.0f; // Used for smooth leaning during charge
 
     public float currentWeaponReachScale = 0.0f;
+
+    // Root Motion Variables
+    public float rootMotionStartY = -1f;
+    public String currentRootMotionAnim = null;
 
     public float currentAnimationTimeSeconds = 0.0f;
     public java.util.Set<String> firedInstructions = new java.util.HashSet<>();

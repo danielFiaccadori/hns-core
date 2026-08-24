@@ -33,19 +33,26 @@
         "onSneak": "hackersandslashers:dual_handed_sneak",
         "onBash": "dual_handed_bash",
         "onPowerChargeOneHanded": "hackersandslashers:charge_side",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_side"
+        "onPowerChargeDualHanded": "hackersandslashers:charge_side",
+
+        "onUltimateStance": {
+            "onUltimateStanceActivate": "hackersandslashers:battleaxe_ultimate_activate",
+            "onIdle": "hackersandslashers:battleaxe_ultimate_active_idle",
+            "onSprint": "hackersandslashers:battleaxe_ultimate_active_sprint",
+            "onWalk": "hackersandslashers:battleaxe_ultimate_active_walk"
+        }
     },
     "moveset": {
         "onBasicAttack": {
             "oneHanded": [
                 {
-                    "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
+                    "attack": "hackersandslashers:hnsattack_dual_handed_smash_rightswing",
                     "damage_multiplier": "1",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash"
                 },
                 {
-                    "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
+                    "attack": "hackersandslashers:hnsattack_dual_handed_smash_leftswing",
                     "damage_multiplier": "1",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash"
@@ -59,7 +66,11 @@
                     "attack": "hackersandslashers:hnsattack_dual_handed_leftswing_spin",
                     "used_hand": "RIGHT",
                     "dashImpulseStrength": 1.2,
-                    "attackMovespeedReduction": 0.9,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "trailParticle": "hackersandslashers:trail_slash"
                 }
             ],
@@ -68,8 +79,30 @@
                     "attack": "hackersandslashers:hnsattack_dual_handed_leftswing_spin",
                     "used_hand": "RIGHT",
                     "dashImpulseStrength": 1.2,
-                    "attackMovespeedReduction": 0.9,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "trailParticle": "hackersandslashers:trail_slash"
+                }
+            ]
+        },
+        "onUltimateAttack": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_battleaxe_ultimate",
+                    "haste": 1.0,
+                    "used_hand": "RIGHT",
+                    "damage_multiplier": 4,
+                    "dashImpulseStrength": 1.3,
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.5,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.5
+                    },
+                    "attack_sound": "hackersandslashers:battleaxe_ultimate_slash",
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
                 }
             ]
         },

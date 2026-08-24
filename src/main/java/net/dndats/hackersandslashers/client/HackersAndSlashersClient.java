@@ -30,6 +30,9 @@ import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactori
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.dndats.hackersandslashers.client.gui.HnSConfigScreen;
 
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class HackersAndSlashersClient {
 
@@ -43,6 +46,10 @@ public class HackersAndSlashersClient {
     public static void onClientReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
         event.registerReloadListener(TrailDefinitionLoader.INSTANCE);
+        event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
+            AnimationTimelineCache.clearCache();
+            WeaponAnalyzerCache.clearCache();
+        });
     }
 
     @SubscribeEvent

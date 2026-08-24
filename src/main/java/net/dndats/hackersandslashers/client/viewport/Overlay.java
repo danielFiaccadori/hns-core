@@ -49,9 +49,12 @@ public class Overlay {
         double maxEnergy = 10.0f;
         double scaledEnergy = maxEnergy > 0 ? (currentEnergy / maxEnergy) * 100.0 : 0;
         
-        float alpha = isStaggered ? 1.0f : EnergyManager.calculateFadeAlpha();
+        byte stylePoints = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.getStylePoints(player);
+        
+        float alpha = (isStaggered || stylePoints > 0) ? 1.0f : EnergyManager.calculateFadeAlpha();
 
-        OverlayHelper.renderEnergyOverlay(event, scaledEnergy, player, alpha, isStaggered);
+        OverlayHelper.renderEnergyOverlay(event, scaledEnergy, player, alpha, isStaggered, 0xFFFFFF);
+        OverlayHelper.renderStyleMeterOverlay(event, stylePoints, player, alpha);
     }
 
     public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {

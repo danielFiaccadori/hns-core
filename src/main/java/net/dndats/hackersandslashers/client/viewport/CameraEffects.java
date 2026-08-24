@@ -13,6 +13,8 @@ import java.util.Random;
 @OnlyIn(Dist.CLIENT)
 public class CameraEffects {
 
+
+
     // ================= SHAKE =================
 
     private static int totalShakeDuration = 0;
@@ -74,6 +76,8 @@ public class CameraEffects {
     private static float currentDodgePitch = 0f;
     private static float lastDodgeRoll = 0f;
     private static float lastDodgePitch = 0f;
+
+
 
     // ================= PUBLIC API =================
 
@@ -216,6 +220,8 @@ public class CameraEffects {
             if (Math.abs(currentDashRoll) < 0.05f) currentDashRoll = 0f;
             if (Math.abs(currentDashPitch) < 0.05f) currentDashPitch = 0f;
         }
+
+
     }
 
     // ================= RENDER (executa a cada frame) =================
@@ -265,5 +271,7 @@ public class CameraEffects {
                 event.setPitch(event.getPitch() + dashPitch);
             }
         }
+
+
     }
 }
