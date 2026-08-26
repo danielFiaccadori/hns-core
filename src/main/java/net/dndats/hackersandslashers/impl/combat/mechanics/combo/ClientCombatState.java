@@ -35,6 +35,9 @@ public class ClientCombatState {
     public float chargeBlendWeight = 0.0f; // Used for smooth leaning during charge
 
     public float currentWeaponReachScale = 0.0f;
+    
+    public float currentCameraYOffset = 0.0f;
+    public int lastCameraOffsetUpdateTick = -1;
 
     // Root Motion Variables
     public float rootMotionStartY = -1f;

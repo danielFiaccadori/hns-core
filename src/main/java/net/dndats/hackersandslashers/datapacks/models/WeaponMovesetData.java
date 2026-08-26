@@ -3,8 +3,7 @@ package net.dndats.hackersandslashers.datapacks.models;
 import com.google.gson.JsonObject;
 
 public class WeaponMovesetData {
-    public MovesetActionData onBasicAttack = new MovesetActionData();
-    public MovesetActionData onPowerAttack = new MovesetActionData();
+    public MovesetActionData onAttack = new MovesetActionData();
     public MovesetActionData onGrappleAttack = new MovesetActionData();
     public MovesetActionData onUltimateAttack = new MovesetActionData();
     public MovesetActionData onMountedAttack = new MovesetActionData();
@@ -12,12 +11,11 @@ public class WeaponMovesetData {
     public static WeaponMovesetData fromJson(JsonObject obj) {
         WeaponMovesetData moveset = new WeaponMovesetData();
         
-        if (obj.has("onBasicAttack") && obj.get("onBasicAttack").isJsonObject()) {
-            moveset.onBasicAttack = MovesetActionData.fromJson(obj.getAsJsonObject("onBasicAttack"));
-        }
-        
-        if (obj.has("onPowerAttack") && obj.get("onPowerAttack").isJsonObject()) {
-            moveset.onPowerAttack = MovesetActionData.fromJson(obj.getAsJsonObject("onPowerAttack"));
+        if (obj.has("onAttack") && obj.get("onAttack").isJsonObject()) {
+            moveset.onAttack = MovesetActionData.fromJson(obj.getAsJsonObject("onAttack"));
+        } else if (obj.has("onBasicAttack") && obj.get("onBasicAttack").isJsonObject()) {
+            // Fallback for older JSONs during migration
+            moveset.onAttack = MovesetActionData.fromJson(obj.getAsJsonObject("onBasicAttack"));
         }
         
         if (obj.has("onGrappleAttack") && obj.get("onGrappleAttack").isJsonObject()) {

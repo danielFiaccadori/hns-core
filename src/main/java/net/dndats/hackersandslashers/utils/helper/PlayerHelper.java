@@ -108,7 +108,7 @@ public class PlayerHelper {
 
         float haste = 1;
 
-        if (override != null && override.moveset != null && !override.moveset.onBasicAttack.oneHanded.isEmpty()) {
+        if (override != null && override.moveset != null && override.moveset.onAttack != null && !override.moveset.onAttack.oneHanded.isEmpty()) {
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
             haste = step.haste;
         }
@@ -232,8 +232,8 @@ public class PlayerHelper {
 
     public static List<WeaponComboStep> buildAlternatingCombo(WeaponStatOverride main, WeaponStatOverride off) {
 
-        List<WeaponComboStep> mainList = main.moveset.onBasicAttack.oneHanded;
-        List<WeaponComboStep> offList  = off.moveset.onBasicAttack.oneHanded;
+        List<WeaponComboStep> mainList = main.moveset.onAttack != null ? main.moveset.onAttack.oneHanded : new ArrayList<>();
+        List<WeaponComboStep> offList  = off.moveset.onAttack != null ? off.moveset.onAttack.oneHanded : new ArrayList<>();
 
         List<WeaponComboStep> result = new ArrayList<>();
 

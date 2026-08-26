@@ -1,4 +1,5 @@
 {
     "animation": "hackersandslashers:hnsattack_one_handed_sword_ultimate_c",
-    "hitType": "SLASH"
+    "hitType": "SLASH",
+    "isRootMotion": true
 }

@@ -13,6 +13,14 @@ public class CameraMixin {
 
     @Inject(method = "setup", at = @At("TAIL"))
     private void hackersandslashers$applyAnimationHeight(BlockGetter level, Entity entity, boolean thirdPerson, boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
-        // Deprecated (moved to the root motion system)
+        if (!thirdPerson) {
+            float yOffset = net.dndats.hackersandslashers.client.viewport.CameraEffects.getCurrentAnimYOffset();
+            if (yOffset != 0f) {
+                Camera camera = (Camera) (Object) this;
+                net.minecraft.world.phys.Vec3 pos = camera.getPosition();
+                // Move position strictly on global Y axis
+                camera.setPosition(pos.x, pos.y + yOffset, pos.z);
+            }
+        }
     }
 }

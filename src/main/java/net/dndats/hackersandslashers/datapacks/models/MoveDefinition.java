@@ -33,7 +33,7 @@ public class MoveDefinition {
     public Float attackWindowStart;
     public Float attackWindowEnd;
     public HitType hitType = HitType.SLASH;
-    public Boolean isRootMotion = null;
+    public boolean isRootMotion = false;
 
     public static MoveDefinition fromJson(JsonObject json) {
         MoveDefinition move = new MoveDefinition();

@@ -178,6 +178,9 @@ public class BladeTracker {
     public static void stopAttackWindow() {
         if (!isHitboxActive) return;
         isHitboxActive = false;
+        if (net.minecraft.client.Minecraft.getInstance().player != null) {
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.clearCollisionModifier(net.minecraft.client.Minecraft.getInstance().player);
+        }
         
         LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
         if (player != null && currentShape == HitType.SLASH) {
@@ -218,7 +221,7 @@ public class BladeTracker {
         if (!isHitboxActive) return;
 
         if (lastBaseMain != null && lastTipMain != null && currentBaseMain != null && currentTipMain != null) {
-            if (currentShape == HitType.THRUST || currentShape == HitType.SMASH) {
+            if (currentShape == HitType.THRUST || currentShape == HitType.SMASH || currentShape == HitType.SLAM) {
                 processFixedAABBHitbox(player, lastBaseMain, lastTipMain, currentBaseMain, currentTipMain, false);
             } else {
                 processBladeCollision(player, lastBaseMain, lastTipMain, currentBaseMain, currentTipMain, false);
@@ -226,7 +229,7 @@ public class BladeTracker {
         }
 
         if (lastBaseOff != null && lastTipOff != null && currentBaseOff != null && currentTipOff != null) {
-            if (currentShape == HitType.THRUST || currentShape == HitType.SMASH) {
+            if (currentShape == HitType.THRUST || currentShape == HitType.SMASH || currentShape == HitType.SLAM) {
                 processFixedAABBHitbox(player, lastBaseOff, lastTipOff, currentBaseOff, currentTipOff, true);
             } else {
                 processBladeCollision(player, lastBaseOff, lastTipOff, currentBaseOff, currentTipOff, true);
@@ -318,6 +321,12 @@ public class BladeTracker {
                     }
                 } else {
                     PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, false, 0, 0, 0, currentShape, 0, 0, 0, currentImpactSound));
+                }
+
+                if (net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.getCollisionModifier(player) == net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.CollisionModifierType.SOLID) {
+                    player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
+                    player.hasImpulse = true;
+                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.clearCollisionModifier(player);
                 }
             }
         }
@@ -421,6 +430,12 @@ public class BladeTracker {
                         activeTrail.isLeftHand,
                         activeTrail.trailId
                     );
+                }
+                
+                if (net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.getCollisionModifier(player) == net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.CollisionModifierType.SOLID) {
+                    player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
+                    player.hasImpulse = true;
+                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.clearCollisionModifier(player);
                 }
             }
         }

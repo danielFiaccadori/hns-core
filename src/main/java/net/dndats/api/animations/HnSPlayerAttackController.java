@@ -162,6 +162,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         this.addModifierLast(new BodyAlignmentModifier(player));
         this.addModifierLast(new RidingLegBlocker(player));
         this.addModifierLast(new WeaponReachModifier(player));
+        this.addModifierLast(new CameraHeightSyncModifier(player));
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 
@@ -364,6 +365,49 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                         // Estica a arma no eixo Y, que é o padrão de comprimento no Minecraft
                         bone.setScaleY(bone.getScaleY() + state.currentWeaponReachScale);
                     }
+                }
+            }
+
+            return bone;
+        }
+    }
+
+    public static class CameraHeightSyncModifier extends AbstractModifier {
+        private final AbstractClientPlayer player;
+        private float bodyOffset = 0f;
+        private float torsoOffset = 0f;
+
+        public CameraHeightSyncModifier(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public void setupAnim(AnimationData stateData) {
+            super.setupAnim(stateData);
+            bodyOffset = 0f;
+            torsoOffset = 0f;
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            super.get3DTransform(bone);
+            
+            String name = bone.getName();
+            if (name.equals("body") || name.equals("torso")) {
+                if (name.equals("body")) {
+                    bodyOffset = bone.getPosY() / 16.0f;
+                } else if (name.equals("torso")) {
+                    torsoOffset = bone.getPosY() / 16.0f;
+                }
+                
+                ClientCombatState state = ComboManager.getState(player);
+                if (state.currentRootMotionAnim != null) {
+                    // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double jump.
+                    state.currentCameraYOffset = 0f;
+                } else {
+                    // Physical Root Motion is OFF: apply Visual Camera Sync!
+                    state.currentCameraYOffset = bodyOffset + torsoOffset;
+                    state.lastCameraOffsetUpdateTick = player.tickCount;
                 }
             }
 

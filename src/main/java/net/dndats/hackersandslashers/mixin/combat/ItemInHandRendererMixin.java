@@ -150,11 +150,14 @@ public class ItemInHandRendererMixin {
             var analysis = WeaponAnalyzerCache.getAnalysis(stack);
             float weaponLength = analysis.modelLength * analysis.modelScale;
 
-            if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH || attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH) {
+            if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH || attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH || attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM) {
 
-                boolean isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
-                if (isBothHands && isLeftHand) {
-                    isTrailMirrored = !isTrailMirrored;
+                boolean isTrailMirrored = false;
+                if (attackShape != net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM) {
+                    isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
+                    if (isBothHands && isLeftHand) {
+                        isTrailMirrored = !isTrailMirrored;
+                    }
                 }
 
                 net.dndats.hackersandslashers.datapacks.enums.HitType currentShape = BladeTracker.getCurrentAttackShape();
@@ -213,10 +216,16 @@ public class ItemInHandRendererMixin {
                     particleStr = BladeTracker.getCachedTrailParticle();
                 } else if (override != null) {
                     WeaponComboStep powerStep = null;
-                    if (override.moveset != null && override.moveset.onPowerAttack != null) {
+                    if (override.moveset != null && override.moveset.onAttack != null) {
+                        int comboIndex = PlayerHelper.getComboIndex(player);
                         boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                        if (sameStyle && !override.moveset.onPowerAttack.dualHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.dualHanded.get(0);
-                        else if (!override.moveset.onPowerAttack.oneHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.oneHanded.get(0);
+                        java.util.List<WeaponComboStep> attackList = sameStyle && !override.moveset.onAttack.dualHanded.isEmpty() ? override.moveset.onAttack.dualHanded : override.moveset.onAttack.oneHanded;
+                        if (!attackList.isEmpty()) {
+                            WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
+                            if (currentStep != null && currentStep.onPowerAttack != null) {
+                                powerStep = currentStep.onPowerAttack;
+                            }
+                        }
                     }
                     
                     var currentStep = PlayerHelper.lastComboStep(player);

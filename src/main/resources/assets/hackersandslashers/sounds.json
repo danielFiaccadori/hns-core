@@ -156,17 +156,17 @@
     "sounds": [
       {
         "name": "hackersandslashers:metal_light_swing1",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 1.2
       },
       {
         "name": "hackersandslashers:metal_light_swing2",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 1.2
       },
       {
         "name": "hackersandslashers:metal_light_swing3",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 1.2
       }
     ]
@@ -176,17 +176,17 @@
     "sounds": [
       {
         "name": "hackersandslashers:metal_medium_swing1",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 1.0
       },
       {
         "name": "hackersandslashers:metal_medium_swing2",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 1.0
       },
       {
         "name": "hackersandslashers:metal_medium_swing3",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 1.0
       }
     ]
@@ -196,17 +196,17 @@
     "sounds": [
       {
         "name": "hackersandslashers:metal_heavy_swing1",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 0.8
       },
       {
         "name": "hackersandslashers:metal_heavy_swing2",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 0.8
       },
       {
         "name": "hackersandslashers:metal_heavy_swing3",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 0.8
       }
     ]
@@ -216,7 +216,7 @@
     "sounds": [
       {
         "name": "hackersandslashers:wooden_light_swing",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 1.2
       }
     ]
@@ -226,7 +226,7 @@
     "sounds": [
       {
         "name": "hackersandslashers:wooden_medium_swing",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 1.0
       }
     ]
@@ -236,7 +236,7 @@
     "sounds": [
       {
         "name": "hackersandslashers:wooden_heavy_swing",
-        "volume": 0.03,
+        "volume": 0.18,
         "pitch": 0.8
       }
     ]

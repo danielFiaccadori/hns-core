@@ -35,7 +35,11 @@
         "onPowerChargeDualHanded": "hackersandslashers:charge_generic_dh"
     },
     "moveset": {
-        "onBasicAttack": {
+        "onGrappleAttack": {
+            "oneHanded": [],
+            "dualHanded": []
+        },
+        "onAttack": {
             "oneHanded": [
                 {
                     "attack": "hnsattack_one_handed_trident_thrust1",
@@ -50,16 +54,6 @@
                     "trailParticle": "hackersandslashers:trail_base"
                 }
             ],
-            "dualHanded": []
-        },
-        "onPowerAttack": {
-            "oneHanded": [
-            ],
-            "dualHanded": [
-            ]
-        },
-        "onGrappleAttack": {
-            "oneHanded": [],
             "dualHanded": []
         }
     }

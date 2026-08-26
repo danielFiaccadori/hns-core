@@ -264,8 +264,8 @@ public class DamageManager {
 
                     if (override == null ||
                             override.moveset == null ||
-                            override.moveset.onBasicAttack == null ||
-                            override.moveset.onBasicAttack.oneHanded.isEmpty()) {
+                            override.moveset.onAttack == null ||
+                            override.moveset.onAttack.oneHanded.isEmpty()) {
                         comboMultiplier = 1;
                     } else {
                         WeaponComboStep step = PlayerHelper.lastComboStep(player);
@@ -295,6 +295,11 @@ public class DamageManager {
 
                     event.setAmount(desiredFinalDamage);
                     injectArmorPenetrationModifier(event, player);
+
+                    net.dndats.hackersandslashers.datapacks.models.WeaponComboStep step = net.dndats.hackersandslashers.utils.helper.PlayerHelper.lastComboStep(player);
+                    if (step != null) {
+                        net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor.executeEvent(player, targetEntity, step, "onAttackHit");
+                    }
 
                     return totalDamageMultiplier > 1;
                 }

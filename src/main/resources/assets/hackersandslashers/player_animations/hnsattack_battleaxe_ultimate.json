@@ -10,9 +10,9 @@
         "stopTick":31,
         "degrees":false,
         "timeline": {
-        "0.5": "attack_window_start",
+        "0.6": "attack_window_start",
         "0.9": "attack_window_end",
-        "0.0": "hackersandslashers:ultimate_build_up"
+        "0.0": "hackersandslashers:battleaxe_ultimate_build_up"
     },
         "moves":[
             

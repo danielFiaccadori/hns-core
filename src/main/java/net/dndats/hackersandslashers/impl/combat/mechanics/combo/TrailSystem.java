@@ -152,7 +152,7 @@ public class TrailSystem {
         }
 
         float scaledMinDistSqr = (0.4f * scale) * (0.4f * scale);
-        float scaledMaxJumpSqr = (2.0f * scale) * (2.0f * scale);
+        float scaledMaxJumpSqr = (6.0f * scale) * (6.0f * scale);
 
         List<TrailInstance> instances = entityTrails.computeIfAbsent(key, k -> new ArrayList<>());
         long now = System.currentTimeMillis();

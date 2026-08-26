@@ -1,17 +1,13 @@
 {
-  "weaponStyle": "CROSSBOW",
-  "moveset": {
-    "onBasicAttack": {
-      "oneHanded": [],
-      "dualHanded": []
-    },
-    "onPowerAttack": {
-      "oneHanded": [],
-      "dualHanded": []
-    },
-    "onGrappleAttack": {
-      "oneHanded": [],
-      "dualHanded": []
+    "weaponStyle": "CROSSBOW",
+    "moveset": {
+        "onGrappleAttack": {
+            "oneHanded": [],
+            "dualHanded": []
+        },
+        "onAttack": {
+            "oneHanded": [],
+            "dualHanded": []
+        }
     }
-  }
 }

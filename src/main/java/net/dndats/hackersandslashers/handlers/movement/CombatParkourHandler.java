@@ -61,10 +61,16 @@ public class CombatParkourHandler {
                 if (PlayerHelper.lastComboStep(player) != null && BladeTracker.isCurrentAttackPower()) {
                     var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
                     WeaponComboStep powerStep = null;
-                    if (override != null && override.moveset != null && override.moveset.onPowerAttack != null) {
+                    if (override != null && override.moveset != null && override.moveset.onAttack != null) {
+                        int comboIndex = PlayerHelper.getComboIndex(player);
                         boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                        if (sameStyle && !override.moveset.onPowerAttack.dualHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.dualHanded.get(0);
-                        else if (!override.moveset.onPowerAttack.oneHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.oneHanded.get(0);
+                        java.util.List<WeaponComboStep> attackList = sameStyle && !override.moveset.onAttack.dualHanded.isEmpty() ? override.moveset.onAttack.dualHanded : override.moveset.onAttack.oneHanded;
+                        if (!attackList.isEmpty()) {
+                            WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
+                            if (currentStep != null && currentStep.onPowerAttack != null) {
+                                powerStep = currentStep.onPowerAttack;
+                            }
+                        }
                     }
                     if (powerStep != null && powerStep.jumpImpulseStrength != null && powerStep.jumpImpulseStrength > 0.0f) {
                         net.minecraft.world.phys.Vec3 vel = player.getDeltaMovement();

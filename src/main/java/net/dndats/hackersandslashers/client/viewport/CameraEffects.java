@@ -77,7 +77,13 @@ public class CameraEffects {
     private static float lastDodgeRoll = 0f;
     private static float lastDodgePitch = 0f;
 
+    // ================= HEIGHT SYNC =================
+    // Sincroniza a altura da câmera com as animações de ataque.
+    private static float currentAnimYOffset = 0f;
 
+    public static float getCurrentAnimYOffset() {
+        return currentAnimYOffset;
+    }
 
     // ================= PUBLIC API =================
 
@@ -221,7 +227,14 @@ public class CameraEffects {
             if (Math.abs(currentDashPitch) < 0.05f) currentDashPitch = 0f;
         }
 
-
+        // --- Height Sync (Decay only in tick) ---
+        net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+        if (state != null) {
+            // Se a animação parou de atualizar o valor (já se passaram mais de 3 ticks desde o ultimo update)
+            if (player.tickCount - state.lastCameraOffsetUpdateTick > 3) {
+                state.currentCameraYOffset = 0f; // Força decaimento
+            }
+        }
     }
 
     // ================= RENDER (executa a cada frame) =================
@@ -272,6 +285,14 @@ public class CameraEffects {
             }
         }
 
-
+        // 4. Height Sync (Anim Body Y Offset) - Roda independente do Bob View, mas apenas em primeira pessoa
+        if (mc.options.getCameraType().isFirstPerson()) {
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(mc.player);
+            if (state != null) {
+                // Smoothing at frame level (o Mixin aplica de fato o offset na Camera)
+                float target = state.currentCameraYOffset;
+                currentAnimYOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimYOffset, target);
+            }
+        }
     }
 }

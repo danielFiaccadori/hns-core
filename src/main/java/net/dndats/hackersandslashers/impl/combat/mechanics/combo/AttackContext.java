@@ -103,4 +103,5 @@ public class AttackContext {
 
     public static double getMoveDirZ() { return moveDirZ; }
     public static void setMoveDirZ(double value) { moveDirZ = value; }
+
 }

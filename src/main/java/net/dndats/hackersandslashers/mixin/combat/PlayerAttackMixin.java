@@ -82,7 +82,7 @@ public class PlayerAttackMixin {
             return;
         }
 
-        float haste = step.haste;
+        float haste = step.haste != null ? step.haste : 1.0f;
         float baseDelay = player.getCurrentItemAttackStrengthDelay();
 
         float startValue = baseDelay * (1.0f - (1.0f / haste));

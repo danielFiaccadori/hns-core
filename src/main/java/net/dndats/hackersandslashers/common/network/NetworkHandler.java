@@ -52,12 +52,14 @@ public class NetworkHandler {
         addPayload(S2C_PacketGrappleSync.TYPE, S2C_PacketGrappleSync.STREAM_CODEC,  S2C_PacketGrappleSync::handle, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketStyleSync.TYPE, S2C_PacketStyleSync.STREAM_CODEC, S2C_PacketStyleSync::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketUltimateStateSync.TYPE, S2C_PacketUltimateStateSync.STREAM_CODEC, S2C_PacketUltimateStateSync::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSyncCollisionModifier.TYPE, S2C_PacketSyncCollisionModifier.STREAM_CODEC, S2C_PacketSyncCollisionModifier::handleData, NetworkDirection.TO_CLIENT);
 
         // Register C2S packets
         addPayload(C2S_PacketServerCancelAnimation.TYPE, C2S_PacketServerCancelAnimation.STREAM_CODEC, C2S_PacketServerCancelAnimation::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerBashExecute.TYPE, C2S_PacketServerBashExecute.STREAM_CODEC, C2S_PacketServerBashExecute::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerBreakFree.TYPE, C2S_PacketServerBreakFree.STREAM_CODEC, C2S_PacketServerBreakFree::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketPerformAttack.TYPE, C2S_PacketPerformAttack.STREAM_CODEC, C2S_PacketPerformAttack::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketSyncCollisionModifier.TYPE, C2S_PacketSyncCollisionModifier.STREAM_CODEC, C2S_PacketSyncCollisionModifier::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerPlayAnimation.TYPE, C2S_PacketServerPlayAnimation.STREAM_CODEC, C2S_PacketServerPlayAnimation::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSetSneakSprintModifier.TYPE, C2S_PacketSetSneakSprintModifier.STREAM_CODEC, C2S_PacketSetSneakSprintModifier::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSpawnShockwave.TYPE, C2S_PacketSpawnShockwave.STREAM_CODEC, C2S_PacketSpawnShockwave::handleData, NetworkDirection.TO_SERVER);

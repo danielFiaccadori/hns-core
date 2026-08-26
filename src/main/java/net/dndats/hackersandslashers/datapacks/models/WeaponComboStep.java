@@ -69,6 +69,9 @@ public class WeaponComboStep {
     public MovespeedReductionData attackMovespeedReduction;
     public Boolean autoKickoff;
     public Float energyCost;
+    public java.util.Map<String, java.util.Map<String, JsonObject>> attackEvents = new java.util.HashMap<>();
+    
+    public WeaponComboStep onPowerAttack;
 
     public static WeaponComboStep fromJson(JsonObject obj) {
         WeaponComboStep step = new WeaponComboStep();
@@ -97,6 +100,22 @@ public class WeaponComboStep {
         if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = MovespeedReductionData.fromJson(obj.get("attackMovespeedReduction"));
         if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
         if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();
+        
+        if (obj.has("attackEvents")) {
+            JsonObject eventsObj = obj.getAsJsonObject("attackEvents");
+            for (String eventName : eventsObj.keySet()) {
+                JsonObject eventActionsObj = eventsObj.getAsJsonObject(eventName);
+                java.util.Map<String, JsonObject> actions = new java.util.HashMap<>();
+                for (String actionName : eventActionsObj.keySet()) {
+                    actions.put(actionName, eventActionsObj.getAsJsonObject(actionName));
+                }
+                step.attackEvents.put(eventName, actions);
+            }
+        }
+        
+        if (obj.has("onPowerAttack") && obj.get("onPowerAttack").isJsonObject()) {
+            step.onPowerAttack = WeaponComboStep.fromJson(obj.getAsJsonObject("onPowerAttack"));
+        }
         
         return step;
     }

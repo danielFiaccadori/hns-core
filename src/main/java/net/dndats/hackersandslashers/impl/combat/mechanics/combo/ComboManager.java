@@ -171,13 +171,22 @@ public class ComboManager {
             }
         }
         
-        if (mainOverride != null && mainOverride.moveset != null && mainOverride.moveset.onPowerAttack != null) {
-            List<WeaponComboStep> pList = sameStyle && !mainOverride.moveset.onPowerAttack.dualHanded.isEmpty() ? mainOverride.moveset.onPowerAttack.dualHanded : mainOverride.moveset.onPowerAttack.oneHanded;
-            if (!pList.isEmpty()) {
-                if (state.grappledEntity != null && state.grapplePowerAttackCount >= pList.size()) {
+        if (mainOverride != null && mainOverride.moveset != null && mainOverride.moveset.onAttack != null) {
+            List<WeaponComboStep> attackList = sameStyle && !mainOverride.moveset.onAttack.dualHanded.isEmpty() ? mainOverride.moveset.onAttack.dualHanded : mainOverride.moveset.onAttack.oneHanded;
+            if (!attackList.isEmpty()) {
+                if (state.grappledEntity != null && state.grapplePowerAttackCount >= attackList.size()) {
                     return; // Prevent repeating power attacks during grapple
                 }
-                powerStep = pList.get(comboIndex % pList.size());
+                WeaponComboStep baseStep = attackList.get(comboIndex % attackList.size());
+                if (baseStep != null && baseStep.onPowerAttack != null) {
+                    powerStep = baseStep.onPowerAttack;
+                } else {
+                    // Fallback: Se for nulo, apenas pulamos para o ataque normal
+                    state.isNextAttackPowerAttack = false;
+                    ((net.dndats.hackersandslashers.mixin.invoker.AttackInvoker) mc).invokeStartAttack();
+                    state.resetCharge();
+                    return;
+                }
             }
         }
         
@@ -223,6 +232,7 @@ public class ComboManager {
             }
 
             PlayerHelper.setLastHandLeft(player, useLeft);
+            PlayerHelper.setLastStep(player, powerStep);
             PlayerHelper.setLastAttackItem(player, attackItem);
 
             MoveDefinition move = MoveDefinitionLoader.getMove(powerAnim);
@@ -230,7 +240,7 @@ public class ComboManager {
 
             AnimationHelper.playAnimation(player, powerAnim, finalAnimSpeed, useLeft);
             
-            boolean shouldApplyRootMotion = move == null || move.isRootMotion == null || move.isRootMotion;
+            boolean shouldApplyRootMotion = move != null && move.isRootMotion;
             var rmPower = AnimationTimelineCache.getRootMotion(powerAnim);
             
             if (shouldApplyRootMotion && !rmPower.isEmpty()) {
@@ -298,8 +308,8 @@ public class ComboManager {
         }
 
         boolean isUltimate = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
-        var mainAction = mainOverride != null && mainOverride.moveset != null ? (isMounted ? mainOverride.moveset.onMountedAttack : (isUltimate ? mainOverride.moveset.onUltimateAttack : (isGrappling ? mainOverride.moveset.onGrappleAttack : mainOverride.moveset.onBasicAttack))) : null;
-        var offAction = offOverride != null && offOverride.moveset != null ? (isMounted ? offOverride.moveset.onMountedAttack : (isUltimate ? offOverride.moveset.onUltimateAttack : (isGrappling ? offOverride.moveset.onGrappleAttack : offOverride.moveset.onBasicAttack))) : null;
+        var mainAction = mainOverride != null && mainOverride.moveset != null ? (isMounted ? mainOverride.moveset.onMountedAttack : (isUltimate ? mainOverride.moveset.onUltimateAttack : (isGrappling ? mainOverride.moveset.onGrappleAttack : mainOverride.moveset.onAttack))) : null;
+        var offAction = offOverride != null && offOverride.moveset != null ? (isMounted ? offOverride.moveset.onMountedAttack : (isUltimate ? offOverride.moveset.onUltimateAttack : (isGrappling ? offOverride.moveset.onGrappleAttack : offOverride.moveset.onAttack))) : null;
 
         boolean hasMain = mainAction != null && !mainAction.oneHanded.isEmpty();
         boolean hasOff = offAction != null && !offAction.oneHanded.isEmpty();
@@ -440,7 +450,7 @@ public class ComboManager {
         if (animToPlay != null && !animToPlay.isEmpty()) {
             AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
             
-            boolean shouldApplyRootMotion = move == null || move.isRootMotion == null || move.isRootMotion;
+            boolean shouldApplyRootMotion = move != null && move.isRootMotion;
             var rm = AnimationTimelineCache.getRootMotion(animToPlay);
             
             if (shouldApplyRootMotion && !rm.isEmpty()) {
@@ -457,6 +467,7 @@ public class ComboManager {
 
         state.currentMoveId = chosenMoveId;
         state.currentAttackAnimSpeed = finalAnimSpeed;
+        state.currentPowerAttackMultiplier = 0.0f;
         state.currentAttackMovespeedReduction = step.attackMovespeedReduction != null ? step.attackMovespeedReduction : net.dndats.hackersandslashers.datapacks.models.WeaponComboStep.MovespeedReductionData.defaultReduction();
         
         state.firedInstructions.clear();
@@ -545,9 +556,9 @@ public class ComboManager {
                         for (var entry : timeline.entrySet()) {
                             if (state.currentAnimationTimeSeconds >= entry.getKey() && !state.firedInstructions.contains(entry.getValue())) {
                                 state.firedInstructions.add(entry.getValue());
-                                if ("attack_window_start".equals(entry.getValue())) {
+                                if (entry.getValue().startsWith("attack_window_start")) {
                                     onAttackWindowStart(player);
-                                } else if ("attack_window_end".equals(entry.getValue())) {
+                                } else if (entry.getValue().startsWith("attack_window_end")) {
                                     onAttackWindowEnd(player);
                                 } else if (entry.getValue().contains(":")) {
                                     net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(entry.getValue()));
@@ -563,9 +574,9 @@ public class ComboManager {
                         for (var entry : timeline.entrySet()) {
                             if (state.currentAnimationTimeSeconds >= entry.getKey() && !state.firedInstructions.contains(entry.getValue())) {
                                 state.firedInstructions.add(entry.getValue());
-                                if ("attack_window_start".equals(entry.getValue())) {
+                                if (entry.getValue().startsWith("attack_window_start")) {
                                     onAttackWindowStart(player);
-                                } else if ("attack_window_end".equals(entry.getValue())) {
+                                } else if (entry.getValue().startsWith("attack_window_end")) {
                                     onAttackWindowEnd(player);
                                 } else if (entry.getValue().contains(":")) {
                                     net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(entry.getValue()));
@@ -589,9 +600,11 @@ public class ComboManager {
             // --- Movement Speed Lerp Logic ---
             float targetReduction = 0.0f;
             if (state.attackSlowdownTicks > 0 && state.currentAttackMovespeedReduction != null) {
-                if (state.firedInstructions.contains("attack_window_end")) {
+                boolean hasEnd = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
+                boolean hasStart = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_start"));
+                if (hasEnd) {
                     targetReduction = state.currentAttackMovespeedReduction.postAttack;
-                } else if (state.firedInstructions.contains("attack_window_start")) {
+                } else if (hasStart) {
                     targetReduction = state.currentAttackMovespeedReduction.duringAttack;
                 } else {
                     targetReduction = state.currentAttackMovespeedReduction.preAttack;
@@ -623,7 +636,7 @@ public class ComboManager {
                     net.dndats.hackersandslashers.datapacks.models.MoveDefinition move = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
                     boolean hasHitboxOverride = move != null && move.attackWindowStart != null && move.attackWindowEnd != null;
                     if (hasHitboxOverride) {
-                        canCancel = state.firedInstructions.contains("attack_window_end");
+                        canCancel = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
                     }
                 }
 
@@ -650,16 +663,24 @@ public class ComboManager {
                     state.resetCharge();
                 } else if (heldTimeTicks >= POWER_ATTACK_HOLD_TICKS && !state.isPowerAttackCharging && !net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player)) {
                     boolean canCharge = true;
+                    boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
                     if (state.grappledEntity != null) {
                         var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
                         if (override != null && override.moveset != null) {
                             if (override.moveset.onGrappleAttack == null || (override.moveset.onGrappleAttack.oneHanded.isEmpty() && override.moveset.onGrappleAttack.dualHanded.isEmpty())) {
                                 canCharge = false;
-                            } else if (override.moveset.onPowerAttack != null) {
-                                boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                                java.util.List<net.dndats.hackersandslashers.datapacks.models.WeaponComboStep> pList = sameStyle && !override.moveset.onPowerAttack.dualHanded.isEmpty() ? override.moveset.onPowerAttack.dualHanded : override.moveset.onPowerAttack.oneHanded;
-                                if (state.grapplePowerAttackCount >= pList.size()) {
-                                    canCharge = false;
+                            } else if (override.moveset.onAttack != null) {
+                                int comboIndex = PlayerHelper.getComboIndex(player);
+                                java.util.List<net.dndats.hackersandslashers.datapacks.models.WeaponComboStep> pList = sameStyle && !override.moveset.onAttack.dualHanded.isEmpty() ? override.moveset.onAttack.dualHanded : override.moveset.onAttack.oneHanded;
+                                if (!pList.isEmpty()) {
+                                    net.dndats.hackersandslashers.datapacks.models.WeaponComboStep currentStep = pList.get(comboIndex % pList.size());
+                                    if (currentStep.onPowerAttack != null) {
+                                        if (state.grapplePowerAttackCount >= pList.size()) {
+                                            state.resetCharge();
+                                            return;
+                                        }
+                                        state.isPowerAttackCharging = true;
+                                    }
                                 }
                             }
                         }
@@ -780,20 +801,16 @@ public class ComboManager {
         net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
         net.dndats.hackersandslashers.datapacks.enums.HitType hitType = moveDef != null ? moveDef.hitType : net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH;
         
+        net.dndats.hackersandslashers.datapacks.models.WeaponComboStep step = PlayerHelper.lastComboStep(localPlayer);
+        boolean isPower = state.currentPowerAttackMultiplier > 0.0f;
         String impactSound = null;
-        var override = ItemHelper.resolvePresetStats(localPlayer.getMainHandItem());
-        int comboIndex = PlayerHelper.getComboIndex(localPlayer);
-        if (override != null && override.moveset != null) {
-            boolean isUltimate = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(localPlayer);
-            var activeAction = isUltimate ? override.moveset.onUltimateAttack : (state.grappledEntity != null && !override.moveset.onGrappleAttack.oneHanded.isEmpty() ? override.moveset.onGrappleAttack : override.moveset.onBasicAttack);
-            if (activeAction != null) {
-                if (comboIndex < activeAction.oneHanded.size()) {
-                    impactSound = activeAction.oneHanded.get(comboIndex).impactSound;
-                }
-                if (impactSound == null && PlayerHelper.wasLastAttackLeftHanded(localPlayer) && comboIndex < activeAction.dualHanded.size()) {
-                    impactSound = activeAction.dualHanded.get(comboIndex).impactSound;
-                }
-            }
+        if (step != null) {
+            impactSound = step.impactSound;
+        }
+        
+        // Execute Release Events
+        if (step != null) {
+            ActionExecutor.executeEvent(localPlayer, null, step, "onAttackRelease");
         }
         
         // Apply cached impulses at attack window start
@@ -816,7 +833,7 @@ public class ComboManager {
         state.pendingDashImpulse = null;
         state.pendingJumpImpulse = null;
 
-        BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, false, 1, impactSound);
+        BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, isPower, state.currentPowerAttackMultiplier > 0 ? state.currentPowerAttackMultiplier : 1.0f, impactSound);
     }
 
     @OnlyIn(Dist.CLIENT)
@@ -833,10 +850,16 @@ public class ComboManager {
         if (state.pressStartTick != -1 && !state.isNextAttackPowerAttack) {
             var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
             WeaponComboStep powerStep = null;
-            if (override != null && override.moveset != null && override.moveset.onPowerAttack != null) {
+            if (override != null && override.moveset != null && override.moveset.onAttack != null) {
+                int comboIndex = PlayerHelper.getComboIndex(player);
                 boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                if (sameStyle && !override.moveset.onPowerAttack.dualHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.dualHanded.get(0);
-                else if (!override.moveset.onPowerAttack.oneHanded.isEmpty()) powerStep = override.moveset.onPowerAttack.oneHanded.get(0);
+                java.util.List<WeaponComboStep> attackList = sameStyle && !override.moveset.onAttack.dualHanded.isEmpty() ? override.moveset.onAttack.dualHanded : override.moveset.onAttack.oneHanded;
+                if (!attackList.isEmpty()) {
+                    WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
+                    if (currentStep != null && currentStep.onPowerAttack != null) {
+                        powerStep = currentStep.onPowerAttack;
+                    }
+                }
             }
             if (powerStep != null && powerStep.attackMovespeedReduction != null) {
 

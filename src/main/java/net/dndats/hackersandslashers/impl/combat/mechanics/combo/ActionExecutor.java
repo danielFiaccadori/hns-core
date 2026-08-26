@@ -1,0 +1,115 @@
+package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class ActionExecutor {
+
+    public interface ActionCallback {
+        void execute(Player player, Entity target, JsonObject params);
+    }
+
+    private static final Map<String, ActionCallback> REGISTRY = new HashMap<>();
+
+    static {
+        registerDefaults();
+    }
+
+    private static void registerDefaults() {
+        REGISTRY.put("applyImpulse", (player, target, params) -> {
+            if (player == null || player.level().isClientSide() == false) return;
+            
+            float ix = 0, iy = 0, iz = 0;
+            if (params.has("xyz")) {
+                JsonArray arr = params.getAsJsonArray("xyz");
+                if (arr.size() >= 3) {
+                    ix = arr.get(0).getAsFloat();
+                    iy = arr.get(1).getAsFloat();
+                    iz = arr.get(2).getAsFloat();
+                }
+            }
+            
+            boolean followCursor = params.has("followCursorDirection") && params.get("followCursorDirection").getAsBoolean();
+            
+            net.minecraft.world.phys.Vec3 dashVec;
+            if (followCursor) {
+                net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+                if (!player.onGround() || player.isInWater()) {
+                    dashVec = look.scale(Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz)));
+                } else {
+                    dashVec = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz)));
+                }
+            } else {
+                dashVec = new net.minecraft.world.phys.Vec3(ix, iy, iz);
+            }
+            
+            if (dashVec.lengthSqr() > 0.0001) {
+                if (player instanceof net.minecraft.client.player.LocalPlayer localPlayer) {
+                    net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVec), true, 15, true);
+                } else {
+                    player.setDeltaMovement(player.getDeltaMovement().add(dashVec));
+                    player.hasImpulse = true;
+                }
+            }
+        });
+
+        REGISTRY.put("applySuspendedGravity", (player, target, params) -> {
+            if (params.has("ticks")) {
+                int ticks = params.get("ticks").getAsInt();
+                String targetType = params.has("target") ? params.get("target").getAsString().toUpperCase() : "BOTH";
+                
+                if (targetType.equals("PLAYER") || targetType.equals("BOTH")) {
+                    OnHitEffectManager.applySuspendedGravity(player, ticks);
+                }
+                if (targetType.equals("TARGET") || targetType.equals("BOTH")) {
+                    if (target instanceof LivingEntity living) {
+                        OnHitEffectManager.applySuspendedGravity(living, ticks);
+                    }
+                }
+            }
+        });
+
+        REGISTRY.put("applyCollisionModifier", (player, target, params) -> {
+            String typeStr = params.has("type") ? params.get("type").getAsString().toUpperCase() : "DEFAULT";
+            int ticks = params.has("duration") ? params.get("duration").getAsInt() : -1;
+            
+            try {
+                OnHitEffectManager.CollisionModifierType modifier = OnHitEffectManager.CollisionModifierType.valueOf(typeStr);
+                OnHitEffectManager.applyCollisionModifier(player, modifier, ticks);
+                
+                if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier(player.getId(), typeStr, ticks));
+                } else if (player instanceof net.minecraft.client.player.LocalPlayer) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier(typeStr, ticks));
+                }
+            } catch (IllegalArgumentException e) {
+                net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.error("Invalid CollisionModifierType: {}", typeStr);
+            }
+        });
+    }
+
+    public static void executeEvent(Player player, Entity target, WeaponComboStep step, String eventName) {
+        if (step == null || step.attackEvents == null) return;
+
+        Map<String, JsonObject> actions = step.attackEvents.get(eventName);
+        if (actions != null) {
+            for (Map.Entry<String, JsonObject> entry : actions.entrySet()) {
+                ActionCallback callback = REGISTRY.get(entry.getKey());
+                if (callback != null) {
+                    try {
+                        callback.execute(player, target, entry.getValue());
+                    } catch (Exception e) {
+                        net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.error("Failed to execute action {} on event {}: {}", entry.getKey(), eventName, e.getMessage());
+                    }
+                }
+            }
+        }
+    }
+}

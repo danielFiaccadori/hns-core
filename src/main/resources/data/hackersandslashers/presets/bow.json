@@ -1,17 +1,13 @@
 {
-  "weaponStyle": "BOW",
-  "moveset": {
-    "onBasicAttack": {
-      "oneHanded": [],
-      "dualHanded": []
-    },
-    "onPowerAttack": {
-      "oneHanded": [],
-      "dualHanded": []
-    },
-    "onGrappleAttack": {
-      "oneHanded": [],
-      "dualHanded": []
+    "weaponStyle": "BOW",
+    "moveset": {
+        "onGrappleAttack": {
+            "oneHanded": [],
+            "dualHanded": []
+        },
+        "onAttack": {
+            "oneHanded": [],
+            "dualHanded": []
+        }
     }
-  }
 }
