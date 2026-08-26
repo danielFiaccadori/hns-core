@@ -26,7 +26,10 @@
         }
     },
     "stances": {
-        "onIdle": "hackersandslashers:hns_katana_idle",
+        "onIdle": {
+            "third_person": "hackersandslashers:hns_katana_idle",
+            "first_person": "hackersandslashers:hns_katana_idle_fp"
+        },
         "onWalk": "hackersandslashers:hns_katana_walk",
         "onDash": "one_handed_katana_dash",
         "onSprint": "hackersandslashers:hns_katana_sprint",

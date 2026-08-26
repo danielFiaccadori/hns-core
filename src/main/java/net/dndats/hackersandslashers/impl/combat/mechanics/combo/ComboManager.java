@@ -692,9 +692,9 @@ public class ComboManager {
                         
                         var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
                         if (override != null && override.stances != null) {
-                            String animId = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem()) && override.stances.onPowerChargeDualHanded != null
-                                    ? override.stances.onPowerChargeDualHanded 
-                                    : override.stances.onPowerChargeOneHanded;
+                            String animId = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem()) && override.stances.onPowerChargeDualHanded.get(false) != null
+                                    ? override.stances.onPowerChargeDualHanded.get(false) 
+                                    : override.stances.onPowerChargeOneHanded.get(false);
                             if (animId != null) {
                                 Animator.playPowerAttackChargeAnimation(player, animId);
                             }

@@ -270,5 +270,16 @@
         "pitch": 1.0
       }
     ]
+  },
+  "katana_unsheathe": {
+    "subtitle": "Katana unsheathe",
+    "sounds": [
+      {
+        "name": "hackersandslashers:katana_unsheathe",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
   }
 }
+

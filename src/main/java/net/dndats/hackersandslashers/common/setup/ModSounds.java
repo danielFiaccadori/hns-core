@@ -48,6 +48,7 @@ public class ModSounds {
 
     public static final Supplier<SoundEvent> BATTLEAXE_ULTIMATE_SLASH = registerSound("battleaxe_ultimate_slash");
     public static final Supplier<SoundEvent> BATTLEAXE_ULTIMATE_BUILD_UP = registerSound("battleaxe_ultimate_build_up");
+    public static final Supplier<SoundEvent> KATANA_UNSHEATHE = registerSound("katana_unsheathe");
     private static Supplier<SoundEvent> registerSound(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, name);
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));

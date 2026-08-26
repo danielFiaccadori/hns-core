@@ -96,9 +96,9 @@ public class UltimateManager {
             net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
             if (stances != null && !stances.onUltimateStance.isEmpty()) {
                 if (active && stances.onUltimateStance.containsKey("onUltimateStanceActivate")) {
-                    net.dndats.hackersandslashers.utils.helper.Animator.playAnimation(player, stances.onUltimateStance.get("onUltimateStanceActivate"), 1.0f, false);
+                    net.dndats.hackersandslashers.utils.helper.Animator.playAnimation(player, stances.onUltimateStance.get("onUltimateStanceActivate").get(false), 1.0f, false);
                 } else if (!active && stances.onUltimateStance.containsKey("onUltimateStanceDeactivate")) {
-                    net.dndats.hackersandslashers.utils.helper.Animator.playAnimation(player, stances.onUltimateStance.get("onUltimateStanceDeactivate"), 1.0f, false);
+                    net.dndats.hackersandslashers.utils.helper.Animator.playAnimation(player, stances.onUltimateStance.get("onUltimateStanceDeactivate").get(false), 1.0f, false);
                 }
             }
         }

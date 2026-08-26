@@ -40,6 +40,9 @@ public class DynamicAnimationHandler {
     public static void updatePlayerPose(AbstractClientPlayer player) {
         var poseLayer = (HnSPlayerPoseController) PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER);
+                
+        var fpPoseLayer = (HnSPlayerFirstPersonPoseController) PlayerAnimationAccess
+                .getPlayerAnimationLayer(player, PlayerAnimator.FIRST_PERSON_POSE_LAYER);
 
         var attackLayer = (HnSPlayerAttackController) PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
@@ -47,17 +50,26 @@ public class DynamicAnimationHandler {
         var actionLayer = PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, PlayerAnimator.ACTION_LAYER);
 
-        if (poseLayer == null || attackLayer == null) return;
+        if (poseLayer == null || attackLayer == null || fpPoseLayer == null) return;
 
         poseLayer.setFirstPersonConfiguration(
                 new FirstPersonConfiguration()
                         .setShowArmor(false)
         );
-
+        
         ItemStack mainHand = player.getMainHandItem();
+        boolean shouldAttackDisplayLeftArm = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)
+                || ItemHelper.isMeleeWeapon(player.getOffhandItem());
 
-        String animPath = "idle";
-        ResourceLocation targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+        fpPoseLayer.setFirstPersonConfiguration(
+                new FirstPersonConfiguration()
+                        .setShowArmor(false)
+                        .setShowRightArm(!mainHand.isEmpty())
+                        .setShowLeftArm(shouldAttackDisplayLeftArm)
+        );
+
+        String animPathTp = "idle";
+        String animPathFp = "idle";
 
         WeaponStatOverride customIdle = ItemHelper.resolvePresetStats(mainHand);
 
@@ -83,8 +95,8 @@ public class DynamicAnimationHandler {
         boolean isSprinting = player.isSprinting() && !isDefending && !isAction && !isUsingItem;
 
         if (isUsingItem) {
-            animPath = "idle";
-            targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+            animPathTp = "idle";
+            animPathFp = "idle";
         } else {
             if (customIdle != null && customIdle.stances != null && customIdle.stances.onIdle != null) {
                 var stances = customIdle.stances;
@@ -92,24 +104,27 @@ public class DynamicAnimationHandler {
                 ClientCombatState state = ComboManager.getState(player);
                 boolean isGrappling = state != null && state.grappledEntity != null;
                 
-                if (isGrappling && stances.getOnGrappleHold(player) != null) {
-                    animPath = stances.getOnGrappleHold(player);
+                if (isGrappling && stances.getOnGrappleHold(player, false) != null) {
+                    animPathTp = stances.getOnGrappleHold(player, false);
+                    animPathFp = stances.getOnGrappleHold(player, true);
                 } else if (isCrouching) {
-                    animPath = stances.getOnSneak(player);
+                    animPathTp = stances.getOnSneak(player, false);
+                    animPathFp = stances.getOnSneak(player, true);
                 } else if (isSprinting) {
-                    animPath = stances.getOnSprint(player);
+                    animPathTp = stances.getOnSprint(player, false);
+                    animPathFp = stances.getOnSprint(player, true);
                 } else if (isMoving) {
-                    animPath = stances.getOnWalk(player);
+                    animPathTp = stances.getOnWalk(player, false);
+                    animPathFp = stances.getOnWalk(player, true);
                 } else {
-                    animPath = stances.getOnIdle(player);
+                    animPathTp = stances.getOnIdle(player, false);
+                    animPathFp = stances.getOnIdle(player, true);
                 }
-                
-                targetAnim = animPath.contains(":") ? ResourceLocation.parse(animPath) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
             } else {
                 boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
                 if (isTwoHanded) {
-                    animPath = "hns_greatsword_idle";
-                    targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+                    animPathTp = "hns_greatsword_idle";
+                    animPathFp = "hns_greatsword_idle";
                 }
             }
         }
@@ -117,19 +132,21 @@ public class DynamicAnimationHandler {
         // Se o jogador estiver agachado e atacar, ou estiver agachado e usar parry/block,
         // voltamos a pose para "idle" para não conflitar com a animação da layer superior.
         if (isCrouching && ((attackLayer != null && attackLayer.isActive()) || isDefending || isUsingItem)) {
-            animPath = "idle";
-            targetAnim = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
+            animPathTp = "idle";
+            animPathFp = "idle";
         }
-
-        // Sempre mantemos a pose layer (Mod Idle) rodando por baixo das animações de ataque.
-        // O PlayerAnimator cuida de sobrescrever os ossos automaticamente quando a ATTACK_LAYER está ativa,
-        // garantindo um fade perfeito da animação de ataque direto para o Mod Idle (sem passar pelo vanilla).
-        int fadeTicks = 5;
         
-        boolean isDefaultIdle = animPath.equals("idle");
-        poseLayer.combatModifier.enabled = !isDefaultIdle;
+        ResourceLocation targetAnimTp = animPathTp.contains(":") ? ResourceLocation.parse(animPathTp) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPathTp);
+        ResourceLocation targetAnimFp = animPathFp == null ? null : (animPathFp.contains(":") ? ResourceLocation.parse(animPathFp) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPathFp));
 
-        if (animPath.contains("idle") && !isDefaultIdle) {
+        int fadeTicks = 5;
+        var fade = AbstractFadeModifier.standardFadeIn(fadeTicks, EasingType.EASE_IN_OUT_QUAD);
+        
+        // ─── THIRD PERSON LAYER ───
+        boolean isDefaultIdleTp = animPathTp.equals("idle");
+        poseLayer.combatModifier.enabled = !isDefaultIdleTp;
+
+        if (animPathTp.contains("idle") && !isDefaultIdleTp) {
             float attackSpeed = ItemHelper.getAttackSpeed(mainHand, player);
             poseLayer.speedModifier.setDynamicSpeed(attackSpeed);
         } else {
@@ -138,15 +155,38 @@ public class DynamicAnimationHandler {
 
         boolean itemChanged = !ItemStack.isSameItem(poseLayer.lastMainHandItem, mainHand);
 
-        if (!itemChanged && targetAnim.equals(poseLayer.currentPoseAnim)) {
-            return;
+        if (itemChanged || !targetAnimTp.equals(poseLayer.currentPoseAnim)) {
+            poseLayer.lastMainHandItem = mainHand.copy();
+            poseLayer.currentPoseAnim = targetAnimTp;
+            poseLayer.replaceAnimationWithFade(fade, targetAnimTp);
         }
-
-        poseLayer.lastMainHandItem = mainHand.copy();
-        poseLayer.currentPoseAnim = targetAnim;
-
-        var fade = AbstractFadeModifier.standardFadeIn(fadeTicks, EasingType.EASE_IN_OUT_QUAD);
-        poseLayer.replaceAnimationWithFade(fade, targetAnim);
+        
+        // ─── FIRST PERSON LAYER ───
+        boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        boolean isLocalPlayer = player == Minecraft.getInstance().player;
+        boolean shouldPlayFp = isFirstPerson && isLocalPlayer && targetAnimFp != null && !animPathFp.equals("idle");
+        
+        if (shouldPlayFp) {
+            fpPoseLayer.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL);
+            if (animPathFp.contains("idle")) {
+                float attackSpeed = ItemHelper.getAttackSpeed(mainHand, player);
+                fpPoseLayer.speedModifier.setDynamicSpeed(attackSpeed);
+            } else {
+                fpPoseLayer.speedModifier.setDynamicSpeed(1.0F);
+            }
+            
+            if (itemChanged || !targetAnimFp.equals(fpPoseLayer.currentPoseAnim)) {
+                fpPoseLayer.lastMainHandItem = mainHand.copy();
+                fpPoseLayer.currentPoseAnim = targetAnimFp;
+                fpPoseLayer.replaceAnimationWithFade(fade, targetAnimFp);
+            }
+        } else {
+            if (fpPoseLayer.currentPoseAnim != null) {
+                fpPoseLayer.currentPoseAnim = null;
+                fpPoseLayer.setFirstPersonMode(FirstPersonMode.NONE);
+                fpPoseLayer.replaceAnimationWithFade(fade, ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle"));
+            }
+        }
     }
 
     // ─── Watchdog: Cleanup Orphaned Layers ─────────────────────────────────────

@@ -38,6 +38,7 @@ public class PlayerAnimator {
     public static final ResourceLocation PARKOUR_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "parkour_layer");
     public static final ResourceLocation POSE_ACTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_action_layer");
     public static final ResourceLocation POSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_layer");
+    public static final ResourceLocation FIRST_PERSON_POSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "first_person_pose_layer");
 
     private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
 
@@ -50,6 +51,7 @@ public class PlayerAnimator {
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ATTACK_LAYER, 1500, HnSPlayerAttackController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(POSE_ACTION_LAYER, 1250, HnSPlayerPoseActionController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(POSE_LAYER, 1000, HnSPlayerPoseController::new);
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(FIRST_PERSON_POSE_LAYER, 1050, HnSPlayerFirstPersonPoseController::new);
 
             CustomKeyFrameEvents.SOUND_KEYFRAME_EVENT.register((animationTick, controller, soundData, animationData) -> {
                 if (!(controller instanceof PlayerAnimationController pController)) return EventResult.PASS;
@@ -128,18 +130,21 @@ public class PlayerAnimator {
         } else if (isActionAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
+            cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
             cancelLayerSafe(clientPlayer, POSE_LAYER);
             if (!isBash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             if (isBash) clientPlayer.setSprinting(false);
         } else if (isDefenseAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
+            cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
             clientPlayer.setSprinting(false);
         } else if (isAttackAnim) {
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
             cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
+            cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
         } else if (isPoseActionAnim) {
             // Can't be canceled by pose, so we don't cancel anything except maybe old ones on the same layer (done automatically)
         }
@@ -171,7 +176,6 @@ public class PlayerAnimator {
 
         controller.setFirstPersonConfiguration(new FirstPersonConfiguration()
                 .setShowArmor(false).setShowRightArm(!player.getMainHandItem().isEmpty()).setShowLeftArm(shouldAttackDisplayLeftArm));
-        // TODO: mostrar a mão esquerda caso a arma segurada seja dual-handed
 
         int fadeLen = animationId.contains("sheathe") ? 5 : 3;
         AbstractFadeModifier fade = AbstractFadeModifier.standardFadeIn(fadeLen, EasingType.EASE_IN_CUBIC);
@@ -189,6 +193,7 @@ public class PlayerAnimator {
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
+            cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
         } else {
             cancelLayerSafe(clientPlayer, layerId);
@@ -214,6 +219,8 @@ public class PlayerAnimator {
                 pkCtrl.currentAnim = null;
             } else if (controller instanceof HnSPlayerPoseController poseCtrl) {
                 poseCtrl.currentPoseAnim = null;
+            } else if (controller instanceof HnSPlayerFirstPersonPoseController fpPoseCtrl) {
+                fpPoseCtrl.currentPoseAnim = null;
             }
 
             // Fade to idle.json (a 0.1s no-keyframe animation) for smooth visual transition.
