@@ -1,5 +1,13 @@
 {
     "weaponStyle": "SPEAR",
+    "handling": {
+        "weight": 1.5,
+        "inertia_tilt": 0.3,
+        "momentum_speed": 0.75,
+        "sway_amplitude": 0.15,
+        "sway_speed": 0.9,
+        "crouch_drop": -1.5
+    },
     "scale_override": 2.0,
     "hitboxData": {
         "hitboxStart": [

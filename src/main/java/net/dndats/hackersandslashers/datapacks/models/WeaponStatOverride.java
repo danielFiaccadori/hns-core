@@ -204,6 +204,11 @@ public class WeaponStatOverride {
     public String attackSound = null;
 
     /**
+     * Camera handling parameters (momentum, sway, tilt) for first-person view.
+     */
+    public WeaponHandlingData handling = new WeaponHandlingData();
+
+    /**
      * Holds player animation mappings for various movement states and stances when holding this weapon.
      *
      * <p><b>JSON Example:</b></p>
@@ -694,6 +699,29 @@ public class WeaponStatOverride {
     }
 
     /**
+     * Data object defining camera handling parameters (momentum, sway, tilt).
+     */
+    public static class WeaponHandlingData {
+        public float weight = 1.0f;
+        public float inertia_tilt = 0.0f;
+        public float momentum_speed = 0.85f;
+        public float sway_amplitude = 0.15f;
+        public float sway_speed = 1.0f;
+        public float crouch_drop = -1.5f;
+
+        public static WeaponHandlingData fromJson(JsonObject json) {
+            WeaponHandlingData data = new WeaponHandlingData();
+            if (json.has("weight")) data.weight = json.get("weight").getAsFloat();
+            if (json.has("inertia_tilt")) data.inertia_tilt = json.get("inertia_tilt").getAsFloat();
+            if (json.has("momentum_speed")) data.momentum_speed = json.get("momentum_speed").getAsFloat();
+            if (json.has("sway_amplitude")) data.sway_amplitude = json.get("sway_amplitude").getAsFloat();
+            if (json.has("sway_speed")) data.sway_speed = json.get("sway_speed").getAsFloat();
+            if (json.has("crouch_drop")) data.crouch_drop = json.get("crouch_drop").getAsFloat();
+            return data;
+        }
+    }
+
+    /**
      * Parses a {@link WeaponStatOverride} model from a JSON object with backward-compatibility support.
      *
      * <p><b>Example:</b></p>
@@ -707,6 +735,10 @@ public class WeaponStatOverride {
      */
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
+
+        if (json.has("handling")) {
+            override.handling = WeaponHandlingData.fromJson(json.getAsJsonObject("handling"));
+        }
 
         if (json.has("criticalMultiplier")) {
             override.criticalMultiplier = json.get("criticalMultiplier").getAsFloat();

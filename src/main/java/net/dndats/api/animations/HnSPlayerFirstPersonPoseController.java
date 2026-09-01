@@ -11,11 +11,13 @@ public class HnSPlayerFirstPersonPoseController extends PlayerAnimationControlle
     public ResourceLocation currentPoseAnim = null;
     public ItemStack lastMainHandItem = ItemStack.EMPTY;
     public final DynamicAttackSpeedModifier speedModifier;
+    public final FirstPersonCameraModifier cameraModifier;
 
     public HnSPlayerFirstPersonPoseController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> PlayState.CONTINUE);
         this.speedModifier = new DynamicAttackSpeedModifier(1.0F);
+        this.cameraModifier = new FirstPersonCameraModifier();
         this.addModifierLast(this.speedModifier);
-        this.addModifierLast(new FirstPersonCameraModifier());
+        this.addModifierLast(this.cameraModifier);
     }
 }

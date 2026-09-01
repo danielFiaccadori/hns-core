@@ -394,20 +394,29 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             
             String name = bone.getName();
             if (name.equals("body") || name.equals("torso")) {
+                ClientCombatState state = ComboManager.getState(player);
+                float boneY = bone.getPosY();
+                
+                // Subtract the Y offset added by FirstPersonCameraModifier so the camera doesn't jump
+                if (Minecraft.getInstance().options.getCameraType().isFirstPerson() && state != null) {
+                    boneY -= state.fpCameraYOffset;
+                }
+
                 if (name.equals("body")) {
-                    bodyOffset = bone.getPosY() / 16.0f;
+                    bodyOffset = boneY / 16.0f;
                 } else if (name.equals("torso")) {
-                    torsoOffset = bone.getPosY() / 16.0f;
+                    torsoOffset = boneY / 16.0f;
                 }
                 
-                ClientCombatState state = ComboManager.getState(player);
-                if (state.currentRootMotionAnim != null) {
-                    // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double jump.
-                    state.currentCameraYOffset = 0f;
-                } else {
-                    // Physical Root Motion is OFF: apply Visual Camera Sync!
-                    state.currentCameraYOffset = bodyOffset + torsoOffset;
-                    state.lastCameraOffsetUpdateTick = player.tickCount;
+                if (state != null) {
+                    if (state.currentRootMotionAnim != null) {
+                        // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double jump.
+                        state.currentCameraYOffset = 0f;
+                    } else {
+                        // Physical Root Motion is OFF: apply Visual Camera Sync!
+                        state.currentCameraYOffset = bodyOffset + torsoOffset;
+                        state.lastCameraOffsetUpdateTick = player.tickCount;
+                    }
                 }
             }
 

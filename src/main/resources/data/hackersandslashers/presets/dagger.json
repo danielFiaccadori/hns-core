@@ -1,5 +1,13 @@
 {
     "weaponStyle": "DAGGER",
+    "handling": {
+        "weight": 1.0,
+        "inertia_tilt": 0,
+        "momentum_speed": 0.5,
+        "sway_amplitude": 0.25,
+        "sway_speed": 1,
+        "crouch_drop": -2.0
+    },
     "scale_override": 0.8,
     "hitboxData": {
         "hitboxStart": [
@@ -26,7 +34,10 @@
         }
     },
     "stances": {
-        "onIdle": "hackersandslashers:hns_one_handed_idle",
+        "onIdle": {
+            "third_person": "hackersandslashers:hns_dagger_idle",
+            "first_person": "hackersandslashers:hns_dagger_idle_fp"
+        },
         "onSprint": "hackersandslashers:one_handed_sprint",
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onDash": "hackersandslashers:one_handed_dash",

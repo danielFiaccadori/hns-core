@@ -7,8 +7,38 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 
+/**
+ * First-person camera modifier that locks the animation body to the player's
+ * head orientation, applies pivot correction, and adds subtle polish effects:
+ * - Pitch dampening so arms stay in view when looking up/down
+ * - Smooth crouch arm offset
+ * - Idle breathing sway (gentle arm bob, Minecraft Dungeons style)
+ * - Look momentum (arms lag very slightly behind camera movement)
+ */
 public class FirstPersonCameraModifier extends AbstractModifier {
+
+    // ─── Pitch Dampening ────────────────────────────────────────────────────
+    private static final float PITCH_DAMPEN = 0.85f;
+    private static final float PIVOT_DISTANCE = 15f;
+
+    // ─── Weapon Handling Data ───────────────────────────────────────────────
+    public WeaponStatOverride.WeaponHandlingData handlingData = new WeaponStatOverride.WeaponHandlingData();
+
+    // ─── Hardcoded configs ──────────────────────────────────────────────────
+    private static final float CROUCH_SMOOTH_SPEED = 0.18f;
+    private static final float BREATH_WALK_THRESHOLD = 0.08f;
+    private static final float BASE_BREATH_FREQ = 0.05f;
+    private static final float ARM_OUTWARD_YAW_RAD = (float) Math.toRadians(10.0f);
+
+    // ─── Smoothed State (persists between frames) ───────────────────────────
+    private float smoothYawDiffRad = 0.0f;
+    private float smoothPitchRad = 0.0f;
+    private float prevSmoothYawDiffRad = 0.0f;
+    private float prevSmoothPitchRad = 0.0f;
+    private float smoothCrouchOffset = 0.0f;
+    private int lastTickCount = -1;
 
     @Override
     public @NotNull PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
@@ -16,65 +46,96 @@ public class FirstPersonCameraModifier extends AbstractModifier {
         if (controller instanceof PlayerAnimationController pac) {
             AbstractClientPlayer player = pac.getPlayer();
             Minecraft mc = Minecraft.getInstance();
-            
-            // Aplica apenas para o jogador local em primeira pessoa
+
             if (player != null && player == mc.player && mc.options.getCameraType().isFirstPerson()) {
-                
-                float globalTickDelta = mc.getTimer().getGameTimeDeltaPartialTick(true);
-                
-                float bodyYaw = Mth.rotLerp(globalTickDelta, player.yBodyRotO, player.yBodyRot);
-                float headYaw = player.getViewYRot(globalTickDelta);
-                
-                float yawDiff = Mth.wrapDegrees(headYaw - bodyYaw);
-                float yawDiffRad = (float) Math.toRadians(yawDiff);
-                
-                float pitchRad = (float) Math.toRadians(player.getXRot());
-                
+
+                float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(true);
+
+                // ── Raw camera values ────────────────────────────────────
+                float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+                float headYaw = player.getViewYRot(partialTick);
+                float rawYawDiffRad = (float) Math.toRadians(Mth.wrapDegrees(headYaw - bodyYaw));
+                float rawPitchRad = (float) Math.toRadians(player.getXRot());
+
+                // ── Tick-aware smoothing (once per game tick) ─────────────
+                if (player.tickCount != lastTickCount) {
+                    lastTickCount = player.tickCount;
+
+                    // Store previous smooth values for sub-tick interpolation
+                    prevSmoothYawDiffRad = smoothYawDiffRad;
+                    prevSmoothPitchRad = smoothPitchRad;
+
+                    // Look momentum: exponential smoothing toward raw values
+                    smoothYawDiffRad = Mth.lerp(handlingData.momentum_speed, smoothYawDiffRad, rawYawDiffRad);
+                    smoothPitchRad = Mth.lerp(handlingData.momentum_speed, smoothPitchRad, rawPitchRad);
+
+                    // Crouch offset
+                    float targetCrouch = player.isCrouching() ? handlingData.crouch_drop : 0.0f;
+                    smoothCrouchOffset = Mth.lerp(CROUCH_SMOOTH_SPEED, smoothCrouchOffset, targetCrouch);
+                }
+
+                // Sub-tick interpolation between prev and current smooth values.
+                // This is what eliminates jitter — no jumping between smooth and raw.
+                float usedYawRad = Mth.lerp(partialTick, prevSmoothYawDiffRad, smoothYawDiffRad);
+                float usedPitchRad = Mth.lerp(partialTick, prevSmoothPitchRad, smoothPitchRad);
+
                 String name = bone.getName();
-                
-                // Trava o eixo horizontal (Yaw) e vertical (Pitch) no corpo.
-                if (name.equals("body")) {
-                    bone.setRotY(bone.getRotY() + yawDiffRad);
-                    bone.setRotX(bone.getRotX() + pitchRad);
-                    
-                    // --- CORREÇÃO DE PIVÔ (EIXO Y e Z) ---
-                    // O corpo rotaciona ao redor da cintura/pescoço, mas a câmera está nos olhos.
-                    // Para que os braços não "voem" para frente quando olhamos para baixo,
-                    // precisamos transladar o corpo na direção oposta ao movimento da rotação.
-                    
-                    // R é a distância (em pixels/unidades de modelo) entre o pivô de rotação do corpo e a câmera.
-                    // Ajuste este valor se sentir que o braço ainda desliza um pouco (tente valores entre 12.0f e 18.0f).
-                    float pivotDistance = 15.0f; 
-                    
-                    float deltaY = pivotDistance * (1.0f - (float)Math.cos(pitchRad));
-                    float deltaZ = pivotDistance * (float)Math.sin(pitchRad);
-                    
-                    // No Blockbench o Y cresce para cima (+). O Z cresce para trás (+).
-                    // Ao olhar para baixo, os ombros "mergulham" para frente e para baixo.
-                    // Portanto, precisamos puxá-los para CIMA (+Y) e para TRÁS (+Z).
-                    
-                    // Como a sua matemática no blockbench usou Y positivo (+10), isso prova
-                    // que o PAL usa a exata mesma orientação de eixos de posição que o Blockbench!
+
+                // ── Body: lock to camera + dampened pitch + pivot correction ──
+                if (name.equals("body") || name.equals("torso")) {
+                    // Full yaw rotation so arms follow horizontal look
+                    bone.setRotY(bone.getRotY() + usedYawRad);
+
+                    // Dampened pitch: arms only follow a fraction of vertical look,
+                    // keeping them visible even at extreme up/down angles.
+                    float bodyPitchRad = usedPitchRad * PITCH_DAMPEN;
+                    bone.setRotX(bone.getRotX() + bodyPitchRad);
+
+                    // Pivot compensation using the dampened pitch
+                    float deltaY = PIVOT_DISTANCE * (1.0f - (float) Math.cos(bodyPitchRad));
+                    float deltaZ = PIVOT_DISTANCE * (float) Math.sin(bodyPitchRad);
+
                     bone.setPosY(bone.getPosY() + deltaY);
-                    
-                    // O deslocamento Z precisa ser PROJETADO usando o Yaw da câmera.
-                    // Se você virar a cabeça para a direita (Yaw), "trás" não é mais o eixo Z global,
-                    // e sim uma diagonal composta por X e Z! Sem essa projeção, o braço vai 
-                    // "escorregar" para os lados.
-                    float adjustedDeltaZ = deltaZ * (float)Math.cos(yawDiffRad);
-                    float adjustedDeltaX = deltaZ * (float)Math.sin(yawDiffRad);
-                    
+
+                    // Project Z displacement along the yaw to prevent lateral slide
+                    float adjustedDeltaZ = deltaZ * (float) Math.cos(usedYawRad);
+                    float adjustedDeltaX = deltaZ * (float) Math.sin(usedYawRad);
                     bone.setPosZ(bone.getPosZ() + adjustedDeltaZ);
                     bone.setPosX(bone.getPosX() + adjustedDeltaX);
+
+                    // Smooth crouch arm drop
+                    bone.setPosY(bone.getPosY() + smoothCrouchOffset);
+
+                    // ── Breathing idle: gentle vertical bob ──────────────
+                    float walkSpeed = player.walkAnimation.speed(partialTick);
+                    float breathY = 0f;
+                    if (walkSpeed < BREATH_WALK_THRESHOLD) {
+                        float ageInTicks = player.tickCount + partialTick;
+                        float breathFade = 1.0f - Mth.clamp(walkSpeed / BREATH_WALK_THRESHOLD, 0.0f, 1.0f);
+                        breathY = Mth.sin(ageInTicks * BASE_BREATH_FREQ * handlingData.sway_speed) * handlingData.sway_amplitude * breathFade;
+                        bone.setPosY(bone.getPosY() + breathY);
+                    }
+
+                    // Save the total Y offset applied by this modifier for CameraHeightSyncModifier to subtract later
+                    float totalYOffset = deltaY + smoothCrouchOffset + breathY;
+                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+                    if (state != null) {
+                        if (name.equals("body")) {
+                            state.fpCameraYOffset = totalYOffset; // Store once, body and torso will have same offset
+                        }
+                    }
+
+                    // ── Inertia Tilt (Z-axis roll) based on look velocity ─
+                    float lookVelocityYaw = rawYawDiffRad - smoothYawDiffRad;
+                    float inertiaRoll = lookVelocityYaw * handlingData.inertia_tilt;
+                    bone.setRotZ(bone.getRotZ() + inertiaRoll);
                 }
-                
-                // Rotaciona os braços um pouco para fora no eixo Y (opcional para estética de FPS)
-                float armOutwardYawRad = (float) Math.toRadians(10.0f); // 10 graus (ajuste se quiser mais/menos)
-                
+
+                // ── Arms: outward yaw spread ─────────────────────────────
                 if (name.equals("right_arm")) {
-                    bone.setRotY(bone.getRotY() + armOutwardYawRad); // Gira pra fora
+                    bone.setRotY(bone.getRotY() + ARM_OUTWARD_YAW_RAD);
                 } else if (name.equals("left_arm")) {
-                    bone.setRotY(bone.getRotY() - armOutwardYawRad); // Gira pra fora
+                    bone.setRotY(bone.getRotY() - ARM_OUTWARD_YAW_RAD);
                 }
             }
         }

@@ -146,12 +146,7 @@ public class DynamicAnimationHandler {
         boolean isDefaultIdleTp = animPathTp.equals("idle");
         poseLayer.combatModifier.enabled = !isDefaultIdleTp;
 
-        if (animPathTp.contains("idle") && !isDefaultIdleTp) {
-            float attackSpeed = ItemHelper.getAttackSpeed(mainHand, player);
-            poseLayer.speedModifier.setDynamicSpeed(attackSpeed);
-        } else {
-            poseLayer.speedModifier.setDynamicSpeed(1.0F);
-        }
+        poseLayer.speedModifier.setDynamicSpeed(1.0F);
 
         boolean itemChanged = !ItemStack.isSameItem(poseLayer.lastMainHandItem, mainHand);
 
@@ -162,18 +157,19 @@ public class DynamicAnimationHandler {
         }
         
         // ─── FIRST PERSON LAYER ───
+        if (customIdle != null && customIdle.handling != null) {
+            fpPoseLayer.cameraModifier.handlingData = customIdle.handling;
+        } else {
+            fpPoseLayer.cameraModifier.handlingData = new net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponHandlingData();
+        }
+
         boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
         boolean isLocalPlayer = player == Minecraft.getInstance().player;
         boolean shouldPlayFp = isFirstPerson && isLocalPlayer && targetAnimFp != null && !animPathFp.equals("idle");
         
         if (shouldPlayFp) {
             fpPoseLayer.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL);
-            if (animPathFp.contains("idle")) {
-                float attackSpeed = ItemHelper.getAttackSpeed(mainHand, player);
-                fpPoseLayer.speedModifier.setDynamicSpeed(attackSpeed);
-            } else {
-                fpPoseLayer.speedModifier.setDynamicSpeed(1.0F);
-            }
+            fpPoseLayer.speedModifier.setDynamicSpeed(1.0F);
             
             if (itemChanged || !targetAnimFp.equals(fpPoseLayer.currentPoseAnim)) {
                 fpPoseLayer.lastMainHandItem = mainHand.copy();

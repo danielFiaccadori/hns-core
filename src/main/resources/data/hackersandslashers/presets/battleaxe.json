@@ -1,5 +1,13 @@
 {
     "weaponStyle": "BATTLEAXE",
+    "handling": {
+        "weight": 2.5,
+        "inertia_tilt": 0.8,
+        "momentum_speed": 0.6,
+        "sway_amplitude": 0.2,
+        "sway_speed": 0.7,
+        "crouch_drop": -2.0
+    },
     "scale_override": 1.5,
     "critAttack": "hackersandslashers:hnsattack_crit_rh",
     "hitboxData": {

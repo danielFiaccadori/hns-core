@@ -37,6 +37,7 @@ public class ClientCombatState {
     public float currentWeaponReachScale = 0.0f;
     
     public float currentCameraYOffset = 0.0f;
+    public float fpCameraYOffset = 0.0f;
     public int lastCameraOffsetUpdateTick = -1;
 
     // Root Motion Variables

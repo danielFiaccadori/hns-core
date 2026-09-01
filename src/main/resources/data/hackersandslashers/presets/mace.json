@@ -1,5 +1,13 @@
 {
     "weaponStyle": "MACE",
+    "handling": {
+        "weight": 1.8,
+        "inertia_tilt": 0.5,
+        "momentum_speed": 0.7,
+        "sway_amplitude": 0.18,
+        "sway_speed": 0.8,
+        "crouch_drop": -1.7
+    },
     "scale_override": 1.5,
     "hitboxData": {
         "hitboxStart": [
