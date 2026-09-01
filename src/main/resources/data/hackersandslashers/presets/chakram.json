@@ -6,7 +6,7 @@
         "momentum_speed": 0.85,
         "sway_amplitude": 0.1,
         "sway_speed": 1.2,
-        "crouch_drop": -1.0
+        "crouch_drop": -2
     },
     "scale_override": 1.0,
     "hitboxData": {

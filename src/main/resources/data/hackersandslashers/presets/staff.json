@@ -6,7 +6,7 @@
         "momentum_speed": 0.75,
         "sway_amplitude": 0.15,
         "sway_speed": 0.9,
-        "crouch_drop": -1.5
+        "crouch_drop": -2
     },
     "hitboxData": {
         "hitboxStart": [

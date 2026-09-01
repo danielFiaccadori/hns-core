@@ -172,15 +172,20 @@ public class DynamicAnimationHandler {
             fpPoseLayer.speedModifier.setDynamicSpeed(1.0F);
             
             if (itemChanged || !targetAnimFp.equals(fpPoseLayer.currentPoseAnim)) {
+                // If entering first person from third person (currentPoseAnim was null), do an instant transition (0-tick fade)
+                var actualFade = (fpPoseLayer.currentPoseAnim == null) 
+                        ? AbstractFadeModifier.standardFadeIn(0, EasingType.LINEAR)
+                        : fade;
+
                 fpPoseLayer.lastMainHandItem = mainHand.copy();
                 fpPoseLayer.currentPoseAnim = targetAnimFp;
-                fpPoseLayer.replaceAnimationWithFade(fade, targetAnimFp);
+                fpPoseLayer.replaceAnimationWithFade(actualFade, targetAnimFp);
             }
         } else {
             if (fpPoseLayer.currentPoseAnim != null) {
                 fpPoseLayer.currentPoseAnim = null;
                 fpPoseLayer.setFirstPersonMode(FirstPersonMode.NONE);
-                fpPoseLayer.replaceAnimationWithFade(fade, ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle"));
+                fpPoseLayer.stop();
             }
         }
     }
