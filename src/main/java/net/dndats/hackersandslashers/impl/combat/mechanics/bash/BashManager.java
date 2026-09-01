@@ -16,6 +16,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.monster.Creeper;
+
 
 public class BashManager {
 
@@ -90,7 +96,7 @@ public class BashManager {
             target.stopUsingItem();
             
             // Se for um Creeper, interrompe a explosão e zera o tempo
-            if (target instanceof net.minecraft.world.entity.monster.Creeper creeper) {
+            if (target instanceof Creeper creeper) {
                 creeper.setSwellDir(-1);
                 ((net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor) creeper).setSwell(0);
             }
@@ -103,7 +109,7 @@ public class BashManager {
     }
 
     public static void applyDash(Player player) {
-        if (player instanceof net.minecraft.client.player.LocalPlayer localPlayer) {
+        if (player instanceof LocalPlayer localPlayer) {
             Vec3 lookDirection = player.getLookAngle();
             Vec3 dashVector = lookDirection.scale(getBashStrength());
             net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVector), false, 0, true);
@@ -130,10 +136,10 @@ public class BashManager {
             entity.removeEffect(ModMobEffects.FLINCH);
             entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, 30, 0, false, false));
             
-            if (entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            if (entity.level() instanceof ServerLevel serverLevel) {
                 PacketDistributor.sendToPlayersInDimension(serverLevel, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle(entity.getId(), 30));
             }
-            entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+            entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.0f, 1.0f);
         }
     }
 

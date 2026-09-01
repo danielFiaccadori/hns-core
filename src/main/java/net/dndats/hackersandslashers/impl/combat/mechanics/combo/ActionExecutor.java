@@ -9,6 +9,11 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
 
 public class ActionExecutor {
 
@@ -38,20 +43,20 @@ public class ActionExecutor {
             
             boolean followCursor = params.has("followCursorDirection") && params.get("followCursorDirection").getAsBoolean();
             
-            net.minecraft.world.phys.Vec3 dashVec;
+            Vec3 dashVec;
             if (followCursor) {
-                net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+                Vec3 look = player.getLookAngle();
                 if (!player.onGround() || player.isInWater()) {
                     dashVec = look.scale(Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz)));
                 } else {
-                    dashVec = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz)));
+                    dashVec = new Vec3(look.x, 0.0, look.z).normalize().scale(Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz)));
                 }
             } else {
-                dashVec = new net.minecraft.world.phys.Vec3(ix, iy, iz);
+                dashVec = new Vec3(ix, iy, iz);
             }
             
             if (dashVec.lengthSqr() > 0.0001) {
-                if (player instanceof net.minecraft.client.player.LocalPlayer localPlayer) {
+                if (player instanceof LocalPlayer localPlayer) {
                     net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVec), true, 15, true);
                 } else {
                     player.setDeltaMovement(player.getDeltaMovement().add(dashVec));
@@ -84,10 +89,10 @@ public class ActionExecutor {
                 OnHitEffectManager.CollisionModifierType modifier = OnHitEffectManager.CollisionModifierType.valueOf(typeStr);
                 OnHitEffectManager.applyCollisionModifier(player, modifier, ticks);
                 
-                if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier(player.getId(), typeStr, ticks));
-                } else if (player instanceof net.minecraft.client.player.LocalPlayer) {
-                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier(typeStr, ticks));
+                if (player instanceof ServerPlayer serverPlayer) {
+                    PacketDistributor.sendToPlayer(serverPlayer, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier(player.getId(), typeStr, ticks));
+                } else if (player instanceof LocalPlayer) {
+                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier(typeStr, ticks));
                 }
             } catch (IllegalArgumentException e) {
                 net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.error("Invalid CollisionModifierType: {}", typeStr);

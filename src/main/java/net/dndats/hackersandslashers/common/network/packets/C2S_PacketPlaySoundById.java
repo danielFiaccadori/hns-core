@@ -12,6 +12,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.util.Mth;
+
 
 public record C2S_PacketPlaySoundById(String soundId, float volume, float pitch) implements CustomPacketPayload {
 
@@ -38,8 +40,8 @@ public record C2S_PacketPlaySoundById(String soundId, float volume, float pitch)
                     if (soundLoc != null) {
                         SoundEvent soundEvent = SoundEvent.createVariableRangeEvent(soundLoc);
 
-                        float safeVolume = net.minecraft.util.Mth.clamp(message.volume(), 0.0f, 2.0f);
-                        float safePitch = net.minecraft.util.Mth.clamp(message.pitch(), 0.0f, 2.0f);
+                        float safeVolume = Mth.clamp(message.volume(), 0.0f, 2.0f);
+                        float safePitch = Mth.clamp(message.pitch(), 0.0f, 2.0f);
 
                         player.level().playSound(
                                 player,

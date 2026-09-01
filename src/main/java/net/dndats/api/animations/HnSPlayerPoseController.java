@@ -13,6 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.phys.Vec3;
+
 
 public class HnSPlayerPoseController extends PlayerAnimationController {
 
@@ -432,7 +434,7 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
                 double dz = player.getZ() - player.zo;
 
                 // Extrai a velocidade puramente frontal (dot product da velocidade horizontal com o vetor de visão)
-                net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+                Vec3 look = player.getLookAngle();
                 double lookLength = Math.sqrt(look.x * look.x + look.z * look.z);
                 double forwardSpeed = 0;
                 

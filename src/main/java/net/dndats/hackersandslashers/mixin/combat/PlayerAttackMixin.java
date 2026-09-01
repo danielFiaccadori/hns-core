@@ -18,6 +18,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.world.damagesource.DamageSource;
+
 
 @Mixin(Player.class)
 public class PlayerAttackMixin {
@@ -29,7 +31,7 @@ public class PlayerAttackMixin {
                     target = "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"
             )
     )
-    private boolean hns$interceptDamage(Entity target, net.minecraft.world.damagesource.DamageSource source, float amount) {
+    private boolean hns$interceptDamage(Entity target, DamageSource source, float amount) {
         Player player = (Player) (Object) this;
 
         boolean isHnSWeapon = ItemHelper.resolvePresetStats(player.getMainHandItem()) != null;

@@ -15,6 +15,8 @@ import org.joml.Vector3f;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
+
 
 /**
  * Analyzes weapon item textures to extract blade boundaries and dominant color.
@@ -235,7 +237,7 @@ public class WeaponAnalyzerCache {
 
         bladeStartRatio = Math.max(0.05f, Math.min(0.9f, bladeStartRatio));
 
-        boolean isStaff = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("staff");
+        boolean isStaff = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("staff");
         if (isStaff) {
             bladeStartRatio = 0.5f;
             modelLength *= 0.85f;

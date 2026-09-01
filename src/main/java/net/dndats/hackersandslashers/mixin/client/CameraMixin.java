@@ -7,6 +7,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.world.phys.Vec3;
+
 
 @Mixin(value = Camera.class, priority = 2000)
 public class CameraMixin {
@@ -17,7 +19,7 @@ public class CameraMixin {
             float yOffset = net.dndats.hackersandslashers.client.viewport.CameraEffects.getCurrentAnimYOffset();
             if (yOffset != 0f) {
                 Camera camera = (Camera) (Object) this;
-                net.minecraft.world.phys.Vec3 pos = camera.getPosition();
+                Vec3 pos = camera.getPosition();
                 // Move position strictly on global Y axis
                 camera.setPosition(pos.x, pos.y + yOffset, pos.z);
             }

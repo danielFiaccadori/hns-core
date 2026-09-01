@@ -17,12 +17,15 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+
 
 public class HnSPlayerAttackController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
-    public net.minecraft.resources.ResourceLocation currentAnim = null;
+    public ResourceLocation currentAnim = null;
     public boolean isCancelling = false;
 
     // ─── Aim-Following Tuning Constants ──────────────────────────────────────────
@@ -169,7 +172,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
     @Override
     public boolean replaceAnimationWithFade(
             com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
-            net.minecraft.resources.ResourceLocation resourceLocation) {
+            ResourceLocation resourceLocation) {
         if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
             this.isCancelling = true;
         } else {
@@ -319,7 +322,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                 float curve = (float) Math.sin(progress * Math.PI);
                 
                 double reachAttribute = player.getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.ATTACK_REACH);
-                net.minecraft.world.item.ItemStack weapon = net.dndats.hackersandslashers.utils.helper.PlayerHelper.getLastAttackItem(player);
+                ItemStack weapon = net.dndats.hackersandslashers.utils.helper.PlayerHelper.getLastAttackItem(player);
                 if (weapon == null || weapon.isEmpty()) {
                     weapon = player.getMainHandItem();
                 }

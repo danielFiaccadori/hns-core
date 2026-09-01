@@ -14,6 +14,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
 
 public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float damageMultiplier, boolean hasExactHitPos, double hitX, double hitY, double hitZ, HitType hitType, double moveDirX, double moveDirY, double moveDirZ, String impactSound) implements CustomPacketPayload {
 
@@ -61,7 +64,7 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
 
             if (target instanceof LivingEntity victim && victim.isAlive() && !target.isVehicle()) {
 
-                double maxReach = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE);
+                double maxReach = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
                 double distanceToTarget = player.distanceTo(target);
 
                 // Validation: Target must be within interaction range + leniency (target width + lag comp)
@@ -69,7 +72,7 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                     return; 
                 }
 
-                float safeDamageMultiplier = net.minecraft.util.Mth.clamp(message.damageMultiplier(), 0.0f, 10.0f);
+                float safeDamageMultiplier = Mth.clamp(message.damageMultiplier(), 0.0f, 10.0f);
 
                 AttackContext.setHitboxAttack(true);
                 AttackContext.setIsPowerAttack(message.isPowerAttack());

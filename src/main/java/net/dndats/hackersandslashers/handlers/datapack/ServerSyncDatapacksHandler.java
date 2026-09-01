@@ -11,6 +11,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.Map;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class ServerSyncDatapacksHandler {
@@ -18,7 +22,7 @@ public class ServerSyncDatapacksHandler {
     private static final Gson GSON = new Gson();
 
     @SubscribeEvent
-    public static void onDatapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
         Gson gson = new Gson();
 
         Map<String, WeaponStatOverride> stringWeapons = new java.util.HashMap<>();
@@ -33,10 +37,10 @@ public class ServerSyncDatapacksHandler {
         S2C_PacketSyncCombatData packet = new S2C_PacketSyncCombatData(weaponsJsonStr, movesJsonStr);
 
         if (event.getPlayer() != null) {
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer((net.minecraft.server.level.ServerPlayer) event.getPlayer(), packet);
+            PacketDistributor.sendToPlayer((ServerPlayer) event.getPlayer(), packet);
         } else {
-            for (net.minecraft.server.level.ServerPlayer player : event.getPlayerList().getPlayers()) {
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, packet);
+            for (ServerPlayer player : event.getPlayerList().getPlayers()) {
+                PacketDistributor.sendToPlayer(player, packet);
             }
         }
     }

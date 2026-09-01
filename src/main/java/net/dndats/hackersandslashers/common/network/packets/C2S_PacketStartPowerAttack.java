@@ -9,6 +9,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.network.codec.ByteBufCodecs;
+
 
 public record C2S_PacketStartPowerAttack(float remainingCost) implements CustomPacketPayload {
 
@@ -17,7 +19,7 @@ public record C2S_PacketStartPowerAttack(float remainingCost) implements CustomP
 
     public static final StreamCodec<RegistryFriendlyByteBuf, C2S_PacketStartPowerAttack> STREAM_CODEC =
             StreamCodec.composite(
-                    net.minecraft.network.codec.ByteBufCodecs.FLOAT, C2S_PacketStartPowerAttack::remainingCost,
+                    ByteBufCodecs.FLOAT, C2S_PacketStartPowerAttack::remainingCost,
                     C2S_PacketStartPowerAttack::new
             );
 

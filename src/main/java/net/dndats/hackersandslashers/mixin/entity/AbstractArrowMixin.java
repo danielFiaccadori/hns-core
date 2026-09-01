@@ -9,6 +9,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.world.item.ItemStack;
+
 
 @Mixin(AbstractArrow.class)
 public abstract class AbstractArrowMixin {
@@ -29,11 +31,11 @@ public abstract class AbstractArrowMixin {
     }
 
     @org.spongepowered.asm.mixin.Shadow
-    protected abstract net.minecraft.world.item.ItemStack getPickupItem();
+    protected abstract ItemStack getPickupItem();
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void hns$tickProjectileTrail(CallbackInfo ci) {
-        net.minecraft.world.item.ItemStack stack = this.getPickupItem();
+        ItemStack stack = this.getPickupItem();
         net.dndats.hackersandslashers.impl.combat.mechanics.combo.ProjectileTrailManager.tickProjectile((AbstractArrow) (Object) this, stack);
     }
 }

@@ -37,6 +37,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Random;
+import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
 
 public class ParryManager {
 
@@ -73,12 +76,12 @@ public class ParryManager {
             float damageIncoming = event.getAmount();
             float damageAbsorbed = damageIncoming * (damageReduction / 100.0f);
 
-            float damageAfterArmor = net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(
+            float damageAfterArmor = CombatRules.getDamageAfterAbsorb(
                     player,
                     event.getAmount(), 
                     event.getSource(),
                     (float) player.getArmorValue(), 
-                    (float) player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS)
+                    (float) player.getAttributeValue(Attributes.ARMOR_TOUGHNESS)
             );
             
             float cost = (damageAfterArmor >= player.getHealth()) 

@@ -8,6 +8,12 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.enchantment.Enchantments;
+
 
 public record C2S_PacketTriggerSweepAttack(float damage, float targetYaw) implements CustomPacketPayload {
 
@@ -30,9 +36,9 @@ public record C2S_PacketTriggerSweepAttack(float damage, float targetYaw) implem
         context.enqueueWork(() -> {
             ServerPlayer player = (ServerPlayer) context.player();
 
-            int sweepLevel = player.getMainHandItem().getEnchantmentLevel(player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SWEEPING_EDGE));
+            int sweepLevel = player.getMainHandItem().getEnchantmentLevel(player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SWEEPING_EDGE));
             float damageMultiplier = sweepLevel * 0.10f;
-            float baseDamage = (float) player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+            float baseDamage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
             float safeDamage = baseDamage * damageMultiplier;
 
             SweepingWaveEntity wave = new SweepingWaveEntity(player.level(), player, safeDamage, 1.0f, message.targetYaw());
@@ -40,8 +46,8 @@ public record C2S_PacketTriggerSweepAttack(float damage, float targetYaw) implem
             player.level().addFreshEntity(wave);
 
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                    net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP,
-                    net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.5f);
+                    SoundEvents.PLAYER_ATTACK_SWEEP,
+                    SoundSource.PLAYERS, 1.0f, 1.5f);
         });
     }
 

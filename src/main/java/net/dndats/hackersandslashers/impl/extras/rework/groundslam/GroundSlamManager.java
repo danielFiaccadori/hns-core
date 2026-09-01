@@ -16,6 +16,9 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.util.Brightness;
+import net.minecraft.world.level.LightLayer;
+
 
 /**
  * Manages the ground slam terrain distortion VFX.
@@ -86,9 +89,9 @@ public class GroundSlamManager {
                 ));
 
                 // Sample light from the block above to get the actual surface lighting
-                int blockLight = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos.above());
-                int skyLight = level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos.above());
-                ((DisplayAccessor) display).HnS$setBrightnessOverride(new net.minecraft.util.Brightness(blockLight, skyLight));
+                int blockLight = level.getBrightness(LightLayer.BLOCK, pos.above());
+                int skyLight = level.getBrightness(LightLayer.SKY, pos.above());
+                ((DisplayAccessor) display).HnS$setBrightnessOverride(new Brightness(blockLight, skyLight));
 
                 level.addFreshEntity(display);
 

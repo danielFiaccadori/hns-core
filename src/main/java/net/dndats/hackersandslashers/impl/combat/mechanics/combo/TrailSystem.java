@@ -19,6 +19,12 @@ import org.joml.Vector3f;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class TrailSystem {
@@ -142,10 +148,10 @@ public class TrailSystem {
 
         float scale = 1.0f;
         Minecraft mc = Minecraft.getInstance();
-        net.minecraft.world.entity.LivingEntity living = null;
+        LivingEntity living = null;
         if (mc.level != null) {
-            net.minecraft.world.entity.Entity entity = mc.level.getEntity(entityId);
-            if (entity instanceof net.minecraft.world.entity.LivingEntity le) {
+            Entity entity = mc.level.getEntity(entityId);
+            if (entity instanceof LivingEntity le) {
                 living = le;
                 scale = (float) living.getAttributeValue(Attributes.SCALE);
             }
@@ -187,7 +193,7 @@ public class TrailSystem {
                 float ry = (living.getRandom().nextFloat() - 0.5f) * 0.1f;
                 float rz = (living.getRandom().nextFloat() - 0.5f) * 0.1f;
                 
-                mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.BUBBLE, pos.x() + rx, pos.y() + ry, pos.z() + rz, 0, 0, 0);
+                mc.level.addParticle(ParticleTypes.BUBBLE, pos.x() + rx, pos.y() + ry, pos.z() + rz, 0, 0, 0);
             }
             // Skip recording trail mesh
             return;
@@ -223,8 +229,8 @@ public class TrailSystem {
                         if (living == null) continue;
                         boolean hasEnchantment = false;
                         try {
-                            boolean isMainHand = (living.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) == isLeftHand;
-                            net.minecraft.world.item.ItemStack attackItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
+                            boolean isMainHand = (living.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
+                            ItemStack attackItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
                             var holder = net.dndats.hackersandslashers.utils.helper.ItemHelper.getEnchantmentHolder(living.level(), layer.getCondition());
                             if (attackItem.getEnchantmentLevel(holder) > 0) {
                                 hasEnchantment = true;
@@ -273,7 +279,7 @@ public class TrailSystem {
                 if (steps > 1) {
                     Vector3f pivot = new Vector3f(baseCopy);
                     if (mc.level != null) {
-                        net.minecraft.world.entity.Entity entity = mc.level.getEntity(entityId);
+                        Entity entity = mc.level.getEntity(entityId);
                         if (entity != null) {
                             pivot = new Vector3f((float)entity.getX(), (float)entity.getY() + entity.getEyeHeight() - 0.2f, (float)entity.getZ());
                         }

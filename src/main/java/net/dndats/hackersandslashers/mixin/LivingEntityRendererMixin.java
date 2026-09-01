@@ -12,6 +12,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.effect.MobEffects;
+
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extends EntityModel<T>> {
@@ -19,14 +24,14 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     // Removes the default red damage flash overlay
 
     @Inject(method = "getRenderType", at = @At("RETURN"), cancellable = true)
-    private void HnS$forceTranslucentRenderType(T entity, boolean bodyVisible, boolean translucent, boolean glowing, CallbackInfoReturnable<net.minecraft.client.renderer.RenderType> cir) {
-        if (entity == net.minecraft.client.Minecraft.getInstance().player) {
+    private void HnS$forceTranslucentRenderType(T entity, boolean bodyVisible, boolean translucent, boolean glowing, CallbackInfoReturnable<RenderType> cir) {
+        if (entity == Minecraft.getInstance().player) {
             boolean hasAbsolute = entity.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH));
-            if (!hasAbsolute && entity.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY)) {
+            if (!hasAbsolute && entity.hasEffect(MobEffects.INVISIBILITY)) {
                 float alpha = net.dndats.hackersandslashers.client.viewport.StealthClientManager.getShadowFormIntensity(entity.getUUID());
                 if (alpha < 1.0f) {
                     LivingEntityRenderer<T, M> renderer = (LivingEntityRenderer<T, M>) (Object) this;
-                    cir.setReturnValue(net.minecraft.client.renderer.RenderType.entityTranslucent(renderer.getTextureLocation(entity)));
+                    cir.setReturnValue(RenderType.entityTranslucent(renderer.getTextureLocation(entity)));
                 }
             }
         }
@@ -49,12 +54,12 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
                     target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"
             )
     )
-    private void HnS$modifyRenderOverlay(Args args, T entity, float entityYaw, float partialTicks, com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
+    private void HnS$modifyRenderOverlay(Args args, T entity, float entityYaw, float partialTicks, com.mojang.blaze3d.vertex.PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         int color = -1;
 
-        if (entity == net.minecraft.client.Minecraft.getInstance().player) {
+        if (entity == Minecraft.getInstance().player) {
             boolean hasAbsolute = entity.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH));
-            if (!hasAbsolute && entity.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY)) {
+            if (!hasAbsolute && entity.hasEffect(MobEffects.INVISIBILITY)) {
                 float alpha = net.dndats.hackersandslashers.client.viewport.StealthClientManager.getShadowFormIntensity(entity.getUUID());
                 if (alpha < 1.0f) {
                     int alphaInt = (int) (alpha * 255.0f);

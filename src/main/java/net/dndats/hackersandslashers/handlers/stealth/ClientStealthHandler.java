@@ -23,6 +23,9 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+
 
 import static net.dndats.hackersandslashers.debug.DebugManager.drawTextureBillboard;
 
@@ -118,8 +121,8 @@ public class ClientStealthHandler {
         }
     }
 
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
-    public static void forceRenderHandInShadowForm(net.neoforged.neoforge.client.event.RenderHandEvent event) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void forceRenderHandInShadowForm(RenderHandEvent event) {
         Player player = Minecraft.getInstance().player;
         if (player != null && event.isCanceled()) {
             float alpha = StealthClientManager.getShadowFormIntensity(player.getUUID());

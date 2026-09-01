@@ -11,6 +11,8 @@ import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.entity.player.Player;
+
 
 /**
  * Represents the root data structure of a weapon preset and override JSON file.
@@ -308,11 +310,11 @@ public class WeaponStatOverride {
         
         public java.util.Map<String, StanceAnimation> mounted = new java.util.HashMap<>();
 
-        private boolean hasUltimateStance(net.minecraft.world.entity.player.Player player) {
+        private boolean hasUltimateStance(Player player) {
             return player != null && !onUltimateStance.isEmpty() && net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
         }
 
-        private boolean isMounted(net.minecraft.world.entity.player.Player player) {
+        private boolean isMounted(Player player) {
             return player != null && net.dndats.hackersandslashers.utils.helper.PlayerHelper.isMounted(player);
         }
 
@@ -321,10 +323,10 @@ public class WeaponStatOverride {
          *
          * @return the idle animation ID
          */
-        public String getOnIdle(net.minecraft.world.entity.player.Player player) {
+        public String getOnIdle(Player player) {
             return getOnIdle(player, false);
         }
-        public String getOnIdle(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) { 
+        public String getOnIdle(Player player, boolean isFirstPerson) { 
             if (isMounted(player) && mounted.containsKey("onIdle")) return mounted.get("onIdle").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onIdle")) return onUltimateStance.get("onIdle").get(isFirstPerson);
             return onIdle != null ? onIdle.get(isFirstPerson) : null;
@@ -337,10 +339,10 @@ public class WeaponStatOverride {
          *
          * @return the walking animation ID or fallback
          */
-        public String getOnWalk(net.minecraft.world.entity.player.Player player) {
+        public String getOnWalk(Player player) {
             return getOnWalk(player, false);
         }
-        public String getOnWalk(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnWalk(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onWalk")) return mounted.get("onWalk").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onWalk")) return onUltimateStance.get("onWalk").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onIdle")) return onUltimateStance.get("onIdle").get(isFirstPerson);
@@ -352,10 +354,10 @@ public class WeaponStatOverride {
          *
          * @return the sprinting animation ID or fallback
          */
-        public String getOnSprint(net.minecraft.world.entity.player.Player player) {
+        public String getOnSprint(Player player) {
             return getOnSprint(player, false);
         }
-        public String getOnSprint(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnSprint(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onSprint")) return mounted.get("onSprint").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onSprint")) return onUltimateStance.get("onSprint").get(isFirstPerson);
             return onSprint != null && onSprint.get(isFirstPerson) != null ? onSprint.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : getOnWalk(player, false));
@@ -366,82 +368,82 @@ public class WeaponStatOverride {
          *
          * @return the sneaking animation ID or fallback
          */
-        public String getOnSneak(net.minecraft.world.entity.player.Player player) {
+        public String getOnSneak(Player player) {
             return getOnSneak(player, false);
         }
-        public String getOnSneak(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnSneak(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onSneak")) return mounted.get("onSneak").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onSneak")) return onUltimateStance.get("onSneak").get(isFirstPerson);
             return onSneak != null && onSneak.get(isFirstPerson) != null ? onSneak.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : "idle");
         }
 
-        public String getOnRoll(net.minecraft.world.entity.player.Player player) {
+        public String getOnRoll(Player player) {
             return getOnRoll(player, false);
         }
-        public String getOnRoll(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnRoll(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onRoll")) return mounted.get("onRoll").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onRoll")) return onUltimateStance.get("onRoll").get(isFirstPerson);
             return onRoll != null ? onRoll.get(isFirstPerson) : null;
         }
 
-        public String getOnDash(net.minecraft.world.entity.player.Player player) {
+        public String getOnDash(Player player) {
             return getOnDash(player, false);
         }
-        public String getOnDash(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnDash(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onDash")) return mounted.get("onDash").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onDash")) return onUltimateStance.get("onDash").get(isFirstPerson);
             return onDash != null ? onDash.get(isFirstPerson) : null;
         }
 
-        public String getOnKickOff(net.minecraft.world.entity.player.Player player) {
+        public String getOnKickOff(Player player) {
             return getOnKickOff(player, false);
         }
-        public String getOnKickOff(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnKickOff(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onKickOff")) return mounted.get("onKickOff").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onKickOff")) return onUltimateStance.get("onKickOff").get(isFirstPerson);
             return onKickOff != null ? onKickOff.get(isFirstPerson) : null;
         }
 
-        public String getOnAirDash(net.minecraft.world.entity.player.Player player) {
+        public String getOnAirDash(Player player) {
             return getOnAirDash(player, false);
         }
-        public String getOnAirDash(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnAirDash(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onAirDash")) return mounted.get("onAirDash").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onAirDash")) return onUltimateStance.get("onAirDash").get(isFirstPerson);
             return onAirDash != null ? onAirDash.get(isFirstPerson) : null;
         }
 
-        public String getOnAirRoll(net.minecraft.world.entity.player.Player player) {
+        public String getOnAirRoll(Player player) {
             return getOnAirRoll(player, false);
         }
-        public String getOnAirRoll(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnAirRoll(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onAirRoll")) return mounted.get("onAirRoll").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onAirRoll")) return onUltimateStance.get("onAirRoll").get(isFirstPerson);
             return onAirRoll != null ? onAirRoll.get(isFirstPerson) : null;
         }
 
-        public String getOnVault(net.minecraft.world.entity.player.Player player) {
+        public String getOnVault(Player player) {
             return getOnVault(player, false);
         }
-        public String getOnVault(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnVault(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onVault")) return mounted.get("onVault").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onVault")) return onUltimateStance.get("onVault").get(isFirstPerson);
             return onVault != null ? onVault.get(isFirstPerson) : null;
         }
 
-        public String getOnBash(net.minecraft.world.entity.player.Player player) {
+        public String getOnBash(Player player) {
             return getOnBash(player, false);
         }
-        public String getOnBash(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnBash(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onBash")) return mounted.get("onBash").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onBash")) return onUltimateStance.get("onBash").get(isFirstPerson);
             return onBash != null ? onBash.get(isFirstPerson) : null;
         }
 
-        public String getOnGrappleHold(net.minecraft.world.entity.player.Player player) {
+        public String getOnGrappleHold(Player player) {
             return getOnGrappleHold(player, false);
         }
-        public String getOnGrappleHold(net.minecraft.world.entity.player.Player player, boolean isFirstPerson) {
+        public String getOnGrappleHold(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onGrappleHold")) return mounted.get("onGrappleHold").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onGrappleHold")) return onUltimateStance.get("onGrappleHold").get(isFirstPerson);
             return onGrappleHold != null && onGrappleHold.get(isFirstPerson) != null ? onGrappleHold.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : null);

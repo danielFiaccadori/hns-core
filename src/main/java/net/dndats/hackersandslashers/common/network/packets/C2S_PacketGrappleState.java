@@ -6,6 +6,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.network.PacketDistributor;
+
 
 public record C2S_PacketGrappleState(int targetId, boolean isGrappling, boolean isGrappledToBack) implements CustomPacketPayload {
 
@@ -27,7 +31,7 @@ public record C2S_PacketGrappleState(int targetId, boolean isGrappling, boolean 
 
     public void handle(IPayloadContext context) {
         context.enqueueWork(() -> {
-            net.minecraft.world.entity.player.Player player = context.player();
+            Player player = context.player();
             if (player != null) {
                 // If grappling, we set no gravity to prevent the server pulling the player down
                 player.setNoGravity(isGrappling);
@@ -36,8 +40,8 @@ public record C2S_PacketGrappleState(int targetId, boolean isGrappling, boolean 
                 data.setGrappledTargetId(targetId);
                 data.setGrappledToBack(isGrappledToBack);
 
-                if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(serverPlayer, new S2C_PacketGrappleSync(player.getId(), targetId, isGrappling));
+                if (player instanceof ServerPlayer serverPlayer) {
+                    PacketDistributor.sendToPlayersTrackingEntityAndSelf(serverPlayer, new S2C_PacketGrappleSync(player.getId(), targetId, isGrappling));
                 }
             }
         });

@@ -25,6 +25,10 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 import java.util.List;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class CombatParkourHandler {
@@ -73,14 +77,14 @@ public class CombatParkourHandler {
                         }
                     }
                     if (powerStep != null && powerStep.jumpImpulseStrength != null && powerStep.jumpImpulseStrength > 0.0f) {
-                        net.minecraft.world.phys.Vec3 vel = player.getDeltaMovement();
+                        Vec3 vel = player.getDeltaMovement();
                         player.setDeltaMovement(vel.add(0, powerStep.jumpImpulseStrength, 0));
                     }
                 }
             }
 
             boolean isTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
-            boolean hasShield = player.getOffhandItem().getItem() instanceof net.minecraft.world.item.ShieldItem;
+            boolean hasShield = player.getOffhandItem().getItem() instanceof ShieldItem;
             ClientCombatState state = ComboManager.getState(player);
 
             // Grapple Start
@@ -97,16 +101,16 @@ public class CombatParkourHandler {
                         state.currentLastAttackComboTicker = 0;
                         state.grappleBasicAttackCount = 0;
                         state.grapplePowerAttackCount = 0;
-                        net.minecraft.world.phys.Vec3 diff = player.position().subtract(target.position());
+                        Vec3 diff = player.position().subtract(target.position());
                         double distance = diff.horizontalDistance();
                         double minDistance = (player.getBbWidth() + target.getBbWidth()) / 2.0;
                         double maxDistance = minDistance + 0.5;
                         
                         if (distance < minDistance || distance == 0) {
-                            if (distance == 0) diff = new net.minecraft.world.phys.Vec3(1, diff.y, 0); // fallback
-                            diff = new net.minecraft.world.phys.Vec3(diff.x, 0, diff.z).normalize().scale(minDistance).add(0, diff.y, 0);
+                            if (distance == 0) diff = new Vec3(1, diff.y, 0); // fallback
+                            diff = new Vec3(diff.x, 0, diff.z).normalize().scale(minDistance).add(0, diff.y, 0);
                         } else if (distance > maxDistance) {
-                            diff = new net.minecraft.world.phys.Vec3(diff.x, 0, diff.z).normalize().scale(maxDistance).add(0, diff.y, 0);
+                            diff = new Vec3(diff.x, 0, diff.z).normalize().scale(maxDistance).add(0, diff.y, 0);
                         }
                         
                         // Store the offset in local space relative to the target's rotation
@@ -115,11 +119,11 @@ public class CombatParkourHandler {
                         state.lastTargetYRot = target.getYRot();
                         
                         // Check if player is behind the mob (dot product < 0.0 means behind 180 deg)
-                        net.minecraft.world.phys.Vec3 mobLook = net.minecraft.world.phys.Vec3.directionFromRotation(0, target.yBodyRot).normalize();
-                        net.minecraft.world.phys.Vec3 mobToPlayer = new net.minecraft.world.phys.Vec3(diff.x, 0, diff.z).normalize();
+                        Vec3 mobLook = Vec3.directionFromRotation(0, target.yBodyRot).normalize();
+                        Vec3 mobToPlayer = new Vec3(diff.x, 0, diff.z).normalize();
                         boolean isBehind = mobToPlayer.dot(mobLook) < 0.0;
                         
-                        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(target.getId(), true, isBehind));
+                        PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(target.getId(), true, isBehind));
                     }
                 }
             }
@@ -127,7 +131,7 @@ public class CombatParkourHandler {
             // Dead entity check
             if (state.grappledEntity != null && !state.grappledEntity.isAlive()) {
                 state.grappledEntity = null;
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
+                PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
             }
 
             // Grapple Tick
@@ -135,7 +139,7 @@ public class CombatParkourHandler {
                 if (state.grappledEntity.distanceToSqr(player) > 16.0) {
                     // Target got too far, break grapple
                     state.grappledEntity = null;
-                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
+                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
                 } else {
                     CombatParkourManager.tickGrapple(player, state.grappledEntity);
                     state.grappleTicks++;
@@ -159,7 +163,7 @@ public class CombatParkourHandler {
                 }
                 
                 state.grappledEntity = null;
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
+                PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
             }
 
             // -- Roll Logic --

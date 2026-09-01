@@ -29,6 +29,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class PlayerAnimator {
 
@@ -60,7 +61,7 @@ public class PlayerAnimator {
                 String soundId = soundData.getSound();
 
                 if (soundId != null && !soundId.isEmpty()) {
-                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(soundId));
+                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(soundId));
                 }
                 return EventResult.PASS;
             });

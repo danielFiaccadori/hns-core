@@ -2,6 +2,10 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
 
 @OnlyIn(Dist.CLIENT)
 public class ClientCombatState {
@@ -49,8 +53,8 @@ public class ClientCombatState {
 
     public java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> pendingAttackSounds = new java.util.ArrayList<>();
 
-    public net.minecraft.world.item.ItemStack lastMainHandItem = net.minecraft.world.item.ItemStack.EMPTY;
-    public net.minecraft.world.item.ItemStack lastOffHandItem = net.minecraft.world.item.ItemStack.EMPTY;
+    public ItemStack lastMainHandItem = ItemStack.EMPTY;
+    public ItemStack lastOffHandItem = ItemStack.EMPTY;
 
     // Parkour System State
     public boolean hasPerformedAirRoll = false;
@@ -61,9 +65,9 @@ public class ClientCombatState {
     public float vaultTiltZ = 0f;
     public int vaultAnimStartTick = -1;
 
-    public net.minecraft.world.entity.LivingEntity grappledEntity = null;
+    public LivingEntity grappledEntity = null;
     public int grappleTicks = 0;
-    public net.minecraft.world.phys.Vec3 grappleLocalOffset = null;
+    public Vec3 grappleLocalOffset = null;
     public float lastTargetYRot = 0f;
     public int grappleBasicAttackCount = 0;
     public int grapplePowerAttackCount = 0;

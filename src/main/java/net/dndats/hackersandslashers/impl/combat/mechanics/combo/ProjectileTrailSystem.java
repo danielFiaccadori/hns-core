@@ -17,6 +17,8 @@ import org.joml.Vector3f;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.entity.Entity;
+
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ProjectileTrailSystem {
@@ -110,7 +112,7 @@ public class ProjectileTrailSystem {
 
             var rawPoints = new java.util.ArrayList<>(points);
 
-            net.minecraft.world.entity.Entity entity = mc.level.getEntity(entry.getKey());
+            Entity entity = mc.level.getEntity(entry.getKey());
             if (entity != null) {
                 float pt = event.getPartialTick().getGameTimeDeltaPartialTick(true);
                 Vector3f currentPos = new Vector3f(

@@ -5,6 +5,7 @@ import com.zigythebird.playeranimcore.enums.PlayState;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 
+
 public class HnSPlayerPoseActionController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
@@ -24,7 +25,7 @@ public class HnSPlayerPoseActionController extends PlayerAnimationController {
     @Override
     public boolean replaceAnimationWithFade(
             com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
-            net.minecraft.resources.ResourceLocation resourceLocation) {
+            ResourceLocation resourceLocation) {
         // Only track real animations, not the idle.json cancel placeholder
         if (resourceLocation != null && !resourceLocation.getPath().equals("idle")) {
             this.currentAnim = resourceLocation;

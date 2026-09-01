@@ -28,6 +28,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.resources.ResourceLocation;
+
 
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
@@ -209,7 +211,7 @@ public class ItemInHandRendererMixin {
                 // Floor minimum to prevent trails from dying too fast
                 dynamicLifetime = Math.max(200L, dynamicLifetime);
 
-                net.minecraft.resources.ResourceLocation trailTexture = null;
+                ResourceLocation trailTexture = null;
                 String particleStr = null;
                 
                 if (player == Minecraft.getInstance().player) {
@@ -237,13 +239,13 @@ public class ItemInHandRendererMixin {
                 }
                 
                 if (particleStr != null && !particleStr.isEmpty()) {
-                    trailTexture = net.minecraft.resources.ResourceLocation.parse(particleStr);
+                    trailTexture = ResourceLocation.parse(particleStr);
                 }
 
                 if (net.dndats.hackersandslashers.config.ClientConfig.DEBUG_MOB_DETECTION.get()) {
                     worldTrailStart = worldHitboxStart;
                     worldTrailEnd = worldHitboxEnd;
-                    trailTexture = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(net.dndats.hackersandslashers.HackersAndSlashers.MODID, "trail_debug");
+                    trailTexture = ResourceLocation.fromNamespaceAndPath(net.dndats.hackersandslashers.HackersAndSlashers.MODID, "trail_debug");
                     dynamicLifetime = 1500L;
                 }
 

@@ -15,6 +15,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.world.entity.ai.memory.MemoryStatus;
+
 
 public class TargetSelectorHelper {
 
@@ -56,7 +58,7 @@ public class TargetSelectorHelper {
         if (TargetSelectorHelper.getTargets(mob).isEmpty()) EntityHelper.setAlertState(mob, AlertState.IDLING);
 
         //TODO: testar se isso tá funcionando contra mobs com IA de tipo brain
-        if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, net.minecraft.world.entity.ai.memory.MemoryStatus.REGISTERED)) {
+        if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) {
             Optional<LivingEntity> currentBrainTarget = mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET);
 
             if (currentBrainTarget.isPresent() && currentBrainTarget.get() == player) {

@@ -19,6 +19,8 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.minecraft.tags.FluidTags;
+
 
 @OnlyIn(Dist.CLIENT)
 public class OverlayHelper {
@@ -125,7 +127,7 @@ public class OverlayHelper {
         int startX = (width / 2) + 10 + xOffset;
         int posY = height - 39 - textureHeight + 20 + yOffset;
 
-        boolean hasBubbles = player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
+        boolean hasBubbles = player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
         if (hasBubbles) {
             posY -= 10;
         }
@@ -236,7 +238,7 @@ public class OverlayHelper {
 
         int startX = (width / 2) + 10 + xOffset;
         int energyPosY = height - 39 - 7 + 20 + yOffset;
-        boolean hasBubbles = player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
+        boolean hasBubbles = player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
         if (hasBubbles) {
             energyPosY -= 10;
         }

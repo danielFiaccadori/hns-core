@@ -33,6 +33,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+
 import java.util.*;
 
 public class EntityHelper {
@@ -197,7 +198,7 @@ public class EntityHelper {
         if (!mob.level().isClientSide) {
             byte currentLevelByte = (byte) data.getAlertForPlayer(player);
             if (data.shouldSyncSightLevel(player, currentLevelByte)) {
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(mob, 
+                PacketDistributor.sendToPlayersTrackingEntity(mob, 
                     new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncMobSightLevel(mob.getId(), player.getUUID(), currentLevelByte));
             }
         }
@@ -243,7 +244,7 @@ public class EntityHelper {
         if (entity == null) {
             throw new IllegalArgumentException("Entity cannot be null.");
         }
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersInDimension((ServerLevel) source.level(), new S2C_PacketSpawnStaggerParticle(entity.getId(), duration));
+        PacketDistributor.sendToPlayersInDimension((ServerLevel) source.level(), new S2C_PacketSpawnStaggerParticle(entity.getId(), duration));
         entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false));
     }
 

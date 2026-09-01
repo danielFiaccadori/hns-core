@@ -9,12 +9,15 @@ import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifie
 import net.minecraft.client.player.AbstractClientPlayer;
 
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+
 
 public class HnSPlayerActionController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
-    public net.minecraft.resources.ResourceLocation currentAnim = null;
+    public ResourceLocation currentAnim = null;
     public boolean isCancelling = false;
 
     public HnSPlayerActionController(AbstractClientPlayer player) {
@@ -49,7 +52,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
             // Only update the blend weight once per entity render to avoid super-speed
             // lerping
             if (partName.equals("body")) {
-                state.chargeBlendWeight = net.minecraft.util.Mth.lerp(0.15f, state.chargeBlendWeight, targetCharge);
+                state.chargeBlendWeight = Mth.lerp(0.15f, state.chargeBlendWeight, targetCharge);
             }
             float cw = state.chargeBlendWeight;
 
@@ -93,7 +96,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
                 case "right_arm", "left_arm" -> {
                     // Mantenha os braços "retinhos" em relação à pose (ignora o pitch da câmera)
-                    rotX = net.minecraft.util.Mth.lerp(cw, pitchRad - spineTotalRotation, 0f);
+                    rotX = Mth.lerp(cw, pitchRad - spineTotalRotation, 0f);
                     rotY = 0;
                     rotZ = 0;
                 }
@@ -174,7 +177,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
     @Override
     public boolean replaceAnimationWithFade(
             com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
-            net.minecraft.resources.ResourceLocation resourceLocation) {
+            ResourceLocation resourceLocation) {
         if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
             this.isCancelling = true;
         } else {

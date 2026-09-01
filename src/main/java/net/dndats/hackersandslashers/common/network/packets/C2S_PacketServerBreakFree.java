@@ -12,6 +12,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.network.chat.Component;
+
 
 public record C2S_PacketServerBreakFree() implements CustomPacketPayload {
 
@@ -34,7 +36,7 @@ public record C2S_PacketServerBreakFree() implements CustomPacketPayload {
                 }
 
             }).exceptionally(e -> {
-                context.connection().disconnect(net.minecraft.network.chat.Component.literal(e.getMessage()));
+                context.connection().disconnect(Component.literal(e.getMessage()));
                 return null;
             });
         }

@@ -15,6 +15,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import net.minecraft.network.chat.Component;
+
 
 public record C2S_PacketServerBashExecute() implements CustomPacketPayload {
 
@@ -45,7 +47,7 @@ public record C2S_PacketServerBashExecute() implements CustomPacketPayload {
                     SoundEffects.playBashSound(target);
                 }
             }).exceptionally(e -> {
-                context.connection().disconnect(net.minecraft.network.chat.Component.literal(e.getMessage()));
+                context.connection().disconnect(Component.literal(e.getMessage()));
                 return null;
             });
         }

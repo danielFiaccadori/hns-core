@@ -2,10 +2,12 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import org.joml.Vector3f;
+import net.minecraft.world.item.ItemStack;
+
 
 public class ProjectileTrailManager {
 
-    public static void tickProjectile(AbstractArrow arrow, net.minecraft.world.item.ItemStack projectileStack) {
+    public static void tickProjectile(AbstractArrow arrow, ItemStack projectileStack) {
         if (!arrow.level().isClientSide) return;
         
         // Se a flecha já grudou no chão, paramos de gerar pontos e o rastro gradualmente some

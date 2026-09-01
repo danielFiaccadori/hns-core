@@ -40,6 +40,8 @@ import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.util.Mth;
+
 
 public class DamageManager {
 
@@ -159,7 +161,7 @@ public class DamageManager {
         boolean isLethal = false;
         
         if (hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH) {
-            squashRatio = net.minecraft.util.Mth.clamp((float)event.getAmount() / target.getMaxHealth(), 0.1f, 0.95f);
+            squashRatio = Mth.clamp((float)event.getAmount() / target.getMaxHealth(), 0.1f, 0.95f);
             isLethal = (target.getHealth() - event.getAmount()) <= 0;
         }
 
@@ -206,7 +208,7 @@ public class DamageManager {
                 target.hasImpulse = true;
                 Vec3 currentMot = target.getDeltaMovement();
 
-                double resistance = Math.max(0.0, 1.0 - target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE));
+                double resistance = Math.max(0.0, 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 
                 target.setDeltaMovement(
                         currentMot.x / 2 + motX * resistance,

@@ -66,6 +66,10 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientHandler {
@@ -147,10 +151,10 @@ public class ClientHandler {
                     insertionIndex++;
                 }
                 
-                boolean isShiftDown = net.minecraft.client.gui.screens.Screen.hasShiftDown();
+                boolean isShiftDown = Screen.hasShiftDown();
                 int hiddenStatsCount = 0;
                 
-                List<com.mojang.datafixers.util.Either<net.minecraft.network.chat.FormattedText, net.minecraft.world.inventory.tooltip.TooltipComponent>> advancedElements = new ArrayList<>();
+                List<com.mojang.datafixers.util.Either<FormattedText, TooltipComponent>> advancedElements = new ArrayList<>();
 
                 CriticalStats criticalStats = DamageManager.calculateCriticalStats(stack, player);
                 float critMultiplier = criticalStats.getFinalRounded();
@@ -319,14 +323,14 @@ public class ClientHandler {
      * Recursively checks a Component and all its siblings for TranslatableContents
      * with keys matching vanilla attribute tooltip patterns.
      */
-    private static boolean containsVanillaAttributeKey(net.minecraft.network.chat.Component component) {
-        if (component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translatable) {
+    private static boolean containsVanillaAttributeKey(Component component) {
+        if (component.getContents() instanceof TranslatableContents translatable) {
             String key = translatable.getKey();
             if (key.startsWith("item.modifiers.") || key.startsWith("attribute.name.") || key.startsWith("attribute.modifier.") || key.startsWith("itemGroup.")) {
                 return true;
             }
         }
-        for (net.minecraft.network.chat.Component sibling : component.getSiblings()) {
+        for (Component sibling : component.getSiblings()) {
             if (containsVanillaAttributeKey(sibling)) {
                 return true;
             }
@@ -334,11 +338,11 @@ public class ClientHandler {
         return false;
     }
 
-    private static net.minecraft.network.chat.Component buildStatText(String value, String name, boolean isYellow) {
+    private static Component buildStatText(String value, String name, boolean isYellow) {
         int valColor = isYellow ? 0xFFFF55 : 0xFFFFFF; // Yellow if enchanted, white otherwise
-        net.minecraft.network.chat.MutableComponent valComp = net.minecraft.network.chat.Component.literal(" " + value)
+        MutableComponent valComp = Component.literal(" " + value)
                 .withStyle(style -> style.withColor(valColor).withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_BOLD_FONT));
-        net.minecraft.network.chat.MutableComponent nameComp = net.minecraft.network.chat.Component.literal(" " + name)
+        MutableComponent nameComp = Component.literal(" " + name)
                 .withStyle(style -> style.withColor(0xAAAAAA).withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_NORMAL_FONT));
         return valComp.append(nameComp);
     }

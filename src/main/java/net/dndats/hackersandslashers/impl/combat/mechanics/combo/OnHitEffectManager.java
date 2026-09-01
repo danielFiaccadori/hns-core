@@ -5,6 +5,8 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.phys.Vec3;
+
 
 public class OnHitEffectManager {
 
@@ -16,7 +18,7 @@ public class OnHitEffectManager {
         UUID id = entity.getUUID();
         SUSPENDED_ENTITIES.put(id, ticks);
         
-        net.minecraft.world.phys.Vec3 delta = entity.getDeltaMovement();
+        Vec3 delta = entity.getDeltaMovement();
         entity.setDeltaMovement(delta.x, 0, delta.z);
         entity.hasImpulse = true;
     }
@@ -33,7 +35,7 @@ public class OnHitEffectManager {
             } else {
                 SUSPENDED_ENTITIES.put(id, remainingTicks);
                 
-                net.minecraft.world.phys.Vec3 delta = living.getDeltaMovement();
+                Vec3 delta = living.getDeltaMovement();
                 living.setDeltaMovement(delta.x, 0, delta.z);
                 living.hasImpulse = true;
             }

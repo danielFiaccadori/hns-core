@@ -30,6 +30,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.enchantment.Enchantments;
+
 
 public class BladeTracker {
 
@@ -178,13 +183,13 @@ public class BladeTracker {
     public static void stopAttackWindow() {
         if (!isHitboxActive) return;
         isHitboxActive = false;
-        if (net.minecraft.client.Minecraft.getInstance().player != null) {
-            net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.clearCollisionModifier(net.minecraft.client.Minecraft.getInstance().player);
+        if (Minecraft.getInstance().player != null) {
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.clearCollisionModifier(Minecraft.getInstance().player);
         }
         
-        LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && currentShape == HitType.SLASH) {
-            int sweepLevel = player.getMainHandItem().getEnchantmentLevel(player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SWEEPING_EDGE));
+            int sweepLevel = player.getMainHandItem().getEnchantmentLevel(player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SWEEPING_EDGE));
             if (sweepLevel > 0) {
                 triggerSweepingEdge(player, sweepLevel);
             }
@@ -445,7 +450,7 @@ public class BladeTracker {
 
     private static void triggerSweepingEdge(LocalPlayer player, int level) {
         float damageMultiplier = level * 0.10f;
-        float baseDamage = (float) player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        float baseDamage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
         float sweepDamage = baseDamage * damageMultiplier;
 
         PacketDistributor.sendToServer(new C2S_PacketTriggerSweepAttack(sweepDamage, player.getYRot()));
@@ -577,7 +582,7 @@ public class BladeTracker {
         }
         
         if (tLastTip == null || tCurrentTip == null) return SwingDirection.ANY;
-        LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return SwingDirection.ANY;
 
         Vec3 lookVec = player.getViewVector(1.0f);

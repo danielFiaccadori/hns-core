@@ -16,6 +16,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+
 
 public record S2C_PacketSpawnStaggerParticle(int entityId, int duration) implements CustomPacketPayload {
 
@@ -46,8 +49,8 @@ public record S2C_PacketSpawnStaggerParticle(int entityId, int duration) impleme
         if (level == null) return;
 
         Entity entity = level.getEntity(message.entityId());
-        if (entity instanceof net.minecraft.world.entity.LivingEntity livingEntity) {
-            livingEntity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER, message.duration(), 0, false, false));
+        if (entity instanceof LivingEntity livingEntity) {
+            livingEntity.addEffect(new MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER, message.duration(), 0, false, false));
             VisualEffects.spawnParticles(
                     entity,
                     (thisLevel, ent) -> new StaggerIndicator(

@@ -4,6 +4,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+
 
 public class ActionSmokeParticle extends TextureSheetParticle {
     
@@ -24,8 +27,8 @@ public class ActionSmokeParticle extends TextureSheetParticle {
         this.hasPhysics = true;
         
         // Inherit ground color
-        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(x, y, z);
-        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+        BlockPos pos = BlockPos.containing(x, y, z);
+        BlockState state = level.getBlockState(pos);
         
         // Scan downwards up to 3 blocks to find solid ground
         for (int i = 0; i < 3; i++) {

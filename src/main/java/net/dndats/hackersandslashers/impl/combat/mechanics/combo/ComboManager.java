@@ -47,6 +47,10 @@ import java.util.ArrayList;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
 
 public class ComboManager {
 
@@ -377,14 +381,14 @@ public class ComboManager {
 
         String chosenMoveId = step.moveId;
         if (step.moveCritId != null) {
-            double range = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE);
+            double range = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
             net.dndats.hackersandslashers.common.data.WeaponStatsData stats = ItemHelper.getOrCalculateWeaponStats(attackItem, player);
             double attackRange = range * (stats != null ? stats.rangeMultiplier() : 1.0);
             
-            net.minecraft.world.phys.AABB sweepBox = player.getBoundingBox().inflate(attackRange);
-            java.util.List<net.minecraft.world.entity.LivingEntity> nearbyEntities = player.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, sweepBox, e -> e != player && e.isAlive() && !e.isSpectator());
+            AABB sweepBox = player.getBoundingBox().inflate(attackRange);
+            java.util.List<LivingEntity> nearbyEntities = player.level().getEntitiesOfClass(LivingEntity.class, sweepBox, e -> e != player && e.isAlive() && !e.isSpectator());
             
-            for (net.minecraft.world.entity.LivingEntity livingTarget : nearbyEntities) {
+            for (LivingEntity livingTarget : nearbyEntities) {
                 if (player.hasLineOfSight(livingTarget) && net.dndats.hackersandslashers.utils.helper.StealthHelper.isOnFov(player, livingTarget, 180)) {
                     if (net.dndats.hackersandslashers.common.setup.ModCriticalHits.RIPOSTE.get().canBeApplied(player, livingTarget) || 
                         net.dndats.hackersandslashers.common.setup.ModCriticalHits.SNEAK_ATTACK.get().canBeApplied(player, livingTarget)) {
@@ -480,8 +484,8 @@ public class ComboManager {
         if (player != null) {
             ClientCombatState state = getState(player);
             
-            boolean mainHandSwapped = !net.minecraft.world.item.ItemStack.isSameItem(player.getMainHandItem(), state.lastMainHandItem);
-            boolean offHandSwapped = !net.minecraft.world.item.ItemStack.isSameItem(player.getOffhandItem(), state.lastOffHandItem);
+            boolean mainHandSwapped = !ItemStack.isSameItem(player.getMainHandItem(), state.lastMainHandItem);
+            boolean offHandSwapped = !ItemStack.isSameItem(player.getOffhandItem(), state.lastOffHandItem);
 
             if (mainHandSwapped || offHandSwapped) {
                 if (state.currentMoveId != null || state.attackSlowdownTicks > 0 || state.isPowerAttackCharging || state.pressStartTick != -1) {
@@ -561,7 +565,7 @@ public class ComboManager {
                                 } else if (entry.getValue().startsWith("attack_window_end")) {
                                     onAttackWindowEnd(player);
                                 } else if (entry.getValue().contains(":")) {
-                                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(entry.getValue()));
+                                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(entry.getValue()));
                                 }
                             }
                         }
@@ -579,7 +583,7 @@ public class ComboManager {
                                 } else if (entry.getValue().startsWith("attack_window_end")) {
                                     onAttackWindowEnd(player);
                                 } else if (entry.getValue().contains(":")) {
-                                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(entry.getValue()));
+                                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(entry.getValue()));
                                 }
                             }
                         }
@@ -610,7 +614,7 @@ public class ComboManager {
                     targetReduction = state.currentAttackMovespeedReduction.preAttack;
                 }
             }
-            state.currentLerpedMovespeedReduction = net.minecraft.util.Mth.lerp(0.3f, state.currentLerpedMovespeedReduction, targetReduction);
+            state.currentLerpedMovespeedReduction = Mth.lerp(0.3f, state.currentLerpedMovespeedReduction, targetReduction);
             // ---------------------------------
 
             if (state.attackSlowdownTicks > 0) {
@@ -815,13 +819,13 @@ public class ComboManager {
         
         // Apply cached impulses at attack window start
         if (state.pendingDashImpulse != null && state.pendingDashImpulse > 0.0f && (!state.pendingImpulseRequiresForward || localPlayer.input.up)) {
-            net.minecraft.world.phys.Vec3 look = localPlayer.getLookAngle();
-            net.minecraft.world.phys.Vec3 dashVec;
+            Vec3 look = localPlayer.getLookAngle();
+            Vec3 dashVec;
             if (localPlayer.isInWater()) {
                 dashVec = look.scale(state.pendingDashImpulse);
             } else {
                 dashVec = localPlayer.onGround()
-                    ? new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z).normalize().scale(state.pendingDashImpulse)
+                    ? new Vec3(look.x, 0.0, look.z).normalize().scale(state.pendingDashImpulse)
                     : look.scale(state.pendingDashImpulse);
             }
             net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(localPlayer, localPlayer.getDeltaMovement().add(dashVec), true, 15, true);
@@ -867,9 +871,9 @@ public class ComboManager {
 
                 if (powerStep.attackMovespeedReduction != null) {
                     float targetSpeed = 1.0f - powerStep.attackMovespeedReduction.duringAttack;
-                    float progress = net.minecraft.util.Mth.clamp((float) holdDurationTicks / 20.0f, 0f, 1f); // max slowdown reached in 1 second
+                    float progress = Mth.clamp((float) holdDurationTicks / 20.0f, 0f, 1f); // max slowdown reached in 1 second
 
-                    return net.minecraft.util.Mth.lerp(progress, 1.0f, targetSpeed);
+                    return Mth.lerp(progress, 1.0f, targetSpeed);
                 }
             }
         }

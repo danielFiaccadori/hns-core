@@ -16,6 +16,8 @@ import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.resources.ResourceLocation;
+
 
 public class SoundEffects {
 
@@ -55,7 +57,7 @@ public class SoundEffects {
     public static void playGroundImpactSound(LivingEntity entity, BlockPos pos, String impactSoundStr) {
         SoundEvent soundEvent = ModSounds.GROUND_IMPACT.get();
         if (impactSoundStr != null && !impactSoundStr.isEmpty()) {
-            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(impactSoundStr);
+            ResourceLocation id = ResourceLocation.parse(impactSoundStr);
             soundEvent = SoundEvent.createVariableRangeEvent(id);
         }
         entity.level().playSound(null,
@@ -70,7 +72,7 @@ public class SoundEffects {
         SoundEvent soundEvent = ModSounds.IMPACT.get();
         
         if (impactSoundStr != null && !impactSoundStr.isEmpty()) {
-            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(impactSoundStr);
+            ResourceLocation id = ResourceLocation.parse(impactSoundStr);
             soundEvent = SoundEvent.createVariableRangeEvent(id);
         }
         

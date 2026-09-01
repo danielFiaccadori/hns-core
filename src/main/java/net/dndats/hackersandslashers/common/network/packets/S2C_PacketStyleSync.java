@@ -15,6 +15,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.sounds.SoundEvents;
+
 
 public record S2C_PacketStyleSync(byte stylePoints) implements CustomPacketPayload {
 
@@ -48,7 +50,7 @@ public record S2C_PacketStyleSync(byte stylePoints) implements CustomPacketPaylo
             player.setData(ModDataAttachments.STYLE_POINTS, message.stylePoints());
             
             if (message.stylePoints() >= 100 && oldPoints < 100) {
-                player.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_FALL, 2.0f, 0.5f);
+                player.playSound(SoundEvents.AMETHYST_BLOCK_FALL, 2.0f, 0.5f);
             }
         }
     }

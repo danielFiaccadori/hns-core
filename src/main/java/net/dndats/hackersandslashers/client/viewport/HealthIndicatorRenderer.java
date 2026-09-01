@@ -30,6 +30,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.Items;
+
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class HealthIndicatorRenderer {
@@ -186,12 +190,12 @@ public class HealthIndicatorRenderer {
         // ==========================================
         ResourceLocation currentOverlay = BAR_OVERLAY;
 
-        boolean hasTotem = entity.getMainHandItem().is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING) ||
-                entity.getOffhandItem().is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING);
+        boolean hasTotem = entity.getMainHandItem().is(Items.TOTEM_OF_UNDYING) ||
+                entity.getOffhandItem().is(Items.TOTEM_OF_UNDYING);
 
         boolean isInvulnerable = entity.isInvulnerable() ||
-                (entity.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE) &&
-                        entity.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE).getAmplifier() >= 4);
+                (entity.hasEffect(MobEffects.DAMAGE_RESISTANCE) &&
+                        entity.getEffect(MobEffects.DAMAGE_RESISTANCE).getAmplifier() >= 4);
 
         if (isInvulnerable) {
             currentOverlay = BAR_OVERLAY_INVULN;
@@ -285,7 +289,7 @@ public class HealthIndicatorRenderer {
 
             if (iconTex != null) {
                 // Recupera a instância do Efeito para checar se é Buff ou Debuff!
-                net.minecraft.world.effect.MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(effectId);
+                MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(effectId);
                 boolean isBuff = effect != null && effect.getCategory() == MobEffectCategory.BENEFICIAL;
 
                 if (isBuff) {

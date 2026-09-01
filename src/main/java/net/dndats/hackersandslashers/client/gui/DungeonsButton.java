@@ -3,6 +3,8 @@ package net.dndats.hackersandslashers.client.gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.Minecraft;
+
 
 public class DungeonsButton extends Button {
 
@@ -36,7 +38,7 @@ public class DungeonsButton extends Button {
         }
         
         graphics.drawCenteredString(
-                net.minecraft.client.Minecraft.getInstance().font,
+                Minecraft.getInstance().font,
                 this.getMessage(),
                 this.getX() + this.width / 2,
                 this.getY() + (this.height - 8) / 2,

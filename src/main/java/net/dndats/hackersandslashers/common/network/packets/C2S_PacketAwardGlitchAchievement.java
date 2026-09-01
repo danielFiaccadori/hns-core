@@ -8,6 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.advancements.AdvancementHolder;
+
 
 public record C2S_PacketAwardGlitchAchievement() implements CustomPacketPayload {
 
@@ -20,7 +22,7 @@ public record C2S_PacketAwardGlitchAchievement() implements CustomPacketPayload 
         if (context.flow().isServerbound()) {
             context.enqueueWork(() -> {
                 if (context.player() instanceof ServerPlayer serverPlayer) {
-                    net.minecraft.advancements.AdvancementHolder advancement = serverPlayer.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "glitches_n_slashers"));
+                    AdvancementHolder advancement = serverPlayer.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "glitches_n_slashers"));
                     if (advancement != null) {
                         for (String criterion : serverPlayer.getAdvancements().getOrStartProgress(advancement).getRemainingCriteria()) {
                             serverPlayer.getAdvancements().award(advancement, criterion);

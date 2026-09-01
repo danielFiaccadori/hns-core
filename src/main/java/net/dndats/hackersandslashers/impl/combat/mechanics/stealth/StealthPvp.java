@@ -19,6 +19,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.world.effect.MobEffects;
+
 
 @OnlyIn(Dist.CLIENT)
 public class StealthPvp {
@@ -81,7 +83,7 @@ public class StealthPvp {
             boolean shouldBeInStealth;
 
             if (isLocalPlayer) {
-                shouldBeInStealth = player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH)) || player.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY);
+                shouldBeInStealth = player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH)) || player.hasEffect(MobEffects.INVISIBILITY);
             } else {
                 shouldBeInStealth = isPvpStealth(player, observerPlayer);
             }

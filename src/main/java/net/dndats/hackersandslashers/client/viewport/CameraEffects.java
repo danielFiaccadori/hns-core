@@ -10,6 +10,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 
 import java.util.Random;
 
+
 @OnlyIn(Dist.CLIENT)
 public class CameraEffects {
 
@@ -291,7 +292,7 @@ public class CameraEffects {
             if (state != null) {
                 // Smoothing at frame level (o Mixin aplica de fato o offset na Camera)
                 float target = state.currentCameraYOffset;
-                currentAnimYOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimYOffset, target);
+                currentAnimYOffset = Mth.lerp(0.3f, currentAnimYOffset, target);
             }
         }
     }

@@ -6,6 +6,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.network.chat.Component;
+
 
 public class ClientHandednessTooltipComponent implements ClientTooltipComponent {
 
@@ -27,7 +29,7 @@ public class ClientHandednessTooltipComponent implements ClientTooltipComponent 
     @Override
     public int getWidth(@NotNull Font font) {
         String text = getHandednessText();
-        net.minecraft.network.chat.Component styledText = net.minecraft.network.chat.Component.literal(text)
+        Component styledText = Component.literal(text)
                 .withStyle(style -> style.withFont(QUINQUEFIVE_FONT));
         // text scale is 0.6f
         return HORIZONTAL_MARGIN + ICON_SIZE + 2 + (int) (font.width(styledText) * 0.6f) + HORIZONTAL_MARGIN;
@@ -41,7 +43,7 @@ public class ClientHandednessTooltipComponent implements ClientTooltipComponent 
         float centeredY = y + (this.getHeight() - ICON_SIZE) / 2f;
         guiGraphics.blit(texture, renderX, (int) centeredY, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
 
-        net.minecraft.network.chat.Component styledText = net.minecraft.network.chat.Component.literal(getHandednessText())
+        Component styledText = Component.literal(getHandednessText())
                 .withStyle(style -> style.withFont(QUINQUEFIVE_FONT).withColor(getHandednessColor()));
         float scale = 0.6f;
 

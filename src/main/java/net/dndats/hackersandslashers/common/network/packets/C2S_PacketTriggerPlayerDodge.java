@@ -20,6 +20,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
+import net.minecraft.server.level.ServerLevel;
+
 
 public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, double forceX, double forceY, double forceZ) implements CustomPacketPayload {
 
@@ -60,7 +62,7 @@ public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, dou
                     if (EnergyHelper.tryConsume(player, cost)) {
                         SoundEffects.playPlayerRollSound(context.player());
 
-                        if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                        if (player.level() instanceof ServerLevel serverLevel) {
                             for (int i = 0; i < 10; i++) {
                                 double offsetX = (serverLevel.random.nextDouble() - 0.5) * 0.4;
                                 double offsetY = (serverLevel.random.nextDouble() - 0.5) * 0.4;

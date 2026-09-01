@@ -15,6 +15,9 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
 
 @OnlyIn(Dist.CLIENT)
 public class SpeedLineRenderer {
@@ -127,11 +130,11 @@ public class SpeedLineRenderer {
 
         if (player == null || !mc.options.getCameraType().isFirstPerson()) return;
 
-        net.minecraft.world.phys.Vec3 delta = player.getDeltaMovement();
+        Vec3 delta = player.getDeltaMovement();
         double actualSpeed = delta.length();
         
         // Suaviza a velocidade para manter as linhas vivas mesmo após o pico inicial do dash
-        smoothedSpeed = net.minecraft.util.Mth.lerp(0.15, smoothedSpeed, actualSpeed);
+        smoothedSpeed = Mth.lerp(0.15, smoothedSpeed, actualSpeed);
         
         boolean isSprinting = player.isSprinting();
         
@@ -146,9 +149,9 @@ public class SpeedLineRenderer {
             if (visualSpeed > 0.05) {
                 // Calculate camera vectors
                 float yRot = player.getYRot() * (float) (Math.PI / 180.0);
-                net.minecraft.world.phys.Vec3 view = player.getViewVector(1.0f);
-                net.minecraft.world.phys.Vec3 right = new net.minecraft.world.phys.Vec3(-Math.cos(yRot), 0, -Math.sin(yRot)).normalize();
-                net.minecraft.world.phys.Vec3 up = right.cross(view).normalize();
+                Vec3 view = player.getViewVector(1.0f);
+                Vec3 right = new Vec3(-Math.cos(yRot), 0, -Math.sin(yRot)).normalize();
+                Vec3 up = right.cross(view).normalize();
 
                 double vFwd = delta.dot(view);
                 double vRight = delta.dot(right);
@@ -202,7 +205,7 @@ public class SpeedLineRenderer {
             }
         } else {
             // Decai a velocidade quando não está spawnando
-            smoothedSpeed = net.minecraft.util.Mth.lerp(0.1, smoothedSpeed, 0);
+            smoothedSpeed = Mth.lerp(0.1, smoothedSpeed, 0);
         }
     }
 

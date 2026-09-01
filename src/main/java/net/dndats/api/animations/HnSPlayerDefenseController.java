@@ -15,12 +15,14 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+
 
 public class HnSPlayerDefenseController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
-    public net.minecraft.resources.ResourceLocation currentAnim = null;
+    public ResourceLocation currentAnim = null;
     public boolean isCancelling = false;
 
     public HnSPlayerDefenseController(AbstractClientPlayer player) {
@@ -184,7 +186,7 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
     }
     
     @Override
-    public boolean replaceAnimationWithFade(AbstractFadeModifier fadeModifier, net.minecraft.resources.ResourceLocation resourceLocation) {
+    public boolean replaceAnimationWithFade(AbstractFadeModifier fadeModifier, ResourceLocation resourceLocation) {
         if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
             this.isCancelling = true;
         } else {

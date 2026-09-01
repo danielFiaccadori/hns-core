@@ -9,6 +9,17 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class VanillaEventHandler {
@@ -28,18 +39,18 @@ public class VanillaEventHandler {
     }
 
     @SubscribeEvent
-    public static void onItemToss(net.neoforged.neoforge.event.entity.item.ItemTossEvent event) {
+    public static void onItemToss(ItemTossEvent event) {
         Player player = event.getPlayer();
         if (player.getTags().contains("hns_butterfingers_drop")) {
             player.getTags().remove("hns_butterfingers_drop");
             
-            net.minecraft.world.entity.item.ItemEntity itemEntity = event.getEntity();
-            net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+            ItemEntity itemEntity = event.getEntity();
+            Vec3 look = player.getLookAngle();
             itemEntity.setDeltaMovement(look.scale(0.4));
             itemEntity.hasImpulse = true;
 
-            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                net.minecraft.advancements.AdvancementHolder advancement = serverPlayer.server.getAdvancements().get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "butterfingers"));
+            if (player instanceof ServerPlayer serverPlayer) {
+                AdvancementHolder advancement = serverPlayer.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "butterfingers"));
                 if (advancement != null) {
                     serverPlayer.getAdvancements().award(advancement, "dropped_weapon");
                 }
@@ -48,15 +59,15 @@ public class VanillaEventHandler {
     }
 
     @SubscribeEvent
-    public static void onEntityTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
-        if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity entity) {
+    public static void onEntityTick(EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof LivingEntity entity) {
             net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager.checkWallCollision(entity);
 
             if (entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER) || entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH)) {
                 if (entity.isUsingItem()) {
                     entity.stopUsingItem();
                 }
-                if (entity.level().isClientSide() && entity instanceof net.minecraft.client.player.LocalPlayer localPlayer) {
+                if (entity.level().isClientSide() && entity instanceof LocalPlayer localPlayer) {
                     var state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(localPlayer);
                     if (state.isPowerAttackCharging || state.currentMoveId != null || state.pressStartTick != -1) {
                         net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(localPlayer, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
@@ -71,7 +82,7 @@ public class VanillaEventHandler {
             
             if (entity.level().isClientSide() && entity instanceof Player player) {
                 if (player.isSwimming() && net.dndats.hackersandslashers.utils.helper.PlayerHelper.isClientPlayerInCombatAction(player)) {
-                    player.setPose(net.minecraft.world.entity.Pose.STANDING);
+                    player.setPose(Pose.STANDING);
                 }
             }
         }

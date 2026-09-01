@@ -37,6 +37,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+
 
 public class PlayerHelper {
 
@@ -168,7 +177,7 @@ public class PlayerHelper {
      * Usa o input direto no client (LocalPlayer) para precisão, ou delta movement para players remotos.
      */
     public static boolean isWalkingOrRunning(Player player) {
-        if (player instanceof net.minecraft.client.player.LocalPlayer localPlayer) {
+        if (player instanceof LocalPlayer localPlayer) {
             return localPlayer.input.up || localPlayer.input.down || localPlayer.input.left || localPlayer.input.right;
         }
         return player.getDeltaMovement().horizontalDistanceSqr() > 0.001;
@@ -290,7 +299,7 @@ public class PlayerHelper {
         return player.isInWater() && !player.onGround();
     }
 
-    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    @OnlyIn(Dist.CLIENT)
     public static boolean isClientPlayerInCombatAction(Player player) {
         net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
         if (state == null) return false;
@@ -307,14 +316,14 @@ public class PlayerHelper {
     private static boolean hasBlockInteraction(Class<?> blockClass) {
         return INTERACTABLE_BLOCK_CACHE.computeIfAbsent(blockClass, clazz -> {
             Class<?> current = clazz;
-            while (current != null && current != net.minecraft.world.level.block.Block.class && current != net.minecraft.world.level.block.state.BlockBehaviour.class) {
+            while (current != null && current != Block.class && current != BlockBehaviour.class) {
                 try {
-                    current.getDeclaredMethod("useWithoutItem", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.Level.class, net.minecraft.core.BlockPos.class, net.minecraft.world.entity.player.Player.class, net.minecraft.world.phys.BlockHitResult.class);
+                    current.getDeclaredMethod("useWithoutItem", BlockState.class, Level.class, BlockPos.class, Player.class, BlockHitResult.class);
                     return true;
                 } catch (NoSuchMethodException ignored) {}
                 
                 try {
-                    current.getDeclaredMethod("useItemOn", net.minecraft.world.item.ItemStack.class, net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.Level.class, net.minecraft.core.BlockPos.class, net.minecraft.world.entity.player.Player.class, net.minecraft.world.InteractionHand.class, net.minecraft.world.phys.BlockHitResult.class);
+                    current.getDeclaredMethod("useItemOn", ItemStack.class, BlockState.class, Level.class, BlockPos.class, Player.class, InteractionHand.class, BlockHitResult.class);
                     return true;
                 } catch (NoSuchMethodException ignored) {}
                 
@@ -327,19 +336,19 @@ public class PlayerHelper {
     private static boolean hasEntityInteraction(Class<?> entityClass) {
         return INTERACTABLE_ENTITY_CACHE.computeIfAbsent(entityClass, clazz -> {
             Class<?> current = clazz;
-            while (current != null && current != net.minecraft.world.entity.Entity.class && current != net.minecraft.world.entity.LivingEntity.class && current != net.minecraft.world.entity.Mob.class) {
+            while (current != null && current != Entity.class && current != LivingEntity.class && current != Mob.class) {
                 try {
-                    current.getDeclaredMethod("mobInteract", net.minecraft.world.entity.player.Player.class, net.minecraft.world.InteractionHand.class);
+                    current.getDeclaredMethod("mobInteract", Player.class, InteractionHand.class);
                     return true;
                 } catch (NoSuchMethodException ignored) {}
                 
                 try {
-                    current.getDeclaredMethod("interact", net.minecraft.world.entity.player.Player.class, net.minecraft.world.InteractionHand.class);
+                    current.getDeclaredMethod("interact", Player.class, InteractionHand.class);
                     return true;
                 } catch (NoSuchMethodException ignored) {}
                 
                 try {
-                    current.getDeclaredMethod("interactAt", net.minecraft.world.entity.player.Player.class, net.minecraft.world.phys.Vec3.class, net.minecraft.world.InteractionHand.class);
+                    current.getDeclaredMethod("interactAt", Player.class, Vec3.class, InteractionHand.class);
                     return true;
                 } catch (NoSuchMethodException ignored) {}
                 

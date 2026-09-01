@@ -8,6 +8,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.world.entity.LivingEntity;
+
 
 @Mixin(Player.class)
 public class PlayerCollisionMixin {
@@ -27,7 +29,7 @@ public class PlayerCollisionMixin {
         
         if (type == OnHitEffectManager.CollisionModifierType.GHOST) {
             ci.cancel();
-        } else if (type == OnHitEffectManager.CollisionModifierType.SOLID && entity instanceof net.minecraft.world.entity.LivingEntity) {
+        } else if (type == OnHitEffectManager.CollisionModifierType.SOLID && entity instanceof LivingEntity) {
             // Se for solid, e colidir (empurrar) uma entidade, ele deve parar o impulso do dash!
             player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
             player.hasImpulse = true;

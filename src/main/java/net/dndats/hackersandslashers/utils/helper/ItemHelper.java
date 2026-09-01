@@ -38,6 +38,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 
 import java.util.Objects;
+import net.minecraft.world.effect.MobEffects;
+
 
 public class ItemHelper {
 
@@ -286,7 +288,7 @@ public class ItemHelper {
                 .orElse(0f);
                 
         if (player.isInWater()) {
-            boolean ignorePenalty = player.hasEffect(net.minecraft.world.effect.MobEffects.CONDUIT_POWER);
+            boolean ignorePenalty = player.hasEffect(MobEffects.CONDUIT_POWER);
             if (!ignorePenalty) {
                 try {
                     var aqua = getEnchantmentHolder(player.level(), "aqua_affinity");

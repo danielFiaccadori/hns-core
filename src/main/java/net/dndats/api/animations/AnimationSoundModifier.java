@@ -12,6 +12,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
+import net.neoforged.neoforge.network.PacketDistributor;
+
 
 /**
  * A reusable modifier that reads sound events from an animation's timeline
@@ -80,7 +82,7 @@ public class AnimationSoundModifier extends AbstractModifier {
 
             if (elapsedTime >= entry.getKey() && !firedSounds.contains(value)) {
                 firedSounds.add(value);
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                PacketDistributor.sendToServer(
                         new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(value)
                 );
             }

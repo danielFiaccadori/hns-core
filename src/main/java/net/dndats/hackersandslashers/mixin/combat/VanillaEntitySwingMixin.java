@@ -9,6 +9,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.client.Minecraft;
+
 
 @Mixin(LivingEntity.class)
 public class VanillaEntitySwingMixin {
@@ -20,7 +22,7 @@ public class VanillaEntitySwingMixin {
             return;
         }
 
-        if (player == net.minecraft.client.Minecraft.getInstance().player) {
+        if (player == Minecraft.getInstance().player) {
             if (PlayerHelper.lastComboStep(player) != null) {
                 if (BladeTracker.isEffectivelyAttacking()) {
                     ci.cancel();
