@@ -24,6 +24,7 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
     public final MirrorModifier mirrorModifier;
     public ResourceLocation currentAnim = null;
     public boolean isCancelling = false;
+    public int fadeOutTicks = 0;
 
     public HnSPlayerDefenseController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> {

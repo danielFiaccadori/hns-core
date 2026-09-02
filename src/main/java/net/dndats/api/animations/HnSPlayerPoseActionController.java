@@ -10,6 +10,8 @@ public class HnSPlayerPoseActionController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public ResourceLocation currentAnim = null;
+    public boolean isCancelling = false;
+    public int fadeOutTicks = 0;
 
     public HnSPlayerPoseActionController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> {

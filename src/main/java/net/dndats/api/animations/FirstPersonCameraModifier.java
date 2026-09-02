@@ -51,14 +51,14 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
                 float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(true);
 
-                // ── Raw camera values ────────────────────────────────────
-                float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
-                float headYaw = player.getViewYRot(partialTick);
-                float rawYawDiffRad = (float) Math.toRadians(Mth.wrapDegrees(headYaw - bodyYaw));
-                float rawPitchRad = (float) Math.toRadians(player.getXRot());
+                // ── Raw frame values (interpolated for smooth rendering) ─
+                float frameBodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+                float frameHeadYaw = player.getViewYRot(partialTick);
+                float frameYawDiff = (float) Math.toRadians(Mth.wrapDegrees(frameHeadYaw - frameBodyYaw));
+                float framePitch = (float) Math.toRadians(player.getViewXRot(partialTick));
                 
-                if (Float.isNaN(rawYawDiffRad) || Float.isInfinite(rawYawDiffRad)) rawYawDiffRad = 0.0f;
-                if (Float.isNaN(rawPitchRad) || Float.isInfinite(rawPitchRad)) rawPitchRad = 0.0f;
+                if (Float.isNaN(frameYawDiff) || Float.isInfinite(frameYawDiff)) frameYawDiff = 0.0f;
+                if (Float.isNaN(framePitch) || Float.isInfinite(framePitch)) framePitch = 0.0f;
                 if (Float.isNaN(smoothYawDiffRad) || Float.isInfinite(smoothYawDiffRad)) smoothYawDiffRad = 0.0f;
                 if (Float.isNaN(smoothPitchRad) || Float.isInfinite(smoothPitchRad)) smoothPitchRad = 0.0f;
 
@@ -70,9 +70,13 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     prevSmoothYawDiffRad = smoothYawDiffRad;
                     prevSmoothPitchRad = smoothPitchRad;
 
-                    // Look momentum: exponential smoothing toward raw values
-                    smoothYawDiffRad = Mth.lerp(handlingData.momentum_speed, smoothYawDiffRad, rawYawDiffRad);
-                    smoothPitchRad = Mth.lerp(handlingData.momentum_speed, smoothPitchRad, rawPitchRad);
+                    // Use pure TICK values, no partialTick here, to avoid jitter!
+                    float tickYawDiff = (float) Math.toRadians(Mth.wrapDegrees(player.getYRot() - player.yBodyRot));
+                    float tickPitch = (float) Math.toRadians(player.getXRot());
+
+                    // Look momentum: exponential smoothing toward tick-based raw values
+                    smoothYawDiffRad = Mth.lerp(handlingData.momentum_speed, smoothYawDiffRad, tickYawDiff);
+                    smoothPitchRad = Mth.lerp(handlingData.momentum_speed, smoothPitchRad, tickPitch);
 
                     // Crouch offset
                     float targetCrouch = player.isCrouching() ? handlingData.crouch_drop : 0.0f;
@@ -83,6 +87,9 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 // This is what eliminates jitter — no jumping between smooth and raw.
                 float usedYawRad = Mth.lerp(partialTick, prevSmoothYawDiffRad, smoothYawDiffRad);
                 float usedPitchRad = Mth.lerp(partialTick, prevSmoothPitchRad, smoothPitchRad);
+
+                // Perfect look velocity for inertia tilt (smooth interpolated frame vs smooth interpolated lag)
+                float lookVelocityYaw = frameYawDiff - usedYawRad;
 
                 String name = bone.getName();
 
@@ -132,18 +139,20 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                             state.fpCameraYOffset = totalYOffset; // Store once, body and torso will have same offset
                         }
                     }
-
-                    // ── Inertia Tilt (Z-axis roll) based on look velocity ─
-                    float lookVelocityYaw = rawYawDiffRad - smoothYawDiffRad;
-                    float inertiaRoll = lookVelocityYaw * handlingData.inertia_tilt;
-                    bone.setRotZ(bone.getRotZ() + inertiaRoll);
                 }
 
-                // ── Arms: outward yaw spread ─────────────────────────────
+                // ── Arms: outward yaw spread + hand inertia ─────────────────────────────
                 if (name.equals("right_arm")) {
                     bone.setRotY(bone.getRotY() + ARM_OUTWARD_YAW_RAD);
+                    bone.setRotZ(bone.getRotZ() + lookVelocityYaw * handlingData.hand_inertia_tilt);
                 } else if (name.equals("left_arm")) {
                     bone.setRotY(bone.getRotY() - ARM_OUTWARD_YAW_RAD);
+                    bone.setRotZ(bone.getRotZ() + lookVelocityYaw * handlingData.hand_inertia_tilt);
+                }
+
+                // ── Weapons: weapon inertia ─────────────────────────────
+                if (name.equals("right_item") || name.equals("left_item")) {
+                    bone.setRotZ(bone.getRotZ() + lookVelocityYaw * handlingData.weapon_inertia_tilt);
                 }
             }
         }

@@ -203,20 +203,23 @@ public class PlayerAnimator {
     private static void cancelLayerSafe(AbstractClientPlayer player, ResourceLocation layerId) {
         var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId);
         if (layer instanceof PlayerAnimationController controller) {
-            // Reset first-person rendering to prevent arms from staying visible
-            controller.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-            controller.setFirstPersonMode(FirstPersonMode.NONE);
-
             // Reset currentAnim tracking so checks like enforceSprintCancellation
             // and DynamicAnimationHandler don't see a stale animation
             if (controller instanceof HnSPlayerActionController actCtrl) {
                 actCtrl.currentAnim = null;
+                actCtrl.fadeOutTicks = 5;
             } else if (controller instanceof HnSPlayerPoseActionController poseActCtrl) {
                 poseActCtrl.currentAnim = null;
+                poseActCtrl.fadeOutTicks = 5;
             } else if (controller instanceof HnSPlayerDefenseController defCtrl) {
                 defCtrl.currentAnim = null;
+                defCtrl.fadeOutTicks = 5;
             } else if (controller instanceof HnSPlayerParkourController pkCtrl) {
                 pkCtrl.currentAnim = null;
+                pkCtrl.fadeOutTicks = 5;
+            } else if (controller instanceof HnSPlayerAttackController atkCtrl) {
+                atkCtrl.currentAnim = null;
+                atkCtrl.fadeOutTicks = 5;
             } else if (controller instanceof HnSPlayerPoseController poseCtrl) {
                 poseCtrl.currentPoseAnim = null;
             } else if (controller instanceof HnSPlayerFirstPersonPoseController fpPoseCtrl) {

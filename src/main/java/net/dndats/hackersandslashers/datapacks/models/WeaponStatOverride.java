@@ -706,6 +706,8 @@ public class WeaponStatOverride {
     public static class WeaponHandlingData {
         public float weight = 1.0f;
         public float inertia_tilt = 0.0f;
+        public float weapon_inertia_tilt = 0.0f;
+        public float hand_inertia_tilt = 0.0f;
         public float momentum_speed = 0.85f;
         public float sway_amplitude = 0.15f;
         public float sway_speed = 1.0f;
@@ -714,7 +716,13 @@ public class WeaponStatOverride {
         public static WeaponHandlingData fromJson(JsonObject json) {
             WeaponHandlingData data = new WeaponHandlingData();
             if (json.has("weight")) data.weight = json.get("weight").getAsFloat();
-            if (json.has("inertia_tilt")) data.inertia_tilt = json.get("inertia_tilt").getAsFloat();
+            if (json.has("inertia_tilt")) {
+                data.inertia_tilt = json.get("inertia_tilt").getAsFloat();
+                data.weapon_inertia_tilt = data.inertia_tilt;
+                data.hand_inertia_tilt = data.inertia_tilt;
+            }
+            if (json.has("weapon_inertia_tilt")) data.weapon_inertia_tilt = json.get("weapon_inertia_tilt").getAsFloat();
+            if (json.has("hand_inertia_tilt")) data.hand_inertia_tilt = json.get("hand_inertia_tilt").getAsFloat();
             if (json.has("momentum_speed")) data.momentum_speed = json.get("momentum_speed").getAsFloat();
             if (json.has("sway_amplitude")) data.sway_amplitude = json.get("sway_amplitude").getAsFloat();
             if (json.has("sway_speed")) data.sway_speed = json.get("sway_speed").getAsFloat();

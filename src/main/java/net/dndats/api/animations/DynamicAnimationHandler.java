@@ -203,8 +203,13 @@ public class DynamicAnimationHandler {
         var actionLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ACTION_LAYER);
         if (actionLayer instanceof HnSPlayerActionController actCtrl) {
             if (actCtrl.isActive() && actCtrl.currentAnim == null) {
-                actCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                actCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                if (actCtrl.fadeOutTicks > 0) {
+                    actCtrl.fadeOutTicks--;
+                } else {
+                    actCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                    actCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                    actCtrl.stop();
+                }
             }
         }
 
@@ -212,8 +217,13 @@ public class DynamicAnimationHandler {
         var defenseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.DEFENSE_LAYER);
         if (defenseLayer instanceof HnSPlayerDefenseController defCtrl) {
             if (defCtrl.isActive() && defCtrl.currentAnim == null) {
-                defCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                defCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                if (defCtrl.fadeOutTicks > 0) {
+                    defCtrl.fadeOutTicks--;
+                } else {
+                    defCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                    defCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                    defCtrl.stop();
+                }
             }
         }
 
@@ -223,9 +233,14 @@ public class DynamicAnimationHandler {
             if (player == Minecraft.getInstance().player) {
                 ClientCombatState state = ComboManager.getState(player);
                 boolean hasNoActiveAttack = state.currentMoveId == null && state.attackSlowdownTicks <= 0;
-                if (atkCtrl.isActive() && hasNoActiveAttack && PlayerHelper.isWalkingOrRunning(player)) {
-                    atkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                    atkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                if (atkCtrl.isActive() && atkCtrl.currentAnim == null && hasNoActiveAttack) {
+                    if (atkCtrl.fadeOutTicks > 0) {
+                        atkCtrl.fadeOutTicks--;
+                    } else {
+                        atkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                        atkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                        atkCtrl.stop();
+                    }
                 }
             }
         }
@@ -234,8 +249,13 @@ public class DynamicAnimationHandler {
         var parkourLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
         if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
             if (pkCtrl.isActive() && pkCtrl.currentAnim == null) {
-                pkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                pkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                if (pkCtrl.fadeOutTicks > 0) {
+                    pkCtrl.fadeOutTicks--;
+                } else {
+                    pkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                    pkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                    pkCtrl.stop();
+                }
             }
         }
     }

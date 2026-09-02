@@ -2,10 +2,11 @@
     "weaponStyle": "GREATSWORD",
     "handling": {
         "weight": 2.5,
-        "inertia_tilt": 0.8,
-        "momentum_speed": 0.6,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5, 
+        "momentum_speed": 0.4,
         "sway_amplitude": 0.2,
-        "sway_speed": 0.7,
+        "sway_speed": 0.4,
         "crouch_drop": -2.0
     },
     "scale_override": 1.5,
@@ -35,7 +36,10 @@
         }
     },
     "stances": {
-        "onIdle": "hackersandslashers:mace_idle",
+        "onIdle": {
+            "third_person": "hackersandslashers:hns_greatsword_idle",
+            "first_person": "hackersandslashers:hns_greatsword_idle_fp"
+        },
         "onWalk": "hackersandslashers:dual_handed_walk",
         "onSprint": "hackersandslashers:dual_handed_sprint",
         "onSneak": "hackersandslashers:dual_handed_sneak",

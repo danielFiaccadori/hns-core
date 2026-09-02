@@ -27,6 +27,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
     public final MirrorModifier mirrorModifier;
     public ResourceLocation currentAnim = null;
     public boolean isCancelling = false;
+    public int fadeOutTicks = 0;
 
     // ─── Aim-Following Tuning Constants ──────────────────────────────────────────
     //

@@ -2,12 +2,14 @@
     "weaponStyle": "STAFF",
     "handling": {
         "weight": 1.5,
-        "inertia_tilt": 0.3,
-        "momentum_speed": 0.75,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
+        "momentum_speed": 0.5,
         "sway_amplitude": 0.15,
         "sway_speed": 0.9,
         "crouch_drop": -2
     },
+    "scale_override": 2.5,
     "hitboxData": {
         "hitboxStart": [
             0.0,
@@ -16,7 +18,7 @@
         ],
         "hitboxEnd": [
             0.0,
-            1.2,
+            2,
             0.0
         ],
         "visuals": {
@@ -27,10 +29,22 @@
             ],
             "trailEnd": [
                 0.0,
-                1.2,
+                2,
                 0.0
             ]
         }
+    },
+    "stances": {
+        "onIdle": {
+            "third_person": "hackersandslashers:hns_staff_idle",
+            "first_person": "hackersandslashers:hns_staff_idle_fp"
+        },
+        "onDash": "hackersandslashers:hns_one_handed_dash",
+        "onWalk": "hackersandslashers:hns_one_handed_walk",
+        "onSprint": "hackersandslashers:hns_staff_sprint",
+        "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+        "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
+        "onPowerChargeDualHanded": "hackersandslashers:charge_slicer"
     },
     "moveset": {
         "onGrappleAttack": {
