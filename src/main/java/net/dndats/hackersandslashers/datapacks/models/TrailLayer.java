@@ -11,17 +11,17 @@ import java.util.List;
 public class TrailLayer {
     private final List<ResourceLocation> textures;
     private final String blendMode;
-    private final String colorMultiplier;
+    private final TrailColor color;
     private final String easeMode;
     private final float durationMultiplier;
     private final String condition;
     private final float opacity;
     private final float scaleMultiplier;
 
-    public TrailLayer(List<ResourceLocation> textures, String blendMode, String colorMultiplier, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplier) {
+    public TrailLayer(List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplier) {
         this.textures = textures;
         this.blendMode = blendMode;
-        this.colorMultiplier = colorMultiplier;
+        this.color = color;
         this.easeMode = easeMode;
         this.durationMultiplier = durationMultiplier;
         this.condition = condition;
@@ -37,8 +37,8 @@ public class TrailLayer {
         return blendMode;
     }
 
-    public String getColorMultiplier() {
-        return colorMultiplier;
+    public TrailColor getColor() {
+        return color;
     }
 
     public String getEaseMode() {
@@ -71,13 +71,16 @@ public class TrailLayer {
         }
 
         String blendMode = obj.has("blendMode") ? obj.get("blendMode").getAsString() : "translucent";
-        String colorMultiplier = obj.has("colorMultiplier") ? obj.get("colorMultiplier").getAsString() : null;
+        
+        JsonElement colorElement = obj.has("color") ? obj.get("color") : (obj.has("colorMultiplier") ? obj.get("colorMultiplier") : null);
+        TrailColor color = colorElement != null ? TrailColor.fromJson(colorElement) : new TrailColor(List.of(-1), 0f);
+        
         String easeMode = obj.has("easeMode") ? obj.get("easeMode").getAsString() : "shrink_and_fade";
         float durationMultiplier = obj.has("durationMultiplier") ? obj.get("durationMultiplier").getAsFloat() : 1.0f;
         String condition = obj.has("condition") ? obj.get("condition").getAsString() : null;
         float opacity = obj.has("opacity") ? obj.get("opacity").getAsFloat() : 1.0f;
         float scaleMultiplier = obj.has("scaleMultiplier") ? obj.get("scaleMultiplier").getAsFloat() : 1.0f;
 
-        return new TrailLayer(textures, blendMode, colorMultiplier, easeMode, durationMultiplier, condition, opacity, scaleMultiplier);
+        return new TrailLayer(textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier);
     }
 }

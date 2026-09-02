@@ -85,12 +85,12 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
             switch (partName) {
                 case "body" -> {
-                    rotX = (pitchRad * bodyBend) + (dynamicLean * 0.3f) + vaultTiltAmountX;
+                    rotX = (pitchRad * bodyBend) + (dynamicLean * 0.15f) + vaultTiltAmountX;
                     rotZ = vaultTiltAmountZ;
                 }
 
                 case "torso" -> {
-                    rotX = (pitchRad * torsoBend) + (dynamicLean * 0.3f) + (vaultTiltAmountX * 0.5f);
+                    rotX = (pitchRad * torsoBend) + (dynamicLean * 0.15f) + (vaultTiltAmountX * 0.5f);
                     rotZ = (vaultTiltAmountZ * 0.5f);
                 }
 

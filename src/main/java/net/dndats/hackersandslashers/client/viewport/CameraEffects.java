@@ -263,7 +263,6 @@ public class CameraEffects {
 
         Minecraft mc = Minecraft.getInstance();
 
-        // Verifica se está em primeira pessoa E se a opção de balanço da câmera (bob view) está ativa
         if (mc.options.getCameraType().isFirstPerson() && mc.options.bobView().get()) {
             // --- Attack Sway ---
             float swayYaw = Mth.lerp(partialTicks, lastSwayYaw, currentSwayYaw);
@@ -286,13 +285,15 @@ public class CameraEffects {
             }
         }
 
-        // 4. Height Sync (Anim Body Y Offset) - Roda independente do Bob View, mas apenas em primeira pessoa
+        // 4. Height Sync (Anim Body Y Offset)
         if (mc.options.getCameraType().isFirstPerson()) {
             net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(mc.player);
             if (state != null) {
-                // Smoothing at frame level (o Mixin aplica de fato o offset na Camera)
+                // Smoothing at frame leve
                 float target = state.currentCameraYOffset;
-                currentAnimYOffset = Mth.lerp(0.3f, currentAnimYOffset, target);
+                if (Float.isNaN(target) || Float.isInfinite(target)) target = 0.0f;
+                if (Float.isNaN(currentAnimYOffset) || Float.isInfinite(currentAnimYOffset)) currentAnimYOffset = 0.0f;
+                currentAnimYOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimYOffset, target);
             }
         }
     }

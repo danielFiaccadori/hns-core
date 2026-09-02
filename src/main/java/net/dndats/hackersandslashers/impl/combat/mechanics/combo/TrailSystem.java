@@ -47,7 +47,44 @@ public class TrailSystem {
     private static final List<ImpactParticleInstance> impactParticles = new java.util.concurrent.CopyOnWriteArrayList<>();
 
 
-    public record LayerState(ResourceLocation texture, String blendMode, int color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier) {}
+    public record LayerState(ResourceLocation texture, String blendMode, net.dndats.hackersandslashers.datapacks.models.TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier) {}
+
+    public static int sampleColor(java.util.List<Integer> colors, float g, int weaponColor) {
+        if (colors == null || colors.isEmpty() || colors.get(0) == -1) return weaponColor;
+        if (colors.size() == 1) return colors.get(0);
+        
+        float scaled = g * (colors.size() - 1);
+        int index = (int) scaled;
+        if (index >= colors.size() - 1) return colors.get(colors.size() - 1);
+        
+        float fraction = scaled - index;
+        int c1 = colors.get(index);
+        int c2 = colors.get(index + 1);
+        
+        int r1 = (c1 >> 16) & 0xFF;
+        int g1 = (c1 >> 8) & 0xFF;
+        int b1 = c1 & 0xFF;
+        
+        int r2 = (c2 >> 16) & 0xFF;
+        int g2 = (c2 >> 8) & 0xFF;
+        int b2 = c2 & 0xFF;
+        
+        int r = (int) (r1 + fraction * (r2 - r1));
+        int g_col = (int) (g1 + fraction * (g2 - g1));
+        int b = (int) (b1 + fraction * (b2 - b1));
+        
+        return (r << 16) | (g_col << 8) | b;
+    }
+
+    public static float calculateGradientCoord(float u, float v, float rotationDeg) {
+        float uCentered = u - 0.5f;
+        float vCentered = v - 0.5f;
+        float angleRad = (float) Math.toRadians(rotationDeg);
+        float cosA = (float) Math.cos(angleRad);
+        float sinA = (float) Math.sin(angleRad);
+        float g = uCentered * cosA - vCentered * sinA + 0.5f;
+        return Mth.clamp(g, 0.0f, 1.0f);
+    }
 
     public static class TrailInstance {
         public final Deque<TrailPoint> points = new ArrayDeque<>();
@@ -58,6 +95,7 @@ public class TrailSystem {
         public final long lifetime;
         public final List<LayerState> layers;
         public final ResourceLocation trailId;
+        public boolean sealed = false; // When true, no new points are accepted (trail just fades out)
 
         public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, ResourceLocation trailId) {
             this.color = color;
@@ -120,17 +158,25 @@ public class TrailSystem {
             List<ResourceLocation> texs = impactLayer.getTextures();
             ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
             
-            int layerColor = weaponColor;
-            if (impactLayer.getColorMultiplier() != null && !impactLayer.getColorMultiplier().isEmpty()) {
-                try {
-                    String hex = impactLayer.getColorMultiplier();
-                    if (hex.startsWith("#")) hex = hex.substring(1);
-                    layerColor = Integer.parseInt(hex, 16);
-                } catch (Exception ignored) {}
-            }
+            net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = impactLayer.getColor();
             
             LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), impactLayer.getDurationMultiplier(), impactLayer.getOpacity(), impactLayer.getScaleMultiplier());
             impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, System.currentTimeMillis(), state, isMirrored, isLeftHand, tex));
+        }
+    }
+
+    /**
+     * Seals all active trail instances for a given entity.
+     * Sealed trails continue to render and fade out, but no new points are added.
+     * This ensures each attack window produces its own independent trail.
+     */
+    public static void sealCurrentTrails(int entityId) {
+        for (var entry : entityTrails.entrySet()) {
+            if (entry.getKey().startsWith(entityId + "_")) {
+                for (TrailInstance inst : entry.getValue()) {
+                    inst.sealed = true;
+                }
+            }
         }
     }
 
@@ -166,15 +212,16 @@ public class TrailSystem {
         TrailInstance currentInstance = null;
         for (int i = instances.size() - 1; i >= 0; i--) {
             TrailInstance inst = instances.get(i);
-            if (inst.isLeftHand == isLeftHand) {
+            if (inst.isLeftHand == isLeftHand && !inst.sealed) {
                 currentInstance = inst;
                 break;
             }
         }
 
-        if (currentInstance != null && (now - currentInstance.startTime > currentInstance.lifetime ||
-                currentInstance.color != weaponColor ||
-                currentInstance.isMirrored != isMirrored ||
+        // Only invalidate on actual weapon/trail change — NOT on lifetime or mirror flip.
+        // Lifetime controls per-point fade in the renderer, not instance validity.
+        // Mirror can flip in the first frames (SwingDirection ANY → actual) causing false restarts.
+        if (currentInstance != null && (currentInstance.color != weaponColor ||
                 !Objects.equals(currentInstance.trailId, trailId))) {
             currentInstance = null;
         }
@@ -202,15 +249,17 @@ public class TrailSystem {
         if (currentInstance == null) {
             shouldStartNewTrail = true;
         } else {
-            if (currentInstance.isMirrored != isMirrored) shouldStartNewTrail = true;
+            // isMirrored is cosmetic only — do not restart trail on mirror flip
             if (currentInstance.isLeftHand != isLeftHand) shouldStartNewTrail = true;
             if (currentInstance.color != weaponColor) shouldStartNewTrail = true;
             if (currentInstance.points.isEmpty()) shouldStartNewTrail = true;
 
             if (!currentInstance.points.isEmpty()) {
                 float jumpDist = currentInstance.points.getFirst().tip().distanceSquared(tipCopy);
-
-                if (jumpDist > scaledMaxJumpSqr) shouldStartNewTrail = true;
+                // Grace period: skip teleport detection in the first 80ms to avoid false positives
+                // from the weapon snapping from idle pose to attack pose on the first frame.
+                boolean isYoungTrail = (now - currentInstance.startTime) < 80;
+                if (!isYoungTrail && jumpDist > scaledMaxJumpSqr) shouldStartNewTrail = true;
             }
         }
 
@@ -242,14 +291,7 @@ public class TrailSystem {
                     List<ResourceLocation> texs = layer.getTextures();
                     ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
                     
-                    int layerColor = weaponColor;
-                    if (layer.getColorMultiplier() != null && !layer.getColorMultiplier().isEmpty()) {
-                        try {
-                            String hex = layer.getColorMultiplier();
-                            if (hex.startsWith("#")) hex = hex.substring(1);
-                            layerColor = Integer.parseInt(hex, 16);
-                        } catch (Exception ignored) {}
-                    }
+                    net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = layer.getColor();
                     LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), layer.getDurationMultiplier(), layer.getOpacity(), layer.getScaleMultiplier());
                     layerStates.add(state);
                 }
@@ -456,10 +498,33 @@ public class TrailSystem {
                             usedRenderTypes.add(renderType);
                             VertexConsumer consumer = bufferSource.getBuffer(renderType);
 
-                            int packedColor = layer.color();
-                            float red = ((packedColor >> 16) & 0xFF) / 255.0f;
-                            float green = ((packedColor >> 8) & 0xFF) / 255.0f;
-                            float blue = (packedColor & 0xFF) / 255.0f;
+                            float rot = layer.color().getGradientRotation();
+                            java.util.List<Integer> colors = layer.color().getColors();
+                            
+                            float g1_base = calculateGradientCoord(u1, vBase, rot);
+                            float g1_tip = calculateGradientCoord(u1, vTip, rot);
+                            float g2_base = calculateGradientCoord(u2, vBase, rot);
+                            float g2_tip = calculateGradientCoord(u2, vTip, rot);
+                            
+                            int c1_base = sampleColor(colors, g1_base, instance.color);
+                            float r1_base = ((c1_base >> 16) & 0xFF) / 255.0f;
+                            float g_c1_base = ((c1_base >> 8) & 0xFF) / 255.0f;
+                            float b1_base = (c1_base & 0xFF) / 255.0f;
+
+                            int c1_tip = sampleColor(colors, g1_tip, instance.color);
+                            float r1_tip = ((c1_tip >> 16) & 0xFF) / 255.0f;
+                            float g_c1_tip = ((c1_tip >> 8) & 0xFF) / 255.0f;
+                            float b1_tip = (c1_tip & 0xFF) / 255.0f;
+
+                            int c2_base = sampleColor(colors, g2_base, instance.color);
+                            float r2_base = ((c2_base >> 16) & 0xFF) / 255.0f;
+                            float g_c2_base = ((c2_base >> 8) & 0xFF) / 255.0f;
+                            float b2_base = (c2_base & 0xFF) / 255.0f;
+
+                            int c2_tip = sampleColor(colors, g2_tip, instance.color);
+                            float r2_tip = ((c2_tip >> 16) & 0xFF) / 255.0f;
+                            float g_c2_tip = ((c2_tip >> 8) & 0xFF) / 255.0f;
+                            float b2_tip = (c2_tip & 0xFF) / 255.0f;
                             
                             float layerLifetime = dynamicLifetime * layer.durationMultiplier();
                             
@@ -501,19 +566,19 @@ public class TrailSystem {
                             if (alpha1 <= 0 && alpha2 <= 0) continue;
 
                             consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
-                                    .setColor(red, green, blue, alpha1)
+                                    .setColor(r1_base, g_c1_base, b1_base, alpha1)
                                     .setUv(u1, vBase);
 
                             consumer.addVertex(poseStack.last().pose(), tp1x, tp1y, tp1z)
-                                    .setColor(red, green, blue, alpha1)
+                                    .setColor(r1_tip, g_c1_tip, b1_tip, alpha1)
                                     .setUv(u1, vTip);
 
                             consumer.addVertex(poseStack.last().pose(), tp2x, tp2y, tp2z)
-                                    .setColor(red, green, blue, alpha2)
+                                    .setColor(r2_tip, g_c2_tip, b2_tip, alpha2)
                                     .setUv(u2, vTip);
 
                             consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
-                                    .setColor(red, green, blue, alpha2)
+                                    .setColor(r2_base, g_c2_base, b2_base, alpha2)
                                     .setUv(u2, vBase);
                         }
                     }
@@ -548,10 +613,44 @@ public class TrailSystem {
             usedRenderTypes.add(renderType);
             VertexConsumer consumer = bufferSource.getBuffer(renderType);
 
-            int packedColor = particle.layer.color();
-            float red = ((packedColor >> 16) & 0xFF) / 255.0f;
-            float green = ((packedColor >> 8) & 0xFF) / 255.0f;
-            float blue = (packedColor & 0xFF) / 255.0f;
+            boolean flip = particle.isMirrored;
+            if (particle.isLeftHand) flip = !flip;
+
+            float u0 = flip ? 1.0f : 0.0f;
+            float u1 = flip ? 0.0f : 1.0f;
+            float v0 = 0.0f;
+            float v1 = 1.0f;
+
+            float rot = particle.layer.color().getGradientRotation();
+            java.util.List<Integer> colors = particle.layer.color().getColors();
+            
+            // Note: Since this is an impact particle, u0/u1 and v0/v1 correspond directly to the quad's corners.
+            float g_p1 = calculateGradientCoord(u0, v1, rot);
+            float g_p2 = calculateGradientCoord(u1, v1, rot);
+            float g_p3 = calculateGradientCoord(u1, v0, rot);
+            float g_p4 = calculateGradientCoord(u0, v0, rot);
+
+            int weaponColor = -1; // Fallback, not easily accessible here unless passed, but impact particles rarely use -1
+            
+            int c1 = sampleColor(colors, g_p1, weaponColor);
+            float r1 = ((c1 >> 16) & 0xFF) / 255.0f;
+            float g1 = ((c1 >> 8) & 0xFF) / 255.0f;
+            float b1 = (c1 & 0xFF) / 255.0f;
+
+            int c2 = sampleColor(colors, g_p2, weaponColor);
+            float r2 = ((c2 >> 16) & 0xFF) / 255.0f;
+            float g2 = ((c2 >> 8) & 0xFF) / 255.0f;
+            float b2 = (c2 & 0xFF) / 255.0f;
+
+            int c3 = sampleColor(colors, g_p3, weaponColor);
+            float r3 = ((c3 >> 16) & 0xFF) / 255.0f;
+            float g3 = ((c3 >> 8) & 0xFF) / 255.0f;
+            float b3 = (c3 & 0xFF) / 255.0f;
+
+            int c4 = sampleColor(colors, g_p4, weaponColor);
+            float r4 = ((c4 >> 16) & 0xFF) / 255.0f;
+            float g4 = ((c4 >> 8) & 0xFF) / 255.0f;
+            float b4 = (c4 & 0xFF) / 255.0f;
 
             float size = particle.size * 0.5f * particle.layer.scaleMultiplier(); // Quad goes from -size to +size, so total width = particle.size * scaleMultiplier
             if ("shrink_and_fade".equals(particle.layer.easeMode())) {
@@ -579,27 +678,19 @@ public class TrailSystem {
                 up.normalize();
             }
 
-            boolean flip = particle.isMirrored;
-            if (particle.isLeftHand) flip = !flip;
-
-            float u0 = flip ? 1.0f : 0.0f;
-            float u1 = flip ? 0.0f : 1.0f;
-            float v0 = 0.0f;
-            float v1 = 1.0f;
-
             Vector3f p1 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-size)).add(new Vector3f(up).mul(-size));
             Vector3f p2 = new Vector3f(particle.pos).add(new Vector3f(right).mul(size)).add(new Vector3f(up).mul(-size));
             Vector3f p3 = new Vector3f(particle.pos).add(new Vector3f(right).mul(size)).add(new Vector3f(up).mul(size));
             Vector3f p4 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-size)).add(new Vector3f(up).mul(size));
 
             consumer.addVertex(poseStack.last().pose(), p1.x - (float)cameraPos.x, p1.y - (float)cameraPos.y, p1.z - (float)cameraPos.z)
-                    .setColor(red, green, blue, alpha).setUv(u0, v1);
+                    .setColor(r1, g1, b1, alpha).setUv(u0, v1);
             consumer.addVertex(poseStack.last().pose(), p2.x - (float)cameraPos.x, p2.y - (float)cameraPos.y, p2.z - (float)cameraPos.z)
-                    .setColor(red, green, blue, alpha).setUv(u1, v1);
+                    .setColor(r2, g2, b2, alpha).setUv(u1, v1);
             consumer.addVertex(poseStack.last().pose(), p3.x - (float)cameraPos.x, p3.y - (float)cameraPos.y, p3.z - (float)cameraPos.z)
-                    .setColor(red, green, blue, alpha).setUv(u1, v0);
+                    .setColor(r3, g3, b3, alpha).setUv(u1, v0);
             consumer.addVertex(poseStack.last().pose(), p4.x - (float)cameraPos.x, p4.y - (float)cameraPos.y, p4.z - (float)cameraPos.z)
-                    .setColor(red, green, blue, alpha).setUv(u0, v0);
+                    .setColor(r4, g4, b4, alpha).setUv(u0, v0);
         }
 
         for (RenderType rt : usedRenderTypes) {

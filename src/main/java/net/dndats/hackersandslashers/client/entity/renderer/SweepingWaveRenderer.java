@@ -69,10 +69,9 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
             RenderType renderType = ModRenderTypes.getTrailRenderType(layer.texture(), layer.blendMode());
             VertexConsumer consumer = buffer.getBuffer(renderType);
 
-            int packedColor = layer.color();
-            float red = ((packedColor >> 16) & 0xFF) / 255.0f;
-            float green = ((packedColor >> 8) & 0xFF) / 255.0f;
-            float blue = (packedColor & 0xFF) / 255.0f;
+            float rot = layer.color().getGradientRotation();
+            java.util.List<Integer> colors = layer.color().getColors();
+            int weaponColor = 0xFFFFFF;
 
             for (int i = 0; i < points.size() - 1; i++) {
                 TrailPoint p1 = points.get(i);
@@ -80,6 +79,34 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
 
                 float u1 = 1.0f - ((float) i / (points.size() - 1));
                 float u2 = 1.0f - ((float) (i + 1) / (points.size() - 1));
+                
+                float vBase = 1.0f;
+                float vTip = 0.0f;
+                
+                float g1_base = TrailSystem.calculateGradientCoord(u1, vBase, rot);
+                float g1_tip = TrailSystem.calculateGradientCoord(u1, vTip, rot);
+                float g2_base = TrailSystem.calculateGradientCoord(u2, vBase, rot);
+                float g2_tip = TrailSystem.calculateGradientCoord(u2, vTip, rot);
+
+                int c1_base = TrailSystem.sampleColor(colors, g1_base, weaponColor);
+                float r1_base = ((c1_base >> 16) & 0xFF) / 255.0f;
+                float g_c1_base = ((c1_base >> 8) & 0xFF) / 255.0f;
+                float b1_base = (c1_base & 0xFF) / 255.0f;
+
+                int c1_tip = TrailSystem.sampleColor(colors, g1_tip, weaponColor);
+                float r1_tip = ((c1_tip >> 16) & 0xFF) / 255.0f;
+                float g_c1_tip = ((c1_tip >> 8) & 0xFF) / 255.0f;
+                float b1_tip = (c1_tip & 0xFF) / 255.0f;
+
+                int c2_base = TrailSystem.sampleColor(colors, g2_base, weaponColor);
+                float r2_base = ((c2_base >> 16) & 0xFF) / 255.0f;
+                float g_c2_base = ((c2_base >> 8) & 0xFF) / 255.0f;
+                float b2_base = (c2_base & 0xFF) / 255.0f;
+
+                int c2_tip = TrailSystem.sampleColor(colors, g2_tip, weaponColor);
+                float r2_tip = ((c2_tip >> 16) & 0xFF) / 255.0f;
+                float g_c2_tip = ((c2_tip >> 8) & 0xFF) / 255.0f;
+                float b2_tip = (c2_tip & 0xFF) / 255.0f;
 
                 Vector3f b1 = new Vector3f(p1.base());
                 Vector3f t1 = new Vector3f(p1.tip());
@@ -99,10 +126,21 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
                 float b2x = (float) (b2.x - startPos.x); float b2y = (float) (b2.y - startPos.y); float b2z = (float) (b2.z - startPos.z);
                 float t2x = (float) (t2.x - startPos.x); float t2y = (float) (t2.y - startPos.y); float t2z = (float) (t2.z - startPos.z);
 
-                consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z).setColor(red, green, blue, alpha).setUv(u1, 1.0f);
-                consumer.addVertex(poseStack.last().pose(), t1x, t1y, t1z).setColor(red, green, blue, alpha).setUv(u1, 0.0f);
-                consumer.addVertex(poseStack.last().pose(), t2x, t2y, t2z).setColor(red, green, blue, alpha).setUv(u2, 0.0f);
-                consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z).setColor(red, green, blue, alpha).setUv(u2, 1.0f);
+                consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
+                        .setColor(r1_base, g_c1_base, b1_base, alpha)
+                        .setUv(u1, vBase);
+
+                consumer.addVertex(poseStack.last().pose(), t1x, t1y, t1z)
+                        .setColor(r1_tip, g_c1_tip, b1_tip, alpha)
+                        .setUv(u1, vTip);
+
+                consumer.addVertex(poseStack.last().pose(), t2x, t2y, t2z)
+                        .setColor(r2_tip, g_c2_tip, b2_tip, alpha)
+                        .setUv(u2, vTip);
+
+                consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
+                        .setColor(r2_base, g_c2_base, b2_base, alpha)
+                        .setUv(u2, vBase);
             }
         }
 

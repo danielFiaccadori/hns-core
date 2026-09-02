@@ -185,6 +185,8 @@ public class BladeTracker {
         isHitboxActive = false;
         if (Minecraft.getInstance().player != null) {
             net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.clearCollisionModifier(Minecraft.getInstance().player);
+            // Seal current trails so the next attack creates a fresh, independent trail instance
+            TrailSystem.sealCurrentTrails(Minecraft.getInstance().player.getId());
         }
         
         LocalPlayer player = Minecraft.getInstance().player;

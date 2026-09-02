@@ -56,6 +56,11 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 float headYaw = player.getViewYRot(partialTick);
                 float rawYawDiffRad = (float) Math.toRadians(Mth.wrapDegrees(headYaw - bodyYaw));
                 float rawPitchRad = (float) Math.toRadians(player.getXRot());
+                
+                if (Float.isNaN(rawYawDiffRad) || Float.isInfinite(rawYawDiffRad)) rawYawDiffRad = 0.0f;
+                if (Float.isNaN(rawPitchRad) || Float.isInfinite(rawPitchRad)) rawPitchRad = 0.0f;
+                if (Float.isNaN(smoothYawDiffRad) || Float.isInfinite(smoothYawDiffRad)) smoothYawDiffRad = 0.0f;
+                if (Float.isNaN(smoothPitchRad) || Float.isInfinite(smoothPitchRad)) smoothPitchRad = 0.0f;
 
                 // ── Tick-aware smoothing (once per game tick) ─────────────
                 if (player.tickCount != lastTickCount) {
@@ -108,11 +113,14 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
                     // ── Breathing idle: gentle vertical bob ──────────────
                     float walkSpeed = player.walkAnimation.speed(partialTick);
+                    if (Float.isNaN(walkSpeed) || Float.isInfinite(walkSpeed)) walkSpeed = 0.0f;
+                    
                     float breathY = 0f;
                     if (walkSpeed < BREATH_WALK_THRESHOLD) {
                         float ageInTicks = player.tickCount + partialTick;
                         float breathFade = 1.0f - Mth.clamp(walkSpeed / BREATH_WALK_THRESHOLD, 0.0f, 1.0f);
                         breathY = Mth.sin(ageInTicks * BASE_BREATH_FREQ * handlingData.sway_speed) * handlingData.sway_amplitude * breathFade;
+                        if (Float.isNaN(breathY) || Float.isInfinite(breathY)) breathY = 0.0f;
                         bone.setPosY(bone.getPosY() + breathY);
                     }
 

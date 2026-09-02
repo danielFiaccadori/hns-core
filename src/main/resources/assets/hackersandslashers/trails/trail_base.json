@@ -29,13 +29,19 @@
     },
     {
       "textures": [
-        "hackersandslashers:textures/vfx/trail_fire1.png",
-        "hackersandslashers:textures/vfx/trail_fire2.png"
+        "hackersandslashers:textures/vfx/trail_fire.png"
       ],
       "blendMode": "additive",
       "easeMode": "fade",
-      "durationMultiplier": 5,
-      "colorMultiplier": "#FF8C00",
+      "durationMultiplier": 3,
+      "color": {
+        "colors": [
+          "#ffdfa8",
+          "#ff9a36",
+          "#bd0000"
+        ],
+        "gradientRotation": 0.0
+      },
       "condition": "minecraft:fire_aspect"
     }
   ]

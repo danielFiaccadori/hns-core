@@ -52,7 +52,7 @@
         "onAttack": {
             "oneHanded": [
                 {
-                    "attack": "hackersandslashers:hnsattack_dual_handed_smash_leftswing",
+                    "attack": "hackersandslashers:hnsattack_dual_handed_smash_rightswing",
                     "attack_crit": "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit",
                     "damage_multiplier": "1",
                     "haste": "1.75",
@@ -73,7 +73,7 @@
                     }
                 },
                 {
-                    "attack": "hackersandslashers:hnsattack_dual_handed_smash_rightswing",
+                    "attack": "hackersandslashers:hnsattack_dual_handed_smash_leftswing",
                     "attack_crit": "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit",
                     "damage_multiplier": "1",
                     "haste": "1.75",

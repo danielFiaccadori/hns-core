@@ -67,8 +67,7 @@ public class PlayerAnimator {
             });
 
             /* 
-            Removido para evitar duplicidade! 
-            A timeline agora é processada manualmente no ComboManager via AnimationTimelineCache.
+            Removed to avoid duplicity (now handled by AnimationTimelineCache.java :D)
             
             CustomKeyFrameEvents.CUSTOM_INSTRUCTION_KEYFRAME_EVENT.register((animationTick, controller, instructionData, animationData) -> {
                 if (!(controller instanceof PlayerAnimationController pController)) return EventResult.PASS;
