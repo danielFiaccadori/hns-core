@@ -59,12 +59,14 @@
   ],
   "impactParticle": {
     "textures": [
-      "hackersandslashers:textures/vfx/slash_impact1.png"
+      "hackersandslashers:textures/vfx/slash_impact1.png",
+      "hackersandslashers:textures/vfx/slash_impact2.png",
+      "hackersandslashers:textures/vfx/slash_impact3.png"
     ],
     "blendMode": "additive",
-    "easeMode": "fade",
-    "durationMultiplier": 0.25,
+    "easeMode": "fadeAndGrow",
+    "durationMultiplier": 0.125,
     "opacity": 1,
-    "scaleMultiplier": 1.3
+    "scaleMultiplier": 1.25
   }
 }

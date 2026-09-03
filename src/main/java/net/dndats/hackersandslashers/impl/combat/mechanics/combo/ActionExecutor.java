@@ -52,7 +52,8 @@ public class ActionExecutor {
                     dashVec = new Vec3(look.x, 0.0, look.z).normalize().scale(Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz)));
                 }
             } else {
-                dashVec = new Vec3(ix, iy, iz);
+                float yawRad = -player.getYRot() * ((float)Math.PI / 180F);
+                dashVec = new Vec3(ix, iy, iz).yRot(yawRad);
             }
             
             if (dashVec.lengthSqr() > 0.0001) {

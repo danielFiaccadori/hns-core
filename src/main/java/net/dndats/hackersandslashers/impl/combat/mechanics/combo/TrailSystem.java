@@ -135,8 +135,9 @@ public class TrailSystem {
         public final boolean isMirrored;
         public final boolean isLeftHand;
         public final ResourceLocation texture;
+        public final int color;
 
-        public ImpactParticleInstance(Vector3f pos, Vector3f moveDir, float size, long startTime, LayerState layer, boolean isMirrored, boolean isLeftHand, ResourceLocation texture) {
+        public ImpactParticleInstance(Vector3f pos, Vector3f moveDir, float size, long startTime, LayerState layer, boolean isMirrored, boolean isLeftHand, ResourceLocation texture, int color) {
             this.pos = pos;
             this.moveDir = moveDir;
             this.size = size;
@@ -145,6 +146,7 @@ public class TrailSystem {
             this.isMirrored = isMirrored;
             this.isLeftHand = isLeftHand;
             this.texture = texture;
+            this.color = color;
         }
     }
 
@@ -161,7 +163,7 @@ public class TrailSystem {
             net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = impactLayer.getColor();
             
             LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), impactLayer.getDurationMultiplier(), impactLayer.getOpacity(), impactLayer.getScaleMultiplier());
-            impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, System.currentTimeMillis(), state, isMirrored, isLeftHand, tex));
+            impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, System.currentTimeMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
         }
     }
 
@@ -534,7 +536,7 @@ public class TrailSystem {
                             Vector3f base2 = new Vector3f(globalBase2);
                             Vector3f tip2 = new Vector3f(globalTip2);
                             
-                            if ("shrink_and_fade".equals(layer.easeMode())) {
+                            if ("shrink_and_fade".equals(layer.easeMode()) || "fadeAndShrink".equals(layer.easeMode())) {
                                 float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
                                 Vector3f center1 = new Vector3f(base1).add(tip1).mul(0.5f);
                                 base1.lerp(center1, taper1 * 0.9f);
@@ -544,6 +546,17 @@ public class TrailSystem {
                                 Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
                                 base2.lerp(center2, taper2 * 0.9f);
                                 tip2.lerp(center2, taper2 * 0.9f);
+                            } else if ("fadeAndGrow".equals(layer.easeMode())) {
+                                float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
+                                Vector3f center1 = new Vector3f(base1).add(tip1).mul(0.5f);
+                                // Expand outwards from center instead of shrinking
+                                base1.lerp(center1, -taper1 * 0.5f);
+                                tip1.lerp(center1, -taper1 * 0.5f);
+
+                                float taper2 = Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
+                                Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
+                                base2.lerp(center2, -taper2 * 0.5f);
+                                tip2.lerp(center2, -taper2 * 0.5f);
                             }
 
                             float b1x = base1.x - (float)cameraPos.x; float b1y = base1.y - (float)cameraPos.y; float b1z = base1.z - (float)cameraPos.z;
@@ -601,7 +614,7 @@ public class TrailSystem {
             
             if ("fade".equals(particle.layer.easeMode())) {
                 alpha = 1.0f - (progress * progress); // Stays opaque longer, then fades
-            } else if ("shrink_and_fade".equals(particle.layer.easeMode())) {
+            } else if ("shrink_and_fade".equals(particle.layer.easeMode()) || "fadeAndShrink".equals(particle.layer.easeMode()) || "fadeAndGrow".equals(particle.layer.easeMode())) {
                 alpha = 1.0f - (progress * progress);
             } else {
                 alpha = 1.0f - progress;
@@ -630,7 +643,7 @@ public class TrailSystem {
             float g_p3 = calculateGradientCoord(u1, v0, rot);
             float g_p4 = calculateGradientCoord(u0, v0, rot);
 
-            int weaponColor = -1; // Fallback, not easily accessible here unless passed, but impact particles rarely use -1
+            int weaponColor = particle.color;
             
             int c1 = sampleColor(colors, g_p1, weaponColor);
             float r1 = ((c1 >> 16) & 0xFF) / 255.0f;
@@ -655,6 +668,10 @@ public class TrailSystem {
             float size = particle.size * 0.5f * particle.layer.scaleMultiplier(); // Quad goes from -size to +size, so total width = particle.size * scaleMultiplier
             if ("shrink_and_fade".equals(particle.layer.easeMode())) {
                 size *= (1.0f - progress * 0.5f);
+            } else if ("fadeAndShrink".equals(particle.layer.easeMode())) {
+                size *= (1.0f - progress);
+            } else if ("fadeAndGrow".equals(particle.layer.easeMode())) {
+                size *= (0.5f + progress * 1.5f);
             }
 
             Vector3f right = new Vector3f(particle.moveDir);

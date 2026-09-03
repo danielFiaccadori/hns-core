@@ -50,13 +50,13 @@
         "onAttack": {
             "oneHanded": [
                 {
-                    "attack": "hnsattack_one_handed_trident_thrust1",
+                    "attack": "hackersandslashers:hnsattack_one_handed_trident_thrust",
                     "damage_multiplier": "1",
                     "haste": "3",
                     "trailParticle": "hackersandslashers:trail_base"
                 },
                 {
-                    "attack": "hnsattack_one_handed_trident_thrust2",
+                    "attack": "hackersandslashers:hnsattack_one_handed_trident_thrust",
                     "damage_multiplier": "1.5",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_base"
