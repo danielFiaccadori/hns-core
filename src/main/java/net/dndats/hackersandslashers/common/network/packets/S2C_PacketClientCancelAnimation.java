@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -49,25 +48,10 @@ public record S2C_PacketClientCancelAnimation(int entityId, @Nullable ResourceLo
 
     public static void handleData(final S2C_PacketClientCancelAnimation message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 HackersAndSlashers.LOGGER.error("Error handling cancel ohAttack packet: {}", e.getMessage());
                 return null;
             });
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClientData(S2C_PacketClientCancelAnimation message) {
-        Level level = Minecraft.getInstance().level;
-        if (level == null) return;
-
-        Entity entity = level.getEntity(message.entityId());
-        if (entity instanceof Player player) {
-            if (message.animationId() != null) {
-                PlayerAnimator.cancelAnimation(level, player, message.animationId());
-            } else {
-                PlayerAnimator.cancelAnimation(level, player, null);
-            }
         }
     }
 

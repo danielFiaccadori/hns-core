@@ -48,6 +48,7 @@ public class DebugManager {
     private static final List<DebugQuad> ACTIVE_QUADS = new ArrayList<>();
     private static final List<DebugOBB> ACTIVE_OBBS = new ArrayList<>();
     private static final List<DebugLine> ACTIVE_LINES = new ArrayList<>();
+    private static DebugCapsule currentCapsule = null;
 
     private static class DebugQuad {
         Vector3f p1, p2, p3, p4;
@@ -73,6 +74,15 @@ public class DebugManager {
             this.ticks = t;
         }
     }
+    
+    private static class DebugCapsule {
+        Vector3f p1, p2;
+        float radius;
+        int ticks;
+        DebugCapsule(Vector3f p1, Vector3f p2, float radius, int t) {
+            this.p1 = p1; this.p2 = p2; this.radius = radius; this.ticks = t;
+        }
+    }
 
     public static void addDebugQuad(Vector3f p1, Vector3f p2, Vector3f p3, Vector3f p4, int lifetime) {
         ACTIVE_QUADS.add(new DebugQuad(p1, p2, p3, p4, lifetime));
@@ -80,6 +90,14 @@ public class DebugManager {
 
     public static void addDebugLine(Vector3f p1, Vector3f p2, int lifetime) {
         ACTIVE_LINES.add(new DebugLine(p1, p2, lifetime));
+    }
+    
+    public static void setCurrentCapsule(Vector3f p1, Vector3f p2, float radius) {
+        currentCapsule = new DebugCapsule(p1, p2, radius, 0);
+    }
+    
+    public static void clearCurrentCapsule() {
+        currentCapsule = null;
     }
 
     /**
@@ -160,6 +178,77 @@ public class DebugManager {
         buffer.addVertex(matrix, line.p1.x, line.p1.y, line.p1.z).setColor(r, g, b, a).setNormal(1, 0, 0);
         buffer.addVertex(matrix, line.p2.x, line.p2.y, line.p2.z).setColor(r, g, b, a).setNormal(1, 0, 0);
     }
+    
+    private static void drawCapsule(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, DebugCapsule capsule) {
+        VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
+        Matrix4f matrix = poseStack.last().pose();
+
+        float cr = 1.0f, cg = 1.0f, cb = 0.0f, ca = 1.0f; // Yellow
+
+        Vector3f p1 = capsule.p1;
+        Vector3f p2 = capsule.p2;
+        float radius = capsule.radius;
+        
+        Vector3f axis = new Vector3f(p2).sub(p1);
+        float length = axis.length();
+        if (length < 0.0001f) axis.set(0, 1, 0);
+        else axis.normalize();
+        
+        Vector3f up = new Vector3f(0, 1, 0);
+        if (Math.abs(axis.dot(up)) > 0.99f) up.set(0, 0, 1);
+        Vector3f right = new Vector3f(up).cross(axis).normalize();
+        up = new Vector3f(axis).cross(right).normalize();
+        
+        int segments = 16;
+        
+        for (int i = 0; i < segments; i++) {
+            float angle1 = (float) (i * Math.PI * 2.0 / segments);
+            float angle2 = (float) ((i + 1) * Math.PI * 2.0 / segments);
+            
+            float c1 = (float) Math.cos(angle1) * radius;
+            float s1 = (float) Math.sin(angle1) * radius;
+            float c2 = (float) Math.cos(angle2) * radius;
+            float s2 = (float) Math.sin(angle2) * radius;
+            
+            Vector3f v1_1 = new Vector3f(p1).add(new Vector3f(right).mul(c1)).add(new Vector3f(up).mul(s1));
+            Vector3f v1_2 = new Vector3f(p1).add(new Vector3f(right).mul(c2)).add(new Vector3f(up).mul(s2));
+            buffer.addVertex(matrix, v1_1.x, v1_1.y, v1_1.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+            buffer.addVertex(matrix, v1_2.x, v1_2.y, v1_2.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+            
+            Vector3f v2_1 = new Vector3f(p2).add(new Vector3f(right).mul(c1)).add(new Vector3f(up).mul(s1));
+            Vector3f v2_2 = new Vector3f(p2).add(new Vector3f(right).mul(c2)).add(new Vector3f(up).mul(s2));
+            buffer.addVertex(matrix, v2_1.x, v2_1.y, v2_1.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+            buffer.addVertex(matrix, v2_2.x, v2_2.y, v2_2.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+            
+            buffer.addVertex(matrix, v1_1.x, v1_1.y, v1_1.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+            buffer.addVertex(matrix, v2_1.x, v2_1.y, v2_1.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+        }
+        
+        int halfSegments = segments / 2;
+        for (int k = 0; k < 2; k++) {
+            Vector3f startVec = (k == 0) ? up : right; 
+            
+            for (int i = 0; i < halfSegments; i++) {
+                float angle1 = (float) (i * Math.PI / halfSegments);
+                float angle2 = (float) ((i + 1) * Math.PI / halfSegments);
+                
+                float c1 = (float) Math.cos(angle1) * radius;
+                float s1 = (float) Math.sin(angle1) * radius;
+                float c2 = (float) Math.cos(angle2) * radius;
+                float s2 = (float) Math.sin(angle2) * radius;
+                
+                Vector3f p1_1 = new Vector3f(p1).add(new Vector3f(startVec).mul(c1)).add(new Vector3f(axis).mul(-s1));
+                Vector3f p1_2 = new Vector3f(p1).add(new Vector3f(startVec).mul(c2)).add(new Vector3f(axis).mul(-s2));
+                buffer.addVertex(matrix, p1_1.x, p1_1.y, p1_1.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+                buffer.addVertex(matrix, p1_2.x, p1_2.y, p1_2.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+                
+                Vector3f p2_1 = new Vector3f(p2).add(new Vector3f(startVec).mul(c1)).add(new Vector3f(axis).mul(s1));
+                Vector3f p2_2 = new Vector3f(p2).add(new Vector3f(startVec).mul(c2)).add(new Vector3f(axis).mul(s2));
+                buffer.addVertex(matrix, p2_1.x, p2_1.y, p2_1.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+                buffer.addVertex(matrix, p2_2.x, p2_2.y, p2_2.z).setColor(cr, cg, cb, ca).setNormal(1, 0, 0);
+            }
+        }
+    }
 
     private static int tickCounter = 0;
 
@@ -213,6 +302,7 @@ public class DebugManager {
                 return line.ticks <= 0;
             });
         }
+        // currentCapsule is managed via set/clear, no tick-based cleanup needed
     }
 
     public static void updateMobTargets(int mobId, List<Integer> targetIds) {
@@ -303,6 +393,10 @@ public class DebugManager {
 
                 for (DebugLine line : ACTIVE_LINES) {
                     drawLine(poseStack, bufferSource, line);
+                }
+                
+                if (currentCapsule != null) {
+                    drawCapsule(poseStack, bufferSource, currentCapsule);
                 }
 
                 poseStack.popPose();

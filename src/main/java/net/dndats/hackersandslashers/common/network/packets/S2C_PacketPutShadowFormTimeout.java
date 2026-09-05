@@ -2,8 +2,6 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthPvp;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -33,22 +31,10 @@ public record S2C_PacketPutShadowFormTimeout(UUID observerUUID, UUID attackerUUI
 
     public static void handleData(final S2C_PacketPutShadowFormTimeout message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClient(message)).exceptionally(e -> {
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal("Error while trying to process S2C_PacketPutShadowFormTimeout: " + e.getMessage()));
                 return null;
             });
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClient(S2C_PacketPutShadowFormTimeout message) {
-        var client = Minecraft.getInstance();
-        if (client.level != null) {
-            Player attacker = client.level.getPlayerByUUID(message.attackerUUID);
-            LocalPlayer observer = client.player;
-            if (attacker != null && observer != null) {
-                StealthPvp.putOnShadowFormTimeoutForObserver(observer, attacker);
-            }
         }
     }
 

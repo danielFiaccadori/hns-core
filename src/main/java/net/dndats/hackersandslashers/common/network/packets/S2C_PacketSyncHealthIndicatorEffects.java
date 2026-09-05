@@ -40,13 +40,8 @@ public record S2C_PacketSyncHealthIndicatorEffects(int entityId, List<ResourceLo
 
     public static void handleData(final S2C_PacketSyncHealthIndicatorEffects message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClient(message));
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message));
         }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClient(S2C_PacketSyncHealthIndicatorEffects message) {
-        HealthIndicatorRenderer.updateSyncedEffects(message.entityId(), message.effects());
     }
 
     @Override

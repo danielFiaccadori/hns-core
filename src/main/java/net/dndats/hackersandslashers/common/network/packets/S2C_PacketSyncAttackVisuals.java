@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.common.network.packets;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -42,30 +41,10 @@ public record S2C_PacketSyncAttackVisuals(int attackerId, boolean isActive, bool
 
     public static void handleData(final S2C_PacketSyncAttackVisuals message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClient(message)).exceptionally(e -> {
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal("Error while trying to process S2C_PacketSyncAttackVisuals: " + e.getMessage()));
                 return null;
             });
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public static void handleClient(final S2C_PacketSyncAttackVisuals message) {
-        Level level = Minecraft.getInstance().level;
-        if (level != null) {
-            Entity entity = level.getEntity(message.attackerId());
-            if (entity instanceof LivingEntity living) {
-                if (message.isActive()) {
-                    RemoteAttackManager.startAttack(
-                            message.attackerId(),
-                            message.isOffhand(),
-                            message.attackShape(),
-                            message.swingDirection()
-                    );
-                } else {
-                    RemoteAttackManager.stopAttack(message.attackerId());
-                }
-            }
         }
     }
 

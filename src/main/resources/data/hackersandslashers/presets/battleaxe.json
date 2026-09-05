@@ -36,8 +36,8 @@
     },
     "stances": {
         "onIdle": {
-            "third_person": "hackersandslashers:hns_mace_idle",
-            "first_person": "hackersandslashers:hns_mace_idle_fp"
+            "third_person": "hackersandslashers:hns_battleaxe_idle",
+            "first_person": "hackersandslashers:hns_battleaxe_idle_fp"
         },
         "onWalk": "hackersandslashers:dual_handed_walk",
         "onSprint": "hackersandslashers:dual_handed_sprint",

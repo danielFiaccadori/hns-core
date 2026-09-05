@@ -35,37 +35,7 @@ public record S2C_PacketSyncCombatData(String weaponsJson, String movesJson) imp
 
     public static void handleData(final S2C_PacketSyncCombatData message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClient(message));
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClient(S2C_PacketSyncCombatData message) {
-        try {
-            Gson gson = new Gson();
-
-            java.lang.reflect.Type weaponMapType = new TypeToken<Map<String, WeaponStatOverride>>(){}.getType();
-            Map<String, WeaponStatOverride> rawWeapons = gson.fromJson(message.weaponsJson(), weaponMapType);
-
-            WeaponStatOverrideLoader.INSTANCE.overrides.clear();
-            if (rawWeapons != null) {
-                rawWeapons.forEach((k, v) -> WeaponStatOverrideLoader.INSTANCE.overrides.put(ResourceLocation.parse(k), v));
-            }
-
-            java.lang.reflect.Type moveMapType = new TypeToken<Map<String, MoveDefinition>>(){}.getType();
-            Map<String, MoveDefinition> rawMoves = gson.fromJson(message.movesJson(), moveMapType);
-
-            MoveDefinitionLoader.INSTANCE.moves.clear();
-            if (rawMoves != null) {
-                rawMoves.forEach((k, v) -> MoveDefinitionLoader.INSTANCE.moves.put(ResourceLocation.parse(k), v));
-            }
-
-            HackersAndSlashers.LOGGER.info("Successfully Synced Combat Data! Weapons: {} | Moves: {}",
-                    rawWeapons != null ? rawWeapons.size() : 0,
-                    rawMoves != null ? rawMoves.size() : 0);
-
-        } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Failed to Sync Combat Data!", e);
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message));
         }
     }
 

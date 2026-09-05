@@ -4,9 +4,6 @@ import net.dndats.hackersandslashers.client.effects.MarkedTargetsManager;
 import net.dndats.hackersandslashers.client.rendering.StealthModeBufferSource;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -38,7 +35,7 @@ public class StealthPvp {
         if (isRenderingShadowForm) return;
 
         Player player = event.getEntity();
-        boolean isLocalPlayer = player == Minecraft.getInstance().player;
+        boolean isLocalPlayer = player == net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
 
         if (isLocalPlayer) {
             boolean hasAbsolute = player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH));
@@ -63,7 +60,7 @@ public class StealthPvp {
 
             try {
                 isRenderingShadowForm = true;
-                renderer.render((AbstractClientPlayer) player, player.getYRot(), partialTick, poseStack, shadowBuffer, packedLight);
+                net.dndats.hackersandslashers.client.utils.ClientUtils.renderPlayer(renderer, player, player.getYRot(), partialTick, poseStack, shadowBuffer, packedLight);
             } finally {
                 isRenderingShadowForm = false;
             }
@@ -71,7 +68,7 @@ public class StealthPvp {
     }
 
     public static void updateShadowFormStatus(ClientTickEvent.Pre event) {
-        LocalPlayer observerPlayer = Minecraft.getInstance().player;
+        Player observerPlayer = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
         if (observerPlayer == null) {
             return;
         } else {
@@ -115,7 +112,7 @@ public class StealthPvp {
 
     // Both helpers
 
-    private static boolean isPvpStealth(Player player, LocalPlayer observerPlayer) {
+    private static boolean isPvpStealth(Player player, Player observerPlayer) {
         return player.isCrouching()
                 && (!StealthHelper.isOnFov(observerPlayer, player, 180) || StealthHelper.isOnBush(player)) // ← can't stealth while on pure FoV
                 && !isOnShadowFormTimeoutForObserver(observerPlayer, player)                                    // ← if is timeout, can't stealth again while in LoS
@@ -124,7 +121,7 @@ public class StealthPvp {
                 && canUsePvpStealth(observerPlayer, player);                                                    // ← can stealth if all canUsePvpStealth conditions are attended
     }
 
-    private static boolean canUsePvpStealth(LocalPlayer localPlayer, Player targetPlayer) {
+    private static boolean canUsePvpStealth(Player localPlayer, Player targetPlayer) {
         if (targetPlayer.isSpectator() || localPlayer.isSpectator()) {
             return false;
         }
@@ -142,7 +139,7 @@ public class StealthPvp {
     // Calculates the binary alert levels
 
     public static void updatePvpAlertLevel() {
-        LocalPlayer observerPlayer = Minecraft.getInstance().player;
+        Player observerPlayer = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
         if (observerPlayer == null) return;
 
         for (Player hidingPlayer : observerPlayer.level().players()) {

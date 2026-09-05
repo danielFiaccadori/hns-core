@@ -15,8 +15,6 @@ import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -62,7 +60,7 @@ public class CombatParkourManager {
         }
     }
 
-    public static void tickState(LocalPlayer player) {
+    public static void tickState(Player player) {
         ClientCombatState state = ComboManager.getState(player);
         if (state != null && state.isDashing) {
             AABB searchBox = player.getBoundingBox().inflate(0.1);
@@ -82,7 +80,7 @@ public class CombatParkourManager {
             }
         } else if (state != null && state.isRolling) {
             boolean animPlaying = false;
-            var parkourLayer = com.zigythebird.playeranim.api.PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
+            var parkourLayer = net.dndats.hackersandslashers.client.utils.ClientUtils.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
             if (parkourLayer instanceof net.dndats.api.animations.HnSPlayerParkourController pkCtrl) {
                 if (pkCtrl.isActive() && pkCtrl.currentAnim != null && pkCtrl.currentAnim.getPath().contains("dodge")) {
                     animPlaying = true;
@@ -100,7 +98,7 @@ public class CombatParkourManager {
         }
     }
 
-    public static void tickGrapple(LocalPlayer player, LivingEntity target) {
+    public static void tickGrapple(Player player, LivingEntity target) {
         if (player == null || target == null) return;
         
         // Cancel vertical/horizontal velocity to stick to target
@@ -152,7 +150,7 @@ public class CombatParkourManager {
 
     public static void triggerDash(Player player) {
         if (player == null) return;
-        if (player instanceof LocalPlayer localPlayer) {
+        if (player instanceof Player localPlayer) {
             Vec3 impulse = calculateDodgeVector(localPlayer, true);
             Animator.playDashAnimation(player);
 
@@ -177,9 +175,9 @@ public class CombatParkourManager {
 
     public static void triggerRoll(Player player) {
         if (player == null) return;
-        if (player instanceof LocalPlayer localPlayer) {
+        if (player instanceof Player localPlayer) {
             Vec3 impulse = calculateDodgeVector(localPlayer, false);
-            boolean isGoingBackwards = localPlayer.input.forwardImpulse < 0;
+            boolean isGoingBackwards = net.dndats.hackersandslashers.client.utils.ClientUtils.getForwardImpulse() < 0;
             Animator.playDodgeAnimation(player, isGoingBackwards);
 
             // Roll applies 5 ticks of invulnerability
@@ -221,11 +219,11 @@ public class CombatParkourManager {
         return true;
     }
 
-    private static Vec3 calculateDodgeVector(LocalPlayer player, boolean isDash) {
-        boolean up = Minecraft.getInstance().options.keyUp.isDown();
-        boolean down = Minecraft.getInstance().options.keyDown.isDown();
-        boolean left = Minecraft.getInstance().options.keyLeft.isDown();
-        boolean right = Minecraft.getInstance().options.keyRight.isDown();
+    private static Vec3 calculateDodgeVector(Player player, boolean isDash) {
+        boolean up = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyUp.isDown();
+        boolean down = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyDown.isDown();
+        boolean left = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyLeft.isDown();
+        boolean right = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyRight.isDown();
 
         float forward = up == down ? 0.0F : (up ? 1.0F : -1.0F);
         float strafe = left == right ? 0.0F : (left ? 1.0F : -1.0F);
@@ -313,7 +311,7 @@ public class CombatParkourManager {
         return true;
     }
 
-    public static void performKickOff(LocalPlayer player, LivingEntity target) {
+    public static void performKickOff(Player player, LivingEntity target) {
         // Makes player invulnerable to prevent knockback
         var invData = player.getData(ModDataAttachments.IS_INVULNERABLE);
         invData.setInvulnerable(true);
@@ -353,10 +351,10 @@ public class CombatParkourManager {
         }
     }
 
-    public static void performVault(LocalPlayer player, LivingEntity target) {
+    public static void performVault(Player player, LivingEntity target) {
         // Determine direction based on WASD input
-        float left = player.input.leftImpulse;
-        float forward = player.input.forwardImpulse;
+        float left = net.dndats.hackersandslashers.client.utils.ClientUtils.getLeftImpulse();
+        float forward = net.dndats.hackersandslashers.client.utils.ClientUtils.getForwardImpulse();
 
         String anim = "roll_front";
         float tiltX = 0; // Sideways tilt (left/right)

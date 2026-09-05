@@ -1,11 +1,11 @@
 package net.dndats.hackersandslashers.client.utils;
 
+import net.minecraft.world.entity.player.Player;
 import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -25,7 +25,7 @@ public class ClientMovementHelper {
      * @param invulnDuration Duração da invulnerabilidade em ticks.
      * @param spawnSpeedLines Se deve spawnar speedlines na tela (apenas em primeira pessoa).
      */
-    public static void applyDashEffects(LocalPlayer player, Vec3 impulse, boolean isInvulnerable, int invulnDuration, boolean spawnSpeedLines) {
+    public static void applyDashEffects(Player player, Vec3 impulse, boolean isInvulnerable, int invulnDuration, boolean spawnSpeedLines) {
         if (player == null) return;
         Minecraft mc = Minecraft.getInstance();
 

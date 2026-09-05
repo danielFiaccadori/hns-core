@@ -98,9 +98,16 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     // Full yaw rotation so arms follow horizontal look
                     bone.setRotY(bone.getRotY() + usedYawRad);
 
+                    boolean isAttacking = false;
+                    var attackLayer = com.zigythebird.playeranim.api.PlayerAnimationAccess.getPlayerAnimationLayer(player, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
+                    if (attackLayer instanceof PlayerAnimationController pac2 && pac2.isActive()) {
+                        isAttacking = true;
+                    }
+
                     // Dampened pitch: arms only follow a fraction of vertical look,
                     // keeping them visible even at extreme up/down angles.
-                    float bodyPitchRad = usedPitchRad * PITCH_DAMPEN;
+                    // Se estiver atacando, zeramos isso para o ataque usar a lógica de mira 3ª pessoa!
+                    float bodyPitchRad = isAttacking ? 0.0f : usedPitchRad * PITCH_DAMPEN;
                     bone.setRotX(bone.getRotX() + bodyPitchRad);
 
                     // Pivot compensation using the dampened pitch

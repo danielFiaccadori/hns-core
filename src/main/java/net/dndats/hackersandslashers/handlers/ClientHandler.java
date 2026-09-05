@@ -517,4 +517,21 @@ public class ClientHandler {
         CameraEffects.applyCameraEffects(event);
     }
 
+    @SubscribeEvent
+    public static void onEntityTickClient(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof LocalPlayer localPlayer) {
+            if (localPlayer.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER) || localPlayer.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH)) {
+                var state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(localPlayer);
+                if (state.isPowerAttackCharging || state.currentMoveId != null || state.pressStartTick != -1) {
+                    net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(localPlayer, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
+                    net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(localPlayer, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
+                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.forceStopAttack();
+                    state.resetCharge();
+                    state.currentMoveId = null;
+                    state.attackSlowdownTicks = 0;
+                }
+            }
+        }
+    }
+
 }

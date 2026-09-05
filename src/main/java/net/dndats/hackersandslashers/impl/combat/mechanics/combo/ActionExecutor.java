@@ -9,7 +9,6 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -57,7 +56,7 @@ public class ActionExecutor {
             }
             
             if (dashVec.lengthSqr() > 0.0001) {
-                if (player instanceof LocalPlayer localPlayer) {
+                if (player instanceof Player localPlayer) {
                     net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVec), true, 15, true);
                 } else {
                     player.setDeltaMovement(player.getDeltaMovement().add(dashVec));
@@ -92,7 +91,7 @@ public class ActionExecutor {
                 
                 if (player instanceof ServerPlayer serverPlayer) {
                     PacketDistributor.sendToPlayer(serverPlayer, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier(player.getId(), typeStr, ticks));
-                } else if (player instanceof LocalPlayer) {
+                } else if (player instanceof Player) {
                     PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier(typeStr, ticks));
                 }
             } catch (IllegalArgumentException e) {

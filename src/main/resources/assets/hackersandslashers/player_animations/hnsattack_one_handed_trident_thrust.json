@@ -1,7 +1,7 @@
 {
     "name": "hnsattack_one_handed_trident_thrust",
     "author": "DnDats",
-    "description": "dual_handed_smash_rightswing",
+    "description": "one_handed_rightswing",
     "emote":{
         "isLoop": "false",
         "returnTick": 2,
@@ -20,7 +20,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "yaw":-0.7575040459632874
+                    "yaw":-0.7596127986907959
                 }
             },
             {
@@ -28,7 +28,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "yaw":-1.1526877880096436
+                    "yaw":-1.152185320854187
                 }
             },
             {
@@ -36,7 +36,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "yaw":-1.579031229019165
+                    "yaw":-1.3253116607666016
                 }
             },
             {
@@ -44,7 +44,23 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "yaw":1.10608971118927
+                    "yaw":1.1078760623931885
+                }
+            },
+            {
+                "tick":5,
+                "easing": "EASEINOUTQUAD",
+                "turn": 0,
+                "head":{
+                    "yaw":1.2326637506484985
+                }
+            },
+            {
+                "tick":7,
+                "easing": "EASEINOUTQUAD",
+                "turn": 0,
+                "head":{
+                    "yaw":1.2133413553237915
                 }
             },
             {
@@ -68,7 +84,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "roll":-0.05160604417324066
+                    "roll":-0.055359844118356705
                 }
             },
             {
@@ -76,7 +92,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "roll":0.13614603877067566
+                    "roll":-0.020398616790771484
                 }
             },
             {
@@ -84,7 +100,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "roll":-1.0596433877944946
+                    "roll":0.03484135866165161
                 }
             },
             {
@@ -92,7 +108,23 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "roll":0.12238641828298569
+                    "roll":-0.13572421669960022
+                }
+            },
+            {
+                "tick":5,
+                "easing": "EASEINOUTQUAD",
+                "turn": 0,
+                "head":{
+                    "roll":0.05861230194568634
+                }
+            },
+            {
+                "tick":7,
+                "easing": "EASEINOUTQUAD",
+                "turn": 0,
+                "head":{
+                    "roll":-0.016984988003969193
                 }
             },
             {
@@ -116,7 +148,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "pitch":0.11139985918998718
+                    "pitch":-0.045071229338645935
                 }
             },
             {
@@ -124,7 +156,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "pitch":0.04480403661727905
+                    "pitch":-0.07849456369876862
                 }
             },
             {
@@ -132,7 +164,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "pitch":1.3471205234527588
+                    "pitch":-0.10226945579051971
                 }
             },
             {
@@ -140,7 +172,23 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "head":{
-                    "pitch":0.18563006818294525
+                    "pitch":-0.06250204145908356
+                }
+            },
+            {
+                "tick":5,
+                "easing": "EASEINOUTQUAD",
+                "turn": 0,
+                "head":{
+                    "pitch":0.01787988841533661
+                }
+            },
+            {
+                "tick":7,
+                "easing": "EASEINOUTQUAD",
+                "turn": 0,
+                "head":{
+                    "pitch":-0.02519318461418152
                 }
             },
             {

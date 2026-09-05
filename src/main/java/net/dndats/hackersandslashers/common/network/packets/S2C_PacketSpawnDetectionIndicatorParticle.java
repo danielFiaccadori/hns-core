@@ -27,16 +27,11 @@ public record S2C_PacketSpawnDetectionIndicatorParticle(int entityId) implements
 
     public static void handleData(final S2C_PacketSpawnDetectionIndicatorParticle message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClient(message)).exceptionally(e -> {
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal("Error while trying to process S2C_PacketSpawnDetectionIndicatorParticle: " + e.getMessage()));
                 return null;
             });
         }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClient(S2C_PacketSpawnDetectionIndicatorParticle message) {
-        StealthClientManager.addEffect(message.entityId(), 10);
     }
 
     @Override

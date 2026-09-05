@@ -1,10 +1,9 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
 
+import net.minecraft.world.entity.player.Player;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetSneakSprintModifier;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -16,13 +15,12 @@ public class CrouchSprint {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Pre event) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
+        Player player = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
 
         if (player == null) return;
 
-        boolean isSprinting = mc.options.keySprint.isDown();
-        boolean isCrouching = mc.options.keyShift.isDown();
+        boolean isSprinting = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keySprint.isDown();
+        boolean isCrouching = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyShift.isDown();
 
         boolean isFlying = player.getAbilities().flying;
         boolean isUsingElytra = player.isFallFlying();

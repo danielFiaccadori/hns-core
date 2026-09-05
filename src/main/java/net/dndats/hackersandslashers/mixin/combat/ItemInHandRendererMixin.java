@@ -242,14 +242,7 @@ public class ItemInHandRendererMixin {
                     trailTexture = ResourceLocation.parse(particleStr);
                 }
 
-                if (net.dndats.hackersandslashers.config.ClientConfig.DEBUG_MOB_DETECTION.get()) {
-                    worldTrailStart = worldHitboxStart;
-                    worldTrailEnd = worldHitboxEnd;
-                    trailTexture = ResourceLocation.fromNamespaceAndPath(net.dndats.hackersandslashers.HackersAndSlashers.MODID, "trail_debug");
-                    dynamicLifetime = 1500L;
-                }
-
-                // Trail uses blade-only positions (or hitbox positions in debug mode)
+                // Trail uses blade-only positions
                 TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailTexture);
                 
                 // Hitbox uses full weapon positions

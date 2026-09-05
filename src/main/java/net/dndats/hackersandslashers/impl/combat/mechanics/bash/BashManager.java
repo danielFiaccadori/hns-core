@@ -16,7 +16,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -109,7 +108,7 @@ public class BashManager {
     }
 
     public static void applyDash(Player player) {
-        if (player instanceof LocalPlayer localPlayer) {
+        if (player instanceof Player localPlayer) {
             Vec3 lookDirection = player.getLookAngle();
             Vec3 dashVector = lookDirection.scale(getBashStrength());
             net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVector), false, 0, true);

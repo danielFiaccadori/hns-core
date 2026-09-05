@@ -27,18 +27,11 @@ public record S2C_PacketPlayCameraShake(int duration, float intensity) implement
 
     public static void handleData(final S2C_PacketPlayCameraShake message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
                 return null;
             });
 
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClientData(S2C_PacketPlayCameraShake message) {
-        if (ClientConfig.ENABLE_CRITICAL_BURST.get()) {
-            CameraEffects.triggerCameraShake(message.duration, message.intensity);
         }
     }
 

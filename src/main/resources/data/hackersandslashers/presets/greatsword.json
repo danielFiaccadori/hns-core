@@ -59,11 +59,16 @@
                     "damage_multiplier": "1",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.9,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_slam",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
-                            "preAttack": 0.0,
+                            "preAttack": 0.9,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
@@ -87,11 +92,16 @@
                     "damage_multiplier": "1",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.9,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_slam",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
-                            "preAttack": 0.0,
+                            "preAttack": 0.9,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },

@@ -14,11 +14,9 @@ import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
-import net.dndats.hackersandslashers.mixin.invoker.AttackInvoker;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -73,64 +71,63 @@ public class ComboManager {
 
     @OnlyIn(Dist.CLIENT)
     public static void handleInput(InputEvent.MouseButton.Pre event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null) return;
-        ClientCombatState state = getState(mc.player);
+        if (net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer() == null || net.dndats.hackersandslashers.client.utils.ClientUtils.hasScreen()) return;
+        ClientCombatState state = getState(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer());
         net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("ATTACK");
 
         if (event.getButton() == 0) {
-            if (mc.player.hasEffect(ModMobEffects.STAGGER)) {
+            if (net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer().hasEffect(ModMobEffects.STAGGER)) {
                 if (event.getAction() == GLFW.GLFW_PRESS) {
-                    BreakFreeManager.tryBreakFree(mc.player);
+                    BreakFreeManager.tryBreakFree(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer());
                 }
                 event.setCanceled(true);
                 return;
             }
 
-            if (!ItemHelper.isHoldingParryItem(mc.player)) return;
+            if (!ItemHelper.isHoldingParryItem(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer())) return;
 
             if (event.getAction() == GLFW.GLFW_PRESS) {
-                if (BashManager.canBash(mc.player)) {
-                    BashKeybindHandler.tryExecuteBash((LocalPlayer) mc.player);
+                if (BashManager.canBash(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer())) {
+                    BashKeybindHandler.tryExecuteBash((LocalPlayer) net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer());
                     event.setCanceled(true);
                     return;
                 }
 
-                if (PlayerHelper.isParrying(mc.player)) {
-                    net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager.cancel(mc.player);
-                    mc.player.stopUsingItem();
+                if (PlayerHelper.isParrying(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer())) {
+                    net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager.cancel(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer());
+                    net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer().stopUsingItem();
                     
                     state.isNextAttackPowerAttack = false;
-                    ((AttackInvoker) mc).invokeStartAttack();
+                    net.dndats.hackersandslashers.client.utils.ClientUtils.invokeStartAttack();
                     state.resetCharge();
                     event.setCanceled(true);
                     return;
                 }
 
-                if (PlayerHelper.isMounted(mc.player)) {
+                if (PlayerHelper.isMounted(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer())) {
                     state.isNextAttackPowerAttack = false;
-                    ((AttackInvoker) mc).invokeStartAttack();
+                    net.dndats.hackersandslashers.client.utils.ClientUtils.invokeStartAttack();
                     state.resetCharge();
                     event.setCanceled(true);
                     return;
                 }
 
-                state.pressStartTick = mc.player.tickCount;
+                state.pressStartTick = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer().tickCount;
                 state.isNextAttackPowerAttack = false;
                 event.setCanceled(true);
             } else if (event.getAction() == GLFW.GLFW_RELEASE) {
                 if (state.pressStartTick != -1) {
-                    int holdDurationTicks = mc.player.tickCount - state.pressStartTick;
+                    int holdDurationTicks = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer().tickCount - state.pressStartTick;
                     
                     if (state.isPowerAttackCharging) {
                         // Execute immediately
                         state.isNextAttackPowerAttack = true;
-                        ((AttackInvoker) mc).invokeStartAttack();
+                        net.dndats.hackersandslashers.client.utils.ClientUtils.invokeStartAttack();
                         state.resetCharge();
                     } else if (holdDurationTicks < POWER_ATTACK_HOLD_TICKS) {
                         // Soltou rápido: ataque normal
                         state.isNextAttackPowerAttack = false;
-                        ((AttackInvoker) mc).invokeStartAttack();
+                        net.dndats.hackersandslashers.client.utils.ClientUtils.invokeStartAttack();
                         state.resetCharge();
                     } else {
                         state.resetCharge();
@@ -142,8 +139,7 @@ public class ComboManager {
 
     @OnlyIn(Dist.CLIENT)
     public static void powerAttackBehavior() {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
+        Player player = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
         if (player == null) return;
         ClientCombatState state = getState(player);
 
@@ -187,7 +183,7 @@ public class ComboManager {
                 } else {
                     // Fallback: Se for nulo, apenas pulamos para o ataque normal
                     state.isNextAttackPowerAttack = false;
-                    ((net.dndats.hackersandslashers.mixin.invoker.AttackInvoker) mc).invokeStartAttack();
+                    net.dndats.hackersandslashers.client.utils.ClientUtils.invokeStartAttack();
                     state.resetCharge();
                     return;
                 }
@@ -295,8 +291,7 @@ public class ComboManager {
 
     @OnlyIn(Dist.CLIENT)
     public static void comboBehavior() {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
+        Player player = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
 
         if (player == null || PlayerHelper.isDodging(player)) return;
         ClientCombatState state = getState(player);
@@ -479,7 +474,7 @@ public class ComboManager {
     }
 
     public static void handleComboReset(ClientTickEvent.Post event) {
-        AbstractClientPlayer player = Minecraft.getInstance().player;
+        Player player = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
 
         if (player != null) {
             ClientCombatState state = getState(player);
@@ -623,7 +618,7 @@ public class ComboManager {
                 if (state.attackSlowdownTicks == 0) {
                     CameraEffects.onAttackEnd();
 
-                    var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
+                    var layer = net.dndats.hackersandslashers.client.utils.ClientUtils.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
 
                     if (layer instanceof HnSPlayerAttackController animCtrl) {
                         animCtrl.speedModifier.setDynamicSpeed(0.8f);
@@ -756,7 +751,7 @@ public class ComboManager {
         }
     }
 
-    public static void handleAttackLogic(LocalPlayer player, WeaponComboStep step, MoveDefinition move, float animSpeed, ClientCombatState state) {
+    public static void handleAttackLogic(Player player, WeaponComboStep step, MoveDefinition move, float animSpeed, ClientCombatState state) {
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
         float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
         attackSpeed = (float) Math.sqrt(attackSpeed);

@@ -5,7 +5,6 @@ import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.config.ClientConfig;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -39,37 +38,10 @@ public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, 
 
     public static void handleData(final S2C_PacketDamageFlashEffect message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal("Error handling S2C_PacketDamageFlashEffect: " + e.getMessage()));
                 return null;
             });
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClientData(S2C_PacketDamageFlashEffect message) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-
-        Entity targetEntity = mc.level.getEntity(message.targetEntityId());
-        if (targetEntity != null) {
-            int finalColor;
-
-            if (message.isCritical()) {
-                finalColor = ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get();
-
-                // Reuses the packet to start the hit-stop feature
-                HitStopManager.trigger(targetEntity, 4);
-                
-            } else if (message.damageTag().contains("fire")) {
-                finalColor = ClientConfig.DAMAGE_FLASH_FIRE.get();
-            } else if (message.damageTag().contains("magic")) {
-                finalColor = ClientConfig.DAMAGE_FLASH_MAGIC.get();
-            } else {
-                finalColor = ClientConfig.DAMAGE_FLASH_DEFAULT.get();
-            }
-
-            DamageFlashManager.setFlash(targetEntity, finalColor, message.hitType(), message.squashRatio(), message.isLethal(), message.moveDirX(), message.moveDirY(), message.moveDirZ());
         }
     }
 

@@ -10,7 +10,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -66,17 +65,6 @@ public class VanillaEventHandler {
             if (entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER) || entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH)) {
                 if (entity.isUsingItem()) {
                     entity.stopUsingItem();
-                }
-                if (entity.level().isClientSide() && entity instanceof LocalPlayer localPlayer) {
-                    var state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(localPlayer);
-                    if (state.isPowerAttackCharging || state.currentMoveId != null || state.pressStartTick != -1) {
-                        net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(localPlayer, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
-                        net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(localPlayer, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
-                        net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.forceStopAttack();
-                        state.resetCharge();
-                        state.currentMoveId = null;
-                        state.attackSlowdownTicks = 0;
-                    }
                 }
             }
             

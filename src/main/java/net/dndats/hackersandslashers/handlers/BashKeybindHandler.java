@@ -1,4 +1,5 @@
 package net.dndats.hackersandslashers.handlers;
+import net.minecraft.world.entity.player.Player;
 import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -7,7 +8,6 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -25,7 +25,7 @@ public class BashKeybindHandler {
 
     @SubscribeEvent
     public static void onEntityBash(ClientTickEvent.Pre event) {
-        LocalPlayer player = Minecraft.getInstance().player;
+        Player player = Minecraft.getInstance().player;
         if (player == null) return;
 
         if (currentBashCooldown < BashManager.getCooldown(player)) {
@@ -39,7 +39,7 @@ public class BashKeybindHandler {
         }
     }
 
-    public static boolean tryExecuteBash(LocalPlayer player) {
+    public static boolean tryExecuteBash(Player player) {
         if (!ServerConfig.ENABLE_BASH_SYSTEM.get()) return false;
         if (!BashManager.canBash(player)) return false;
 

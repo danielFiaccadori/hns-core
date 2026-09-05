@@ -32,20 +32,11 @@ public record S2C_PacketSpawnDamageNumber(float damage, boolean isCrit, double x
 
     public static void handleData(final S2C_PacketSpawnDamageNumber message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClient(message)).exceptionally(e -> {
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal("Error while trying to process S2C_PacketSpawnDamageNumber: " + e.getMessage()));
                 return null;
             });
         }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClient(S2C_PacketSpawnDamageNumber message) {
-        DamageIndicatorRenderer.addIndicator(
-                message.damage,
-                message.isCrit,
-                new Vec3(message.x, message.y, message.z)
-        );
     }
 
     @Override

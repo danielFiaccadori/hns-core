@@ -2,8 +2,6 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -30,23 +28,11 @@ public record S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId
 
     public static void handleData(final S2C_PacketPlayAnimationAtPlayer message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClientData(message)).exceptionally(e -> {
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 HackersAndSlashers.LOGGER.error("Error handling ohAttack packet: {}", e.getMessage());
                 return null;
             });
         }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClientData(S2C_PacketPlayAnimationAtPlayer message) {
-        Minecraft mc = Minecraft.getInstance();
-        Level level = mc.level;
-        if (level == null) return;
-
-        Entity entity = level.getEntity(message.entityId());
-        if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
-
-        PlayerAnimator.playAnimation(clientPlayer.level(), clientPlayer, message.animationName(), message.speed(), message.shouldMirror());
     }
 
     @Override

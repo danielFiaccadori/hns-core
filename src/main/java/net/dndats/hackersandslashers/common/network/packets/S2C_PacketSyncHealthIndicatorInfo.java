@@ -1,8 +1,6 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -30,20 +28,7 @@ public record S2C_PacketSyncHealthIndicatorInfo(int entityId, float health, floa
 
     public static void handleData(final S2C_PacketSyncHealthIndicatorInfo message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClient(message));
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClient(S2C_PacketSyncHealthIndicatorInfo message) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null) {
-            Entity entity = level.getEntity(message.entityId());
-            if (entity instanceof LivingEntity living) {
-                // Atualiza a vida instantaneamente, corrigindo a lerdeza do PvP Vanilla!
-                living.setHealth(message.health());
-                living.setAbsorptionAmount(message.absorption());
-            }
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message));
         }
     }
 

@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.common.network.packets;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -31,27 +30,11 @@ public record S2C_PacketStyleSync(byte stylePoints) implements CustomPacketPaylo
 
     public static void handleData(final S2C_PacketStyleSync message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> handleClientData(message))
+            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message))
                     .exceptionally(e -> {
                         context.connection().disconnect(Component.literal(e.getMessage()));
                         return null;
                     });
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClientData(S2C_PacketStyleSync message) {
-        Player player = Minecraft.getInstance().player;
-        byte oldPoints = player != null ? UltimateManager.getStylePoints(player) : 0;
-
-        UltimateManager.setClientStylePoints(message.stylePoints());
-
-        if (player != null) {
-            player.setData(ModDataAttachments.STYLE_POINTS, message.stylePoints());
-            
-            if (message.stylePoints() >= 100 && oldPoints < 100) {
-                player.playSound(SoundEvents.AMETHYST_BLOCK_FALL, 2.0f, 0.5f);
-            }
         }
     }
 

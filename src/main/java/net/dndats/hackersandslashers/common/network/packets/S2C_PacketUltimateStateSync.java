@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,16 +26,8 @@ public record S2C_PacketUltimateStateSync(boolean isActive) implements CustomPac
     public static void handleData(final S2C_PacketUltimateStateSync message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
             context.enqueueWork(() -> {
-                handleClientData(message);
+                net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message);
             });
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static void handleClientData(S2C_PacketUltimateStateSync message) {
-        Player player = Minecraft.getInstance().player;
-        if (player != null) {
-            net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.setUltimateState(player, message.isActive());
         }
     }
 
