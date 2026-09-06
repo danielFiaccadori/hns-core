@@ -141,7 +141,7 @@ public class ModRenderTypes extends RenderType {
                 .setLightmapState(NO_LIGHTMAP)
                 .setOverlayState(OVERLAY)
                 .setWriteMaskState(COLOR_WRITE)
-                .setDepthTestState(NO_DEPTH_TEST)
+                .setDepthTestState(LEQUAL_DEPTH_TEST)
                 .setTransparencyState(TRANSLUCENT_TRANSPARENCY);
 
         CompositeState compositeState = state.createCompositeState(true);

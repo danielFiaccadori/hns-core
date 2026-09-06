@@ -856,7 +856,7 @@
                 }
             },
             {
-                "tick":11,
+                "tick":9,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
@@ -880,7 +880,7 @@
                 }
             },
             {
-                "tick":11,
+                "tick":9,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
@@ -904,7 +904,7 @@
                 }
             },
             {
-                "tick":11,
+                "tick":9,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
@@ -944,7 +944,7 @@
                 }
             },
             {
-                "tick":11,
+                "tick":9,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
@@ -984,7 +984,7 @@
                 }
             },
             {
-                "tick":11,
+                "tick":9,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
@@ -1024,7 +1024,7 @@
                 }
             },
             {
-                "tick":11,
+                "tick":9,
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{

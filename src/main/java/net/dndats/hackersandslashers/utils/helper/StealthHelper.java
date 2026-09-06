@@ -230,18 +230,18 @@ public class StealthHelper {
     }
 
     public static boolean isOnFov(LivingEntity target, LivingEntity behind, double fov) {
-        Vec3 mobForward3D = Vec3.directionFromRotation(0, target.getYHeadRot());
-        Vec3 mobForward2D = new Vec3(mobForward3D.x, 0, mobForward3D.z).normalize();
+        Vec3 mobForward3D = Vec3.directionFromRotation(target.getXRot(), target.getYHeadRot());
 
-        Vec3 mobToPlayer2D = new Vec3(
-                behind.getX() - target.getX(),
-                0.0,
-                behind.getZ() - target.getZ()
-        ).normalize();
+        Vec3 eyePos = new Vec3(target.getX(), target.getEyeY(), target.getZ());
+        // Using player's bounding box center or eye height for a more accurate 3D check
+        Vec3 playerPos = new Vec3(behind.getX(), behind.getBoundingBox().getCenter().y, behind.getZ());
+        
+        Vec3 mobToPlayer3D = playerPos.subtract(eyePos).normalize();
 
-        double angle = Math.acos(mobForward2D.dot(mobToPlayer2D)) * (180 / Math.PI);
+        double dotProduct = Math.max(-1.0, Math.min(1.0, mobForward3D.dot(mobToPlayer3D)));
+        double angle = Math.acos(dotProduct) * (180.0 / Math.PI);
 
-        return angle <= (fov / 2) && EntityHelper.hasLoS(behind, target);
+        return angle <= (fov / 2.0) && EntityHelper.hasLoS(behind, target);
     }
 
 

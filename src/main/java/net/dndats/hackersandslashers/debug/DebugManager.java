@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
@@ -378,7 +379,8 @@ public class DebugManager {
                         }
 
                         if (fieldOfView > 0) {
-                            drawVisionCone(poseStack, bufferSource, mob, visionRange, fieldOfView);
+                            double alertLevel = !targetIds.isEmpty() ? 100.0 : net.dndats.hackersandslashers.utils.helper.EntityHelper.getSightLevel(player, mob);
+                            drawVisionCone(poseStack, bufferSource, mob, visionRange, fieldOfView, alertLevel);
                         }
                     }
                 });
@@ -524,49 +526,64 @@ public class DebugManager {
         }
     }
 
-    private static void drawVisionCone(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Mob mob, double visionRange, double fov) {
-        VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
+    private static void drawVisionCone(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Mob mob, double visionRange, double fov, double alertLevel) {
+        VertexConsumer buffer = bufferSource.getBuffer(ModRenderTypes.visionCone());
         Matrix4f matrix = poseStack.last().pose();
 
         Vec3 eyePos = new Vec3(mob.getX(), mob.getY() + mob.getEyeHeight(), mob.getZ());
-
+        
+        float pitch = mob.getXRot();
         float yaw = mob.yHeadRot;
+        
+        float fYaw = yaw * ((float)Math.PI / 180F);
+        float fPitch = pitch * ((float)Math.PI / 180F);
+        
+        Vec3 forward = new Vec3(
+            -Math.sin(fYaw) * Math.cos(fPitch),
+            -Math.sin(fPitch),
+            Math.cos(fYaw) * Math.cos(fPitch)
+        ).normalize();
+        
+        Vec3 worldUp = new Vec3(0, 1, 0);
+        if (Math.abs(forward.dot(worldUp)) > 0.99) {
+            worldUp = new Vec3(0, 0, 1);
+        }
+        
+        Vec3 right = forward.cross(worldUp).normalize();
+        Vec3 up = right.cross(forward).normalize();
 
-        float r = 1.0f, g = 0.2f, b = 0.2f, a = 0.75f;
+        float r = 1.0f;
+        float g = 1.0f - (float) Math.clamp(alertLevel / 100.0, 0.0, 1.0);
+        float b = 0.0f;
+        
+        float aCenter = 0.35f;
+        float aEdge = 0.0f;
 
-        float angleLeft = yaw - (float)fov / 2;
-        float x1_theoretical = (float)(eyePos.x + Math.sin(Math.toRadians(-angleLeft)) * visionRange);
-        float z1_theoretical = (float)(eyePos.z + Math.cos(Math.toRadians(-angleLeft)) * visionRange);
-        Vec3 endPointLeft = new Vec3(x1_theoretical, eyePos.y, z1_theoretical);
+        double halfFovRad = Math.toRadians(fov / 2.0);
+        double cosHalfFov = Math.cos(halfFovRad);
+        double sinHalfFov = Math.sin(halfFovRad);
 
-        Vec3 finalPointLeft = raycastToPoint(mob, eyePos, endPointLeft);
+        int segments = 32;
+        Vec3 lastArcPoint = null;
 
-        buffer.addVertex(matrix, (float)eyePos.x, (float)eyePos.y, (float)eyePos.z).setColor(r, g, b, a).setNormal(1, 1, 1);
-        buffer.addVertex(matrix, (float)finalPointLeft.x, (float)finalPointLeft.y, (float)finalPointLeft.z).setColor(r, g, b, a).setNormal(1, 1, 1);
+        for (int i = 0; i <= segments; i++) {
+            double theta = (i * 2.0 * Math.PI) / segments;
+            
+            double cosTheta = Math.cos(theta);
+            double sinTheta = Math.sin(theta);
+            
+            Vec3 offset = right.scale(cosTheta * sinHalfFov).add(up.scale(sinTheta * sinHalfFov));
+            Vec3 dir = forward.scale(cosHalfFov).add(offset).normalize();
+            
+            Vec3 endPoint = eyePos.add(dir.scale(visionRange));
+            Vec3 currentFinalArcPoint = raycastToPoint(mob, eyePos, endPoint);
 
-
-        float angleRight = yaw + (float)fov / 2;
-        float x2_theoretical = (float)(eyePos.x + Math.sin(Math.toRadians(-angleRight)) * visionRange);
-        float z2_theoretical = (float)(eyePos.z + Math.cos(Math.toRadians(-angleRight)) * visionRange);
-        Vec3 endPointRight = new Vec3(x2_theoretical, eyePos.y, z2_theoretical);
-
-        Vec3 finalPointRight = raycastToPoint(mob, eyePos, endPointRight);
-
-        buffer.addVertex(matrix, (float)eyePos.x, (float)eyePos.y, (float)eyePos.z).setColor(r, g, b, a).setNormal(1, 1, 1);
-        buffer.addVertex(matrix, (float)finalPointRight.x, (float)finalPointRight.y, (float)finalPointRight.z).setColor(r, g, b, a).setNormal(1, 1, 1);
-
-
-        Vec3 lastArcPoint = finalPointLeft;
-        for (float i = angleLeft + 2; i <= angleRight; i += 2) {
-            float arcX_theoretical = (float)(eyePos.x + Math.sin(Math.toRadians(-i)) * visionRange);
-            float arcZ_theoretical = (float)(eyePos.z + Math.cos(Math.toRadians(-i)) * visionRange);
-            Vec3 currentArcEndPoint = new Vec3(arcX_theoretical, eyePos.y, arcZ_theoretical);
-
-            Vec3 currentFinalArcPoint = raycastToPoint(mob, eyePos, currentArcEndPoint);
-
-            buffer.addVertex(matrix, (float)lastArcPoint.x, (float)lastArcPoint.y, (float)lastArcPoint.z).setColor(r, g, b, a).setNormal(1, 1, 1);
-            buffer.addVertex(matrix, (float)currentFinalArcPoint.x, (float)currentFinalArcPoint.y, (float)currentFinalArcPoint.z).setColor(r, g, b, a).setNormal(1, 1, 1);
-
+            if (i > 0) {
+                buffer.addVertex(matrix, (float)eyePos.x, (float)eyePos.y, (float)eyePos.z).setColor(r, g, b, aCenter);
+                buffer.addVertex(matrix, (float)lastArcPoint.x, (float)lastArcPoint.y, (float)lastArcPoint.z).setColor(r, g, b, aEdge);
+                buffer.addVertex(matrix, (float)currentFinalArcPoint.x, (float)currentFinalArcPoint.y, (float)currentFinalArcPoint.z).setColor(r, g, b, aEdge);
+            }
+            
             lastArcPoint = currentFinalArcPoint;
         }
     }

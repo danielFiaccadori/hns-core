@@ -25,12 +25,20 @@ import java.util.Set;
 import java.util.UUID;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-
-
-import static net.dndats.hackersandslashers.debug.DebugManager.drawTextureBillboard;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientStealthHandler {
+
+    private static class MobStealthUIState {
+        int lastWhiteBolts = 0;
+        int lastRedBolts = 0;
+        long[] animStart = new long[3];
+        float currentAlpha = 0.0f;
+        long redBoltsStartTime = 0;
+        boolean combatFadeOut = false;
+    }
+    private static final Map<Integer, MobStealthUIState> UI_STATES = new java.util.concurrent.ConcurrentHashMap<>();
 
     @SubscribeEvent
     public static void updateSenseStatus(ClientTickEvent.Pre event) {
@@ -51,6 +59,11 @@ public class ClientStealthHandler {
     public static void onClientTick(ClientTickEvent.Pre event) {
         // Updates PvP alert level
         StealthPvp.updatePvpAlertLevel();
+
+        Level level = Minecraft.getInstance().level;
+        if (level != null && level.getGameTime() % 100 == 0) {
+            UI_STATES.keySet().removeIf(id -> level.getEntity(id) == null || !level.getEntity(id).isAlive());
+        }
     }
 
     @SubscribeEvent
@@ -87,10 +100,9 @@ public class ClientStealthHandler {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
             Minecraft mc = Minecraft.getInstance();
             Level level = mc.level;
-            if (level == null) return;
-
-            Map<Integer, Integer> effectsToRender = StealthClientManager.getActiveEffects();
-            if (effectsToRender.isEmpty()) return;
+            Player localPlayer = mc.player;
+            if (level == null || localPlayer == null)
+                return;
 
             PoseStack poseStack = event.getPoseStack();
             MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
@@ -99,26 +111,246 @@ public class ClientStealthHandler {
             poseStack.pushPose();
             poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
 
-            ResourceLocation senseTexture = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/entity/mob_alert.png");
+            ResourceLocation stingTexture = ResourceLocation.fromNamespaceAndPath("hackersandslashers",
+                    "textures/entity/aggro_sting.png");
 
-            effectsToRender.forEach((mobId, ticksLeft) -> {
-                Entity entity = level.getEntity(mobId);
-                if (entity instanceof Mob mob) {
+            level.getEntitiesOfClass(Mob.class, localPlayer.getBoundingBox().inflate(64)).forEach(mob -> {
+                if (mob.isAlive()) {
+                    var data = mob.getData(ModDataAttachments.MOB_DATA);
+                    double sightLevel = data.getAlertForPlayer(localPlayer);
 
-                    poseStack.pushPose();
+                    if (sightLevel > 0 || UI_STATES.containsKey(mob.getId())) {
+                        MobStealthUIState state = UI_STATES.computeIfAbsent(mob.getId(), k -> new MobStealthUIState());
 
-                    poseStack.translate(mob.getX(), mob.getY() - 0.2 + mob.getBbHeight(), mob.getZ());
-                    poseStack.mulPose(mc.gameRenderer.getMainCamera().rotation());
-                    float progress = StealthClientManager.getActiveEffects().get(mobId);
+                        int whiteBolts = 0;
+                        int grayBolts = 0;
+                        int redBolts = 0;
 
-                    drawTextureBillboard(poseStack, bufferSource, senseTexture, 1.5f - progress / 20, progress / 10);
+                        java.util.List<Integer> targetIds = net.dndats.hackersandslashers.debug.DebugManager.getTargetsForMob(mob.getId());
+                        boolean isTargetingMe = !targetIds.isEmpty() && targetIds.contains(localPlayer.getId());
 
-                    poseStack.popPose();
+                        if (isTargetingMe) {
+                            redBolts = 3;
+                        } else if (sightLevel > 60) {
+                            whiteBolts = 3;
+                        } else if (sightLevel > 20) {
+                            whiteBolts = 2;
+                            grayBolts = 1;
+                        } else if (sightLevel > 0) {
+                            whiteBolts = 1;
+                            grayBolts = 2;
+                        } else {
+                            grayBolts = 3;
+                        }
+
+                        long currentTime = System.currentTimeMillis();
+                        if (whiteBolts > state.lastWhiteBolts) {
+                            for (int i = state.lastWhiteBolts; i < whiteBolts && i < 3; i++) {
+                                state.animStart[i] = currentTime;
+                            }
+                        }
+                        if (redBolts == 3 && state.lastRedBolts < 3) {
+                            state.animStart[0] = currentTime;
+                            state.animStart[1] = currentTime;
+                            state.animStart[2] = currentTime;
+                            state.redBoltsStartTime = currentTime;
+                        }
+                        state.lastWhiteBolts = whiteBolts;
+                        state.lastRedBolts = redBolts;
+
+                        double visionRange = net.dndats.hackersandslashers.utils.helper.DatapackHelper.getMobVisionRange(mob);
+                        double hearingRange = net.dndats.hackersandslashers.utils.helper.DatapackHelper.getMobListeningRange(mob);
+                        double maxRange = Math.max(visionRange, hearingRange) + 2.0;
+                        boolean inRange = localPlayer.distanceToSqr(mob) <= (maxRange * maxRange);
+
+                        float targetAlpha = 0.0f;
+                        if (sightLevel > 0 && inRange) {
+                            targetAlpha = 0.75f;
+                            
+                            if (redBolts == 3) {
+                                if (currentTime - state.redBoltsStartTime > 3000) {
+                                    state.combatFadeOut = true;
+                                }
+                            } else {
+                                state.combatFadeOut = false;
+                            }
+                            
+                            if (state.combatFadeOut) {
+                                targetAlpha = 0.0f;
+                            }
+                        }
+
+                        state.currentAlpha = net.minecraft.util.Mth.lerp(0.1f, state.currentAlpha, targetAlpha);
+
+                        if (state.currentAlpha < 0.01f) {
+                            if (!state.combatFadeOut) {
+                                state.lastWhiteBolts = 0;
+                                state.lastRedBolts = 0;
+                            }
+                            if (sightLevel <= 0) {
+                                UI_STATES.remove(mob.getId());
+                            }
+                            return;
+                        }
+
+                        poseStack.pushPose();
+                        
+                        float pt = event.getPartialTick().getGameTimeDeltaTicks();
+                        double lerpX = net.minecraft.util.Mth.lerp(pt, mob.xo, mob.getX());
+                        double lerpY = net.minecraft.util.Mth.lerp(pt, mob.yo, mob.getY());
+                        double lerpZ = net.minecraft.util.Mth.lerp(pt, mob.zo, mob.getZ());
+                        
+                        poseStack.translate(lerpX, lerpY + mob.getBbHeight() - 0.2, lerpZ);
+                        poseStack.mulPose(mc.gameRenderer.getMainCamera().rotation());
+
+                        float size = 0.5f;
+
+                        // Draw right side
+                        for (int i = 0; i < 3; i++) {
+                            float r = 0, g = 0, b = 0;
+                            boolean shouldDraw = false;
+
+                            if (i < redBolts) {
+                                r = 1.0f;
+                                g = 0.0f;
+                                b = 0.0f;
+                                shouldDraw = true;
+                            } else if (i < redBolts + whiteBolts) {
+                                r = 1.0f;
+                                g = 1.0f;
+                                b = 1.0f;
+                                shouldDraw = true;
+                            } else if (i < redBolts + whiteBolts + grayBolts) {
+                                r = 0.5f;
+                                g = 0.5f;
+                                b = 0.5f;
+                                shouldDraw = true;
+                            }
+
+                            if (shouldDraw) {
+                                float angleDeg = 75f - (i * 25f);
+                                float angleRad = (float) Math.toRadians(angleDeg);
+                                float rDist = 0.8f;
+                                float currentSize = size * (1.0f - (i * 0.15f));
+
+                                long timeSincePop = currentTime - state.animStart[i];
+                                if (timeSincePop < 150) {
+                                    float progress = timeSincePop / 150.0f;
+                                    float popScale = 1.0f + (float) Math.sin(progress * Math.PI) * 0.5f;
+                                    currentSize *= popScale;
+                                }
+
+                                float posX = (float) (rDist * Math.sin(angleRad));
+                                float posY = (float) (rDist * Math.cos(angleRad));
+
+                                poseStack.pushPose();
+                                poseStack.translate(posX, posY, 0);
+                                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-angleDeg));
+
+                                // Inverte a orientação horizontal se for o raio inferior (i == 0)
+                                boolean mirrorX = (i == 0);
+                                drawColoredBillboard(poseStack, bufferSource, stingTexture, currentSize, r, g, b, state.currentAlpha, mirrorX);
+                                poseStack.popPose();
+                            }
+                        }
+
+                        // Draw left side (mirrored)
+                        for (int i = 0; i < 3; i++) {
+                            float r = 0, g = 0, b = 0;
+                            boolean shouldDraw = false;
+
+                            if (i < redBolts) {
+                                r = 1.0f;
+                                g = 0.0f;
+                                b = 0.0f;
+                                shouldDraw = true;
+                            } else if (i < redBolts + whiteBolts) {
+                                r = 1.0f;
+                                g = 1.0f;
+                                b = 1.0f;
+                                shouldDraw = true;
+                            } else if (i < redBolts + whiteBolts + grayBolts) {
+                                r = 0.5f;
+                                g = 0.5f;
+                                b = 0.5f;
+                                shouldDraw = true;
+                            }
+
+                            if (shouldDraw) {
+                                float angleDeg = 75f - (i * 25f);
+                                float angleRad = (float) Math.toRadians(angleDeg);
+                                float rDist = 0.8f;
+                                float currentSize = size * (1.0f - (i * 0.15f));
+
+                                long timeSincePop = currentTime - state.animStart[i];
+                                if (timeSincePop < 150) {
+                                    float progress = timeSincePop / 150.0f;
+                                    float popScale = 1.0f + (float) Math.sin(progress * Math.PI) * 0.5f;
+                                    currentSize *= popScale;
+                                }
+
+                                float posX = (float) (rDist * Math.sin(angleRad));
+                                float posY = (float) (rDist * Math.cos(angleRad));
+
+                                poseStack.pushPose();
+                                poseStack.translate(-posX, posY, 0);
+                                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angleDeg));
+
+                                // Inverte a orientação horizontal se for o raio inferior (i == 0). O padrão aqui é true.
+                                boolean mirrorX = (i != 0);
+                                drawColoredBillboard(poseStack, bufferSource, stingTexture, currentSize, r, g, b, state.currentAlpha, mirrorX);
+                                poseStack.popPose();
+                            }
+                        }
+
+                        poseStack.popPose();
+                    }
                 }
             });
 
             poseStack.popPose();
         }
+    }
+
+    public static void drawColoredBillboard(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource,
+            ResourceLocation texturePath, float size, float r, float g, float b, float alpha, boolean mirrorX) {
+        com.mojang.blaze3d.vertex.VertexConsumer buffer = bufferSource
+                .getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(texturePath));
+        org.joml.Matrix4f matrix = poseStack.last().pose();
+
+        float halfSize = size / 2.0f;
+        int packedLight = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+
+        float u0 = mirrorX ? 1 : 0;
+        float u1 = mirrorX ? 0 : 1;
+
+        buffer.addVertex(matrix, -halfSize, halfSize, 0)
+                .setColor(r, g, b, alpha)
+                .setUv(u0, 1)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setLight(packedLight)
+                .setNormal(0, 1, 0);
+
+        buffer.addVertex(matrix, -halfSize, -halfSize, 0)
+                .setColor(r, g, b, alpha)
+                .setUv(u0, 0)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setLight(packedLight)
+                .setNormal(0, 1, 0);
+
+        buffer.addVertex(matrix, halfSize, -halfSize, 0)
+                .setColor(r, g, b, alpha)
+                .setUv(u1, 0)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setLight(packedLight)
+                .setNormal(0, 1, 0);
+
+        buffer.addVertex(matrix, halfSize, halfSize, 0)
+                .setColor(r, g, b, alpha)
+                .setUv(u1, 1)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setLight(packedLight)
+                .setNormal(0, 1, 0);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

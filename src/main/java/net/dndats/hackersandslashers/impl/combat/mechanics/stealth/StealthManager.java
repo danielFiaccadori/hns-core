@@ -206,13 +206,14 @@ public class StealthManager {
 
                 double maxPerceptionRange = DatapackHelper.getMobMaxPerceptionRange(mob);
                 if (player.distanceToSqr(mob) > maxPerceptionRange * maxPerceptionRange) {
-                    alerts.remove(playerId);
+                    EntityHelper.setSightLevel(player, mob, 0);
                     continue;
                 }
 
-                boolean isAlertSensible = EntityHelper.getIsSearching(mob) || EntityHelper.getIsInvestigating(mob);
+                boolean isAlertSensible = (EntityHelper.getIsSearching(mob) && DatapackHelper.canMobLookAround(mob)) 
+                                       || (EntityHelper.getIsInvestigating(mob) && DatapackHelper.canMobSearchTarget(mob));
                 if (isAlertSensible && currentAlert <= 40) {
-                    data.setAlertForPlayer(player, 40.0);
+                    EntityHelper.setSightLevel(player, mob, 40.0);
                     continue;
                 }
 
@@ -228,7 +229,7 @@ public class StealthManager {
 
                 double newAlert = currentAlert - decayRate;
 
-                data.setAlertForPlayer(player, newAlert);
+                EntityHelper.setSightLevel(player, mob, newAlert);
             }
         }
     }

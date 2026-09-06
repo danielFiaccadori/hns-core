@@ -139,7 +139,7 @@ public class MobNeuralController implements INBTSerializable<CompoundTag> {
     public boolean shouldSyncSightLevel(Player player, byte currentSightLevel) {
         byte lastSynced = lastSyncedSightLevels.getOrDefault(player.getUUID(), (byte) -1);
         
-        if (lastSynced == -1 || Math.abs(currentSightLevel - lastSynced) >= 5 || 
+        if (currentSightLevel <= 0 || lastSynced == -1 || Math.abs(currentSightLevel - lastSynced) >= 5 || 
            (lastSynced < 60 && currentSightLevel >= 60) || (lastSynced >= 60 && currentSightLevel < 60)) {
             lastSyncedSightLevels.put(player.getUUID(), currentSightLevel);
             return true;
