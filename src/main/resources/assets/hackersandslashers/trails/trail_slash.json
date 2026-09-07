@@ -2,6 +2,24 @@
   "layers": [
     {
       "textures": [
+        "hackersandslashers:textures/vfx/trail_sharpness.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "fade",
+      "durationMultiplier": 2,
+      "opacity": 1,
+      "color": {
+        "colors": [
+          "#ffffff",
+          "#8fb0ff",
+          "#004bff"
+        ],
+        "gradientRotation": 0.0
+      },
+      "condition": "minecraft:sharpness"
+    },
+    {
+      "textures": [
         "hackersandslashers:textures/vfx/trail_fire.png"
       ],
       "blendMode": "additive",

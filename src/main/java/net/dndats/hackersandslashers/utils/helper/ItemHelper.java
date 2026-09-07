@@ -214,15 +214,12 @@ public class ItemHelper {
         return enchantmentRegistry.getHolderOrThrow(enchantmentKey);
     }
 
-    public static boolean isParryItem(ItemStack item) {
-        boolean isWeaponCategory = getItemCategory(item).equals(ItemCategory.WEAPON);
-
-        boolean isUsable = switch (item.getUseAnimation()) {
-            case BOW, CROSSBOW, DRINK, EAT, SPEAR, BLOCK -> true;
-            default -> false;
-        };
-
-        return isWeaponCategory && !isUsable;
+        public static boolean isParryItem(ItemStack item) {
+        WeaponStatOverride override = resolvePresetStats(item);
+        if (override != null && override.stances != null) {
+            return override.stances.onParry != null;
+        }
+        return false;
     }
 
     public static boolean isHoldingBashItem(Player player) {

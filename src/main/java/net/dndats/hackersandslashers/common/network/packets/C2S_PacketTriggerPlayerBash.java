@@ -51,6 +51,9 @@ public record C2S_PacketTriggerPlayerBash(IsBashingData data, int duration) impl
                             Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_BASHING, message.data())).setBashing(false);
                             context.player().getData(ModDataAttachments.IS_BASHING).syncData(context.player());
                         }, message.duration());
+                    } else {
+                        Objects.requireNonNull(context.player().setData(ModDataAttachments.IS_BASHING, message.data())).setBashing(false);
+                        context.player().getData(ModDataAttachments.IS_BASHING).syncData(context.player());
                     }
                 }
             }).exceptionally(e -> {

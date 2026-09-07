@@ -2,10 +2,11 @@
     "weaponStyle": "SWORD",
     "handling": {
         "weight": 1.0,
-        "inertia_tilt": 0.1,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
         "momentum_speed": 0.85,
-        "sway_amplitude": 0.1,
-        "sway_speed": 1.2,
+        "sway_amplitude": 0.3,
+        "sway_speed": 1,
         "crouch_drop": -2.0
     },
     "scale_override": 1.2,
@@ -49,7 +50,8 @@
             "onIdle": "hackersandslashers:one_handed_mounted_idle",
             "onWalk": "hackersandslashers:one_handed_mounted_walk",
             "onSprint": "hackersandslashers:one_handed_mounted_sprint"
-        }
+        },
+        "onParry": "hackersandslashers:parry_generic"
     },
     "moveset": {
         "onUltimateAttack": {
@@ -130,14 +132,7 @@
             ]
         },
         "onMountedAttack": {
-            "oneHanded": [
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_mounted_leftswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                }
-            ]
+            "oneHanded": []
         },
         "onGrappleAttack": {
             "oneHanded": [],

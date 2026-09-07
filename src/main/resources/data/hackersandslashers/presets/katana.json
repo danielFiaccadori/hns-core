@@ -2,10 +2,11 @@
     "weaponStyle": "KATANA",
     "handling": {
         "weight": 1.0,
-        "inertia_tilt": 0.1,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
         "momentum_speed": 0.85,
-        "sway_amplitude": 0.1,
-        "sway_speed": 1.2,
+        "sway_amplitude": 0.3,
+        "sway_speed": 1,
         "crouch_drop": -2
     },
     "scale_override": 1.4,
@@ -42,7 +43,8 @@
         "onDash": "one_handed_katana_dash",
         "onSprint": "hackersandslashers:hns_katana_sprint",
         "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_slicer"
+        "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",
+        "onParry": "hackersandslashers:parry_generic"
     },
     "moveset": {
         "onUltimateAttack": {

@@ -302,6 +302,10 @@ public class ItemInHandRendererMixin {
             if (override.scale_override != null) {
                 var analysis = WeaponAnalyzerCache.getAnalysis(stack);
 
+                // Maximum allowed scale factor to prevent absurdly oversized items
+                // from mods with unreliable BakedModel geometry.
+                final float MAX_SCALE = 3.0f;
+
                 if (override.scale_override.size() >= 3) {
                     float dx = analysis.modelBounds[0] * analysis.modelScale;
                     float dy = analysis.modelBounds[1] * analysis.modelScale;
@@ -311,11 +315,16 @@ public class ItemInHandRendererMixin {
                     float scaleY = dy > 0.001f ? override.scale_override.get(1) / dy : 1.0f;
                     float scaleZ = dz > 0.001f ? override.scale_override.get(2) / dz : 1.0f;
 
+                    scaleX = Math.min(scaleX, MAX_SCALE);
+                    scaleY = Math.min(scaleY, MAX_SCALE);
+                    scaleZ = Math.min(scaleZ, MAX_SCALE);
+
                     poseStack.scale(scaleX, scaleY, scaleZ);
                 } else if (override.scale_override.size() == 1) {
                     float baseLength = analysis.modelLength * analysis.modelScale;
                     if (baseLength > 0.001f) {
                         float s = override.scale_override.get(0) / baseLength;
+                        s = Math.min(s, MAX_SCALE);
                         poseStack.scale(s, s, s);
                     }
                 }

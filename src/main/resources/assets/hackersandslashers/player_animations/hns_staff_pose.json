@@ -169,7 +169,7 @@
 							"vector": [-10.0429, 7.4712, -0.6575]
 						},
 						"0.5": {
-							"vector": [32.4571, 7.4712, -0.6575]
+							"vector": [2.4571, 7.4712, -0.6575]
 						}
 					},
 					"position": {
@@ -178,6 +178,9 @@
 						},
 						"0.125": {
 							"vector": [0, 0, 4]
+						},
+						"3.0": {
+							"vector": [0, 1, 2]
 						}
 					}
 				},
@@ -320,7 +323,7 @@
 							"vector": [-11.71, 0, 0]
 						},
 						"0.25": {
-							"vector": [37.5, 0, 0],
+							"vector": [-35, 0, 0],
 							"easing": "easeOutBack"
 						}
 					},
@@ -330,20 +333,6 @@
 						},
 						"0.25": {
 							"vector": [0, 0, 2],
-							"easing": "easeOutBack"
-						}
-					}
-				},
-				"left_arm": {
-					"rotation": {
-						"0.0": {
-							"vector": [0, 0, 0]
-						},
-						"0.125": {
-							"vector": [-43.1167, 3.3358, -62.1783]
-						},
-						"0.5": {
-							"vector": [-13.2753, -0.9646, -21.1491],
 							"easing": "easeOutBack"
 						}
 					}
@@ -382,6 +371,10 @@
 					}
 				}
 			}
+		},
+		"hns_staff_walk": {
+			"loop": "hold_on_last_frame",
+			"animation_length": 2
 		},
 		"hns_staff_idle_fp": {
 			"loop": "hold_on_last_frame",

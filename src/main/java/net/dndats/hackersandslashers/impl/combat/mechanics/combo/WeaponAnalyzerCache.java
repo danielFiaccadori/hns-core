@@ -1,5 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
+import net.dndats.hackersandslashers.HackersAndSlashers;
+
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -76,8 +78,24 @@ public class WeaponAnalyzerCache {
         }
 
         try {
+            BakedModel debugModel = Minecraft.getInstance().getItemRenderer().getModel(stack, null, null, 0);
+            boolean isCustom = debugModel.isCustomRenderer();
+
             WeaponAnalysis analysis = performHeuristicAnalysis(stack);
             CACHE.put(item, analysis);
+
+            // --- Diagnostic log (TEMPORARY — remove after validation) ---
+            String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
+            float baseLength = analysis.modelLength * analysis.modelScale;
+            HackersAndSlashers.LOGGER.info("[HnS ScaleDiag] Item: {} | customRenderer={} | modelLength={} | modelScale={} | baseLength={} | bounds=[{}, {}, {}]",
+                    itemId, isCustom,
+                    String.format("%.4f", analysis.modelLength),
+                    String.format("%.4f", analysis.modelScale),
+                    String.format("%.4f", baseLength),
+                    String.format("%.4f", analysis.modelBounds[0]),
+                    String.format("%.4f", analysis.modelBounds[1]),
+                    String.format("%.4f", analysis.modelBounds[2]));
+
             return analysis;
         } catch (Exception e) {
             CACHE.put(item, DEFAULT_ANALYSIS);
@@ -124,15 +142,19 @@ public class WeaponAnalyzerCache {
 
         // --- Get texture sprite ---
         TextureAtlasSprite sprite = null;
-        List<BakedQuad> quads = model.getQuads(null, null, random);
+        if (!model.isCustomRenderer()) {
+            List<BakedQuad> quads = model.getQuads(null, null, random);
 
-        if (quads.isEmpty()) {
-            quads = model.getQuads(null, Direction.NORTH, random);
+            if (quads.isEmpty()) {
+                quads = model.getQuads(null, Direction.NORTH, random);
+            }
+
+            if (!quads.isEmpty()) {
+                sprite = quads.get(0).getSprite();
+            }
         }
-
-        if (!quads.isEmpty()) {
-            sprite = quads.get(0).getSprite();
-        } else {
+        
+        if (sprite == null) {
             sprite = model.getParticleIcon();
         }
 
@@ -218,6 +240,18 @@ public class WeaponAnalyzerCache {
         } else if (!is2DGenerated) {
             // For 3D models (like greatsword/mace), the bounding box already perfectly represents the mesh.
             // We use max(dx, dy, dz) which we already set as the default modelLength.
+        }
+
+        // Safety fallback: if the detected modelLength is suspiciously small, the BakedModel quads
+        // likely don't represent the full visual model (common with modded items that use partial geometry).
+        // A standard 2D 16x16 item has a diagonal of ~1.0-1.4, so anything below 0.5 is an outlier.
+        final float MIN_RELIABLE_LENGTH = 0.5f;
+        final float REFERENCE_LENGTH = 1.0f;
+        if (modelLength < MIN_RELIABLE_LENGTH) {
+            String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            HackersAndSlashers.LOGGER.warn("[HnS ScaleDiag] Item '{}' has unreliable modelLength={}, falling back to reference length {}",
+                    itemId, String.format("%.4f", modelLength), REFERENCE_LENGTH);
+            modelLength = REFERENCE_LENGTH;
         }
 
         // --- Normalize per-slice HSB ---
@@ -361,6 +395,10 @@ public class WeaponAnalyzerCache {
      * Extracts the physical bounds (dx, dy, dz) of the model's bounding box.
      */
     private static float[] extractModelBounds(BakedModel model, RandomSource random) {
+        if (model.isCustomRenderer()) {
+            return new float[]{1.0f, 1.0f, 0.0625f}; // Default flat bounds
+        }
+        
         float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, minZ = Float.MAX_VALUE;
         float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
         boolean hasVertices = false;

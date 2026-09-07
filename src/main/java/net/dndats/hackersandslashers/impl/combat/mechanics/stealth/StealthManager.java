@@ -347,6 +347,10 @@ public class StealthManager {
                 if (mob.position().distanceToSqr(event.getPosition()) <= mobHearingRange * mobHearingRange) {
                     if (mob instanceof Monster monster) {
                         EntityHelper.addSuspicionEntry(monster, closestPlayer, CauseType.Sound.SOUND_INTERACTION);
+                        
+                        if (EntityHelper.getSightLevel(closestPlayer, mob) < 40) {
+                            EntityHelper.setSightLevel(closestPlayer, mob, 40.0);
+                        }
                     }
                 }
             }
@@ -374,6 +378,11 @@ public class StealthManager {
                             EntityHelper.addSuspicionEntry(monster, player, CauseType.Sound.SOUND_PROJECTILE);
                         } else {
                             EntityHelper.addSuspicionEntry(monster, projectile, CauseType.Sound.SOUND_PROJECTILE);
+                        }
+                        
+                        // Garante que o jogador receba o feedback visual de que o mob está investigando o projétil
+                        if (EntityHelper.getSightLevel(player, mob) < 40) {
+                            EntityHelper.setSightLevel(player, mob, 40.0);
                         }
                     }
                 }

@@ -90,6 +90,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
                 // Perfect look velocity for inertia tilt (smooth interpolated frame vs smooth interpolated lag)
                 float lookVelocityYaw = frameYawDiff - usedYawRad;
+                float lookVelocityPitch = framePitch - usedPitchRad;
 
                 String name = bone.getName();
 
@@ -159,7 +160,8 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
                 // ── Weapons: weapon inertia ─────────────────────────────
                 if (name.equals("right_item") || name.equals("left_item")) {
-                    bone.setRotZ(bone.getRotZ() + lookVelocityYaw * handlingData.weapon_inertia_tilt);
+                    bone.setRotX(bone.getRotX() + lookVelocityPitch * handlingData.weapon_inertia_tilt);
+                    bone.setRotY(bone.getRotY() + lookVelocityYaw * handlingData.weapon_inertia_tilt);
                 }
             }
         }

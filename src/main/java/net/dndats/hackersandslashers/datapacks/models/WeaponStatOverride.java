@@ -298,6 +298,8 @@ public class WeaponStatOverride {
         public StanceAnimation onVault;
         /** Shield/weapon bash animation identifier. */
         public StanceAnimation onBash;
+        /** Parry animation identifier. */
+        public StanceAnimation onParry;
         
         /** Grapple hold animation identifier. */
         public StanceAnimation onGrappleHold;
@@ -431,6 +433,15 @@ public class WeaponStatOverride {
             return onVault != null ? onVault.get(isFirstPerson) : null;
         }
 
+                public String getOnParry(Player player) {
+            return getOnParry(player, false);
+        }
+        public String getOnParry(Player player, boolean isFirstPerson) {
+            if (isMounted(player) && mounted.containsKey("onParry")) return mounted.get("onParry").get(isFirstPerson);
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onParry")) return onUltimateStance.get("onParry").get(isFirstPerson);
+            return onParry != null ? onParry.get(isFirstPerson) : null;
+        }
+
         public String getOnBash(Player player) {
             return getOnBash(player, false);
         }
@@ -474,6 +485,7 @@ public class WeaponStatOverride {
             if (json.has("onAirRoll")) stances.onAirRoll = StanceAnimation.fromJson(json.get("onAirRoll"));
             if (json.has("onVault")) stances.onVault = StanceAnimation.fromJson(json.get("onVault"));
             if (json.has("onBash")) stances.onBash = StanceAnimation.fromJson(json.get("onBash"));
+            if (json.has("onParry")) stances.onParry = StanceAnimation.fromJson(json.get("onParry"));
             
             if (json.has("onGrappleHold")) stances.onGrappleHold = StanceAnimation.fromJson(json.get("onGrappleHold"));
             if (json.has("onPowerChargeOneHanded")) stances.onPowerChargeOneHanded = StanceAnimation.fromJson(json.get("onPowerChargeOneHanded"));
@@ -521,6 +533,7 @@ public class WeaponStatOverride {
             merged.onAirRoll = this.onAirRoll != null ? this.onAirRoll.mergeWith(fallback.onAirRoll) : fallback.onAirRoll;
             merged.onVault = this.onVault != null ? this.onVault.mergeWith(fallback.onVault) : fallback.onVault;
             merged.onBash = this.onBash != null ? this.onBash.mergeWith(fallback.onBash) : fallback.onBash;
+            merged.onParry = this.onParry != null ? this.onParry.mergeWith(fallback.onParry) : fallback.onParry;
             
             merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold.mergeWith(fallback.onGrappleHold) : fallback.onGrappleHold;
             merged.onPowerChargeOneHanded = this.onPowerChargeOneHanded != null ? this.onPowerChargeOneHanded.mergeWith(fallback.onPowerChargeOneHanded) : fallback.onPowerChargeOneHanded;

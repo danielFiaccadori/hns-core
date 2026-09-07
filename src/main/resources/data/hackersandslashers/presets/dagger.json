@@ -2,13 +2,14 @@
     "weaponStyle": "DAGGER",
     "handling": {
         "weight": 1.0,
-        "inertia_tilt": 0,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
         "momentum_speed": 0.5,
-        "sway_amplitude": 0.25,
+        "sway_amplitude": 0.3,
         "sway_speed": 1,
         "crouch_drop": -2.0
     },
-    "scale_override": 0.8,
+    "scale_override": 0.9,
     "hitboxData": {
         "hitboxStart": [
             0.0,
@@ -38,7 +39,7 @@
             "third_person": "hackersandslashers:hns_dagger_idle",
             "first_person": "hackersandslashers:hns_dagger_idle_fp"
         },
-        "onSprint": "hackersandslashers:one_handed_sprint",
+        "onSprint": "hackersandslashers:hns_dagger_sprint",
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onDash": "hackersandslashers:one_handed_dash",
         "onKickOff": "hackersandslashers:one_handed_kick_off",
@@ -47,7 +48,8 @@
         "onPowerChargeDualHanded": "hackersandslashers:charge_double_handed_backwards",
         "onUltimateStance": {
             "onUltimateStanceActivate": "hackersandslashers:dagger_ultimate_activate"
-        }
+        },
+        "onParry": "hackersandslashers:parry_light"
     },
     "moveset": {
         "onUltimateAttack": {

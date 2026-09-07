@@ -84,6 +84,10 @@ public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, dou
                             liveData.setDodging(false);
                             liveData.syncData(player);
                         }, message.duration());
+                    } else {
+                        var liveData = player.getData(ModDataAttachments.IS_DODGING);
+                        liveData.setDodging(false);
+                        liveData.syncData(player);
                     }
                 }
             }).exceptionally(e -> {

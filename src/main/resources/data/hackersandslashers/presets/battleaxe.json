@@ -2,10 +2,11 @@
     "weaponStyle": "BATTLEAXE",
     "handling": {
         "weight": 2.5,
-        "inertia_tilt": 0.8,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
         "momentum_speed": 0.6,
-        "sway_amplitude": 0.2,
-        "sway_speed": 0.7,
+        "sway_amplitude": 0.3,
+        "sway_speed": 1,
         "crouch_drop": -2.0
     },
     "scale_override": 1.5,
@@ -50,7 +51,8 @@
             "onIdle": "hackersandslashers:battleaxe_ultimate_active_idle",
             "onSprint": "hackersandslashers:battleaxe_ultimate_active_sprint",
             "onWalk": "hackersandslashers:battleaxe_ultimate_active_walk"
-        }
+        },
+        "onParry": "hackersandslashers:parry_heavy"
     },
     "moveset": {
         "onUltimateAttack": {

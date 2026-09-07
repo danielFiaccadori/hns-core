@@ -32,7 +32,7 @@ public class ClientConfig {
 
         BUILDER.push("UI");
         STEALTHO_METER_STYLE = BUILDER.defineEnum("stealtho_meter_style", StealthoMeterStyle.CROSSHAIR);
-        ENABLE_HEALTH_BAR = BUILDER.define("enable_health_bar", true);
+        ENABLE_HEALTH_BAR = BUILDER.define("enable_health_bar", false);
         ENABLE_DAMAGE_NUMBERS = BUILDER.define("enable_damage_numbers", true);
         BUILDER.pop();
 

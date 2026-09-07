@@ -18,7 +18,11 @@ public class UltimateManager {
     private static long lastStyleGainTime = 0;
     private static boolean isAnimatingBounce = false;
 
+    public static final boolean IS_ULTIMATE_SYSTEM_ENABLED = false; // TODO: Re-enable ultimate system here
+
     public static byte getStylePoints(Player player) {
+        if (!IS_ULTIMATE_SYSTEM_ENABLED) return 0;
+        
         if (player.level().isClientSide()) {
             return clientStylePoints;
         }
@@ -26,6 +30,8 @@ public class UltimateManager {
     }
 
     public static void setStylePoints(Player player, byte points) {
+        if (!IS_ULTIMATE_SYSTEM_ENABLED) points = 0;
+        
         byte clamped = (byte) Math.max(0, Math.min(100, points));
         
         if (!player.level().isClientSide()) {

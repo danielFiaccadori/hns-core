@@ -35,7 +35,7 @@ public class ClientStealthHandler {
         int lastRedBolts = 0;
         long[] animStart = new long[3];
         float currentAlpha = 0.0f;
-        long redBoltsStartTime = 0;
+        long maxAlertStartTime = 0;
         boolean combatFadeOut = false;
     }
     private static final Map<Integer, MobStealthUIState> UI_STATES = new java.util.concurrent.ConcurrentHashMap<>();
@@ -149,11 +149,14 @@ public class ClientStealthHandler {
                                 state.animStart[i] = currentTime;
                             }
                         }
+                        if (whiteBolts == 3 && state.lastWhiteBolts < 3) {
+                            state.maxAlertStartTime = currentTime;
+                        }
                         if (redBolts == 3 && state.lastRedBolts < 3) {
                             state.animStart[0] = currentTime;
                             state.animStart[1] = currentTime;
                             state.animStart[2] = currentTime;
-                            state.redBoltsStartTime = currentTime;
+                            state.maxAlertStartTime = currentTime;
                         }
                         state.lastWhiteBolts = whiteBolts;
                         state.lastRedBolts = redBolts;
@@ -167,13 +170,7 @@ public class ClientStealthHandler {
                         if (sightLevel > 0 && inRange) {
                             targetAlpha = 0.75f;
                             
-                            if (redBolts == 3) {
-                                if (currentTime - state.redBoltsStartTime > 3000) {
-                                    state.combatFadeOut = true;
-                                }
-                            } else {
-                                state.combatFadeOut = false;
-                            }
+                            state.combatFadeOut = (redBolts == 3 || whiteBolts == 3) && (currentTime - state.maxAlertStartTime > 3000);
                             
                             if (state.combatFadeOut) {
                                 targetAlpha = 0.0f;
@@ -195,7 +192,7 @@ public class ClientStealthHandler {
 
                         poseStack.pushPose();
                         
-                        float pt = event.getPartialTick().getGameTimeDeltaTicks();
+                        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
                         double lerpX = net.minecraft.util.Mth.lerp(pt, mob.xo, mob.getX());
                         double lerpY = net.minecraft.util.Mth.lerp(pt, mob.yo, mob.getY());
                         double lerpZ = net.minecraft.util.Mth.lerp(pt, mob.zo, mob.getZ());

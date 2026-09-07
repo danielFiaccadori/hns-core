@@ -45,8 +45,10 @@ public class Animator {
     }
 
     private static String getParryAnimationString(Player player) {
-        WeaponStyle style = WeaponStyle.identify(player.getMainHandItem());
-        String weaponCategory = style.getParryAnimation();
+        var override = net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader.INSTANCE.getOverride(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()));
+        if (override == null) override = net.dndats.hackersandslashers.utils.helper.ItemHelper.resolvePresetStats(player.getMainHandItem());
+        String weaponCategory = override != null && override.stances != null ? override.stances.getOnParry(player, false) : null;
+        if (weaponCategory == null) return null;
         ItemStack mainHand = player.getMainHandItem();
         ItemStack offHand = player.getOffhandItem();
 

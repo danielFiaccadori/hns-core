@@ -557,14 +557,20 @@ public class DebugManager {
         float b = 0.0f;
         
         float aCenter = 0.35f;
-        float aEdge = 0.0f;
 
-        double halfFovRad = Math.toRadians(fov / 2.0);
+        // Prevent fov from going over 180, which causes the cone to flip inside-out / backwards
+        double renderFov = Math.min(fov, 179.9);
+        double halfFovRad = Math.toRadians(renderFov / 2.0);
         double cosHalfFov = Math.cos(halfFovRad);
         double sinHalfFov = Math.sin(halfFovRad);
 
         int segments = 32;
         Vec3 lastArcPoint = null;
+        
+        Vec3 baseCenterPoint = raycastToPoint(mob, eyePos, eyePos.add(forward.scale(visionRange)));
+        float aCenterPointDist = (float) eyePos.distanceTo(baseCenterPoint);
+        float aBaseCenter = aCenter * (1.0f - (aCenterPointDist / (float)visionRange));
+        aBaseCenter = Math.max(0.0f, aBaseCenter);
 
         for (int i = 0; i <= segments; i++) {
             double theta = (i * 2.0 * Math.PI) / segments;
@@ -579,9 +585,23 @@ public class DebugManager {
             Vec3 currentFinalArcPoint = raycastToPoint(mob, eyePos, endPoint);
 
             if (i > 0) {
+                float distCurrent = (float) eyePos.distanceTo(currentFinalArcPoint);
+                float aCurrent = aCenter * (1.0f - (distCurrent / (float)visionRange));
+                aCurrent = Math.max(0.0f, aCurrent);
+
+                float distLast = (float) eyePos.distanceTo(lastArcPoint);
+                float aLast = aCenter * (1.0f - (distLast / (float)visionRange));
+                aLast = Math.max(0.0f, aLast);
+
+                // Draw the side mantle of the cone
                 buffer.addVertex(matrix, (float)eyePos.x, (float)eyePos.y, (float)eyePos.z).setColor(r, g, b, aCenter);
-                buffer.addVertex(matrix, (float)lastArcPoint.x, (float)lastArcPoint.y, (float)lastArcPoint.z).setColor(r, g, b, aEdge);
-                buffer.addVertex(matrix, (float)currentFinalArcPoint.x, (float)currentFinalArcPoint.y, (float)currentFinalArcPoint.z).setColor(r, g, b, aEdge);
+                buffer.addVertex(matrix, (float)lastArcPoint.x, (float)lastArcPoint.y, (float)lastArcPoint.z).setColor(r, g, b, aLast);
+                buffer.addVertex(matrix, (float)currentFinalArcPoint.x, (float)currentFinalArcPoint.y, (float)currentFinalArcPoint.z).setColor(r, g, b, aCurrent);
+
+                // Draw the base (cap) of the cone to close it
+                buffer.addVertex(matrix, (float)baseCenterPoint.x, (float)baseCenterPoint.y, (float)baseCenterPoint.z).setColor(r, g, b, aBaseCenter);
+                buffer.addVertex(matrix, (float)currentFinalArcPoint.x, (float)currentFinalArcPoint.y, (float)currentFinalArcPoint.z).setColor(r, g, b, aCurrent);
+                buffer.addVertex(matrix, (float)lastArcPoint.x, (float)lastArcPoint.y, (float)lastArcPoint.z).setColor(r, g, b, aLast);
             }
             
             lastArcPoint = currentFinalArcPoint;

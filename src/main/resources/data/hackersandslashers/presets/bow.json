@@ -2,10 +2,11 @@
     "weaponStyle": "BOW",
     "handling": {
         "weight": 1.2,
-        "inertia_tilt": 0.2,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
         "momentum_speed": 0.8,
-        "sway_amplitude": 0.1,
-        "sway_speed": 1.0,
+        "sway_amplitude": 0.3,
+        "sway_speed": 1,
         "crouch_drop": -2
     },
     "moveset": {

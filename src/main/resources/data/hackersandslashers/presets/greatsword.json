@@ -3,10 +3,10 @@
     "handling": {
         "weight": 2.5,
         "weapon_inertia_tilt": 2.0,
-        "hand_inertia_tilt": 0.5, 
+        "hand_inertia_tilt": 0.5,
         "momentum_speed": 0.4,
-        "sway_amplitude": 0.2,
-        "sway_speed": 0.4,
+        "sway_amplitude": 0.3,
+        "sway_speed": 1,
         "crouch_drop": -2.0
     },
     "scale_override": 1.5,
@@ -45,7 +45,8 @@
         "onSneak": "hackersandslashers:dual_handed_sneak",
         "onBash": "dual_handed_bash",
         "onPowerChargeOneHanded": "hackersandslashers:charge_heavy",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_heavy"
+        "onPowerChargeDualHanded": "hackersandslashers:charge_heavy",
+        "onParry": "hackersandslashers:parry_heavy"
     },
     "moveset": {
         "onGrappleAttack": {

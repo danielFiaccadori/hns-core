@@ -1,0 +1,128 @@
+{
+    "weaponStyle": "SCYTHE",
+    "handling": {
+        "weight": 2.5,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
+        "momentum_speed": 0.4,
+        "sway_amplitude": 0.3,
+        "sway_speed": 1,
+        "crouch_drop": -2.0
+    },
+    "scale_override": 1.5,
+    "critAttack": "hackersandslashers:hnsattack_crit_rh",
+    "hitboxData": {
+        "hitboxStart": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "hitboxEnd": [
+            0.0,
+            2,
+            0.0
+        ],
+        "visuals": {
+            "trailStart": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "trailEnd": [
+                0.0,
+                2,
+                0.0
+            ]
+        }
+    },
+    "stances": {
+        "onIdle": {
+            "third_person": "hackersandslashers:hns_scythe_idle",
+            "first_person": "hackersandslashers:hns_scythe_idle_fp"
+        },
+        "onWalk": "hackersandslashers:dual_handed_walk",
+        "onSprint": "hackersandslashers:dual_handed_sprint",
+        "onSneak": "hackersandslashers:dual_handed_sneak",
+        "onBash": "dual_handed_bash",
+        "onPowerChargeOneHanded": "hackersandslashers:charge_heavy",
+        "onPowerChargeDualHanded": "hackersandslashers:charge_heavy",
+        "onParry": "hackersandslashers:parry_heavy"
+    },
+    "moveset": {
+        "onGrappleAttack": {
+            "oneHanded": [],
+            "dualHanded": []
+        },
+        "onAttack": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
+                    "damage_multiplier": "1",
+                    "haste": "1",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.9,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "used_hand": "RIGHT",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.9,
+                            "duringAttack": 0.9,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": "hackersandslashers:trail_slash",
+                        "attackEvents": {
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.2
+                                    ],
+                                    "followCursorDirection": true
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
+                    "damage_multiplier": "1",
+                    "haste": "1",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.9,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "used_hand": "RIGHT",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.9,
+                            "duringAttack": 0.9,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": "hackersandslashers:trail_slash",
+                        "attackEvents": {
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.2
+                                    ],
+                                    "followCursorDirection": true
+                                }
+                            }
+                        }
+                    }
+                }
+            ],
+            "dualHanded": []
+        }
+    }
+}
