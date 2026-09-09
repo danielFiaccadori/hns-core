@@ -19,7 +19,7 @@
         ],
         "hitboxEnd": [
             0.0,
-            3,
+            2.5,
             0.0
         ],
         "visuals": {
@@ -30,7 +30,7 @@
             ],
             "trailEnd": [
                 0.0,
-                3,
+                2.5,
                 0.0
             ]
         }
@@ -66,14 +66,14 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_spin",
                         "attackEvents": {
                             "onAttackRelease": {
                                 "applyImpulse": {
@@ -82,7 +82,7 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }
@@ -99,14 +99,14 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_spin",
                         "attackEvents": {
                             "onAttackRelease": {
                                 "applyImpulse": {
@@ -115,7 +115,7 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }

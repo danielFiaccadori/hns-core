@@ -694,7 +694,7 @@ public class ComboManager {
                             String animId = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem()) && override.stances.onPowerChargeDualHanded.get(false) != null
                                     ? override.stances.onPowerChargeDualHanded.get(false) 
                                     : override.stances.onPowerChargeOneHanded.get(false);
-                            if (animId != null) {
+                            if (animId != null && state.currentMoveId == null) {
                                 Animator.playPowerAttackChargeAnimation(player, animId);
                             }
                         }
@@ -835,9 +835,13 @@ public class ComboManager {
         BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, isPower, state.currentPowerAttackMultiplier > 0 ? state.currentPowerAttackMultiplier : 1.0f, impactSound);
     }
 
+
     @OnlyIn(Dist.CLIENT)
     public static void onAttackWindowEnd(Player player) {
         BladeTracker.stopAttackWindow();
+        if (player instanceof net.minecraft.client.player.AbstractClientPlayer clientPlayer) {
+            net.dndats.api.animations.DynamicAnimationHandler.restartIdleAnimation(clientPlayer);
+        }
     }
 
     public static float getMovementMultiplier(Player player) {

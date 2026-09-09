@@ -37,8 +37,20 @@ public class ClientStealthHandler {
         float currentAlpha = 0.0f;
         long maxAlertStartTime = 0;
         boolean combatFadeOut = false;
+        
+        long lastGrowthTime = 0;
+        double lastSightLevel = 0;
+        long lastSeenTime = 0;
+        boolean wasSearching = false;
+        
+        float[] stingScale = {0.8f, 0.8f, 0.8f};
     }
     private static final Map<Integer, MobStealthUIState> UI_STATES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static float getStingAlpha(int entityId) {
+        MobStealthUIState state = UI_STATES.get(entityId);
+        return state != null ? state.currentAlpha : 0.0f;
+    }
 
     @SubscribeEvent
     public static void updateSenseStatus(ClientTickEvent.Pre event) {
@@ -113,6 +125,8 @@ public class ClientStealthHandler {
 
             ResourceLocation stingTexture = ResourceLocation.fromNamespaceAndPath("hackersandslashers",
                     "textures/entity/aggro_sting.png");
+            ResourceLocation stingEmptyTexture = ResourceLocation.fromNamespaceAndPath("hackersandslashers",
+                    "textures/entity/aggro_sting_empty.png");
 
             level.getEntitiesOfClass(Mob.class, localPlayer.getBoundingBox().inflate(64)).forEach(mob -> {
                 if (mob.isAlive()) {
@@ -166,8 +180,40 @@ public class ClientStealthHandler {
                         double maxRange = Math.max(visionRange, hearingRange) + 2.0;
                         boolean inRange = localPlayer.distanceToSqr(mob) <= (maxRange * maxRange);
 
+                        boolean isHostile = mob instanceof net.minecraft.world.entity.monster.Enemy;
+
+                        if (mc.crosshairPickEntity == mob) {
+                            state.lastSeenTime = currentTime;
+                        }
+                        boolean recentlySeen = (currentTime - state.lastSeenTime) < 2000;
+
+                        if (sightLevel > state.lastSightLevel) {
+                            state.lastGrowthTime = currentTime;
+                        }
+                        if (sightLevel >= 40) {
+                            state.wasSearching = true;
+                        }
+                        if (sightLevel <= 0) {
+                            state.wasSearching = false;
+                        }
+
+                        boolean shouldRender = false;
+
+                        if (!isHostile) {
+                            if (localPlayer.isCrouching() && recentlySeen) {
+                                shouldRender = true;
+                            }
+                        } else {
+                            boolean growingRecently = (currentTime - state.lastGrowthTime) < 1000;
+                            if (redBolts > 0 || state.wasSearching || growingRecently || recentlySeen) {
+                                shouldRender = true;
+                            }
+                        }
+
+                        state.lastSightLevel = sightLevel;
+
                         float targetAlpha = 0.0f;
-                        if (sightLevel > 0 && inRange) {
+                        if (shouldRender && sightLevel > 0 && inRange) {
                             targetAlpha = 0.75f;
                             
                             state.combatFadeOut = (redBolts == 3 || whiteBolts == 3) && (currentTime - state.maxAlertStartTime > 3000);
@@ -202,6 +248,12 @@ public class ClientStealthHandler {
 
                         float size = 0.5f;
 
+                        // Update sting scaling for active/inactive transitions
+                        for (int i = 0; i < 3; i++) {
+                            boolean isGray = i >= redBolts + whiteBolts;
+                            state.stingScale[i] = net.minecraft.util.Mth.lerp(0.15f, state.stingScale[i], isGray ? 0.7f : 1.0f);
+                        }
+
                         // Draw right side
                         for (int i = 0; i < 3; i++) {
                             float r = 0, g = 0, b = 0;
@@ -209,8 +261,8 @@ public class ClientStealthHandler {
 
                             if (i < redBolts) {
                                 r = 1.0f;
-                                g = 0.0f;
-                                b = 0.0f;
+                                g = 0f;
+                                b = 0f;
                                 shouldDraw = true;
                             } else if (i < redBolts + whiteBolts) {
                                 r = 1.0f;
@@ -218,9 +270,9 @@ public class ClientStealthHandler {
                                 b = 1.0f;
                                 shouldDraw = true;
                             } else if (i < redBolts + whiteBolts + grayBolts) {
-                                r = 0.5f;
-                                g = 0.5f;
-                                b = 0.5f;
+                                r = 0.65f;
+                                g = 0.65f;
+                                b = 0.65f;
                                 shouldDraw = true;
                             }
 
@@ -228,12 +280,21 @@ public class ClientStealthHandler {
                                 float angleDeg = 75f - (i * 25f);
                                 float angleRad = (float) Math.toRadians(angleDeg);
                                 float rDist = 0.8f;
-                                float currentSize = size * (1.0f - (i * 0.15f));
+                                float currentSize = size * (1.0f - (i * 0.15f)) * state.stingScale[i];
+                                float stingAlpha = 1.0f;
 
                                 long timeSincePop = currentTime - state.animStart[i];
-                                if (timeSincePop < 150) {
-                                    float progress = timeSincePop / 150.0f;
-                                    float popScale = 1.0f + (float) Math.sin(progress * Math.PI) * 0.5f;
+                                if (timeSincePop < 250) {
+                                    float progress = timeSincePop / 250.0f;
+                                    
+                                    // Fade in
+                                    stingAlpha = progress;
+                                    
+                                    // Slide de fora para dentro (começa mais longe e vai até 0.8)
+                                    rDist = 0.8f + (0.5f * (1.0f - progress));
+                                    
+                                    // Pop scale (levemente reduzido)
+                                    float popScale = 1.0f + (float) Math.sin(progress * Math.PI) * 0.3f;
                                     currentSize *= popScale;
                                 }
 
@@ -244,9 +305,10 @@ public class ClientStealthHandler {
                                 poseStack.translate(posX, posY, 0);
                                 poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-angleDeg));
 
-                                // Inverte a orientação horizontal se for o raio inferior (i == 0)
                                 boolean mirrorX = (i == 0);
-                                drawColoredBillboard(poseStack, bufferSource, stingTexture, currentSize, r, g, b, state.currentAlpha, mirrorX);
+                                boolean isGray = i >= redBolts + whiteBolts;
+                                ResourceLocation tex = isGray ? stingEmptyTexture : stingTexture;
+                                drawColoredBillboard(poseStack, bufferSource, tex, currentSize, r, g, b, state.currentAlpha * stingAlpha, mirrorX);
                                 poseStack.popPose();
                             }
                         }
@@ -267,9 +329,9 @@ public class ClientStealthHandler {
                                 b = 1.0f;
                                 shouldDraw = true;
                             } else if (i < redBolts + whiteBolts + grayBolts) {
-                                r = 0.5f;
-                                g = 0.5f;
-                                b = 0.5f;
+                                r = 0.65f;
+                                g = 0.65f;
+                                b = 0.65f;
                                 shouldDraw = true;
                             }
 
@@ -277,12 +339,21 @@ public class ClientStealthHandler {
                                 float angleDeg = 75f - (i * 25f);
                                 float angleRad = (float) Math.toRadians(angleDeg);
                                 float rDist = 0.8f;
-                                float currentSize = size * (1.0f - (i * 0.15f));
+                                float currentSize = size * (1.0f - (i * 0.15f)) * state.stingScale[i];
+                                float stingAlpha = 1.0f;
 
                                 long timeSincePop = currentTime - state.animStart[i];
-                                if (timeSincePop < 150) {
-                                    float progress = timeSincePop / 150.0f;
-                                    float popScale = 1.0f + (float) Math.sin(progress * Math.PI) * 0.5f;
+                                if (timeSincePop < 250) {
+                                    float progress = timeSincePop / 250.0f;
+                                    
+                                    // Fade in
+                                    stingAlpha = progress;
+                                    
+                                    // Slide de fora para dentro (começa mais longe e vai até 0.8)
+                                    rDist = 0.8f + (0.5f * (1.0f - progress));
+                                    
+                                    // Pop scale (levemente reduzido)
+                                    float popScale = 1.0f + (float) Math.sin(progress * Math.PI) * 0.3f;
                                     currentSize *= popScale;
                                 }
 
@@ -295,7 +366,9 @@ public class ClientStealthHandler {
 
                                 // Inverte a orientação horizontal se for o raio inferior (i == 0). O padrão aqui é true.
                                 boolean mirrorX = (i != 0);
-                                drawColoredBillboard(poseStack, bufferSource, stingTexture, currentSize, r, g, b, state.currentAlpha, mirrorX);
+                                boolean isGray = i >= redBolts + whiteBolts;
+                                ResourceLocation tex = isGray ? stingEmptyTexture : stingTexture;
+                                drawColoredBillboard(poseStack, bufferSource, tex, currentSize, r, g, b, state.currentAlpha * stingAlpha, mirrorX);
                                 poseStack.popPose();
                             }
                         }

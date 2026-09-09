@@ -48,7 +48,8 @@
     "invoker.AttackInvoker",
     "client.TranslucentFirstPersonMixin",
     "client.LocalPlayerVisibilityMixin",
-    "client.CameraMixin"
+    "client.CameraMixin",
+    "client.InventoryScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

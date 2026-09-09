@@ -37,6 +37,7 @@
     "stances": {
         "onIdle": "hackersandslashers:hns_dagger_idle",
         "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
+        "onSneak": "hackersandslashers:one_handed_sneak",
         "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",
         "onParry": "hackersandslashers:parry_generic"
     },
@@ -69,7 +70,7 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }
@@ -97,7 +98,7 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }
@@ -128,7 +129,7 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }
@@ -157,7 +158,7 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }

@@ -136,7 +136,14 @@ public class HealthIndicatorRenderer {
         }
 
         boolean active = (System.currentTimeMillis() - data.lastHitTime < 5000) || (System.currentTimeMillis() - data.lastSeenTime < 2000);
-        data.currentAlpha = Mth.lerp(0.1f, data.currentAlpha, active ? 1.0f : 0.0f);
+        float targetAlpha = active ? 1.0f : 0.0f;
+        
+        float stingAlpha = net.dndats.hackersandslashers.handlers.stealth.ClientStealthHandler.getStingAlpha(entity.getId());
+        if (stingAlpha > 0.1f) {
+            targetAlpha = 0.0f;
+        }
+
+        data.currentAlpha = Mth.lerp(0.1f, data.currentAlpha, targetAlpha);
 
         if (data.shakeAmplitude > 0) data.shakeAmplitude -= 0.1f;
     }

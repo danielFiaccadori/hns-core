@@ -42,6 +42,7 @@
         "onDash": "hackersandslashers:hns_one_handed_dash",
         "onWalk": "hackersandslashers:hns_staff_walk",
         "onSprint": "hackersandslashers:hns_staff_sprint",
+        "onSneak": "hackersandslashers:one_handed_sneak",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
         "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
         "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",

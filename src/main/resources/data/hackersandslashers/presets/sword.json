@@ -162,7 +162,7 @@
                                         0.0,
                                         1.1
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }
@@ -190,7 +190,7 @@
                                         0.0,
                                         1.1
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }
@@ -221,7 +221,7 @@
                                         0.0,
                                         1.1
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }
@@ -250,7 +250,7 @@
                                         0.0,
                                         1.1
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }

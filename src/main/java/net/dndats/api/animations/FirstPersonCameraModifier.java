@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 
 /**
@@ -48,6 +49,11 @@ public class FirstPersonCameraModifier extends AbstractModifier {
             Minecraft mc = Minecraft.getInstance();
 
             if (player != null && player == mc.player && mc.options.getCameraType().isFirstPerson()) {
+
+                // Skip all camera transforms during inventory preview render
+                if (InventoryRenderFlag.isRenderingInventory) {
+                    return super.get3DTransform(bone);
+                }
 
                 float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(true);
 

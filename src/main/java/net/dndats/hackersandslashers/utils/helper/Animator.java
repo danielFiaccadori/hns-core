@@ -53,11 +53,11 @@ public class Animator {
         ItemStack offHand = player.getOffhandItem();
 
         if (ItemHelper.isParryItem(mainHand) && ItemHelper.isParryItem(offHand)) {
-            return "hackersandslashers:" + weaponCategory + "_dh";
+            return weaponCategory + "_dh";
         } else if (ItemHelper.isParryItem(mainHand)) {
-            return "hackersandslashers:" + weaponCategory + "_oh";
+            return weaponCategory + "_oh";
         } else {
-            return "hackersandslashers:" + weaponCategory + "_oh";
+            return weaponCategory + "_oh";
         }
     }
 

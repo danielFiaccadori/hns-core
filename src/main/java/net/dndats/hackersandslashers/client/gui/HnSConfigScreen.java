@@ -156,6 +156,7 @@ public class HnSConfigScreen extends Screen {
         try { ClientConfig.DAMAGE_FLASH_MAGIC.set(Integer.parseInt(magicColorBox.getValue(), 16)); } catch (Exception e) {}
         try { ClientConfig.DAMAGE_FLASH_DEFAULT.set(Integer.parseInt(defaultColorBox.getValue(), 16)); } catch (Exception e) {}
         
+        ClientConfig.SPEC.save();
         this.minecraft.setScreen(this.parent);
     }
 

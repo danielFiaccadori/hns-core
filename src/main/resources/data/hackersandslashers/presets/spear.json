@@ -36,13 +36,11 @@
     },
     "stances": {
         "onIdle": "hackersandslashers:hns_one_handed_idle",
-        "onSprint": "hackersandslashers:one_handed_sprint",
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
         "onPowerChargeOneHanded": "hackersandslashers:charge_generic_oh",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_generic_dh",
-        "onParry": "hackersandslashers:parry_staff"
+        "onPowerChargeDualHanded": "hackersandslashers:charge_generic_dh"
     },
     "moveset": {
         "onGrappleAttack": {
@@ -54,7 +52,7 @@
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_trident_thrust",
                     "damage_multiplier": "1",
-                    "haste": "2",
+                    "haste": "1",
                     "trailParticle": "hackersandslashers:trail_base",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_trident_strong_thrust",

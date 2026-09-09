@@ -1,7 +1,7 @@
 {
     "name": "hnsattack_dual_handed_leftswing_spin",
     "author": "DnDats",
-    "description": "dual _handed_leftswing_spin",
+    "description": "one_handed_rightswing",
     "emote":{
         "isLoop": "false",
         "returnTick": 2,
@@ -89,7 +89,7 @@
             },
             {
                 "tick":12,
-                "easing": "EASEINOUTQUAD",
+                "easing": "CONSTANT",
                 "turn": 0,
                 "torso":{
                     "yaw":7.510734558105469
@@ -97,7 +97,7 @@
             },
             {
                 "tick":13,
-                "easing": "EASEINOUTQUAD",
+                "easing": "LINEAR",
                 "turn": 0,
                 "torso":{
                     "yaw":1.2794189453125

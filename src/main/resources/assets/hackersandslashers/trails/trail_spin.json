@@ -1,0 +1,86 @@
+{
+  "layers": [
+    {
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_sharpness.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "fade",
+      "durationMultiplier": 2,
+      "opacity": 1,
+      "color": {
+        "colors": [
+          "#ffffff",
+          "#8fb0ff",
+          "#004bff"
+        ],
+        "gradientRotation": 0.0
+      },
+      "condition": "minecraft:sharpness"
+    },
+    {
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_fire.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "fade",
+      "durationMultiplier": 5,
+      "color": {
+        "colors": [
+          "#ffdfa8",
+          "#ff9a36",
+          "#bd0000"
+        ],
+        "gradientRotation": 0.0
+      },
+      "condition": "minecraft:fire_aspect"
+    },
+    {
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_spin.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "fade",
+      "durationMultiplier": 0.75,
+      "opacity": 1
+    },
+    {
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_slash_base.png"
+      ],
+      "durationMultiplier": 0.5,
+      "blendMode": "translucent",
+      "opacity": 0.75
+    },
+    {
+      "condition": "minecraft:fire_aspect",
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_fire.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "fade",
+      "durationMultiplier": 1.0,
+      "opacity": 1.0,
+      "color": {
+        "colors": [
+          "#bd0000",
+          "#ff9a36",
+          "#ffdfa8"
+        ],
+        "gradientRotation": 0.0
+      }
+    }
+  ],
+  "impactParticle": {
+    "textures": [
+      "hackersandslashers:textures/vfx/slash_impact1.png",
+      "hackersandslashers:textures/vfx/slash_impact2.png",
+      "hackersandslashers:textures/vfx/slash_impact3.png"
+    ],
+    "blendMode": "additive",
+    "easeMode": "fadeAndGrow",
+    "durationMultiplier": 0.125,
+    "opacity": 1,
+    "scaleMultiplier": 1.25
+  }
+}

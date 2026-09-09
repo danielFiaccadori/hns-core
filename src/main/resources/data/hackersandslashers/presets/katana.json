@@ -41,6 +41,7 @@
         },
         "onWalk": "hackersandslashers:hns_katana_walk",
         "onDash": "one_handed_katana_dash",
+        "onSneak": "hackersandslashers:one_handed_sneak",
         "onSprint": "hackersandslashers:hns_katana_sprint",
         "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
         "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",

@@ -50,6 +50,7 @@
       "textures": [
         "hackersandslashers:textures/vfx/trail_slash_base.png"
       ],
+      "easeMode": "fade",
       "durationMultiplier": 0.25,
       "blendMode": "translucent",
       "opacity": 0.75
@@ -77,13 +78,13 @@
   ],
   "impactParticle": {
     "textures": [
-      "hackersandslashers:textures/vfx/slash_impact1.png",
-      "hackersandslashers:textures/vfx/slash_impact2.png",
-      "hackersandslashers:textures/vfx/slash_impact3.png"
+      "hackersandslashers:textures/vfx/slash_impact_slice1.png",
+      "hackersandslashers:textures/vfx/slash_impact_slice2.png",
+      "hackersandslashers:textures/vfx/slash_impact_slice3.png"
     ],
     "blendMode": "additive",
     "easeMode": "fadeAndGrow",
-    "durationMultiplier": 0.125,
+    "durationMultiplier": 0.1,
     "opacity": 1,
     "scaleMultiplier": 1.25
   }

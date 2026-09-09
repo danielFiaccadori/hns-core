@@ -37,6 +37,7 @@ public class HackersAndSlashers {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(CriticalRegistries::registerRegistry);
         modEventBus.addListener(this::onConfigLoad);
+        modEventBus.addListener(this::onConfigReload);
 
         NeoForge.EVENT_BUS.register(this);
 
@@ -71,7 +72,13 @@ public class HackersAndSlashers {
         ModMobModifiers.registerAll();
     }
 
-    private void onConfigLoad(final ModConfigEvent event) {
+    private void onConfigLoad(final ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() == ServerConfig.SPEC) {
+            ServerConfig.bake();
+        }
+    }
+
+    private void onConfigReload(final ModConfigEvent.Reloading event) {
         if (event.getConfig().getSpec() == ServerConfig.SPEC) {
             ServerConfig.bake();
         }

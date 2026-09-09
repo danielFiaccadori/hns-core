@@ -44,8 +44,8 @@
         "onSprint": "hackersandslashers:dual_handed_sprint",
         "onSneak": "hackersandslashers:dual_handed_sneak",
         "onBash": "dual_handed_bash",
-        "onPowerChargeOneHanded": "hackersandslashers:charge_heavy",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_heavy",
+        "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
+        "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",
         "onParry": "hackersandslashers:parry_heavy"
     },
     "moveset": {
@@ -66,14 +66,14 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_spin",
                         "attackEvents": {
                             "onAttackRelease": {
                                 "applyImpulse": {
@@ -82,7 +82,7 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }
@@ -99,14 +99,15 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
                         "used_hand": "RIGHT",
+                        "haste": "3",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_spin",
                         "attackEvents": {
                             "onAttackRelease": {
                                 "applyImpulse": {
@@ -115,7 +116,7 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": false
                                 }
                             }
                         }

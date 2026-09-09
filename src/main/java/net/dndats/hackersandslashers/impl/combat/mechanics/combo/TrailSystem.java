@@ -459,8 +459,20 @@ public class TrailSystem {
                 // totalPoints counts only REAL points (for UV mapping)
                 int totalPoints = rawPoints.size();
 
+                float totalDistance = 0.0f;
+                float[] segmentDistances = new float[totalPoints - 1];
+                for (int i = 0; i < totalPoints - 1; i++) {
+                    TrailPoint rp1 = rawPoints.get(i);
+                    TrailPoint rp2 = rawPoints.get(i + 1);
+                    float dist = rp1.base().distance(rp2.base()) + rp1.tip().distance(rp2.tip());
+                    segmentDistances[i] = dist;
+                    totalDistance += dist;
+                }
+                if (totalDistance < 0.001f) totalDistance = 0.001f;
+
                 int subdivisions = 5;
 
+                float currentAccumulatedDist = 0.0f;
                 for (int i = 0; i < pointList.size() - 3; i++) {
                     TrailPoint p0 = pointList.get(i);
                     TrailPoint p1 = pointList.get(i + 1);
@@ -470,8 +482,11 @@ public class TrailSystem {
                     float age1 = now - p1.timestamp();
                     float age2 = now - p2.timestamp();
 
-                    float uStartGlobal = (float) i / (float) totalPoints;
-                    float uEndGlobal = (float) (i + 1) / (float) totalPoints;
+                    float segmentDist = segmentDistances[i];
+                    float uStartGlobal = currentAccumulatedDist / totalDistance;
+                    float uEndGlobal = (currentAccumulatedDist + segmentDist) / totalDistance;
+                    
+                    currentAccumulatedDist += segmentDist;
 
                     for (int j = 0; j < subdivisions; j++) {
                         float t = (float) j / subdivisions;

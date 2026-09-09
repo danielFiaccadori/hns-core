@@ -37,6 +37,15 @@ public class DynamicAnimationHandler {
         }
     }
 
+
+    public static void restartIdleAnimation(AbstractClientPlayer player) {
+        var poseLayer = (HnSPlayerPoseController) PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER);
+        if (poseLayer != null) poseLayer.currentPoseAnim = null;
+
+        var fpPoseLayer = (HnSPlayerFirstPersonPoseController) PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.FIRST_PERSON_POSE_LAYER);
+        if (fpPoseLayer != null) fpPoseLayer.currentPoseAnim = null;
+    }
+
     public static void updatePlayerPose(AbstractClientPlayer player) {
         var poseLayer = (HnSPlayerPoseController) PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER);

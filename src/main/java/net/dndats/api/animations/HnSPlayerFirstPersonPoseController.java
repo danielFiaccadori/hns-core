@@ -19,5 +19,6 @@ public class HnSPlayerFirstPersonPoseController extends PlayerAnimationControlle
         this.cameraModifier = new FirstPersonCameraModifier();
         this.addModifierLast(this.speedModifier);
         this.addModifierLast(this.cameraModifier);
+        this.addModifierLast(new InventoryPoseOverrideModifier(player));
     }
 }

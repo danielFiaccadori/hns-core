@@ -10,28 +10,28 @@ import java.util.List;
 
 public enum WeaponStyle {
     // ONE-HANDED
-    DAGGER(WeaponHandedness.ONE_HANDED,  "parry_light", List.of("dagger", "knife", "sai", "sickle", "shiv"), ModTags.Items.DAGGER),
-    SWORD(WeaponHandedness.ONE_HANDED,  "parry_generic", List.of("sword", "cutlass", "sabre"), ModTags.Items.SWORD),
-    KATANA(WeaponHandedness.ONE_HANDED,  "parry_generic", List.of("katana", "wakizashi", "tanto"), ModTags.Items.KATANA),
-    AXE(WeaponHandedness.ONE_HANDED,  "parry_heavy", List.of("axe", "hatchet"), ModTags.Items.AXE),
-    PICKAXE(WeaponHandedness.ONE_HANDED,  "parry_heavy", List.of("pickaxe"), ModTags.Items.PICKAXE),
-    RAPIER(WeaponHandedness.ONE_HANDED,  "parry_generic", List.of("rapier"), ModTags.Items.RAPIER),
+    DAGGER(WeaponHandedness.ONE_HANDED, "dagger", List.of("dagger", "knife", "sai", "sickle", "shiv"), ModTags.Items.DAGGER),
+    SWORD(WeaponHandedness.ONE_HANDED, "sword", List.of("sword", "cutlass", "sabre"), ModTags.Items.SWORD),
+    KATANA(WeaponHandedness.ONE_HANDED, "katana", List.of("katana", "wakizashi", "tanto"), ModTags.Items.KATANA),
+    AXE(WeaponHandedness.ONE_HANDED, "axe", List.of("axe", "hatchet"), ModTags.Items.AXE),
+    PICKAXE(WeaponHandedness.ONE_HANDED, "pickaxe", List.of("pickaxe"), ModTags.Items.PICKAXE),
+    RAPIER(WeaponHandedness.ONE_HANDED, "rapier", List.of("rapier"), ModTags.Items.RAPIER),
 
     // TWO-HANDED
-    MACE(WeaponHandedness.TWO_HANDED,  "parry_heavy", List.of("mace", "club", "hammer", "morningstar"), ModTags.Items.MACE),
-    GREATSWORD(WeaponHandedness.TWO_HANDED, "parry_heavy", List.of("claymore", "greatsword", "flamberge", "broadsword", "zweihander"), ModTags.Items.GREATSWORD),
-    BATTLEAXE(WeaponHandedness.TWO_HANDED, "parry_heavy", List.of("battleaxe", "greataxe"), ModTags.Items.BATTLEAXE),
-    SPEAR(WeaponHandedness.TWO_HANDED, "parry_staff", List.of("spear", "halberd", "pike", "lance", "trident"), ModTags.Items.SPEAR),
-    CHAKRAM(WeaponHandedness.TWO_HANDED, "parry_generic", List.of("chakram"), ModTags.Items.CHAKRAM),
-    STAFF(WeaponHandedness.TWO_HANDED, "parry_staff", List.of("staff", "rod", "cane"), ModTags.Items.STAFF),
-    SCYTHE(WeaponHandedness.TWO_HANDED, "parry_heavy", List.of("scythe"), ModTags.Items.SCYTHE),
+    MACE(WeaponHandedness.TWO_HANDED, "mace", List.of("mace", "club", "hammer", "morningstar"), ModTags.Items.MACE),
+    GREATSWORD(WeaponHandedness.TWO_HANDED, "greatsword", List.of("claymore", "greatsword", "flamberge", "broadsword", "zweihander"), ModTags.Items.GREATSWORD),
+    BATTLEAXE(WeaponHandedness.TWO_HANDED, "battleaxe", List.of("battleaxe", "greataxe"), ModTags.Items.BATTLEAXE),
+    SPEAR(WeaponHandedness.TWO_HANDED, "spear", List.of("spear", "halberd", "pike", "lance", "trident"), ModTags.Items.SPEAR),
+    CHAKRAM(WeaponHandedness.TWO_HANDED, "chakram", List.of("chakram"), ModTags.Items.CHAKRAM),
+    STAFF(WeaponHandedness.TWO_HANDED, "staff", List.of("staff", "rod", "cane"), ModTags.Items.STAFF),
+    SCYTHE(WeaponHandedness.TWO_HANDED, "scythe", List.of("scythe"), ModTags.Items.SCYTHE),
 
     // RANGED
-    BOW(WeaponHandedness.ONE_HANDED, "parry_generic", List.of("bow"), ModTags.Items.BOW),
-    CROSSBOW(WeaponHandedness.ONE_HANDED, "parry_generic", List.of("crossbow"), ModTags.Items.CROSSBOW),
+    BOW(WeaponHandedness.ONE_HANDED, "bow", List.of("bow"), ModTags.Items.BOW),
+    CROSSBOW(WeaponHandedness.ONE_HANDED, "crossbow", List.of("crossbow"), ModTags.Items.CROSSBOW),
 
     // FALLBACK
-    UNKNOWN(WeaponHandedness.ONE_HANDED, "parry_generic", List.of(), null);
+    UNKNOWN(WeaponHandedness.ONE_HANDED, "sword", List.of(), null);
 
     private final WeaponHandedness handedness;
     private final String presetJsonName;
