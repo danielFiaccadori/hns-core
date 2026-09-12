@@ -67,6 +67,8 @@ public class HitStopManager {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
+        boolean wasAlreadyActive = freezeTicks > 0;
+
         // Guarda o novo estado
         frozenTarget = target;
         freezeTicks = Math.max(1, ticks);
@@ -78,7 +80,7 @@ public class HitStopManager {
         }
 
         // Congela a animação do jogador local (Player Animator)
-        freezePlayerAnimation(mc.player);
+        freezePlayerAnimation(mc.player, wasAlreadyActive);
     }
 
     /**
@@ -161,25 +163,25 @@ public class HitStopManager {
      * Congela todas as layers de animação do Player Animator setando speed = 0.
      * Salva as velocidades originais para restaurar depois.
      */
-    private static void freezePlayerAnimation(AbstractClientPlayer player) {
+    private static void freezePlayerAnimation(AbstractClientPlayer player, boolean wasAlreadyActive) {
         // ATTACK LAYER
         var attackLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
         if (attackLayer instanceof HnSPlayerAttackController attackCtrl) {
-            savedAttackSpeed = attackCtrl.speedModifier.speed;
+            if (!wasAlreadyActive) savedAttackSpeed = attackCtrl.speedModifier.speed;
             attackCtrl.speedModifier.setDynamicSpeed(0.0f);
         }
 
         // ACTION LAYER
         var actionLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ACTION_LAYER);
         if (actionLayer instanceof HnSPlayerActionController actionCtrl) {
-            savedActionSpeed = actionCtrl.speedModifier.speed;
+            if (!wasAlreadyActive) savedActionSpeed = actionCtrl.speedModifier.speed;
             actionCtrl.speedModifier.setDynamicSpeed(0.0f);
         }
 
         // DEFENSE LAYER
         var defenseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.DEFENSE_LAYER);
         if (defenseLayer instanceof HnSPlayerDefenseController defenseCtrl) {
-            savedDefenseSpeed = defenseCtrl.speedModifier.speed;
+            if (!wasAlreadyActive) savedDefenseSpeed = defenseCtrl.speedModifier.speed;
             defenseCtrl.speedModifier.setDynamicSpeed(0.0f);
         }
     }

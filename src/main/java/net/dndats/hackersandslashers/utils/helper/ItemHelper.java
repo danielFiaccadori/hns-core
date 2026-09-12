@@ -135,6 +135,10 @@ public class ItemHelper {
             return override.handedness;
         }
 
+        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack)) {
+            return WeaponHandedness.ONE_HANDED;
+        }
+
         WeaponStyle style = WeaponStyle.identify(stack);
 
         if (style != WeaponStyle.UNKNOWN) {

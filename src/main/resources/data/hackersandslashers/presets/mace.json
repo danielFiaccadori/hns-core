@@ -39,8 +39,8 @@
             "third_person": "hackersandslashers:hns_mace_idle",
             "first_person": "hackersandslashers:hns_mace_idle_fp"
         },
-        "onWalk": "hackersandslashers:dual_handed_walk",
-        "onSprint": "hackersandslashers:dual_handed_sprint",
+        "onWalk": "hackersandslashers:hns_mace_walk",
+        "onSprint": "hackersandslashers:hns_mace_sprint",
         "onSneak": "hackersandslashers:dual_handed_sneak",
         "onPowerChargeOneHanded": "hackersandslashers:charge_heavy",
         "onPowerChargeDualHanded": "hackersandslashers:charge_heavy",

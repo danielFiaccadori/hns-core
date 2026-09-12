@@ -167,6 +167,114 @@ public class TrailSystem {
         }
     }
 
+    // --- Surface Trail Particle ---
+
+    public static class SurfaceTrailSegment {
+        public final Vector3f p1;
+        public final Vector3f p2;
+        public final Vector3f faceNormal;
+        public final float v1;
+        public final float v2;
+        public final int color;
+
+        public SurfaceTrailSegment(Vector3f p1, Vector3f p2, Vector3f faceNormal, float v1, float v2, int color) {
+            this.p1 = p1;
+            this.p2 = p2;
+            this.faceNormal = faceNormal;
+            this.v1 = v1;
+            this.v2 = v2;
+            this.color = color;
+        }
+        
+        // Constructor without V mapping (used by BladeTracker, TrailSystem assigns V)
+        public SurfaceTrailSegment(Vector3f p1, Vector3f p2, Vector3f faceNormal, int color) {
+            this(p1, p2, faceNormal, 0, 0, color);
+        }
+    }
+
+    public static class SurfaceTrailInstance {
+        public final List<SurfaceTrailSegment> segments = new java.util.concurrent.CopyOnWriteArrayList<>();
+        public final float sliceThickness;
+        public long sealTime = -1; // -1 means active (being drawn). > 0 means it's fading out.
+        public final LayerState layer;
+        public final ResourceLocation texture;
+        public final int color;
+        public float currentV = 0.0f;
+
+        public SurfaceTrailInstance(float sliceThickness, LayerState layer, ResourceLocation texture, int color) {
+            this.sliceThickness = sliceThickness;
+            this.layer = layer;
+            this.texture = texture;
+            this.color = color;
+        }
+    }
+
+    private static final List<SurfaceTrailInstance> surfaceTrailInstances = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static SurfaceTrailInstance currentSurfaceTrail = null;
+
+    /**
+     * Appends segments to the current surface trail.
+     * If there is no active trail, a new one is created.
+     */
+    public static void appendSurfaceTrailSegments(List<SurfaceTrailSegment> newSegments, float sliceThickness, ResourceLocation trailId) {
+        if (trailId == null || newSegments.isEmpty()) return;
+
+        if (currentSurfaceTrail == null || currentSurfaceTrail.sealTime != -1) {
+            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailId);
+            if (def == null || def.getTerrainSliceParticle() == null) return;
+
+            net.dndats.hackersandslashers.datapacks.models.TrailLayer sliceLayer = def.getTerrainSliceParticle();
+
+            java.util.Random rand = new java.util.Random();
+            List<ResourceLocation> texs = sliceLayer.getTextures();
+            ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+
+            net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = sliceLayer.getColor();
+            // Default to -1 if no color specified (meaning it will use block color)
+            int baseColor = -1;
+            if (layerColor != null && layerColor.getColors() != null && !layerColor.getColors().isEmpty() && layerColor.getColors().get(0) != -1) {
+                baseColor = layerColor.getColors().get(0);
+            }
+
+            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new net.dndats.hackersandslashers.datapacks.models.TrailColor(List.of(0x000000), 0f), sliceLayer.getEaseMode(), sliceLayer.getDurationMultiplier(), sliceLayer.getOpacity(), sliceLayer.getScaleMultiplier());
+
+            currentSurfaceTrail = new SurfaceTrailInstance(sliceThickness, state, tex, baseColor);
+            surfaceTrailInstances.add(currentSurfaceTrail);
+        }
+
+        // Add segments and compute V mapping based on physical length
+        for (SurfaceTrailSegment seg : newSegments) {
+            float len = new Vector3f(seg.p2).sub(seg.p1).length();
+            if (len < 0.001f) continue;
+            
+            float vStart = currentSurfaceTrail.currentV;
+            float vEnd = currentSurfaceTrail.currentV + len; // Assuming 1 block length = 1 texture repeat
+            
+            currentSurfaceTrail.segments.add(new SurfaceTrailSegment(seg.p1, seg.p2, seg.faceNormal, vStart, vEnd, seg.color));
+            currentSurfaceTrail.currentV = vEnd;
+        }
+    }
+
+    /**
+     * Seals the active surface trail so it starts fading out all at once.
+     */
+    public static void sealSurfaceTrail() {
+        if (currentSurfaceTrail != null && currentSurfaceTrail.sealTime == -1) {
+            currentSurfaceTrail.sealTime = System.currentTimeMillis();
+        }
+        currentSurfaceTrail = null;
+    }
+
+    /**
+     * Clears the current surface trail immediately without fading.
+     */
+    public static void clearSurfaceTrail() {
+        if (currentSurfaceTrail != null) {
+            surfaceTrailInstances.remove(currentSurfaceTrail);
+        }
+        currentSurfaceTrail = null;
+    }
+
     /**
      * Seals all active trail instances for a given entity.
      * Sealed trails continue to render and fade out, but no new points are added.
@@ -723,6 +831,90 @@ public class TrailSystem {
                     .setColor(r3, g3, b3, alpha).setUv(u1, v0);
             consumer.addVertex(poseStack.last().pose(), p4.x - (float)cameraPos.x, p4.y - (float)cameraPos.y, p4.z - (float)cameraPos.z)
                     .setColor(r4, g4, b4, alpha).setUv(u0, v0);
+        }
+
+        // --- Surface Trail Particles ---
+        surfaceTrailInstances.removeIf(p -> p.sealTime != -1 && (now - p.sealTime) > 500 * p.layer.durationMultiplier());
+
+        for (SurfaceTrailInstance particle : surfaceTrailInstances) {
+            long lifetime = (long)(500 * particle.layer.durationMultiplier());
+            float progress = 0.0f;
+            
+            if (particle.sealTime != -1) {
+                float age = now - particle.sealTime;
+                progress = Math.clamp(age / (float)lifetime, 0.0f, 1.0f);
+            }
+
+            float alpha = 1.0f;
+            if (particle.sealTime != -1) {
+                if ("fade".equals(particle.layer.easeMode())) {
+                    alpha = 1.0f - (progress * progress);
+                } else if ("shrink_and_fade".equals(particle.layer.easeMode()) || "fadeAndShrink".equals(particle.layer.easeMode()) || "fadeAndGrow".equals(particle.layer.easeMode())) {
+                    alpha = 1.0f - (progress * progress);
+                } else {
+                    alpha = 1.0f - progress;
+                }
+            }
+            alpha *= particle.layer.opacity();
+            if (alpha <= 0) continue;
+
+            RenderType renderType = ModRenderTypes.getTrailRenderType(particle.texture, particle.layer.blendMode());
+            usedRenderTypes.add(renderType);
+            VertexConsumer consumer = bufferSource.getBuffer(renderType);
+
+            for (SurfaceTrailSegment seg : particle.segments) {
+                // Color logic: if layer color is set (-1 check), use it. Else use segment's block color
+                int c = particle.color != -1 ? particle.color : seg.color;
+                float cr = ((c >> 16) & 0xFF) / 255.0f;
+                float cg = ((c >> 8) & 0xFF) / 255.0f;
+                float cb = (c & 0xFF) / 255.0f;
+                Vector3f cutDir = new Vector3f(seg.p2).sub(seg.p1);
+                float length = cutDir.length();
+                if (length < 0.0001f) continue;
+                cutDir.normalize();
+
+                float halfLength = length * 0.5f;
+                float halfThickness = particle.sliceThickness * 0.5f * particle.layer.scaleMultiplier();
+
+                if (particle.sealTime != -1) {
+                    if ("fadeAndShrink".equals(particle.layer.easeMode())) {
+                        halfThickness *= (1.0f - progress);
+                    } else if ("fadeAndGrow".equals(particle.layer.easeMode())) {
+                        halfThickness *= (0.5f + progress * 1.5f);
+                    }
+                }
+
+                Vector3f normal = new Vector3f(seg.faceNormal);
+                Vector3f perpDir = new Vector3f(normal).cross(cutDir);
+                if (perpDir.lengthSquared() < 0.0001f) {
+                    perpDir.set(0, 1, 0);
+                } else {
+                    perpDir.normalize();
+                }
+
+                // Offset slightly from the face to prevent z-fighting
+                Vector3f offset = new Vector3f(normal).mul(0.01f);
+                Vector3f center = new Vector3f(seg.p1).add(seg.p2).mul(0.5f).add(offset);
+
+                // Quad corners: stretch along cutDir by halfLength, along perpDir by halfThickness
+                Vector3f p1 = new Vector3f(center).add(new Vector3f(cutDir).mul(-halfLength)).add(new Vector3f(perpDir).mul(-halfThickness));
+                Vector3f p2 = new Vector3f(center).add(new Vector3f(cutDir).mul(halfLength)).add(new Vector3f(perpDir).mul(-halfThickness));
+                Vector3f p3 = new Vector3f(center).add(new Vector3f(cutDir).mul(halfLength)).add(new Vector3f(perpDir).mul(halfThickness));
+                Vector3f p4 = new Vector3f(center).add(new Vector3f(cutDir).mul(-halfLength)).add(new Vector3f(perpDir).mul(halfThickness));
+
+                float totalLength = particle.currentV > 0.0001f ? particle.currentV : 1.0f;
+                float mappedV1 = seg.v1 / totalLength;
+                float mappedV2 = seg.v2 / totalLength;
+
+                consumer.addVertex(poseStack.last().pose(), p1.x - (float)cameraPos.x, p1.y - (float)cameraPos.y, p1.z - (float)cameraPos.z)
+                        .setColor(cr, cg, cb, alpha).setUv(mappedV1, 1.0f);
+                consumer.addVertex(poseStack.last().pose(), p2.x - (float)cameraPos.x, p2.y - (float)cameraPos.y, p2.z - (float)cameraPos.z)
+                        .setColor(cr, cg, cb, alpha).setUv(mappedV2, 1.0f);
+                consumer.addVertex(poseStack.last().pose(), p3.x - (float)cameraPos.x, p3.y - (float)cameraPos.y, p3.z - (float)cameraPos.z)
+                        .setColor(cr, cg, cb, alpha).setUv(mappedV2, 0.0f);
+                consumer.addVertex(poseStack.last().pose(), p4.x - (float)cameraPos.x, p4.y - (float)cameraPos.y, p4.z - (float)cameraPos.z)
+                        .setColor(cr, cg, cb, alpha).setUv(mappedV1, 0.0f);
+            }
         }
 
         for (RenderType rt : usedRenderTypes) {

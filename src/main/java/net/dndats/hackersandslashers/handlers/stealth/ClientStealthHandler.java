@@ -44,6 +44,7 @@ public class ClientStealthHandler {
         boolean wasSearching = false;
         
         float[] stingScale = {0.8f, 0.8f, 0.8f};
+        long[] rippleStart = new long[3];
     }
     private static final Map<Integer, MobStealthUIState> UI_STATES = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -167,9 +168,12 @@ public class ClientStealthHandler {
                             state.maxAlertStartTime = currentTime;
                         }
                         if (redBolts == 3 && state.lastRedBolts < 3) {
-                            state.animStart[0] = currentTime;
-                            state.animStart[1] = currentTime;
-                            state.animStart[2] = currentTime;
+                            for (int i = 0; i < 3; i++) {
+                                if (i >= state.lastWhiteBolts) {
+                                    state.animStart[i] = currentTime;
+                                }
+                                state.rippleStart[i] = currentTime;
+                            }
                             state.maxAlertStartTime = currentTime;
                         }
                         state.lastWhiteBolts = whiteBolts;
@@ -308,6 +312,22 @@ public class ClientStealthHandler {
                                 boolean mirrorX = (i == 0);
                                 boolean isGray = i >= redBolts + whiteBolts;
                                 ResourceLocation tex = isGray ? stingEmptyTexture : stingTexture;
+
+                                // Efeito de Ripple (Echo Pulse) para stings vermelhas
+                                long timeSinceRipple = currentTime - state.rippleStart[i];
+                                if (i < redBolts && timeSinceRipple < 1500) {
+                                    float rippleDuration = 500.0f;
+                                    float rippleProgress = (timeSinceRipple % rippleDuration) / rippleDuration;
+                                    
+                                    float rippleSize = currentSize * (1.0f + rippleProgress * 0.9f);
+                                    float rippleAlpha = (1.0f - rippleProgress) * 1.0f;
+                                    
+                                    poseStack.pushPose();
+                                    poseStack.translate(0, 0, -0.01f);
+                                    drawColoredBillboard(poseStack, bufferSource, tex, rippleSize, r, g, b, state.currentAlpha * stingAlpha * rippleAlpha, mirrorX);
+                                    poseStack.popPose();
+                                }
+
                                 drawColoredBillboard(poseStack, bufferSource, tex, currentSize, r, g, b, state.currentAlpha * stingAlpha, mirrorX);
                                 poseStack.popPose();
                             }
@@ -368,6 +388,22 @@ public class ClientStealthHandler {
                                 boolean mirrorX = (i != 0);
                                 boolean isGray = i >= redBolts + whiteBolts;
                                 ResourceLocation tex = isGray ? stingEmptyTexture : stingTexture;
+
+                                // Efeito de Ripple (Echo Pulse) para stings vermelhas
+                                long timeSinceRipple = currentTime - state.rippleStart[i];
+                                if (i < redBolts && timeSinceRipple < 1500) {
+                                    float rippleDuration = 500.0f;
+                                    float rippleProgress = (timeSinceRipple % rippleDuration) / rippleDuration;
+                                    
+                                    float rippleSize = currentSize * (1.0f + rippleProgress * 0.9f);
+                                    float rippleAlpha = (1.0f - rippleProgress) * 1.0f;
+                                    
+                                    poseStack.pushPose();
+                                    poseStack.translate(0, 0, -0.01f);
+                                    drawColoredBillboard(poseStack, bufferSource, tex, rippleSize, r, g, b, state.currentAlpha * stingAlpha * rippleAlpha, mirrorX);
+                                    poseStack.popPose();
+                                }
+
                                 drawColoredBillboard(poseStack, bufferSource, tex, currentSize, r, g, b, state.currentAlpha * stingAlpha, mirrorX);
                                 poseStack.popPose();
                             }

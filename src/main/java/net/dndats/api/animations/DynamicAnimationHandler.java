@@ -129,7 +129,7 @@ public class DynamicAnimationHandler {
                     animPathTp = stances.getOnIdle(player, false);
                     animPathFp = stances.getOnIdle(player, true);
                 }
-            } else {
+            } else if (ItemHelper.isMeleeWeapon(mainHand) || ItemHelper.isRangedWeapon(mainHand)) {
                 boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
                 if (isTwoHanded) {
                     animPathTp = "hns_greatsword_idle";

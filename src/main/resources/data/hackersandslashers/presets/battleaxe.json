@@ -92,6 +92,7 @@
             "oneHanded": [
                 {
                     "attack": "hackersandslashers:hnsattack_dual_handed_smash_rightswing",
+                    "attack_crit": "hackersandslashers:hnsattack_battleaxe_slam_crit",
                     "damage_multiplier": "1",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
@@ -121,6 +122,7 @@
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_dual_handed_smash_leftswing",
+                    "attack_crit": "hackersandslashers:hnsattack_battleaxe_slam_crit",
                     "damage_multiplier": "1",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",

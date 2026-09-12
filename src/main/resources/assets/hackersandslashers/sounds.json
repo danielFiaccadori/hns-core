@@ -280,6 +280,22 @@
         "pitch": 1.0
       }
     ]
+  },
+  "ui_config_button_save": {
+    "sounds": [
+      {
+        "name": "hackersandslashers:ui/ui_config_button_save",
+        "volume": 0.5
+      }
+    ]
+  },
+  "ui_config_button_cancel": {
+    "sounds": [
+      {
+        "name": "hackersandslashers:ui/ui_config_button_cancel",
+        "volume": 0.5
+      }
+    ]
   }
 }
 

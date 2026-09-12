@@ -108,6 +108,9 @@ public class ModSounds {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spyglass_zoom");
         return SOUND_EVENTS.register("spyglass_zoom", () -> SoundEvent.createVariableRangeEvent(id));
     }
+    public static final Supplier<SoundEvent> UI_CONFIG_BUTTON_SAVE = registerSound("ui_config_button_save");
+    public static final Supplier<SoundEvent> UI_CONFIG_BUTTON_CANCEL = registerSound("ui_config_button_cancel");
+
     public static void register(IEventBus eventBus) {
         SOUND_EVENTS.register(eventBus);
     }

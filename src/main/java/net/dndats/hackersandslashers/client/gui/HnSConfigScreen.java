@@ -64,6 +64,7 @@ public class HnSConfigScreen extends Screen {
         int btnHeight = 20;
         int leftCol = this.width / 2 - 160;
         int rightCol = this.width / 2 + 10;
+        int ySpacing = 25;
         
         // Left Column (Toggles & Enums)
         this.addRenderableWidget(new DungeonsButton(leftCol, startY, btnWidth, btnHeight, 
@@ -72,25 +73,25 @@ public class HnSConfigScreen extends Screen {
             btn.setMessage(Component.literal("Damage Flash: " + (enableCustomDamageFlash ? "ON" : "OFF")));
         }));
         
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 25, btnWidth, btnHeight, 
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing, btnWidth, btnHeight, 
             Component.literal("Attack Particles: " + (enableAttackParticles ? "ON" : "OFF")), btn -> {
             enableAttackParticles = !enableAttackParticles;
             btn.setMessage(Component.literal("Attack Particles: " + (enableAttackParticles ? "ON" : "OFF")));
         }));
         
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 50, btnWidth, btnHeight, 
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 2, btnWidth, btnHeight, 
             Component.literal("Critical Burst: " + (enableCriticalBurst ? "ON" : "OFF")), btn -> {
             enableCriticalBurst = !enableCriticalBurst;
             btn.setMessage(Component.literal("Critical Burst: " + (enableCriticalBurst ? "ON" : "OFF")));
         }));
         
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 75, btnWidth, btnHeight, 
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 3, btnWidth, btnHeight, 
             Component.literal("Debug Mobs: " + (debugMobDetection ? "ON" : "OFF")), btn -> {
             debugMobDetection = !debugMobDetection;
             btn.setMessage(Component.literal("Debug Mobs: " + (debugMobDetection ? "ON" : "OFF")));
         }));
         
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 100, btnWidth, btnHeight, 
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 4, btnWidth, btnHeight, 
             Component.literal("Stealth UI: " + stealthoMeterStyle.name()), btn -> {
             StealthoMeterStyle[] vals = StealthoMeterStyle.values();
             int next = (stealthoMeterStyle.ordinal() + 1) % vals.length;
@@ -98,19 +99,19 @@ public class HnSConfigScreen extends Screen {
             btn.setMessage(Component.literal("Stealth UI: " + stealthoMeterStyle.name()));
         }));
         
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 125, btnWidth, btnHeight, 
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 5, btnWidth, btnHeight, 
             Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")), btn -> {
             enableSpeedlines = !enableSpeedlines;
             btn.setMessage(Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")));
         }));
 
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 150, btnWidth, btnHeight, 
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 6, btnWidth, btnHeight, 
             Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")), btn -> {
             enableHealthBar = !enableHealthBar;
             btn.setMessage(Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")));
         }));
 
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + 175, btnWidth, btnHeight, 
+        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 7, btnWidth, btnHeight, 
             Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")), btn -> {
             enableDamageNumbers = !enableDamageNumbers;
             btn.setMessage(Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")));
@@ -121,24 +122,24 @@ public class HnSConfigScreen extends Screen {
         criticalColorBox.setValue(flashCriticalHex);
         this.addRenderableWidget(criticalColorBox);
         
-        fireColorBox = new EditBox(this.font, rightCol + 65, startY + 25, 85, btnHeight, Component.empty());
+        fireColorBox = new EditBox(this.font, rightCol + 65, startY + ySpacing, 85, btnHeight, Component.empty());
         fireColorBox.setValue(flashFireHex);
         this.addRenderableWidget(fireColorBox);
         
-        magicColorBox = new EditBox(this.font, rightCol + 65, startY + 50, 85, btnHeight, Component.empty());
+        magicColorBox = new EditBox(this.font, rightCol + 65, startY + ySpacing * 2, 85, btnHeight, Component.empty());
         magicColorBox.setValue(flashMagicHex);
         this.addRenderableWidget(magicColorBox);
         
-        defaultColorBox = new EditBox(this.font, rightCol + 65, startY + 75, 85, btnHeight, Component.empty());
+        defaultColorBox = new EditBox(this.font, rightCol + 65, startY + ySpacing * 3, 85, btnHeight, Component.empty());
         defaultColorBox.setValue(flashDefaultHex);
         this.addRenderableWidget(defaultColorBox);
 
         // Save / Cancel Buttons
-        this.addRenderableWidget(new DungeonsButton(this.width / 2 - 105, this.height - 35, 100, 20, 
-            Component.literal("Save"), btn -> saveAndClose()));
+        this.addRenderableWidget(new ConfigButton(this.width / 2 - 66, this.height - 35, 61, 21, 
+            Component.literal("Save"), net.dndats.hackersandslashers.common.setup.ModSounds.UI_CONFIG_BUTTON_SAVE, btn -> saveAndClose()));
             
-        this.addRenderableWidget(new DungeonsButton(this.width / 2 + 5, this.height - 35, 100, 20, 
-            Component.literal("Cancel"), btn -> this.minecraft.setScreen(this.parent)));
+        this.addRenderableWidget(new ConfigButton(this.width / 2 + 5, this.height - 35, 61, 21, 
+            Component.literal("Cancel"), net.dndats.hackersandslashers.common.setup.ModSounds.UI_CONFIG_BUTTON_CANCEL, btn -> this.minecraft.setScreen(this.parent)));
     }
 
     private void saveAndClose() {
