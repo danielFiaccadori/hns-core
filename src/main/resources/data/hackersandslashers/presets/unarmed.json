@@ -1,0 +1,26 @@
+{
+    "weaponStyle": "UNKNOWN",
+    "handling": {
+        "weight": 1.0,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
+        "momentum_speed": 0.85,
+        "sway_amplitude": 0.3,
+        "sway_speed": 1,
+        "crouch_drop": -2.0
+    },
+    "stances": {
+        "onSprint": "hackersandslashers:one_handed_sprint",
+        "onSneak": "hackersandslashers:one_handed_sneak",
+        "onDash": "one_handed_dash",
+        "onKickOff": "one_handed_kick_off",
+        "onVault": "roll_front",
+        "onGrappleHold": "hackersandslashers:hns_one_handed_grapple"
+    },
+    "moveset": {
+        "onAttack": {
+            "oneHanded": [],
+            "dualHanded": []
+        }
+    }
+}

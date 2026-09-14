@@ -623,6 +623,18 @@ public class ComboManager {
                     if (layer instanceof HnSPlayerAttackController animCtrl) {
                         animCtrl.speedModifier.setDynamicSpeed(0.8f);
                     }
+                    
+                    if (state.isPowerAttackCharging) {
+                        var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
+                        if (override != null && override.stances != null) {
+                            String animId = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem()) && override.stances.onPowerChargeDualHanded.get(false) != null
+                                    ? override.stances.onPowerChargeDualHanded.get(false) 
+                                    : override.stances.onPowerChargeOneHanded.get(false);
+                            if (animId != null) {
+                                Animator.playPowerAttackChargeAnimation(player, animId);
+                            }
+                        }
+                    }
                     // Removemos o forceStopAttack() daqui para a hitbox durar o tempo que a Timeline mandar!
                 }
             } else if (state.attackSlowdownTicks == 0) {
@@ -694,7 +706,7 @@ public class ComboManager {
                             String animId = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem()) && override.stances.onPowerChargeDualHanded.get(false) != null
                                     ? override.stances.onPowerChargeDualHanded.get(false) 
                                     : override.stances.onPowerChargeOneHanded.get(false);
-                            if (animId != null && state.currentMoveId == null) {
+                            if (animId != null && state.attackSlowdownTicks == 0) {
                                 Animator.playPowerAttackChargeAnimation(player, animId);
                             }
                         }

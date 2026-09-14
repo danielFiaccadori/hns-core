@@ -457,7 +457,7 @@ public class WeaponStatOverride {
         public String getOnGrappleHold(Player player, boolean isFirstPerson) {
             if (isMounted(player) && mounted.containsKey("onGrappleHold")) return mounted.get("onGrappleHold").get(isFirstPerson);
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onGrappleHold")) return onUltimateStance.get("onGrappleHold").get(isFirstPerson);
-            return onGrappleHold != null && onGrappleHold.get(isFirstPerson) != null ? onGrappleHold.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : null);
+            return onGrappleHold != null && onGrappleHold.get(isFirstPerson) != null ? onGrappleHold.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : "hns_one_handed_grapple");
         }
 
         /**

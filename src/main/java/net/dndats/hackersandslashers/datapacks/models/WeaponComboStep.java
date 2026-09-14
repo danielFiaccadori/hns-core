@@ -34,7 +34,7 @@ public class WeaponComboStep {
     public Float damageMultiplier;
     public Float haste;
     public UsedHand usedHand;
-    public String trailParticle;
+    public WeaponTrailOverride trailParticle;
 
     // Power Attack / Grapple Attack specific attributes
     public String chargeSound;
@@ -90,7 +90,7 @@ public class WeaponComboStep {
         if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
         if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
-        if (obj.has("trailParticle")) step.trailParticle = obj.get("trailParticle").getAsString();
+        if (obj.has("trailParticle")) step.trailParticle = WeaponTrailOverride.fromJson(obj.get("trailParticle"));
         if (obj.has("impact_sound")) step.impactSound = obj.get("impact_sound").getAsString();
         
         if (obj.has("chargeSound")) step.chargeSound = obj.get("chargeSound").getAsString();

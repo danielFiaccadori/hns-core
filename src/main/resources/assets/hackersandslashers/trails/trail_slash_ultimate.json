@@ -1,6 +1,7 @@
 {
   "layers": [
     {
+      "id": "motion",
       "textures": [
         "hackersandslashers:textures/vfx/trail_motion1.png",
         "hackersandslashers:textures/vfx/trail_motion2.png",
@@ -12,6 +13,7 @@
       "opacity": 1
     },
     {
+      "id": "base",
       "textures": [
         "hackersandslashers:textures/vfx/trail_base1.png",
         "hackersandslashers:textures/vfx/trail_base2.png",
@@ -22,6 +24,7 @@
       "opacity": 0.75
     },
     {
+      "id": "layer_2",
       "textures": [
         "hackersandslashers:textures/vfx/trail_slash_ultimate.png"
       ],
@@ -31,6 +34,7 @@
       "opacity": 1
     },
     {
+      "id": "fire_aspect_motion",
       "condition": "minecraft:fire_aspect",
       "textures": [
         "hackersandslashers:textures/vfx/trail_motion1.png",
@@ -52,6 +56,7 @@
     }
   ],
   "impactParticle": {
+    "id": "impact",
     "textures": [
       "hackersandslashers:textures/vfx/slash_impact1.png"
     ],

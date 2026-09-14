@@ -20,7 +20,6 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-
 public class HnSPlayerAttackController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
@@ -31,14 +30,19 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
     // ─── Aim-Following Tuning Constants ──────────────────────────────────────────
     //
-    // Esses valores controlam o quanto o upper body se curva para seguir o crosshair
-    // verticalmente durante animações de ataque. Referências: Vermintide 2, Chivalry 2.
+    // Esses valores controlam o quanto o upper body se curva para seguir o
+    // crosshair
+    // verticalmente durante animações de ataque. Referências: Vermintide 2,
+    // Chivalry 2.
     //
     // BODY_FACTOR + TORSO_FACTOR = proporção total absorvida pela coluna.
     // O restante (1 - soma) vai para os braços, fazendo a arma apontar na mira.
     // ──────────────────────────────────────────────────────────────────────────────
 
-    /** Ângulo máximo de curvatura vertical (em graus). Além disso, o soft-clamp suaviza. */
+    /**
+     * Ângulo máximo de curvatura vertical (em graus). Além disso, o soft-clamp
+     * suaviza.
+     */
     private static final float MAX_VERTICAL_AIM_DEGREES = 85.0f;
 
     /** Fração do pitch absorvida pelo bone "body" (quadril/base da coluna). */
@@ -47,10 +51,15 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
     /** Fração do pitch absorvida pelo bone "torso" (peito/ombros). */
     private static final float TORSO_FACTOR = 0.20f;
 
-    /** Compensação das pernas ao olhar para baixo (contra-peso para não "flutuar"). */
+    /**
+     * Compensação das pernas ao olhar para baixo (contra-peso para não "flutuar").
+     */
     private static final float LEG_DOWN_FACTOR = 0.25f;
 
-    /** Compensação das pernas ao olhar para cima (leve contra-peso para estabilidade). */
+    /**
+     * Compensação das pernas ao olhar para cima (leve contra-peso para
+     * estabilidade).
+     */
     private static final float LEG_UP_FACTOR = 0.10f;
 
     /**
@@ -59,20 +68,22 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
      * permitindo ~20% de overshoot comprimido. Isso evita o "estalo" visual
      * quando o jogador cruza o ângulo máximo rapidamente.
      *
-     * @param value  o valor de entrada (pitch em radianos)
-     * @param limit  o limite suave (MAX_VERTICAL_AIM_DEGREES convertido para rad)
+     * @param value o valor de entrada (pitch em radianos)
+     * @param limit o limite suave (MAX_VERTICAL_AIM_DEGREES convertido para rad)
      * @return o valor com soft-clamp aplicado
      */
     private static float softClamp(float value, float limit) {
         float abs = Math.abs(value);
-        if (abs <= limit) return value;
+        if (abs <= limit)
+            return value;
 
         float sign = Math.signum(value);
         float excess = abs - limit;
         float maxExcess = (float) Math.toRadians(90.0) - limit;
 
         // Evita divisão por zero em edge cases
-        if (maxExcess <= 0.0001f) return sign * limit;
+        if (maxExcess <= 0.0001f)
+            return sign * limit;
 
         float t = Math.min(excess / maxExcess, 1.0f);
 
@@ -84,19 +95,23 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
     public HnSPlayerAttackController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> {
-            if (!controller.isActive()) return PlayState.STOP;
+            if (!controller.isActive())
+                return PlayState.STOP;
             return PlayState.CONTINUE;
         });
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
-            if (this.isCancelling) return Optional.of(new AdjustmentModifier.PartModifier(
-                    new com.zigythebird.playeranimcore.math.Vec3f(0, 0, 0),
-                    com.zigythebird.playeranimcore.math.Vec3f.ZERO,
-                    com.zigythebird.playeranimcore.math.Vec3f.ZERO
-            ));
+            if (this.isCancelling)
+                return Optional.of(new AdjustmentModifier.PartModifier(
+                        new com.zigythebird.playeranimcore.math.Vec3f(0, 0, 0),
+                        com.zigythebird.playeranimcore.math.Vec3f.ZERO,
+                        com.zigythebird.playeranimcore.math.Vec3f.ZERO));
 
             float rotX = 0;
             float rotY = 0;
             float rotZ = 0;
+            float posX = 0;
+            float posY = 0;
+            float posZ = 0;
 
             float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
             float pitch = player.getViewXRot(partialTicks);
@@ -105,52 +120,47 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             // Soft-clamp: limita a curvatura vertical com desaceleração suave nos extremos
             float maxBendRad = (float) Math.toRadians(MAX_VERTICAL_AIM_DEGREES);
             float clampedPitch = softClamp(pitchRad, maxBendRad);
-            
+
             float totalSpineBend = (clampedPitch * BODY_FACTOR) + (clampedPitch * TORSO_FACTOR);
+            
+            // Fator de olhar para baixo (0 a 1) para a animação de agachamento
+            float lookDownFactor = Math.max(0, clampedPitch) / maxBendRad;
 
             switch (partName) {
                 case "body" -> {
                     rotX = clampedPitch * BODY_FACTOR;
+                    
+                    // Se estiver olhando para baixo, recua o quadril (+Z) e abaixa levemente (+Y)
+                    posZ = lookDownFactor * 4.0f;
+                    posY = lookDownFactor * 1.5f;
                 }
 
                 case "torso" -> {
                     rotX = clampedPitch * TORSO_FACTOR;
                 }
 
-                case "right_arm" -> {
-                    rotX = clampedPitch - totalSpineBend;
-                    rotY = 0;
-                    rotZ = 0;
-                }
-
-                case "left_arm" -> {
+                case "head" -> {
                     rotX = clampedPitch - totalSpineBend;
                 }
 
+                case "right_arm", "left_arm", "right_item", "left_item" -> {
+                    rotX = pitchRad - totalSpineBend;
+                }
+                
                 case "right_leg", "left_leg" -> {
-                    if (player.isPassenger()) {
-                        return Optional.empty();
-                    }
-
-                    // Olhando para baixo: pernas compensam para evitar "flutuar"
-                    // Olhando para cima: leve contra-peso para estabilidade visual
-                    if (clampedPitch > 0) {
-                        rotX = -clampedPitch * LEG_DOWN_FACTOR;
-                    } else {
-                        rotX = -clampedPitch * LEG_UP_FACTOR;
-                    }
-                }
-
-                default -> {
-                    return Optional.empty();
+                    // Compensa a rotação do corpo aplicando uma rotação inversa leve
+                    rotX = -clampedPitch * LEG_DOWN_FACTOR;
+                    
+                    // Avança as pernas (-Z) e sobe um pouquinho (-Y) para flexionar o joelho
+                    posZ = lookDownFactor * -4.0f;
+                    posY = lookDownFactor * -1.5f;
                 }
             }
 
             return Optional.of(new AdjustmentModifier.PartModifier(
-                    new Vec3f(rotX, rotY, rotZ),
-                    new Vec3f(0, 0, 0),
-                    new Vec3f(0, 0, 0)
-            ));
+                    new Vec3f(rotX, 0, 0), // Rotation
+                    Vec3f.ZERO,            // Scale (0 additive)
+                    new Vec3f(posX, posY, posZ))); // Offset (Position)
         });
 
         this.addModifierBefore(adjustmentModifier);
@@ -167,7 +177,8 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         this.addModifierLast(new RidingLegBlocker(player));
         this.addModifierLast(new WeaponReachModifier(player));
         this.addModifierLast(new CameraHeightSyncModifier(player));
-        this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
+        this.addModifierLast(
+                new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 
     @Override
@@ -201,7 +212,8 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
             boolean isCombatMode = ItemHelper.isHoldingParryItem(player) && !player.isPassenger();
 
-            if (!isCombatMode) return bone;
+            if (!isCombatMode)
+                return bone;
 
             float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
 
@@ -220,10 +232,10 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
                 }
 
-//                case "head" -> {
-//                    bone.setRotY(netHeadYawRad);
-//                    bone.setRotX(headPitchRad);
-//                }
+                // case "head" -> {
+                // bone.setRotY(netHeadYawRad);
+                // bone.setRotX(headPitchRad);
+                // }
 
                 case "right_leg", "left_leg" -> {
                     float maxLegRotation = (float) Math.toRadians(50);
@@ -248,8 +260,9 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         @Override
         public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
             super.get3DTransform(bone);
-            
-            if (!player.isPassenger()) return bone;
+
+            if (!player.isPassenger())
+                return bone;
 
             String name = bone.getName();
             if (name.equals("right_leg")) {
@@ -276,64 +289,75 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         @Override
         public void setupAnim(AnimationData stateData) {
             super.setupAnim(stateData);
-            
+
             ClientCombatState state = ComboManager.getState(player);
-            
-            // Se não estamos atacando, ou se a janela já passou/não começou, encolhemos suavemente
-            if (state.currentMoveId == null || !state.firedInstructions.contains("attack_window_start") || state.firedInstructions.contains("attack_window_end")) {
+
+            // Se não estamos atacando, ou se a janela já passou/não começou, encolhemos
+            // suavemente
+            if (state.currentMoveId == null || !state.firedInstructions.contains("attack_window_start")
+                    || state.firedInstructions.contains("attack_window_end")) {
                 state.currentWeaponReachScale = Mth.lerp(0.4f, state.currentWeaponReachScale, 0.0f);
                 return;
             }
-            
+
             float start = -1;
             float end = -1;
-            
-            net.dndats.hackersandslashers.datapacks.models.MoveDefinition move = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.getMove(state.currentMoveId);
+
+            net.dndats.hackersandslashers.datapacks.models.MoveDefinition move = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader
+                    .getMove(state.currentMoveId);
             if (move != null) {
                 if (move.attackWindowStart != null && move.attackWindowEnd != null) {
                     start = move.attackWindowStart;
                     end = move.attackWindowEnd;
                 } else if (move.animation != null) {
                     String animId = move.animation.replace("hackersandslashers:", "");
-                    var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache.getTimeline(animId);
+                    var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache
+                            .getTimeline(animId);
                     if (timeline != null) {
                         for (var entry : timeline.entrySet()) {
-                            if ("attack_window_start".equals(entry.getValue())) start = entry.getKey();
-                            if ("attack_window_end".equals(entry.getValue())) end = entry.getKey();
+                            if ("attack_window_start".equals(entry.getValue()))
+                                start = entry.getKey();
+                            if ("attack_window_end".equals(entry.getValue()))
+                                end = entry.getKey();
                         }
                     }
                 }
             } else {
                 String animId = state.currentMoveId.replace("hackersandslashers:", "");
-                var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache.getTimeline(animId);
+                var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache
+                        .getTimeline(animId);
                 if (timeline != null) {
                     for (var entry : timeline.entrySet()) {
-                        if ("attack_window_start".equals(entry.getValue())) start = entry.getKey();
-                        if ("attack_window_end".equals(entry.getValue())) end = entry.getKey();
+                        if ("attack_window_start".equals(entry.getValue()))
+                            start = entry.getKey();
+                        if ("attack_window_end".equals(entry.getValue()))
+                            end = entry.getKey();
                     }
                 }
             }
-            
+
             if (start != -1 && end != -1 && end > start) {
                 float current = state.currentAnimationTimeSeconds;
                 float progress = (current - start) / (end - start);
                 progress = Mth.clamp(progress, 0.0f, 1.0f);
-                
+
                 // Curva Sine: 0.0 no start, 1.0 no meio (pico), 0.0 no end
                 float curve = (float) Math.sin(progress * Math.PI);
-                
-                double reachAttribute = player.getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.ATTACK_REACH);
+
+                double reachAttribute = player
+                        .getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.ATTACK_REACH);
                 ItemStack weapon = net.dndats.hackersandslashers.utils.helper.PlayerHelper.getLastAttackItem(player);
                 if (weapon == null || weapon.isEmpty()) {
                     weapon = player.getMainHandItem();
                 }
-                
-                float weaponLength = net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache.getAnalysis(weapon).modelLength;
+
+                float weaponLength = net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache
+                        .getAnalysis(weapon).modelLength;
                 float maxScaleAddition = 0.0f;
                 if (weaponLength > 0.01f) {
                     maxScaleAddition = (float) (reachAttribute / weaponLength);
                 }
-                
+
                 state.currentWeaponReachScale = maxScaleAddition * curve;
             } else {
                 // Fallback (se por acaso a timeline não for lida)
@@ -344,27 +368,32 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         @Override
         public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
             super.get3DTransform(bone);
-            
+
             String name = bone.getName();
             if (name.equals("right_item") || name.equals("left_item")) {
                 ClientCombatState state = ComboManager.getState(player);
                 if (state.currentWeaponReachScale > 0.001f) {
                     boolean isLeftHand = name.equals("left_item");
                     boolean shouldScale = true;
-                    
+
                     var currentStep = net.dndats.hackersandslashers.utils.helper.PlayerHelper.lastComboStep(player);
                     if (currentStep != null && currentStep.usedHand != null) {
-                        if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.RIGHT && isLeftHand) {
+                        if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.RIGHT
+                                && isLeftHand) {
                             shouldScale = false;
-                        } else if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.LEFT && !isLeftHand) {
+                        } else if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.LEFT
+                                && !isLeftHand) {
                             shouldScale = false;
                         }
                     } else {
-                        boolean lastAttackLeft = net.dndats.hackersandslashers.utils.helper.PlayerHelper.wasLastAttackLeftHanded(player);
-                        if (lastAttackLeft && !isLeftHand) shouldScale = false;
-                        if (!lastAttackLeft && isLeftHand) shouldScale = false;
+                        boolean lastAttackLeft = net.dndats.hackersandslashers.utils.helper.PlayerHelper
+                                .wasLastAttackLeftHanded(player);
+                        if (lastAttackLeft && !isLeftHand)
+                            shouldScale = false;
+                        if (!lastAttackLeft && isLeftHand)
+                            shouldScale = false;
                     }
-                    
+
                     if (shouldScale) {
                         // Estica a arma no eixo Y, que é o padrão de comprimento no Minecraft
                         bone.setScaleY(bone.getScaleY() + state.currentWeaponReachScale);
@@ -395,13 +424,14 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         @Override
         public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
             super.get3DTransform(bone);
-            
+
             String name = bone.getName();
             if (name.equals("body") || name.equals("torso")) {
                 ClientCombatState state = ComboManager.getState(player);
                 float boneY = bone.getPosY();
-                
-                // Subtract the Y offset added by FirstPersonCameraModifier so the camera doesn't jump
+
+                // Subtract the Y offset added by FirstPersonCameraModifier so the camera
+                // doesn't jump
                 if (Minecraft.getInstance().options.getCameraType().isFirstPerson() && state != null) {
                     boneY -= state.fpCameraYOffset;
                 }
@@ -411,10 +441,11 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                 } else if (name.equals("torso")) {
                     torsoOffset = boneY / 16.0f;
                 }
-                
+
                 if (state != null) {
                     if (state.currentRootMotionAnim != null) {
-                        // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double jump.
+                        // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double
+                        // jump.
                         state.currentCameraYOffset = 0f;
                     } else {
                         // Physical Root Motion is OFF: apply Visual Camera Sync!

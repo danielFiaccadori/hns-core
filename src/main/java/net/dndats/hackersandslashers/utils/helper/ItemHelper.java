@@ -94,13 +94,20 @@ public class ItemHelper {
     // HANDLES DATA-DRIVEN WEAPON TYPE
 
     public static WeaponStatOverride resolvePresetStats(ItemStack stack) {
-        if (stack.isEmpty()) return null;
+        if (stack.isEmpty()) {
+            ResourceLocation unarmedId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "unarmed");
+            return WeaponStatOverrideLoader.INSTANCE.getOverride(unarmedId);
+        }
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
 
         WeaponStatOverride specific = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
-        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack)) return specific;
+        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack)) {
+            if (specific != null) return specific;
+            ResourceLocation unarmedId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "unarmed");
+            return WeaponStatOverrideLoader.INSTANCE.getOverride(unarmedId);
+        }
 
         WeaponStyle style = null;
         if (specific != null && specific.weaponStyle != null) {

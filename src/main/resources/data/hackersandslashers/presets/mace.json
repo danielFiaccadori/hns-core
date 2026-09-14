@@ -42,8 +42,8 @@
         "onWalk": "hackersandslashers:hns_mace_walk",
         "onSprint": "hackersandslashers:hns_mace_sprint",
         "onSneak": "hackersandslashers:dual_handed_sneak",
-        "onPowerChargeOneHanded": "hackersandslashers:charge_heavy",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_heavy",
+        "onPowerChargeOneHanded": "hackersandslashers:hns_mace_power_attack_charge",
+        "onPowerChargeDualHanded": "hackersandslashers:hns_mace_power_attack_charge",
         "onParry": "hackersandslashers:parry_heavy"
     },
     "moveset": {

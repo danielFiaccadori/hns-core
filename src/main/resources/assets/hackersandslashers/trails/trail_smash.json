@@ -1,6 +1,7 @@
 {
   "layers": [
     {
+      "id": "smash",
       "textures": [
         "hackersandslashers:textures/vfx/trail_smash.png"
       ],
@@ -10,6 +11,7 @@
       "opacity": 1
     },
     {
+      "id": "fire_aspect_motion",
       "condition": "minecraft:fire_aspect",
       "textures": [
         "hackersandslashers:textures/vfx/trail_motion1.png",

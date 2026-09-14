@@ -212,10 +212,10 @@ public class ItemInHandRendererMixin {
                 dynamicLifetime = Math.max(200L, dynamicLifetime);
 
                 ResourceLocation trailTexture = null;
-                String particleStr = null;
+                net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride = null;
                 
                 if (player == Minecraft.getInstance().player) {
-                    particleStr = BladeTracker.getCachedTrailParticle();
+                    trailOverride = BladeTracker.getCachedTrailParticle();
                 } else if (override != null) {
                     WeaponComboStep powerStep = null;
                     if (override.moveset != null && override.moveset.onAttack != null) {
@@ -232,18 +232,18 @@ public class ItemInHandRendererMixin {
                     
                     var currentStep = PlayerHelper.lastComboStep(player);
                     if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH && powerStep != null) {
-                        particleStr = powerStep.trailParticle;
+                        trailOverride = powerStep.trailParticle;
                     } else if (currentStep != null) {
-                        particleStr = currentStep.trailParticle;
+                        trailOverride = currentStep.trailParticle;
                     }
                 }
                 
-                if (particleStr != null && !particleStr.isEmpty()) {
-                    trailTexture = ResourceLocation.parse(particleStr);
+                if (trailOverride != null && trailOverride.base_trail != null) {
+                    trailTexture = trailOverride.base_trail;
                 }
 
                 // Trail uses blade-only positions
-                TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailTexture);
+                TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride);
                 
                 // Hitbox uses full weapon positions
                 if (entity == Minecraft.getInstance().player) {

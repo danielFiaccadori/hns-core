@@ -37,6 +37,23 @@ public class HnSConfigScreen extends Screen {
     private static final ResourceLocation BACKGROUND_TEXTURE = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/config_background.png");
     private static final ResourceLocation LOGO_TEXTURE = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/logo.png");
 
+    public enum Category {
+        VISUALS("👁 VISUALS"),
+        STEALTH("🗡 STEALTH"),
+        DEBUG("⚙ DEBUG");
+
+        private final String title;
+        Category(String title) { this.title = title; }
+        public String getTitle() { return title; }
+    }
+
+    private Category currentCategory = Category.VISUALS;
+    
+    private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> visualsWidgets = new java.util.ArrayList<>();
+    private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> stealthWidgets = new java.util.ArrayList<>();
+    private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> debugWidgets = new java.util.ArrayList<>();
+    private final java.util.List<SidebarButton> sidebarButtons = new java.util.ArrayList<>();
+
     public HnSConfigScreen(Screen parent) {
         super(Component.literal("Hackers & Slashers Configuration"));
         this.parent = parent;
@@ -59,87 +76,137 @@ public class HnSConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        int startY = 75; // Descendo os botões para dar espaço para a logo
-        int btnWidth = 150;
-        int btnHeight = 20;
-        int leftCol = this.width / 2 - 160;
-        int rightCol = this.width / 2 + 10;
-        int ySpacing = 25;
+        visualsWidgets.clear();
+        stealthWidgets.clear();
+        debugWidgets.clear();
+        sidebarButtons.clear();
+
+        int sidebarWidth = 120;
+        int sidebarBtnWidth = 120;
+        int sidebarBtnHeight = 28;
+        int sidebarStartX = 10;
+        int sidebarStartY = 60;
         
-        // Left Column (Toggles & Enums)
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY, btnWidth, btnHeight, 
+        // Sidebar Buttons
+        int ySpacingSidebar = sidebarBtnHeight + sidebarStartX; // 28 + 10 = 38
+
+        SidebarButton visBtn = new SidebarButton(sidebarStartX, sidebarStartY, sidebarBtnWidth, sidebarBtnHeight, 
+            Component.literal(Category.VISUALS.getTitle()), btn -> setCategory(Category.VISUALS));
+        this.addRenderableWidget(visBtn);
+        sidebarButtons.add(visBtn);
+        
+        SidebarButton stealthBtn = new SidebarButton(sidebarStartX, sidebarStartY + ySpacingSidebar, sidebarBtnWidth, sidebarBtnHeight, 
+            Component.literal(Category.STEALTH.getTitle()), btn -> setCategory(Category.STEALTH));
+        this.addRenderableWidget(stealthBtn);
+        sidebarButtons.add(stealthBtn);
+        
+        SidebarButton dbgBtn = new SidebarButton(sidebarStartX, sidebarStartY + (ySpacingSidebar * 2), sidebarBtnWidth, sidebarBtnHeight, 
+            Component.literal(Category.DEBUG.getTitle()), btn -> setCategory(Category.DEBUG));
+        this.addRenderableWidget(dbgBtn);
+        sidebarButtons.add(dbgBtn);
+
+        // Content Area setup
+        int rightAreaStart = sidebarWidth + 10;
+        int rightAreaWidth = this.width - rightAreaStart;
+        int col1 = rightAreaStart + (rightAreaWidth / 4) - 75;
+        int col2 = rightAreaStart + (rightAreaWidth * 3 / 4) - 75;
+        int contentStartY = 60;
+        int ySpacing = 30;
+
+        // --- VISUALS WIDGETS ---
+        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY, 150, 20, 
             Component.literal("Damage Flash: " + (enableCustomDamageFlash ? "ON" : "OFF")), btn -> {
             enableCustomDamageFlash = !enableCustomDamageFlash;
             btn.setMessage(Component.literal("Damage Flash: " + (enableCustomDamageFlash ? "ON" : "OFF")));
-        }));
+        })));
         
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing, btnWidth, btnHeight, 
+        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing, 150, 20, 
             Component.literal("Attack Particles: " + (enableAttackParticles ? "ON" : "OFF")), btn -> {
             enableAttackParticles = !enableAttackParticles;
             btn.setMessage(Component.literal("Attack Particles: " + (enableAttackParticles ? "ON" : "OFF")));
-        }));
+        })));
         
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 2, btnWidth, btnHeight, 
+        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing * 2, 150, 20, 
             Component.literal("Critical Burst: " + (enableCriticalBurst ? "ON" : "OFF")), btn -> {
             enableCriticalBurst = !enableCriticalBurst;
             btn.setMessage(Component.literal("Critical Burst: " + (enableCriticalBurst ? "ON" : "OFF")));
-        }));
+        })));
         
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 3, btnWidth, btnHeight, 
-            Component.literal("Debug Mobs: " + (debugMobDetection ? "ON" : "OFF")), btn -> {
-            debugMobDetection = !debugMobDetection;
-            btn.setMessage(Component.literal("Debug Mobs: " + (debugMobDetection ? "ON" : "OFF")));
-        }));
+        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing * 3, 150, 20, 
+            Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")), btn -> {
+            enableSpeedlines = !enableSpeedlines;
+            btn.setMessage(Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")));
+        })));
+
+        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing * 4, 150, 20, 
+            Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")), btn -> {
+            enableHealthBar = !enableHealthBar;
+            btn.setMessage(Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")));
+        })));
+
+        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing * 5, 150, 20, 
+            Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")), btn -> {
+            enableDamageNumbers = !enableDamageNumbers;
+            btn.setMessage(Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")));
+        })));
+
+        // Hex Colors in Col2 for Visuals
+        criticalColorBox = new EditBox(this.font, col2 + 65, contentStartY, 85, 20, Component.empty());
+        criticalColorBox.setValue(flashCriticalHex);
+        visualsWidgets.add(this.addRenderableWidget(criticalColorBox));
         
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 4, btnWidth, btnHeight, 
+        fireColorBox = new EditBox(this.font, col2 + 65, contentStartY + ySpacing, 85, 20, Component.empty());
+        fireColorBox.setValue(flashFireHex);
+        visualsWidgets.add(this.addRenderableWidget(fireColorBox));
+        
+        magicColorBox = new EditBox(this.font, col2 + 65, contentStartY + ySpacing * 2, 85, 20, Component.empty());
+        magicColorBox.setValue(flashMagicHex);
+        visualsWidgets.add(this.addRenderableWidget(magicColorBox));
+        
+        defaultColorBox = new EditBox(this.font, col2 + 65, contentStartY + ySpacing * 3, 85, 20, Component.empty());
+        defaultColorBox.setValue(flashDefaultHex);
+        visualsWidgets.add(this.addRenderableWidget(defaultColorBox));
+
+        // --- STEALTH WIDGETS ---
+        stealthWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY, 150, 20, 
             Component.literal("Stealth UI: " + stealthoMeterStyle.name()), btn -> {
             StealthoMeterStyle[] vals = StealthoMeterStyle.values();
             int next = (stealthoMeterStyle.ordinal() + 1) % vals.length;
             stealthoMeterStyle = vals[next];
             btn.setMessage(Component.literal("Stealth UI: " + stealthoMeterStyle.name()));
-        }));
-        
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 5, btnWidth, btnHeight, 
-            Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")), btn -> {
-            enableSpeedlines = !enableSpeedlines;
-            btn.setMessage(Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")));
-        }));
+        })));
 
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 6, btnWidth, btnHeight, 
-            Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")), btn -> {
-            enableHealthBar = !enableHealthBar;
-            btn.setMessage(Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")));
-        }));
+        // --- DEBUG WIDGETS ---
+        debugWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY, 150, 20, 
+            Component.literal("Debug Mobs: " + (debugMobDetection ? "ON" : "OFF")), btn -> {
+            debugMobDetection = !debugMobDetection;
+            btn.setMessage(Component.literal("Debug Mobs: " + (debugMobDetection ? "ON" : "OFF")));
+        })));
 
-        this.addRenderableWidget(new DungeonsButton(leftCol, startY + ySpacing * 7, btnWidth, btnHeight, 
-            Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")), btn -> {
-            enableDamageNumbers = !enableDamageNumbers;
-            btn.setMessage(Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")));
-        }));
-        
-        // Right Column (Colors - Hex Inputs)
-        criticalColorBox = new EditBox(this.font, rightCol + 65, startY, 85, btnHeight, Component.empty());
-        criticalColorBox.setValue(flashCriticalHex);
-        this.addRenderableWidget(criticalColorBox);
-        
-        fireColorBox = new EditBox(this.font, rightCol + 65, startY + ySpacing, 85, btnHeight, Component.empty());
-        fireColorBox.setValue(flashFireHex);
-        this.addRenderableWidget(fireColorBox);
-        
-        magicColorBox = new EditBox(this.font, rightCol + 65, startY + ySpacing * 2, 85, btnHeight, Component.empty());
-        magicColorBox.setValue(flashMagicHex);
-        this.addRenderableWidget(magicColorBox);
-        
-        defaultColorBox = new EditBox(this.font, rightCol + 65, startY + ySpacing * 3, 85, btnHeight, Component.empty());
-        defaultColorBox.setValue(flashDefaultHex);
-        this.addRenderableWidget(defaultColorBox);
-
-        // Save / Cancel Buttons
-        this.addRenderableWidget(new ConfigButton(this.width / 2 - 66, this.height - 35, 61, 21, 
+        // --- BOTTOM RIGHT BUTTONS ---
+        int bottomY = this.height - 35;
+        this.addRenderableWidget(new ConfigButton(this.width - 150, bottomY, 61, 21, 
             Component.literal("Save"), net.dndats.hackersandslashers.common.setup.ModSounds.UI_CONFIG_BUTTON_SAVE, btn -> saveAndClose()));
             
-        this.addRenderableWidget(new ConfigButton(this.width / 2 + 5, this.height - 35, 61, 21, 
+        this.addRenderableWidget(new ConfigButton(this.width - 80, bottomY, 61, 21, 
             Component.literal("Cancel"), net.dndats.hackersandslashers.common.setup.ModSounds.UI_CONFIG_BUTTON_CANCEL, btn -> this.minecraft.setScreen(this.parent)));
+
+        // Apply initial visibility
+        setCategory(currentCategory);
+    }
+
+    private void setCategory(Category category) {
+        this.currentCategory = category;
+        
+        // Update Sidebar Selected States
+        for (SidebarButton btn : sidebarButtons) {
+            btn.setSelected(btn.getMessage().getString().contains(category.getTitle()));
+        }
+
+        // Toggle Visibility
+        visualsWidgets.forEach(w -> w.visible = (category == Category.VISUALS));
+        stealthWidgets.forEach(w -> w.visible = (category == Category.STEALTH));
+        debugWidgets.forEach(w -> w.visible = (category == Category.DEBUG));
     }
 
     private void saveAndClose() {
@@ -162,8 +229,18 @@ public class HnSConfigScreen extends Screen {
     }
 
     @Override
+    public void renderBlurredBackground(float partialTick) {
+        // Do nothing to disable the blur effect in this screen
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        // Chamamos os fundos padrões manualmente sem o blur
+        if (this.minecraft.level != null) {
+            graphics.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680); // Fundo escuro padrão
+        } else {
+            this.renderBackground(graphics, mouseX, mouseY, partialTick); // Fallback para menu
+        }
         
         // Full screen semitransparent background
         RenderSystem.enableBlend();
@@ -172,13 +249,24 @@ public class HnSConfigScreen extends Screen {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
         
+        // Sidebar opaque background to cover the blur completely
+        int sidebarWidth = 140; // 10 (startX) + 120 (btnWidth) + 10 (margin)
+        graphics.fill(0, 0, sidebarWidth, this.height, 0xFF121212); // Opaque dark gray
+        
         super.render(graphics, mouseX, mouseY, partialTick);
         
-        int rightCol = this.width / 2 + 10;
-        int textY = 75;
-        graphics.drawString(this.font, "Crit Hex:", rightCol, textY + 6, 0xFFFFFF);
-        graphics.drawString(this.font, "Fire Hex:", rightCol, textY + 31, 0xFFFFFF);
-        graphics.drawString(this.font, "Magic Hex:", rightCol, textY + 56, 0xFFFFFF);
-        graphics.drawString(this.font, "Dflt Hex:", rightCol, textY + 81, 0xFFFFFF);
+        // Render Text Labels for hex inputs only if VISUALS is selected
+        if (currentCategory == Category.VISUALS) {
+            int rightAreaStart = 190;
+            int rightAreaWidth = this.width - rightAreaStart;
+            int col2 = rightAreaStart + (rightAreaWidth * 3 / 4) - 75;
+            
+            int textY = 60;
+            int ySpacing = 30;
+            graphics.drawString(this.font, "Crit Hex:", col2, textY + 6, 0xFFFFFF);
+            graphics.drawString(this.font, "Fire Hex:", col2, textY + 6 + ySpacing, 0xFFFFFF);
+            graphics.drawString(this.font, "Magic Hex:", col2, textY + 6 + ySpacing * 2, 0xFFFFFF);
+            graphics.drawString(this.font, "Dflt Hex:", col2, textY + 6 + ySpacing * 3, 0xFFFFFF);
+        }
     }
 }

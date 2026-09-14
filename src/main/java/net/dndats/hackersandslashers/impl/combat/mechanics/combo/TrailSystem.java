@@ -94,17 +94,17 @@ public class TrailSystem {
         public long startTime;
         public final long lifetime;
         public final List<LayerState> layers;
-        public final ResourceLocation trailId;
+        public final net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride;
         public boolean sealed = false; // When true, no new points are accepted (trail just fades out)
 
-        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, ResourceLocation trailId) {
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
             this.color = color;
             this.isMirrored = isMirrored;
             this.isLeftHand = isLeftHand;
             this.startTime = startTime;
             this.lifetime = lifetime;
             this.layers = layers;
-            this.trailId = trailId;
+            this.trailOverride = trailOverride;
         }
     }
 
@@ -116,7 +116,7 @@ public class TrailSystem {
         for (int i = instances.size() - 1; i >= 0; i--) {
             TrailInstance inst = instances.get(i);
             if (inst.isLeftHand == isLeftHand) {
-                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.trailId);
+                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.trailOverride);
                 for (TrailPoint p : inst.points) {
                     clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp()));
                 }
@@ -150,9 +150,9 @@ public class TrailSystem {
         }
     }
 
-    public static void spawnImpactParticle(Vector3f exactHitPos, Vector3f moveDir, float weaponLength, int weaponColor, boolean isMirrored, boolean isLeftHand, ResourceLocation trailId) {
-        if (trailId == null) return;
-        net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailId);
+    public static void spawnImpactParticle(Vector3f exactHitPos, Vector3f moveDir, float weaponLength, int weaponColor, boolean isMirrored, boolean isLeftHand, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
+        if (trailOverride == null || trailOverride.base_trail == null) return;
+        net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailOverride.base_trail);
         if (def != null && def.getImpactParticle() != null) {
             net.dndats.hackersandslashers.datapacks.models.TrailLayer impactLayer = def.getImpactParticle();
             
@@ -216,27 +216,48 @@ public class TrailSystem {
      * Appends segments to the current surface trail.
      * If there is no active trail, a new one is created.
      */
-    public static void appendSurfaceTrailSegments(List<SurfaceTrailSegment> newSegments, float sliceThickness, ResourceLocation trailId) {
-        if (trailId == null || newSegments.isEmpty()) return;
+    public static void appendSurfaceTrailSegments(List<SurfaceTrailSegment> newSegments, float sliceThickness, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
+        if (trailOverride == null || trailOverride.base_trail == null || newSegments.isEmpty()) return;
 
         if (currentSurfaceTrail == null || currentSurfaceTrail.sealTime != -1) {
-            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailId);
+            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailOverride.base_trail);
             if (def == null || def.getTerrainSliceParticle() == null) return;
 
             net.dndats.hackersandslashers.datapacks.models.TrailLayer sliceLayer = def.getTerrainSliceParticle();
+            
+            // Apply overrides
+            float duration = sliceLayer.getDurationMultiplier();
+            if (trailOverride.duration != null) duration *= trailOverride.duration;
+            
+            net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = sliceLayer.getColor();
+            if (trailOverride.color != null) layerColor = trailOverride.color;
+            
+            float scale = sliceLayer.getScaleMultiplier();
+            if (trailOverride.scale != null) scale = trailOverride.scale;
+            
+            float opacity = sliceLayer.getOpacity();
+            
+            if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(sliceLayer.getId())) {
+                var lOverride = trailOverride.layerOverrides.get(sliceLayer.getId());
+                if (lOverride.duration != null) duration *= lOverride.duration;
+                if (lOverride.color != null) layerColor = lOverride.color;
+                if (lOverride.scale != null) scale = lOverride.scale;
+                if (lOverride.opacity != null) opacity = lOverride.opacity;
+            }
+            
+            if (opacity <= 0.01f) return;
 
             java.util.Random rand = new java.util.Random();
             List<ResourceLocation> texs = sliceLayer.getTextures();
             ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
 
-            net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = sliceLayer.getColor();
             // Default to -1 if no color specified (meaning it will use block color)
             int baseColor = -1;
             if (layerColor != null && layerColor.getColors() != null && !layerColor.getColors().isEmpty() && layerColor.getColors().get(0) != -1) {
                 baseColor = layerColor.getColors().get(0);
             }
 
-            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new net.dndats.hackersandslashers.datapacks.models.TrailColor(List.of(0x000000), 0f), sliceLayer.getEaseMode(), sliceLayer.getDurationMultiplier(), sliceLayer.getOpacity(), sliceLayer.getScaleMultiplier());
+            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new net.dndats.hackersandslashers.datapacks.models.TrailColor(List.of(0x000000), 0f), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale);
 
             currentSurfaceTrail = new SurfaceTrailInstance(sliceThickness, state, tex, baseColor);
             surfaceTrailInstances.add(currentSurfaceTrail);
@@ -290,7 +311,7 @@ public class TrailSystem {
         }
     }
 
-    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, ResourceLocation trailId) {
+    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
         String key = entityId + "_" + isLeftHand;
         int lastFrame = lastRecordFrame.getOrDefault(key, -1);
         if (lastFrame == currentRenderFrame) {
@@ -305,6 +326,7 @@ public class TrailSystem {
         float scale = 1.0f;
         Minecraft mc = Minecraft.getInstance();
         LivingEntity living = null;
+        if (trailOverride == null || trailOverride.base_trail == null) return;
         if (mc.level != null) {
             Entity entity = mc.level.getEntity(entityId);
             if (entity instanceof LivingEntity le) {
@@ -332,7 +354,7 @@ public class TrailSystem {
         // Lifetime controls per-point fade in the renderer, not instance validity.
         // Mirror can flip in the first frames (SwingDirection ANY → actual) causing false restarts.
         if (currentInstance != null && (currentInstance.color != weaponColor ||
-                !Objects.equals(currentInstance.trailId, trailId))) {
+                !Objects.equals(currentInstance.trailOverride, trailOverride))) {
             currentInstance = null;
         }
 
@@ -374,12 +396,12 @@ public class TrailSystem {
         }
 
         if (shouldStartNewTrail) {
-            if (trailId == null) {
+            if (trailOverride == null || trailOverride.base_trail == null) {
                 return;
             }
 
             List<LayerState> layerStates = new ArrayList<>();
-            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailId);
+            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailOverride.base_trail);
             
             if (def != null && def.getLayers() != null && !def.getLayers().isEmpty()) {
                 java.util.Random rand = new java.util.Random();
@@ -402,18 +424,38 @@ public class TrailSystem {
                     ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
                     
                     net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = layer.getColor();
-                    LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), layer.getDurationMultiplier(), layer.getOpacity(), layer.getScaleMultiplier());
+                    if (trailOverride.color != null) layerColor = trailOverride.color;
+                    
+                    float duration = layer.getDurationMultiplier();
+                    if (trailOverride.duration != null) duration *= trailOverride.duration;
+                    
+                    float layerScale = layer.getScaleMultiplier();
+                    if (trailOverride.scale != null) layerScale = trailOverride.scale;
+                    
+                    float opacity = layer.getOpacity();
+                    
+                    if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(layer.getId())) {
+                        var lOverride = trailOverride.layerOverrides.get(layer.getId());
+                        if (lOverride.duration != null) duration *= lOverride.duration;
+                        if (lOverride.color != null) layerColor = lOverride.color;
+                        if (lOverride.scale != null) layerScale = lOverride.scale;
+                        if (lOverride.opacity != null) opacity = lOverride.opacity;
+                    }
+                    
+                    if (opacity <= 0.01f) continue;
+
+                    LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale);
                     layerStates.add(state);
                 }
             } else {
-                if (!loggedCorruptedTrails.contains(trailId)) {
-                    HackersAndSlashers.LOGGER.error("Weapon tried to spawn a corrupted trail: " + trailId);
-                    loggedCorruptedTrails.add(trailId);
+                if (!loggedCorruptedTrails.contains(trailOverride.base_trail)) {
+                    HackersAndSlashers.LOGGER.error("Weapon tried to spawn a corrupted trail: " + trailOverride.base_trail);
+                    loggedCorruptedTrails.add(trailOverride.base_trail);
                 }
                 return;
             }
 
-            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, trailId);
+            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, trailOverride);
             instances.addLast(currentInstance);
         }
 

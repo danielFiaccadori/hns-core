@@ -88,7 +88,10 @@ public class CombatParkourHandler {
             ClientCombatState state = ComboManager.getState(player);
 
             // Grapple Start
-            if (!player.onGround() && !player.isPassenger() && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
+            net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(player.getMainHandItem());
+            boolean canGrapple = stances != null && stances.getOnGrappleHold(player) != null;
+
+            if (canGrapple && !player.onGround() && !player.isPassenger() && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
                 AABB searchBox = player.getBoundingBox().inflate(1.25);
                 List<LivingEntity> entities = player.level().getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
 
@@ -150,13 +153,15 @@ public class CombatParkourHandler {
             if (justReleasedJump && state.grappledEntity != null) {
                 boolean isMoveBackwardDown = Minecraft.getInstance().options.keyDown.isDown();
                 
+                stances = ItemHelper.getStances(player.getMainHandItem());
+
                 if (isMoveBackwardDown) {
-                    if (EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.KICK_OFF)) {
+                    if (stances != null && stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.KICK_OFF)) {
                         CombatParkourManager.performKickOff(player, state.grappledEntity);
                         CombatParkourManager.setParkourCooldown(5);
                     }
                 } else {
-                    if (EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.VAULT)) {
+                    if (stances != null && stances.getOnVault(player) != null && EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.VAULT)) {
                         CombatParkourManager.performVault(player, state.grappledEntity);
                         CombatParkourManager.setParkourCooldown(5);
                     }

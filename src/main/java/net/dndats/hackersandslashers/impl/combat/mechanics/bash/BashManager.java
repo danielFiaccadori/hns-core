@@ -116,6 +116,9 @@ public class BashManager {
     }
 
     public static boolean canBash(Player player) {
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        if (stances == null || stances.getOnBash(player) == null) return false;
+
         if (player.hasEffect(ModMobEffects.STAGGER)) return false;
         if (net.dndats.hackersandslashers.utils.helper.PlayerHelper.isGrappling(player)) return false;
 

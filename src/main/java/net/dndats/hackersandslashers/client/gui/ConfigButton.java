@@ -45,9 +45,6 @@ public class ConfigButton extends Button {
 
         // Prepara o texto
         int textColor = this.active ? 0xFFFFFF : 0xA0A0A0;
-        if (this.isHovered() && this.active) {
-            textColor = 0xFFF1B72A; // Mantendo o dourado no hover também para combinar
-        }
 
         // Converte a mensagem para maiúsculo e aplica a fonte
         String uppercaseText = this.getMessage().getString().toUpperCase();

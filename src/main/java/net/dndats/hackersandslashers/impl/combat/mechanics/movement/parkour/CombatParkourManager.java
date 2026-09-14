@@ -269,6 +269,14 @@ public class CombatParkourManager {
     }
 
     public static boolean canDash(Player player) {
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        if (stances == null) return false;
+        if (!player.onGround()) {
+            if (stances.getOnAirDash(player) == null) return false;
+        } else {
+            if (stances.getOnDash(player) == null) return false;
+        }
+
         if (player.level().isClientSide()) {
             ClientCombatState state = ComboManager.getState(player);
             if (state != null) {
@@ -294,6 +302,14 @@ public class CombatParkourManager {
 
     public static boolean canRoll(Player player) {
         if (!canDash(player)) return false;
+        
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        if (stances == null) return false;
+        if (!player.onGround()) {
+            if (stances.getOnAirRoll(player) == null) return false;
+        } else {
+            if (stances.getOnRoll(player) == null) return false;
+        }
         
         // Roll is only for One-Handed weapons (No shields, no two-handed)
         if (player.getOffhandItem().getItem() instanceof ShieldItem) return false;

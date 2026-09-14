@@ -77,9 +77,9 @@ public class BladeTracker {
     private static double currentRangeMultiplier = 1.0;
 
     private static boolean cachedIsBothHands = false;
-    private static String cachedTrailParticle = null;
+    private static net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride cachedTrailParticle = null;
 
-    public static void cacheAttackVisuals(boolean isBothHands, String trailParticle) {
+    public static void cacheAttackVisuals(boolean isBothHands, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailParticle) {
         cachedIsBothHands = isBothHands;
         cachedTrailParticle = trailParticle;
     }
@@ -88,7 +88,7 @@ public class BladeTracker {
         return cachedIsBothHands;
     }
 
-    public static String getCachedTrailParticle() {
+    public static net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride getCachedTrailParticle() {
         return cachedTrailParticle;
     }
 
@@ -380,7 +380,7 @@ public class BladeTracker {
                             activeTrail.color,
                             activeTrail.isMirrored,
                             activeTrail.isLeftHand,
-                            activeTrail.trailId
+                            activeTrail.trailOverride
                         );
                     }
                 } else {
@@ -626,8 +626,8 @@ public class BladeTracker {
     private static void spawnTerrainSlice(Player player, List<TerrainSliceHit> hits, Vector3f[] sweepQuad) {
         if (hits.isEmpty()) return;
 
-        ResourceLocation trailId = getActiveTrailId(player);
-        if (trailId == null) return;
+        net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride = getActiveTrailOverride(player);
+        if (trailOverride == null || trailOverride.base_trail == null) return;
 
         List<TrailSystem.SurfaceTrailSegment> segments = new ArrayList<>();
         for (TerrainSliceHit hit : hits) {
@@ -661,7 +661,7 @@ public class BladeTracker {
         }
 
         float sliceThickness = 0.3f;
-        TrailSystem.appendSurfaceTrailSegments(segments, sliceThickness, trailId);
+        net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem.appendSurfaceTrailSegments(segments, sliceThickness, trailOverride);
     }
     
     private static List<Vector3f> getQuadPlaneIntersections(Vector3f[] quad, Vector3f planeP, Vector3f planeN) {
@@ -754,11 +754,7 @@ public class BladeTracker {
         return null;
     }
 
-    private static ResourceLocation getActiveTrailId(Player player) {
-        String trailStr = getCachedTrailParticle();
-        if (trailStr != null && !trailStr.isEmpty()) {
-            return ResourceLocation.tryParse(trailStr);
-        }
-        return null;
+    private static net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride getActiveTrailOverride(Player player) {
+        return getCachedTrailParticle();
     }
 }

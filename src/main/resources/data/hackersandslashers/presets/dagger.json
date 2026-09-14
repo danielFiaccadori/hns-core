@@ -40,8 +40,9 @@
             "first_person": "hackersandslashers:hns_dagger_idle_fp"
         },
         "onSprint": "hackersandslashers:hns_dagger_sprint",
-        "onSneak": "hackersandslashers:one_handed_sneak",
+        "onSneak": "hackersandslashers:hns_dagger_sneak",
         "onDash": "hackersandslashers:one_handed_dash",
+        "onWalk": "hackersandslashers:hns_dagger_walk",
         "onKickOff": "hackersandslashers:one_handed_kick_off",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
         "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
@@ -49,7 +50,7 @@
         "onUltimateStance": {
             "onUltimateStanceActivate": "hackersandslashers:dagger_ultimate_activate"
         },
-        "onParry": "hackersandslashers:parry_light"
+        "onParry": "hackersandslashers:hns_dagger_parry"
     },
     "moveset": {
         "onUltimateAttack": {

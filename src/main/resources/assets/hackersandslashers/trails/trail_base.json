@@ -1,6 +1,7 @@
 {
   "layers": [
     {
+      "id": "motion",
       "textures": [
         "hackersandslashers:textures/vfx/trail_motion.png"
       ],
@@ -10,6 +11,7 @@
       "opacity": 1
     },
     {
+      "id": "base",
       "textures": [
         "hackersandslashers:textures/vfx/trail_base1.png",
         "hackersandslashers:textures/vfx/trail_base2.png",
@@ -19,6 +21,7 @@
       "opacity": 1
     },
     {
+      "id": "sharpness",
       "textures": [
         "hackersandslashers:textures/vfx/trail_particle.png"
       ],
@@ -28,6 +31,7 @@
       "condition": "minecraft:sharpness"
     },
     {
+      "id": "fire_aspect",
       "textures": [
         "hackersandslashers:textures/vfx/trail_fire.png"
       ],
