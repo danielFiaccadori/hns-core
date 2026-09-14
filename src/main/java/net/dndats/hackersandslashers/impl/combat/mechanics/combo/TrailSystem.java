@@ -163,7 +163,7 @@ public class TrailSystem {
             net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = impactLayer.getColor();
             
             LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), impactLayer.getDurationMultiplier(), impactLayer.getOpacity(), impactLayer.getScaleMultiplier());
-            impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, System.currentTimeMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
+            impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, net.minecraft.Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
         }
     }
 
@@ -281,7 +281,7 @@ public class TrailSystem {
      */
     public static void sealSurfaceTrail() {
         if (currentSurfaceTrail != null && currentSurfaceTrail.sealTime == -1) {
-            currentSurfaceTrail.sealTime = System.currentTimeMillis();
+            currentSurfaceTrail.sealTime = net.minecraft.Util.getMillis();
         }
         currentSurfaceTrail = null;
     }
@@ -335,11 +335,11 @@ public class TrailSystem {
             }
         }
 
-        float scaledMinDistSqr = (0.4f * scale) * (0.4f * scale);
+        float scaledMinDistSqr = (0.05f * scale) * (0.05f * scale);
         float scaledMaxJumpSqr = (6.0f * scale) * (6.0f * scale);
 
         List<TrailInstance> instances = entityTrails.computeIfAbsent(key, k -> new ArrayList<>());
-        long now = System.currentTimeMillis();
+        long now = net.minecraft.Util.getMillis();
 
         TrailInstance currentInstance = null;
         for (int i = instances.size() - 1; i >= 0; i--) {
@@ -513,7 +513,7 @@ public class TrailSystem {
 
         Set<RenderType> usedRenderTypes = new java.util.LinkedHashSet<>();
         
-        long now = System.currentTimeMillis();
+        long now = net.minecraft.Util.getMillis();
         if (lastRenderTime == 0) lastRenderTime = now;
         long deltaMs = now - lastRenderTime;
         lastRenderTime = now;

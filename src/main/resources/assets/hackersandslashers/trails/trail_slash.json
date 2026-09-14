@@ -52,12 +52,12 @@
     {
       "id": "base",
       "textures": [
-        "hackersandslashers:textures/vfx/trail_slash_base.png"
+        "hackersandslashers:textures/vfx/trail_smash.png"
       ],
       "easeMode": "fade",
-      "durationMultiplier": 0.25,
-      "blendMode": "translucent",
-      "opacity": 0.75
+      "durationMultiplier": 0.75,
+      "blendMode": "additive",
+      "opacity": 0.5
     },
     {
       "id": "fire_aspect_motion",
