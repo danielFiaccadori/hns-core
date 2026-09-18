@@ -29,6 +29,7 @@ public class ModTags {
         public static final TagKey<Item> PICKAXE = create("pickaxe");
         public static final TagKey<Item> STAFF = create("staff");
         public static final TagKey<Item> SCYTHE = create("scythe");
+        public static final TagKey<Item> SHIELD = create("shield");
 
         private static TagKey<Item> create(String name) {
             return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, name));

@@ -120,29 +120,42 @@ import net.minecraft.world.entity.player.Player;
  */
 public class WeaponStatOverride {
 
-    /**
-     * Critical strike damage multiplier.
-     * <p><b>Example:</b> {@code "criticalMultiplier": 1.5}</p>
-     */
-    public Float criticalMultiplier = null;
+    public static class WeaponAttributes {
+        /**
+         * Critical strike damage multiplier.
+         * <p><b>Example:</b> {@code "criticalMultiplier": 1.5}</p>
+         */
+        public Float criticalMultiplier = null;
+
+        /**
+         * Percentage of target's armor ignored on hit (ranging from 0.0 to 1.0).
+         * <p><b>Example:</b> {@code "armorPenetration": 0.2}</p>
+         */
+        public Float armorPenetration = null;
+
+        /**
+         * Base melee reach / attack distance in blocks.
+         * <p><b>Example:</b> {@code "attackRange": 3.0}</p>
+         */
+        public Float attackRange = null;
+
+        /**
+         * Flat lethality bonus applied during armor calculation.
+         * <p><b>Example:</b> {@code "lethality": 1.0}</p>
+         */
+        public Float lethality = null;
+
+        /**
+         * Multiplier for bash knockback strength.
+         * <p><b>Example:</b> {@code "bashKnockbackMultiplier": 0.3}</p>
+         */
+        public Float bashKnockbackMultiplier = null;
+    }
 
     /**
-     * Percentage of target's armor ignored on hit (ranging from 0.0 to 1.0).
-     * <p><b>Example:</b> {@code "armorPenetration": 0.2}</p>
+     * Nested combat attributes (crit, range, penetration).
      */
-    public Float armorPenetration = null;
-
-    /**
-     * Base melee reach / attack distance in blocks.
-     * <p><b>Example:</b> {@code "attackRange": 3.0}</p>
-     */
-    public Float attackRange = null;
-
-    /**
-     * Flat lethality bonus applied during armor calculation.
-     * <p><b>Example:</b> {@code "lethality": 1.0}</p>
-     */
-    public Float lethality = null;
+    public WeaponAttributes weaponAttributes = null;
 
     /**
      * Model scale override. Can be defined as a single float or a 3D scale vector [x, y, z].
@@ -307,6 +320,10 @@ public class WeaponStatOverride {
         public StanceAnimation onPowerChargeOneHanded;
         /** Dual-handed power attack charge animation identifier. */
         public StanceAnimation onPowerChargeDualHanded;
+        
+        public StanceAnimation onItemUse;
+        public StanceAnimation onItemRelease;
+        public StanceAnimation onRightClickItem;
 
         public java.util.Map<String, StanceAnimation> onUltimateStance = new java.util.HashMap<>();
         
@@ -459,6 +476,33 @@ public class WeaponStatOverride {
             if (hasUltimateStance(player) && onUltimateStance.containsKey("onGrappleHold")) return onUltimateStance.get("onGrappleHold").get(isFirstPerson);
             return onGrappleHold != null && onGrappleHold.get(isFirstPerson) != null ? onGrappleHold.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : "hns_one_handed_grapple");
         }
+        
+        public String getOnItemUse(Player player) {
+            return getOnItemUse(player, false);
+        }
+        public String getOnItemUse(Player player, boolean isFirstPerson) {
+            if (isMounted(player) && mounted.containsKey("onItemUse")) return mounted.get("onItemUse").get(isFirstPerson);
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onItemUse")) return onUltimateStance.get("onItemUse").get(isFirstPerson);
+            return onItemUse != null ? onItemUse.get(isFirstPerson) : null;
+        }
+
+        public String getOnItemRelease(Player player) {
+            return getOnItemRelease(player, false);
+        }
+        public String getOnItemRelease(Player player, boolean isFirstPerson) {
+            if (isMounted(player) && mounted.containsKey("onItemRelease")) return mounted.get("onItemRelease").get(isFirstPerson);
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onItemRelease")) return onUltimateStance.get("onItemRelease").get(isFirstPerson);
+            return onItemRelease != null ? onItemRelease.get(isFirstPerson) : null;
+        }
+
+        public String getOnRightClickItem(Player player) {
+            return getOnRightClickItem(player, false);
+        }
+        public String getOnRightClickItem(Player player, boolean isFirstPerson) {
+            if (isMounted(player) && mounted.containsKey("onRightClickItem")) return mounted.get("onRightClickItem").get(isFirstPerson);
+            if (hasUltimateStance(player) && onUltimateStance.containsKey("onRightClickItem")) return onUltimateStance.get("onRightClickItem").get(isFirstPerson);
+            return onRightClickItem != null ? onRightClickItem.get(isFirstPerson) : null;
+        }
 
         /**
          * Deserializes a {@link WeaponStancesData} instance from a JSON object.
@@ -490,6 +534,10 @@ public class WeaponStatOverride {
             if (json.has("onGrappleHold")) stances.onGrappleHold = StanceAnimation.fromJson(json.get("onGrappleHold"));
             if (json.has("onPowerChargeOneHanded")) stances.onPowerChargeOneHanded = StanceAnimation.fromJson(json.get("onPowerChargeOneHanded"));
             if (json.has("onPowerChargeDualHanded")) stances.onPowerChargeDualHanded = StanceAnimation.fromJson(json.get("onPowerChargeDualHanded"));
+            
+            if (json.has("onItemUse")) stances.onItemUse = StanceAnimation.fromJson(json.get("onItemUse"));
+            if (json.has("onItemRelease")) stances.onItemRelease = StanceAnimation.fromJson(json.get("onItemRelease"));
+            if (json.has("onRightClickItem")) stances.onRightClickItem = StanceAnimation.fromJson(json.get("onRightClickItem"));
             
             if (json.has("onUltimateStance")) {
                 JsonObject stanceJson = json.getAsJsonObject("onUltimateStance");
@@ -538,6 +586,10 @@ public class WeaponStatOverride {
             merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold.mergeWith(fallback.onGrappleHold) : fallback.onGrappleHold;
             merged.onPowerChargeOneHanded = this.onPowerChargeOneHanded != null ? this.onPowerChargeOneHanded.mergeWith(fallback.onPowerChargeOneHanded) : fallback.onPowerChargeOneHanded;
             merged.onPowerChargeDualHanded = this.onPowerChargeDualHanded != null ? this.onPowerChargeDualHanded.mergeWith(fallback.onPowerChargeDualHanded) : fallback.onPowerChargeDualHanded;
+            
+            merged.onItemUse = this.onItemUse != null ? this.onItemUse.mergeWith(fallback.onItemUse) : fallback.onItemUse;
+            merged.onItemRelease = this.onItemRelease != null ? this.onItemRelease.mergeWith(fallback.onItemRelease) : fallback.onItemRelease;
+            merged.onRightClickItem = this.onRightClickItem != null ? this.onRightClickItem.mergeWith(fallback.onRightClickItem) : fallback.onRightClickItem;
             
             merged.mounted.putAll(this.mounted);
             if (fallback.mounted != null) {
@@ -664,10 +716,14 @@ public class WeaponStatOverride {
      */
     public WeaponStatOverride mergeWith(WeaponStatOverride fallback) {
         WeaponStatOverride merged = new WeaponStatOverride();
-        merged.criticalMultiplier = this.criticalMultiplier != null ? this.criticalMultiplier : fallback.criticalMultiplier;
-        merged.armorPenetration = this.armorPenetration != null ? this.armorPenetration : fallback.armorPenetration;
-        merged.attackRange = this.attackRange != null ? this.attackRange : fallback.attackRange;
-        merged.lethality = this.lethality != null ? this.lethality : fallback.lethality;
+        if (this.weaponAttributes != null || fallback.weaponAttributes != null) {
+            merged.weaponAttributes = new WeaponAttributes();
+            merged.weaponAttributes.criticalMultiplier = (this.weaponAttributes != null && this.weaponAttributes.criticalMultiplier != null) ? this.weaponAttributes.criticalMultiplier : (fallback.weaponAttributes != null ? fallback.weaponAttributes.criticalMultiplier : null);
+            merged.weaponAttributes.armorPenetration = (this.weaponAttributes != null && this.weaponAttributes.armorPenetration != null) ? this.weaponAttributes.armorPenetration : (fallback.weaponAttributes != null ? fallback.weaponAttributes.armorPenetration : null);
+            merged.weaponAttributes.attackRange = (this.weaponAttributes != null && this.weaponAttributes.attackRange != null) ? this.weaponAttributes.attackRange : (fallback.weaponAttributes != null ? fallback.weaponAttributes.attackRange : null);
+            merged.weaponAttributes.lethality = (this.weaponAttributes != null && this.weaponAttributes.lethality != null) ? this.weaponAttributes.lethality : (fallback.weaponAttributes != null ? fallback.weaponAttributes.lethality : null);
+            merged.weaponAttributes.bashKnockbackMultiplier = (this.weaponAttributes != null && this.weaponAttributes.bashKnockbackMultiplier != null) ? this.weaponAttributes.bashKnockbackMultiplier : (fallback.weaponAttributes != null ? fallback.weaponAttributes.bashKnockbackMultiplier : null);
+        }
 
         merged.scale_override = this.scale_override != null ? this.scale_override : fallback.scale_override;
         merged.offset_x = this.offset_x != null ? this.offset_x : fallback.offset_x;
@@ -763,20 +819,24 @@ public class WeaponStatOverride {
             override.handling = WeaponHandlingData.fromJson(json.getAsJsonObject("handling"));
         }
 
-        if (json.has("criticalMultiplier")) {
-            override.criticalMultiplier = json.get("criticalMultiplier").getAsFloat();
-        }
-
-        if (json.has("attackRange")) {
-            override.attackRange = json.get("attackRange").getAsFloat();
-        }
-
-        if (json.has("armorPenetration")) {
-            override.armorPenetration = json.get("armorPenetration").getAsFloat();
-        }
-
-        if (json.has("lethality")) {
-            override.lethality = json.get("lethality").getAsFloat();
+        if (json.has("weaponAttributes")) {
+            JsonObject attrJson = json.getAsJsonObject("weaponAttributes");
+            override.weaponAttributes = new WeaponAttributes();
+            if (attrJson.has("criticalMultiplier")) {
+                override.weaponAttributes.criticalMultiplier = attrJson.get("criticalMultiplier").getAsFloat();
+            }
+            if (attrJson.has("attackRange")) {
+                override.weaponAttributes.attackRange = attrJson.get("attackRange").getAsFloat();
+            }
+            if (attrJson.has("armorPenetration")) {
+                override.weaponAttributes.armorPenetration = attrJson.get("armorPenetration").getAsFloat();
+            }
+            if (attrJson.has("lethality")) {
+                override.weaponAttributes.lethality = attrJson.get("lethality").getAsFloat();
+            }
+            if (attrJson.has("bashKnockbackMultiplier")) {
+                override.weaponAttributes.bashKnockbackMultiplier = attrJson.get("bashKnockbackMultiplier").getAsFloat();
+            }
         }
 
         if (json.has("scale_override")) {

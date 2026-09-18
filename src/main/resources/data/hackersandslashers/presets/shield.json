@@ -1,0 +1,21 @@
+{
+    "weaponStyle": "SHIELD",
+    "handedness": "ONE_HANDED",
+    "weaponAttributes": {
+        "bashKnockbackMultiplier": 1
+    },
+    "handling": {
+        "weight": 1.0,
+        "weapon_inertia_tilt": 0.1,
+        "hand_inertia_tilt": 0.2,
+        "momentum_speed": 1.0,
+        "sway_amplitude": 0.0,
+        "sway_speed": 1.0,
+        "crouch_drop": -1
+    },
+    "stances": {
+        "onBash": {
+            "third_person": "hackersandslashers:hns_shield_bash"
+        }
+    }
+}

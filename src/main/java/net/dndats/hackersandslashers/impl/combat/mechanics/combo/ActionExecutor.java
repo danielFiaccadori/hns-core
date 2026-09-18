@@ -30,6 +30,17 @@ public class ActionExecutor {
         REGISTRY.put("applyImpulse", (player, target, params) -> {
             if (player == null || player.level().isClientSide() == false) return;
             
+            boolean triggerOnMovement = params.has("triggerOnMovement") && params.get("triggerOnMovement").getAsBoolean();
+            if (triggerOnMovement) {
+                if (player == net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer()) {
+                    if (net.dndats.hackersandslashers.client.utils.ClientUtils.getForwardImpulse() == 0 && net.dndats.hackersandslashers.client.utils.ClientUtils.getLeftImpulse() == 0) {
+                        return;
+                    }
+                } else if (player.getDeltaMovement().horizontalDistanceSqr() < 0.0001) {
+                    return;
+                }
+            }
+            
             float ix = 0, iy = 0, iz = 0;
             if (params.has("xyz")) {
                 JsonArray arr = params.getAsJsonArray("xyz");

@@ -311,12 +311,6 @@ public class CombatParkourManager {
             if (stances.getOnRoll(player) == null) return false;
         }
         
-        // Roll is only for One-Handed weapons (No shields, no two-handed)
-        if (player.getOffhandItem().getItem() instanceof ShieldItem) return false;
-        
-        boolean isTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
-        if (isTwoHanded) return false;
-
         if (player.level().isClientSide() && !player.onGround()) {
             ClientCombatState state = ComboManager.getState(player);
             if (state != null && state.hasPerformedAirRoll) {

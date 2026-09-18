@@ -103,7 +103,7 @@ public class ItemHelper {
 
         WeaponStatOverride specific = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
-        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack)) {
+        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack)) {
             if (specific != null) return specific;
             ResourceLocation unarmedId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "unarmed");
             return WeaponStatOverrideLoader.INSTANCE.getOverride(unarmedId);
@@ -135,21 +135,9 @@ public class ItemHelper {
     public static WeaponHandedness getHandedness(ItemStack stack) {
         if (stack.isEmpty()) return WeaponHandedness.ONE_HANDED;
 
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
-
-        if (override != null && override.handedness != null) {
-            return override.handedness;
-        }
-
-        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack)) {
-            return WeaponHandedness.ONE_HANDED;
-        }
-
-        WeaponStyle style = WeaponStyle.identify(stack);
-
-        if (style != WeaponStyle.UNKNOWN) {
-            return style.getHandedness();
+        WeaponStatOverride stats = resolvePresetStats(stack);
+        if (stats != null && stats.handedness != null) {
+            return stats.handedness;
         }
 
         return WeaponHandedness.ONE_HANDED;
@@ -177,6 +165,17 @@ public class ItemHelper {
         }
 
         return item.getItem() instanceof ProjectileWeaponItem;
+    }
+
+    public static boolean isShield(ItemStack item) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
+
+        if (override != null && override.weaponStyle != null) {
+            return override.weaponStyle.equals(WeaponStyle.SHIELD);
+        }
+
+        return WeaponStyle.identify(item).equals(WeaponStyle.SHIELD);
     }
 
     public static boolean isMeleeWeapon(ItemStack item) {
@@ -236,8 +235,17 @@ public class ItemHelper {
     public static boolean isHoldingBashItem(Player player) {
         if (player == null) return false;
 
-        return player.getMainHandItem().getItem() instanceof ShieldItem ||
-                player.getOffhandItem().getItem() instanceof ShieldItem;
+        WeaponStatOverride offhandStats = resolvePresetStats(player.getOffhandItem());
+        if (offhandStats != null && offhandStats.stances != null && offhandStats.stances.onBash != null) {
+            return true;
+        }
+
+        WeaponStatOverride mainhandStats = resolvePresetStats(player.getMainHandItem());
+        if (mainhandStats != null && mainhandStats.stances != null && mainhandStats.stances.onBash != null) {
+            return true;
+        }
+
+        return false;
     }
 
     // Attribute Getters
@@ -255,15 +263,15 @@ public class ItemHelper {
         if (override != null) {
             if (override.hitboxData != null && override.hitboxData.rangeMultiplier != null) {
                 range = override.hitboxData.rangeMultiplier;
-            } else if (override.attackRange != null) {
-                range = override.attackRange;
+            } else if (override.weaponAttributes != null && override.weaponAttributes.attackRange != null) {
+                range = override.weaponAttributes.attackRange;
             }
         }
-        float crit = (override != null && override.criticalMultiplier != null) ? override.criticalMultiplier : 1.2f;
+        float crit = (override != null && override.weaponAttributes != null && override.weaponAttributes.criticalMultiplier != null) ? override.weaponAttributes.criticalMultiplier : 1.2f;
 
         PiercingStats pierceStats = DamageManager.calculatePiercingStats(stack, player);
-        float armPen = (override != null && override.armorPenetration != null) ? override.armorPenetration : pierceStats.armorPenetration;
-        float lethality = (override != null && override.lethality != null) ? override.lethality : pierceStats.lethality;
+        float armPen = (override != null && override.weaponAttributes != null && override.weaponAttributes.armorPenetration != null) ? override.weaponAttributes.armorPenetration : pierceStats.armorPenetration;
+        float lethality = (override != null && override.weaponAttributes != null && override.weaponAttributes.lethality != null) ? override.weaponAttributes.lethality : pierceStats.lethality;
 
         WeaponStatsData newData = new WeaponStatsData(range, crit, armPen, lethality);
 

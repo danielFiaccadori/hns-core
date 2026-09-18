@@ -10,42 +10,42 @@ import java.util.List;
 
 public enum WeaponStyle {
     // ONE-HANDED
-    DAGGER(WeaponHandedness.ONE_HANDED, "dagger", List.of("dagger", "knife", "sai", "sickle", "shiv"), ModTags.Items.DAGGER),
-    SWORD(WeaponHandedness.ONE_HANDED, "sword", List.of("sword", "cutlass", "sabre"), ModTags.Items.SWORD),
-    KATANA(WeaponHandedness.ONE_HANDED, "katana", List.of("katana", "wakizashi", "tanto"), ModTags.Items.KATANA),
-    AXE(WeaponHandedness.ONE_HANDED, "axe", List.of("axe", "hatchet"), ModTags.Items.AXE),
-    PICKAXE(WeaponHandedness.ONE_HANDED, "pickaxe", List.of("pickaxe"), ModTags.Items.PICKAXE),
-    RAPIER(WeaponHandedness.ONE_HANDED, "rapier", List.of("rapier"), ModTags.Items.RAPIER),
+    DAGGER("dagger", List.of("dagger", "knife", "sai", "sickle", "shiv"), ModTags.Items.DAGGER),
+    SWORD("sword", List.of("sword", "cutlass", "sabre"), ModTags.Items.SWORD),
+    KATANA("katana", List.of("katana", "wakizashi", "tanto"), ModTags.Items.KATANA),
+    AXE("axe", List.of("axe", "hatchet"), ModTags.Items.AXE),
+    PICKAXE("pickaxe", List.of("pickaxe"), ModTags.Items.PICKAXE),
+    RAPIER("rapier", List.of("rapier"), ModTags.Items.RAPIER),
 
     // TWO-HANDED
-    MACE(WeaponHandedness.TWO_HANDED, "mace", List.of("mace", "club", "hammer", "morningstar"), ModTags.Items.MACE),
-    GREATSWORD(WeaponHandedness.TWO_HANDED, "greatsword", List.of("claymore", "greatsword", "flamberge", "broadsword", "zweihander"), ModTags.Items.GREATSWORD),
-    BATTLEAXE(WeaponHandedness.TWO_HANDED, "battleaxe", List.of("battleaxe", "greataxe"), ModTags.Items.BATTLEAXE),
-    SPEAR(WeaponHandedness.TWO_HANDED, "spear", List.of("spear", "halberd", "pike", "lance", "trident"), ModTags.Items.SPEAR),
-    CHAKRAM(WeaponHandedness.TWO_HANDED, "chakram", List.of("chakram"), ModTags.Items.CHAKRAM),
-    STAFF(WeaponHandedness.TWO_HANDED, "staff", List.of("staff", "rod", "cane"), ModTags.Items.STAFF),
-    SCYTHE(WeaponHandedness.TWO_HANDED, "scythe", List.of("scythe"), ModTags.Items.SCYTHE),
+    MACE("mace", List.of("mace", "club", "hammer", "morningstar"), ModTags.Items.MACE),
+    GREATSWORD("greatsword", List.of("claymore", "greatsword", "flamberge", "broadsword", "zweihander"), ModTags.Items.GREATSWORD),
+    BATTLEAXE("battleaxe", List.of("battleaxe", "greataxe"), ModTags.Items.BATTLEAXE),
+    SPEAR("spear", List.of("spear", "halberd", "pike", "lance", "trident"), ModTags.Items.SPEAR),
+    CHAKRAM("chakram", List.of("chakram"), ModTags.Items.CHAKRAM),
+    STAFF("staff", List.of("staff", "rod", "cane"), ModTags.Items.STAFF),
+    SCYTHE("scythe", List.of("scythe"), ModTags.Items.SCYTHE),
 
     // RANGED
-    BOW(WeaponHandedness.ONE_HANDED, "bow", List.of("bow"), ModTags.Items.BOW),
-    CROSSBOW(WeaponHandedness.ONE_HANDED, "crossbow", List.of("crossbow"), ModTags.Items.CROSSBOW),
+    BOW("bow", List.of("bow"), ModTags.Items.BOW),
+    CROSSBOW("crossbow", List.of("crossbow"), ModTags.Items.CROSSBOW),
+
+    // DEFENSIVE
+    SHIELD("shield", List.of("shield", "buckler", "tower_shield"), ModTags.Items.SHIELD),
 
     // FALLBACK
-    UNKNOWN(WeaponHandedness.ONE_HANDED, "sword", List.of(), null);
+    UNKNOWN("sword", List.of(), null);
 
-    private final WeaponHandedness handedness;
     private final String presetJsonName;
     private final List<String> keywords;
     private final TagKey<Item> tag;
 
-    WeaponStyle(WeaponHandedness handedness, String presetJsonName, List<String> keywords, TagKey<Item> tag) {
-        this.handedness = handedness;
+    WeaponStyle(String presetJsonName, List<String> keywords, TagKey<Item> tag) {
         this.presetJsonName = presetJsonName;
         this.keywords = keywords;
         this.tag = tag;
     }
 
-    public WeaponHandedness getHandedness() { return handedness; }
     public String getPresetJsonName() { return presetJsonName; }
     public TagKey<Item> getTag() { return tag; }
 

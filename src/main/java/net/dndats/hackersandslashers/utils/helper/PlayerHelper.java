@@ -117,7 +117,8 @@ public class PlayerHelper {
 
         float haste = 1;
 
-        if (override != null && override.moveset != null && override.moveset.onAttack != null && !override.moveset.onAttack.oneHanded.isEmpty()) {
+        var attackAction = override != null && override.moveset != null ? override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event") : null;
+        if (attackAction != null && !attackAction.oneHanded.isEmpty()) {
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
             haste = step.haste;
         }
@@ -241,8 +242,10 @@ public class PlayerHelper {
 
     public static List<WeaponComboStep> buildAlternatingCombo(WeaponStatOverride main, WeaponStatOverride off) {
 
-        List<WeaponComboStep> mainList = main.moveset.onAttack != null ? main.moveset.onAttack.oneHanded : new ArrayList<>();
-        List<WeaponComboStep> offList  = off.moveset.onAttack != null ? off.moveset.onAttack.oneHanded : new ArrayList<>();
+        var mainAttack = main.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+        var offAttack = off.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+        List<WeaponComboStep> mainList = mainAttack != null ? mainAttack.oneHanded : new ArrayList<>();
+        List<WeaponComboStep> offList  = offAttack != null ? offAttack.oneHanded : new ArrayList<>();
 
         List<WeaponComboStep> result = new ArrayList<>();
 

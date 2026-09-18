@@ -34,11 +34,11 @@
         }
     },
     "moveset": {
-        "onGrappleAttack": {
+        "hackersandslashers:hns_weapon_grapple_attack_event": {
             "oneHanded": [],
             "dualHanded": []
         },
-        "onAttack": {
+        "hackersandslashers:hns_weapon_attack_event": {
             "oneHanded": [
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
@@ -70,5 +70,6 @@
                 }
             ]
         }
-    }
+    },
+    "handedness": "ONE_HANDED"
 }

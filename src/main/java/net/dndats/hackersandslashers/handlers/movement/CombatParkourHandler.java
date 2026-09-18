@@ -65,16 +65,19 @@ public class CombatParkourHandler {
                 if (PlayerHelper.lastComboStep(player) != null && BladeTracker.isCurrentAttackPower()) {
                     var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
                     WeaponComboStep powerStep = null;
-                    if (override != null && override.moveset != null && override.moveset.onAttack != null) {
-                        int comboIndex = PlayerHelper.getComboIndex(player);
-                        boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                        java.util.List<WeaponComboStep> attackList = sameStyle && !override.moveset.onAttack.dualHanded.isEmpty() ? override.moveset.onAttack.dualHanded : override.moveset.onAttack.oneHanded;
+                    if (override != null && override.moveset != null) {
+                        var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+                        if (attackAction != null) {
+                            int comboIndex = PlayerHelper.getComboIndex(player);
+                            boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
+                            java.util.List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                         if (!attackList.isEmpty()) {
                             WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
                             if (currentStep != null && currentStep.onPowerAttack != null) {
                                 powerStep = currentStep.onPowerAttack;
                             }
                         }
+                    }
                     }
                     if (powerStep != null && powerStep.jumpImpulseStrength != null && powerStep.jumpImpulseStrength > 0.0f) {
                         Vec3 vel = player.getDeltaMovement();
@@ -97,7 +100,7 @@ public class CombatParkourHandler {
 
                 if (!entities.isEmpty()) {
                     LivingEntity target = entities.get(0);
-                    if (!isTwoHanded && !hasShield) {
+                    if (true) {
                         state.grappledEntity = target;
                         state.grappleTicks = 0;
                         PlayerHelper.setComboIndex(player, 0);

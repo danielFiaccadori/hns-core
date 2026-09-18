@@ -218,16 +218,19 @@ public class ItemInHandRendererMixin {
                     trailOverride = BladeTracker.getCachedTrailParticle();
                 } else if (override != null) {
                     WeaponComboStep powerStep = null;
-                    if (override.moveset != null && override.moveset.onAttack != null) {
-                        int comboIndex = PlayerHelper.getComboIndex(player);
-                        boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                        java.util.List<WeaponComboStep> attackList = sameStyle && !override.moveset.onAttack.dualHanded.isEmpty() ? override.moveset.onAttack.dualHanded : override.moveset.onAttack.oneHanded;
+                    if (override.moveset != null) {
+                        var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+                        if (attackAction != null) {
+                            int comboIndex = PlayerHelper.getComboIndex(player);
+                            boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
+                            java.util.List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                         if (!attackList.isEmpty()) {
                             WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
                             if (currentStep != null && currentStep.onPowerAttack != null) {
                                 powerStep = currentStep.onPowerAttack;
                             }
                         }
+                    }
                     }
                     
                     var currentStep = PlayerHelper.lastComboStep(player);

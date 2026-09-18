@@ -18,9 +18,10 @@
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple"
     },
     "moveset": {
-        "onAttack": {
+        "hackersandslashers:hns_weapon_attack_event": {
             "oneHanded": [],
             "dualHanded": []
         }
-    }
+    },
+    "handedness": "ONE_HANDED"
 }

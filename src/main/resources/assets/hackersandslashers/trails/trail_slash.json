@@ -55,9 +55,9 @@
         "hackersandslashers:textures/vfx/trail_smash.png"
       ],
       "easeMode": "fade",
-      "durationMultiplier": 0.75,
+      "durationMultiplier": 0.5,
       "blendMode": "additive",
-      "opacity": 0.5
+      "opacity": 0.75
     },
     {
       "id": "fire_aspect_motion",

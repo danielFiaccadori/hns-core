@@ -48,7 +48,7 @@
         "onParry": "hackersandslashers:parry_generic"
     },
     "moveset": {
-        "onUltimateAttack": {
+        "hackersandslashers:hns_weapon_ultimate_attack_event": {
             "oneHanded": [
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_rightswing",
@@ -118,11 +118,11 @@
                 }
             ]
         },
-        "onGrappleAttack": {
+        "hackersandslashers:hns_weapon_grapple_attack_event": {
             "oneHanded": [],
             "dualHanded": []
         },
-        "onAttack": {
+        "hackersandslashers:hns_weapon_attack_event": {
             "oneHanded": [
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_rightswing",
@@ -295,5 +295,6 @@
             ],
             "dualHanded": []
         }
-    }
+    },
+    "handedness": "ONE_HANDED"
 }

@@ -1004,7 +1004,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
-                    "x":0.21111643314361572
+                    "x":0.49757203459739685
                 }
             },
             {
@@ -1036,7 +1036,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
-                    "z":-0.40807831287384033
+                    "z":-5.102103233337402
                 }
             },
             {
@@ -1068,7 +1068,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
-                    "y":-1.5191775560379028
+                    "y":-0.6833298206329346
                 }
             },
             {
@@ -1108,7 +1108,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
-                    "pitch":-0.5675461888313293
+                    "pitch":-0.9609822034835815
                 }
             },
             {
@@ -1148,7 +1148,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
-                    "yaw":-0.12301015853881836
+                    "yaw":-0.08205866068601608
                 }
             },
             {
@@ -1188,7 +1188,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightItem":{
-                    "roll":-0.017774853855371475
+                    "roll":0.00653182715177536
                 }
             },
             {

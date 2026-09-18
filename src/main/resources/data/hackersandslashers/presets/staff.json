@@ -46,14 +46,15 @@
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
         "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
         "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",
-        "onParry": "hackersandslashers:parry_staff"
+        "onParry": "hackersandslashers:parry_staff",
+        "onBash": "hackersandslashers:bash"
     },
     "moveset": {
-        "onGrappleAttack": {
+        "hackersandslashers:hns_weapon_grapple_attack_event": {
             "oneHanded": [],
             "dualHanded": []
         },
-        "onAttack": {
+        "hackersandslashers:hns_weapon_attack_event": {
             "oneHanded": [
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
@@ -85,5 +86,6 @@
                 }
             ]
         }
-    }
+    },
+    "handedness": "TWO_HANDED"
 }

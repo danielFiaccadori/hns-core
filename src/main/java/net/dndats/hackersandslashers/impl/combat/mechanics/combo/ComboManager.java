@@ -153,8 +153,6 @@ public class ComboManager {
             return;
         }
 
-        net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.consumeEnergy(cost);
-
         var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
         
         float finalMultiplier = 2.0f;
@@ -166,26 +164,30 @@ public class ComboManager {
         WeaponComboStep powerStep = null;
         
         if (state.grappledEntity != null && mainOverride != null && mainOverride.moveset != null) {
-            if (mainOverride.moveset.onGrappleAttack == null || (mainOverride.moveset.onGrappleAttack.oneHanded.isEmpty() && mainOverride.moveset.onGrappleAttack.dualHanded.isEmpty())) {
+            var grappleAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event");
+            if (grappleAction == null || (grappleAction.oneHanded.isEmpty() && grappleAction.dualHanded.isEmpty())) {
                 return;
             }
         }
         
-        if (mainOverride != null && mainOverride.moveset != null && mainOverride.moveset.onAttack != null) {
-            List<WeaponComboStep> attackList = sameStyle && !mainOverride.moveset.onAttack.dualHanded.isEmpty() ? mainOverride.moveset.onAttack.dualHanded : mainOverride.moveset.onAttack.oneHanded;
-            if (!attackList.isEmpty()) {
-                if (state.grappledEntity != null && state.grapplePowerAttackCount >= attackList.size()) {
-                    return; // Prevent repeating power attacks during grapple
-                }
-                WeaponComboStep baseStep = attackList.get(comboIndex % attackList.size());
-                if (baseStep != null && baseStep.onPowerAttack != null) {
-                    powerStep = baseStep.onPowerAttack;
-                } else {
-                    // Fallback: Se for nulo, apenas pulamos para o ataque normal
-                    state.isNextAttackPowerAttack = false;
-                    net.dndats.hackersandslashers.client.utils.ClientUtils.invokeStartAttack();
-                    state.resetCharge();
-                    return;
+        if (mainOverride != null && mainOverride.moveset != null) {
+            var attackAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+            if (attackAction != null) {
+                List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
+                if (!attackList.isEmpty()) {
+                    if (state.grappledEntity != null && state.grapplePowerAttackCount >= attackList.size()) {
+                        return; // Prevent repeating power attacks during grapple
+                    }
+                    WeaponComboStep baseStep = attackList.get(comboIndex % attackList.size());
+                    if (baseStep != null && baseStep.onPowerAttack != null) {
+                        powerStep = baseStep.onPowerAttack;
+                    } else {
+                        // Fallback: Se for nulo, apenas pulamos para o ataque normal
+                        state.isNextAttackPowerAttack = false;
+                        net.dndats.hackersandslashers.client.utils.ClientUtils.invokeStartAttack();
+                        state.resetCharge();
+                        return;
+                    }
                 }
             }
         }
@@ -230,6 +232,14 @@ public class ComboManager {
                     }
                 }
             }
+
+            if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.dndats.hackersandslashers.events.HnSWeaponPowerAttackEvent(player, attackItem)).isCanceled()) {
+                if (state.grappledEntity != null) state.grapplePowerAttackCount--;
+                PlayerHelper.setComboIndex(player, comboIndex);
+                state.resetCharge();
+                return;
+            }
+            net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.consumeEnergy(cost);
 
             PlayerHelper.setLastHandLeft(player, useLeft);
             PlayerHelper.setLastStep(player, powerStep);
@@ -302,13 +312,16 @@ public class ComboManager {
         boolean isGrappling = state.grappledEntity != null;
         boolean isMounted = PlayerHelper.isMounted(player);
 
-        if (isGrappling && mainOverride != null && mainOverride.moveset != null && (mainOverride.moveset.onGrappleAttack == null || (mainOverride.moveset.onGrappleAttack.oneHanded.isEmpty() && mainOverride.moveset.onGrappleAttack.dualHanded.isEmpty()))) {
-            return;
+        if (isGrappling && mainOverride != null && mainOverride.moveset != null) {
+            var grappleAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event");
+            if (grappleAction == null || (grappleAction.oneHanded.isEmpty() && grappleAction.dualHanded.isEmpty())) {
+                return;
+            }
         }
 
         boolean isUltimate = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
-        var mainAction = mainOverride != null && mainOverride.moveset != null ? (isMounted ? mainOverride.moveset.onMountedAttack : (isUltimate ? mainOverride.moveset.onUltimateAttack : (isGrappling ? mainOverride.moveset.onGrappleAttack : mainOverride.moveset.onAttack))) : null;
-        var offAction = offOverride != null && offOverride.moveset != null ? (isMounted ? offOverride.moveset.onMountedAttack : (isUltimate ? offOverride.moveset.onUltimateAttack : (isGrappling ? offOverride.moveset.onGrappleAttack : offOverride.moveset.onAttack))) : null;
+        var mainAction = mainOverride != null && mainOverride.moveset != null ? (isMounted ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_mounted_attack_event") : (isUltimate ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_ultimate_attack_event") : (isGrappling ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event") : mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event")))) : null;
+        var offAction = offOverride != null && offOverride.moveset != null ? (isMounted ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_mounted_attack_event") : (isUltimate ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_ultimate_attack_event") : (isGrappling ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event") : offOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event")))) : null;
 
         boolean hasMain = mainAction != null && !mainAction.oneHanded.isEmpty();
         boolean hasOff = offAction != null && !offAction.oneHanded.isEmpty();
@@ -362,6 +375,19 @@ public class ComboManager {
                     // TODO: pegar atributos de ambas as mãos
                 }
             }
+        }
+
+        net.dndats.hackersandslashers.events.HnSWeaponEvent attackEvent;
+        if (isGrappling) {
+            attackEvent = new net.dndats.hackersandslashers.events.HnSWeaponGrappleAttackEvent(player, attackItem);
+        } else if (isUltimate) {
+            attackEvent = new net.dndats.hackersandslashers.events.HnSWeaponUltimateAttackEvent(player, attackItem);
+        } else {
+            attackEvent = new net.dndats.hackersandslashers.events.HnSWeaponAttackEvent(player, attackItem);
+        }
+
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(attackEvent).isCanceled()) {
+            return;
         }
 
         PlayerHelper.setLastHandLeft(player, useLeft);
@@ -678,11 +704,13 @@ public class ComboManager {
                     if (state.grappledEntity != null) {
                         var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
                         if (override != null && override.moveset != null) {
-                            if (override.moveset.onGrappleAttack == null || (override.moveset.onGrappleAttack.oneHanded.isEmpty() && override.moveset.onGrappleAttack.dualHanded.isEmpty())) {
+                            var grappleAction = override.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event");
+                            var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+                            if (grappleAction == null || (grappleAction.oneHanded.isEmpty() && grappleAction.dualHanded.isEmpty())) {
                                 canCharge = false;
-                            } else if (override.moveset.onAttack != null) {
+                            } else if (attackAction != null) {
                                 int comboIndex = PlayerHelper.getComboIndex(player);
-                                java.util.List<net.dndats.hackersandslashers.datapacks.models.WeaponComboStep> pList = sameStyle && !override.moveset.onAttack.dualHanded.isEmpty() ? override.moveset.onAttack.dualHanded : override.moveset.onAttack.oneHanded;
+                                java.util.List<net.dndats.hackersandslashers.datapacks.models.WeaponComboStep> pList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                                 if (!pList.isEmpty()) {
                                     net.dndats.hackersandslashers.datapacks.models.WeaponComboStep currentStep = pList.get(comboIndex % pList.size());
                                     if (currentStep.onPowerAttack != null) {
@@ -865,14 +893,17 @@ public class ComboManager {
         if (state.pressStartTick != -1 && !state.isNextAttackPowerAttack) {
             var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
             WeaponComboStep powerStep = null;
-            if (override != null && override.moveset != null && override.moveset.onAttack != null) {
-                int comboIndex = PlayerHelper.getComboIndex(player);
-                boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                java.util.List<WeaponComboStep> attackList = sameStyle && !override.moveset.onAttack.dualHanded.isEmpty() ? override.moveset.onAttack.dualHanded : override.moveset.onAttack.oneHanded;
-                if (!attackList.isEmpty()) {
-                    WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
-                    if (currentStep != null && currentStep.onPowerAttack != null) {
-                        powerStep = currentStep.onPowerAttack;
+            if (override != null && override.moveset != null) {
+                var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+                if (attackAction != null) {
+                    int comboIndex = PlayerHelper.getComboIndex(player);
+                    boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
+                    java.util.List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
+                    if (!attackList.isEmpty()) {
+                        WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
+                        if (currentStep != null && currentStep.onPowerAttack != null) {
+                            powerStep = currentStep.onPowerAttack;
+                        }
                     }
                 }
             }

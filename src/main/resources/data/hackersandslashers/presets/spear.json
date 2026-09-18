@@ -40,14 +40,15 @@
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
         "onPowerChargeOneHanded": "hackersandslashers:charge_generic_oh",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_generic_dh"
+        "onPowerChargeDualHanded": "hackersandslashers:charge_generic_dh",
+        "onBash": "hackersandslashers:bash"
     },
     "moveset": {
-        "onGrappleAttack": {
+        "hackersandslashers:hns_weapon_grapple_attack_event": {
             "oneHanded": [],
             "dualHanded": []
         },
-        "onAttack": {
+        "hackersandslashers:hns_weapon_attack_event": {
             "oneHanded": [
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_trident_thrust",
@@ -63,5 +64,6 @@
             ],
             "dualHanded": []
         }
-    }
+    },
+    "handedness": "TWO_HANDED"
 }

@@ -10,13 +10,14 @@
         "crouch_drop": -2
     },
     "moveset": {
-        "onGrappleAttack": {
+        "hackersandslashers:hns_weapon_grapple_attack_event": {
             "oneHanded": [],
             "dualHanded": []
         },
-        "onAttack": {
+        "hackersandslashers:hns_weapon_attack_event": {
             "oneHanded": [],
             "dualHanded": []
         }
-    }
+    },
+    "handedness": "ONE_HANDED"
 }

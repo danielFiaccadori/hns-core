@@ -30,6 +30,8 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
     public ItemStack lastMainHandItem = ItemStack.EMPTY;
     public final DynamicAttackSpeedModifier speedModifier;
 
+    public final ArmSwingModifier armSwingModifier;
+
     public HnSPlayerPoseController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> PlayState.CONTINUE);
 
@@ -49,6 +51,9 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
 
         this.legFreedomModifier = new LegFreedomModifier(player);
         this.addModifierLast(this.legFreedomModifier);
+
+        this.armSwingModifier = new ArmSwingModifier(player);
+        this.addModifierLast(this.armSwingModifier);
 
         this.inertiaModifier = new WeaponInertiaModifier(player);
         this.addModifierLast(this.inertiaModifier);

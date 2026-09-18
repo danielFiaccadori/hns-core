@@ -1,20 +1,45 @@
 {
     "weaponStyle": "BOW",
+    "handedness": "TWO_HANDED",
+    "scale_override": 1.5,
     "handling": {
         "weight": 1.2,
-        "weapon_inertia_tilt": 2.0,
+        "weapon_inertia_tilt": 0.2,
         "hand_inertia_tilt": 0.5,
         "momentum_speed": 0.8,
-        "sway_amplitude": 0.3,
+        "sway_amplitude": 0.05,
         "sway_speed": 1,
         "crouch_drop": -2
     },
+    "stances": {
+        "onIdle": {
+            "third_person": "hackersandslashers:hns_bow_idle",
+            "first_person": "hackersandslashers:hns_bow_idle_fp"
+        },
+        "onItemUse": {
+            "third_person": "hackersandslashers:hns_bow_charge",
+            "first_person": "hackersandslashers:hns_bow_charge_fp"
+        },
+        "onSprint": "hackersandslashers:hns_bow_sprint",
+        "onWalk": "hackersandslashers:hns_bow_walk",
+        "onSneak": "hackersandslashers:one_handed_sneak",
+        "onDash": "one_handed_dash",
+        "onKickOff": "one_handed_kick_off",
+        "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+        "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
+        "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",
+        "mounted": {
+            "onIdle": "hackersandslashers:one_handed_mounted_idle",
+            "onWalk": "hackersandslashers:one_handed_mounted_walk",
+            "onSprint": "hackersandslashers:one_handed_mounted_sprint"
+        }
+    },
     "moveset": {
-        "onGrappleAttack": {
+        "hackersandslashers:hns_weapon_grapple_attack_event": {
             "oneHanded": [],
             "dualHanded": []
         },
-        "onAttack": {
+        "hackersandslashers:hns_weapon_attack_event": {
             "oneHanded": [],
             "dualHanded": []
         }

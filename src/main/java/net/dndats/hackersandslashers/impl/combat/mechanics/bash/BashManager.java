@@ -73,11 +73,27 @@ public class BashManager {
 
         target.hurtMarked = true;
 
-        boolean isShieldBash = net.dndats.hackersandslashers.utils.helper.ItemHelper.isHoldingBashItem(player);
+        Float customMultiplier = null;
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride offhandStats = ItemHelper.resolvePresetStats(player.getOffhandItem());
+        if (offhandStats != null && offhandStats.stances != null && offhandStats.stances.getOnBash(player) != null) {
+            if (offhandStats.weaponAttributes != null && offhandStats.weaponAttributes.bashKnockbackMultiplier != null) {
+                customMultiplier = offhandStats.weaponAttributes.bashKnockbackMultiplier;
+            }
+        }
+        if (customMultiplier == null) {
+            net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride mainhandStats = ItemHelper.resolvePresetStats(player.getMainHandItem());
+            if (mainhandStats != null && mainhandStats.stances != null && mainhandStats.stances.getOnBash(player) != null) {
+                if (mainhandStats.weaponAttributes != null && mainhandStats.weaponAttributes.bashKnockbackMultiplier != null) {
+                    customMultiplier = mainhandStats.weaponAttributes.bashKnockbackMultiplier;
+                }
+            }
+        }
 
-        // Ajustado: Weapon Bash (Knockback forte), Shield Bash (Knockback fraco)
-        double baseBash = getBashStrength() * (isShieldBash ? 0.3 : 0.8);
-        double scaling = (player.getHealth() + player.getAbsorptionAmount()) * (isShieldBash ? 0.002 : 0.005);
+        double multiplier = customMultiplier != null ? customMultiplier : 0.8;
+        boolean isShield = ItemHelper.isShield(player.getMainHandItem()) || ItemHelper.isShield(player.getOffhandItem());
+
+        double baseBash = getBashStrength() * multiplier;
+        double scaling = (player.getHealth() + player.getAbsorptionAmount()) * (isShield ? 0.002 : 0.005);
         double strength = baseBash + scaling;
         
         target.knockback(strength, -dx, -dz);
@@ -116,8 +132,14 @@ public class BashManager {
     }
 
     public static boolean canBash(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
-        if (stances == null || stances.getOnBash(player) == null) return false;
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData offhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getOffhandItem());
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData mainhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+
+        boolean hasBash = false;
+        if (offhandStances != null && offhandStances.getOnBash(player) != null) hasBash = true;
+        else if (mainhandStances != null && mainhandStances.getOnBash(player) != null) hasBash = true;
+
+        if (!hasBash) return false;
 
         if (player.hasEffect(ModMobEffects.STAGGER)) return false;
         if (net.dndats.hackersandslashers.utils.helper.PlayerHelper.isGrappling(player)) return false;
@@ -125,10 +147,7 @@ public class BashManager {
         boolean isGuarding = player.isBlocking() || net.dndats.hackersandslashers.utils.helper.PlayerHelper.isParrying(player);
         if (!isGuarding) return false;
 
-        if (net.dndats.hackersandslashers.utils.helper.ItemHelper.isHoldingBashItem(player)) return true;
-
-        net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness handedness = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem());
-        return handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
+        return true;
     }
 
     public static void checkWallCollision(LivingEntity entity) {

@@ -21,6 +21,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.dndats.hackersandslashers.utils.helper.Animator;
+import net.minecraft.world.entity.player.Player;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class DynamicAnimationHandler {
@@ -34,6 +38,46 @@ public class DynamicAnimationHandler {
         for (AbstractClientPlayer player : mc.level.players()) {
             updatePlayerPose(player);
             sanitizeOrphanedLayers(player);
+        }
+    }
+    
+    @SubscribeEvent
+    public static void onItemUseStop(LivingEntityUseItemEvent.Stop event) {
+        handleItemUseEnd(event.getEntity(), event.getItem());
+    }
+    
+    @SubscribeEvent
+    public static void onItemUseFinish(LivingEntityUseItemEvent.Finish event) {
+        handleItemUseEnd(event.getEntity(), event.getItem());
+    }
+    
+    private static void handleItemUseEnd(net.minecraft.world.entity.LivingEntity entity, ItemStack stack) {
+        if (entity instanceof Player player && player.level().isClientSide()) {
+            WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(stack);
+            if (stances != null) {
+                String anim = stances.getOnItemRelease(player);
+                if (anim != null) {
+                    Animator.playAnimation(player, anim, 1, false);
+                } else {
+                    Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+                }
+            } else {
+                Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide()) {
+            WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(event.getItemStack());
+            if (stances != null) {
+                String anim = stances.getOnRightClickItem(player);
+                if (anim != null) {
+                    Animator.playAnimation(player, anim, 1, false);
+                }
+            }
         }
     }
 
@@ -103,38 +147,39 @@ public class DynamicAnimationHandler {
         // Force disable sprint state visually if performing these actions
         boolean isSprinting = player.isSprinting() && !isDefending && !isAction && !isUsingItem;
 
-        if (isUsingItem) {
+        if (customIdle != null && customIdle.stances != null && customIdle.stances.onIdle != null) {
+            var stances = customIdle.stances;
+            
+            ClientCombatState state = ComboManager.getState(player);
+            boolean isGrappling = state != null && state.grappledEntity != null;
+            
+            if (isGrappling && stances.getOnGrappleHold(player, false) != null) {
+                animPathTp = stances.getOnGrappleHold(player, false);
+                animPathFp = stances.getOnGrappleHold(player, true);
+            } else if (isUsingItem) {
+                animPathTp = stances.getOnItemUse(player, false) != null ? stances.getOnItemUse(player, false) : "idle";
+                animPathFp = stances.getOnItemUse(player, true) != null ? stances.getOnItemUse(player, true) : "idle";
+            } else if (isCrouching) {
+                animPathTp = stances.getOnSneak(player, false);
+                animPathFp = stances.getOnSneak(player, true);
+            } else if (isSprinting) {
+                animPathTp = stances.getOnSprint(player, false);
+                animPathFp = stances.getOnSprint(player, true);
+            } else if (isMoving) {
+                animPathTp = stances.getOnWalk(player, false);
+                animPathFp = stances.getOnWalk(player, true);
+            } else {
+                animPathTp = stances.getOnIdle(player, false);
+                animPathFp = stances.getOnIdle(player, true);
+            }
+        } else if (isUsingItem) {
             animPathTp = "idle";
             animPathFp = "idle";
-        } else {
-            if (customIdle != null && customIdle.stances != null && customIdle.stances.onIdle != null) {
-                var stances = customIdle.stances;
-                
-                ClientCombatState state = ComboManager.getState(player);
-                boolean isGrappling = state != null && state.grappledEntity != null;
-                
-                if (isGrappling && stances.getOnGrappleHold(player, false) != null) {
-                    animPathTp = stances.getOnGrappleHold(player, false);
-                    animPathFp = stances.getOnGrappleHold(player, true);
-                } else if (isCrouching) {
-                    animPathTp = stances.getOnSneak(player, false);
-                    animPathFp = stances.getOnSneak(player, true);
-                } else if (isSprinting) {
-                    animPathTp = stances.getOnSprint(player, false);
-                    animPathFp = stances.getOnSprint(player, true);
-                } else if (isMoving) {
-                    animPathTp = stances.getOnWalk(player, false);
-                    animPathFp = stances.getOnWalk(player, true);
-                } else {
-                    animPathTp = stances.getOnIdle(player, false);
-                    animPathFp = stances.getOnIdle(player, true);
-                }
-            } else if (ItemHelper.isMeleeWeapon(mainHand) || ItemHelper.isRangedWeapon(mainHand)) {
-                boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
-                if (isTwoHanded) {
-                    animPathTp = "hns_greatsword_idle";
-                    animPathFp = "hns_greatsword_idle";
-                }
+        } else if (ItemHelper.isMeleeWeapon(mainHand) || ItemHelper.isRangedWeapon(mainHand)) {
+            boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
+            if (isTwoHanded) {
+                animPathTp = "hns_greatsword_idle";
+                animPathFp = "hns_greatsword_idle";
             }
         }
 

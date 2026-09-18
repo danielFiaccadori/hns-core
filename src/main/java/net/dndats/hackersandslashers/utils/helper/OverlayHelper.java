@@ -400,4 +400,58 @@ public class OverlayHelper {
         );
     }
 
+    /**
+     * Renders the weapon crosshair overlay composed of 5 layered textures (center + 4 corners).
+     * Corner textures are offset diagonally by 2 pixels when expanded, and collapse to center
+     * based on contractProgress (0.0 = expanded, 1.0 = contracted/overlapping).
+     *
+     * @param event            The GUI render event.
+     * @param player           The player instance.
+     * @param contractProgress Interpolation factor (0.0 = fully expanded, 1.0 = fully contracted).
+     */
+    public static void renderWeaponCrosshairOverlay(RenderGuiEvent.Pre event, Player player, float contractProgress) {
+        if (player == null) return;
+
+        Window window = Minecraft.getInstance().getWindow();
+        double scale = window.getGuiScale();
+        int width = (int) (window.getScreenWidth() / scale);
+        int height = (int) (window.getScreenHeight() / scale);
+
+        int textureSize = 16;
+        int halfTexture = textureSize / 2;
+        int centerX = (width / 2) - halfTexture - 1;
+        int centerY = (height / 2) - halfTexture - 1;
+
+        float[] color = {1.0f, 1.0f, 1.0f};
+        float alpha = 0.75f;
+
+        Runnable blendFunc = () -> RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
+                GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ZERO
+        );
+
+        float baseOffset = 2.0f;
+        float offset = baseOffset * (1.0f - contractProgress);
+        int offsetInt = Math.round(offset);
+
+        String basePath = "hackersandslashers:textures/screens/crosshair/sword_crosshair_";
+
+        // Center — always fixed
+        renderOverlay(event, basePath + "center.png", player, centerX, centerY, textureSize, alpha, color, blendFunc);
+
+        // Top-left — offset towards upper-left diagonal
+        renderOverlay(event, basePath + "top_left.png", player, centerX - offsetInt, centerY - offsetInt, textureSize, alpha, color, blendFunc);
+
+        // Top-right — offset towards upper-right diagonal
+        renderOverlay(event, basePath + "top_right.png", player, centerX + offsetInt, centerY - offsetInt, textureSize, alpha, color, blendFunc);
+
+        // Bottom-left — offset towards lower-left diagonal
+        renderOverlay(event, basePath + "bottom_left.png", player, centerX - offsetInt, centerY + offsetInt, textureSize, alpha, color, blendFunc);
+
+        // Bottom-right — offset towards lower-right diagonal
+        renderOverlay(event, basePath + "bottom_right.png", player, centerX + offsetInt, centerY + offsetInt, textureSize, alpha, color, blendFunc);
+    }
+
 }

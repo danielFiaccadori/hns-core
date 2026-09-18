@@ -111,8 +111,16 @@ public class Animator {
     }
 
     public static void playBashAnimation(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
-        String anim = (stances != null && stances.getOnBash(player) != null) ? stances.getOnBash(player) : "hackersandslashers:bash";
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData offhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getOffhandItem());
+        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData mainhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+
+        String anim = "hackersandslashers:bash"; // fallback
+        if (offhandStances != null && offhandStances.getOnBash(player) != null) {
+            anim = offhandStances.getOnBash(player);
+        } else if (mainhandStances != null && mainhandStances.getOnBash(player) != null) {
+            anim = mainhandStances.getOnBash(player);
+        }
+
         playAnimation(player, anim, 1, false);
     }
 
