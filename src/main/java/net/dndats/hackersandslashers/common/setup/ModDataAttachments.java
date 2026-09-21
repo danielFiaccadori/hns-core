@@ -31,9 +31,6 @@ public class ModDataAttachments {
     public static final Supplier<AttachmentType<PlayerStealthinessData>> VISIBILITY_LEVEL = ATTACHMENT_TYPES.register("visibility_level", () ->
             AttachmentType.serializable(PlayerStealthinessData::new).build());
 
-    public static final Supplier<AttachmentType<IsBashingData>> IS_BASHING = ATTACHMENT_TYPES.register("is_bashing", () ->
-            AttachmentType.serializable(IsBashingData::new).build());
-
     public static final Supplier<AttachmentType<Float>> CURRENT_ENERGY = ATTACHMENT_TYPES.register(
             "current_energy", () -> AttachmentType.builder(() -> 20.0f).serialize(Codec.FLOAT).build()
     );

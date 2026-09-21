@@ -258,6 +258,7 @@ public class ParryManager {
                 && !player.hasEffect(ModMobEffects.STAGGER)
                 && !(player.getOffhandItem().getItem() instanceof ShieldItem)
                 && !(player.getOffhandItem().getItem() instanceof BlockItem)
+                && !ItemHelper.isShield(player.getOffhandItem())
                 && (overrideUsable(player));
     }
 

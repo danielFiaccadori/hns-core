@@ -1,0 +1,15 @@
+{
+  "impactParticle": {
+    "id": "impact",
+    "textures": [
+      "hackersandslashers:textures/vfx/shield_impact1.png",
+      "hackersandslashers:textures/vfx/shield_impact2.png",
+      "hackersandslashers:textures/vfx/shield_impact3.png"
+    ],
+    "blendMode": "additive",
+    "easeMode": "fadeAndGrow",
+    "durationMultiplier": 0.1,
+    "opacity": 1,
+    "scaleMultiplier": 0.5
+  }
+}

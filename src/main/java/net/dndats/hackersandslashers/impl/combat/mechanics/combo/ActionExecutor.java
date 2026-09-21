@@ -109,6 +109,19 @@ public class ActionExecutor {
                 net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.error("Invalid CollisionModifierType: {}", typeStr);
             }
         });
+
+        REGISTRY.put("applyFlinch", (player, target, params) -> {
+            if (target instanceof LivingEntity living) {
+                int duration = params.has("duration") ? params.get("duration").getAsInt() : 20;
+                living.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH, duration, 0, false, false));
+                living.stopUsingItem();
+                
+                if (living instanceof net.minecraft.world.entity.monster.Creeper creeper) {
+                    creeper.setSwellDir(-1);
+                    ((net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor) creeper).setSwell(0);
+                }
+            }
+        });
     }
 
     public static void executeEvent(Player player, Entity target, WeaponComboStep step, String eventName) {

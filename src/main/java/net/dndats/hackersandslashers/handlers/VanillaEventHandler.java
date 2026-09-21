@@ -60,7 +60,15 @@ public class VanillaEventHandler {
     @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof LivingEntity entity) {
-            net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager.checkWallCollision(entity);
+            if (!entity.level().isClientSide && entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH) && entity.horizontalCollision) {
+                entity.removeEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH);
+                entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER, 30, 0, false, false));
+                
+                if (entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayersInDimension(serverLevel, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle(entity.getId(), 30));
+                }
+                entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+            }
 
             if (entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER) || entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH)) {
                 if (entity.isUsingItem()) {

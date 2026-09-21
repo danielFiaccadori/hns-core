@@ -152,7 +152,7 @@ public class ItemInHandRendererMixin {
             var analysis = WeaponAnalyzerCache.getAnalysis(stack);
             float weaponLength = analysis.modelLength * analysis.modelScale;
 
-            if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH || attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH || attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM) {
+            if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH || attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH || attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM || attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.BLUNT) {
 
                 boolean isTrailMirrored = false;
                 if (attackShape != net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM) {

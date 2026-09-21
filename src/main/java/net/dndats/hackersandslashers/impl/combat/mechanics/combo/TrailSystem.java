@@ -50,30 +50,77 @@ public class TrailSystem {
     public record LayerState(ResourceLocation texture, String blendMode, net.dndats.hackersandslashers.datapacks.models.TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier) {}
 
     public static int sampleColor(java.util.List<Integer> colors, float g, int weaponColor) {
-        if (colors == null || colors.isEmpty() || colors.get(0) == -1) return weaponColor;
-        if (colors.size() == 1) return colors.get(0);
-        
-        float scaled = g * (colors.size() - 1);
-        int index = (int) scaled;
-        if (index >= colors.size() - 1) return colors.get(colors.size() - 1);
-        
-        float fraction = scaled - index;
-        int c1 = colors.get(index);
-        int c2 = colors.get(index + 1);
-        
+        if (colors == null || colors.isEmpty()) {
+            return weaponColor;
+        }
+        if (colors.size() == 1) {
+            int c = colors.get(0);
+            return c == -1 ? weaponColor : c;
+        }
+
+        float clampedG = Mth.clamp(g, 0.0f, 1.0f);
+        int numSegments = colors.size() - 1;
+        float scaledG = clampedG * numSegments;
+        int idx1 = (int) scaledG;
+        int idx2 = Math.min(idx1 + 1, colors.size() - 1);
+        float t = scaledG - idx1;
+
+        int c1 = colors.get(idx1);
+        if (c1 == -1) c1 = weaponColor;
+        int c2 = colors.get(idx2);
+        if (c2 == -1) c2 = weaponColor;
+
+        return interpolateColor(c1, c2, t);
+    }
+
+    public static int sampleAnimatedColor(net.dndats.hackersandslashers.datapacks.models.TrailColor root, float agePercent, float gradientCoord, int weaponColor) {
+        if (root == null) return weaponColor;
+        if (root.getNext() == null) {
+            return sampleColor(root.getColors(), gradientCoord, weaponColor);
+        }
+
+        net.dndats.hackersandslashers.datapacks.models.TrailColor prev = root;
+        net.dndats.hackersandslashers.datapacks.models.TrailColor next = root.getNext();
+
+        while (next != null && (next.getTime() == null || next.getTime() < agePercent)) {
+            prev = next;
+            next = next.getNext();
+        }
+
+        if (next == null || prev.getTime() == null || next.getTime() == null) {
+            return sampleColor(prev.getColors(), gradientCoord, weaponColor);
+        }
+
+        if (agePercent <= prev.getTime()) {
+            return sampleColor(prev.getColors(), gradientCoord, weaponColor);
+        }
+
+        float range = next.getTime() - prev.getTime();
+        float t = (range > 0) ? (agePercent - prev.getTime()) / range : 1.0f;
+
+        int colorPrev = sampleColor(prev.getColors(), gradientCoord, weaponColor);
+        int colorNext = sampleColor(next.getColors(), gradientCoord, weaponColor);
+
+        return interpolateColor(colorPrev, colorNext, t);
+    }
+
+    private static int interpolateColor(int c1, int c2, float t) {
+        int a1 = (c1 >> 24) & 0xFF;
         int r1 = (c1 >> 16) & 0xFF;
         int g1 = (c1 >> 8) & 0xFF;
         int b1 = c1 & 0xFF;
-        
+
+        int a2 = (c2 >> 24) & 0xFF;
         int r2 = (c2 >> 16) & 0xFF;
         int g2 = (c2 >> 8) & 0xFF;
         int b2 = c2 & 0xFF;
-        
-        int r = (int) (r1 + fraction * (r2 - r1));
-        int g_col = (int) (g1 + fraction * (g2 - g1));
-        int b = (int) (b1 + fraction * (b2 - b1));
-        
-        return (r << 16) | (g_col << 8) | b;
+
+        int a = (int) (a1 + (a2 - a1) * t);
+        int r = (int) (r1 + (r2 - r1) * t);
+        int g = (int) (g1 + (g2 - g1) * t);
+        int b = (int) (b1 + (b2 - b1) * t);
+
+        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     public static float calculateGradientCoord(float u, float v, float rotationDeg) {
@@ -257,7 +304,7 @@ public class TrailSystem {
                 baseColor = layerColor.getColors().get(0);
             }
 
-            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new net.dndats.hackersandslashers.datapacks.models.TrailColor(List.of(0x000000), 0f), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale);
+            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new net.dndats.hackersandslashers.datapacks.models.TrailColor(List.of(0x000000), 0f, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale);
 
             currentSurfaceTrail = new SurfaceTrailInstance(sliceThickness, state, tex, baseColor);
             surfaceTrailInstances.add(currentSurfaceTrail);
@@ -403,53 +450,55 @@ public class TrailSystem {
             List<LayerState> layerStates = new ArrayList<>();
             net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailOverride.base_trail);
             
-            if (def != null && def.getLayers() != null && !def.getLayers().isEmpty()) {
-                java.util.Random rand = new java.util.Random();
-                for (net.dndats.hackersandslashers.datapacks.models.TrailLayer layer : def.getLayers()) {
-                    if (layer.getCondition() != null && !layer.getCondition().isEmpty()) {
-                        if (living == null) continue;
-                        boolean hasEnchantment = false;
-                        try {
-                            boolean isMainHand = (living.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
-                            ItemStack attackItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
-                            var holder = net.dndats.hackersandslashers.utils.helper.ItemHelper.getEnchantmentHolder(living.level(), layer.getCondition());
-                            if (attackItem.getEnchantmentLevel(holder) > 0) {
-                                hasEnchantment = true;
-                            }
-                        } catch (Exception ignored) {}
-                        if (!hasEnchantment) continue;
-                    }
+            if (def != null) {
+                if (def.getLayers() != null && !def.getLayers().isEmpty()) {
+                    java.util.Random rand = new java.util.Random();
+                    for (net.dndats.hackersandslashers.datapacks.models.TrailLayer layer : def.getLayers()) {
+                        if (layer.getCondition() != null && !layer.getCondition().isEmpty()) {
+                            if (living == null) continue;
+                            boolean hasEnchantment = false;
+                            try {
+                                boolean isMainHand = (living.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
+                                ItemStack attackItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
+                                var holder = net.dndats.hackersandslashers.utils.helper.ItemHelper.getEnchantmentHolder(living.level(), layer.getCondition());
+                                if (attackItem.getEnchantmentLevel(holder) > 0) {
+                                    hasEnchantment = true;
+                                }
+                            } catch (Exception ignored) {}
+                            if (!hasEnchantment) continue;
+                        }
 
-                    List<ResourceLocation> texs = layer.getTextures();
-                    ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
-                    
-                    net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = layer.getColor();
-                    if (trailOverride.color != null) layerColor = trailOverride.color;
-                    
-                    float duration = layer.getDurationMultiplier();
-                    if (trailOverride.duration != null) duration *= trailOverride.duration;
-                    
-                    float layerScale = layer.getScaleMultiplier();
-                    if (trailOverride.scale != null) layerScale = trailOverride.scale;
-                    
-                    float opacity = layer.getOpacity();
-                    
-                    if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(layer.getId())) {
-                        var lOverride = trailOverride.layerOverrides.get(layer.getId());
-                        if (lOverride.duration != null) duration *= lOverride.duration;
-                        if (lOverride.color != null) layerColor = lOverride.color;
-                        if (lOverride.scale != null) layerScale = lOverride.scale;
-                        if (lOverride.opacity != null) opacity = lOverride.opacity;
-                    }
-                    
-                    if (opacity <= 0.01f) continue;
+                        List<ResourceLocation> texs = layer.getTextures();
+                        ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+                        
+                        net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = layer.getColor();
+                        if (trailOverride.color != null) layerColor = trailOverride.color;
+                        
+                        float duration = layer.getDurationMultiplier();
+                        if (trailOverride.duration != null) duration *= trailOverride.duration;
+                        
+                        float layerScale = layer.getScaleMultiplier();
+                        if (trailOverride.scale != null) layerScale = trailOverride.scale;
+                        
+                        float opacity = layer.getOpacity();
+                        
+                        if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(layer.getId())) {
+                            var lOverride = trailOverride.layerOverrides.get(layer.getId());
+                            if (lOverride.duration != null) duration *= lOverride.duration;
+                            if (lOverride.color != null) layerColor = lOverride.color;
+                            if (lOverride.scale != null) layerScale = lOverride.scale;
+                            if (lOverride.opacity != null) opacity = lOverride.opacity;
+                        }
+                        
+                        if (opacity <= 0.01f) continue;
 
-                    LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale);
-                    layerStates.add(state);
+                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale);
+                        layerStates.add(0, state);
+                    }
                 }
             } else {
                 if (!loggedCorruptedTrails.contains(trailOverride.base_trail)) {
-                    HackersAndSlashers.LOGGER.error("Weapon tried to spawn a corrupted trail: " + trailOverride.base_trail);
+                    HackersAndSlashers.LOGGER.error("Weapon tried to spawn a corrupted/missing trail: " + trailOverride.base_trail);
                     loggedCorruptedTrails.add(trailOverride.base_trail);
                 }
                 return;
@@ -673,22 +722,26 @@ public class TrailSystem {
                             float g2_base = calculateGradientCoord(u2, vBase, rot);
                             float g2_tip = calculateGradientCoord(u2, vTip, rot);
                             
-                            int c1_base = sampleColor(colors, g1_base, instance.color);
+                            float currentLayerLifetime = dynamicLifetime * layer.durationMultiplier();
+                            float agePercent1 = Math.clamp(currentAge1 / currentLayerLifetime, 0.0f, 1.0f);
+                            float agePercent2 = Math.clamp(currentAge2 / currentLayerLifetime, 0.0f, 1.0f);
+
+                            int c1_base = sampleAnimatedColor(layer.color(), agePercent1, g1_base, instance.color);
                             float r1_base = ((c1_base >> 16) & 0xFF) / 255.0f;
                             float g_c1_base = ((c1_base >> 8) & 0xFF) / 255.0f;
                             float b1_base = (c1_base & 0xFF) / 255.0f;
 
-                            int c1_tip = sampleColor(colors, g1_tip, instance.color);
+                            int c1_tip = sampleAnimatedColor(layer.color(), agePercent1, g1_tip, instance.color);
                             float r1_tip = ((c1_tip >> 16) & 0xFF) / 255.0f;
                             float g_c1_tip = ((c1_tip >> 8) & 0xFF) / 255.0f;
                             float b1_tip = (c1_tip & 0xFF) / 255.0f;
 
-                            int c2_base = sampleColor(colors, g2_base, instance.color);
+                            int c2_base = sampleAnimatedColor(layer.color(), agePercent2, g2_base, instance.color);
                             float r2_base = ((c2_base >> 16) & 0xFF) / 255.0f;
                             float g_c2_base = ((c2_base >> 8) & 0xFF) / 255.0f;
                             float b2_base = (c2_base & 0xFF) / 255.0f;
 
-                            int c2_tip = sampleColor(colors, g2_tip, instance.color);
+                            int c2_tip = sampleAnimatedColor(layer.color(), agePercent2, g2_tip, instance.color);
                             float r2_tip = ((c2_tip >> 16) & 0xFF) / 255.0f;
                             float g_c2_tip = ((c2_tip >> 8) & 0xFF) / 255.0f;
                             float b2_tip = (c2_tip & 0xFF) / 255.0f;
@@ -745,19 +798,31 @@ public class TrailSystem {
 
                             consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
                                     .setColor(r1_base, g_c1_base, b1_base, alpha1)
-                                    .setUv(u1, vBase);
+                                    .setUv(u1, vBase)
+                                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                                    .setLight(15728880)
+                                    .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                             consumer.addVertex(poseStack.last().pose(), tp1x, tp1y, tp1z)
                                     .setColor(r1_tip, g_c1_tip, b1_tip, alpha1)
-                                    .setUv(u1, vTip);
+                                    .setUv(u1, vTip)
+                                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                                    .setLight(15728880)
+                                    .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                             consumer.addVertex(poseStack.last().pose(), tp2x, tp2y, tp2z)
                                     .setColor(r2_tip, g_c2_tip, b2_tip, alpha2)
-                                    .setUv(u2, vTip);
+                                    .setUv(u2, vTip)
+                                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                                    .setLight(15728880)
+                                    .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                             consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
                                     .setColor(r2_base, g_c2_base, b2_base, alpha2)
-                                    .setUv(u2, vBase);
+                                    .setUv(u2, vBase)
+                                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                                    .setLight(15728880)
+                                    .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
                         }
                     }
                 }
@@ -810,22 +875,24 @@ public class TrailSystem {
 
             int weaponColor = particle.color;
             
-            int c1 = sampleColor(colors, g_p1, weaponColor);
+            float clampedProgress = Math.clamp(progress, 0.0f, 1.0f);
+
+            int c1 = sampleAnimatedColor(particle.layer.color(), clampedProgress, g_p1, weaponColor);
             float r1 = ((c1 >> 16) & 0xFF) / 255.0f;
             float g1 = ((c1 >> 8) & 0xFF) / 255.0f;
             float b1 = (c1 & 0xFF) / 255.0f;
 
-            int c2 = sampleColor(colors, g_p2, weaponColor);
+            int c2 = sampleAnimatedColor(particle.layer.color(), clampedProgress, g_p2, weaponColor);
             float r2 = ((c2 >> 16) & 0xFF) / 255.0f;
             float g2 = ((c2 >> 8) & 0xFF) / 255.0f;
             float b2 = (c2 & 0xFF) / 255.0f;
 
-            int c3 = sampleColor(colors, g_p3, weaponColor);
+            int c3 = sampleAnimatedColor(particle.layer.color(), clampedProgress, g_p3, weaponColor);
             float r3 = ((c3 >> 16) & 0xFF) / 255.0f;
             float g3 = ((c3 >> 8) & 0xFF) / 255.0f;
             float b3 = (c3 & 0xFF) / 255.0f;
 
-            int c4 = sampleColor(colors, g_p4, weaponColor);
+            int c4 = sampleAnimatedColor(particle.layer.color(), clampedProgress, g_p4, weaponColor);
             float r4 = ((c4 >> 16) & 0xFF) / 255.0f;
             float g4 = ((c4 >> 8) & 0xFF) / 255.0f;
             float b4 = (c4 & 0xFF) / 255.0f;
@@ -866,13 +933,13 @@ public class TrailSystem {
             Vector3f p4 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-size)).add(new Vector3f(up).mul(size));
 
             consumer.addVertex(poseStack.last().pose(), p1.x - (float)cameraPos.x, p1.y - (float)cameraPos.y, p1.z - (float)cameraPos.z)
-                    .setColor(r1, g1, b1, alpha).setUv(u0, v1);
+                    .setColor(r1, g1, b1, alpha).setUv(u0, v1).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
             consumer.addVertex(poseStack.last().pose(), p2.x - (float)cameraPos.x, p2.y - (float)cameraPos.y, p2.z - (float)cameraPos.z)
-                    .setColor(r2, g2, b2, alpha).setUv(u1, v1);
+                    .setColor(r2, g2, b2, alpha).setUv(u1, v1).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
             consumer.addVertex(poseStack.last().pose(), p3.x - (float)cameraPos.x, p3.y - (float)cameraPos.y, p3.z - (float)cameraPos.z)
-                    .setColor(r3, g3, b3, alpha).setUv(u1, v0);
+                    .setColor(r3, g3, b3, alpha).setUv(u1, v0).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
             consumer.addVertex(poseStack.last().pose(), p4.x - (float)cameraPos.x, p4.y - (float)cameraPos.y, p4.z - (float)cameraPos.z)
-                    .setColor(r4, g4, b4, alpha).setUv(u0, v0);
+                    .setColor(r4, g4, b4, alpha).setUv(u0, v0).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
         }
 
         // --- Surface Trail Particles ---
@@ -949,13 +1016,13 @@ public class TrailSystem {
                 float mappedV2 = seg.v2 / totalLength;
 
                 consumer.addVertex(poseStack.last().pose(), p1.x - (float)cameraPos.x, p1.y - (float)cameraPos.y, p1.z - (float)cameraPos.z)
-                        .setColor(cr, cg, cb, alpha).setUv(mappedV1, 1.0f);
+                        .setColor(cr, cg, cb, alpha).setUv(mappedV1, 1.0f).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
                 consumer.addVertex(poseStack.last().pose(), p2.x - (float)cameraPos.x, p2.y - (float)cameraPos.y, p2.z - (float)cameraPos.z)
-                        .setColor(cr, cg, cb, alpha).setUv(mappedV2, 1.0f);
+                        .setColor(cr, cg, cb, alpha).setUv(mappedV2, 1.0f).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
                 consumer.addVertex(poseStack.last().pose(), p3.x - (float)cameraPos.x, p3.y - (float)cameraPos.y, p3.z - (float)cameraPos.z)
-                        .setColor(cr, cg, cb, alpha).setUv(mappedV2, 0.0f);
+                        .setColor(cr, cg, cb, alpha).setUv(mappedV2, 0.0f).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
                 consumer.addVertex(poseStack.last().pose(), p4.x - (float)cameraPos.x, p4.y - (float)cameraPos.y, p4.z - (float)cameraPos.z)
-                        .setColor(cr, cg, cb, alpha).setUv(mappedV1, 0.0f);
+                        .setColor(cr, cg, cb, alpha).setUv(mappedV1, 0.0f).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
             }
         }
 

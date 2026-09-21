@@ -177,7 +177,7 @@ public class DamageManager {
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
 
             if (step != null) {
-                float strength = event.getStrength() * step.damageMultiplier / 2;
+                float strength = step.knockbackMultiplier != null ? event.getStrength() * step.knockbackMultiplier : event.getStrength() * step.damageMultiplier / 2;
 
                 String animName = step.moveId;
                 float rotationOffset = 0f;
@@ -239,7 +239,12 @@ public class DamageManager {
                 }
 
                 boolean isRangedOrMeleeWeapon = ItemHelper.isMeleeWeapon(weapon)
-                        || ItemHelper.isRangedWeapon(weapon);
+                        || ItemHelper.isRangedWeapon(weapon)
+                        || ItemHelper.isShield(weapon);
+
+                if (ItemHelper.isShield(weapon)) {
+                    event.setAmount(player.getMaxHealth() / 4.0f);
+                }
 
                 // Test armor impact sound
                 LivingEntity targetEntity = event.getEntity();

@@ -354,29 +354,19 @@ public class ClientHandler {
         Overlay.renderStealthOMeter(event);
         Overlay.renderCooldownOverlay(event);
         Overlay.renderEnergyOverlay(event);
-        Overlay.renderWeaponCrosshair(event);
     }
 
     @SubscribeEvent
     public static void cancelCrosshairRender(RenderGuiLayerEvent.Pre event) {
-        if (Minecraft.getInstance().player == null) return;
-        if (event.getName() != VanillaGuiLayers.CROSSHAIR) return;
+        if (Minecraft.getInstance().player == null || !ServerConfig.ENABLE_STEALTH_SYSTEM.get()) return;
+        if (ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.DISABLED) return;
 
-        Player player = Minecraft.getInstance().player;
-
-        // Cancel vanilla crosshair when the weapon crosshair is active
-        if (Minecraft.getInstance().options.getCameraType().isFirstPerson()
-                && Overlay.isHoldingWeaponWithCrosshair(player.getMainHandItem())) {
-            event.setCanceled(true);
-            return;
-        }
-
-        // Cancel vanilla crosshair when the stealth crosshair is active
-        if (ServerConfig.ENABLE_STEALTH_SYSTEM.get()
-                && ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.CROSSHAIR
-                && player.isCrouching()
-                && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-            event.setCanceled(true);
+        if (ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.CROSSHAIR) {
+            if (Minecraft.getInstance().player.isCrouching() && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+                if (event.getName() == VanillaGuiLayers.CROSSHAIR) {
+                    event.setCanceled(true);
+                }
+            }
         }
     }
 

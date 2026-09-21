@@ -91,6 +91,27 @@ public class ItemHelper {
         return isParryItem(player.getMainHandItem());
     }
 
+    /**
+     * Returns true if the player is holding any item that can participate in the combo system.
+     * This includes parry items (weapons) in the main hand, or any MULTI_HANDED item with a moveset in either hand.
+     */
+    public static boolean isHoldingCombatItem(Player player) {
+        if (player == null) return false;
+
+        if (isParryItem(player.getMainHandItem())) return true;
+
+        // Check if mainhand has a moveset
+        WeaponStatOverride mainOverride = resolvePresetStats(player.getMainHandItem());
+        if (mainOverride != null && mainOverride.moveset != null && !mainOverride.moveset.actions.isEmpty()) return true;
+
+        // Check if offhand is MULTI_HANDED with a moveset
+        WeaponStatOverride offOverride = resolvePresetStats(player.getOffhandItem());
+        if (offOverride != null && offOverride.handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.MULTI_HANDED
+                && offOverride.moveset != null && !offOverride.moveset.actions.isEmpty()) return true;
+
+        return false;
+    }
+
     // HANDLES DATA-DRIVEN WEAPON TYPE
 
     public static WeaponStatOverride resolvePresetStats(ItemStack stack) {
@@ -189,8 +210,6 @@ public class ItemHelper {
         boolean hasAttackDamageAttribute = item.getAttributeModifiers().modifiers().stream()
                 .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
 
-        // Se não possui modificador de ataque, não pode ser classificado via fallback (nome/categoria) como arma melee.
-        // Isso evita que ferramentas pacíficas (ex: foice de plantação) sejam tratadas como armas do HnS.
         if (!hasAttackDamageAttribute) {
             return false;
         }
@@ -232,21 +251,7 @@ public class ItemHelper {
         return false;
     }
 
-    public static boolean isHoldingBashItem(Player player) {
-        if (player == null) return false;
 
-        WeaponStatOverride offhandStats = resolvePresetStats(player.getOffhandItem());
-        if (offhandStats != null && offhandStats.stances != null && offhandStats.stances.onBash != null) {
-            return true;
-        }
-
-        WeaponStatOverride mainhandStats = resolvePresetStats(player.getMainHandItem());
-        if (mainhandStats != null && mainhandStats.stances != null && mainhandStats.stances.onBash != null) {
-            return true;
-        }
-
-        return false;
-    }
 
     // Attribute Getters
 
@@ -301,7 +306,7 @@ public class ItemHelper {
                     return (float) (baseAttackSpeed + additionalAttackSpeed);
                 })
                 .findFirst()
-                .orElse(0f);
+                .orElse(1.0f);
                 
         if (player.isInWater()) {
             boolean ignorePenalty = player.hasEffect(MobEffects.CONDUIT_POWER);

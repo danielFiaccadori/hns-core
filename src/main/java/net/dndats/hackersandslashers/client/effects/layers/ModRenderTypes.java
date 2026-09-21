@@ -20,19 +20,20 @@ public class ModRenderTypes extends RenderType {
     private static final Function<ResourceLocation, RenderType> TRAIL_RENDER_TYPE_TRANSLUCENT = Util.memoize((texture) -> 
             RenderType.create(
                     "weapon_trail_translucent_" + texture.getPath().replace('/', '_').replace('.', '_'),
-                    DefaultVertexFormat.POSITION_TEX_COLOR,
+                    DefaultVertexFormat.NEW_ENTITY,
                     VertexFormat.Mode.QUADS,
                     256,
                     false,
                     true,
                     RenderType.CompositeState.builder()
-                            .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
+                            .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
                             .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
                             .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
                             .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
                             .setWriteMaskState(RenderType.COLOR_WRITE)
                             .setCullState(RenderType.NO_CULL)
-                            .setLightmapState(RenderType.NO_LIGHTMAP)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
                             .createCompositeState(false)
             )
     );
@@ -40,19 +41,20 @@ public class ModRenderTypes extends RenderType {
     private static final Function<ResourceLocation, RenderType> TRAIL_RENDER_TYPE_ADDITIVE = Util.memoize((texture) -> 
             RenderType.create(
                     "weapon_trail_additive_" + texture.getPath().replace('/', '_').replace('.', '_'),
-                    DefaultVertexFormat.POSITION_TEX_COLOR,
+                    DefaultVertexFormat.NEW_ENTITY,
                     VertexFormat.Mode.QUADS,
                     256,
                     false,
                     true,
                     RenderType.CompositeState.builder()
-                            .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
+                            .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
                             .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
                             .setTransparencyState(RenderType.LIGHTNING_TRANSPARENCY)
                             .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
                             .setWriteMaskState(RenderType.COLOR_WRITE)
                             .setCullState(RenderType.NO_CULL)
-                            .setLightmapState(RenderType.NO_LIGHTMAP)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
                             .createCompositeState(false)
             )
     );
@@ -85,19 +87,20 @@ public class ModRenderTypes extends RenderType {
 
     public static final RenderType TRAIL_EMISSIVE = RenderType.create(
             "weapon_trail_enchant",
-            DefaultVertexFormat.POSITION_TEX_COLOR,
+            DefaultVertexFormat.NEW_ENTITY,
             VertexFormat.Mode.QUADS,
             256,
             false,
             true,
             RenderType.CompositeState.builder()
-                    .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
+                    .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
                     .setTextureState(new RenderStateShard.TextureStateShard(TrailSystem.TRAIL_TEXTURE, true, false))
                     .setTransparencyState(RenderType.LIGHTNING_TRANSPARENCY)
                     .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
                     .setWriteMaskState(RenderType.COLOR_WRITE)
                     .setCullState(RenderType.NO_CULL)
-                    .setLightmapState(RenderType.NO_LIGHTMAP)
+                    .setLightmapState(RenderType.LIGHTMAP)
+                    .setOverlayState(RenderType.OVERLAY)
                     .createCompositeState(false)
     );
 

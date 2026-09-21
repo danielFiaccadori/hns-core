@@ -152,8 +152,9 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
 
         if (lastStep != null) {
             CompoundTag stepTag = new CompoundTag();
-            stepTag.putString("attack", lastStep.moveId != null ? lastStep.moveId : "");
+            stepTag.putString("moveId", lastStep.moveId != null ? lastStep.moveId : "");
             stepTag.putFloat("damageMultiplier", lastStep.damageMultiplier != null ? lastStep.damageMultiplier : 1.0f);
+            stepTag.putFloat("knockbackMultiplier", lastStep.knockbackMultiplier != null ? lastStep.knockbackMultiplier : 1.0f);
             stepTag.putFloat("haste", lastStep.haste != null ? lastStep.haste : 1.0f);
             tag.put("lastStep", stepTag);
         }
@@ -187,6 +188,7 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
             WeaponComboStep step = new WeaponComboStep();
             step.moveId = stepTag.getString("moveId");
             step.damageMultiplier = stepTag.getFloat("damageMultiplier");
+            step.knockbackMultiplier = stepTag.contains("knockbackMultiplier") ? stepTag.getFloat("knockbackMultiplier") : null;
             step.haste = stepTag.getFloat("haste");
             lastStep = step;
         } else {

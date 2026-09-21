@@ -160,10 +160,6 @@ public class PlayerHelper {
         return player.getData(ModDataAttachments.IS_PARRYING).isParryWindow();
     }
 
-    public static boolean isBashing(Player player) {
-        return player.getData(ModDataAttachments.IS_BASHING).isBashing();
-    }
-
     public static boolean isGrappling(Player player) {
         if (player == null) return false;
         if (player.level().isClientSide()) {

@@ -32,6 +32,7 @@ public class WeaponComboStep {
     public java.util.List<SoundLayer> sounds = new java.util.ArrayList<>();
     public String impactSound;
     public Float damageMultiplier;
+    public Float knockbackMultiplier;
     public Float haste;
     public UsedHand usedHand;
     public WeaponTrailOverride trailParticle;
@@ -89,6 +90,7 @@ public class WeaponComboStep {
         }
         if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
         if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
+        if (obj.has("knockback_multiplier")) step.knockbackMultiplier = obj.get("knockback_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
         if (obj.has("trailParticle")) step.trailParticle = WeaponTrailOverride.fromJson(obj.get("trailParticle"));
         if (obj.has("impact_sound")) step.impactSound = obj.get("impact_sound").getAsString();

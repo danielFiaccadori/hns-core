@@ -111,44 +111,26 @@ public class HnSConfigScreen extends Screen {
         int col1 = rightAreaStart + (rightAreaWidth / 4) - 75;
         int col2 = rightAreaStart + (rightAreaWidth * 3 / 4) - 75;
         int contentStartY = 60;
-        int ySpacing = 30;
+        int ySpacing = 35; // Increased spacing for SwitchButton titles
 
         // --- VISUALS WIDGETS ---
-        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY, 150, 20, 
-            Component.literal("Damage Flash: " + (enableCustomDamageFlash ? "ON" : "OFF")), btn -> {
-            enableCustomDamageFlash = !enableCustomDamageFlash;
-            btn.setMessage(Component.literal("Damage Flash: " + (enableCustomDamageFlash ? "ON" : "OFF")));
-        })));
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY, 150, 20, 
+            "Damage Flash", enableCustomDamageFlash, state -> enableCustomDamageFlash = state)));
         
-        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing, 150, 20, 
-            Component.literal("Attack Particles: " + (enableAttackParticles ? "ON" : "OFF")), btn -> {
-            enableAttackParticles = !enableAttackParticles;
-            btn.setMessage(Component.literal("Attack Particles: " + (enableAttackParticles ? "ON" : "OFF")));
-        })));
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing, 150, 20, 
+            "Attack Particles", enableAttackParticles, state -> enableAttackParticles = state)));
         
-        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing * 2, 150, 20, 
-            Component.literal("Critical Burst: " + (enableCriticalBurst ? "ON" : "OFF")), btn -> {
-            enableCriticalBurst = !enableCriticalBurst;
-            btn.setMessage(Component.literal("Critical Burst: " + (enableCriticalBurst ? "ON" : "OFF")));
-        })));
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 2, 150, 20, 
+            "Critical Burst", enableCriticalBurst, state -> enableCriticalBurst = state)));
         
-        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing * 3, 150, 20, 
-            Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")), btn -> {
-            enableSpeedlines = !enableSpeedlines;
-            btn.setMessage(Component.literal("Speed Lines: " + (enableSpeedlines ? "ON" : "OFF")));
-        })));
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 3, 150, 20, 
+            "Speed Lines", enableSpeedlines, state -> enableSpeedlines = state)));
 
-        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing * 4, 150, 20, 
-            Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")), btn -> {
-            enableHealthBar = !enableHealthBar;
-            btn.setMessage(Component.literal("Health Bar: " + (enableHealthBar ? "ON" : "OFF")));
-        })));
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 4, 150, 20, 
+            "Health Bar", enableHealthBar, state -> enableHealthBar = state)));
 
-        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY + ySpacing * 5, 150, 20, 
-            Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")), btn -> {
-            enableDamageNumbers = !enableDamageNumbers;
-            btn.setMessage(Component.literal("Damage Numbers: " + (enableDamageNumbers ? "ON" : "OFF")));
-        })));
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 5, 150, 20, 
+            "Damage Numbers", enableDamageNumbers, state -> enableDamageNumbers = state)));
 
         // Hex Colors in Col2 for Visuals
         criticalColorBox = new EditBox(this.font, col2 + 65, contentStartY, 85, 20, Component.empty());
@@ -177,11 +159,8 @@ public class HnSConfigScreen extends Screen {
         })));
 
         // --- DEBUG WIDGETS ---
-        debugWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY, 150, 20, 
-            Component.literal("Debug Mobs: " + (debugMobDetection ? "ON" : "OFF")), btn -> {
-            debugMobDetection = !debugMobDetection;
-            btn.setMessage(Component.literal("Debug Mobs: " + (debugMobDetection ? "ON" : "OFF")));
-        })));
+        debugWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY, 150, 20, 
+            "Debug Mobs", debugMobDetection, state -> debugMobDetection = state)));
 
         // --- BOTTOM RIGHT BUTTONS ---
         int bottomY = this.height - 35;

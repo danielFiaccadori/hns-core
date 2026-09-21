@@ -24,6 +24,11 @@ public class ComboHandler {
         if (player instanceof LocalPlayer && !player.isPassenger()) {
             var input = event.getInput();
 
+            if (player.isUsingItem() && net.dndats.hackersandslashers.utils.helper.ItemHelper.isShield(player.getUseItem()) && ComboManager.getState(player).currentMoveId != null) {
+                // Remove the 0.2F slowdown that vanilla applies when blocking during an attack
+                multiplier *= 5.0f;
+            }
+
             input.leftImpulse *= multiplier;
             input.forwardImpulse *= multiplier;
         }

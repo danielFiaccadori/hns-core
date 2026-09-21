@@ -88,22 +88,22 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
                 float g2_base = TrailSystem.calculateGradientCoord(u2, vBase, rot);
                 float g2_tip = TrailSystem.calculateGradientCoord(u2, vTip, rot);
 
-                int c1_base = TrailSystem.sampleColor(colors, g1_base, weaponColor);
+                int c1_base = TrailSystem.sampleAnimatedColor(layer.color(), lifeRatio, g1_base, weaponColor);
                 float r1_base = ((c1_base >> 16) & 0xFF) / 255.0f;
                 float g_c1_base = ((c1_base >> 8) & 0xFF) / 255.0f;
                 float b1_base = (c1_base & 0xFF) / 255.0f;
 
-                int c1_tip = TrailSystem.sampleColor(colors, g1_tip, weaponColor);
+                int c1_tip = TrailSystem.sampleAnimatedColor(layer.color(), lifeRatio, g1_tip, weaponColor);
                 float r1_tip = ((c1_tip >> 16) & 0xFF) / 255.0f;
                 float g_c1_tip = ((c1_tip >> 8) & 0xFF) / 255.0f;
                 float b1_tip = (c1_tip & 0xFF) / 255.0f;
 
-                int c2_base = TrailSystem.sampleColor(colors, g2_base, weaponColor);
+                int c2_base = TrailSystem.sampleAnimatedColor(layer.color(), lifeRatio, g2_base, weaponColor);
                 float r2_base = ((c2_base >> 16) & 0xFF) / 255.0f;
                 float g_c2_base = ((c2_base >> 8) & 0xFF) / 255.0f;
                 float b2_base = (c2_base & 0xFF) / 255.0f;
 
-                int c2_tip = TrailSystem.sampleColor(colors, g2_tip, weaponColor);
+                int c2_tip = TrailSystem.sampleAnimatedColor(layer.color(), lifeRatio, g2_tip, weaponColor);
                 float r2_tip = ((c2_tip >> 16) & 0xFF) / 255.0f;
                 float g_c2_tip = ((c2_tip >> 8) & 0xFF) / 255.0f;
                 float b2_tip = (c2_tip & 0xFF) / 255.0f;
@@ -128,19 +128,19 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
 
                 consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
                         .setColor(r1_base, g_c1_base, b1_base, alpha)
-                        .setUv(u1, vBase);
+                        .setUv(u1, vBase).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                 consumer.addVertex(poseStack.last().pose(), t1x, t1y, t1z)
                         .setColor(r1_tip, g_c1_tip, b1_tip, alpha)
-                        .setUv(u1, vTip);
+                        .setUv(u1, vTip).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                 consumer.addVertex(poseStack.last().pose(), t2x, t2y, t2z)
                         .setColor(r2_tip, g_c2_tip, b2_tip, alpha)
-                        .setUv(u2, vTip);
+                        .setUv(u2, vTip).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                 consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
                         .setColor(r2_base, g_c2_base, b2_base, alpha)
-                        .setUv(u2, vBase);
+                        .setUv(u2, vBase).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
             }
         }
 

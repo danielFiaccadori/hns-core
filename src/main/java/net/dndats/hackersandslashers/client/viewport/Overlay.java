@@ -6,27 +6,19 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
-import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
 import net.dndats.hackersandslashers.debug.DebugManager;
-import net.dndats.hackersandslashers.handlers.BashKeybindHandler;
 import net.dndats.hackersandslashers.handlers.keybinds.ParryKeybindHandler;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.LivingEntity;
-import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 @OnlyIn(Dist.CLIENT)
 public class Overlay {
-
-    /** Interpolated contraction progress for the weapon crosshair (0.0 = expanded, 1.0 = contracted). */
-    private static float weaponCrosshairContract = 0.0f;
 
     /**
      * Renders the detection overlay in the Crosshair style (change in the clientConfig menu if necessary).
@@ -67,10 +59,9 @@ public class Overlay {
     public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {
         Player player = Minecraft.getInstance().player;
         double parryCooldownPercent = ParryKeybindHandler.getCurrentParryCooldownPercent();
-        double bashCooldownPercent = BashKeybindHandler.getCurrentBashCooldownPercent();
 
         if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-            if (ItemHelper.isHoldingParryItem(player) && !ItemHelper.isHoldingBashItem(player)
+            if (ItemHelper.isHoldingParryItem(player)
                     && ServerConfig.ENABLE_PARRY_SYSTEM.get()
                     && parryCooldownPercent < 100) {
 
@@ -80,91 +71,8 @@ public class Overlay {
                 String baseCdPath = "hackersandslashers:textures/screens/parry/parry_cd_100.png";
                 OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
 
-            } else if (ItemHelper.isHoldingBashItem(player)
-                    && ServerConfig.ENABLE_BASH_SYSTEM.get()
-                    && bashCooldownPercent < 100) {
-
-                String texturePath = getBashCooldownOverlayTexture(bashCooldownPercent);
-                OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
-
-                String baseCdPath = "hackersandslashers:textures/screens/bash/bash_cd_100.png";
-                OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
-
             }
         }
-    }
-
-    /**
-     * Renders the weapon crosshair overlay when the player is holding a pure weapon (not a weapon-tool)
-     * that has a registered preset. The crosshair corners contract smoothly when aiming directly at
-     * a mob within attack range.
-     */
-    public static void renderWeaponCrosshair(RenderGuiEvent.Pre event) {
-        if (!Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
-
-        Player player = Minecraft.getInstance().player;
-        if (player == null || player.isSpectator()) return;
-
-        ItemStack mainHand = player.getMainHandItem();
-
-        // Must have a preset, be a melee weapon, and NOT be a weapon-tool
-        if (!isHoldingWeaponWithCrosshair(mainHand)) return;
-
-        // Only contract when aiming directly at a living target within weapon range
-        boolean aimingAtTarget = isAimingAtMobInRange(player, mainHand);
-
-        // Frame-rate independent interpolation using exponential decay
-        float dt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        float perTickSpeed = 0.15f;
-        float lerpFactor = 1.0f - (float) Math.pow(1.0f - perTickSpeed, dt);
-
-        float target = aimingAtTarget ? 1.0f : 0.0f;
-        weaponCrosshairContract += (target - weaponCrosshairContract) * lerpFactor;
-
-        // Snap to target to avoid floating point drift
-        if (Math.abs(weaponCrosshairContract - target) < 0.001f) {
-            weaponCrosshairContract = target;
-        }
-
-        OverlayHelper.renderWeaponCrosshairOverlay(event, player, weaponCrosshairContract);
-    }
-
-    /**
-     * Checks if the given item qualifies for the weapon crosshair:
-     * - Has a resolved preset (not null)
-     * - Is a melee weapon
-     * - Is NOT classified as a WEAPON_TOOL (e.g. axes)
-     */
-    public static boolean isHoldingWeaponWithCrosshair(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (ItemHelper.resolvePresetStats(stack) == null) return false;
-        if (!ItemHelper.isMeleeWeapon(stack)) return false;
-        return ItemHelper.getItemCategory(stack) != ItemCategory.WEAPON_TOOL;
-    }
-
-    /**
-     * Checks if the player is directly aiming at a living entity (via crosshair pick)
-     * that is within the weapon's effective attack range, using the mod's ATTACK_REACH attribute.
-     */
-    private static boolean isAimingAtMobInRange(Player player, ItemStack weapon) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!(mc.crosshairPickEntity instanceof LivingEntity target)) return false;
-        if (!target.isAlive() || target.isSpectator()) return false;
-
-        double reachBonus = player.getAttributeValue(ModAttributes.ATTACK_REACH);
-
-        float weaponRange = 0.0f;
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon);
-        if (override != null && override.hitboxData != null) {
-            org.joml.Vector3f hitboxEnd = override.hitboxData.getHitboxEnd();
-            if (hitboxEnd != null) {
-                weaponRange = hitboxEnd.y;
-            }
-        }
-
-        double attackRange = reachBonus + weaponRange;
-
-        return attackRange > 0 && player.distanceTo(target) <= attackRange;
     }
 
     /**
@@ -227,4 +135,3 @@ public class Overlay {
     }
 
 }
-

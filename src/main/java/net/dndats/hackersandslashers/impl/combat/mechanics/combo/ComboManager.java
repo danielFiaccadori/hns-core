@@ -33,8 +33,6 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
-import net.dndats.hackersandslashers.impl.combat.mechanics.bash.BashManager;
-import net.dndats.hackersandslashers.handlers.BashKeybindHandler;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponMaterial;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
@@ -84,15 +82,9 @@ public class ComboManager {
                 return;
             }
 
-            if (!ItemHelper.isHoldingParryItem(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer())) return;
+            if (!ItemHelper.isHoldingCombatItem(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer())) return;
 
             if (event.getAction() == GLFW.GLFW_PRESS) {
-                if (BashManager.canBash(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer())) {
-                    BashKeybindHandler.tryExecuteBash((LocalPlayer) net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer());
-                    event.setCanceled(true);
-                    return;
-                }
-
                 if (PlayerHelper.isParrying(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer())) {
                     net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager.cancel(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer());
                     net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer().stopUsingItem();
@@ -320,13 +312,16 @@ public class ComboManager {
         }
 
         boolean isUltimate = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
-        var mainAction = mainOverride != null && mainOverride.moveset != null ? (isMounted ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_mounted_attack_event") : (isUltimate ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_ultimate_attack_event") : (isGrappling ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event") : mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event")))) : null;
-        var offAction = offOverride != null && offOverride.moveset != null ? (isMounted ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_mounted_attack_event") : (isUltimate ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_ultimate_attack_event") : (isGrappling ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event") : offOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event")))) : null;
+        boolean isGuarding = player.isBlocking() || PlayerHelper.isParrying(player);
+        var mainAction = mainOverride != null && mainOverride.moveset != null ? (isGuarding ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_bash_event") : (isMounted ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_mounted_attack_event") : (isUltimate ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_ultimate_attack_event") : (isGrappling ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event") : mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event"))))) : null;
+        var offAction = offOverride != null && offOverride.moveset != null ? (isGuarding ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_bash_event") : (isMounted ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_mounted_attack_event") : (isUltimate ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_ultimate_attack_event") : (isGrappling ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event") : offOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event"))))) : null;
 
         boolean hasMain = mainAction != null && !mainAction.oneHanded.isEmpty();
         boolean hasOff = offAction != null && !offAction.oneHanded.isEmpty();
+        boolean isOffhandMultiHanded = offOverride != null && offOverride.handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.MULTI_HANDED;
+        boolean isMainhandMultiHanded = mainOverride != null && mainOverride.handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.MULTI_HANDED;
 
-        if (!hasMain && (!isMounted || !hasOff)) return;
+        if (!hasMain && (!isMounted && !isOffhandMultiHanded && !isMainhandMultiHanded || !hasOff)) return;
 
         boolean sameStyle = hasOff && mainOverride != null && mainOverride.weaponStyle != null && mainOverride.weaponStyle == offOverride.weaponStyle;
         boolean hasSpecialDualCombo = sameStyle && mainAction != null && !mainAction.dualHanded.isEmpty();
@@ -334,7 +329,7 @@ public class ComboManager {
         List<WeaponComboStep> comboList;
         boolean offHandOnly = false;
 
-        if (!hasMain && isMounted && hasOff) {
+        if (!hasMain && (isMounted || isOffhandMultiHanded || isMainhandMultiHanded) && hasOff) {
             comboList = offAction.oneHanded;
             offHandOnly = true;
         } else if (hasSpecialDualCombo) {
@@ -374,6 +369,16 @@ public class ComboManager {
                     attackItem = player.getMainHandItem();
                     // TODO: pegar atributos de ambas as mãos
                 }
+            }
+        }
+
+        boolean hasAttackSpeed = attackItem.getAttributeModifiers().modifiers().stream()
+                .anyMatch(entry -> entry.attribute() == net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
+
+        if (!hasAttackSpeed) {
+            boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
+            if (state.currentMoveId != null && !hasEnded) {
+                return;
             }
         }
 

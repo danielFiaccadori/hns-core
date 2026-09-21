@@ -114,15 +114,15 @@ public class PlayerAnimator {
 
         boolean isDefenseAnim = animationId.contains("parry");
         boolean isDash = animationId.contains("dash");
-        boolean isBash = animationId.contains("bash");
         boolean isVault = animationId.contains("vault");
         boolean isRoll = animationId.contains("roll");
         boolean isKickOff = animationId.contains("kick_off");
         boolean isParkour = isDash || isVault || isRoll || isKickOff;
 
         boolean isPoseActionAnim = animationId.contains("ult_activate") || animationId.contains("ultimate_activate") || animationId.contains("ult_deactivate") || animationId.contains("ultimate_deactivate");
-        boolean isActionAnim = animationId.contains("action") || isBash || animationId.contains("charge");
         boolean isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
+        boolean isBash = animationId.contains("bash") && !isAttackAnim;
+        boolean isActionAnim = animationId.contains("action") || isBash || animationId.contains("charge");
 
         if (isParkour) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);

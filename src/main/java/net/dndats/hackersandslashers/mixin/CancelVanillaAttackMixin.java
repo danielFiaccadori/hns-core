@@ -23,6 +23,13 @@ public abstract class CancelVanillaAttackMixin {
 
         if (player == null) return;
 
+        if (player.isBlocking() && ItemHelper.isHoldingCombatItem(player)) {
+            hns$triggerCombo();
+            cir.setReturnValue(false);
+            cir.cancel();
+            return;
+        }
+
         if (!ItemHelper.isMeleeWeapon(player.getMainHandItem())) {
             return;
         }

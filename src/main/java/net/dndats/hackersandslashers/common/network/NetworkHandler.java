@@ -7,6 +7,8 @@ import net.dndats.hackersandslashers.common.network.packets.*;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketAwardGlitchAchievement;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -56,7 +58,6 @@ public class NetworkHandler {
 
         // Register C2S packets
         addPayload(C2S_PacketServerCancelAnimation.TYPE, C2S_PacketServerCancelAnimation.STREAM_CODEC, C2S_PacketServerCancelAnimation::handleData, NetworkDirection.TO_SERVER);
-        addPayload(C2S_PacketServerBashExecute.TYPE, C2S_PacketServerBashExecute.STREAM_CODEC, C2S_PacketServerBashExecute::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerBreakFree.TYPE, C2S_PacketServerBreakFree.STREAM_CODEC, C2S_PacketServerBreakFree::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketPerformAttack.TYPE, C2S_PacketPerformAttack.STREAM_CODEC, C2S_PacketPerformAttack::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSyncCollisionModifier.TYPE, C2S_PacketSyncCollisionModifier.STREAM_CODEC, C2S_PacketSyncCollisionModifier::handleData, NetworkDirection.TO_SERVER);
@@ -71,17 +72,16 @@ public class NetworkHandler {
         addPayload(C2S_PacketButterfingers.TYPE, C2S_PacketButterfingers.STREAM_CODEC, C2S_PacketButterfingers::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketParkourHit.TYPE, C2S_PacketParkourHit.STREAM_CODEC, C2S_PacketParkourHit::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketGrappleState.TYPE, C2S_PacketGrappleState.STREAM_CODEC, C2S_PacketGrappleState::handle, NetworkDirection.TO_SERVER);
-        addPayload(net.dndats.hackersandslashers.common.network.packets.C2S_PacketAwardGlitchAchievement.TYPE, net.dndats.hackersandslashers.common.network.packets.C2S_PacketAwardGlitchAchievement.STREAM_CODEC, net.dndats.hackersandslashers.common.network.packets.C2S_PacketAwardGlitchAchievement::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketAwardGlitchAchievement.TYPE, C2S_PacketAwardGlitchAchievement.STREAM_CODEC, C2S_PacketAwardGlitchAchievement::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketConsumeStyle.TYPE, C2S_PacketConsumeStyle.STREAM_CODEC, C2S_PacketConsumeStyle::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketConsumeUltimateAttack.TYPE, C2S_PacketConsumeUltimateAttack.STREAM_CODEC, C2S_PacketConsumeUltimateAttack::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketPlayAnimationSound.TYPE, C2S_PacketPlayAnimationSound.STREAM_CODEC, C2S_PacketPlayAnimationSound::handleData, NetworkDirection.TO_SERVER);
 
         // Register BIDIRECTIONAL packets
         addPayload(C2S_PacketSetPlayerParry.TYPE, C2S_PacketSetPlayerParry.STREAM_CODEC, C2S_PacketSetPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);
-        addPayload(C2S_PacketTriggerPlayerBash.TYPE, C2S_PacketTriggerPlayerBash.STREAM_CODEC, C2S_PacketTriggerPlayerBash::handleData, NetworkDirection.BIDIRECTIONAL);
         addPayload(C2S_PacketTriggerPlayerParry.TYPE, C2S_PacketTriggerPlayerParry.STREAM_CODEC, C2S_PacketTriggerPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);
         addPayload(C2S_PacketTriggerPlayerDodge.TYPE, C2S_PacketTriggerPlayerDodge.STREAM_CODEC, C2S_PacketTriggerPlayerDodge::handleData, NetworkDirection.BIDIRECTIONAL);
-        addPayload(net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable.TYPE, net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable.STREAM_CODEC, net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable::handleData, NetworkDirection.BIDIRECTIONAL);
+        addPayload(C2S_PacketSetInvulnerable.TYPE, C2S_PacketSetInvulnerable.STREAM_CODEC, C2S_PacketSetInvulnerable::handleData, NetworkDirection.BIDIRECTIONAL);
         addPayload(C2S_PacketPlayerComboData.TYPE, C2S_PacketPlayerComboData.STREAM_CODEC, C2S_PacketPlayerComboData::handleData, NetworkDirection.BIDIRECTIONAL);
         addPayload(C2S_PacketStartPowerAttack.TYPE, C2S_PacketStartPowerAttack.STREAM_CODEC, C2S_PacketStartPowerAttack::handleData, NetworkDirection.BIDIRECTIONAL);
         addPayload(C2S_PacketEnergySync.TYPE, C2S_PacketEnergySync.STREAM_CODEC, C2S_PacketEnergySync::handleData, NetworkDirection.BIDIRECTIONAL);
