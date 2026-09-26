@@ -78,14 +78,12 @@ public class OverlayHelper {
         int textureSize = 15;
         int halfTexture = textureSize / 2;
 
-        int posX;
+        int posX = (width / 2) - halfTexture - 1;
         int posY;
 
         if (ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.CROSSHAIR) {
-            posX = (width / 2) - halfTexture - 1;
             posY = (height / 2) - textureSize + 7;
         } else {
-            posX = (width / 2) - halfTexture;
             posY = ((height / 2) - textureSize) - 30;
         }
 

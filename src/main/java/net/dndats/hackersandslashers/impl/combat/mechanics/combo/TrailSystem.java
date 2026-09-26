@@ -197,11 +197,13 @@ public class TrailSystem {
         }
     }
 
-    public static void spawnImpactParticle(Vector3f exactHitPos, Vector3f moveDir, float weaponLength, int weaponColor, boolean isMirrored, boolean isLeftHand, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
+    public static void spawnImpactParticle(net.minecraft.world.entity.LivingEntity player, net.minecraft.world.item.ItemStack attackItem, Vector3f exactHitPos, Vector3f moveDir, float weaponLength, int weaponColor, boolean isMirrored, boolean isLeftHand, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
         if (trailOverride == null || trailOverride.base_trail == null) return;
         net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailOverride.base_trail);
         if (def != null && def.getImpactParticle() != null) {
-            net.dndats.hackersandslashers.datapacks.models.TrailLayer impactLayer = def.getImpactParticle();
+            net.dndats.hackersandslashers.datapacks.models.TrailLayer baseLayer = def.getImpactParticle();
+            net.dndats.hackersandslashers.datapacks.models.TrailLayer impactLayer = baseLayer.resolveVariant(player, attackItem);
+            if (impactLayer == null) return;
             
             java.util.Random rand = new java.util.Random();
             List<ResourceLocation> texs = impactLayer.getTextures();
@@ -263,14 +265,16 @@ public class TrailSystem {
      * Appends segments to the current surface trail.
      * If there is no active trail, a new one is created.
      */
-    public static void appendSurfaceTrailSegments(List<SurfaceTrailSegment> newSegments, float sliceThickness, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
+    public static void appendSurfaceTrailSegments(net.minecraft.world.entity.LivingEntity player, net.minecraft.world.item.ItemStack attackItem, List<SurfaceTrailSegment> newSegments, float sliceThickness, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
         if (trailOverride == null || trailOverride.base_trail == null || newSegments.isEmpty()) return;
 
         if (currentSurfaceTrail == null || currentSurfaceTrail.sealTime != -1) {
             net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailOverride.base_trail);
             if (def == null || def.getTerrainSliceParticle() == null) return;
 
-            net.dndats.hackersandslashers.datapacks.models.TrailLayer sliceLayer = def.getTerrainSliceParticle();
+            net.dndats.hackersandslashers.datapacks.models.TrailLayer baseSliceLayer = def.getTerrainSliceParticle();
+            net.dndats.hackersandslashers.datapacks.models.TrailLayer sliceLayer = baseSliceLayer.resolveVariant(player, attackItem);
+            if (sliceLayer == null) return;
             
             // Apply overrides
             float duration = sliceLayer.getDurationMultiplier();
@@ -453,20 +457,15 @@ public class TrailSystem {
             if (def != null) {
                 if (def.getLayers() != null && !def.getLayers().isEmpty()) {
                     java.util.Random rand = new java.util.Random();
-                    for (net.dndats.hackersandslashers.datapacks.models.TrailLayer layer : def.getLayers()) {
-                        if (layer.getCondition() != null && !layer.getCondition().isEmpty()) {
-                            if (living == null) continue;
-                            boolean hasEnchantment = false;
-                            try {
-                                boolean isMainHand = (living.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
-                                ItemStack attackItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
-                                var holder = net.dndats.hackersandslashers.utils.helper.ItemHelper.getEnchantmentHolder(living.level(), layer.getCondition());
-                                if (attackItem.getEnchantmentLevel(holder) > 0) {
-                                    hasEnchantment = true;
-                                }
-                            } catch (Exception ignored) {}
-                            if (!hasEnchantment) continue;
+                    for (net.dndats.hackersandslashers.datapacks.models.TrailLayer baseLayer : def.getLayers()) {
+                        net.minecraft.world.item.ItemStack attackItem = null;
+                        if (living != null) {
+                            boolean isMainHand = (living.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
+                            attackItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
                         }
+                        
+                        net.dndats.hackersandslashers.datapacks.models.TrailLayer layer = baseLayer.resolveVariant(living, attackItem);
+                        if (layer == null) continue;
 
                         List<ResourceLocation> texs = layer.getTextures();
                         ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;

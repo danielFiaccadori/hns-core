@@ -14,11 +14,11 @@
         "hackersandslashers:hns_weapon_bash_event": {
             "oneHanded": [
                 {
-                    "attack": "hackersandslashers:hnsattack_shield_bash",
+                    "attack": "hackersandslashers:hnsattack_shield_attack",
                     "damage_multiplier": 1.0,
                     "knockback_multiplier": 2.0,
                     "haste": 1,
-                    "energyCost": 5.0,
+                    "energyCost": 2.0,
                     "attackMovespeedReduction": 0.8,
                     "trailParticle": "hackersandslashers:trail_shield",
                     "sounds": [
@@ -39,12 +39,12 @@
             ],
             "dualHanded": [
                 {
-                    "attack": "hackersandslashers:hnsattack_shield_bash",
+                    "attack": "hackersandslashers:hnsattack_shield_attack",
                     "damage_multiplier": 1.0,
                     "knockback_multiplier": 2.0,
                     "haste": 1,
                     "used_hand": "RIGHT",
-                    "energyCost": 5.0,
+                    "energyCost": 2.0,
                     "attackMovespeedReduction": 0.8,
                     "trailParticle": "hackersandslashers:trail_shield",
                     "sounds": [
@@ -63,12 +63,12 @@
                     }
                 },
                 {
-                    "attack": "hackersandslashers:hnsattack_shield_bash",
+                    "attack": "hackersandslashers:hnsattack_shield_attack",
                     "damage_multiplier": 1.0,
                     "knockback_multiplier": 2.0,
                     "haste": 1,
                     "used_hand": "LEFT",
-                    "energyCost": 5.0,
+                    "energyCost": 2.0,
                     "attackMovespeedReduction": 0.8,
                     "trailParticle": "hackersandslashers:trail_shield",
                     "sounds": [

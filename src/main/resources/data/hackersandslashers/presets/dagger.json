@@ -45,12 +45,17 @@
         "onWalk": "hackersandslashers:hns_dagger_walk",
         "onKickOff": "hackersandslashers:one_handed_kick_off",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
-        "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_double_handed_backwards",
         "onUltimateStance": {
             "onUltimateStanceActivate": "hackersandslashers:dagger_ultimate_activate"
         },
-        "onParry": "hackersandslashers:hns_dagger_parry"
+        "onParry": "hackersandslashers:hns_dagger_parry",
+        "oneHanded": {
+            "onPowerCharge": "hackersandslashers:charge_slicer"
+        },
+        "dualHanded": {
+            "onPowerCharge": "hackersandslashers:charge_double_handed_backwards"
+        },
+        "twoHanded": {}
     },
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {
@@ -172,6 +177,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "required_level": 5,
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
@@ -202,6 +208,7 @@
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                         "used_hand": "RIGHT",
+                        "required_level": 5,
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -231,6 +238,7 @@
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                         "used_hand": "RIGHT",
+                        "required_level": 5,
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -260,6 +268,7 @@
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                         "used_hand": "RIGHT",
+                        "required_level": 5,
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -289,6 +298,7 @@
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                         "used_hand": "RIGHT",
+                        "required_level": 5,
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -317,6 +327,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "required_level": 5,
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {

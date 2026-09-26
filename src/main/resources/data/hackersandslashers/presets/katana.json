@@ -43,9 +43,14 @@
         "onDash": "one_handed_katana_dash",
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onSprint": "hackersandslashers:hns_katana_sprint",
-        "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",
-        "onParry": "hackersandslashers:parry_generic"
+        "onParry": "hackersandslashers:parry_generic",
+        "oneHanded": {
+            "onPowerCharge": "hackersandslashers:charge_slicer"
+        },
+        "dualHanded": {
+            "onPowerCharge": "hackersandslashers:charge_slicer"
+        },
+        "twoHanded": {}
     },
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {
@@ -296,5 +301,5 @@
             "dualHanded": []
         }
     },
-    "handedness": "TWO_HANDED"
+    "handedness": "ONE_HANDED"
 }

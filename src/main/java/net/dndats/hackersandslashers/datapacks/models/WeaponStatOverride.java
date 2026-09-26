@@ -152,10 +152,44 @@ public class WeaponStatOverride {
         public Float bashKnockbackMultiplier = null;
     }
 
+    public static class ProgressionScalingData {
+        public static class AttributeScalingConfig {
+            public float incrementPerLevel = 0.0f;
+            public float cap = 0.0f;
+
+            public static AttributeScalingConfig fromJson(JsonObject json) {
+                AttributeScalingConfig config = new AttributeScalingConfig();
+                if (json.has("increment_per_level")) config.incrementPerLevel = json.get("increment_per_level").getAsFloat();
+                if (json.has("cap")) config.cap = json.get("cap").getAsFloat();
+                return config;
+            }
+        }
+
+        public String experienceCurve = "linear";
+        public java.util.Map<String, AttributeScalingConfig> attributes = new java.util.HashMap<>();
+
+        public static ProgressionScalingData fromJson(JsonObject json) {
+            ProgressionScalingData data = new ProgressionScalingData();
+            if (json.has("experience_curve")) data.experienceCurve = json.get("experience_curve").getAsString();
+            if (json.has("attributes")) {
+                JsonObject attrJson = json.getAsJsonObject("attributes");
+                for (String key : attrJson.keySet()) {
+                    data.attributes.put(key, AttributeScalingConfig.fromJson(attrJson.getAsJsonObject(key)));
+                }
+            }
+            return data;
+        }
+    }
+
     /**
      * Nested combat attributes (crit, range, penetration).
      */
     public WeaponAttributes weaponAttributes = null;
+
+    /**
+     * Scaling configuration for attributes based on the weapon's level.
+     */
+    public ProgressionScalingData progressionScaling = null;
 
     /**
      * Model scale override. Can be defined as a single float or a 3D scale vector [x, y, z].
@@ -317,9 +351,7 @@ public class WeaponStatOverride {
         /** Grapple hold animation identifier. */
         public StanceAnimation onGrappleHold;
         /** One-handed power attack charge animation identifier. */
-        public StanceAnimation onPowerChargeOneHanded;
-        /** Dual-handed power attack charge animation identifier. */
-        public StanceAnimation onPowerChargeDualHanded;
+        public StanceAnimation onPowerCharge;
         
         public StanceAnimation onItemUse;
         public StanceAnimation onItemRelease;
@@ -328,6 +360,29 @@ public class WeaponStatOverride {
         public java.util.Map<String, StanceAnimation> onUltimateStance = new java.util.HashMap<>();
         
         public java.util.Map<String, StanceAnimation> mounted = new java.util.HashMap<>();
+
+        public java.util.Map<String, StanceAnimation> oneHanded = new java.util.HashMap<>();
+        public java.util.Map<String, StanceAnimation> dualHanded = new java.util.HashMap<>();
+        public java.util.Map<String, StanceAnimation> twoHanded = new java.util.HashMap<>();
+
+        private String getContextualAnim(Player player, boolean isFirstPerson, String key, StanceAnimation fallback) {
+            if (isMounted(player) && mounted.containsKey(key)) return mounted.get(key).get(isFirstPerson);
+            if (hasUltimateStance(player) && onUltimateStance.containsKey(key)) return onUltimateStance.get(key).get(isFirstPerson);
+
+            if (player != null) {
+                boolean dual = net.dndats.hackersandslashers.utils.helper.ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
+                if (dual && dualHanded.containsKey(key)) return dualHanded.get(key).get(isFirstPerson);
+                
+                boolean offhandEmpty = player.getOffhandItem().isEmpty();
+                net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride mainStats = net.dndats.hackersandslashers.utils.helper.ItemHelper.resolvePresetStats(player.getMainHandItem());
+                boolean isTwoHanded = mainStats != null && mainStats.handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED && offhandEmpty;
+                
+                if (isTwoHanded && twoHanded.containsKey(key)) return twoHanded.get(key).get(isFirstPerson);
+                if (!isTwoHanded && oneHanded.containsKey(key)) return oneHanded.get(key).get(isFirstPerson);
+            }
+            return fallback != null ? fallback.get(isFirstPerson) : null;
+        }
+
 
         private boolean hasUltimateStance(Player player) {
             return player != null && !onUltimateStance.isEmpty() && net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
@@ -345,10 +400,8 @@ public class WeaponStatOverride {
         public String getOnIdle(Player player) {
             return getOnIdle(player, false);
         }
-        public String getOnIdle(Player player, boolean isFirstPerson) { 
-            if (isMounted(player) && mounted.containsKey("onIdle")) return mounted.get("onIdle").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onIdle")) return onUltimateStance.get("onIdle").get(isFirstPerson);
-            return onIdle != null ? onIdle.get(isFirstPerson) : null;
+        public String getOnIdle(Player player, boolean isFirstPerson) {
+            return getContextualAnim(player, isFirstPerson, "onIdle", onIdle);
         }
 
         
@@ -362,10 +415,7 @@ public class WeaponStatOverride {
             return getOnWalk(player, false);
         }
         public String getOnWalk(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onWalk")) return mounted.get("onWalk").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onWalk")) return onUltimateStance.get("onWalk").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onIdle")) return onUltimateStance.get("onIdle").get(isFirstPerson);
-            return onWalk != null && onWalk.get(isFirstPerson) != null ? onWalk.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : "idle");
+            return getContextualAnim(player, isFirstPerson, "onWalk", onWalk);
         }
 
         /**
@@ -377,9 +427,7 @@ public class WeaponStatOverride {
             return getOnSprint(player, false);
         }
         public String getOnSprint(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onSprint")) return mounted.get("onSprint").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onSprint")) return onUltimateStance.get("onSprint").get(isFirstPerson);
-            return onSprint != null && onSprint.get(isFirstPerson) != null ? onSprint.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : getOnWalk(player, false));
+            return getContextualAnim(player, isFirstPerson, "onSprint", onSprint);
         }
 
         /**
@@ -391,117 +439,98 @@ public class WeaponStatOverride {
             return getOnSneak(player, false);
         }
         public String getOnSneak(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onSneak")) return mounted.get("onSneak").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onSneak")) return onUltimateStance.get("onSneak").get(isFirstPerson);
-            return onSneak != null && onSneak.get(isFirstPerson) != null ? onSneak.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : "idle");
+            return getContextualAnim(player, isFirstPerson, "onSneak", onSneak);
         }
 
         public String getOnRoll(Player player) {
             return getOnRoll(player, false);
         }
         public String getOnRoll(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onRoll")) return mounted.get("onRoll").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onRoll")) return onUltimateStance.get("onRoll").get(isFirstPerson);
-            return onRoll != null ? onRoll.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onRoll", onRoll);
         }
 
         public String getOnDash(Player player) {
             return getOnDash(player, false);
         }
         public String getOnDash(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onDash")) return mounted.get("onDash").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onDash")) return onUltimateStance.get("onDash").get(isFirstPerson);
-            return onDash != null ? onDash.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onDash", onDash);
         }
 
         public String getOnKickOff(Player player) {
             return getOnKickOff(player, false);
         }
         public String getOnKickOff(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onKickOff")) return mounted.get("onKickOff").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onKickOff")) return onUltimateStance.get("onKickOff").get(isFirstPerson);
-            return onKickOff != null ? onKickOff.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onKickOff", onKickOff);
         }
 
         public String getOnAirDash(Player player) {
             return getOnAirDash(player, false);
         }
         public String getOnAirDash(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onAirDash")) return mounted.get("onAirDash").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onAirDash")) return onUltimateStance.get("onAirDash").get(isFirstPerson);
-            return onAirDash != null ? onAirDash.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onAirDash", onAirDash);
         }
 
         public String getOnAirRoll(Player player) {
             return getOnAirRoll(player, false);
         }
         public String getOnAirRoll(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onAirRoll")) return mounted.get("onAirRoll").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onAirRoll")) return onUltimateStance.get("onAirRoll").get(isFirstPerson);
-            return onAirRoll != null ? onAirRoll.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onAirRoll", onAirRoll);
         }
 
         public String getOnVault(Player player) {
             return getOnVault(player, false);
         }
         public String getOnVault(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onVault")) return mounted.get("onVault").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onVault")) return onUltimateStance.get("onVault").get(isFirstPerson);
-            return onVault != null ? onVault.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onVault", onVault);
         }
 
                 public String getOnParry(Player player) {
             return getOnParry(player, false);
         }
         public String getOnParry(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onParry")) return mounted.get("onParry").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onParry")) return onUltimateStance.get("onParry").get(isFirstPerson);
-            return onParry != null ? onParry.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onParry", onParry);
         }
 
         public String getOnBash(Player player) {
             return getOnBash(player, false);
         }
         public String getOnBash(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onBash")) return mounted.get("onBash").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onBash")) return onUltimateStance.get("onBash").get(isFirstPerson);
-            return onBash != null ? onBash.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onBash", onBash);
+        }
+
+        public String getOnPowerCharge(Player player) {
+            return getOnPowerCharge(player, false);
+        }
+        public String getOnPowerCharge(Player player, boolean isFirstPerson) {
+            return getContextualAnim(player, isFirstPerson, "onPowerCharge", onPowerCharge);
         }
 
         public String getOnGrappleHold(Player player) {
             return getOnGrappleHold(player, false);
         }
         public String getOnGrappleHold(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onGrappleHold")) return mounted.get("onGrappleHold").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onGrappleHold")) return onUltimateStance.get("onGrappleHold").get(isFirstPerson);
-            return onGrappleHold != null && onGrappleHold.get(isFirstPerson) != null ? onGrappleHold.get(isFirstPerson) : (isFirstPerson ? getOnIdle(player, true) : "hns_one_handed_grapple");
+            return getContextualAnim(player, isFirstPerson, "onGrappleHold", onGrappleHold);
         }
         
         public String getOnItemUse(Player player) {
             return getOnItemUse(player, false);
         }
         public String getOnItemUse(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onItemUse")) return mounted.get("onItemUse").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onItemUse")) return onUltimateStance.get("onItemUse").get(isFirstPerson);
-            return onItemUse != null ? onItemUse.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onItemUse", onItemUse);
         }
 
         public String getOnItemRelease(Player player) {
             return getOnItemRelease(player, false);
         }
         public String getOnItemRelease(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onItemRelease")) return mounted.get("onItemRelease").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onItemRelease")) return onUltimateStance.get("onItemRelease").get(isFirstPerson);
-            return onItemRelease != null ? onItemRelease.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onItemRelease", onItemRelease);
         }
 
         public String getOnRightClickItem(Player player) {
             return getOnRightClickItem(player, false);
         }
         public String getOnRightClickItem(Player player, boolean isFirstPerson) {
-            if (isMounted(player) && mounted.containsKey("onRightClickItem")) return mounted.get("onRightClickItem").get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey("onRightClickItem")) return onUltimateStance.get("onRightClickItem").get(isFirstPerson);
-            return onRightClickItem != null ? onRightClickItem.get(isFirstPerson) : null;
+            return getContextualAnim(player, isFirstPerson, "onRightClickItem", onRightClickItem);
         }
 
         /**
@@ -532,8 +561,7 @@ public class WeaponStatOverride {
             if (json.has("onParry")) stances.onParry = StanceAnimation.fromJson(json.get("onParry"));
             
             if (json.has("onGrappleHold")) stances.onGrappleHold = StanceAnimation.fromJson(json.get("onGrappleHold"));
-            if (json.has("onPowerChargeOneHanded")) stances.onPowerChargeOneHanded = StanceAnimation.fromJson(json.get("onPowerChargeOneHanded"));
-            if (json.has("onPowerChargeDualHanded")) stances.onPowerChargeDualHanded = StanceAnimation.fromJson(json.get("onPowerChargeDualHanded"));
+            if (json.has("onPowerCharge")) stances.onPowerCharge = StanceAnimation.fromJson(json.get("onPowerCharge"));
             
             if (json.has("onItemUse")) stances.onItemUse = StanceAnimation.fromJson(json.get("onItemUse"));
             if (json.has("onItemRelease")) stances.onItemRelease = StanceAnimation.fromJson(json.get("onItemRelease"));
@@ -546,6 +574,26 @@ public class WeaponStatOverride {
                 }
             }
             
+            
+            if (json.has("oneHanded")) {
+                JsonObject obj = json.getAsJsonObject("oneHanded");
+                for (java.util.Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                    stances.oneHanded.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
+                }
+            }
+            if (json.has("dualHanded")) {
+                JsonObject obj = json.getAsJsonObject("dualHanded");
+                for (java.util.Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                    stances.dualHanded.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
+                }
+            }
+            if (json.has("twoHanded")) {
+                JsonObject obj = json.getAsJsonObject("twoHanded");
+                for (java.util.Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                    stances.twoHanded.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
+                }
+            }
+
             if (json.has("mounted")) {
                 JsonObject mountedJson = json.getAsJsonObject("mounted");
                 for (java.util.Map.Entry<String, JsonElement> entry : mountedJson.entrySet()) {
@@ -584,9 +632,7 @@ public class WeaponStatOverride {
             merged.onParry = this.onParry != null ? this.onParry.mergeWith(fallback.onParry) : fallback.onParry;
             
             merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold.mergeWith(fallback.onGrappleHold) : fallback.onGrappleHold;
-            merged.onPowerChargeOneHanded = this.onPowerChargeOneHanded != null ? this.onPowerChargeOneHanded.mergeWith(fallback.onPowerChargeOneHanded) : fallback.onPowerChargeOneHanded;
-            merged.onPowerChargeDualHanded = this.onPowerChargeDualHanded != null ? this.onPowerChargeDualHanded.mergeWith(fallback.onPowerChargeDualHanded) : fallback.onPowerChargeDualHanded;
-            
+            merged.onPowerCharge = this.onPowerCharge != null ? this.onPowerCharge.mergeWith(fallback.onPowerCharge) : fallback.onPowerCharge;
             merged.onItemUse = this.onItemUse != null ? this.onItemUse.mergeWith(fallback.onItemUse) : fallback.onItemUse;
             merged.onItemRelease = this.onItemRelease != null ? this.onItemRelease.mergeWith(fallback.onItemRelease) : fallback.onItemRelease;
             merged.onRightClickItem = this.onRightClickItem != null ? this.onRightClickItem.mergeWith(fallback.onRightClickItem) : fallback.onRightClickItem;
@@ -812,6 +858,26 @@ public class WeaponStatOverride {
      * @param json the root JSON object
      * @return the deserialized {@link WeaponStatOverride}
      */
+    public boolean hasProgressionRequirements() {
+        if (this.progressionScaling != null) return true;
+        if (this.moveset != null && this.moveset.actions != null) {
+            for (MovesetActionData actionData : this.moveset.actions.values()) {
+                if (actionData == null) continue;
+                if (actionData.oneHanded != null) {
+                    for (WeaponComboStep step : actionData.oneHanded) {
+                        if (step != null && (step.requiredLevel > 0 || (step.onPowerAttack != null && step.onPowerAttack.requiredLevel > 0))) return true;
+                    }
+                }
+                if (actionData.dualHanded != null) {
+                    for (WeaponComboStep step : actionData.dualHanded) {
+                        if (step != null && (step.requiredLevel > 0 || (step.onPowerAttack != null && step.onPowerAttack.requiredLevel > 0))) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     public static WeaponStatOverride fromJson(JsonObject json) {
         WeaponStatOverride override = new WeaponStatOverride();
 
@@ -920,6 +986,10 @@ public class WeaponStatOverride {
 
         if (json.has("tooltipData")) {
             override.tooltipData = TooltipData.fromJson(json.getAsJsonObject("tooltipData"));
+        }
+
+        if (json.has("progression_scaling")) {
+            override.progressionScaling = ProgressionScalingData.fromJson(json.getAsJsonObject("progression_scaling"));
         }
 
         return override;

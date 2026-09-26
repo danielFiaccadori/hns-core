@@ -265,7 +265,7 @@ public class BladeTracker {
         AABB attackBox = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
 
 
-        checkBlockCollisions(player, attackBox, currentShape, lastBase, lastTip, currentBase, currentTip);
+        checkBlockCollisions(player, isLeftHand, attackBox, currentShape, lastBase, lastTip, currentBase, currentTip);
 
         List<Entity> candidates = player.level().getEntities(
                 player,
@@ -373,13 +373,19 @@ public class BladeTracker {
                     if (activeTrail != null) {
                         Vector3f moveDir = new Vector3f(currentTip).sub(lastTip);
                         float trailLength = currentBase.distance(currentTip);
+                        
+                        boolean isMainHand = (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) == isLeftHand;
+                        net.minecraft.world.item.ItemStack attackItem = isMainHand ? player.getMainHandItem() : player.getOffhandItem();
+                        
                         TrailSystem.spawnImpactParticle(
+                            player,
+                            attackItem,
                             new Vector3f((float)exactHitPos.x, (float)exactHitPos.y, (float)exactHitPos.z),
                             moveDir,
                             trailLength,
                             activeTrail.color,
                             activeTrail.isMirrored,
-                            activeTrail.isLeftHand,
+                            isLeftHand,
                             activeTrail.trailOverride
                         );
                     }
@@ -413,7 +419,7 @@ public class BladeTracker {
      */
     private record TerrainSliceHit(Vec3 hitPos, Direction face, BlockPos blockPos, AABB blockAABB, int blockColor) {}
 
-    private static void checkBlockCollisions(Player player, AABB attackBox, HitType currentShape, Vector3f lastBase, Vector3f lastTip, Vector3f currentBase, Vector3f currentTip) {
+    private static void checkBlockCollisions(Player player, boolean isLeftHand, AABB attackBox, HitType currentShape, Vector3f lastBase, Vector3f lastTip, Vector3f currentBase, Vector3f currentTip) {
         Level level = player.level();
         Vec3 center = attackBox.getCenter();
 
@@ -538,7 +544,7 @@ public class BladeTracker {
         // Add dynamic surface trail segments for this frame's sweep quad
         if (hasNewSliceHits && !frameHits.isEmpty()) {
             Vector3f[] sweepQuad = new Vector3f[]{lastBase, lastTip, currentTip, currentBase};
-            spawnTerrainSlice(player, frameHits, sweepQuad);
+            spawnTerrainSlice(player, isLeftHand, frameHits, sweepQuad);
         }
     }
 
@@ -623,7 +629,7 @@ public class BladeTracker {
      * Spawns terrain slice particles by calculating the intersection of the blade's sweep quad
      * with each block face. The resulting segments form a continuous ribbon.
      */
-    private static void spawnTerrainSlice(Player player, List<TerrainSliceHit> hits, Vector3f[] sweepQuad) {
+    private static void spawnTerrainSlice(Player player, boolean isLeftHand, List<TerrainSliceHit> hits, Vector3f[] sweepQuad) {
         if (hits.isEmpty()) return;
 
         net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride = getActiveTrailOverride(player);
@@ -661,7 +667,9 @@ public class BladeTracker {
         }
 
         float sliceThickness = 0.3f;
-        net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem.appendSurfaceTrailSegments(segments, sliceThickness, trailOverride);
+        boolean isMainHand = (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) == isLeftHand;
+        net.minecraft.world.item.ItemStack attackItem = isMainHand ? player.getMainHandItem() : player.getOffhandItem();
+        net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem.appendSurfaceTrailSegments(player, attackItem, segments, sliceThickness, trailOverride);
     }
     
     private static List<Vector3f> getQuadPlaneIntersections(Vector3f[] quad, Vector3f planeP, Vector3f planeN) {

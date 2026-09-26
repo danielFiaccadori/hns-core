@@ -79,11 +79,16 @@ public class CameraEffects {
     private static float lastDodgePitch = 0f;
 
     // ================= HEIGHT SYNC =================
-    // Sincroniza a altura da câmera com as animações de ataque.
+    // Sincroniza a altura e a profundidade da câmera com as animações de ataque.
     private static float currentAnimYOffset = 0f;
+    private static float currentAnimZOffset = 0f;
 
     public static float getCurrentAnimYOffset() {
         return currentAnimYOffset;
+    }
+
+    public static float getCurrentAnimZOffset() {
+        return currentAnimZOffset;
     }
 
     // ================= PUBLIC API =================
@@ -234,6 +239,7 @@ public class CameraEffects {
             // Se a animação parou de atualizar o valor (já se passaram mais de 3 ticks desde o ultimo update)
             if (player.tickCount - state.lastCameraOffsetUpdateTick > 3) {
                 state.currentCameraYOffset = 0f; // Força decaimento
+                state.currentCameraZOffset = 0f;
             }
         }
     }
@@ -285,15 +291,19 @@ public class CameraEffects {
             }
         }
 
-        // 4. Height Sync (Anim Body Y Offset)
+        // 4. Height Sync (Anim Body Y and Z Offset)
         if (mc.options.getCameraType().isFirstPerson()) {
             net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(mc.player);
             if (state != null) {
-                // Smoothing at frame leve
-                float target = state.currentCameraYOffset;
-                if (Float.isNaN(target) || Float.isInfinite(target)) target = 0.0f;
+                // Smoothing at frame level
+                float targetY = state.currentCameraYOffset;
+                float targetZ = state.currentCameraZOffset;
+                if (Float.isNaN(targetY) || Float.isInfinite(targetY)) targetY = 0.0f;
+                if (Float.isNaN(targetZ) || Float.isInfinite(targetZ)) targetZ = 0.0f;
                 if (Float.isNaN(currentAnimYOffset) || Float.isInfinite(currentAnimYOffset)) currentAnimYOffset = 0.0f;
-                currentAnimYOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimYOffset, target);
+                if (Float.isNaN(currentAnimZOffset) || Float.isInfinite(currentAnimZOffset)) currentAnimZOffset = 0.0f;
+                currentAnimYOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimYOffset, targetY);
+                currentAnimZOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimZOffset, targetZ);
             }
         }
     }

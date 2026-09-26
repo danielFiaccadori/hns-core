@@ -15,7 +15,10 @@
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
         "onVault": "roll_front",
-        "onGrappleHold": "hackersandslashers:hns_one_handed_grapple"
+        "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+        "oneHanded": {},
+        "dualHanded": {},
+        "twoHanded": {}
     },
     "moveset": {
         "hackersandslashers:hns_weapon_attack_event": {

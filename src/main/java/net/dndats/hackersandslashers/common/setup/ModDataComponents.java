@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.SoulWeaponData;
+import net.dndats.hackersandslashers.common.data.WeaponBondingData;
 import net.dndats.hackersandslashers.common.data.WeaponStatsData;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +30,14 @@ public class ModDataComponents {
                     builder -> builder
                             .persistent(WeaponStatsData.CODEC)
                             .networkSynchronized(WeaponStatsData.STREAM_CODEC)
+            );
+
+    public static final Supplier<DataComponentType<WeaponBondingData>> WEAPON_BONDING =
+            REGISTRAR.registerComponentType(
+                    "weapon_bonding",
+                    builder -> builder
+                            .persistent(WeaponBondingData.CODEC)
+                            .networkSynchronized(WeaponBondingData.STREAM_CODEC)
             );
 
     public static void register(IEventBus eventBus) {

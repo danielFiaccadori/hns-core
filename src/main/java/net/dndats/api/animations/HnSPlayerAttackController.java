@@ -426,7 +426,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             super.get3DTransform(bone);
 
             String name = bone.getName();
-            if (name.equals("body") || name.equals("torso")) {
+            if (name.equals("body")) {
                 ClientCombatState state = ComboManager.getState(player);
                 float boneY = bone.getPosY();
 
@@ -436,20 +436,26 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                     boneY -= state.fpCameraYOffset;
                 }
 
-                if (name.equals("body")) {
-                    bodyOffset = boneY / 16.0f;
-                } else if (name.equals("torso")) {
-                    torsoOffset = boneY / 16.0f;
-                }
+                float posYOffset = boneY / 16.0f;
+                // A posição Z na animação (Blockbench) para frente é geralmente negativa (-Z).
+                // Como nosso cálculo no Mixin espera valores positivos para ir para frente, invertemos aqui:
+                float posZOffset = -bone.getPosZ() / 16.0f;
+                float pitch = bone.getRotX();
+
+                float distanceToHead = 0.75f;
+                float rotYOffset = (float) ((Math.cos(pitch) - 1.0) * distanceToHead);
+                float rotZOffset = (float) (Math.sin(pitch) * distanceToHead);
 
                 if (state != null) {
                     if (state.currentRootMotionAnim != null) {
                         // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double
                         // jump.
                         state.currentCameraYOffset = 0f;
+                        state.currentCameraZOffset = 0f;
                     } else {
                         // Physical Root Motion is OFF: apply Visual Camera Sync!
-                        state.currentCameraYOffset = bodyOffset + torsoOffset;
+                        state.currentCameraYOffset = posYOffset + rotYOffset;
+                        state.currentCameraZOffset = posZOffset + rotZOffset;
                         state.lastCameraOffsetUpdateTick = player.tickCount;
                     }
                 }

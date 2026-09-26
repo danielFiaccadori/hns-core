@@ -26,13 +26,18 @@
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
-        "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",
         "mounted": {
             "onIdle": "hackersandslashers:one_handed_mounted_idle",
             "onWalk": "hackersandslashers:one_handed_mounted_walk",
             "onSprint": "hackersandslashers:one_handed_mounted_sprint"
-        }
+        },
+        "oneHanded": {
+            "onPowerCharge": "hackersandslashers:charge_slicer"
+        },
+        "dualHanded": {
+            "onPowerCharge": "hackersandslashers:charge_slicer"
+        },
+        "twoHanded": {}
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {

@@ -44,15 +44,20 @@
         "onSprint": "hackersandslashers:dual_handed_sprint",
         "onSneak": "hackersandslashers:dual_handed_sneak",
         "onBash": "hackersandslashers:bash",
-        "onPowerChargeOneHanded": "hackersandslashers:charge_side",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_side",
         "onUltimateStance": {
             "onUltimateStanceActivate": "hackersandslashers:battleaxe_ultimate_activate",
             "onIdle": "hackersandslashers:battleaxe_ultimate_active_idle",
             "onSprint": "hackersandslashers:battleaxe_ultimate_active_sprint",
             "onWalk": "hackersandslashers:battleaxe_ultimate_active_walk"
         },
-        "onParry": "hackersandslashers:parry_heavy"
+        "onParry": "hackersandslashers:parry_heavy",
+        "oneHanded": {
+            "onPowerCharge": "hackersandslashers:charge_side"
+        },
+        "dualHanded": {
+            "onPowerCharge": "hackersandslashers:charge_side"
+        },
+        "twoHanded": {}
     },
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {

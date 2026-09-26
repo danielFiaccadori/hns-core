@@ -42,10 +42,15 @@
         "onWalk": "hackersandslashers:hns_mace_walk",
         "onSprint": "hackersandslashers:hns_mace_sprint",
         "onSneak": "hackersandslashers:dual_handed_sneak",
-        "onPowerChargeOneHanded": "hackersandslashers:hns_mace_power_attack_charge",
-        "onPowerChargeDualHanded": "hackersandslashers:hns_mace_power_attack_charge",
         "onParry": "hackersandslashers:parry_heavy",
-        "onBash": "hackersandslashers:bash"
+        "onBash": "hackersandslashers:bash",
+        "oneHanded": {
+            "onPowerCharge": "hackersandslashers:hns_mace_power_attack_charge"
+        },
+        "dualHanded": {
+            "onPowerCharge": "hackersandslashers:hns_mace_power_attack_charge"
+        },
+        "twoHanded": {}
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {

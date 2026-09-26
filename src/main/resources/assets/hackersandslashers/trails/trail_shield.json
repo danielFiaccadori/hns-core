@@ -8,8 +8,8 @@
     ],
     "blendMode": "additive",
     "easeMode": "fadeAndGrow",
-    "durationMultiplier": 0.1,
+    "durationMultiplier": 0.2,
     "opacity": 1,
-    "scaleMultiplier": 0.5
+    "scaleMultiplier": 0.75
   }
 }

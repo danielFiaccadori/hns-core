@@ -17,11 +17,23 @@ public class CameraMixin {
     private void hackersandslashers$applyAnimationHeight(BlockGetter level, Entity entity, boolean thirdPerson, boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
         if (!thirdPerson) {
             float yOffset = net.dndats.hackersandslashers.client.viewport.CameraEffects.getCurrentAnimYOffset();
-            if (yOffset != 0f) {
+            float zOffsetLocal = net.dndats.hackersandslashers.client.viewport.CameraEffects.getCurrentAnimZOffset();
+            
+            if (yOffset != 0f || zOffsetLocal != 0f) {
                 Camera camera = (Camera) (Object) this;
                 Vec3 pos = camera.getPosition();
-                // Move position strictly on global Y axis
-                camera.setPosition(pos.x, pos.y + yOffset, pos.z);
+                
+                float yawRad = camera.getYRot() * ((float)Math.PI / 180f);
+                
+                // Em Minecraft, Z positivo é sul. Quando o jogador olha para o sul (Yaw = 0), a câmera se move para frente no eixo Z (positivo)
+                // Então, dx = -sin(yaw) * zOffsetLocal, dz = cos(yaw) * zOffsetLocal
+                // Porém, a convenção padrão de matemática pode diferir da de Minecraft:
+                // No Minecraft, olhar reto = Yaw 0 = Sul (+Z). Direita = Yaw 270 = Oeste (-X).
+                // dx = -sin(yawRad) * localZ, dz = cos(yawRad) * localZ
+                float dx = (float) (-Math.sin(yawRad) * zOffsetLocal);
+                float dz = (float) (Math.cos(yawRad) * zOffsetLocal);
+                
+                camera.setPosition(pos.x + dx, pos.y + yOffset, pos.z + dz);
             }
         }
     }

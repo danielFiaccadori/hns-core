@@ -26,6 +26,7 @@ import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
  */
 public class WeaponComboStep {
 
+    public Integer requiredLevel = 0;
     public String moveId;
     public String moveCritId;
     public String attackSound; // Deprecated
@@ -76,6 +77,7 @@ public class WeaponComboStep {
 
     public static WeaponComboStep fromJson(JsonObject obj) {
         WeaponComboStep step = new WeaponComboStep();
+        if (obj.has("required_level")) step.requiredLevel = obj.get("required_level").getAsInt();
         if (obj.has("attack")) step.moveId = obj.get("attack").getAsString();
         if (obj.has("attack_crit")) step.moveCritId = obj.get("attack_crit").getAsString();
         if (obj.has("attack_sound")) {

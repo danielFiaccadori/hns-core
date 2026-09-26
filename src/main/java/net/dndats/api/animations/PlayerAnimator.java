@@ -172,6 +172,7 @@ public class PlayerAnimator {
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
 
         boolean shouldAttackDisplayLeftArm = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
+                || ItemHelper.getHandedness(player.getOffhandItem()).equals(WeaponHandedness.MULTI_HANDED)
                 || ItemHelper.isMeleeWeapon(player.getOffhandItem());
 
         controller.setFirstPersonConfiguration(new FirstPersonConfiguration()

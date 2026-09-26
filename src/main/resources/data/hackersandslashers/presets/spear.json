@@ -39,9 +39,14 @@
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
-        "onPowerChargeOneHanded": "hackersandslashers:charge_generic_oh",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_generic_dh",
-        "onBash": "hackersandslashers:bash"
+        "onBash": "hackersandslashers:bash",
+        "oneHanded": {
+            "onPowerCharge": "hackersandslashers:charge_generic_oh"
+        },
+        "dualHanded": {
+            "onPowerCharge": "hackersandslashers:charge_generic_dh"
+        },
+        "twoHanded": {}
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {

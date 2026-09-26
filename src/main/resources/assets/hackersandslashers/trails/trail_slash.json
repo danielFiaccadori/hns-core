@@ -3,11 +3,13 @@
     {
       "id": "sharpness",
       "textures": [
-        "hackersandslashers:textures/vfx/trail_sharpness.png"
+        "hackersandslashers:textures/vfx/trail_motion1.png",
+        "hackersandslashers:textures/vfx/trail_motion2.png",
+        "hackersandslashers:textures/vfx/trail_motion3.png"
       ],
       "blendMode": "additive",
       "easeMode": "fade",
-      "durationMultiplier": 2,
+      "durationMultiplier": 0.5,
       "opacity": 1,
       "color": {
         "time": 0.0,
@@ -145,15 +147,34 @@
   },
   "impactParticle": {
     "id": "impact",
-    "textures": [
-      "hackersandslashers:textures/vfx/slash_impact_slice1.png",
-      "hackersandslashers:textures/vfx/slash_impact_slice2.png",
-      "hackersandslashers:textures/vfx/slash_impact_slice3.png"
-    ],
     "blendMode": "additive",
-    "easeMode": "fadeAndGrow",
-    "durationMultiplier": 0.1,
     "opacity": 1,
-    "scaleMultiplier": 1.25
+    "variants": [
+      {
+        "condition": "minecraft:sharpness",
+        "textures": [
+          "hackersandslashers:textures/vfx/sharpness_slice.png"
+        ],
+        "color": [
+          "#ffffff",
+          "#8fb0ff",
+          "#004bff"
+        ],
+        "blendMode": "additive",
+        "durationMultiplier": 0.25,
+        "easeMode": "fade",
+        "scaleMultiplier": 1
+      },
+      {
+        "textures": [
+          "hackersandslashers:textures/vfx/slash_impact_slice1.png",
+          "hackersandslashers:textures/vfx/slash_impact_slice2.png",
+          "hackersandslashers:textures/vfx/slash_impact_slice3.png"
+        ],
+        "durationMultiplier": 0.1,
+        "easeMode": "fadeAndGrow",
+        "scaleMultiplier": 1
+      }
+    ]
   }
 }

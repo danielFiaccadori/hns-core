@@ -36,11 +36,16 @@
     },
     "stances": {
         "onIdle": "hackersandslashers:hns_dagger_idle",
-        "onPowerChargeOneHanded": "hackersandslashers:charge_slicer",
         "onSneak": "hackersandslashers:one_handed_sneak",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_slicer",
         "onParry": "hackersandslashers:parry_generic",
-        "onBash": "hackersandslashers:bash"
+        "onBash": "hackersandslashers:bash",
+        "oneHanded": {
+            "onPowerCharge": "hackersandslashers:charge_slicer"
+        },
+        "dualHanded": {
+            "onPowerCharge": "hackersandslashers:charge_slicer"
+        },
+        "twoHanded": {}
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {

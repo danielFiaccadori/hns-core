@@ -91,6 +91,7 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
 
                 player.attack(target);
                 UltimateHelper.addStylePoints(player, (byte) 5);
+                net.dndats.hackersandslashers.impl.manager.BondingManager.addWeaponExp(player, player.getMainHandItem(), 1);
 
                 AttackContext.clear();
             }
