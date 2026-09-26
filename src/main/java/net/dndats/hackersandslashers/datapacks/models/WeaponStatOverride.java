@@ -636,11 +636,31 @@ public class WeaponStatOverride {
             merged.onItemUse = this.onItemUse != null ? this.onItemUse.mergeWith(fallback.onItemUse) : fallback.onItemUse;
             merged.onItemRelease = this.onItemRelease != null ? this.onItemRelease.mergeWith(fallback.onItemRelease) : fallback.onItemRelease;
             merged.onRightClickItem = this.onRightClickItem != null ? this.onRightClickItem.mergeWith(fallback.onRightClickItem) : fallback.onRightClickItem;
-            
             merged.mounted.putAll(this.mounted);
             if (fallback.mounted != null) {
                 for (java.util.Map.Entry<String, StanceAnimation> entry : fallback.mounted.entrySet()) {
                     merged.mounted.putIfAbsent(entry.getKey(), entry.getValue());
+                }
+            }
+
+            merged.oneHanded.putAll(this.oneHanded);
+            if (fallback.oneHanded != null) {
+                for (java.util.Map.Entry<String, StanceAnimation> entry : fallback.oneHanded.entrySet()) {
+                    merged.oneHanded.putIfAbsent(entry.getKey(), entry.getValue());
+                }
+            }
+
+            merged.dualHanded.putAll(this.dualHanded);
+            if (fallback.dualHanded != null) {
+                for (java.util.Map.Entry<String, StanceAnimation> entry : fallback.dualHanded.entrySet()) {
+                    merged.dualHanded.putIfAbsent(entry.getKey(), entry.getValue());
+                }
+            }
+
+            merged.twoHanded.putAll(this.twoHanded);
+            if (fallback.twoHanded != null) {
+                for (java.util.Map.Entry<String, StanceAnimation> entry : fallback.twoHanded.entrySet()) {
+                    merged.twoHanded.putIfAbsent(entry.getKey(), entry.getValue());
                 }
             }
             

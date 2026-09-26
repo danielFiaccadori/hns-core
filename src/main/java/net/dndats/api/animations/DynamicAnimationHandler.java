@@ -189,6 +189,7 @@ public class DynamicAnimationHandler {
             animPathTp = "idle";
             animPathFp = "idle";
         }
+        if (animPathTp == null) animPathTp = "idle";
         
         ResourceLocation targetAnimTp = animPathTp.contains(":") ? ResourceLocation.parse(animPathTp) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPathTp);
         ResourceLocation targetAnimFp = animPathFp == null ? null : (animPathFp.contains(":") ? ResourceLocation.parse(animPathFp) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPathFp));
