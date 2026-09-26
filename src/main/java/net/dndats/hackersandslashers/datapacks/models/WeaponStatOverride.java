@@ -415,7 +415,9 @@ public class WeaponStatOverride {
             return getOnWalk(player, false);
         }
         public String getOnWalk(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onWalk", onWalk);
+            String anim = getContextualAnim(player, isFirstPerson, "onWalk", onWalk);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         /**
@@ -427,7 +429,9 @@ public class WeaponStatOverride {
             return getOnSprint(player, false);
         }
         public String getOnSprint(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onSprint", onSprint);
+            String anim = getContextualAnim(player, isFirstPerson, "onSprint", onSprint);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         /**
@@ -439,7 +443,9 @@ public class WeaponStatOverride {
             return getOnSneak(player, false);
         }
         public String getOnSneak(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onSneak", onSneak);
+            String anim = getContextualAnim(player, isFirstPerson, "onSneak", onSneak);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         public String getOnRoll(Player player) {
