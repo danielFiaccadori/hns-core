@@ -45,6 +45,8 @@ public class NetworkHandler {
         addPayload(S2C_PacketSyncMobSightLevel.TYPE, S2C_PacketSyncMobSightLevel.STREAM_CODEC, S2C_PacketSyncMobSightLevel::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketPutShadowFormTimeout.TYPE, S2C_PacketPutShadowFormTimeout.STREAM_CODEC, S2C_PacketPutShadowFormTimeout::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketClientCancelAnimation.TYPE, S2C_PacketClientCancelAnimation.STREAM_CODEC, S2C_PacketClientCancelAnimation::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketCancelMobAnimation.TYPE, S2C_PacketCancelMobAnimation.STREAM_CODEC, S2C_PacketCancelMobAnimation::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketPlayMobAnimation.TYPE, S2C_PacketPlayMobAnimation.STREAM_CODEC, S2C_PacketPlayMobAnimation::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncAttackVisuals.TYPE, S2C_PacketSyncAttackVisuals.STREAM_CODEC, S2C_PacketSyncAttackVisuals::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnDamageNumber.TYPE, S2C_PacketSpawnDamageNumber.STREAM_CODEC, S2C_PacketSpawnDamageNumber::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncHealthIndicatorInfo.TYPE, S2C_PacketSyncHealthIndicatorInfo.STREAM_CODEC, S2C_PacketSyncHealthIndicatorInfo::handleData, NetworkDirection.TO_CLIENT);

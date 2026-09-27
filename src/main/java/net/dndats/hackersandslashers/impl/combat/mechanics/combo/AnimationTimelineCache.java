@@ -56,32 +56,40 @@ public class AnimationTimelineCache {
             JsonObject root = null;
 
             // Strategy 1: Try direct file match (animId.json)
-            ResourceLocation directLoc = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "player_animations/" + animId + ".json");
-            var directResource = resourceManager.getResource(directLoc);
-            if (directResource.isPresent()) {
-                try (var reader = new InputStreamReader(directResource.get().open())) {
-                    root = GSON.fromJson(reader, JsonObject.class);
+            String[] dirsToScan = {"player_animations", "mob_animations"};
+            
+            for (String dir : dirsToScan) {
+                ResourceLocation directLoc = ResourceLocation.fromNamespaceAndPath("hackersandslashers", dir + "/" + animId + ".json");
+                var directResource = resourceManager.getResource(directLoc);
+                if (directResource.isPresent()) {
+                    try (var reader = new InputStreamReader(directResource.get().open())) {
+                        root = GSON.fromJson(reader, JsonObject.class);
+                        break;
+                    }
                 }
             }
 
             // Strategy 2: If direct file didn't contain the animation (or didn't exist),
-            // scan all JSON files in the player_animations directory
+            // scan all JSON files in the directories
             if (root == null || (root.has("animations") && !root.getAsJsonObject("animations").has(animId) && !root.has("emote"))) {
                 root = null; // Reset so we search
-                ResourceLocation dirLoc = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "player_animations");
-                var allResources = resourceManager.listResources("player_animations", path -> path.getPath().endsWith(".json") && path.getNamespace().equals("hackersandslashers"));
+                
+                for (String dir : dirsToScan) {
+                    var allResources = resourceManager.listResources(dir, path -> path.getPath().endsWith(".json") && path.getNamespace().equals("hackersandslashers"));
 
-                for (var entry : allResources.entrySet()) {
-                    try (var reader = new InputStreamReader(entry.getValue().open())) {
-                        JsonObject candidate = GSON.fromJson(reader, JsonObject.class);
-                        if (candidate.has("animations") && candidate.getAsJsonObject("animations").has(animId)) {
-                            root = candidate;
-                            break;
-                        } else if (candidate.has("emote") && candidate.has("name") && candidate.get("name").getAsString().equals(animId)) {
-                            root = candidate;
-                            break;
-                        }
-                    } catch (Exception ignored) {}
+                    for (var entry : allResources.entrySet()) {
+                        try (var reader = new InputStreamReader(entry.getValue().open())) {
+                            JsonObject candidate = GSON.fromJson(reader, JsonObject.class);
+                            if (candidate.has("animations") && candidate.getAsJsonObject("animations").has(animId)) {
+                                root = candidate;
+                                break;
+                            } else if (candidate.has("emote") && candidate.has("name") && candidate.get("name").getAsString().equals(animId)) {
+                                root = candidate;
+                                break;
+                            }
+                        } catch (Exception ignored) {}
+                    }
+                    if (root != null) break;
                 }
             }
 

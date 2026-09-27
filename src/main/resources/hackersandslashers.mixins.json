@@ -8,6 +8,7 @@
     "AvoidEntityGoalMixin",
     "DamageSourceMixin",
     "LookControlMixin",
+    "MobAttackMixin",
     "MobStunMixin",
     "NearestAttackableTargetGoalMixin",
     "StepSoundMixin",
@@ -38,6 +39,13 @@
     "accessor.CompositeStateAccessor",
     "accessor.PostChainAccessor",
     "accessor.TextureShardAccessor",
+    "client.CameraMixin",
+    "client.InventoryScreenMixin",
+    "client.LivingEntityAnimationMixin",
+    "client.LocalPlayerVisibilityMixin",
+    "client.MobAnimationRendererMixin",
+    "client.ModelPartTrailMixin",
+    "client.TranslucentFirstPersonMixin",
     "combat.ItemInHandLayerMixin",
     "combat.ItemInHandRendererMixin",
     "combat.VanillaEntitySwingMixin",
@@ -45,11 +53,7 @@
     "entity.HumanoidArmorLayerMixin",
     "entity.ModelMixin",
     "entity.PlayerRendererMixin",
-    "invoker.AttackInvoker",
-    "client.TranslucentFirstPersonMixin",
-    "client.LocalPlayerVisibilityMixin",
-    "client.CameraMixin",
-    "client.InventoryScreenMixin"
+    "invoker.AttackInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

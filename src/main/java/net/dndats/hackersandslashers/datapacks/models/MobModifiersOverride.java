@@ -30,10 +30,47 @@ import java.util.List;
 public class MobModifiersOverride {
 
     public PerceptionConfig perception = new PerceptionConfig();
+    public CombatConfig combat = new CombatConfig();
 
     public Integer priority;
 
     public List<String> modifiers = new ArrayList<>();
+
+    public static class CombatConfig {
+        public Float attackRange = null;
+        public Integer parryStartTick = null;
+        public Integer parryEndTick = null;
+        public List<WeaponComboStep> moveset = new ArrayList<>();
+
+        // Backward compatibility
+        public Integer windupTicks = null;
+
+        public static CombatConfig fromJson(JsonObject json) {
+            CombatConfig config = new CombatConfig();
+
+            if (json.has("windup_ticks")) {
+                config.windupTicks = json.get("windup_ticks").getAsInt();
+            }
+            if (json.has("attack_range")) {
+                config.attackRange = json.get("attack_range").getAsFloat();
+            }
+            if (json.has("parry_window")) {
+                JsonObject parry = json.getAsJsonObject("parry_window");
+                if (parry.has("start_tick")) config.parryStartTick = parry.get("start_tick").getAsInt();
+                if (parry.has("end_tick")) config.parryEndTick = parry.get("end_tick").getAsInt();
+            }
+            if (json.has("moveset")) {
+                JsonArray movesetArr = json.getAsJsonArray("moveset");
+                for (com.google.gson.JsonElement el : movesetArr) {
+                    if (el.isJsonObject()) {
+                        config.moveset.add(WeaponComboStep.fromJson(el.getAsJsonObject()));
+                    }
+                }
+            }
+
+            return config;
+        }
+    }
 
     public static class PerceptionConfig {
         public Boolean hasTrueSight = null;
@@ -116,7 +153,10 @@ public class MobModifiersOverride {
             modifiers.forEach(element -> override.modifiers.add(element.getAsString()));
         }
 
-        // add other future sections
+        if (json.has("combat")) {
+            JsonObject combatJson = json.get("combat").getAsJsonObject();
+            override.combat = CombatConfig.fromJson(combatJson);
+        }
 
         return override;
     }

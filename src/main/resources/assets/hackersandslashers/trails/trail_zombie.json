@@ -1,0 +1,35 @@
+{
+  "layers": [
+    {
+      "id": "motion",
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_motion1.png",
+        "hackersandslashers:textures/vfx/trail_motion2.png",
+        "hackersandslashers:textures/vfx/trail_motion3.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "fade",
+      "color": [
+        "#548761"
+      ],
+      "durationMultiplier": 0.5,
+      "opacity": 0.7
+    }
+  ],
+  "impactParticle": {
+    "id": "impact",
+    "blendMode": "additive",
+    "opacity": 1,
+    "textures": [
+      "hackersandslashers:textures/vfx/slash_impact_slice1.png",
+      "hackersandslashers:textures/vfx/slash_impact_slice2.png",
+      "hackersandslashers:textures/vfx/slash_impact_slice3.png"
+    ],
+    "durationMultiplier": 0.1,
+    "color": [
+        "#548761"
+      ],
+    "easeMode": "fadeAndGrow",
+    "scaleMultiplier": 2
+  }
+}

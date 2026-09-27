@@ -68,6 +68,11 @@ public class WeaponHitboxData {
         if (visuals == null) return null;
         return listToVectorOrNull(visuals.trailEnd);
     }
+    
+    public Vector3f getTrailRotation() {
+        if (visuals == null) return new Vector3f(0, 0, 0);
+        return visuals.getTrailRotation();
+    }
 
     /**
      * Backward compatibility removed for trailParticle here.
@@ -107,6 +112,9 @@ public class WeaponHitboxData {
             if (obj.has("trailEnd")) {
                 data.visuals.trailEnd = jsonArrayToFloatList(obj.getAsJsonArray("trailEnd"));
             }
+            if (obj.has("trailRotation")) {
+                data.visuals.trailRotation = jsonArrayToFloatList(obj.getAsJsonArray("trailRotation"));
+            }
         }
 
         if (obj.has("rangeMultiplier")) {
@@ -141,6 +149,7 @@ public class WeaponHitboxData {
     public static class TrailVisualData {
         public List<Float> trailStart;
         public List<Float> trailEnd;
+        public List<Float> trailRotation;
 
         public static TrailVisualData fromJson(JsonObject obj) {
             TrailVisualData data = new TrailVisualData();
@@ -149,6 +158,9 @@ public class WeaponHitboxData {
             }
             if (obj.has("trailEnd")) {
                 data.trailEnd = jsonArrayToFloatList(obj.getAsJsonArray("trailEnd"));
+            }
+            if (obj.has("trailRotation")) {
+                data.trailRotation = jsonArrayToFloatList(obj.getAsJsonArray("trailRotation"));
             }
             return data;
         }
@@ -159,6 +171,11 @@ public class WeaponHitboxData {
                 list.add(element.getAsFloat());
             }
             return list;
+        }
+        
+        public Vector3f getTrailRotation() {
+            if (trailRotation == null || trailRotation.size() < 3) return new Vector3f(0, 0, 0);
+            return new Vector3f(trailRotation.get(0), trailRotation.get(1), trailRotation.get(2));
         }
     }
 }

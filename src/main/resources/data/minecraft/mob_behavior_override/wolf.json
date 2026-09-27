@@ -1,0 +1,11 @@
+{
+  "priority": 10,
+  "combat": {
+    "attack_range": 2.5,
+    "moveset": [
+      {
+        "attack": "hackersandslashers:mobs/wolf_attack"
+      }
+    ]
+  }
+}

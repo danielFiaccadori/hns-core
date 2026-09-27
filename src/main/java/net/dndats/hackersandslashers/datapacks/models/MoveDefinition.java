@@ -30,10 +30,14 @@ public class MoveDefinition {
     public String animation;
     public String attackSound; // Deprecated, keep for backwards compatibility
     public java.util.List<SoundLayer> sounds = new java.util.ArrayList<>();
+    public Float durationSeconds;
     public Float attackWindowStart;
     public Float attackWindowEnd;
     public HitType hitType = HitType.SLASH;
     public boolean isRootMotion = false;
+    public WeaponTrailOverride trailParticle;
+    public String trailBone;
+    public WeaponHitboxData visuals;
 
     public static MoveDefinition fromJson(JsonObject json) {
         MoveDefinition move = new MoveDefinition();
@@ -48,6 +52,7 @@ public class MoveDefinition {
                 move.sounds.add(SoundLayer.fromJson(el.getAsJsonObject()));
             }
         }
+        if (json.has("durationSeconds")) move.durationSeconds = json.get("durationSeconds").getAsFloat();
         if (json.has("attack_window_start")) move.attackWindowStart = json.get("attack_window_start").getAsFloat();
         if (json.has("attack_window_end")) move.attackWindowEnd = json.get("attack_window_end").getAsFloat();
         if (json.has("hitType")) {
@@ -55,6 +60,15 @@ public class MoveDefinition {
         }
         if (json.has("isRootMotion")) {
             move.isRootMotion = json.get("isRootMotion").getAsBoolean();
+        }
+        if (json.has("trailParticle")) {
+            move.trailParticle = WeaponTrailOverride.fromJson(json.get("trailParticle"));
+        }
+        if (json.has("trailBone")) {
+            move.trailBone = json.get("trailBone").getAsString();
+        }
+        if (json.has("visuals")) {
+            move.visuals = WeaponHitboxData.fromJson(json.getAsJsonObject("visuals"));
         }
         return move;
     }

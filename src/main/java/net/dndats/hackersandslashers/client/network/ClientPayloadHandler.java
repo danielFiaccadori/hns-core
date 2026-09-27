@@ -67,6 +67,26 @@ public class ClientPayloadHandler {
         }
     }
 
+    public static void handleMobAnimationCancel(S2C_PacketCancelMobAnimation message) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null) return;
+
+        Entity entity = level.getEntity(message.entityId());
+        if (entity instanceof LivingEntity living) {
+            net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager.getAttackState(living).stop();
+        }
+    }
+
+    public static void handlePlayMobAnimation(net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation message) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null) return;
+
+        Entity entity = level.getEntity(message.entityId());
+        if (entity instanceof LivingEntity living) {
+            net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager.startAttackAnimation(living, message.animationId(), message.haste());
+        }
+    }
+
     public static void handle(S2C_PacketDamageFlashEffect message) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;

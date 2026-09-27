@@ -46,6 +46,7 @@ public class HackersAndSlashersClient {
     public static void onClientReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
         event.registerReloadListener(TrailDefinitionLoader.INSTANCE);
+        event.registerReloadListener(net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE);
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
             AnimationTimelineCache.clearCache();
             WeaponAnalyzerCache.clearCache();

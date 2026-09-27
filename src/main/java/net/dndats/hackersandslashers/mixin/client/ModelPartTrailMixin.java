@@ -1,0 +1,177 @@
+package net.dndats.hackersandslashers.mixin.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.dndats.hackersandslashers.client.animations.ActiveRenderEntity;
+import net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager;
+import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.world.entity.LivingEntity;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ModelPart.class)
+public class ModelPartTrailMixin {
+
+    private static final java.util.Set<Integer> DEBUG_LOGGED = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V", at = @At("HEAD"))
+    private void hns$captureMobTrail(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color, CallbackInfo ci) {
+        LivingEntity entity = ActiveRenderEntity.get();
+        if (entity == null || entity == Minecraft.getInstance().player) return;
+
+        boolean isDebug = true; // Log for all entities but once per entity
+        
+        // Log once per entity that we hit this method
+        if (DEBUG_LOGGED.add(entity.getId() + 2000000)) {
+            net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Mixin executing for entity " + entity.getType().toString() + " id=" + entity.getId());
+        }
+
+        ClientMobAnimationManager.MobAnimationInfo attackInfo = ClientMobAnimationManager.getAttackInfo(entity);
+        if (attackInfo.animationId == null || !attackInfo.state.isStarted()) {
+            if (isDebug) {
+                if (DEBUG_LOGGED.add(entity.getId() + 1000000)) { // Offset to not conflict
+                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Not started! animId=" + attackInfo.animationId + " | started=" + attackInfo.state.isStarted());
+                }
+            }
+            return;
+        }
+
+        MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
+        
+        if (currentMove != null && currentMove.trailParticle != null && currentMove.trailBone != null && currentMove.visuals != null) {
+            
+            // Need to check if THIS ModelPart is the trailBone!
+            // We use the proxy part cache from MobAnimationRendererMixin
+            ModelPart targetBone = net.dndats.hackersandslashers.client.animations.ModelPartCache.getCachedModelPart(entity, currentMove.trailBone);
+            if (targetBone == (Object) this) {
+                
+                if (isDebug) {
+                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Target bone matched for Zombie! Anim: " + attackInfo.animationId);
+                }
+
+                // This is the correct bone! Compute world position.
+                poseStack.pushPose();
+                
+                Float windup = currentMove.attackWindowStart;
+                Float winddown = currentMove.attackWindowEnd;
+
+                if (windup == null || winddown == null) {
+                    // Extract from GeckoLib timeline if not overridden in JSON
+                    String animFileName = currentMove.animation.replace("hackersandslashers:", "").replace("mob_animations/", "");
+                    var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache.getTimeline(animFileName);
+                    if (timeline != null) {
+                        for (var entry : timeline.entrySet()) {
+                            if (entry.getValue().contains("attack_window_start") && windup == null) windup = entry.getKey();
+                            if (entry.getValue().contains("attack_window_end") && winddown == null) winddown = entry.getKey();
+                        }
+                    }
+                }
+
+                if (windup != null || winddown != null) {
+                    float currentSec = attackInfo.state.getAccumulatedTime() / 1000.0f;
+                    if (windup != null && currentSec < windup) {
+                        poseStack.popPose();
+                        return;
+                    }
+                    if (winddown != null && currentSec > winddown) {
+                        poseStack.popPose();
+                        return;
+                    }
+                }
+
+                // Apply the bone's translation and rotation to the PoseStack first!
+                ((ModelPart) (Object) this).translateAndRotate(poseStack);
+                
+                Vector3f rot = currentMove.visuals.getTrailRotation();
+                if (rot.x != 0.0f) poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(rot.x));
+                if (rot.y != 0.0f) poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(rot.y));
+                if (rot.z != 0.0f) poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(rot.z));
+
+                Matrix4f matrix = poseStack.last().pose();
+                net.minecraft.world.phys.Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+
+                Vector3f localStart = currentMove.visuals.getTrailStart();
+                Vector3f localEnd = currentMove.visuals.getTrailEnd();
+                if (localStart == null) localStart = new Vector3f(0, 0, 0);
+                if (localEnd == null) localEnd = new Vector3f(0, 1.0f, 0);
+
+                Vector4f startRel = new Vector4f(localStart, 1.0f).mul(matrix);
+                Vector4f endRel = new Vector4f(localEnd, 1.0f).mul(matrix);
+
+                Vector3f worldStart = new Vector3f(startRel.x + (float)cameraPos.x, startRel.y + (float)cameraPos.y, startRel.z + (float)cameraPos.z);
+                Vector3f worldEnd = new Vector3f(endRel.x + (float)cameraPos.x, endRel.y + (float)cameraPos.y, endRel.z + (float)cameraPos.z);
+
+                if (isDebug) {
+                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Start: " + worldStart + " | End: " + worldEnd);
+                }
+
+                // For mobs, we don't have a weapon color naturally, use white or custom trail color
+                int trailColor = 0xFFFFFF; 
+                
+                long lifetime = 250L;
+                
+                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, trailColor, false, false, lifetime, currentMove.trailParticle);
+
+                if (!attackInfo.hasSpawnedImpact && currentMove.trailParticle != null) {
+                    net.minecraft.world.entity.player.Player localPlayer = Minecraft.getInstance().player;
+                    if (localPlayer != null) {
+                        net.minecraft.world.phys.AABB playerBox = localPlayer.getBoundingBox().inflate(0.5);
+                        net.minecraft.world.phys.Vec3 segStart = new net.minecraft.world.phys.Vec3(worldStart.x, worldStart.y, worldStart.z);
+                        net.minecraft.world.phys.Vec3 segEnd = new net.minecraft.world.phys.Vec3(worldEnd.x, worldEnd.y, worldEnd.z);
+                        
+                        net.minecraft.world.phys.Vec3 hitPos = null;
+                        if (playerBox.contains(segEnd)) {
+                            hitPos = segEnd;
+                        } else if (playerBox.contains(segStart)) {
+                            hitPos = segStart;
+                        } else {
+                            java.util.Optional<net.minecraft.world.phys.Vec3> clip = playerBox.clip(segStart, segEnd);
+                            if (clip.isPresent()) hitPos = clip.get();
+                        }
+
+                        if (hitPos != null) {
+                            attackInfo.hasSpawnedImpact = true;
+                            Vector3f moveDir = new Vector3f(worldEnd).sub(worldStart);
+                            float trailLength = worldStart.distance(worldEnd);
+                            TrailSystem.spawnImpactParticle(
+                                entity,
+                                net.minecraft.world.item.ItemStack.EMPTY,
+                                new Vector3f((float)hitPos.x, (float)hitPos.y, (float)hitPos.z),
+                                moveDir,
+                                trailLength,
+                                trailColor,
+                                false,
+                                false,
+                                currentMove.trailParticle
+                            );
+                        }
+                    }
+                }
+                
+                poseStack.popPose();
+            } else if (isDebug) {
+                if (DEBUG_LOGGED.add(entity.getId())) {
+                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Target bone mismatch! targetBone=" + (targetBone != null ? targetBone.hashCode() : "null") + " | this=" + this.hashCode() + " | currentMove=" + attackInfo.animationId);
+                }
+            }
+        } else {
+            if (isDebug) {
+                if (DEBUG_LOGGED.add(entity.getId())) {
+                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Missing move info! " + 
+                        "Move: " + (currentMove != null) + 
+                        " Particle: " + (currentMove != null && currentMove.trailParticle != null) + 
+                        " Bone: " + (currentMove != null && currentMove.trailBone != null) + 
+                        " Visuals: " + (currentMove != null && currentMove.visuals != null));
+                }
+            }
+        }
+    }
+}

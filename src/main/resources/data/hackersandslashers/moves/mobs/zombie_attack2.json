@@ -1,0 +1,9 @@
+{
+  "animation": "hackersandslashers:zombie_attack2",
+  "trailParticle": "hackersandslashers:trail_zombie",
+  "trailBone": "left_arm",
+  "visuals": {
+    "trailStart": [0.0, 0.0, 0.0],
+    "trailEnd": [0.0, 0.8, 0.0]
+  }
+}
