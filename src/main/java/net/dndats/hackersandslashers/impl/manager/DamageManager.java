@@ -216,6 +216,11 @@ public class DamageManager {
                         currentMot.z / 2 + motZ * resistance
                 );
             }
+        } else if (event.getEntity().getLastAttacker() instanceof net.minecraft.world.entity.Mob) {
+            Float mobKbMult = net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.CURRENT_MOB_KNOCKBACK_MULTIPLIER.get();
+            if (mobKbMult != null) {
+                event.setStrength(event.getStrength() * mobKbMult);
+            }
         }
     }
 
@@ -382,18 +387,21 @@ public class DamageManager {
             float attackDamage = ItemHelper.getBaseAttackDamage(itemStack, player);
             WeaponWeight category = ItemHelper.getWeaponWeight(player, itemStack);
 
-            switch (category) {
-                case LIGHT -> {
-                    float speedFactor = (float) Math.log(attackSpeed + 1.0);
-                    float damageFactor = (float) Math.sqrt(attackDamage) * 0.35f;
-                    stats.lethality = Math.min((speedFactor + damageFactor) * 2.75f, 80f);
-                }
-                case MEDIUM -> {
-                    if (attackSpeed > 1.7f) {
-                        float speedFactor = (float) Math.log(attackSpeed + 3.0);
-                        float damageFactor = (float) Math.sqrt(attackDamage);
-                        stats.armorPenetration = Math.min((speedFactor + damageFactor) * 2.75f, 80f);
+            if (category != null) {
+                switch (category) {
+                    case LIGHT -> {
+                        float speedFactor = (float) Math.log(attackSpeed + 1.0);
+                        float damageFactor = (float) Math.sqrt(attackDamage) * 0.35f;
+                        stats.lethality = Math.min((speedFactor + damageFactor) * 2.75f, 80f);
                     }
+                    case MEDIUM -> {
+                        if (attackSpeed > 1.7f) {
+                            float speedFactor = (float) Math.log(attackSpeed + 3.0);
+                            float damageFactor = (float) Math.sqrt(attackDamage);
+                            stats.armorPenetration = Math.min((speedFactor + damageFactor) * 2.75f, 80f);
+                        }
+                    }
+                    default -> {}
                 }
             }
 

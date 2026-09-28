@@ -57,4 +57,21 @@ public abstract class MobAttackMixin {
             }
         }
     }
+
+    @Inject(method = "isWithinMeleeAttackRange", at = @At("HEAD"), cancellable = true)
+    private void hns$overrideMeleeRange(net.minecraft.world.entity.LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
+        Mob attacker = (Mob) (Object) this;
+        
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType());
+        MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(id);
+        
+        if (override != null && override.combat != null) {
+            float customRange = ServerMobCombatManager.getNextAttackRange(attacker);
+            double customRangeSqr = customRange * customRange;
+            double distance = attacker.distanceToSqr(target);
+            
+            cir.setReturnValue(distance <= customRangeSqr);
+            cir.cancel();
+        }
+    }
 }

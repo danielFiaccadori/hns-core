@@ -1,76 +1,84 @@
-{
-    "weaponStyle": "AXE",
-    "handling": {
-        "weight": 1.8,
-        "weapon_inertia_tilt": 2.0,
-        "hand_inertia_tilt": 0.5,
-        "momentum_speed": 0.7,
-        "sway_amplitude": 0.3,
-        "sway_speed": 1,
-        "crouch_drop": -2
-    },
-    "scale_override": 1,
-    "hitboxData": {
-        "hitboxStart": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "hitboxEnd": [
-            0.0,
-            1.2,
-            0.0
-        ],
-        "visuals": {
-            "trailStart": [
-                0.0,
-                0.2,
-                0.0
-            ],
-            "trailEnd": [
-                0.0,
-                1.2,
-                0.0
-            ]
-        }
-    },
-    "moveset": {
-        "hackersandslashers:hns_weapon_grapple_attack_event": {
-            "oneHanded": [],
-            "dualHanded": []
-        },
-        "hackersandslashers:hns_weapon_attack_event": {
-            "oneHanded": [
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
+﻿{
+    "weaponStyle":  "AXE",
+    "handling":  {
+                     "weight":  1.8,
+                     "weapon_inertia_tilt":  2.0,
+                     "hand_inertia_tilt":  0.5,
+                     "momentum_speed":  0.7,
+                     "sway_amplitude":  0.3,
+                     "sway_speed":  1,
+                     "crouch_drop":  -2
+                 },
+    "scale_override":  1,
+    "hitboxData":  {
+                       "hitboxStart":  [
+                                           0.0,
+                                           0.0,
+                                           0.0
+                                       ],
+                       "hitboxEnd":  [
+                                         0.0,
+                                         1.2,
+                                         0.0
+                                     ],
+                       "visuals":  {
+                                       "trailStart":  [
+                                                          0.0,
+                                                          0.2,
+                                                          0.0
+                                                      ],
+                                       "trailEnd":  [
+                                                        0.0,
+                                                        1.2,
+                                                        0.0
+                                                    ]
+                                   }
+                   },
+    "moveset":  {
+                    "hackersandslashers:hns_weapon_grapple_attack_event":  {
+                                                                               "oneHanded":  [
+
+                                                                                             ],
+                                                                               "dualHanded":  [
+
+                                                                                              ]
+                                                                           },
+                    "hackersandslashers:hns_weapon_attack_event":  {
+                                                                       "oneHanded":  [
+                                                                                         {
+                                                                                             "attack":  "hackersandslashers:hnsattack_one_handed_leftswing",
+                                                                                             "damage_multiplier":  "1.0",
+                                                                                             "haste":  "1",
+                                                                                             "trailParticle":  "hackersandslashers:trail_slash",
+                                                                                             "impact_sound":  "hackersandslashers:impact"
+                                                                                         },
+                                                                                         {
+                                                                                             "attack":  "hackersandslashers:hnsattack_one_handed_rightswing",
+                                                                                             "damage_multiplier":  "1.0",
+                                                                                             "haste":  "1",
+                                                                                             "trailParticle":  "hackersandslashers:trail_slash",
+                                                                                             "impact_sound":  "hackersandslashers:impact"
+                                                                                         }
+                                                                                     ],
+                                                                       "dualHanded":  [
+                                                                                          {
+                                                                                              "attack":  "hackersandslashers:hnsattack_one_handed_leftswing",
+                                                                                              "used_hand":  "RIGHT",
+                                                                                              "damage_multiplier":  "1",
+                                                                                              "haste":  "1",
+                                                                                              "trailParticle":  "hackersandslashers:trail_slash",
+                                                                                              "impact_sound":  "hackersandslashers:impact"
+                                                                                          },
+                                                                                          {
+                                                                                              "attack":  "hackersandslashers:hnsattack_one_handed_rightswing",
+                                                                                              "damage_multiplier":  "1",
+                                                                                              "used_hand":  "LEFT",
+                                                                                              "haste":  "1",
+                                                                                              "trailParticle":  "hackersandslashers:trail_slash",
+                                                                                              "impact_sound":  "hackersandslashers:impact"
+                                                                                          }
+                                                                                      ]
+                                                                   }
                 },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-                    "damage_multiplier": "1.0",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                }
-            ],
-            "dualHanded": [
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
-                    "used_hand": "RIGHT",
-                    "damage_multiplier": "1",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
-                    "damage_multiplier": "1",
-                    "used_hand": "LEFT",
-                    "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
-                }
-            ]
-        }
-    },
-    "handedness": "ONE_HANDED"
+    "handedness":  "ONE_HANDED"
 }

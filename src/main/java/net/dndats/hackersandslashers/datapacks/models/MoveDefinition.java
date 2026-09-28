@@ -30,6 +30,7 @@ public class MoveDefinition {
     public String animation;
     public String attackSound; // Deprecated, keep for backwards compatibility
     public java.util.List<SoundLayer> sounds = new java.util.ArrayList<>();
+    public String impactSound;
     public Float durationSeconds;
     public Float attackWindowStart;
     public Float attackWindowEnd;
@@ -42,6 +43,7 @@ public class MoveDefinition {
     public static MoveDefinition fromJson(JsonObject json) {
         MoveDefinition move = new MoveDefinition();
         if (json.has("animation")) move.animation = json.get("animation").getAsString();
+        if (json.has("impact_sound")) move.impactSound = json.get("impact_sound").getAsString();
         if (json.has("attack_sound")) {
             move.attackSound = json.get("attack_sound").getAsString();
             move.sounds.add(new SoundLayer(move.attackSound, 1.0f, 1.0f));

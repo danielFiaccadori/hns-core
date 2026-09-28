@@ -137,6 +137,28 @@ public class ModelPartTrailMixin {
                             if (clip.isPresent()) hitPos = clip.get();
                         }
 
+                        // Fallback: If it didn't strictly intersect, but the player is close (within 4 blocks of the trail)
+                        // calculate the closest point on the player's bounding box to the trail segment.
+                        if (hitPos == null) {
+                            net.minecraft.world.phys.Vec3 center = playerBox.getCenter();
+                            net.minecraft.world.phys.Vec3 line = segEnd.subtract(segStart);
+                            double lenSqr = line.lengthSqr();
+                            double t = 0;
+                            if (lenSqr > 0) {
+                                t = center.subtract(segStart).dot(line) / lenSqr;
+                                t = net.minecraft.util.Mth.clamp(t, 0.0, 1.0);
+                            }
+                            net.minecraft.world.phys.Vec3 closestOnLine = segStart.add(line.scale(t));
+                            
+                            // Only apply fallback if the trail is reasonably close to the player
+                            if (closestOnLine.distanceTo(center) <= 4.0) {
+                                double px = net.minecraft.util.Mth.clamp(closestOnLine.x, playerBox.minX, playerBox.maxX);
+                                double py = net.minecraft.util.Mth.clamp(closestOnLine.y, playerBox.minY, playerBox.maxY);
+                                double pz = net.minecraft.util.Mth.clamp(closestOnLine.z, playerBox.minZ, playerBox.maxZ);
+                                hitPos = new net.minecraft.world.phys.Vec3(px, py, pz);
+                            }
+                        }
+
                         if (hitPos != null) {
                             attackInfo.hasSpawnedImpact = true;
                             Vector3f moveDir = new Vector3f(worldEnd).sub(worldStart);

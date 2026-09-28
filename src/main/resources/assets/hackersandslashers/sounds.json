@@ -296,6 +296,12 @@
         "volume": 0.5
       }
     ]
+  },
+  "zombie_bite": {
+    "subtitle": "Zombie bite",
+    "sounds": [
+      "hackersandslashers:zombie_bite"
+    ]
   }
 }
 

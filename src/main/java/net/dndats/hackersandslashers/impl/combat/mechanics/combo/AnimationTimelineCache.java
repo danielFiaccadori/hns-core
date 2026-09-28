@@ -18,7 +18,22 @@ import java.util.TreeMap;
 public class AnimationTimelineCache {
     private static final Map<String, TreeMap<Float, String>> TIMELINE_CACHE = new HashMap<>();
     private static final Map<String, Float> LENGTH_CACHE = new HashMap<>();
-    private static final Map<String, TreeMap<Integer, Float>> ROOT_MOTION_CACHE = new HashMap<>();
+    public static class RootMotionData {
+        public Float yTranslation = null;
+        public Float rootYaw = null;
+        public Float headYaw = null;
+        public Float headPitch = null;
+        
+        public RootMotionData merge(RootMotionData other) {
+            if (other.yTranslation != null) this.yTranslation = other.yTranslation;
+            if (other.rootYaw != null) this.rootYaw = other.rootYaw;
+            if (other.headYaw != null) this.headYaw = other.headYaw;
+            if (other.headPitch != null) this.headPitch = other.headPitch;
+            return this;
+        }
+    }
+
+    private static final Map<String, TreeMap<Integer, RootMotionData>> ROOT_MOTION_CACHE = new HashMap<>();
     private static final Gson GSON = new Gson();
 
     public static TreeMap<Float, String> getTimeline(String animId) {
@@ -38,7 +53,7 @@ public class AnimationTimelineCache {
         return LENGTH_CACHE.getOrDefault(animId, 1.0f);
     }
     
-    public static TreeMap<Integer, Float> getRootMotion(String animId) {
+    public static TreeMap<Integer, RootMotionData> getRootMotion(String animId) {
         animId = animId.replace("hackersandslashers:", "");
         if (!ROOT_MOTION_CACHE.containsKey(animId)) {
             loadAnimationData(animId);
@@ -48,7 +63,7 @@ public class AnimationTimelineCache {
 
     private static void loadAnimationData(String animId) {
         TreeMap<Float, String> timeline = new TreeMap<>();
-        TreeMap<Integer, Float> rootMotion = new TreeMap<>();
+        TreeMap<Integer, RootMotionData> rootMotion = new TreeMap<>();
         float length = 1.0f;
 
         try {
@@ -124,21 +139,61 @@ public class AnimationTimelineCache {
                         
                         if (anim.has("bones")) {
                             JsonObject bones = anim.getAsJsonObject("bones");
-                            if (bones.has("torso")) {
-                                JsonObject torso = bones.getAsJsonObject("torso");
-                                if (torso.has("position")) {
-                                    if (torso.get("position").isJsonObject()) {
-                                        JsonObject pos = torso.getAsJsonObject("position");
-                                        for (String key : pos.keySet()) {
-                                            try {
-                                                float time = Float.parseFloat(key);
-                                                int tick = Math.round(time * 20.0f);
-                                                com.google.gson.JsonArray arr = pos.getAsJsonArray(key);
-                                                if (arr.size() >= 2) {
-                                                    rootMotion.put(tick, arr.get(1).getAsFloat());
-                                                }
-                                            } catch (Exception ignored) {}
-                                        }
+                            
+                            // 1. Extração de Root/Torso (Y Translation e Root Yaw)
+                            JsonObject targetBone = null;
+                            if (bones.has("root")) {
+                                targetBone = bones.getAsJsonObject("root");
+                            } else if (bones.has("torso")) {
+                                targetBone = bones.getAsJsonObject("torso");
+                            }
+                            
+                            if (targetBone != null) {
+                                if (targetBone.has("position") && targetBone.get("position").isJsonObject()) {
+                                    JsonObject pos = targetBone.getAsJsonObject("position");
+                                    for (String key : pos.keySet()) {
+                                        try {
+                                            int tick = Math.round(Float.parseFloat(key) * 20.0f);
+                                            com.google.gson.JsonElement el = pos.get(key);
+                                            com.google.gson.JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
+                                            if (arr != null && arr.size() >= 2) {
+                                                rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).yTranslation = arr.get(1).getAsFloat() / 16.0f;
+                                            }
+                                        } catch (Exception ignored) {}
+                                    }
+                                }
+                                if (targetBone.has("rotation") && targetBone.get("rotation").isJsonObject()) {
+                                    JsonObject rot = targetBone.getAsJsonObject("rotation");
+                                    for (String key : rot.keySet()) {
+                                        try {
+                                            int tick = Math.round(Float.parseFloat(key) * 20.0f);
+                                            com.google.gson.JsonElement el = rot.get(key);
+                                            com.google.gson.JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
+                                            if (arr != null && arr.size() >= 3) {
+                                                // Blockbench rotation is [X (Pitch), Y (Yaw), Z (Roll)]
+                                                rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).rootYaw = arr.get(1).getAsFloat();
+                                            }
+                                        } catch (Exception ignored) {}
+                                    }
+                                }
+                            }
+                            
+                            // 2. Extração da Cabeça (Head Yaw e Head Pitch)
+                            if (bones.has("head")) {
+                                JsonObject headBone = bones.getAsJsonObject("head");
+                                if (headBone.has("rotation") && headBone.get("rotation").isJsonObject()) {
+                                    JsonObject rot = headBone.getAsJsonObject("rotation");
+                                    for (String key : rot.keySet()) {
+                                        try {
+                                            int tick = Math.round(Float.parseFloat(key) * 20.0f);
+                                            com.google.gson.JsonElement el = rot.get(key);
+                                            com.google.gson.JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
+                                            if (arr != null && arr.size() >= 3) {
+                                                RootMotionData data = rootMotion.computeIfAbsent(tick, k -> new RootMotionData());
+                                                data.headPitch = arr.get(0).getAsFloat();
+                                                data.headYaw = arr.get(1).getAsFloat();
+                                            }
+                                        } catch (Exception ignored) {}
                                     }
                                 }
                             }
@@ -166,7 +221,7 @@ public class AnimationTimelineCache {
                                     int tick = move.get("tick").getAsInt();
                                     JsonObject torso = move.getAsJsonObject("torso");
                                     if (torso.has("y")) {
-                                        rootMotion.put(tick, torso.get("y").getAsFloat());
+                                        rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).yTranslation = torso.get("y").getAsFloat() / 16.0f;
                                     }
                                 }
                             }
@@ -194,8 +249,11 @@ public class AnimationTimelineCache {
         LENGTH_CACHE.put(animId, length);
         
         boolean hasActualRootMotion = false;
-        for (float y : rootMotion.values()) {
-            if (Math.abs(y) > 0.05f) {
+        for (RootMotionData data : rootMotion.values()) {
+            if ((data.yTranslation != null && Math.abs(data.yTranslation) > 0.05f) ||
+                (data.rootYaw != null && Math.abs(data.rootYaw) > 1.0f) ||
+                (data.headYaw != null && Math.abs(data.headYaw) > 1.0f) ||
+                (data.headPitch != null && Math.abs(data.headPitch) > 1.0f)) {
                 hasActualRootMotion = true;
                 break;
             }

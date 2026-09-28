@@ -569,17 +569,22 @@ public class ComboManager {
                         float interpolatedY = 0f;
                         if (prevTick != null && nextTick != null) {
                             if (prevTick.equals(nextTick)) {
-                                interpolatedY = rm.get(prevTick);
+                                var data = rm.get(prevTick);
+                                if (data != null && data.yTranslation != null) interpolatedY = data.yTranslation;
                             } else {
-                                float prevY = rm.get(prevTick);
-                                float nextY = rm.get(nextTick);
-                                float fraction = (float)(currentAnimTick - prevTick) / (nextTick - prevTick);
-                                interpolatedY = prevY + (nextY - prevY) * fraction;
+                                var prevData = rm.get(prevTick);
+                                var nextData = rm.get(nextTick);
+                                if (prevData != null && prevData.yTranslation != null && nextData != null && nextData.yTranslation != null) {
+                                    float fraction = (float)(currentAnimTick - prevTick) / (nextTick - prevTick);
+                                    interpolatedY = prevData.yTranslation + (nextData.yTranslation - prevData.yTranslation) * fraction;
+                                }
                             }
                         } else if (prevTick != null) {
-                            interpolatedY = rm.get(prevTick);
+                            var data = rm.get(prevTick);
+                            if (data != null && data.yTranslation != null) interpolatedY = data.yTranslation;
                         } else if (nextTick != null) {
-                            interpolatedY = rm.get(nextTick);
+                            var data = rm.get(nextTick);
+                            if (data != null && data.yTranslation != null) interpolatedY = data.yTranslation;
                         }
                         
                         if (interpolatedY != 0) {

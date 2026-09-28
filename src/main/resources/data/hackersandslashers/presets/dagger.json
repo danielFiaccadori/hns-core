@@ -1,4 +1,4 @@
-{
+﻿{
     "weaponStyle": "DAGGER",
     "handling": {
         "weight": 1.0,
@@ -64,37 +64,43 @@
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 }
             ],
             "dualHanded": [
@@ -103,42 +109,48 @@
                     "used_hand": "LEFT",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
                     "used_hand": "LEFT",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
                     "used_hand": "RIGHT",
                     "damage_multiplier": "1",
                     "haste": "35",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
                     "used_hand": "RIGHT",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
                     "used_hand": "LEFT",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
                     "used_hand": "RIGHT",
                     "damage_multiplier": "1",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate"
+                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "impact_sound": "hackersandslashers:impact"
                 }
             ]
         },
@@ -149,21 +161,24 @@
                     "used_hand": "RIGHT",
                     "damage_multiplier": "0.5",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash"
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_grapple_stab",
                     "used_hand": "RIGHT",
                     "damage_multiplier": "0.5",
                     "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash"
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_grapple_stab",
                     "used_hand": "RIGHT",
                     "damage_multiplier": "0.5",
                     "haste": "1",
-                    "trailParticle": "hackersandslashers:trail_slash"
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "impact_sound": "hackersandslashers:impact"
                 }
             ],
             "dualHanded": []
@@ -198,7 +213,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
@@ -228,7 +244,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
@@ -258,7 +275,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
@@ -288,7 +306,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
@@ -318,7 +337,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
@@ -348,7 +368,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 }
             ],
             "dualHanded": [
@@ -380,7 +401,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
@@ -410,7 +432,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
@@ -440,7 +463,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
@@ -470,7 +494,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
@@ -500,7 +525,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
@@ -530,7 +556,8 @@
                                 }
                             }
                         }
-                    }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 }
             ]
         }

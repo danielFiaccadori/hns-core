@@ -38,12 +38,22 @@ public class PlayerAttackMixin {
         int sweepingValue = PlayerHelper.getLastAttackItem(player).getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sweeping_edge"));
 
         if (isHnSWeapon) {
-            if (AttackContext.isHitboxAttack()) {
-                return target.hurt(source, amount);
-            } else if (AttackContext.isIsSweepAttack()){
-                return target.hurt(source, amount * (sweepingValue * 0.25F));
-            } else {
-                return false;
+            boolean hasImpactSound = AttackContext.getCurrentImpactSound() != null && !AttackContext.getCurrentImpactSound().isEmpty();
+            if (hasImpactSound) {
+                net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.SUPPRESS_VANILLA_SOUNDS.set(true);
+            }
+            try {
+                if (AttackContext.isHitboxAttack()) {
+                    return target.hurt(source, amount);
+                } else if (AttackContext.isIsSweepAttack()){
+                    return target.hurt(source, amount * (sweepingValue * 0.25F));
+                } else {
+                    return false;
+                }
+            } finally {
+                if (hasImpactSound) {
+                    net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.SUPPRESS_VANILLA_SOUNDS.remove();
+                }
             }
         }
 

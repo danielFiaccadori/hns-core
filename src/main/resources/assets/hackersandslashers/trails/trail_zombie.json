@@ -10,10 +10,10 @@
       "blendMode": "additive",
       "easeMode": "fade",
       "color": [
-        "#548761"
+        "#fffff"
       ],
       "durationMultiplier": 0.5,
-      "opacity": 0.7
+      "opacity": 0.5
     }
   ],
   "impactParticle": {
@@ -27,7 +27,7 @@
     ],
     "durationMultiplier": 0.1,
     "color": [
-        "#548761"
+        "#fff5ad"
       ],
     "easeMode": "fadeAndGrow",
     "scaleMultiplier": 2

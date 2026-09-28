@@ -69,18 +69,17 @@ public class SoundEffects {
 
     public static void playDamageImpactSound(LivingEntity entity) {
         String impactSoundStr = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext.getCurrentImpactSound();
-        SoundEvent soundEvent = ModSounds.IMPACT.get();
         
         if (impactSoundStr != null && !impactSoundStr.isEmpty()) {
             ResourceLocation id = ResourceLocation.parse(impactSoundStr);
-            soundEvent = SoundEvent.createVariableRangeEvent(id);
+            SoundEvent soundEvent = SoundEvent.createVariableRangeEvent(id);
+            
+            entity.level().playSound(null,
+                    entity.blockPosition(),
+                    soundEvent,
+                    SoundSource.PLAYERS, 0.5F, (float)ThreadLocalRandom.current().nextDouble(0.9, 1.1)
+            );
         }
-        
-        entity.level().playSound(null,
-                entity.blockPosition(),
-                soundEvent,
-                SoundSource.PLAYERS, 0.5F, (float)ThreadLocalRandom.current().nextDouble(0.9, 1.1)
-        );
     }
 
     public static void playParrySound(LivingEntity entity) {

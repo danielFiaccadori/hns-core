@@ -1,3 +1,4 @@
 {
-  "animation": "hackersandslashers:zombie_attack3"
+  "animation": "hackersandslashers:zombie_attack3",
+  "impact_sound": "hackersandslashers:zombie_bite"
 }

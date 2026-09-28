@@ -21,6 +21,12 @@ import java.util.List;
 
 @Mixin(LookControl.class)
 public abstract class LookControlMixin {
+    @Inject(method = "tick()V", at = @At("HEAD"), cancellable = true)
+    private void HnS$onTick(CallbackInfo ci) {
+        if (net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.isMobUsingRootRotation(mob)) {
+            ci.cancel();
+        }
+    }
 
     @Final
     @Shadow
