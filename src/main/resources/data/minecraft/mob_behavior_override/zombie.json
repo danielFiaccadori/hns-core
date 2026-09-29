@@ -1,41 +1,65 @@
 {
   "priority": 10,
+  "stances": {
+    "onStaggered": "hackersandslashers:zombie_stagger",
+    "onLookAround": "hackersandslashers:zombie_look_around"
+  },
   "combat": {
-    "moveset": [
-      {
-        "attack": "hackersandslashers:mobs/zombie_attack1",
-        "damage_multiplier": "0.5",
-        "attack_range": 1.5,
-        "knockback_multiplier": 0.25,
-        "attackMovespeedReduction": {
-          "preAttack": 0.9,
-          "duringAttack": 0.25,
-          "postAttack": 0.0
+    "moveset": {
+      "unarmed": [
+        {
+          "attack": "hackersandslashers:mobs/zombie_attack",
+          "damage_multiplier": "1",
+          "attack_range": 1.0,
+          "knockback_multiplier": 1,
+          "attackMovespeedReduction": {
+            "preAttack": 0.9,
+            "duringAttack": 0.25,
+            "postAttack": 0.0
+          }
         }
+      ],
+      "one_handed": {
+        "single": [
+          {
+          "attack": "hackersandslashers:mobs/zombie_attack_weapon_one_handed",
+          "damage_multiplier": "1",
+          "attack_range": 1.0,
+          "knockback_multiplier": 1,
+          "attackMovespeedReduction": {
+            "preAttack": 0.9,
+            "duringAttack": 0.25,
+            "postAttack": 0.0
+          }
+        }
+        ],
+        "dual": [
+          {
+          "attack": "hackersandslashers:mobs/zombie_attack_weapon_one_handed",
+          "damage_multiplier": "1",
+          "attack_range": 1.0,
+          "knockback_multiplier": 1,
+          "attackMovespeedReduction": {
+            "preAttack": 0.9,
+            "duringAttack": 0.25,
+            "postAttack": 0.0
+          }
+        }
+        ]
       },
-      {
-        "attack": "hackersandslashers:mobs/zombie_attack2",
-        "damage_multiplier": "0.5",
-        "attack_range": 1.5,
-        "knockback_multiplier": 0.25,
-        "attackMovespeedReduction": {
-          "preAttack": 0.9,
-          "duringAttack": 0.25,
-          "postAttack": 0.0
+      "two_handed": [
+        {
+          "attack": "hackersandslashers:mobs/zombie_attack_weapon_one_handed",
+          "damage_multiplier": "1",
+          "attack_range": 1.0,
+          "knockback_multiplier": 1,
+          "attackMovespeedReduction": {
+            "preAttack": 0.9,
+            "duringAttack": 0.25,
+            "postAttack": 0.0
+          }
         }
-      },
-      {
-        "attack": "hackersandslashers:mobs/zombie_attack3",
-        "damage_multiplier": "2.0",
-        "attack_range": 1,
-        "knockback_multiplier": 1.5,
-        "impact_sound": "hackersandslashers:zombie_bite",
-        "attackMovespeedReduction": {
-          "preAttack": 0.9,
-          "duringAttack": 0.0,
-          "postAttack": 2.0
-        }
-      }
-    ]
+      ]
+    }
   }
 }

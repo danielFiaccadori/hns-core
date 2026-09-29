@@ -31,7 +31,8 @@
                 0.0,
                 1.7,
                 0.0
-            ]
+            ],
+            "trailThickness": 0.5
         }
     },
     "stances": {
@@ -43,7 +44,6 @@
         "onSprint": "hackersandslashers:hns_mace_sprint",
         "onSneak": "hackersandslashers:dual_handed_sneak",
         "onParry": "hackersandslashers:parry_heavy",
-        "onBash": "hackersandslashers:bash",
         "oneHanded": {
             "onPowerCharge": "hackersandslashers:hns_mace_power_attack_charge"
         },

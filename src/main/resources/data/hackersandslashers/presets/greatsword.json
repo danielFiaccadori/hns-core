@@ -1,144 +1,137 @@
 ﻿{
-    "weaponStyle":  "GREATSWORD",
-    "handling":  {
-                     "weight":  2.5,
-                     "weapon_inertia_tilt":  2.0,
-                     "hand_inertia_tilt":  0.5,
-                     "momentum_speed":  0.4,
-                     "sway_amplitude":  0.3,
-                     "sway_speed":  1,
-                     "crouch_drop":  -2.0
-                 },
-    "scale_override":  1.5,
-    "critAttack":  "hackersandslashers:hnsattack_crit_rh",
-    "hitboxData":  {
-                       "hitboxStart":  [
-                                           0.0,
-                                           0.0,
-                                           0.0
-                                       ],
-                       "hitboxEnd":  [
-                                         0.0,
-                                         2,
-                                         0.0
-                                     ],
-                       "visuals":  {
-                                       "trailStart":  [
-                                                          0.0,
-                                                          0.0,
-                                                          0.0
-                                                      ],
-                                       "trailEnd":  [
-                                                        0.0,
-                                                        2,
-                                                        0.0
-                                                    ]
-                                   }
-                   },
-    "stances":  {
-                    "onIdle":  {
-                                   "third_person":  "hackersandslashers:hns_greatsword_idle",
-                                   "first_person":  "hackersandslashers:hns_greatsword_idle_fp"
-                               },
-                    "onWalk":  "hackersandslashers:dual_handed_walk",
-                    "onSprint":  "hackersandslashers:dual_handed_sprint",
-                    "onSneak":  "hackersandslashers:dual_handed_sneak",
-                    "onBash":  "hackersandslashers:bash",
-                    "onParry":  "hackersandslashers:parry_heavy",
-                    "oneHanded":  {
-                                      "onPowerCharge":  "hackersandslashers:charge_heavy"
-                                  },
-                    "dualHanded":  {
-                                       "onPowerCharge":  "hackersandslashers:charge_heavy"
-                                   },
-                    "twoHanded":  {
-
-                                  }
+    "weaponStyle": "GREATSWORD",
+    "handling": {
+        "weight": 2.5,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
+        "momentum_speed": 0.4,
+        "sway_amplitude": 0.3,
+        "sway_speed": 1,
+        "crouch_drop": -2.0
+    },
+    "scale_override": 1.5,
+    "critAttack": "hackersandslashers:hnsattack_crit_rh",
+    "hitboxData": {
+        "hitboxStart": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "hitboxEnd": [
+            0.0,
+            2,
+            0.0
+        ],
+        "visuals": {
+            "trailStart": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "trailEnd": [
+                0.0,
+                2,
+                0.0
+            ]
+        }
+    },
+    "stances": {
+        "onIdle": {
+            "third_person": "hackersandslashers:hns_greatsword_idle",
+            "first_person": "hackersandslashers:hns_greatsword_idle_fp"
+        },
+        "onWalk": "hackersandslashers:dual_handed_walk",
+        "onSprint": "hackersandslashers:dual_handed_sprint",
+        "onDash": "hackersandslashers:greatsword_dash",
+        "onSneak": "hackersandslashers:dual_handed_sneak",
+        "onBash": "hackersandslashers:bash",
+        "onParry": "hackersandslashers:parry_heavy",
+        "oneHanded": {
+            "onPowerCharge": "hackersandslashers:charge_heavy"
+        },
+        "dualHanded": {
+            "onPowerCharge": "hackersandslashers:charge_heavy"
+        },
+        "twoHanded": {}
+    },
+    "moveset": {
+        "hackersandslashers:hns_weapon_grapple_attack_event": {
+            "oneHanded": [],
+            "dualHanded": []
+        },
+        "hackersandslashers:hns_weapon_attack_event": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_dual_handed_leftswing",
+                    "damage_multiplier": "1",
+                    "haste": "1",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.9,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "used_hand": "RIGHT",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.9,
+                            "duringAttack": 0.9,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": "hackersandslashers:trail_slash",
+                        "attackEvents": {
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.2
+                                    ],
+                                    "followCursorDirection": false
+                                }
+                            }
+                        }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 },
-    "moveset":  {
-                    "hackersandslashers:hns_weapon_grapple_attack_event":  {
-                                                                               "oneHanded":  [
-
-                                                                                             ],
-                                                                               "dualHanded":  [
-
-                                                                                              ]
-                                                                           },
-                    "hackersandslashers:hns_weapon_attack_event":  {
-                                                                       "oneHanded":  [
-                                                                                         {
-                                                                                             "attack":  "hackersandslashers:hnsattack_dual_handed_leftswing",
-                                                                                             "damage_multiplier":  "1",
-                                                                                             "haste":  "1",
-                                                                                             "trailParticle":  "hackersandslashers:trail_slash",
-                                                                                             "attackMovespeedReduction":  {
-                                                                                                                              "preAttack":  0.9,
-                                                                                                                              "duringAttack":  0.9,
-                                                                                                                              "postAttack":  0.0
-                                                                                                                          },
-                                                                                             "onPowerAttack":  {
-                                                                                                                   "attack":  "hackersandslashers:hnsattack_dual_handed_slam",
-                                                                                                                   "used_hand":  "RIGHT",
-                                                                                                                   "attackMovespeedReduction":  {
-                                                                                                                                                    "preAttack":  0.9,
-                                                                                                                                                    "duringAttack":  0.9,
-                                                                                                                                                    "postAttack":  0.0
-                                                                                                                                                },
-                                                                                                                   "trailParticle":  "hackersandslashers:trail_slash",
-                                                                                                                   "attackEvents":  {
-                                                                                                                                        "onAttackRelease":  {
-                                                                                                                                                                "applyImpulse":  {
-                                                                                                                                                                                     "xyz":  [
-                                                                                                                                                                                                 0.0,
-                                                                                                                                                                                                 0.0,
-                                                                                                                                                                                                 1.2
-                                                                                                                                                                                             ],
-                                                                                                                                                                                     "followCursorDirection":  false
-                                                                                                                                                                                 }
-                                                                                                                                                            }
-                                                                                                                                    }
-                                                                                                               },
-                                                                                             "impact_sound":  "hackersandslashers:impact"
-                                                                                         },
-                                                                                         {
-                                                                                             "attack":  "hackersandslashers:hnsattack_dual_handed_rightswing",
-                                                                                             "damage_multiplier":  "1",
-                                                                                             "haste":  "1",
-                                                                                             "trailParticle":  "hackersandslashers:trail_slash",
-                                                                                             "attackMovespeedReduction":  {
-                                                                                                                              "preAttack":  0.9,
-                                                                                                                              "duringAttack":  0.9,
-                                                                                                                              "postAttack":  0.0
-                                                                                                                          },
-                                                                                             "onPowerAttack":  {
-                                                                                                                   "attack":  "hackersandslashers:hnsattack_dual_handed_slam",
-                                                                                                                   "used_hand":  "RIGHT",
-                                                                                                                   "attackMovespeedReduction":  {
-                                                                                                                                                    "preAttack":  0.9,
-                                                                                                                                                    "duringAttack":  0.9,
-                                                                                                                                                    "postAttack":  0.0
-                                                                                                                                                },
-                                                                                                                   "trailParticle":  "hackersandslashers:trail_slash",
-                                                                                                                   "attackEvents":  {
-                                                                                                                                        "onAttackRelease":  {
-                                                                                                                                                                "applyImpulse":  {
-                                                                                                                                                                                     "xyz":  [
-                                                                                                                                                                                                 0.0,
-                                                                                                                                                                                                 0.0,
-                                                                                                                                                                                                 1.2
-                                                                                                                                                                                             ],
-                                                                                                                                                                                     "followCursorDirection":  false
-                                                                                                                                                                                 }
-                                                                                                                                                            }
-                                                                                                                                    }
-                                                                                                               },
-                                                                                             "impact_sound":  "hackersandslashers:impact"
-                                                                                         }
-                                                                                     ],
-                                                                       "dualHanded":  [
-
-                                                                                      ]
-                                                                   }
-                },
-    "handedness":  "TWO_HANDED"
+                {
+                    "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
+                    "damage_multiplier": "1",
+                    "haste": "1",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.9,
+                        "duringAttack": 0.9,
+                        "postAttack": 0.0
+                    },
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "used_hand": "RIGHT",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.9,
+                            "duringAttack": 0.9,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": "hackersandslashers:trail_slash",
+                        "attackEvents": {
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.2
+                                    ],
+                                    "followCursorDirection": false
+                                }
+                            }
+                        }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
+                }
+            ],
+            "dualHanded": []
+        }
+    },
+    "handedness": "TWO_HANDED"
 }

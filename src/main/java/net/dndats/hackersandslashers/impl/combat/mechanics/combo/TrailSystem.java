@@ -142,9 +142,10 @@ public class TrailSystem {
         public final long lifetime;
         public final List<LayerState> layers;
         public final net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride;
+        public final Float thickness;
         public boolean sealed = false; // When true, no new points are accepted (trail just fades out)
 
-        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride, Float thickness) {
             this.color = color;
             this.isMirrored = isMirrored;
             this.isLeftHand = isLeftHand;
@@ -152,6 +153,7 @@ public class TrailSystem {
             this.lifetime = lifetime;
             this.layers = layers;
             this.trailOverride = trailOverride;
+            this.thickness = thickness;
         }
     }
 
@@ -163,7 +165,7 @@ public class TrailSystem {
         for (int i = instances.size() - 1; i >= 0; i--) {
             TrailInstance inst = instances.get(i);
             if (inst.isLeftHand == isLeftHand) {
-                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.trailOverride);
+                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.trailOverride, inst.thickness);
                 for (TrailPoint p : inst.points) {
                     clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp()));
                 }
@@ -362,7 +364,7 @@ public class TrailSystem {
         }
     }
 
-    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
+    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride, Float thickness) {
         String key = entityId + "_" + isLeftHand;
         int lastFrame = lastRecordFrame.getOrDefault(key, -1);
         if (lastFrame == currentRenderFrame) {
@@ -503,7 +505,7 @@ public class TrailSystem {
                 return;
             }
 
-            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, trailOverride);
+            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, trailOverride, thickness);
             instances.addLast(currentInstance);
         }
 
@@ -775,13 +777,7 @@ public class TrailSystem {
                                 base2.lerp(center2, -taper2 * 0.5f);
                                 tip2.lerp(center2, -taper2 * 0.5f);
                             }
-
-                            float b1x = base1.x - (float)cameraPos.x; float b1y = base1.y - (float)cameraPos.y; float b1z = base1.z - (float)cameraPos.z;
-                            float tp1x = tip1.x - (float)cameraPos.x; float tp1y = tip1.y - (float)cameraPos.y; float tp1z = tip1.z - (float)cameraPos.z;
-
-                            float b2x = base2.x - (float)cameraPos.x; float b2y = base2.y - (float)cameraPos.y; float b2z = base2.z - (float)cameraPos.z;
-                            float tp2x = tip2.x - (float)cameraPos.x; float tp2y = tip2.y - (float)cameraPos.y; float tp2z = tip2.z - (float)cameraPos.z;
-
+                            
                             // Fade-Out individual por vértice
                             float alpha1 = 1.0f - Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
                             float alpha2 = 1.0f - Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
@@ -795,33 +791,116 @@ public class TrailSystem {
 
                             if (alpha1 <= 0 && alpha2 <= 0) continue;
 
-                            consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
-                                    .setColor(r1_base, g_c1_base, b1_base, alpha1)
-                                    .setUv(u1, vBase)
-                                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
-                                    .setLight(15728880)
-                                    .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                            float thickness = instance.thickness != null ? instance.thickness : 0.0f;
+                            if (thickness > 0.01f) {
+                                Vector3f dir1 = new Vector3f(tip1).sub(base1);
+                                if (dir1.lengthSquared() > 0.0001f) dir1.normalize(); else dir1.set(0,1,0);
+                                Vector3f vel1 = new Vector3f(globalBase2).sub(globalBase1);
+                                if (vel1.lengthSquared() > 0.0001f) vel1.normalize(); else vel1.set(1,0,0);
+                                Vector3f n1 = new Vector3f(dir1).cross(vel1);
+                                if (n1.lengthSquared() > 0.0001f) n1.normalize(); else n1.set(0,0,1);
+                                n1.mul(thickness * 0.5f);
+                                
+                                Vector3f dir2 = new Vector3f(tip2).sub(base2);
+                                if (dir2.lengthSquared() > 0.0001f) dir2.normalize(); else dir2.set(0,1,0);
+                                Vector3f n2 = new Vector3f(dir2).cross(vel1);
+                                if (n2.lengthSquared() > 0.0001f) n2.normalize(); else n2.set(0,0,1);
+                                n2.mul(thickness * 0.5f);
 
-                            consumer.addVertex(poseStack.last().pose(), tp1x, tp1y, tp1z)
-                                    .setColor(r1_tip, g_c1_tip, b1_tip, alpha1)
-                                    .setUv(u1, vTip)
-                                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
-                                    .setLight(15728880)
-                                    .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                Vector3f[] P1 = {
+                                    new Vector3f(tip1).add(n1),
+                                    new Vector3f(tip1).sub(n1),
+                                    new Vector3f(base1).sub(n1),
+                                    new Vector3f(base1).add(n1),
+                                    new Vector3f(tip1).add(n1)
+                                };
+                                Vector3f[] P2 = {
+                                    new Vector3f(tip2).add(n2),
+                                    new Vector3f(tip2).sub(n2),
+                                    new Vector3f(base2).sub(n2),
+                                    new Vector3f(base2).add(n2),
+                                    new Vector3f(tip2).add(n2)
+                                };
+                                float[] vCoords = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
+                                
+                                for (int face = 0; face < 4; face++) {
+                                    Vector3f pA1 = P1[face];
+                                    Vector3f pB1 = P1[face + 1];
+                                    Vector3f pA2 = P2[face];
+                                    Vector3f pB2 = P2[face + 1];
 
-                            consumer.addVertex(poseStack.last().pose(), tp2x, tp2y, tp2z)
-                                    .setColor(r2_tip, g_c2_tip, b2_tip, alpha2)
-                                    .setUv(u2, vTip)
-                                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
-                                    .setLight(15728880)
-                                    .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                    float vA = vCoords[face];
+                                    float vB = vCoords[face + 1];
 
-                            consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
-                                    .setColor(r2_base, g_c2_base, b2_base, alpha2)
-                                    .setUv(u2, vBase)
-                                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
-                                    .setLight(15728880)
-                                    .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                    float gA1 = calculateGradientCoord(u1, vA, rot);
+                                    float gB1 = calculateGradientCoord(u1, vB, rot);
+                                    float gA2 = calculateGradientCoord(u2, vA, rot);
+                                    float gB2 = calculateGradientCoord(u2, vB, rot);
+
+                                    int cA1 = sampleAnimatedColor(layer.color(), agePercent1, gA1, instance.color);
+                                    float rA1 = ((cA1 >> 16) & 0xFF) / 255.0f;
+                                    float g_cA1 = ((cA1 >> 8) & 0xFF) / 255.0f;
+                                    float bA1 = (cA1 & 0xFF) / 255.0f;
+
+                                    int cB1 = sampleAnimatedColor(layer.color(), agePercent1, gB1, instance.color);
+                                    float rB1 = ((cB1 >> 16) & 0xFF) / 255.0f;
+                                    float g_cB1 = ((cB1 >> 8) & 0xFF) / 255.0f;
+                                    float bB1 = (cB1 & 0xFF) / 255.0f;
+
+                                    int cA2 = sampleAnimatedColor(layer.color(), agePercent2, gA2, instance.color);
+                                    float rA2 = ((cA2 >> 16) & 0xFF) / 255.0f;
+                                    float g_cA2 = ((cA2 >> 8) & 0xFF) / 255.0f;
+                                    float bA2 = (cA2 & 0xFF) / 255.0f;
+
+                                    int cB2 = sampleAnimatedColor(layer.color(), agePercent2, gB2, instance.color);
+                                    float rB2 = ((cB2 >> 16) & 0xFF) / 255.0f;
+                                    float g_cB2 = ((cB2 >> 8) & 0xFF) / 255.0f;
+                                    float bB2 = (cB2 & 0xFF) / 255.0f;
+
+                                    consumer.addVertex(poseStack.last().pose(), pB1.x - (float)cameraPos.x, pB1.y - (float)cameraPos.y, pB1.z - (float)cameraPos.z)
+                                            .setColor(rB1, g_cB1, bB1, alpha1).setUv(u1, vB).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(poseStack.last().pose(), pA1.x - (float)cameraPos.x, pA1.y - (float)cameraPos.y, pA1.z - (float)cameraPos.z)
+                                            .setColor(rA1, g_cA1, bA1, alpha1).setUv(u1, vA).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(poseStack.last().pose(), pA2.x - (float)cameraPos.x, pA2.y - (float)cameraPos.y, pA2.z - (float)cameraPos.z)
+                                            .setColor(rA2, g_cA2, bA2, alpha2).setUv(u2, vA).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(poseStack.last().pose(), pB2.x - (float)cameraPos.x, pB2.y - (float)cameraPos.y, pB2.z - (float)cameraPos.z)
+                                            .setColor(rB2, g_cB2, bB2, alpha2).setUv(u2, vB).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                }
+                            } else {
+                                float b1x = base1.x - (float)cameraPos.x; float b1y = base1.y - (float)cameraPos.y; float b1z = base1.z - (float)cameraPos.z;
+                                float tp1x = tip1.x - (float)cameraPos.x; float tp1y = tip1.y - (float)cameraPos.y; float tp1z = tip1.z - (float)cameraPos.z;
+    
+                                float b2x = base2.x - (float)cameraPos.x; float b2y = base2.y - (float)cameraPos.y; float b2z = base2.z - (float)cameraPos.z;
+                                float tp2x = tip2.x - (float)cameraPos.x; float tp2y = tip2.y - (float)cameraPos.y; float tp2z = tip2.z - (float)cameraPos.z;
+                                
+                                consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
+                                        .setColor(r1_base, g_c1_base, b1_base, alpha1)
+                                        .setUv(u1, vBase)
+                                        .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                                        .setLight(15728880)
+                                        .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+    
+                                consumer.addVertex(poseStack.last().pose(), tp1x, tp1y, tp1z)
+                                        .setColor(r1_tip, g_c1_tip, b1_tip, alpha1)
+                                        .setUv(u1, vTip)
+                                        .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                                        .setLight(15728880)
+                                        .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+    
+                                consumer.addVertex(poseStack.last().pose(), tp2x, tp2y, tp2z)
+                                        .setColor(r2_tip, g_c2_tip, b2_tip, alpha2)
+                                        .setUv(u2, vTip)
+                                        .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                                        .setLight(15728880)
+                                        .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+    
+                                consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
+                                        .setColor(r2_base, g_c2_base, b2_base, alpha2)
+                                        .setUv(u2, vBase)
+                                        .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                                        .setLight(15728880)
+                                        .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                            }
                         }
                     }
                 }

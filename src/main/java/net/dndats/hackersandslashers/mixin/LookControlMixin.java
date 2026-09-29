@@ -25,6 +25,8 @@ public abstract class LookControlMixin {
     private void HnS$onTick(CallbackInfo ci) {
         if (net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.isMobUsingRootRotation(mob)) {
             ci.cancel();
+        } else if (mob.getPersistentData().getBoolean("HnS_RootRotating")) {
+            ci.cancel();
         }
     }
 

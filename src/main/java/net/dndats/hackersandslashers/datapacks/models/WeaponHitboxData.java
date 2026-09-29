@@ -39,6 +39,9 @@ public class WeaponHitboxData {
     /** Multiplier to extend the visual trail length and the physical hitbox reach. */
     public Float rangeMultiplier = null;
 
+    /** Custom radius for the hitbox capsule (in blocks). Null = use default (0.3f). */
+    public Float hitboxRadius = null;
+
     /**
      * Returns the hitbox start position, or null if not overridden.
      */
@@ -72,6 +75,11 @@ public class WeaponHitboxData {
     public Vector3f getTrailRotation() {
         if (visuals == null) return new Vector3f(0, 0, 0);
         return visuals.getTrailRotation();
+    }
+
+    public Float getTrailThickness() {
+        if (visuals == null) return null;
+        return visuals.trailThickness;
     }
 
     /**
@@ -115,10 +123,17 @@ public class WeaponHitboxData {
             if (obj.has("trailRotation")) {
                 data.visuals.trailRotation = jsonArrayToFloatList(obj.getAsJsonArray("trailRotation"));
             }
+            if (obj.has("trailThickness")) {
+                data.visuals.trailThickness = obj.get("trailThickness").getAsFloat();
+            }
         }
 
         if (obj.has("rangeMultiplier")) {
             data.rangeMultiplier = obj.get("rangeMultiplier").getAsFloat();
+        }
+
+        if (obj.has("hitboxRadius")) {
+            data.hitboxRadius = obj.get("hitboxRadius").getAsFloat();
         }
 
         return data;
@@ -150,6 +165,7 @@ public class WeaponHitboxData {
         public List<Float> trailStart;
         public List<Float> trailEnd;
         public List<Float> trailRotation;
+        public Float trailThickness;
 
         public static TrailVisualData fromJson(JsonObject obj) {
             TrailVisualData data = new TrailVisualData();
@@ -161,6 +177,9 @@ public class WeaponHitboxData {
             }
             if (obj.has("trailRotation")) {
                 data.trailRotation = jsonArrayToFloatList(obj.getAsJsonArray("trailRotation"));
+            }
+            if (obj.has("trailThickness")) {
+                data.trailThickness = obj.get("trailThickness").getAsFloat();
             }
             return data;
         }

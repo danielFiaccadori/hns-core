@@ -78,7 +78,8 @@ public class ItemInHandRendererMixin {
                 Vector4f centerPos = new Vector4f(0.0f, offsetUp, 0.0f, 1.0f).mul(matrix);
 
                 Vector3f worldCenter = new Vector3f(centerPos.x + (float)cameraPos.x, centerPos.y + (float)cameraPos.y, centerPos.z + (float)cameraPos.z);
-                if (worldCenter.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > 10.0f) {
+                float maxDist = BladeTracker.isDetached ? 64.0f : 10.0f;
+                if (worldCenter.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > maxDist) {
                     return; // Ignore GUI rendering
                 }
 
@@ -104,13 +105,12 @@ public class ItemInHandRendererMixin {
             return;
         }
 
+        boolean isAttacking = false;
+        boolean isAttackOffhand = false;
+        BladeTracker.SwingDirection swingDirection = BladeTracker.SwingDirection.ANY;
+        net.dndats.hackersandslashers.datapacks.enums.HitType attackShape = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
+
         if (entity instanceof Player player) {
-
-            boolean isAttacking = false;
-            boolean isAttackOffhand = false;
-            BladeTracker.SwingDirection swingDirection = BladeTracker.SwingDirection.ANY;
-            net.dndats.hackersandslashers.datapacks.enums.HitType attackShape = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
-
             if (player == Minecraft.getInstance().player) {
                 isAttacking = BladeTracker.isEffectivelyAttacking();
                 isAttackOffhand = PlayerHelper.wasLastAttackLeftHanded(player);
@@ -126,19 +126,58 @@ public class ItemInHandRendererMixin {
                     attackShape = info.shape;
                 }
             }
+        } else if (entity instanceof net.minecraft.world.entity.Mob mob) {
+            net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager.MobAnimationInfo attackInfo = net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager.getAttackInfo(mob);
+            if (attackInfo.animationId != null && attackInfo.state.isStarted()) {
+                net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
+                
+                if (currentMove != null && currentMove.trailParticle != null && currentMove.trailBone == null) {
+                    // Get windup and winddown timings just like ModelPartTrailMixin does
+                    Float windup = currentMove.attackWindowStart;
+                    Float winddown = currentMove.attackWindowEnd;
 
-            if (!isAttacking) return;
+                    if (windup == null || winddown == null) {
+                        String animFileName = currentMove.animation.replace("hackersandslashers:", "").replace("mob_animations/", "");
+                        var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache.getTimeline(animFileName);
+                        if (timeline != null) {
+                            for (var entry : timeline.entrySet()) {
+                                if (entry.getValue().contains("attack_window_start") && windup == null) windup = entry.getKey();
+                                if (entry.getValue().contains("attack_window_end") && winddown == null) winddown = entry.getKey();
+                            }
+                        }
+                    }
 
-            boolean isBothHands = false;
+                    boolean timingValid = true;
+                    if (windup != null || winddown != null) {
+                        float currentSec = attackInfo.state.getAccumulatedTime() / 1000.0f;
+                        if (windup != null && currentSec < windup) timingValid = false;
+                        if (winddown != null && currentSec > winddown) timingValid = false;
+                    }
 
-            if (player == Minecraft.getInstance().player) {
+                    if (timingValid) {
+                        isAttacking = true;
+                        isAttackOffhand = false; // By default assume main hand for mobs
+                        swingDirection = BladeTracker.SwingDirection.ANY;
+                        attackShape = net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH; // Generic slash to trigger trail code
+                    }
+                }
+            }
+        }
+
+        if (!isAttacking) return;
+
+        boolean isBothHands = false;
+
+        if (entity instanceof Player playerLocal) {
+            if (playerLocal == Minecraft.getInstance().player) {
                 isBothHands = BladeTracker.isCachedBothHands();
             } else {
-                var currentStep = PlayerHelper.lastComboStep(player);
+                var currentStep = PlayerHelper.lastComboStep(playerLocal);
                 if (currentStep != null && currentStep.usedHand != null) {
                     isBothHands = currentStep.usedHand.equals(UsedHand.BOTH);
                 }
             }
+        }
 
             if (!isBothHands && (isLeftHand != isAttackOffhand)) {
                 return;
@@ -195,18 +234,21 @@ public class ItemInHandRendererMixin {
                         .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
                 if (entity == Minecraft.getInstance().player) {
-                    // DO NOT CHANGE THIS DISTANCE CHECK (3.5f)!
-                    // It is meticulously calculated to be small enough to filter out garbage and scaled matrix coordinates
-                    // generated by Iris/Oculus shader mods during shadow/composite passes, while still allowing the true player camera pass.
-                    // If increased, the hitbox and trail will become giant and fly away when using shaders!
-                    if (worldHitboxStart.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > 3.5f) {
+                    // DO NOT CHANGE THIS DISTANCE CHECK (3.5f) for normal attacks!
+                    // It filters out garbage matrices from shaders.
+                    // However, if detached, we must allow the weapon to fly away.
+                    float maxDistance = BladeTracker.isDetached ? 64.0f : 3.5f;
+                    if (worldHitboxStart.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > maxDistance) {
                         return; // Ignore GUI rendering and shader shadow/scaled passes
                     }
                 }
 
                 int weaponColor = analysis.color;
 
-                double attackSpeedAttribute = entity.getAttributeValue(Attributes.ATTACK_SPEED);
+                double attackSpeedAttribute = 4.0;
+                if (entity.getAttributes().hasAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED)) {
+                    attackSpeedAttribute = entity.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
+                }
                 float speedFactor = (float) (attackSpeedAttribute / 4.0);
                 
                 // Generous base lifetime for retinal persistence (AAA style)
@@ -218,30 +260,40 @@ public class ItemInHandRendererMixin {
                 ResourceLocation trailTexture = null;
                 net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride = null;
                 
-                if (player == Minecraft.getInstance().player) {
-                    trailOverride = BladeTracker.getCachedTrailParticle();
-                } else if (override != null) {
-                    WeaponComboStep powerStep = null;
-                    if (override.moveset != null) {
-                        var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-                        if (attackAction != null) {
-                            int comboIndex = PlayerHelper.getComboIndex(player);
-                            boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                            java.util.List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
-                        if (!attackList.isEmpty()) {
-                            WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
-                            if (currentStep != null && currentStep.onPowerAttack != null) {
-                                powerStep = currentStep.onPowerAttack;
+                if (entity instanceof Player playerLocal) {
+                    if (playerLocal == Minecraft.getInstance().player) {
+                        trailOverride = BladeTracker.getCachedTrailParticle();
+                    } else if (override != null) {
+                        WeaponComboStep powerStep = null;
+                        if (override.moveset != null) {
+                            var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+                            if (attackAction != null) {
+                                int comboIndex = PlayerHelper.getComboIndex(playerLocal);
+                                boolean sameStyle = ItemHelper.isSameStyle(playerLocal.getMainHandItem(), playerLocal.getOffhandItem());
+                                java.util.List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
+                                if (!attackList.isEmpty()) {
+                                    WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
+                                    if (currentStep != null && currentStep.onPowerAttack != null) {
+                                        powerStep = currentStep.onPowerAttack;
+                                    }
+                                }
                             }
                         }
+                        
+                        var currentStep = PlayerHelper.lastComboStep(playerLocal);
+                        if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH && powerStep != null) {
+                            trailOverride = powerStep.trailParticle;
+                        } else if (currentStep != null) {
+                            trailOverride = currentStep.trailParticle;
+                        }
                     }
-                    }
-                    
-                    var currentStep = PlayerHelper.lastComboStep(player);
-                    if (attackShape == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH && powerStep != null) {
-                        trailOverride = powerStep.trailParticle;
-                    } else if (currentStep != null) {
-                        trailOverride = currentStep.trailParticle;
+                } else if (entity instanceof net.minecraft.world.entity.Mob mob) {
+                    net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager.MobAnimationInfo attackInfo = net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager.getAttackInfo(mob);
+                    if (attackInfo.animationId != null) {
+                        net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
+                        if (currentMove != null && currentMove.trailParticle != null) {
+                            trailOverride = currentMove.trailParticle;
+                        }
                     }
                 }
                 
@@ -249,8 +301,45 @@ public class ItemInHandRendererMixin {
                     trailTexture = trailOverride.base_trail;
                 }
 
-                // Trail uses blade-only positions
-                TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride);
+                if (BladeTracker.isDetached) {
+                    Vector3f center = new Vector3f(worldHitboxStart).add(worldHitboxEnd).mul(0.5f);
+                    Vector3f lastCenter = isLeftHand ? BladeTracker.lastOffhandDetachedCenter : BladeTracker.lastMainHandDetachedCenter;
+                    if (lastCenter == null) {
+                        lastCenter = new Vector3f(center);
+                    }
+                    
+                    Vector3f velocity = new Vector3f(center).sub(lastCenter);
+                    if (velocity.lengthSquared() > 0.0001f) {
+                        velocity.normalize();
+                        Vector3f up = new Vector3f(0, 1, 0);
+                        if (Math.abs(velocity.dot(up)) > 0.99f) {
+                            up.set(1, 0, 0);
+                        }
+                        Vector3f right = new Vector3f(velocity).cross(up).normalize();
+                        
+                        float radius = (hitboxData != null && hitboxData.hitboxRadius != null) ? hitboxData.hitboxRadius : 0.8f;
+                        
+                        worldTrailStart = new Vector3f(center).add(new Vector3f(right).mul(radius));
+                        worldTrailEnd = new Vector3f(center).sub(new Vector3f(right).mul(radius));
+                        
+                        if (net.dndats.hackersandslashers.config.ClientConfig.DEBUG_MOB_DETECTION.get()) {
+                            net.dndats.hackersandslashers.debug.DebugManager.addDebugLine(worldTrailStart, worldTrailEnd, 2);
+                        }
+                    } else {
+                        // fallback to current center if no velocity
+                        worldTrailStart = new Vector3f(center);
+                        worldTrailEnd = new Vector3f(center);
+                    }
+                    if (isLeftHand) {
+                        BladeTracker.lastOffhandDetachedCenter = center;
+                    } else {
+                        BladeTracker.lastMainHandDetachedCenter = center;
+                    }
+                }
+
+                // Trail uses blade-only positions (or generated dynamic line if detached)
+                Float thickness = hitboxData != null ? hitboxData.getTrailThickness() : null;
+                TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride, thickness);
                 
                 // Hitbox uses full weapon positions
                 if (entity == Minecraft.getInstance().player) {
@@ -276,18 +365,15 @@ public class ItemInHandRendererMixin {
                         .add((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z);
 
                 if (entity == Minecraft.getInstance().player) {
-                    // DO NOT CHANGE THIS DISTANCE CHECK (3.5f)!
-                    // It is meticulously calculated to be small enough to filter out garbage and scaled matrix coordinates
-                    // generated by Iris/Oculus shader mods during shadow/composite passes, while still allowing the true player camera pass.
-                    // If increased, the hitbox and trail will become giant and fly away when using shaders!
-                    if (worldStart.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > 3.5f) {
+                    // DO NOT CHANGE THIS DISTANCE CHECK (3.5f) for normal attacks!
+                    float maxDistance = BladeTracker.isDetached ? 64.0f : 3.5f;
+                    if (worldStart.distance(new Vector3f((float)entity.getX(), (float)entity.getY(), (float)entity.getZ())) > maxDistance) {
                         return; // Ignore GUI rendering and shader shadow/scaled passes
                     }
                     BladeTracker.updateBladePositions(worldStart, worldEnd, isLeftHand);
                 }
             }
         }
-    }
 
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void HnS$applyWeaponTransforms(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, boolean isLeftHand, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {

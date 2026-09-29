@@ -173,14 +173,16 @@ public class ServerMobCombatManager {
         
         if (override != null && override.combat != null) {
             float fallback = override.combat.attackRange != null ? override.combat.attackRange : 2.5f;
-            if (!override.combat.moveset.isEmpty()) {
+            List<net.dndats.hackersandslashers.datapacks.models.WeaponComboStep> activeMoveset = net.dndats.hackersandslashers.utils.helper.DatapackHelper.getMobMoveset(attacker);
+            
+            if (!activeMoveset.isEmpty()) {
                 long currentTime = attacker.level().getGameTime();
                 long lastAttackTime = MOB_LAST_ATTACK_TIME.getOrDefault(attacker, 0L);
                 int currentStep = MOB_COMBO_STEPS.getOrDefault(attacker, 0);
                 if (currentTime - lastAttackTime > 40) {
                     currentStep = 0;
                 }
-                net.dndats.hackersandslashers.datapacks.models.WeaponComboStep step = override.combat.moveset.get(currentStep);
+                net.dndats.hackersandslashers.datapacks.models.WeaponComboStep step = activeMoveset.get(currentStep);
                 return step.mobAttackRange != null ? step.mobAttackRange : fallback;
             }
             return fallback;

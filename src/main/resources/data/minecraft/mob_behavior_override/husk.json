@@ -1,0 +1,45 @@
+{
+  "priority": 10,
+  "stances": {
+    "onStaggered": "hackersandslashers:zombie_stagger",
+    "onLookAround": "hackersandslashers:zombie_look_around"
+  },
+  "combat": {
+    "moveset": [
+      {
+        "attack": "hackersandslashers:mobs/husk_attack1",
+        "damage_multiplier": "0.5",
+        "attack_range": 1.5,
+        "knockback_multiplier": 0.25,
+        "attackMovespeedReduction": {
+          "preAttack": 0.9,
+          "duringAttack": 0.25,
+          "postAttack": 0.0
+        }
+      },
+      {
+        "attack": "hackersandslashers:mobs/husk_attack2",
+        "damage_multiplier": "0.5",
+        "attack_range": 1.5,
+        "knockback_multiplier": 0.25,
+        "attackMovespeedReduction": {
+          "preAttack": 0.9,
+          "duringAttack": 0.25,
+          "postAttack": 0.0
+        }
+      },
+      {
+        "attack": "hackersandslashers:mobs/husk_attack3",
+        "damage_multiplier": "2.0",
+        "attack_range": 1,
+        "knockback_multiplier": 1.5,
+        "impact_sound": "hackersandslashers:zombie_bite",
+        "attackMovespeedReduction": {
+          "preAttack": 0.9,
+          "duringAttack": 0.0,
+          "postAttack": 2.0
+        }
+      }
+    ]
+  }
+}

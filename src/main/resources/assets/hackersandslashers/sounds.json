@@ -302,6 +302,16 @@
     "sounds": [
       "hackersandslashers:zombie_bite"
     ]
+  },
+  "blade_throw_recall": {
+    "subtitle": "Blade thrown",
+    "sounds": [
+      {
+        "name": "hackersandslashers:blade_throw_recall",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
   }
 }
 

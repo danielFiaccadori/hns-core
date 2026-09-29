@@ -12,7 +12,37 @@ import java.util.*;
 
 public class VanillaAnimationParser {
 
-    private static final Gson GSON = new Gson();
+    private static class GeckoKeyframeDeserializer implements com.google.gson.JsonDeserializer<GeckoKeyframe> {
+        @Override
+        public GeckoKeyframe deserialize(com.google.gson.JsonElement json, java.lang.reflect.Type typeOfT, com.google.gson.JsonDeserializationContext context) throws com.google.gson.JsonParseException {
+            GeckoKeyframe kf = new GeckoKeyframe();
+            if (json.isJsonArray()) {
+                kf.vector = context.deserialize(json, float[].class);
+            } else if (json.isJsonObject()) {
+                com.google.gson.JsonObject obj = json.getAsJsonObject();
+                if (obj.has("vector")) {
+                    kf.vector = context.deserialize(obj.get("vector"), float[].class);
+                } else if (obj.has("post")) {
+                    // Blockbench sometimes outputs 'post' and 'pre' arrays directly, or objects
+                    com.google.gson.JsonElement post = obj.get("post");
+                    if (post.isJsonArray()) {
+                        kf.vector = context.deserialize(post, float[].class);
+                    } else if (post.isJsonObject() && post.getAsJsonObject().has("vector")) {
+                        kf.vector = context.deserialize(post.getAsJsonObject().get("vector"), float[].class);
+                    }
+                }
+                
+                if (obj.has("easing")) {
+                    kf.easing = obj.get("easing").getAsString();
+                }
+            }
+            return kf;
+        }
+    }
+
+    private static final Gson GSON = new com.google.gson.GsonBuilder()
+            .registerTypeAdapter(GeckoKeyframe.class, new GeckoKeyframeDeserializer())
+            .create();
 
     public static Map<String, AnimationDefinition> parse(Reader reader) {
         GeckoAnimationFile file = GSON.fromJson(reader, GeckoAnimationFile.class);
@@ -56,7 +86,8 @@ public class VanillaAnimationParser {
 
         for (Map.Entry<String, GeckoKeyframe> entry : sortedFrames) {
             float time = Float.parseFloat(entry.getKey());
-            float[] vec = entry.getValue().vector;
+            GeckoKeyframe kf = entry.getValue();
+            float[] vec = kf.vector;
 
             Vector3f jomlVec;
             if (isRotation) {
@@ -67,9 +98,8 @@ public class VanillaAnimationParser {
                 jomlVec = KeyframeAnimations.scaleVec(vec[0], vec[1], vec[2]);
             }
 
-            // Para essa PoC, estamos setando tudo como LINEAR. 
-            // O ideal no futuro é checar se o JSON declara "catmullrom" ou "step".
-            frameList.add(new Keyframe(time, jomlVec, AnimationChannel.Interpolations.LINEAR));
+            AnimationChannel.Interpolation interp = AnimationEasings.fromString(kf.easing);
+            frameList.add(new Keyframe(time, jomlVec, interp));
         }
 
         return new AnimationChannel(target, frameList.toArray(new Keyframe[0]));
@@ -95,5 +125,6 @@ public class VanillaAnimationParser {
 
     private static class GeckoKeyframe {
         public float[] vector;
+        public String easing;
     }
 }

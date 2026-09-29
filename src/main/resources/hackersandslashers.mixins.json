@@ -6,6 +6,7 @@
   "refmap": "hackersandslashers.refmap.json",
   "mixins": [
     "AvoidEntityGoalMixin",
+    "BodyRotationControlMixin",
     "DamageSourceMixin",
     "LookControlMixin",
     "MobAttackMixin",

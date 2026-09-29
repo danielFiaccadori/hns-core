@@ -55,6 +55,9 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                 net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
                 if (moveDef != null && moveDef.animation != null) {
                     animDef = net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE.getAnimation(moveDef.animation);
+                } else {
+                    // It's not a MoveDefinition, just a raw animation ID (like a stance)
+                    animDef = net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE.getAnimation(attackInfo.animationId.toString());
                 }
             } else {
                 // Fallback (old system)

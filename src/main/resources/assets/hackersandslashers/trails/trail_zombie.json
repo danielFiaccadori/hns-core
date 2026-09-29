@@ -10,7 +10,7 @@
       "blendMode": "additive",
       "easeMode": "fade",
       "color": [
-        "#fffff"
+        "#2c5e39"
       ],
       "durationMultiplier": 0.5,
       "opacity": 0.5
@@ -21,15 +21,13 @@
     "blendMode": "additive",
     "opacity": 1,
     "textures": [
-      "hackersandslashers:textures/vfx/slash_impact_slice1.png",
-      "hackersandslashers:textures/vfx/slash_impact_slice2.png",
-      "hackersandslashers:textures/vfx/slash_impact_slice3.png"
+      "hackersandslashers:textures/vfx/scratch_impact.png"
     ],
-    "durationMultiplier": 0.1,
+    "durationMultiplier": 0.25,
     "color": [
-        "#fff5ad"
+        "#2c5e39"
       ],
-    "easeMode": "fadeAndGrow",
+    "easeMode": "fade",
     "scaleMultiplier": 2
   }
 }

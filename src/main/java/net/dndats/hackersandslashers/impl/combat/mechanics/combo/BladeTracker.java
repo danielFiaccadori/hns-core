@@ -56,6 +56,9 @@ public class BladeTracker {
     private static Vector3f currentTipOff = null;
 
     public static boolean isHitboxActive = false;
+    public static boolean isDetached = false;
+    public static Vector3f lastMainHandDetachedCenter = null;
+    public static Vector3f lastOffhandDetachedCenter = null;
     private static double startY;
     private static boolean hasHitGround = false;
     private static final Set<BlockPos> soundedBlocks = new HashSet<>();
@@ -154,6 +157,9 @@ public class BladeTracker {
         BladeTracker.currentRangeMultiplier = rangeMultiplier;
 
         isHitboxActive = true;
+        isDetached = false;
+        lastMainHandDetachedCenter = null;
+        lastOffhandDetachedCenter = null;
         isCurrentAttackPower = isPowerAttack;
         currentPowerAttackMultiplier = damageMultiplier;
         currentImpactSound = impactSound;
@@ -190,6 +196,9 @@ public class BladeTracker {
     public static void stopAttackWindow() {
         if (!isHitboxActive) return;
         isHitboxActive = false;
+        isDetached = false;
+        lastMainHandDetachedCenter = null;
+        lastOffhandDetachedCenter = null;
         if (net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer() != null) {
             net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.clearCollisionModifier(net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer());
             // Seal current trails so the next attack creates a fresh, independent trail instance
@@ -267,9 +276,15 @@ public class BladeTracker {
 
         checkBlockCollisions(player, isLeftHand, attackBox, currentShape, lastBase, lastTip, currentBase, currentTip);
 
+        float capsuleRadius = 0.3f;
+        var override = net.dndats.hackersandslashers.utils.helper.ItemHelper.resolvePresetStats(isLeftHand ? player.getOffhandItem() : player.getMainHandItem());
+        if (override != null && override.hitboxData != null && override.hitboxData.hitboxRadius != null) {
+            capsuleRadius = override.hitboxData.hitboxRadius;
+        }
+        
         List<Entity> candidates = player.level().getEntities(
                 player,
-                attackBox.inflate(0.5),
+                attackBox.inflate(capsuleRadius + 0.2f),
                 e -> e instanceof LivingEntity && e != player && e.isAlive() && !e.isSpectator()
         );
 
@@ -279,7 +294,6 @@ public class BladeTracker {
         float length = currentBase.distance(currentTip);
         int lenSteps = Math.max(3, (int) (length / 0.15f));
         
-        float capsuleRadius = 0.3f;
         boolean isDebug = net.dndats.hackersandslashers.config.ClientConfig.DEBUG_MOB_DETECTION.get();
         
         if (isDebug) {
@@ -297,11 +311,17 @@ public class BladeTracker {
             
             Vector3f pivot = new Vector3f((float)player.getX(), (float)player.getY() + player.getEyeHeight() - 0.2f, (float)player.getZ());
             
-            // Sweep motion (slerp from last to current)
             for (int i = 0; i <= steps; i++) {
                 float t = i / (float)steps;
-                Vector3f baseInterp = slerp(lastBase, currentBase, pivot, t);
-                Vector3f tipInterp = slerp(lastTip, currentTip, pivot, t);
+                Vector3f baseInterp;
+                Vector3f tipInterp;
+                if (isDetached) {
+                    baseInterp = new Vector3f(lastBase).lerp(currentBase, t);
+                    tipInterp = new Vector3f(lastTip).lerp(currentTip, t);
+                } else {
+                    baseInterp = slerp(lastBase, currentBase, pivot, t);
+                    tipInterp = slerp(lastTip, currentTip, pivot, t);
+                }
                 
                 // Discretize the line segment into spheres for the capsule
                 int sphereSteps = Math.max(2, (int) (baseInterp.distance(tipInterp) / (capsuleRadius * 0.5f)));
@@ -457,8 +477,15 @@ public class BladeTracker {
                     Vec3 exactHitPos = null;
                     for (int i = 0; i <= steps; i++) {
                         float t = i / (float)steps;
-                        Vector3f baseInterp = slerp(lastBase, currentBase, pivot, t);
-                        Vector3f tipInterp = slerp(lastTip, currentTip, pivot, t);
+                        Vector3f baseInterp;
+                        Vector3f tipInterp;
+                        if (isDetached) {
+                            baseInterp = new Vector3f(lastBase).lerp(currentBase, t);
+                            tipInterp = new Vector3f(lastTip).lerp(currentTip, t);
+                        } else {
+                            baseInterp = slerp(lastBase, currentBase, pivot, t);
+                            tipInterp = slerp(lastTip, currentTip, pivot, t);
+                        }
                         Optional<Vec3> clip = blockAABB.clip(new Vec3(baseInterp.x, baseInterp.y, baseInterp.z), new Vec3(tipInterp.x, tipInterp.y, tipInterp.z));
                         if (clip.isPresent()) {
                             hitBlock = true;

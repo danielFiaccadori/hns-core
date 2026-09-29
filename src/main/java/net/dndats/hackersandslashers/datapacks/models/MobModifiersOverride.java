@@ -33,6 +33,8 @@ public class MobModifiersOverride {
     public CombatConfig combat = new CombatConfig();
 
     public Integer priority;
+    
+    public java.util.Map<String, String> stances = new java.util.HashMap<>();
 
     public List<String> modifiers = new ArrayList<>();
 
@@ -40,10 +42,28 @@ public class MobModifiersOverride {
         public Float attackRange = null;
         public Integer parryStartTick = null;
         public Integer parryEndTick = null;
+        
+        public List<WeaponComboStep> unarmedMoveset = new ArrayList<>();
+        public List<WeaponComboStep> oneHandedSingle = new ArrayList<>();
+        public List<WeaponComboStep> oneHandedDual = new ArrayList<>();
+        public List<WeaponComboStep> twoHanded = new ArrayList<>();
+        public java.util.Map<String, List<WeaponComboStep>> overrides = new java.util.HashMap<>();
+
+        @Deprecated
         public List<WeaponComboStep> moveset = new ArrayList<>();
 
         // Backward compatibility
         public Integer windupTicks = null;
+
+        private static List<WeaponComboStep> parseMovesetArray(JsonArray arr) {
+            List<WeaponComboStep> list = new ArrayList<>();
+            for (com.google.gson.JsonElement el : arr) {
+                if (el.isJsonObject()) {
+                    list.add(WeaponComboStep.fromJson(el.getAsJsonObject()));
+                }
+            }
+            return list;
+        }
 
         public static CombatConfig fromJson(JsonObject json) {
             CombatConfig config = new CombatConfig();
@@ -60,10 +80,30 @@ public class MobModifiersOverride {
                 if (parry.has("end_tick")) config.parryEndTick = parry.get("end_tick").getAsInt();
             }
             if (json.has("moveset")) {
-                JsonArray movesetArr = json.getAsJsonArray("moveset");
-                for (com.google.gson.JsonElement el : movesetArr) {
-                    if (el.isJsonObject()) {
-                        config.moveset.add(WeaponComboStep.fromJson(el.getAsJsonObject()));
+                com.google.gson.JsonElement movesetEl = json.get("moveset");
+                if (movesetEl.isJsonArray()) {
+                    config.unarmedMoveset = parseMovesetArray(movesetEl.getAsJsonArray());
+                    config.moveset = config.unarmedMoveset;
+                } else if (movesetEl.isJsonObject()) {
+                    JsonObject movesetObj = movesetEl.getAsJsonObject();
+                    for (String key : movesetObj.keySet()) {
+                        com.google.gson.JsonElement val = movesetObj.get(key);
+                        if (key.equals("unarmed") && val.isJsonArray()) {
+                            config.unarmedMoveset = parseMovesetArray(val.getAsJsonArray());
+                            config.moveset = config.unarmedMoveset; // fallback default
+                        } else if (key.equals("one_handed") && val.isJsonObject()) {
+                            JsonObject oh = val.getAsJsonObject();
+                            if (oh.has("single") && oh.get("single").isJsonArray()) {
+                                config.oneHandedSingle = parseMovesetArray(oh.getAsJsonArray("single"));
+                            }
+                            if (oh.has("dual") && oh.get("dual").isJsonArray()) {
+                                config.oneHandedDual = parseMovesetArray(oh.getAsJsonArray("dual"));
+                            }
+                        } else if (key.equals("two_handed") && val.isJsonArray()) {
+                            config.twoHanded = parseMovesetArray(val.getAsJsonArray());
+                        } else if (val.isJsonArray()) {
+                            config.overrides.put(key, parseMovesetArray(val.getAsJsonArray()));
+                        }
                     }
                 }
             }
@@ -141,6 +181,13 @@ public class MobModifiersOverride {
             override.priority = json.get("priority").getAsInt();
         } else {
             override.priority = 1;
+        }
+
+        if (json.has("stances")) {
+            JsonObject stancesJson = json.get("stances").getAsJsonObject();
+            for (String key : stancesJson.keySet()) {
+                override.stances.put(key, stancesJson.get(key).getAsString());
+            }
         }
 
         if (json.has("perception")) {

@@ -1,95 +1,95 @@
 ﻿{
-    "weaponStyle":  "SHIELD",
-    "handling":  {
-                     "weight":  1.0,
-                     "weapon_inertia_tilt":  0.1,
-                     "hand_inertia_tilt":  0.2,
-                     "momentum_speed":  1.0,
-                     "sway_amplitude":  0.0,
-                     "sway_speed":  1.0,
-                     "crouch_drop":  -1
-                 },
-    "handedness":  "MULTI_HANDED",
-    "moveset":  {
-                    "hackersandslashers:hns_weapon_bash_event":  {
-                                                                     "oneHanded":  [
-                                                                                       {
-                                                                                           "attack":  "hackersandslashers:hnsattack_shield_attack",
-                                                                                           "damage_multiplier":  1.0,
-                                                                                           "knockback_multiplier":  2.0,
-                                                                                           "haste":  1,
-                                                                                           "energyCost":  2.0,
-                                                                                           "attackMovespeedReduction":  0.8,
-                                                                                           "trailParticle":  "hackersandslashers:trail_shield",
-                                                                                           "sounds":  [
-                                                                                                          {
-                                                                                                              "sound":  "minecraft:entity.player.attack.sweep",
-                                                                                                              "pitch":  0.8,
-                                                                                                              "volume":  1.0
-                                                                                                          }
-                                                                                                      ],
-                                                                                           "attackEvents":  {
-                                                                                                                "onHit":  {
-                                                                                                                              "applyFlinch":  {
-                                                                                                                                                  "duration":  20
-                                                                                                                                              }
-                                                                                                                          }
-                                                                                                            },
-                                                                                           "impact_sound":  "hackersandslashers:impact"
-                                                                                       }
-                                                                                   ],
-                                                                     "dualHanded":  [
-                                                                                        {
-                                                                                            "attack":  "hackersandslashers:hnsattack_shield_attack",
-                                                                                            "damage_multiplier":  1.0,
-                                                                                            "knockback_multiplier":  2.0,
-                                                                                            "haste":  1,
-                                                                                            "used_hand":  "RIGHT",
-                                                                                            "energyCost":  2.0,
-                                                                                            "attackMovespeedReduction":  0.8,
-                                                                                            "trailParticle":  "hackersandslashers:trail_shield",
-                                                                                            "sounds":  [
-                                                                                                           {
-                                                                                                               "sound":  "minecraft:entity.player.attack.sweep",
-                                                                                                               "pitch":  0.8,
-                                                                                                               "volume":  1.0
-                                                                                                           }
-                                                                                                       ],
-                                                                                            "attackEvents":  {
-                                                                                                                 "onHit":  {
-                                                                                                                               "applyFlinch":  {
-                                                                                                                                                   "duration":  20
-                                                                                                                                               }
-                                                                                                                           }
-                                                                                                             },
-                                                                                            "impact_sound":  "hackersandslashers:impact"
-                                                                                        },
-                                                                                        {
-                                                                                            "attack":  "hackersandslashers:hnsattack_shield_attack",
-                                                                                            "damage_multiplier":  1.0,
-                                                                                            "knockback_multiplier":  2.0,
-                                                                                            "haste":  1,
-                                                                                            "used_hand":  "LEFT",
-                                                                                            "energyCost":  2.0,
-                                                                                            "attackMovespeedReduction":  0.8,
-                                                                                            "trailParticle":  "hackersandslashers:trail_shield",
-                                                                                            "sounds":  [
-                                                                                                           {
-                                                                                                               "sound":  "minecraft:entity.player.attack.sweep",
-                                                                                                               "pitch":  0.8,
-                                                                                                               "volume":  1.0
-                                                                                                           }
-                                                                                                       ],
-                                                                                            "attackEvents":  {
-                                                                                                                 "onHit":  {
-                                                                                                                               "applyFlinch":  {
-                                                                                                                                                   "duration":  20
-                                                                                                                                               }
-                                                                                                                           }
-                                                                                                             },
-                                                                                            "impact_sound":  "hackersandslashers:impact"
-                                                                                        }
-                                                                                    ]
-                                                                 }
+    "weaponStyle": "SHIELD",
+    "handling": {
+        "weight": 1.0,
+        "weapon_inertia_tilt": 0.1,
+        "hand_inertia_tilt": 0.2,
+        "momentum_speed": 1.0,
+        "sway_amplitude": 0.0,
+        "sway_speed": 1.0,
+        "crouch_drop": -1
+    },
+    "handedness": "MULTI_HANDED",
+    "moveset": {
+        "hackersandslashers:hns_weapon_bash_event": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_shield_attack",
+                    "damage_multiplier": 1.0,
+                    "knockback_multiplier": 2.0,
+                    "haste": 1,
+                    "energyCost": 2.0,
+                    "attackMovespeedReduction": 0.8,
+                    "trailParticle": "hackersandslashers:trail_shield",
+                    "sounds": [
+                        {
+                            "sound": "minecraft:entity.player.attack.sweep",
+                            "pitch": 0.8,
+                            "volume": 1.0
+                        }
+                    ],
+                    "attackEvents": {
+                        "onHit": {
+                            "applyFlinch": {
+                                "duration": 20
+                            }
+                        }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
                 }
+            ],
+            "dualHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_shield_attack",
+                    "damage_multiplier": 1.0,
+                    "knockback_multiplier": 2.0,
+                    "haste": 1,
+                    "used_hand": "RIGHT",
+                    "energyCost": 2.0,
+                    "attackMovespeedReduction": 0.8,
+                    "trailParticle": "hackersandslashers:trail_shield",
+                    "sounds": [
+                        {
+                            "sound": "minecraft:entity.player.attack.sweep",
+                            "pitch": 0.8,
+                            "volume": 1.0
+                        }
+                    ],
+                    "attackEvents": {
+                        "onHit": {
+                            "applyFlinch": {
+                                "duration": 20
+                            }
+                        }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
+                },
+                {
+                    "attack": "hackersandslashers:hnsattack_shield_attack",
+                    "damage_multiplier": 1.0,
+                    "knockback_multiplier": 2.0,
+                    "haste": 1,
+                    "used_hand": "LEFT",
+                    "energyCost": 2.0,
+                    "attackMovespeedReduction": 0.8,
+                    "trailParticle": "hackersandslashers:trail_shield",
+                    "sounds": [
+                        {
+                            "sound": "minecraft:entity.player.attack.sweep",
+                            "pitch": 0.8,
+                            "volume": 1.0
+                        }
+                    ],
+                    "attackEvents": {
+                        "onHit": {
+                            "applyFlinch": {
+                                "duration": 20
+                            }
+                        }
+                    },
+                    "impact_sound": "hackersandslashers:impact"
+                }
+            ]
+        }
+    }
 }

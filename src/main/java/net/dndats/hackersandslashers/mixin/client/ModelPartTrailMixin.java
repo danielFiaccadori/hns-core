@@ -118,7 +118,7 @@ public class ModelPartTrailMixin {
                 
                 long lifetime = 250L;
                 
-                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, trailColor, false, false, lifetime, currentMove.trailParticle);
+                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, trailColor, false, false, lifetime, currentMove.trailParticle, currentMove.visuals.getTrailThickness());
 
                 if (!attackInfo.hasSpawnedImpact && currentMove.trailParticle != null) {
                     net.minecraft.world.entity.player.Player localPlayer = Minecraft.getInstance().player;

@@ -35,14 +35,15 @@ public abstract class MobAttackMixin {
         MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(id);
 
         if (override != null && override.combat != null) {
+            java.util.List<net.dndats.hackersandslashers.datapacks.models.WeaponComboStep> activeMoveset = net.dndats.hackersandslashers.utils.helper.DatapackHelper.getMobMoveset(attacker);
             
-            if (!override.combat.moveset.isEmpty()) {
+            if (!activeMoveset.isEmpty()) {
                 // Novo sistema de combo!
                 cir.setReturnValue(true);
                 cir.cancel();
                 
-                int stepIndex = ServerMobCombatManager.getAndIncrementComboStep(attacker, override.combat.moveset.size());
-                net.dndats.hackersandslashers.datapacks.models.WeaponComboStep step = override.combat.moveset.get(stepIndex);
+                int stepIndex = ServerMobCombatManager.getAndIncrementComboStep(attacker, activeMoveset.size());
+                net.dndats.hackersandslashers.datapacks.models.WeaponComboStep step = activeMoveset.get(stepIndex);
                 
                 float attackRange = override.combat.attackRange != null ? override.combat.attackRange : 2.5f;
                 ServerMobCombatManager.scheduleAttack(attacker, target, step, attackRange);

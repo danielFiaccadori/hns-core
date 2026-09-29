@@ -280,15 +280,20 @@ public class ComboManager {
             }
 
             state.pendingAttackSounds.clear();
-            if (move != null && move.sounds != null && !move.sounds.isEmpty()) {
-                for (SoundLayer soundLayer : move.sounds) {
-                    if (soundLayer.sound != null && soundLayer.sound.contains("whoosh")) {
-                        state.pendingAttackSounds.add(soundLayer);
+            
+            if (powerStep.sounds != null && !powerStep.sounds.isEmpty()) {
+                state.pendingAttackSounds.addAll(powerStep.sounds);
+            } else {
+                if (move != null && move.sounds != null && !move.sounds.isEmpty()) {
+                    for (SoundLayer soundLayer : move.sounds) {
+                        if (soundLayer.sound != null && soundLayer.sound.contains("whoosh")) {
+                            state.pendingAttackSounds.add(soundLayer);
+                        }
                     }
                 }
+                state.pendingAttackSounds.add(new SoundLayer("hackersandslashers:base_whoosh", 1.0f, 1.0f));
+                state.pendingAttackSounds.add(new SoundLayer(sound, 1.0f, 1.0f));
             }
-            state.pendingAttackSounds.add(new SoundLayer("hackersandslashers:base_whoosh", 1.0f, 1.0f));
-            state.pendingAttackSounds.add(new SoundLayer(sound, 1.0f, 1.0f));
 
             state.currentMoveId = powerAnim;
             state.currentPowerAttackMultiplier = finalMultiplier;
@@ -324,8 +329,24 @@ public class ComboManager {
 
         boolean isUltimate = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
         boolean isGuarding = player.isBlocking() || PlayerHelper.isParrying(player);
-        var mainAction = mainOverride != null && mainOverride.moveset != null ? (isGuarding ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_bash_event") : (isMounted ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_mounted_attack_event") : (isUltimate ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_ultimate_attack_event") : (isGrappling ? mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event") : mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event"))))) : null;
-        var offAction = offOverride != null && offOverride.moveset != null ? (isGuarding ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_bash_event") : (isMounted ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_mounted_attack_event") : (isUltimate ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_ultimate_attack_event") : (isGrappling ? offOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event") : offOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event"))))) : null;
+        boolean isJumping = !player.onGround() && !player.getAbilities().flying && !player.isFallFlying() && !player.isInWater() && !player.onClimbable() && !player.isPassenger();
+        
+        String eventKey = "hackersandslashers:hns_weapon_attack_event";
+        if (isGuarding) eventKey = "hackersandslashers:hns_weapon_bash_event";
+        else if (isMounted) eventKey = "hackersandslashers:hns_weapon_mounted_attack_event";
+        else if (isUltimate) eventKey = "hackersandslashers:hns_weapon_ultimate_attack_event";
+        else if (isGrappling) eventKey = "hackersandslashers:hns_weapon_grapple_attack_event";
+        else if (isJumping) eventKey = "hackersandslashers:hns_weapon_jump_attack_event";
+
+        var mainAction = mainOverride != null && mainOverride.moveset != null ? mainOverride.moveset.actions.get(eventKey) : null;
+        if (mainAction == null && mainOverride != null && mainOverride.moveset != null) {
+            mainAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+        }
+        
+        var offAction = offOverride != null && offOverride.moveset != null ? offOverride.moveset.actions.get(eventKey) : null;
+        if (offAction == null && offOverride != null && offOverride.moveset != null) {
+            offAction = offOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+        }
 
         boolean hasMain = mainAction != null && !mainAction.oneHanded.isEmpty();
         boolean hasOff = offAction != null && !offAction.oneHanded.isEmpty();
@@ -618,6 +639,10 @@ public class ComboManager {
                                     onAttackWindowStart(player);
                                 } else if (entry.getValue().startsWith("attack_window_end")) {
                                     onAttackWindowEnd(player);
+                                } else if (entry.getValue().startsWith("item_dettach")) {
+                                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.isDetached = true;
+                                } else if (entry.getValue().startsWith("item_attach")) {
+                                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.isDetached = false;
                                 } else if (entry.getValue().contains(":")) {
                                     PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(entry.getValue()));
                                 }
@@ -636,6 +661,10 @@ public class ComboManager {
                                     onAttackWindowStart(player);
                                 } else if (entry.getValue().startsWith("attack_window_end")) {
                                     onAttackWindowEnd(player);
+                                } else if (entry.getValue().startsWith("item_dettach")) {
+                                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.isDetached = true;
+                                } else if (entry.getValue().startsWith("item_attach")) {
+                                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.isDetached = false;
                                 } else if (entry.getValue().contains(":")) {
                                     PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(entry.getValue()));
                                 }
