@@ -1,4 +1,4 @@
-﻿{
+{
     "weaponStyle": "PICKAXE",
     "handling": {
         "weight": 1.8,
@@ -45,14 +45,14 @@
                     "damage_multiplier": "1.0",
                     "haste": "2",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
                     "damage_multiplier": "1.0",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ],
             "dualHanded": [
@@ -62,7 +62,7 @@
                     "damage_multiplier": "0.75",
                     "haste": "2",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -70,7 +70,7 @@
                     "used_hand": "LEFT",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ]
         }

@@ -1,4 +1,4 @@
-﻿{
+{
     "weaponStyle": "KATANA",
     "handling": {
         "weight": 1.0,
@@ -76,7 +76,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_leftswing",
@@ -99,7 +99,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_rightswing2",
@@ -122,7 +122,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ]
         },
@@ -173,7 +173,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_leftswing",
@@ -216,7 +216,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_rightswing2",
@@ -259,7 +259,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_leftswing2",
@@ -302,7 +302,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ],
             "dualHanded": []

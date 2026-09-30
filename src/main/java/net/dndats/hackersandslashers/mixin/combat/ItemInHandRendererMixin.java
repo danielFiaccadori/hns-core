@@ -131,7 +131,7 @@ public class ItemInHandRendererMixin {
             if (attackInfo.animationId != null && attackInfo.state.isStarted()) {
                 net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
                 
-                if (currentMove != null && currentMove.trailParticle != null && currentMove.trailBone == null) {
+                if (currentMove != null && currentMove.trailParticle != null && currentMove.trailBones.isEmpty()) {
                     // Get windup and winddown timings just like ModelPartTrailMixin does
                     Float windup = currentMove.attackWindowStart;
                     Float winddown = currentMove.attackWindowEnd;

@@ -1,4 +1,4 @@
-﻿{
+{
     "weaponStyle": "GREATSWORD",
     "handling": {
         "weight": 2.5,
@@ -93,7 +93,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
@@ -127,7 +127,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ],
             "dualHanded": []

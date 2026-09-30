@@ -1,4 +1,4 @@
-﻿{
+{
     "weaponStyle": "RAPIER",
     "handling": {
         "weight": 1.0,
@@ -88,7 +88,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -118,7 +118,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
@@ -148,7 +148,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -178,7 +178,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ],
             "dualHanded": []

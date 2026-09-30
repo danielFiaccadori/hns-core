@@ -1,4 +1,4 @@
-﻿{
+{
     "weaponStyle": "SPEAR",
     "handling": {
         "weight": 1.5,
@@ -65,7 +65,7 @@
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ],
             "dualHanded": []

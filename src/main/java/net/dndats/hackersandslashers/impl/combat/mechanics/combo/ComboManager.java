@@ -338,12 +338,14 @@ public class ComboManager {
         else if (isGrappling) eventKey = "hackersandslashers:hns_weapon_grapple_attack_event";
         else if (isJumping) eventKey = "hackersandslashers:hns_weapon_jump_attack_event";
 
-        var mainAction = mainOverride != null && mainOverride.moveset != null ? mainOverride.moveset.actions.get(eventKey) : null;
+        boolean mainHasEvent = mainOverride != null && mainOverride.moveset != null && mainOverride.moveset.actions.containsKey(eventKey);
+        var mainAction = mainHasEvent ? mainOverride.moveset.actions.get(eventKey) : null;
         if (mainAction == null && mainOverride != null && mainOverride.moveset != null) {
             mainAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
         }
         
-        var offAction = offOverride != null && offOverride.moveset != null ? offOverride.moveset.actions.get(eventKey) : null;
+        boolean offHasEvent = offOverride != null && offOverride.moveset != null && offOverride.moveset.actions.containsKey(eventKey);
+        var offAction = offHasEvent ? offOverride.moveset.actions.get(eventKey) : null;
         if (offAction == null && offOverride != null && offOverride.moveset != null) {
             offAction = offOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
         }
@@ -353,7 +355,10 @@ public class ComboManager {
         boolean isOffhandMultiHanded = offOverride != null && offOverride.handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.MULTI_HANDED;
         boolean isMainhandMultiHanded = mainOverride != null && mainOverride.handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.MULTI_HANDED;
 
-        if (!hasMain && (!isMounted && !isOffhandMultiHanded && !isMainhandMultiHanded || !hasOff)) return;
+        // If the offhand natively supports the current special event (like bash_event) but the main hand does not, prioritize offhand.
+        boolean forceOffhand = !eventKey.equals("hackersandslashers:hns_weapon_attack_event") && offHasEvent && !mainHasEvent;
+
+        if (!hasMain && (!isMounted && !isOffhandMultiHanded && !isMainhandMultiHanded || !hasOff) && !forceOffhand) return;
 
         boolean sameStyle = hasOff && mainOverride != null && mainOverride.weaponStyle != null && mainOverride.weaponStyle == offOverride.weaponStyle;
         boolean hasSpecialDualCombo = sameStyle && mainAction != null && !mainAction.dualHanded.isEmpty();
@@ -361,7 +366,7 @@ public class ComboManager {
         List<WeaponComboStep> comboList;
         boolean offHandOnly = false;
 
-        if (!hasMain && (isMounted || isOffhandMultiHanded || isMainhandMultiHanded) && hasOff) {
+        if (forceOffhand || (!hasMain && (isMounted || isOffhandMultiHanded || isMainhandMultiHanded) && hasOff)) {
             comboList = offAction.oneHanded;
             offHandOnly = true;
         } else if (hasSpecialDualCombo) {

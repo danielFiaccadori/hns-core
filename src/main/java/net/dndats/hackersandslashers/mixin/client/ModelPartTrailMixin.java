@@ -46,12 +46,18 @@ public class ModelPartTrailMixin {
 
         MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
         
-        if (currentMove != null && currentMove.trailParticle != null && currentMove.trailBone != null && currentMove.visuals != null) {
+        if (currentMove != null && currentMove.trailParticle != null && !currentMove.trailBones.isEmpty() && currentMove.visuals != null) {
             
-            // Need to check if THIS ModelPart is the trailBone!
-            // We use the proxy part cache from MobAnimationRendererMixin
-            ModelPart targetBone = net.dndats.hackersandslashers.client.animations.ModelPartCache.getCachedModelPart(entity, currentMove.trailBone);
-            if (targetBone == (Object) this) {
+            String matchedBoneName = null;
+            for (String boneName : currentMove.trailBones) {
+                ModelPart targetBone = net.dndats.hackersandslashers.client.animations.ModelPartCache.getCachedModelPart(entity, boneName);
+                if (targetBone == (Object) this) {
+                    matchedBoneName = boneName;
+                    break;
+                }
+            }
+            
+            if (matchedBoneName != null) {
                 
                 if (isDebug) {
                     net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Target bone matched for Zombie! Anim: " + attackInfo.animationId);
@@ -118,7 +124,9 @@ public class ModelPartTrailMixin {
                 
                 long lifetime = 250L;
                 
-                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, trailColor, false, false, lifetime, currentMove.trailParticle, currentMove.visuals.getTrailThickness());
+                boolean isLeftHand = matchedBoneName != null && matchedBoneName.toLowerCase().contains("left");
+                
+                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, trailColor, false, isLeftHand, lifetime, currentMove.trailParticle, currentMove.visuals.getTrailThickness());
 
                 if (!attackInfo.hasSpawnedImpact && currentMove.trailParticle != null) {
                     net.minecraft.world.entity.player.Player localPlayer = Minecraft.getInstance().player;
@@ -181,7 +189,7 @@ public class ModelPartTrailMixin {
                 poseStack.popPose();
             } else if (isDebug) {
                 if (DEBUG_LOGGED.add(entity.getId())) {
-                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Target bone mismatch! targetBone=" + (targetBone != null ? targetBone.hashCode() : "null") + " | this=" + this.hashCode() + " | currentMove=" + attackInfo.animationId);
+                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Target bone mismatch! this=" + this.hashCode() + " | currentMove=" + attackInfo.animationId);
                 }
             }
         } else {
@@ -190,7 +198,7 @@ public class ModelPartTrailMixin {
                     net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Missing move info! " + 
                         "Move: " + (currentMove != null) + 
                         " Particle: " + (currentMove != null && currentMove.trailParticle != null) + 
-                        " Bone: " + (currentMove != null && currentMove.trailBone != null) + 
+                        " Bones: " + (currentMove != null && !currentMove.trailBones.isEmpty()) + 
                         " Visuals: " + (currentMove != null && currentMove.visuals != null));
                 }
             }

@@ -216,6 +216,8 @@ public class ServerMobCombatManager {
         }
 
         if (DELAYED_ATTACKS.isEmpty()) return;
+        
+        java.util.List<Runnable> pendingCombos = new ArrayList<>();
 
         Iterator<DelayedAttack> iterator = DELAYED_ATTACKS.iterator();
         while (iterator.hasNext()) {
@@ -248,17 +250,15 @@ public class ServerMobCombatManager {
             }
 
             // --- ROOT MOTION ---
+            float interpolatedY = 0f;
+            float interpolatedRootYaw = 0f;
+            float interpolatedHeadYaw = 0f;
+            float interpolatedHeadPitch = 0f;
+            boolean hasY = false, hasRootYaw = false, hasHeadYaw = false, hasHeadPitch = false;
+
             if (attack.rootMotion != null && !attack.rootMotion.isEmpty()) {
                 Integer prevTick = attack.rootMotion.floorKey(attack.currentTick);
                 Integer nextTick = attack.rootMotion.ceilingKey(attack.currentTick);
-                
-                float interpolatedY = 0f;
-                float interpolatedRootYaw = 0f;
-                float interpolatedHeadYaw = 0f;
-                float interpolatedHeadPitch = 0f;
-                
-                boolean hasY = false, hasRootYaw = false, hasHeadYaw = false, hasHeadPitch = false;
-
                 if (prevTick != null && nextTick != null) {
                     var prevD = attack.rootMotion.get(prevTick);
                     var nextD = attack.rootMotion.get(nextTick);
@@ -300,29 +300,29 @@ public class ServerMobCombatManager {
                     if (d.headYaw != null) { interpolatedHeadYaw = d.headYaw; hasHeadYaw = true; }
                     if (d.headPitch != null) { interpolatedHeadPitch = d.headPitch; hasHeadPitch = true; }
                 }
-                
-                if (hasY && interpolatedY != 0) {
-                    float targetY = attack.rootMotionStartY + interpolatedY;
-                    float requiredVelY = targetY - (float)attack.attacker.getY();
-                    attack.attacker.setDeltaMovement(attack.attacker.getDeltaMovement().x, requiredVelY, attack.attacker.getDeltaMovement().z);
-                }
-                
-                if (hasRootYaw) {
-                    // Blockbench rotation applies as: Y is yaw (negative to turn right usually, but we need to subtract it)
-                    float targetYaw = attack.rootMotionStartYaw - interpolatedRootYaw;
-                    attack.attacker.setYRot(targetYaw);
-                    attack.attacker.setYBodyRot(targetYaw);
-                }
-                
-                if (hasHeadYaw) {
-                    float targetHeadYaw = attack.rootMotionStartHeadYaw - interpolatedHeadYaw;
-                    attack.attacker.setYHeadRot(targetHeadYaw);
-                }
-                
-                if (hasHeadPitch) {
-                    float targetHeadPitch = attack.rootMotionStartHeadPitch + interpolatedHeadPitch;
-                    attack.attacker.setXRot(targetHeadPitch);
-                }
+            }
+
+            if (hasY && interpolatedY != 0) {
+                float targetY = attack.rootMotionStartY + interpolatedY;
+                float requiredVelY = targetY - (float)attack.attacker.getY();
+                attack.attacker.setDeltaMovement(attack.attacker.getDeltaMovement().x, requiredVelY, attack.attacker.getDeltaMovement().z);
+            }
+            
+            if (hasRootYaw) {
+                // Blockbench rotation applies as: Y is yaw (negative to turn right usually, but we need to subtract it)
+                float targetYaw = attack.rootMotionStartYaw - interpolatedRootYaw;
+                attack.attacker.setYRot(targetYaw);
+                attack.attacker.setYBodyRot(targetYaw);
+            }
+            
+            if (hasHeadYaw) {
+                float targetHeadYaw = attack.rootMotionStartHeadYaw - interpolatedHeadYaw;
+                attack.attacker.setYHeadRot(targetHeadYaw);
+            }
+            
+            if (hasHeadPitch) {
+                float targetHeadPitch = attack.rootMotionStartHeadPitch + interpolatedHeadPitch;
+                attack.attacker.setXRot(targetHeadPitch);
             }
             // -------------------
 
@@ -370,7 +370,7 @@ public class ServerMobCombatManager {
                                 } else if (attack.moveDef != null && attack.moveDef.impactSound != null) {
                                     sfx = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(net.minecraft.resources.ResourceLocation.parse(attack.moveDef.impactSound));
                                 } else {
-                                    sfx = net.dndats.hackersandslashers.common.setup.ModSounds.IMPACT.get();
+                                    sfx = net.minecraft.sounds.SoundEvents.PLAYER_HURT;
                                 }
                                 
                                 if (sfx != null) {
@@ -419,7 +419,37 @@ public class ServerMobCombatManager {
                     attr.removeModifier(MOB_SLOWDOWN_UUID);
                 }
                 iterator.remove();
+                
+                // Auto-combo logic
+                int currentStep = MOB_COMBO_STEPS.getOrDefault(attack.attacker, 0);
+                if (currentStep > 0) {
+                    java.util.List<net.dndats.hackersandslashers.datapacks.models.WeaponComboStep> activeMoveset = net.dndats.hackersandslashers.utils.helper.DatapackHelper.getMobMoveset(attack.attacker);
+                    if (!activeMoveset.isEmpty() && currentStep < activeMoveset.size()) {
+                        if (attack.target != null && attack.target.isAlive() && attack.attacker.level() == attack.target.level()) {
+                            net.dndats.hackersandslashers.datapacks.models.WeaponComboStep nextStep = activeMoveset.get(currentStep);
+                            float defaultRange = 2.5f;
+                            net.minecraft.resources.ResourceLocation mobId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(attack.attacker.getType());
+                            net.dndats.hackersandslashers.datapacks.models.MobModifiersOverride override = net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+                            if (override != null && override.combat != null && override.combat.attackRange != null) {
+                                defaultRange = override.combat.attackRange;
+                            }
+                            float range = nextStep.mobAttackRange != null ? nextStep.mobAttackRange : defaultRange;
+                            
+                            double maxDist = range + attack.attacker.getBbWidth() + attack.target.getBbWidth();
+                            if (attack.attacker.distanceToSqr(attack.target) <= (maxDist * maxDist)) {
+                                pendingCombos.add(() -> {
+                                    getAndIncrementComboStep(attack.attacker, activeMoveset.size());
+                                    scheduleAttack(attack.attacker, attack.target, nextStep, range);
+                                });
+                            }
+                        }
+                    }
+                }
             }
+        }
+        
+        for (Runnable r : pendingCombos) {
+            r.run();
         }
     }
 

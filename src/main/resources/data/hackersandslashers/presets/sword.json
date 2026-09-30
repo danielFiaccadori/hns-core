@@ -1,4 +1,4 @@
-﻿{
+{
     "weaponStyle": "SWORD",
     "handling": {
         "weight": 1.0,
@@ -84,7 +84,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_sword_ultimate_b",
@@ -109,7 +109,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_sword_ultimate_c",
@@ -135,7 +135,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ]
         },
@@ -146,7 +146,7 @@
                     "damage_multiplier": "1.0",
                     "haste": "0.8",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ]
         },
@@ -183,7 +183,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -212,7 +212,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ],
             "dualHanded": [
@@ -244,7 +244,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -274,7 +274,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ]
         }

@@ -1,0 +1,20 @@
+{
+  "animation": "hackersandslashers:warden_attack1",
+  "trailParticle": "hackersandslashers:trail_slash_warden",
+  "trailBones": [
+    "right_arm"
+  ],
+  "visuals": {
+    "trailStart": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "trailEnd": [
+      0.0,
+      2.0,
+      0.0
+    ],
+    "trailThickness": 0.5
+  }
+}

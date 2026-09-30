@@ -41,6 +41,7 @@ public class TrailLayer {
         return textures;
     }
 
+
     public String getBlendMode() {
         return blendMode;
     }

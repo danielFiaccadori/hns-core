@@ -1,9 +1,60 @@
 package net.dndats.hackersandslashers.mixin.combat;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.dndats.hackersandslashers.client.animations.ModelPartCache;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandLayer.class)
 public class ItemInHandLayerMixin {
-    // Moved to ItemInHandRendererMixin to capture PoseStack AFTER PlayerAnimator applies the right_item bone transformation
+
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void HnS$renderWithCustomItemBone(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, HumanoidArm arm, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+        if (!stack.isEmpty()) {
+            boolean isLeftHand = arm == HumanoidArm.LEFT;
+            String boneName = isLeftHand ? "left_item" : "right_item";
+
+            ModelPart itemBone = ModelPartCache.getCachedModelPart(entity, boneName);
+            if (itemBone != null) {
+                ci.cancel();
+                poseStack.pushPose();
+                
+                // Apply the custom item bone transformation instead of the arm's translation
+                itemBone.translateAndRotate(poseStack);
+                poseStack.scale(itemBone.xScale, itemBone.yScale, itemBone.zScale);
+                
+                // Apply standard Vanilla item offsets so it matches exactly how right_arm expects it
+                poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+                poseStack.translate((float) (isLeftHand ? -1 : 1) / 16.0F, 0.125F, -0.625F);
+                
+                Minecraft.getInstance().getItemRenderer().renderStatic(
+                        entity, 
+                        stack, 
+                        displayContext, 
+                        isLeftHand, 
+                        poseStack, 
+                        buffer, 
+                        entity.level(), 
+                        packedLight, 
+                        OverlayTexture.NO_OVERLAY, 
+                        entity.getId() + displayContext.ordinal()
+                );
+                
+                poseStack.popPose();
+            }
+        }
+    }
 }

@@ -37,7 +37,7 @@ public class MoveDefinition {
     public HitType hitType = HitType.SLASH;
     public boolean isRootMotion = false;
     public WeaponTrailOverride trailParticle;
-    public String trailBone;
+    public java.util.List<String> trailBones = new java.util.ArrayList<>();
     public WeaponHitboxData visuals;
 
     public static MoveDefinition fromJson(JsonObject json) {
@@ -66,9 +66,22 @@ public class MoveDefinition {
         if (json.has("trailParticle")) {
             move.trailParticle = WeaponTrailOverride.fromJson(json.get("trailParticle"));
         }
+        
+        // Support both old "trailBone" and new "trailBones"
         if (json.has("trailBone")) {
-            move.trailBone = json.get("trailBone").getAsString();
+            move.trailBones.add(json.get("trailBone").getAsString());
         }
+        if (json.has("trailBones")) {
+            com.google.gson.JsonElement bonesElement = json.get("trailBones");
+            if (bonesElement.isJsonArray()) {
+                for (com.google.gson.JsonElement el : bonesElement.getAsJsonArray()) {
+                    move.trailBones.add(el.getAsString());
+                }
+            } else {
+                move.trailBones.add(bonesElement.getAsString());
+            }
+        }
+        
         if (json.has("visuals")) {
             move.visuals = WeaponHitboxData.fromJson(json.getAsJsonObject("visuals"));
         }

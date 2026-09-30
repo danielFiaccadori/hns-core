@@ -1,0 +1,72 @@
+{
+  "priority": 10,
+  "combat": {
+    "moveset": {
+      "unarmed": [
+        {
+          "attack": "hackersandslashers:mobs/zombie_attack",
+          "damage_multiplier": "1",
+          "attack_range": 1.0,
+          "knockback_multiplier": 1,
+          "attackMovespeedReduction": {
+            "preAttack": 0.9,
+            "duringAttack": 0.25,
+            "postAttack": 0.0
+          }
+        }
+      ],
+      "one_handed": {
+        "single": [
+          {
+            "attack": "hackersandslashers:mobs/wither_skeleton_attack1_weapon_one_handed",
+            "damage_multiplier": "1",
+            "attack_range": 1.0,
+            "knockback_multiplier": 1,
+            "attackMovespeedReduction": {
+              "preAttack": 0.9,
+              "duringAttack": 0.25,
+              "postAttack": 0.0
+            }
+          },
+          {
+            "attack": "hackersandslashers:mobs/wither_skeleton_attack2_weapon_one_handed",
+            "damage_multiplier": "1",
+            "attack_range": 1.0,
+            "knockback_multiplier": 1,
+            "attackMovespeedReduction": {
+              "preAttack": 0.9,
+              "duringAttack": 0.25,
+              "postAttack": 0.0
+            }
+          }
+        ],
+        "dual": [
+          {
+            "attack": "hackersandslashers:mobs/wither_skeleton_attack1_weapon_one_handed",
+            "damage_multiplier": "1",
+            "attack_range": 1.0,
+            "knockback_multiplier": 1,
+            "attackMovespeedReduction": {
+              "preAttack": 0.9,
+              "duringAttack": 0.25,
+              "postAttack": 0.0
+            }
+          }
+        ]
+      },
+      "two_handed": [
+        {
+          "attack": "hackersandslashers:mobs/wither_skeleton_attack1_weapon_one_handed",
+          "damage_multiplier": "1",
+          "attack_range": 1.0,
+          "knockback_multiplier": 1,
+          "attackMovespeedReduction": {
+            "preAttack": 0.9,
+            "duringAttack": 0.25,
+            "postAttack": 0.0
+          }
+        }
+      ]
+    }
+  }
+}

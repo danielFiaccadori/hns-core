@@ -1,4 +1,4 @@
-﻿{
+{
     "weaponStyle": "BATTLEAXE",
     "handling": {
         "weight": 2.5,
@@ -86,7 +86,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ]
         },
@@ -125,7 +125,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_dual_handed_smash_leftswing",
@@ -156,7 +156,7 @@
                             }
                         }
                     },
-                    "impact_sound": "hackersandslashers:impact"
+                    "impact_sound": "minecraft:entity.player.hurt"
                 }
             ],
             "dualHanded": []
