@@ -18,7 +18,8 @@
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
         "oneHanded": {},
         "dualHanded": {},
-        "twoHanded": {}
+        "twoHanded": {},
+        "onRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_attack_event": {

@@ -1,4 +1,12 @@
 {
-  "animation": "hackersandslashers:husk_attack3",
-  "impact_sound": "hackersandslashers:zombie_bite"
+    "animation": "hackersandslashers:husk_attack3",
+    "sounds": {
+        "impact": [
+            {
+                "sound": "hackersandslashers:zombie_bite",
+                "pitch": 1.0,
+                "volume": 1.0
+            }
+        ]
+    }
 }

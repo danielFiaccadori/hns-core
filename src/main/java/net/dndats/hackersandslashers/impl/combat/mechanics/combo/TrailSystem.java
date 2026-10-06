@@ -76,7 +76,7 @@ public class TrailSystem {
     public static int sampleAnimatedColor(net.dndats.hackersandslashers.datapacks.models.TrailColor root, float agePercent, float gradientCoord, int weaponColor) {
         if (root == null) return weaponColor;
         if (root.getNext() == null) {
-            return sampleColor(root.getColors(), gradientCoord, weaponColor);
+            return sampleColor(root.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
         }
 
         net.dndats.hackersandslashers.datapacks.models.TrailColor prev = root;
@@ -88,18 +88,18 @@ public class TrailSystem {
         }
 
         if (next == null || prev.getTime() == null || next.getTime() == null) {
-            return sampleColor(prev.getColors(), gradientCoord, weaponColor);
+            return sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
         }
 
         if (agePercent <= prev.getTime()) {
-            return sampleColor(prev.getColors(), gradientCoord, weaponColor);
+            return sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
         }
 
         float range = next.getTime() - prev.getTime();
         float t = (range > 0) ? (agePercent - prev.getTime()) / range : 1.0f;
 
-        int colorPrev = sampleColor(prev.getColors(), gradientCoord, weaponColor);
-        int colorNext = sampleColor(next.getColors(), gradientCoord, weaponColor);
+        int colorPrev = sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
+        int colorNext = sampleColor(next.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
 
         return interpolateColor(colorPrev, colorNext, t);
     }
@@ -214,8 +214,25 @@ public class TrailSystem {
             ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
             
             net.dndats.hackersandslashers.datapacks.models.TrailColor layerColor = impactLayer.getColor();
+            if (trailOverride.color != null) layerColor = trailOverride.color;
             
-            LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), impactLayer.getDurationMultiplier(), impactLayer.getOpacity(), impactLayer.getScaleMultiplier());
+            float duration = impactLayer.getDurationMultiplier();
+            if (trailOverride.duration != null) duration *= trailOverride.duration;
+            
+            float layerScale = impactLayer.getScaleMultiplier();
+            if (trailOverride.scale != null) layerScale = trailOverride.scale;
+            
+            float opacity = impactLayer.getOpacity();
+            
+            if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(impactLayer.getId())) {
+                var lOverride = trailOverride.layerOverrides.get(impactLayer.getId());
+                if (lOverride.duration != null) duration *= lOverride.duration;
+                if (lOverride.color != null) layerColor = lOverride.color;
+                if (lOverride.scale != null) layerScale = lOverride.scale;
+                if (lOverride.opacity != null) opacity = lOverride.opacity;
+            }
+            
+            LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScale);
             impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, net.minecraft.Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
         }
     }
@@ -312,7 +329,7 @@ public class TrailSystem {
                 baseColor = layerColor.getColors().get(0);
             }
 
-            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new net.dndats.hackersandslashers.datapacks.models.TrailColor(List.of(0x000000), 0f, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale);
+            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new net.dndats.hackersandslashers.datapacks.models.TrailColor(List.of(0x000000), 0f, null, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale);
 
             currentSurfaceTrail = new SurfaceTrailInstance(sliceThickness, state, tex, baseColor);
             surfaceTrailInstances.add(currentSurfaceTrail);
@@ -1050,8 +1067,8 @@ public class TrailSystem {
             float v0 = 0.0f;
             float v1 = 1.0f;
 
-            float rot = particle.layer.color().getGradientRotation();
-            java.util.List<Integer> colors = particle.layer.color().getColors();
+            float rot = particle.layer.color() != null ? particle.layer.color().getGradientRotation() : 0.0f;
+            java.util.List<Integer> colors = particle.layer.color() != null ? particle.layer.color().getColors() : null;
             
             // Note: Since this is an impact particle, u0/u1 and v0/v1 correspond directly to the quad's corners.
             float g_p1 = calculateGradientCoord(u0, v1, rot);

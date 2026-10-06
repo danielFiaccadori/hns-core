@@ -38,7 +38,7 @@ public class PlayerAttackMixin {
         int sweepingValue = PlayerHelper.getLastAttackItem(player).getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sweeping_edge"));
 
         if (isHnSWeapon) {
-            boolean hasImpactSound = AttackContext.getCurrentImpactSound() != null && !AttackContext.getCurrentImpactSound().isEmpty();
+            boolean hasImpactSound = AttackContext.getCurrentImpactSounds() != null && !AttackContext.getCurrentImpactSounds().isEmpty();
             if (hasImpactSound) {
                 net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.SUPPRESS_VANILLA_SOUNDS.set(true);
             }

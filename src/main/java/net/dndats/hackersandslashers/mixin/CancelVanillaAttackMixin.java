@@ -34,7 +34,12 @@ public abstract class CancelVanillaAttackMixin {
             return;
         }
 
-        if (player.getAttackStrengthScale(0F) < 1.0F) {
+        boolean hasAttackSpeed = player.getMainHandItem().getAttributeModifiers().modifiers().stream()
+                .anyMatch(entry -> entry.attribute() == net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
+
+        boolean isPowerAttack = ComboManager.getState(player).isNextAttackPowerAttack;
+
+        if (hasAttackSpeed && !isPowerAttack && player.getAttackStrengthScale(0F) < 1.0F) {
             cir.setReturnValue(false);
             cir.cancel();
             return;

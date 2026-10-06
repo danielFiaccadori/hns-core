@@ -91,6 +91,21 @@ public class CameraEffects {
         return currentAnimZOffset;
     }
 
+    // ================= PARRY FOV =================
+    private static int parryFovTicks = 0;
+    private static final int MAX_PARRY_FOV_TICKS = 8;
+
+    public static void triggerParryFov() {
+        parryFovTicks = MAX_PARRY_FOV_TICKS;
+    }
+    
+    public static float getParryFovProgress(float partialTicks) {
+        if (parryFovTicks <= 0) return 0f;
+        float currentTicks = parryFovTicks - partialTicks;
+        if (currentTicks < 0) currentTicks = 0;
+        return currentTicks / MAX_PARRY_FOV_TICKS;
+    }
+
     // ================= PUBLIC API =================
 
     /**
@@ -202,6 +217,11 @@ public class CameraEffects {
 
         if (player == null) return;
 
+        // --- Parry FOV decay ---
+        if (parryFovTicks > 0) {
+            parryFovTicks--;
+        }
+
         // --- Attack Sway: lerp suave ---
         lastSwayYaw = currentSwayYaw;
         lastSwayPitch = currentSwayPitch;
@@ -305,6 +325,17 @@ public class CameraEffects {
                 currentAnimYOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimYOffset, targetY);
                 currentAnimZOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimZOffset, targetZ);
             }
+        }
+    }
+
+    public static void applyFovEffects(ViewportEvent.ComputeFov event) {
+        if (parryFovTicks > 0) {
+            float progress = getParryFovProgress((float) Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
+            
+            // Softer curve for distortion effect instead of abrupt impact
+            float fovBoost = 8.0f * (float) Math.pow(progress, 1.5);
+            
+            event.setFOV(event.getFOV() + fovBoost);
         }
     }
 }

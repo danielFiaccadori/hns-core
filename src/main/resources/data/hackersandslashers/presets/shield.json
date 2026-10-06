@@ -21,13 +21,6 @@
                     "energyCost": 2.0,
                     "attackMovespeedReduction": 0.8,
                     "trailParticle": "hackersandslashers:trail_shield",
-                    "sounds": [
-                        {
-                            "sound": "minecraft:entity.player.attack.sweep",
-                            "pitch": 0.8,
-                            "volume": 1.0
-                        }
-                    ],
                     "attackEvents": {
                         "onHit": {
                             "applyFlinch": {
@@ -35,7 +28,22 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "swing": [
+                            {
+                                "sound": "minecraft:entity.player.attack.sweep",
+                                "pitch": 0.8,
+                                "volume": 1.0
+                            }
+                        ],
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ],
             "dualHanded": [
@@ -48,13 +56,6 @@
                     "energyCost": 2.0,
                     "attackMovespeedReduction": 0.8,
                     "trailParticle": "hackersandslashers:trail_shield",
-                    "sounds": [
-                        {
-                            "sound": "minecraft:entity.player.attack.sweep",
-                            "pitch": 0.8,
-                            "volume": 1.0
-                        }
-                    ],
                     "attackEvents": {
                         "onHit": {
                             "applyFlinch": {
@@ -62,7 +63,22 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "swing": [
+                            {
+                                "sound": "minecraft:entity.player.attack.sweep",
+                                "pitch": 0.8,
+                                "volume": 1.0
+                            }
+                        ],
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_shield_attack",
@@ -73,13 +89,6 @@
                     "energyCost": 2.0,
                     "attackMovespeedReduction": 0.8,
                     "trailParticle": "hackersandslashers:trail_shield",
-                    "sounds": [
-                        {
-                            "sound": "minecraft:entity.player.attack.sweep",
-                            "pitch": 0.8,
-                            "volume": 1.0
-                        }
-                    ],
                     "attackEvents": {
                         "onHit": {
                             "applyFlinch": {
@@ -87,9 +96,27 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "swing": [
+                            {
+                                "sound": "minecraft:entity.player.attack.sweep",
+                                "pitch": 0.8,
+                                "volume": 1.0
+                            }
+                        ],
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ]
         }
+    },
+    "stances": {
+        "onRoll": "hackersandslashers:roll_front"
     }
 }

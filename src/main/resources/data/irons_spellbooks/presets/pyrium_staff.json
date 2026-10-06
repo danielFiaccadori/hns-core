@@ -1,0 +1,183 @@
+{
+    "weaponStyle": "STAFF",
+    "handling": {
+        "weight": 1.5,
+        "weapon_inertia_tilt": 2.0,
+        "hand_inertia_tilt": 0.5,
+        "momentum_speed": 0.5,
+        "sway_amplitude": 0.3,
+        "sway_speed": 1,
+        "crouch_drop": -2
+    },
+    "scale_override": 1.5,
+    "hitboxData": {
+        "hitboxStart": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "hitboxEnd": [
+            0.0,
+            1.4,
+            0.0
+        ],
+        "visuals": {
+            "trailStart": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "trailEnd": [
+                0.0,
+                1.5,
+                0.0
+            ]
+        }
+    },
+    "stances": {
+        "onIdle": {
+            "third_person": "hackersandslashers:hns_staff_idle",
+            "first_person": "hackersandslashers:hns_staff_idle_fp"
+        },
+        "onDash": "hackersandslashers:hns_one_handed_dash",
+        "onWalk": "hackersandslashers:hns_staff_walk",
+        "onSprint": "hackersandslashers:hns_staff_sprint",
+        "onSneak": "hackersandslashers:one_handed_sneak",
+        "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+        "onParry": "hackersandslashers:hns_staff_parry",
+        "onBash": "hackersandslashers:bash",
+        "oneHanded": {
+            "onPowerCharge": "hackersandslashers:charge_slicer"
+        },
+        "dualHanded": {
+            "onPowerCharge": "hackersandslashers:charge_slicer"
+        },
+        "twoHanded": {}
+    },
+    "moveset": {
+        "hackersandslashers:hns_weapon_grapple_attack_event": {
+            "oneHanded": [],
+            "dualHanded": []
+        },
+        "hackersandslashers:hns_weapon_attack_event": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_staff_leftswing",
+                    "damage_multiplier": "1.0",
+                    "haste": "1",
+                    "attack_sound": "hackersandslashers:staff_swing1",
+                    "trailParticle": {
+                        "base_trail": "hackersandslashers:trail_slash_pole",
+                        "color": {
+                            "time": 0.0,
+                            "colors": [
+                                "#ffffff",
+                                "#ff8800",
+                                "#ff2200"
+                            ],
+                            "next": {
+                                "time": 0.5,
+                                "colors": [
+                                    "#ff7700",
+                                    "#cc1100",
+                                    "#660000"
+                                ]
+                            }
+                        }
+                    },
+                    "impact_sound": "hackersandslashers:impact",
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "used_hand": "RIGHT",
+                        "damage_multiplier": 2,
+                        "haste": 1,
+                        "attack_sound": "hackersandslashers:staff_swing3",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.0,
+                            "duringAttack": 0.9,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": {
+                            "base_trail": "hackersandslashers:trail_slash_pole",
+                            "color": {
+                                "time": 0.0,
+                                "colors": [
+                                    "#ffffff",
+                                    "#ff8800",
+                                    "#ff2200"
+                                ],
+                                "next": {
+                                    "time": 0.5,
+                                    "colors": [
+                                        "#ff7700",
+                                        "#cc1100",
+                                        "#660000"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_staff_rightswing",
+                    "damage_multiplier": "1.0",
+                    "haste": "1",
+                    "attack_sound": "hackersandslashers:staff_swing2",
+                    "trailParticle": {
+                        "base_trail": "hackersandslashers:trail_slash_pole",
+                        "color": {
+                            "time": 0.0,
+                            "colors": [
+                                "#ffffff",
+                                "#ff8800",
+                                "#ff2200"
+                            ],
+                            "next": {
+                                "time": 0.5,
+                                "colors": [
+                                    "#ff7700",
+                                    "#cc1100",
+                                    "#660000"
+                                ]
+                            }
+                        }
+                    },
+                    "impact_sound": "hackersandslashers:impact",
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "used_hand": "RIGHT",
+                        "damage_multiplier": 2,
+                        "haste": 1,
+                        "attack_sound": "hackersandslashers:staff_swing3",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.0,
+                            "duringAttack": 0.9,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": {
+                            "base_trail": "hackersandslashers:trail_slash_pole",
+                            "color": {
+                                "time": 0.0,
+                                "colors": [
+                                    "#ffffff",
+                                    "#ff8800",
+                                    "#ff2200"
+                                ],
+                                "next": {
+                                    "time": 0.5,
+                                    "colors": [
+                                        "#ff7700",
+                                        "#cc1100",
+                                        "#660000"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            ],
+            "dualHanded": []
+        }
+    },
+    "handedness": "TWO_HANDED"
+}

@@ -24,6 +24,8 @@ public class AttackSpark extends TextureSheetParticle {
 
     private final float baseSkew;
     private final float topSkew;
+    
+    private float fadeProgress = 0.0F;
 
     public AttackSpark(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
         super(world, x, y, z);
@@ -36,7 +38,7 @@ public class AttackSpark extends TextureSheetParticle {
         this.setSize(0.075F * randomSizeFactor, 0.075F * randomSizeFactor);
         this.quadSize = 0.1F * randomSizeFactor;
 
-        this.lifetime = 7 + this.random.nextInt(3);
+        this.lifetime = 40; // Max lifetime fallback
 
         this.gravity = 0.0F;
         this.hasPhysics = false;
@@ -96,14 +98,9 @@ public class AttackSpark extends TextureSheetParticle {
             billboardRotation.rotateZ(currentRoll);
         }
 
-        float progress = ((float)this.age + partialTick) / (float)this.lifetime;
-
-        float scale = 1.0F;
-
-        if (progress > 0.7F) {
-            float shrinkProgress = (progress - 0.7F) / 0.3F;
-            scale = 1.0F - (shrinkProgress * shrinkProgress);
-        }
+        // Use fadeProgress for fade out
+        float currentFade = this.fadeProgress; 
+        float scale = 1.0F - (currentFade * 0.5f); // Optional: shrink slightly while fading
 
         float halfWidth = (this.sparkWidth / 2.0f) * scale;
         float halfLength = (this.sparkLength / 2.0f) * scale;
@@ -119,8 +116,7 @@ public class AttackSpark extends TextureSheetParticle {
             vertex.rotate(billboardRotation);
         }
 
-        float alphaCurve = (float) Math.sin(progress * Math.PI);
-        float alpha = Mth.clamp(alphaCurve * alphaCurve, 0.0F, 1.0F);
+        float alpha = Mth.clamp(1.0F - currentFade, 0.0F, 1.0F);
 
         int light = this.getLightColor(partialTick);
 
@@ -153,16 +149,22 @@ public class AttackSpark extends TextureSheetParticle {
 
         this.move(this.xd, this.yd, this.zd);
 
-        float progress = (float)this.age / (float)this.lifetime;
-        float easedProgress = progress * progress;
-
-        float dynamicDamping = Mth.lerp(easedProgress, 0.8f, 0.3f);
+        float dynamicDamping = 0.82f;
 
         this.xd *= dynamicDamping;
         this.yd *= dynamicDamping;
         this.zd *= dynamicDamping;
 
-        this.sparkLength *= (1.0f - progress * 0.15f);
-        this.sparkWidth *= 0.98f;
+        if (this.sparkLength > this.sparkWidth) {
+            // Reduce length quickly to become square
+            this.sparkLength = Math.max(this.sparkWidth, this.sparkLength - 0.06f);
+            this.sparkWidth *= 0.98f; // Optional: slight width reduction
+        } else {
+            // Once it is square, start fading out
+            this.fadeProgress += 0.15f; // Fades out over roughly 7 ticks
+            if (this.fadeProgress >= 1.0f) {
+                this.remove();
+            }
+        }
     }
 }

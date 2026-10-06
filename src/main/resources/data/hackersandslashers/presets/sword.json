@@ -49,14 +49,15 @@
             "onWalk": "hackersandslashers:one_handed_mounted_walk",
             "onSprint": "hackersandslashers:one_handed_mounted_sprint"
         },
-        "onParry": "hackersandslashers:parry_generic",
+        "onParry": "hackersandslashers:hns_sword_parry",
         "oneHanded": {
             "onPowerCharge": "hackersandslashers:charge_slicer"
         },
         "dualHanded": {
             "onPowerCharge": "hackersandslashers:charge_slicer"
         },
-        "twoHanded": {}
+        "twoHanded": {},
+        "onRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {
@@ -71,7 +72,7 @@
                         "duringAttack": 0,
                         "postAttack": 0.9
                     },
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "trailParticle": "hackersandslashers:trail_slash",
                     "attackEvents": {
                         "onAttackRelease": {
                             "applyImpulse": {
@@ -84,7 +85,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_sword_ultimate_b",
@@ -96,7 +105,7 @@
                         "duringAttack": 0,
                         "postAttack": 0.9
                     },
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "trailParticle": "hackersandslashers:trail_slash",
                     "attackEvents": {
                         "onAttackRelease": {
                             "applyImpulse": {
@@ -109,7 +118,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_sword_ultimate_c",
@@ -121,8 +138,7 @@
                         "duringAttack": 0,
                         "postAttack": 0.9
                     },
-                    "attack_sound": "hackersandslashers:power_attack_swing",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "trailParticle": "hackersandslashers:trail_slash",
                     "attackEvents": {
                         "onAttackRelease": {
                             "applyImpulse": {
@@ -135,18 +151,41 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "swing": [
+                            {
+                                "sound": "hackersandslashers:power_attack_swing",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ],
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ]
         },
         "hackersandslashers:hns_weapon_mounted_attack_event": {
             "oneHanded": [
                 {
-                    "attack": "hackersandslashers:hnsattack_one_handed_mounted_rightswing",
+                    "attack": "hackersandslashers:hnsattack_one_handed_mounted_leftswing",
                     "damage_multiplier": "1.0",
                     "haste": "0.8",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ]
         },
@@ -183,7 +222,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -212,7 +259,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ],
             "dualHanded": [
@@ -244,7 +299,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -274,7 +337,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ]
         }

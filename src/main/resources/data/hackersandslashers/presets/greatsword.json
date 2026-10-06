@@ -42,16 +42,17 @@
         },
         "onWalk": "hackersandslashers:dual_handed_walk",
         "onSprint": "hackersandslashers:dual_handed_sprint",
-        "onDash": "hackersandslashers:greatsword_dash",
+        "onDash": "hackersandslashers:hns_greatsword_dash",
         "onSneak": "hackersandslashers:dual_handed_sneak",
         "onBash": "hackersandslashers:bash",
-        "onParry": "hackersandslashers:parry_heavy",
+        "onParry": "hackersandslashers:hns_greatsword_parry",
         "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_heavy"
+            "onPowerCharge": "hackersandslashers:hns_mace_power_attack_charge"
         },
         "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_heavy"
+            "onPowerCharge": "hackersandslashers:hns_mace_power_attack_charge"
         },
+        "onRoll": "hackersandslashers:roll_front",
         "twoHanded": {}
     },
     "moveset": {
@@ -72,28 +73,24 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
-                        "attackEvents": {
-                            "onAttackRelease": {
-                                "applyImpulse": {
-                                    "xyz": [
-                                        0.0,
-                                        0.0,
-                                        1.2
-                                    ],
-                                    "followCursorDirection": false
-                                }
-                            }
-                        }
+                        "trailParticle": "hackersandslashers:trail_slash"
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_dual_handed_rightswing",
@@ -106,28 +103,24 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
-                        "attackEvents": {
-                            "onAttackRelease": {
-                                "applyImpulse": {
-                                    "xyz": [
-                                        0.0,
-                                        0.0,
-                                        1.2
-                                    ],
-                                    "followCursorDirection": false
-                                }
-                            }
-                        }
+                        "trailParticle": "hackersandslashers:trail_slash"
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ],
             "dualHanded": []

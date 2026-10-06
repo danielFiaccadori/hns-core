@@ -58,14 +58,7 @@ public class ComboManager {
     }
 
     private static final int MAX_LAST_ATTACK_COMBO_DURATION = 80;
-    
     private static final int POWER_ATTACK_HOLD_TICKS = 7;
-    private static final int VISUAL_CHARGE_DELAY_TICKS = 4;
-
-    private static final float MAX_SLOW_PENALTY = 0.2f;
-    private static final int MAX_CHARGE_TICKS_FOR_PENALTY = 40;
-    private static final int MAX_CHARGE_HOLD_TICKS = 100;
-    private static final int ATTACK_TICKS_RESET = 20;
 
     @OnlyIn(Dist.CLIENT)
     public static void handleInput(InputEvent.MouseButton.Pre event) {
@@ -135,6 +128,11 @@ public class ComboManager {
         if (player == null) return;
         ClientCombatState state = getState(player);
 
+        boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
+        if (state.currentMoveId != null && !hasEnded) {
+            return;
+        }
+
         // Cancela a animação de "charging" que fica presa na layer
         net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
 
@@ -168,7 +166,7 @@ public class ComboManager {
                         return; // Prevent repeating power attacks during grapple
                     }
                     if (!validSteps.isEmpty()) {
-                        WeaponComboStep baseStep = validSteps.get(comboIndex % validSteps.size());
+                        WeaponComboStep baseStep = validSteps.get((comboIndex + state.powerComboOffset) % validSteps.size());
                         if (baseStep != null && baseStep.onPowerAttack != null && weaponLevel >= (baseStep.onPowerAttack.requiredLevel != null ? baseStep.onPowerAttack.requiredLevel : 0)) {
                             powerStep = baseStep.onPowerAttack;
                         } else {
@@ -192,7 +190,7 @@ public class ComboManager {
         if (state.grappledEntity != null) {
             state.grapplePowerAttackCount++;
         }
-        PlayerHelper.setComboIndex(player, comboIndex + 1);
+        state.powerComboOffset++;
 
         if (powerStep != null) {
             float cost = powerStep.energyCost != null ? powerStep.energyCost : 0.0f;
@@ -263,9 +261,19 @@ public class ComboManager {
                 state.currentRootMotionAnim = null;
             }
 
-            String sound = powerStep.releaseSound != null ? powerStep.releaseSound : null;
-            
-            if (sound == null) {
+            java.util.List<SoundLayer> releaseSounds = null;
+            if (powerStep.sounds != null && powerStep.sounds.containsKey("release") && !powerStep.sounds.get("release").isEmpty()) {
+                releaseSounds = powerStep.sounds.get("release");
+            } else if (move != null && move.sounds != null && move.sounds.containsKey("release") && !move.sounds.get("release").isEmpty()) {
+                releaseSounds = move.sounds.get("release");
+            } else if (powerStep.sounds != null && powerStep.sounds.containsKey("swing") && !powerStep.sounds.get("swing").isEmpty()) {
+                releaseSounds = powerStep.sounds.get("swing");
+            } else if (move != null && move.sounds != null && move.sounds.containsKey("swing") && !move.sounds.get("swing").isEmpty()) {
+                releaseSounds = move.sounds.get("swing");
+            }
+
+            if (releaseSounds == null || releaseSounds.isEmpty()) {
+                String sound = null;
                 WeaponMaterial mat = ItemHelper.getWeaponMaterial(attackItem);
                 WeaponWeight weight = ItemHelper.getWeaponWeight(player, attackItem);
                 if (mat == WeaponMaterial.WOOD) {
@@ -277,23 +285,13 @@ public class ComboManager {
                     else if (weight == WeaponWeight.MEDIUM) sound = "hackersandslashers:metal_medium_swing";
                     else sound = "hackersandslashers:metal_heavy_swing";
                 }
+                releaseSounds = new ArrayList<>();
+                releaseSounds.add(new SoundLayer("hackersandslashers:base_whoosh", 1.0f, 1.0f));
+                releaseSounds.add(new SoundLayer(sound, 1.0f, 1.0f));
             }
 
             state.pendingAttackSounds.clear();
-            
-            if (powerStep.sounds != null && !powerStep.sounds.isEmpty()) {
-                state.pendingAttackSounds.addAll(powerStep.sounds);
-            } else {
-                if (move != null && move.sounds != null && !move.sounds.isEmpty()) {
-                    for (SoundLayer soundLayer : move.sounds) {
-                        if (soundLayer.sound != null && soundLayer.sound.contains("whoosh")) {
-                            state.pendingAttackSounds.add(soundLayer);
-                        }
-                    }
-                }
-                state.pendingAttackSounds.add(new SoundLayer("hackersandslashers:base_whoosh", 1.0f, 1.0f));
-                state.pendingAttackSounds.add(new SoundLayer(sound, 1.0f, 1.0f));
-            }
+            state.pendingAttackSounds.addAll(releaseSounds);
 
             state.currentMoveId = powerAnim;
             state.currentPowerAttackMultiplier = finalMultiplier;
@@ -417,14 +415,9 @@ public class ComboManager {
             }
         }
 
-        boolean hasAttackSpeed = attackItem.getAttributeModifiers().modifiers().stream()
-                .anyMatch(entry -> entry.attribute() == net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
-
-        if (!hasAttackSpeed) {
-            boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
-            if (state.currentMoveId != null && !hasEnded) {
-                return;
-            }
+        boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
+        if (state.currentMoveId != null && !hasEnded) {
+            return;
         }
 
         net.dndats.hackersandslashers.events.HnSWeaponEvent attackEvent;
@@ -497,9 +490,15 @@ public class ComboManager {
             state.grappleBasicAttackCount++;
         }
         state.currentLastAttackComboTicker = 0;
+        state.powerComboOffset = 0;
 
         String animToPlay = (move != null && move.animation != null) ? move.animation : chosenMoveId;
-        List<SoundLayer> soundsToPlay = (move != null && move.sounds != null && !move.sounds.isEmpty()) ? move.sounds : step.sounds;
+        List<SoundLayer> soundsToPlay = null;
+        if (move != null && move.sounds != null && move.sounds.containsKey("swing") && !move.sounds.get("swing").isEmpty()) {
+            soundsToPlay = move.sounds.get("swing");
+        } else if (step.sounds != null && step.sounds.containsKey("swing") && !step.sounds.get("swing").isEmpty()) {
+            soundsToPlay = step.sounds.get("swing");
+        }
 
         if (soundsToPlay == null || soundsToPlay.isEmpty()) {
             soundsToPlay = new ArrayList<>();
@@ -570,6 +569,7 @@ public class ComboManager {
                     state.currentMoveId = null;
                     state.attackSlowdownTicks = 0;
                     PlayerHelper.setComboIndex(player, 0);
+                    state.powerComboOffset = 0;
                     state.resetCharge();
                 }
             }
@@ -752,6 +752,7 @@ public class ComboManager {
             if (state.currentLastAttackComboTicker >= MAX_LAST_ATTACK_COMBO_DURATION) {
                 if (state.grappledEntity == null) {
                     PlayerHelper.setComboIndex(player, 0);
+                    state.powerComboOffset = 0;
                 }
             }
 
@@ -917,9 +918,11 @@ public class ComboManager {
         
         net.dndats.hackersandslashers.datapacks.models.WeaponComboStep step = PlayerHelper.lastComboStep(localPlayer);
         boolean isPower = state.currentPowerAttackMultiplier > 0.0f;
-        String impactSound = null;
-        if (step != null) {
-            impactSound = step.impactSound;
+        java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> impactSounds = null;
+        if (step != null && step.sounds.containsKey("impact")) {
+            impactSounds = step.sounds.get("impact");
+        } else if (moveDef != null && moveDef.sounds.containsKey("impact")) {
+            impactSounds = moveDef.sounds.get("impact");
         }
         
         // Execute Release Events
@@ -947,7 +950,7 @@ public class ComboManager {
         state.pendingDashImpulse = null;
         state.pendingJumpImpulse = null;
 
-        BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, isPower, state.currentPowerAttackMultiplier > 0 ? state.currentPowerAttackMultiplier : 1.0f, impactSound);
+        BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, isPower, state.currentPowerAttackMultiplier > 0 ? state.currentPowerAttackMultiplier : 1.0f, impactSounds);
     }
 
 

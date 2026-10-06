@@ -1,33 +1,43 @@
 {
   "layers": [
     {
-      "id": "smash",
+      "id": "motion",
       "textures": [
         "hackersandslashers:textures/vfx/trail_smash.png"
       ],
       "blendMode": "additive",
       "easeMode": "fade",
-      "durationMultiplier": 0.5,
-      "opacity": 1
+      "durationMultiplier": 0.75,
+      "opacity": 1,
+      "color": {
+        "colorModifier": {
+          "type": "HSL",
+          "modifiers": [
+            [1.0, 1.0, 10.0],
+            [1.0, 1.2, 1.5],
+            [1.0, 1.0, 0.5]
+          ]
+        },
+        "gradientRotation": 0.0
+      }
     },
     {
-      "id": "fire_aspect_motion",
-      "condition": "minecraft:fire_aspect",
+      "id": "base",
       "textures": [
-        "hackersandslashers:textures/vfx/trail_motion1.png",
-        "hackersandslashers:textures/vfx/trail_motion2.png",
-        "hackersandslashers:textures/vfx/trail_motion3.png"
+        "hackersandslashers:textures/vfx/trail_smash_base.png"
       ],
-      "blendMode": "additive",
+      "blendMode": "translucent",
       "easeMode": "fade",
-      "durationMultiplier": 1.0,
-      "opacity": 1.0,
+      "durationMultiplier": 0.75,
+      "opacity": 0.5,
       "color": {
-        "colors": [
-          "#ffdfa8",
-          "#ff9a36",
-          "#bd0000"
-        ],
+        "colorModifier": {
+          "type": "HSL",
+          "modifiers": [
+            [1.0, 1.0, 1.0],
+            [1.0, 0.8, 0.2]
+          ]
+        },
         "gradientRotation": 0.0
       }
     }

@@ -9,7 +9,7 @@
         "sway_speed": 1,
         "crouch_drop": -2
     },
-    "scale_override": 1.5,
+    "scale_override": 1.2,
     "hitboxData": {
         "hitboxStart": [
             0.0,
@@ -29,10 +29,10 @@
             ],
             "trailEnd": [
                 0.0,
-                1.7,
+                1.5,
                 0.0
             ],
-            "trailThickness": 0.5
+            "trailThickness": 0.35
         }
     },
     "stances": {
@@ -50,7 +50,8 @@
         "dualHanded": {
             "onPowerCharge": "hackersandslashers:hns_mace_power_attack_charge"
         },
-        "twoHanded": {}
+        "twoHanded": {},
+        "onRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {
@@ -64,20 +65,36 @@
                     "attack_crit": "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit",
                     "damage_multiplier": "1",
                     "haste": "1.75",
-                    "impact_sound": "hackersandslashers:mace_impact",
-                    "trailParticle": "hackersandslashers:trail_slash",
+                    "trailParticle": "hackersandslashers:trail_smash",
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
-                        "impact_sound": "hackersandslashers:mace_impact",
                         "haste": 2,
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash"
+                        "trailParticle": "hackersandslashers:trail_smash",
+                        "sounds": {
+                            "impact": [
+                                {
+                                    "sound": "hackersandslashers:mace_impact",
+                                    "pitch": 1.0,
+                                    "volume": 1.0
+                                }
+                            ]
+                        }
+                    },
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:mace_impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
                     }
                 },
                 {
@@ -85,20 +102,36 @@
                     "attack_crit": "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit",
                     "damage_multiplier": "1",
                     "haste": "1.75",
-                    "impact_sound": "hackersandslashers:mace_impact",
-                    "trailParticle": "hackersandslashers:trail_slash",
+                    "trailParticle": "hackersandslashers:trail_smash",
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_dual_handed_slam",
+                        "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
-                        "impact_sound": "hackersandslashers:mace_impact",
                         "haste": 2,
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash"
+                        "trailParticle": "hackersandslashers:trail_smash",
+                        "sounds": {
+                            "impact": [
+                                {
+                                    "sound": "hackersandslashers:mace_impact",
+                                    "pitch": 1.0,
+                                    "volume": 1.0
+                                }
+                            ]
+                        }
+                    },
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:mace_impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
                     }
                 }
             ],

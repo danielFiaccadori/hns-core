@@ -57,6 +57,7 @@
         "dualHanded": {
             "onPowerCharge": "hackersandslashers:charge_side"
         },
+        "onRoll": "hackersandslashers:roll_front",
         "twoHanded": {}
     },
     "moveset": {
@@ -72,7 +73,6 @@
                         "duringAttack": 0.9,
                         "postAttack": 0.5
                     },
-                    "attack_sound": "hackersandslashers:battleaxe_ultimate_slash",
                     "trailParticle": "hackersandslashers:trail_slash_ultimate",
                     "attackEvents": {
                         "onAttackRelease": {
@@ -86,7 +86,22 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "swing": [
+                            {
+                                "sound": "hackersandslashers:battleaxe_ultimate_slash",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ],
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ]
         },
@@ -125,7 +140,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_dual_handed_smash_leftswing",
@@ -156,7 +179,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ],
             "dualHanded": []

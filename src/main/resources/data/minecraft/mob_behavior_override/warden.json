@@ -7,7 +7,13 @@
         "attack": "hackersandslashers:mobs/warden_attack1"
       },
       {
-        "attack": "hackersandslashers:mobs/warden_attack2"
+        "attack": "hackersandslashers:mobs/warden_attack2",
+        "damage_multiplier": 1.5,
+        "attackMovespeedReduction": {
+            "preAttack": 0.25,
+            "duringAttack": 0.5,
+            "postAttack": 0
+          }
       }
     ]
   }

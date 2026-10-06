@@ -73,6 +73,8 @@ public class ClientCombatState {
     public int grappleBasicAttackCount = 0;
     public int grapplePowerAttackCount = 0;
 
+    public int powerComboOffset = 0;
+
     public void resetCharge() {
         pressStartTick = -1;
         chargeAnimStartTick = -1;

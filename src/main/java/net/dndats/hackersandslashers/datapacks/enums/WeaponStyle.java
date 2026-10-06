@@ -16,9 +16,11 @@ public enum WeaponStyle {
     AXE("axe", List.of("axe", "hatchet"), ModTags.Items.AXE),
     PICKAXE("pickaxe", List.of("pickaxe"), ModTags.Items.PICKAXE),
     RAPIER("rapier", List.of("rapier"), ModTags.Items.RAPIER),
+    GAUNTLET("gauntlet", List.of("gauntlet"), ModTags.Items.GAUNTLET),
+    MACE("mace", List.of("mace", "club"), ModTags.Items.MACE),
 
     // TWO-HANDED
-    MACE("mace", List.of("mace", "club", "hammer", "morningstar"), ModTags.Items.MACE),
+    HAMMER("hammer", List.of("hammer", "warhammer", "maul"), ModTags.Items.HAMMER),
     GREATSWORD("greatsword", List.of("claymore", "greatsword", "flamberge", "broadsword", "zweihander"), ModTags.Items.GREATSWORD),
     BATTLEAXE("battleaxe", List.of("battleaxe", "greataxe"), ModTags.Items.BATTLEAXE),
     SPEAR("spear", List.of("spear", "halberd", "pike", "lance", "trident"), ModTags.Items.SPEAR),

@@ -73,8 +73,9 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
         }
 
         if (entity instanceof LivingEntity livingEntity) {
-            if (!livingEntity.isAlive())
+            if (!livingEntity.isAlive() || !livingEntity.hasEffect(ModMobEffects.STAGGER)) {
                 this.remove();
+            }
         }
 
         float baseSize = 0.2F;
@@ -83,12 +84,13 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
         int shrinkStartTicks = 30;
 
         if (this.age >= this.lifetime - shrinkStartTicks) {
-            float shrinkProgress = (float)(this.age - (this.lifetime - shrinkStartTicks)) / shrinkStartTicks;
+            float fadeProgress = (float)(this.age - (this.lifetime - shrinkStartTicks)) / shrinkStartTicks;
 
-            this.quadSize = baseSize * (1.0f - shrinkProgress);
+            this.alpha = 1.0f - fadeProgress;
         } else {
-            this.quadSize = baseSize;
+            this.alpha = 1.0f;
         }
+        this.quadSize = baseSize;
 
         this.roll += 0.4f;
         this.oRoll += 0.4f;

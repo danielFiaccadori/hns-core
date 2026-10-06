@@ -82,9 +82,25 @@ public class AnimationSoundModifier extends AbstractModifier {
 
             if (elapsedTime >= entry.getKey() && !firedSounds.contains(value)) {
                 firedSounds.add(value);
-                PacketDistributor.sendToServer(
-                        new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(value)
-                );
+                
+                if (currentAnim.getPath().endsWith("_fp")) {
+                    net.minecraft.client.player.LocalPlayer clientPlayer = net.minecraft.client.Minecraft.getInstance().player;
+                    if (clientPlayer != null) {
+                        try {
+                            net.minecraft.resources.ResourceLocation loc = net.minecraft.resources.ResourceLocation.parse(value);
+                            net.minecraft.sounds.SoundEvent soundEvent = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(loc);
+                            if (soundEvent != null) {
+                                clientPlayer.playSound(soundEvent, 1.0f, 1.0f);
+                            }
+                        } catch (Exception e) {
+                            // Ignorar caso falhe
+                        }
+                    }
+                } else {
+                    PacketDistributor.sendToServer(
+                            new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(value)
+                    );
+                }
             }
         }
     }

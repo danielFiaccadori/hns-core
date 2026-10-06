@@ -398,4 +398,34 @@ public class OverlayHelper {
         );
     }
 
+    public static void renderParryVignette(RenderGuiEvent.Pre event) {
+        float progress = net.dndats.hackersandslashers.client.viewport.CameraEffects.getParryFovProgress((float) Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
+        if (progress > 0) {
+            float alpha = progress * 0.6f; // Opacidade máxima de 60%
+
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha); 
+
+            Window window = Minecraft.getInstance().getWindow();
+            int width = (int) (window.getScreenWidth() / window.getGuiScale());
+            int height = (int) (window.getScreenHeight() / window.getGuiScale());
+
+            event.getGuiGraphics().blit(
+                    ResourceLocation.withDefaultNamespace("textures/misc/vignette.png"),
+                    0, 0, 0, 0,
+                    width, height,
+                    width, height
+            );
+
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.disableBlend();
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+    }
+
 }

@@ -13,7 +13,7 @@ public class AttackContext {
     private static final ThreadLocal<ItemStack> OVERRIDE_ITEM = new ThreadLocal<>();
 
     private static net.dndats.hackersandslashers.datapacks.enums.HitType currentHitType = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
-    private static String currentImpactSound = null;
+    private static java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> currentImpactSounds = null;
     private static double moveDirX = 0;
     private static double moveDirY = 0;
     private static double moveDirZ = 0;
@@ -43,7 +43,7 @@ public class AttackContext {
         hasExactHitPos = false;
         hitX = 0; hitY = 0; hitZ = 0;
         currentHitType = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
-        currentImpactSound = null;
+        currentImpactSounds = null;
         moveDirX = 0; moveDirY = 0; moveDirZ = 0;
     }
 
@@ -92,8 +92,8 @@ public class AttackContext {
     public static net.dndats.hackersandslashers.datapacks.enums.HitType getCurrentHitType() { return currentHitType; }
     public static void setCurrentHitType(net.dndats.hackersandslashers.datapacks.enums.HitType type) { currentHitType = type; }
 
-    public static String getCurrentImpactSound() { return currentImpactSound; }
-    public static void setCurrentImpactSound(String sound) { currentImpactSound = sound; }
+    public static java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> getCurrentImpactSounds() { return currentImpactSounds; }
+    public static void setCurrentImpactSounds(java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> sounds) { currentImpactSounds = sounds; }
 
     public static double getMoveDirX() { return moveDirX; }
     public static void setMoveDirX(double value) { moveDirX = value; }

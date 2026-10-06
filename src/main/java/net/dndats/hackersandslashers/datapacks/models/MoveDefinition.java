@@ -28,9 +28,7 @@ import net.dndats.hackersandslashers.datapacks.enums.HitType;
  */
 public class MoveDefinition {
     public String animation;
-    public String attackSound; // Deprecated, keep for backwards compatibility
-    public java.util.List<SoundLayer> sounds = new java.util.ArrayList<>();
-    public String impactSound;
+    public java.util.Map<String, java.util.List<SoundLayer>> sounds = new java.util.HashMap<>();
     public Float durationSeconds;
     public Float attackWindowStart;
     public Float attackWindowEnd;
@@ -43,15 +41,30 @@ public class MoveDefinition {
     public static MoveDefinition fromJson(JsonObject json) {
         MoveDefinition move = new MoveDefinition();
         if (json.has("animation")) move.animation = json.get("animation").getAsString();
-        if (json.has("impact_sound")) move.impactSound = json.get("impact_sound").getAsString();
+        if (json.has("impact_sound")) {
+            java.util.List<SoundLayer> impactSounds = move.sounds.computeIfAbsent("impact", k -> new java.util.ArrayList<>());
+            impactSounds.add(new SoundLayer(json.get("impact_sound").getAsString(), 1.0f, 1.0f));
+        }
         if (json.has("attack_sound")) {
-            move.attackSound = json.get("attack_sound").getAsString();
-            move.sounds.add(new SoundLayer(move.attackSound, 1.0f, 1.0f));
+            java.util.List<SoundLayer> swingSounds = move.sounds.computeIfAbsent("swing", k -> new java.util.ArrayList<>());
+            swingSounds.add(new SoundLayer(json.get("attack_sound").getAsString(), 1.0f, 1.0f));
         }
         if (json.has("sounds")) {
-            com.google.gson.JsonArray soundsArray = json.getAsJsonArray("sounds");
-            for (com.google.gson.JsonElement el : soundsArray) {
-                move.sounds.add(SoundLayer.fromJson(el.getAsJsonObject()));
+            com.google.gson.JsonElement soundsEl = json.get("sounds");
+            if (soundsEl.isJsonArray()) {
+                java.util.List<SoundLayer> swingSounds = move.sounds.computeIfAbsent("swing", k -> new java.util.ArrayList<>());
+                for (com.google.gson.JsonElement el : soundsEl.getAsJsonArray()) {
+                    swingSounds.add(SoundLayer.fromJson(el.getAsJsonObject()));
+                }
+            } else if (soundsEl.isJsonObject()) {
+                JsonObject soundsObj = soundsEl.getAsJsonObject();
+                for (String key : soundsObj.keySet()) {
+                    java.util.List<SoundLayer> layerList = move.sounds.computeIfAbsent(key, k -> new java.util.ArrayList<>());
+                    com.google.gson.JsonArray arr = soundsObj.getAsJsonArray(key);
+                    for (com.google.gson.JsonElement el : arr) {
+                        layerList.add(SoundLayer.fromJson(el.getAsJsonObject()));
+                    }
+                }
             }
         }
         if (json.has("durationSeconds")) move.durationSeconds = json.get("durationSeconds").getAsFloat();

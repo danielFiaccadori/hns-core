@@ -148,9 +148,9 @@ public class BladeTracker {
     /**
      * Starts an attack window, activating the hitbox and visual trails.
      */
-    public static String currentImpactSound = null;
+    public static java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> currentImpactSounds = null;
 
-    public static void startAttackWindow(Player player, HitType hitType, float rangeMultiplier, boolean isPowerAttack, float damageMultiplier, String impactSound) {
+    public static void startAttackWindow(Player player, HitType hitType, float rangeMultiplier, boolean isPowerAttack, float damageMultiplier, java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> impactSounds) {
         currentShape = hitType;
         if (currentShape == HitType.NONE) return;
 
@@ -162,7 +162,7 @@ public class BladeTracker {
         lastOffhandDetachedCenter = null;
         isCurrentAttackPower = isPowerAttack;
         currentPowerAttackMultiplier = damageMultiplier;
-        currentImpactSound = impactSound;
+        currentImpactSounds = impactSounds;
 
         lastBaseMain = null;
         lastTipMain = null;
@@ -387,7 +387,7 @@ public class BladeTracker {
             if (hit) {
                 hitEntities.add(candidate.getId());
                 if (exactHitPos != null) {
-                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, exactHitPos.x, exactHitPos.y, exactHitPos.z, currentShape, 0, 0, 0, currentImpactSound));
+                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, exactHitPos.x, exactHitPos.y, exactHitPos.z, currentShape, 0, 0, 0, currentImpactSounds));
                     
                     TrailSystem.TrailInstance activeTrail = TrailSystem.cloneLastTrail(player.getId(), isLeftHand);
                     if (activeTrail != null) {
@@ -410,7 +410,7 @@ public class BladeTracker {
                         );
                     }
                 } else {
-                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, false, 0, 0, 0, currentShape, 0, 0, 0, currentImpactSound));
+                    PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, false, 0, 0, 0, currentShape, 0, 0, 0, currentImpactSounds));
                 }
 
                 if (net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.getCollisionModifier(player) == net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager.CollisionModifierType.SOLID) {
@@ -550,14 +550,14 @@ public class BladeTracker {
                             double finalY = exactHitPos != null ? exactHitPos.y : shockwavePos.getY() + 1.0;
                             double finalZ = exactHitPos != null ? exactHitPos.z : shockwavePos.getZ() + 0.5;
 
-                            if (currentShape == HitType.SMASH) {
+                            if (currentShape == HitType.SMASH || currentShape == HitType.SLAM) {
                                 // Reset fall speed here, exactly when the shockwave spawns
                                 player.setDeltaMovement(player.getDeltaMovement().x, 0.1, player.getDeltaMovement().z);
 
                                 double dropHeight = Math.max(0, startY - player.getY());
                                 float radius = 1.5f + (float) dropHeight * 0.5f;
 
-                                PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(finalX, finalY, finalZ, radius, currentImpactSound));
+                                PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(finalX, finalY, finalZ, radius, currentImpactSounds));
                                 PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerGroundSlam(shockwavePos));
                             }
                             

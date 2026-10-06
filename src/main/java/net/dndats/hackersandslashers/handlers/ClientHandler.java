@@ -354,6 +354,7 @@ public class ClientHandler {
         Overlay.renderStealthOMeter(event);
         Overlay.renderCooldownOverlay(event);
         Overlay.renderEnergyOverlay(event);
+        net.dndats.hackersandslashers.utils.helper.OverlayHelper.renderParryVignette(event);
     }
 
     @SubscribeEvent
@@ -515,6 +516,11 @@ public class ClientHandler {
     @SubscribeEvent
     public static void renderCameraEffects(ViewportEvent.ComputeCameraAngles event) {
         CameraEffects.applyCameraEffects(event);
+    }
+
+    @SubscribeEvent
+    public static void onComputeFov(ViewportEvent.ComputeFov event) {
+        CameraEffects.applyFovEffects(event);
     }
 
     @SubscribeEvent

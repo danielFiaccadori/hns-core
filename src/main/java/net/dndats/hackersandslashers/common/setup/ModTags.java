@@ -19,7 +19,9 @@ public class ModTags {
         public static final TagKey<Item> KATANA = create("katana");
         public static final TagKey<Item> AXE = create("axe");
         public static final TagKey<Item> RAPIER = create("rapier");
+        public static final TagKey<Item> GAUNTLET = create("gauntlet");
         public static final TagKey<Item> MACE = create("mace");
+        public static final TagKey<Item> HAMMER = create("hammer");
         public static final TagKey<Item> GREATSWORD = create("greatsword");
         public static final TagKey<Item> BATTLEAXE = create("battleaxe");
         public static final TagKey<Item> SPEAR = create("spear");

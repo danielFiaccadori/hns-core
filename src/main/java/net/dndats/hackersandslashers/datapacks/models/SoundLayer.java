@@ -32,4 +32,18 @@ public class SoundLayer {
         float volume = json.has("volume") ? json.get("volume").getAsFloat() : 1.0f;
         return new SoundLayer(sound, pitch, volume);
     }
+
+    public void write(net.minecraft.network.RegistryFriendlyByteBuf buf) {
+        buf.writeUtf(this.sound != null ? this.sound : "");
+        buf.writeFloat(this.pitch);
+        buf.writeFloat(this.volume);
+    }
+
+    public static SoundLayer read(net.minecraft.network.RegistryFriendlyByteBuf buf) {
+        String sound = buf.readUtf();
+        if (sound.isEmpty()) sound = null;
+        float pitch = buf.readFloat();
+        float volume = buf.readFloat();
+        return new SoundLayer(sound, pitch, volume);
+    }
 }

@@ -46,7 +46,8 @@
         "dualHanded": {
             "onPowerCharge": "hackersandslashers:charge_slicer"
         },
-        "twoHanded": {}
+        "twoHanded": {},
+        "onRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {
@@ -62,13 +63,6 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
-                        "sounds": [
-                            {
-                                "sound": "hackersandslashers:blade_throw_recall",
-                                "volume": 1.0,
-                                "pitch": 1.0
-                            }
-                        ],
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -87,9 +81,26 @@
                                     "followCursorDirection": false
                                 }
                             }
+                        },
+                        "sounds": {
+                            "swing": [
+                                {
+                                    "sound": "hackersandslashers:blade_throw_recall",
+                                    "volume": 1.0,
+                                    "pitch": 1.0
+                                }
+                            ]
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -98,13 +109,6 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
-                        "sounds": [
-                            {
-                                "sound": "hackersandslashers:blade_throw_recall",
-                                "volume": 1.0,
-                                "pitch": 1.0
-                            }
-                        ],
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -123,9 +127,26 @@
                                     "followCursorDirection": false
                                 }
                             }
+                        },
+                        "sounds": {
+                            "swing": [
+                                {
+                                    "sound": "hackersandslashers:blade_throw_recall",
+                                    "volume": 1.0,
+                                    "pitch": 1.0
+                                }
+                            ]
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ],
             "dualHanded": [
@@ -137,13 +158,6 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
-                        "sounds": [
-                            {
-                                "sound": "hackersandslashers:blade_throw_recall",
-                                "volume": 1.0,
-                                "pitch": 1.0
-                            }
-                        ],
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -162,9 +176,26 @@
                                     "followCursorDirection": false
                                 }
                             }
+                        },
+                        "sounds": {
+                            "swing": [
+                                {
+                                    "sound": "hackersandslashers:blade_throw_recall",
+                                    "volume": 1.0,
+                                    "pitch": 1.0
+                                }
+                            ]
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -174,13 +205,6 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
-                        "sounds": [
-                            {
-                                "sound": "hackersandslashers:blade_throw_recall",
-                                "volume": 1.0,
-                                "pitch": 1.0
-                            }
-                        ],
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -199,9 +223,26 @@
                                     "followCursorDirection": false
                                 }
                             }
+                        },
+                        "sounds": {
+                            "swing": [
+                                {
+                                    "sound": "hackersandslashers:blade_throw_recall",
+                                    "volume": 1.0,
+                                    "pitch": 1.0
+                                }
+                            ]
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ]
         }

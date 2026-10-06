@@ -189,12 +189,14 @@ public class ParryManager {
         SoundEffects.playParrySound(player);
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
 
-        event.setAmount(calculateReducedDamage(event.getAmount(), damageReduction));
+        event.setCanceled(true);
         EnergyHelper.restoreAdditionalEnergy(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.PERFECT_PARRY_RECOVERY);
 
         if (shouldStaggerAttacker(event) && event.getSource().getEntity() instanceof LivingEntity entity) {
             EntityHelper.staggerTarget(player, entity, 30);
         }
+
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnParryVFX(player.getId()));
     }
 
     private static float calculateReducedDamage(float originalDamage, float reductionPercentage) {

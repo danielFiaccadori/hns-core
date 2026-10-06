@@ -227,7 +227,7 @@ public class ClientPayloadHandler {
         level.addParticle(ModParticles.SHOCKWAVE.get(), x, y, z, radius, 0, 0);
 
         // Spawn heavy sparks exploding outwards in a flat ring (upside-down hat)
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 10; i++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0;
             // Scale the speed based on the shockwave radius so they fly up to a maximum of 50% of the shockwave
             double lateralSpeed = (radius * 0.15) + (level.random.nextDouble() * 0.15); 
@@ -385,6 +385,13 @@ public class ClientPayloadHandler {
                     // Invalid type, ignore
                 }
             }
+        }
+    }
+
+    public static void handle(S2C_PacketSpawnParryVFX message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && player.getId() == message.entityId()) {
+            CameraEffects.triggerParryFov();
         }
     }
 }

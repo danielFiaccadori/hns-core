@@ -246,6 +246,18 @@ public class EntityHelper {
         }
         PacketDistributor.sendToPlayersInDimension((ServerLevel) source.level(), new S2C_PacketSpawnStaggerParticle(entity.getId(), duration));
         entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false));
+        
+        if (entity instanceof Mob mob && !mob.level().isClientSide) {
+            net.minecraft.resources.ResourceLocation mobId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+            net.dndats.hackersandslashers.datapacks.models.MobModifiersOverride override = net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+            if (override != null && override.stances.containsKey("onStaggered")) {
+                net.minecraft.resources.ResourceLocation animId = net.minecraft.resources.ResourceLocation.parse(override.stances.get("onStaggered"));
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(
+                    mob, 
+                    new net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation(mob.getId(), animId, 1.0f)
+                );
+            }
+        }
     }
 
     // General

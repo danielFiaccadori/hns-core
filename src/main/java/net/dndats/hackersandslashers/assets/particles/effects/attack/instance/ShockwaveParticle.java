@@ -26,7 +26,7 @@ public class ShockwaveParticle extends TextureSheetParticle {
     public ShockwaveParticle(ClientLevel world, double x, double y, double z, float maxRadius, SpriteSet spriteSet) {
         super(world, x, y, z);
 
-        this.lifetime = 5;
+        this.lifetime = 3;
         
         // Cap radius to 25 blocks (50x50 diameter) to prevent reading outside the UV bounds in the texture atlas
         this.maxOuterRadius = Math.min(maxRadius, 25.0F);
@@ -37,11 +37,6 @@ public class ShockwaveParticle extends TextureSheetParticle {
 
         this.gravity = 0.0F;
         this.hasPhysics = false;
-
-        int colorValue = ClientConfig.DAMAGE_FLASH_DEFAULT.get();
-        this.rCol = ((colorValue >> 16) & 0xFF) / 255.0F;
-        this.gCol = ((colorValue >> 8) & 0xFF) / 255.0F;
-        this.bCol = (colorValue & 0xFF) / 255.0F;
 
         this.pickSprite(spriteSet);
     }
@@ -69,6 +64,21 @@ public class ShockwaveParticle extends TextureSheetParticle {
 
         float progress = ((float)this.age + partialTick) / (float)this.lifetime;
         float alpha = 1.0F - (progress * progress); // Quadratic fade out
+
+        float r, g, b;
+        if (progress < 0.5f) {
+            float p = progress / 0.5f;
+            // Light yellow to saturated yellow
+            r = Mth.lerp(p, 1.0f, 1.0f);
+            g = Mth.lerp(p, 1.0f, 0.8f);
+            b = Mth.lerp(p, 0.7f, 0.0f);
+        } else {
+            float p = (progress - 0.5f) / 0.5f;
+            // Saturated yellow to darker yellow
+            r = Mth.lerp(p, 1.0f, 0.6f);
+            g = Mth.lerp(p, 0.8f, 0.4f);
+            b = Mth.lerp(p, 0.0f, 0.0f);
+        }
 
         // Calculate smooth radii based on exact frame progress
         float easedOutProgress = (float) (1.0 - Math.pow(1.0 - progress, 3));
@@ -123,13 +133,13 @@ public class ShockwaveParticle extends TextureSheetParticle {
             
             // Draw quad
             vertexConsumer.addVertex(px + x1_out, py + 0.05f, pz + z1_out)
-                    .setUv(u_x1_out, v_z1_out).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv2(light, light);
+                    .setUv(u_x1_out, v_z1_out).setColor(r, g, b, alpha).setUv2(light, light);
             vertexConsumer.addVertex(px + x1_in, py + 0.05f, pz + z1_in)
-                    .setUv(u_x1_in, v_z1_in).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv2(light, light);
+                    .setUv(u_x1_in, v_z1_in).setColor(r, g, b, alpha).setUv2(light, light);
             vertexConsumer.addVertex(px + x2_in, py + 0.05f, pz + z2_in)
-                    .setUv(u_x2_in, v_z2_in).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv2(light, light);
+                    .setUv(u_x2_in, v_z2_in).setColor(r, g, b, alpha).setUv2(light, light);
             vertexConsumer.addVertex(px + x2_out, py + 0.05f, pz + z2_out)
-                    .setUv(u_x2_out, v_z2_out).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv2(light, light);
+                    .setUv(u_x2_out, v_z2_out).setColor(r, g, b, alpha).setUv2(light, light);
         }
     }
 

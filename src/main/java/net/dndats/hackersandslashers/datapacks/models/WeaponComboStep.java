@@ -29,9 +29,7 @@ public class WeaponComboStep {
     public Integer requiredLevel = 0;
     public String moveId;
     public String moveCritId;
-    public String attackSound; // Deprecated
-    public java.util.List<SoundLayer> sounds = new java.util.ArrayList<>();
-    public String impactSound;
+    public java.util.Map<String, java.util.List<SoundLayer>> sounds = new java.util.HashMap<>();
     public Float damageMultiplier;
     public Float knockbackMultiplier;
     public Float haste;
@@ -40,8 +38,7 @@ public class WeaponComboStep {
     public Float mobAttackRange;
 
     // Power Attack / Grapple Attack specific attributes
-    public String chargeSound;
-    public String releaseSound;
+    // chargeSound, releaseSound are now migrated to sounds map
     public Float dashImpulseStrength;
     public Float jumpImpulseStrength;
     public static class MovespeedReductionData {
@@ -82,13 +79,33 @@ public class WeaponComboStep {
         if (obj.has("attack")) step.moveId = obj.get("attack").getAsString();
         if (obj.has("attack_crit")) step.moveCritId = obj.get("attack_crit").getAsString();
         if (obj.has("attack_sound")) {
-            step.attackSound = obj.get("attack_sound").getAsString();
-            step.sounds.add(new SoundLayer(step.attackSound, 1.0f, 1.0f));
+            java.util.List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new java.util.ArrayList<>());
+            swingSounds.add(new SoundLayer(obj.get("attack_sound").getAsString(), 1.0f, 1.0f));
         }
+        
+        if (obj.has("impact_sound")) {
+            java.util.List<SoundLayer> impactSounds = step.sounds.computeIfAbsent("impact", k -> new java.util.ArrayList<>());
+            impactSounds.add(new SoundLayer(obj.get("impact_sound").getAsString(), 1.0f, 1.0f));
+        }
+
         if (obj.has("sounds")) {
-            com.google.gson.JsonArray soundsArray = obj.getAsJsonArray("sounds");
-            for (com.google.gson.JsonElement el : soundsArray) {
-                step.sounds.add(SoundLayer.fromJson(el.getAsJsonObject()));
+            com.google.gson.JsonElement soundsEl = obj.get("sounds");
+            if (soundsEl.isJsonArray()) {
+                // Fallback for old swing sounds array
+                java.util.List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new java.util.ArrayList<>());
+                for (com.google.gson.JsonElement el : soundsEl.getAsJsonArray()) {
+                    swingSounds.add(SoundLayer.fromJson(el.getAsJsonObject()));
+                }
+            } else if (soundsEl.isJsonObject()) {
+                // New format: "sounds": { "swing": [...], "impact": [...] }
+                JsonObject soundsObj = soundsEl.getAsJsonObject();
+                for (String key : soundsObj.keySet()) {
+                    java.util.List<SoundLayer> layerList = step.sounds.computeIfAbsent(key, k -> new java.util.ArrayList<>());
+                    com.google.gson.JsonArray arr = soundsObj.getAsJsonArray(key);
+                    for (com.google.gson.JsonElement el : arr) {
+                        layerList.add(SoundLayer.fromJson(el.getAsJsonObject()));
+                    }
+                }
             }
         }
         if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
@@ -96,12 +113,17 @@ public class WeaponComboStep {
         if (obj.has("knockback_multiplier")) step.knockbackMultiplier = obj.get("knockback_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
         if (obj.has("trailParticle")) step.trailParticle = WeaponTrailOverride.fromJson(obj.get("trailParticle"));
-        if (obj.has("impact_sound")) step.impactSound = obj.get("impact_sound").getAsString();
         if (obj.has("attack_range")) step.mobAttackRange = obj.get("attack_range").getAsFloat();
         else if (obj.has("mobAttackRange")) step.mobAttackRange = obj.get("mobAttackRange").getAsFloat();
         
-        if (obj.has("chargeSound")) step.chargeSound = obj.get("chargeSound").getAsString();
-        if (obj.has("releaseSound")) step.releaseSound = obj.get("releaseSound").getAsString();
+        if (obj.has("chargeSound")) {
+            java.util.List<SoundLayer> chargeSounds = step.sounds.computeIfAbsent("charge", k -> new java.util.ArrayList<>());
+            chargeSounds.add(new SoundLayer(obj.get("chargeSound").getAsString(), 1.0f, 1.0f));
+        }
+        if (obj.has("releaseSound")) {
+            java.util.List<SoundLayer> releaseSounds = step.sounds.computeIfAbsent("release", k -> new java.util.ArrayList<>());
+            releaseSounds.add(new SoundLayer(obj.get("releaseSound").getAsString(), 1.0f, 1.0f));
+        }
         if (obj.has("dashImpulseStrength")) step.dashImpulseStrength = obj.get("dashImpulseStrength").getAsFloat();
         if (obj.has("jumpImpulseStrength")) step.jumpImpulseStrength = obj.get("jumpImpulseStrength").getAsFloat();
         if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = MovespeedReductionData.fromJson(obj.get("attackMovespeedReduction"));

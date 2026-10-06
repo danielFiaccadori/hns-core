@@ -82,11 +82,25 @@ public class VanillaAnimationParser {
 
         // Ordernar os keyframes cronologicamente pelo tempo (chave do JSON)
         List<Map.Entry<String, GeckoKeyframe>> sortedFrames = new ArrayList<>(keyframes.entrySet());
-        sortedFrames.sort(Comparator.comparingDouble(e -> Double.parseDouble(e.getKey())));
+        sortedFrames.sort(Comparator.comparingDouble(e -> {
+            try {
+                return Double.parseDouble(e.getKey());
+            } catch (NumberFormatException ex) {
+                return 0.0;
+            }
+        }));
 
         for (Map.Entry<String, GeckoKeyframe> entry : sortedFrames) {
-            float time = Float.parseFloat(entry.getKey());
             GeckoKeyframe kf = entry.getValue();
+            if (kf == null || kf.vector == null || kf.vector.length < 3) continue;
+
+            float time;
+            try {
+                time = Float.parseFloat(entry.getKey());
+            } catch (NumberFormatException ex) {
+                time = 0.0f;
+            }
+            
             float[] vec = kf.vector;
 
             Vector3f jomlVec;

@@ -18,7 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
 
-public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float damageMultiplier, boolean hasExactHitPos, double hitX, double hitY, double hitZ, HitType hitType, double moveDirX, double moveDirY, double moveDirZ, String impactSound) implements CustomPacketPayload {
+public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float damageMultiplier, boolean hasExactHitPos, double hitX, double hitY, double hitZ, HitType hitType, double moveDirX, double moveDirY, double moveDirZ, java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> impactSounds) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketPerformAttack> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "perform_attack"));
@@ -37,7 +37,14 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                         buf.writeDouble(msg.moveDirX);
                         buf.writeDouble(msg.moveDirY);
                         buf.writeDouble(msg.moveDirZ);
-                        buf.writeUtf(msg.impactSound != null ? msg.impactSound : "");
+                        if (msg.impactSounds != null) {
+                            buf.writeInt(msg.impactSounds.size());
+                            for (net.dndats.hackersandslashers.datapacks.models.SoundLayer layer : msg.impactSounds) {
+                                layer.write(buf);
+                            }
+                        } else {
+                            buf.writeInt(0);
+                        }
                     },
                     (buf) -> {
                         int targetId = buf.readVarInt();
@@ -51,9 +58,15 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                         double moveDirX = buf.readDouble();
                         double moveDirY = buf.readDouble();
                         double moveDirZ = buf.readDouble();
-                        String impactSound = buf.readUtf();
-                        if (impactSound.isEmpty()) impactSound = null;
-                        return new C2S_PacketPerformAttack(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSound);
+                        int soundsCount = buf.readInt();
+                        java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> impactSounds = null;
+                        if (soundsCount > 0) {
+                            impactSounds = new java.util.ArrayList<>(soundsCount);
+                            for (int i = 0; i < soundsCount; i++) {
+                                impactSounds.add(net.dndats.hackersandslashers.datapacks.models.SoundLayer.read(buf));
+                            }
+                        }
+                        return new C2S_PacketPerformAttack(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSounds);
                     }
             );
 
@@ -87,7 +100,7 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                 AttackContext.setMoveDirX(message.moveDirX());
                 AttackContext.setMoveDirY(message.moveDirY());
                 AttackContext.setMoveDirZ(message.moveDirZ());
-                AttackContext.setCurrentImpactSound(message.impactSound());
+                AttackContext.setCurrentImpactSounds(message.impactSounds());
 
                 player.attack(target);
                 UltimateHelper.addStylePoints(player, (byte) 5);

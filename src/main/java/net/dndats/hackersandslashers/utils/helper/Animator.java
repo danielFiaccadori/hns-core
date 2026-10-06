@@ -47,18 +47,7 @@ public class Animator {
     private static String getParryAnimationString(Player player) {
         var override = net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader.INSTANCE.getOverride(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()));
         if (override == null) override = net.dndats.hackersandslashers.utils.helper.ItemHelper.resolvePresetStats(player.getMainHandItem());
-        String weaponCategory = override != null && override.stances != null ? override.stances.getOnParry(player, false) : null;
-        if (weaponCategory == null) return null;
-        ItemStack mainHand = player.getMainHandItem();
-        ItemStack offHand = player.getOffhandItem();
-
-        if (ItemHelper.isParryItem(mainHand) && ItemHelper.isParryItem(offHand)) {
-            return weaponCategory + "_dh";
-        } else if (ItemHelper.isParryItem(mainHand)) {
-            return weaponCategory + "_oh";
-        } else {
-            return weaponCategory + "_oh";
-        }
+        return override != null && override.stances != null ? override.stances.getOnParry(player, false) : null;
     }
 
     public static void playBreakFreeAnimation(Player player) {
@@ -93,9 +82,7 @@ public class Animator {
     }
 
     public static void playDodgeAnimation(Player player, boolean isGoingBackwards) {
-        boolean isTwoHanded = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem()) == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
-        
-        if (PlayerHelper.isParrying(player) || isTwoHanded) {
+        if (PlayerHelper.isParrying(player)) {
             playDashAnimation(player);
         } else {
             playRollAnimation(player, isGoingBackwards);

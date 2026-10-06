@@ -20,8 +20,11 @@ public class ShockwaveParticleProvider implements ParticleProvider<SimpleParticl
 
     private final SpriteSet spriteSet;
 
+    public static SpriteSet SPRITE_SET;
+
     public ShockwaveParticleProvider(SpriteSet spriteSet) {
         this.spriteSet = spriteSet;
+        SPRITE_SET = spriteSet;
     }
 
     @Override

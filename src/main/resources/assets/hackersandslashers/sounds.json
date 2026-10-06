@@ -1,4 +1,29 @@
 {
+  "staff_swing1": {
+    "subtitle": "Staff swing",
+    "sounds": [
+      "hackersandslashers:staff_swing1"
+    ]
+  },
+  "staff_swing2": {
+    "subtitle": "Staff swing",
+    "sounds": [
+      "hackersandslashers:staff_swing2"
+    ]
+  },
+  "staff_swing3": {
+    "subtitle": "Staff swing",
+    "sounds": [
+      "hackersandslashers:staff_swing3"
+    ]
+  },
+  "cloth_movement": {
+    "subtitle": "Cloth movement",
+    "sounds": [
+      "hackersandslashers:cloth1",
+      "hackersandslashers:cloth2"
+    ]
+  },
   "dagger_twirl": {
     "subtitle": "Dagger Twirl",
     "sounds": [
@@ -112,9 +137,7 @@
   "ground_impact": {
     "subtitle": "Weapon ground impact",
     "sounds": [
-      "hackersandslashers:ground_impact1",
-      "hackersandslashers:ground_impact2",
-      "hackersandslashers:ground_impact3"
+      "hackersandslashers:ground_impact"
     ]
   },
   "charging_loop": {
@@ -314,4 +337,3 @@
     ]
   }
 }
-

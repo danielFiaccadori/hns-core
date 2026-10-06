@@ -1,0 +1,19 @@
+{
+  "animation": "hackersandslashers:enderman_attack2",
+  "trailParticle": "hackersandslashers:trail_slash_enderman",
+  "trailBones": [
+    "left_arm"
+  ],
+  "visuals": {
+    "trailStart": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "trailEnd": [
+      0.0,
+      2.0,
+      0.0
+    ]
+  }
+}

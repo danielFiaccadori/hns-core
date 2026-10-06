@@ -234,14 +234,9 @@ public class CombatParkourManager {
         }
         float strength = isDash ? 0.75F : 0.85F;
 
-        boolean isTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
-        if (isTwoHanded) {
-            strength = 0.45F;
-        }
-
         if (forward == 0 && strafe == 0) {
             forward = 1.0f;
-            strength = isTwoHanded ? 0.35F : 0.6f;
+            strength = 0.6f;
         }
 
         if (player.isCrouching()) {
@@ -301,8 +296,6 @@ public class CombatParkourManager {
     }
 
     public static boolean canRoll(Player player) {
-        if (!canDash(player)) return false;
-        
         net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(player.getMainHandItem());
         if (stances == null) return false;
         if (!player.onGround()) {
@@ -311,14 +304,27 @@ public class CombatParkourManager {
             if (stances.getOnRoll(player) == null) return false;
         }
         
-        if (player.level().isClientSide() && !player.onGround()) {
+        if (player.level().isClientSide()) {
             ClientCombatState state = ComboManager.getState(player);
-            if (state != null && state.hasPerformedAirRoll) {
+            if (state != null) {
+                if (state.pressStartTick != -1) {
+                    return false;
+                }
+                if (state.currentMoveId != null && !state.firedInstructions.contains("attack_window_end")) {
+                    return false;
+                }
+                if (!player.onGround() && state.hasPerformedAirRoll) {
+                    return false;
+                }
+            }
+            if (parkourCooldown > 0) {
                 return false;
             }
         }
 
-        return true;
+        return !PlayerHelper.isDodging(player)
+                && !player.isPassenger()
+                && !player.hasEffect(ModMobEffects.STAGGER);
     }
 
     public static void performKickOff(Player player, LivingEntity target) {

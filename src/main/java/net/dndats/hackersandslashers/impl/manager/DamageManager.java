@@ -160,7 +160,7 @@ public class DamageManager {
         float squashRatio = 0f;
         boolean isLethal = false;
         
-        if (hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH) {
+        if (hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH || hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM) {
             squashRatio = Mth.clamp((float)event.getAmount() / target.getMaxHealth(), 0.1f, 0.95f);
             isLethal = (target.getHealth() - event.getAmount()) <= 0;
         }

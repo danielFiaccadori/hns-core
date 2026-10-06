@@ -61,7 +61,27 @@ public class PlayerAnimator {
                 String soundId = soundData.getSound();
 
                 if (soundId != null && !soundId.isEmpty()) {
-                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(soundId));
+                    boolean isFp = (controller instanceof HnSPlayerFirstPersonPoseController);
+                    if (controller instanceof HnSPlayerAttackController attackController && attackController.currentAnim != null && attackController.currentAnim.getPath().endsWith("_fp")) {
+                        isFp = true;
+                    } else if (controller instanceof HnSPlayerPoseController poseController && poseController.currentPoseAnim != null && poseController.currentPoseAnim.getPath().endsWith("_fp")) {
+                        isFp = true;
+                    }
+
+                    if (isFp) {
+                        net.minecraft.client.player.LocalPlayer clientPlayer = net.minecraft.client.Minecraft.getInstance().player;
+                        if (clientPlayer != null && player.getUUID().equals(clientPlayer.getUUID())) {
+                            try {
+                                net.minecraft.resources.ResourceLocation loc = net.minecraft.resources.ResourceLocation.parse(soundId);
+                                net.minecraft.sounds.SoundEvent soundEvent = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(loc);
+                                if (soundEvent != null) {
+                                    clientPlayer.playSound(soundEvent, 1.0f, 1.0f);
+                                }
+                            } catch (Exception e) {}
+                        }
+                    } else {
+                        PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(soundId));
+                    }
                 }
                 return EventResult.PASS;
             });

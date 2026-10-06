@@ -40,17 +40,18 @@
             "first_person": "hackersandslashers:hns_katana_idle_fp"
         },
         "onWalk": "hackersandslashers:hns_katana_walk",
-        "onDash": "one_handed_katana_dash",
+        "onDash": "hackersandslashers:hns_katana_dash",
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onSprint": "hackersandslashers:hns_katana_sprint",
-        "onParry": "hackersandslashers:parry_generic",
+        "onParry": "hackersandslashers:hns_dagger_parry",
         "oneHanded": {
             "onPowerCharge": "hackersandslashers:charge_slicer"
         },
         "dualHanded": {
             "onPowerCharge": "hackersandslashers:charge_slicer"
         },
-        "twoHanded": {}
+        "twoHanded": {},
+        "onRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {
@@ -76,7 +77,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_leftswing",
@@ -99,7 +108,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_rightswing2",
@@ -122,7 +139,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ]
         },
@@ -140,10 +165,10 @@
                         "postAttack": 0.0
                     },
                     "damage_multiplier": "1.0",
-                    "haste": "2",
+                    "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -157,7 +182,7 @@
                                     "xyz": [
                                         0.0,
                                         0.0,
-                                        1.5
+                                        2.5
                                     ],
                                     "followCursorDirection": true
                                 }
@@ -173,7 +198,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_leftswing",
@@ -186,7 +219,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -200,7 +233,7 @@
                                     "xyz": [
                                         0.0,
                                         0.0,
-                                        1.5
+                                        2.5
                                     ],
                                     "followCursorDirection": true
                                 }
@@ -216,7 +249,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_rightswing2",
@@ -226,10 +267,10 @@
                         "postAttack": 0.0
                     },
                     "damage_multiplier": "1.0",
-                    "haste": "2",
+                    "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -243,7 +284,7 @@
                                     "xyz": [
                                         0.0,
                                         0.0,
-                                        1.5
+                                        2.5
                                     ],
                                     "followCursorDirection": true
                                 }
@@ -259,7 +300,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_katana_leftswing2",
@@ -272,7 +321,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -286,7 +335,7 @@
                                     "xyz": [
                                         0.0,
                                         0.0,
-                                        1.5
+                                        2.5
                                     ],
                                     "followCursorDirection": true
                                 }
@@ -302,7 +351,15 @@
                             }
                         }
                     },
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ],
             "dualHanded": []

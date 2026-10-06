@@ -45,14 +45,30 @@
                     "damage_multiplier": "1.0",
                     "haste": "2",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
                     "damage_multiplier": "1.0",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ],
             "dualHanded": [
@@ -62,7 +78,15 @@
                     "damage_multiplier": "0.75",
                     "haste": "2",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
@@ -70,10 +94,21 @@
                     "used_hand": "LEFT",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
-                    "impact_sound": "minecraft:entity.player.hurt"
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
                 }
             ]
         }
     },
-    "handedness": "ONE_HANDED"
+    "handedness": "ONE_HANDED",
+    "stances": {
+        "onRoll": "hackersandslashers:roll_front"
+    }
 }

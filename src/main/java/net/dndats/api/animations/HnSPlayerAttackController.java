@@ -27,6 +27,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
     public ResourceLocation currentAnim = null;
     public boolean isCancelling = false;
     public int fadeOutTicks = 0;
+    public float smoothPitch = 0f;
 
     // ─── Aim-Following Tuning Constants ──────────────────────────────────────────
     //
@@ -114,8 +115,26 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             float posZ = 0;
 
             float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-            float pitch = player.getViewXRot(partialTicks);
-            float pitchRad = (float) Math.toRadians(pitch);
+            float targetPitch = player.getViewXRot(partialTicks);
+
+            ClientCombatState state = ComboManager.getState(player);
+            if (state != null && state.currentMoveId != null) {
+                net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
+                if (currentMove != null) {
+                    if (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM || currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH) {
+                        HnSPlayerAttackController.this.smoothPitch = 0f;
+                        return Optional.of(new AdjustmentModifier.PartModifier(
+                                com.zigythebird.playeranimcore.math.Vec3f.ZERO,
+                                com.zigythebird.playeranimcore.math.Vec3f.ZERO,
+                                com.zigythebird.playeranimcore.math.Vec3f.ZERO));
+                    } else if (currentMove.hitType != net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH) {
+                        targetPitch = 0f;
+                    }
+                }
+            }
+
+            HnSPlayerAttackController.this.smoothPitch = Mth.lerp(0.15f, HnSPlayerAttackController.this.smoothPitch, targetPitch);
+            float pitchRad = (float) Math.toRadians(HnSPlayerAttackController.this.smoothPitch);
 
             // Soft-clamp: limita a curvatura vertical com desaceleração suave nos extremos
             float maxBendRad = (float) Math.toRadians(MAX_VERTICAL_AIM_DEGREES);
@@ -214,6 +233,14 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
             if (!isCombatMode)
                 return bone;
+
+            ClientCombatState state = ComboManager.getState(player);
+            if (state != null && state.currentMoveId != null) {
+                net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
+                if (currentMove != null && (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM || currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH)) {
+                    return bone;
+                }
+            }
 
             float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
 
