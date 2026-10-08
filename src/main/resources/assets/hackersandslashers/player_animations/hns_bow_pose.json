@@ -300,13 +300,11 @@
 				"right_arm": {
 					"rotation": {
 						"0.0": {
-							"vector": [-48.2805, -22.1499, -0.7213],
-							"easing": "easeOutBack",
-							"easingArgs": [0.5]
+							"vector": [-48.2805, -22.1499, -0.7213]
 						},
 						"0.5": {
 							"vector": [-88.4073, 0.3409, -0.0635],
-							"easing": "easeInOutBack"
+							"easing": "easeInOutQuad"
 						}
 					},
 					"position": {
@@ -316,28 +314,24 @@
 				"left_arm": {
 					"rotation": {
 						"0.0": {
-							"vector": [-21.2618, 36.0557, 42.7525],
-							"easing": "easeOutBack",
-							"easingArgs": [0.5]
+							"vector": [-21.2618, 36.0557, 42.7525]
 						},
 						"0.5": {
-							"vector": [-58.7618, 36.0557, 42.7525],
-							"easing": "easeInOutBack"
+							"vector": [-85.8701, 26.6653, 0],
+							"easing": "easeInOutQuad"
 						},
 						"2.0": {
-							"vector": [-36.3769, 51.6699, 60.2866],
-							"easing": "easeOutCubic"
+							"vector": [-88.3782, 71.3688, 0],
+							"easing": "easeOutQuad"
 						}
 					},
 					"position": {
 						"0.0": {
-							"vector": [0, 0, -1],
-							"easing": "easeOutBack",
-							"easingArgs": [0.5]
+							"vector": [0, 0, -1]
 						},
 						"0.5": {
 							"vector": [-1, 0, -2],
-							"easing": "easeInOutBack"
+							"easing": "easeInOutQuad"
 						}
 					}
 				},
@@ -356,12 +350,6 @@
 					"position": {
 						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					}
-				}
-			},
-			"sound_effects": {
-				"0.0": {
-					"effect": "item.crossbow.loading_middle",
-					"locator": "minecraft"
 				}
 			}
 		},

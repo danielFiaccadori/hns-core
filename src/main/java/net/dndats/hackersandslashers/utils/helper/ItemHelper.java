@@ -21,6 +21,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
@@ -114,18 +115,56 @@ public class ItemHelper {
 
     // HANDLES DATA-DRIVEN WEAPON TYPE
 
+    private static final java.util.Map<Item, WeaponStatOverride> RESOLVED_PRESETS_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void clearPresetCache() {
+        RESOLVED_PRESETS_CACHE.clear();
+    }
+
     public static WeaponStatOverride resolvePresetStats(ItemStack stack) {
         if (stack.isEmpty()) {
             ResourceLocation unarmedId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "unarmed");
             return WeaponStatOverrideLoader.INSTANCE.getOverride(unarmedId);
         }
 
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Item item = stack.getItem();
+        WeaponStatOverride cached = RESOLVED_PRESETS_CACHE.get(item);
+        if (cached != null) return cached;
 
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
         WeaponStatOverride specific = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
+        if (specific == null) {
+            for (WeaponStatOverride override : WeaponStatOverrideLoader.INSTANCE.overrides.values()) {
+                if (override.target != null && override.target.contains(id.toString())) {
+                    specific = override;
+                    break;
+                }
+            }
+        }
+
+        if (specific == null) {
+            for (WeaponStatOverride override : WeaponStatOverrideLoader.INSTANCE.overrides.values()) {
+                if (override.target != null) {
+                    for (String t : override.target) {
+                        if (t.startsWith("#")) {
+                            net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse(t.substring(1)));
+                            if (stack.is(tagKey)) {
+                                specific = override;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (specific != null) break;
+            }
+        }
+
         if (!isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack)) {
-            if (specific != null) return specific;
+            if (specific != null) {
+                RESOLVED_PRESETS_CACHE.put(item, specific);
+                return specific;
+            }
             ResourceLocation unarmedId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "unarmed");
             return WeaponStatOverrideLoader.INSTANCE.getOverride(unarmedId);
         }
@@ -140,12 +179,19 @@ public class ItemHelper {
         ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
         WeaponStatOverride preset = WeaponStatOverrideLoader.INSTANCE.getOverride(styleId);
 
+        WeaponStatOverride finalStats;
         if (specific != null && preset != null) {
-            return specific.mergeWith(preset);
+            finalStats = specific.mergeWith(preset);
+        } else if (specific != null) {
+            finalStats = specific;
+        } else {
+            finalStats = preset;
         }
 
-        if (specific != null) return specific;
-        return preset;
+        if (finalStats != null) {
+            RESOLVED_PRESETS_CACHE.put(item, finalStats);
+        }
+        return finalStats;
     }
 
     public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {

@@ -9,6 +9,31 @@
         "sway_speed": 1.0,
         "crouch_drop": -1
     },
+    "hitboxData": {
+        "hitboxRadius": 0.8,
+        "hitboxStart": [
+            0.0,
+            -0.25,
+            0.0
+        ],
+        "hitboxEnd": [
+            0.0,
+            -0.25,
+            0.0
+        ],
+        "visuals": {
+            "trailStart": [
+                0.0,
+                -0.75,
+                0.0
+            ],
+            "trailEnd": [
+                0.0,
+                0.75,
+                0.0
+            ]
+        }
+    },
     "handedness": "MULTI_HANDED",
     "moveset": {
         "hackersandslashers:hns_weapon_bash_event": {
@@ -117,6 +142,12 @@
         }
     },
     "stances": {
-        "onRoll": "hackersandslashers:roll_front"
-    }
+        "onRoll": "hackersandslashers:roll_front",
+        "mounted": {
+            "onIdle": "hackersandslashers:one_handed_mounted_idle",
+            "onWalk": "hackersandslashers:one_handed_mounted_walk",
+            "onSprint": "hackersandslashers:one_handed_mounted_sprint"
+        }
+    },
+    "itemCategory": "TOOL"
 }

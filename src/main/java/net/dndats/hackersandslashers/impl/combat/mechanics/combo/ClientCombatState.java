@@ -74,6 +74,8 @@ public class ClientCombatState {
     public int grapplePowerAttackCount = 0;
 
     public int powerComboOffset = 0;
+    public boolean queuedAttack = false;
+    public boolean queuedPowerAttack = false;
 
     public void resetCharge() {
         pressStartTick = -1;
@@ -81,6 +83,8 @@ public class ClientCombatState {
         pendingChargeAnim = null;
         isPowerAttackCharging = false;
         energyConsumedDuringCharge = 0.0f;
+        queuedAttack = false;
+        queuedPowerAttack = false;
         
         chargeBlendWeight = 0.0f;
     }

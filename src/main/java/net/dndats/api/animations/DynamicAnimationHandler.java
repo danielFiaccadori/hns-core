@@ -200,6 +200,7 @@ public class DynamicAnimationHandler {
         // ─── THIRD PERSON LAYER ───
         boolean isDefaultIdleTp = animPathTp.equals("idle");
         poseLayer.combatModifier.enabled = !isDefaultIdleTp;
+        poseLayer.aimModifier.enabled = isUsingItem && !isDefaultIdleTp;
 
         poseLayer.speedModifier.setDynamicSpeed(1.0F);
 

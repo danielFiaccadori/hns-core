@@ -47,7 +47,12 @@
             "onPowerCharge": "hackersandslashers:charge_slicer"
         },
         "twoHanded": {},
-        "onRoll": "hackersandslashers:roll_front"
+        "onRoll": "hackersandslashers:roll_front",
+        "mounted": {
+            "onIdle": "hackersandslashers:two_handed_mounted_idle",
+            "onWalk": "hackersandslashers:two_handed_mounted_walk",
+            "onSprint": "hackersandslashers:two_handed_mounted_sprint"
+        }
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {
@@ -245,7 +250,27 @@
                     }
                 }
             ]
+        },
+        "hackersandslashers:hns_weapon_mounted_attack_event": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_mounted_leftswing",
+                    "damage_multiplier": "1.0",
+                    "haste": "0.8",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
+                }
+            ]
         }
     },
-    "handedness": "TWO_HANDED"
+    "handedness": "TWO_HANDED",
+    "itemCategory": "WEAPON"
 }

@@ -31,47 +31,44 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
     // ─── Aim-Following Tuning Constants ──────────────────────────────────────────
     //
-    // Esses valores controlam o quanto o upper body se curva para seguir o
-    // crosshair
-    // verticalmente durante animações de ataque. Referências: Vermintide 2,
-    // Chivalry 2.
+    // These values control how much the upper body bends to follow the crosshair
+    // vertically during attack animations. References: Vermintide 2, Chivalry 2.
     //
-    // BODY_FACTOR + TORSO_FACTOR = proporção total absorvida pela coluna.
-    // O restante (1 - soma) vai para os braços, fazendo a arma apontar na mira.
+    // BODY_FACTOR + TORSO_FACTOR = total proportion absorbed by the spine.
+    // The remainder (1 - sum) goes to the arms, pointing the weapon at the crosshair.
     // ──────────────────────────────────────────────────────────────────────────────
 
     /**
-     * Ângulo máximo de curvatura vertical (em graus). Além disso, o soft-clamp
-     * suaviza.
+     * Maximum vertical bend angle (in degrees). Beyond this, the soft-clamp
+     * smooths the rotation.
      */
     private static final float MAX_VERTICAL_AIM_DEGREES = 85.0f;
 
-    /** Fração do pitch absorvida pelo bone "body" (quadril/base da coluna). */
+    /** Fraction of pitch absorbed by the "body" bone (hips/lower spine). */
     private static final float BODY_FACTOR = 0.50f;
 
-    /** Fração do pitch absorvida pelo bone "torso" (peito/ombros). */
+    /** Fraction of pitch absorbed by the "torso" bone (chest/shoulders). */
     private static final float TORSO_FACTOR = 0.20f;
 
     /**
-     * Compensação das pernas ao olhar para baixo (contra-peso para não "flutuar").
+     * Leg compensation when looking down (counter-weight to avoid "floating").
      */
     private static final float LEG_DOWN_FACTOR = 0.25f;
 
     /**
-     * Compensação das pernas ao olhar para cima (leve contra-peso para
-     * estabilidade).
+     * Leg compensation when looking up (slight counter-weight for stability).
      */
     private static final float LEG_UP_FACTOR = 0.10f;
 
     /**
-     * Soft-clamp suave baseado em smoothstep.
-     * Em vez de cortar abruptamente o pitch no limite, desacelera gradualmente,
-     * permitindo ~20% de overshoot comprimido. Isso evita o "estalo" visual
-     * quando o jogador cruza o ângulo máximo rapidamente.
+     * Smooth soft-clamp based on smoothstep.
+     * Instead of abruptly cutting the pitch at the limit, it gradually decelerates,
+     * allowing a ~20% compressed overshoot. This prevents visual "snapping"
+     * when the player crosses the max angle quickly.
      *
-     * @param value o valor de entrada (pitch em radianos)
-     * @param limit o limite suave (MAX_VERTICAL_AIM_DEGREES convertido para rad)
-     * @return o valor com soft-clamp aplicado
+     * @param value the input value (pitch in radians)
+     * @param limit the soft limit (MAX_VERTICAL_AIM_DEGREES converted to rad)
+     * @return the value with soft-clamp applied
      */
     private static float softClamp(float value, float limit) {
         float abs = Math.abs(value);
@@ -82,14 +79,14 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         float excess = abs - limit;
         float maxExcess = (float) Math.toRadians(90.0) - limit;
 
-        // Evita divisão por zero em edge cases
+        // Avoid division by zero in edge cases
         if (maxExcess <= 0.0001f)
             return sign * limit;
 
         float t = Math.min(excess / maxExcess, 1.0f);
 
-        // Smoothstep: comprime o excesso em 20% extra do limite
-        // 3t² - 2t³ cria uma curva S que desacelera suavemente
+        // Smoothstep: compresses excess into 20% extra limit
+        // 3t² - 2t³ creates a smooth deceleration S-curve
         float dampened = limit + (limit * 0.2f) * (3.0f * t * t - 2.0f * t * t * t);
         return sign * dampened;
     }
@@ -100,6 +97,8 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                 return PlayState.STOP;
             return PlayState.CONTINUE;
         });
+        // Spine Bending Modifier: This modifier dynamically adds Euler rotation offsets to the spine, legs, and arms
+        // to make the character's body naturally lean into the aim pitch, applying smooth damping and constraints.
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
             if (this.isCancelling)
                 return Optional.of(new AdjustmentModifier.PartModifier(
@@ -127,7 +126,18 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                                 com.zigythebird.playeranimcore.math.Vec3f.ZERO,
                                 com.zigythebird.playeranimcore.math.Vec3f.ZERO,
                                 com.zigythebird.playeranimcore.math.Vec3f.ZERO));
-                    } else if (currentMove.hitType != net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH) {
+                    } else if (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.THRUST || currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH) {
+                        // Spine Bend Deadzone: The arm modifier (CrosshairAimModifier) handles the first 35 degrees.
+                        // The spine only bends to absorb the excess pitch beyond 35 degrees.
+                        float limit = 35.0f;
+                        if (targetPitch > limit) {
+                            targetPitch = targetPitch - limit;
+                        } else if (targetPitch < -limit) {
+                            targetPitch = targetPitch + limit;
+                        } else {
+                            targetPitch = 0f;
+                        }
+                    } else {
                         targetPitch = 0f;
                     }
                 }
@@ -136,20 +146,20 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             HnSPlayerAttackController.this.smoothPitch = Mth.lerp(0.15f, HnSPlayerAttackController.this.smoothPitch, targetPitch);
             float pitchRad = (float) Math.toRadians(HnSPlayerAttackController.this.smoothPitch);
 
-            // Soft-clamp: limita a curvatura vertical com desaceleração suave nos extremos
+            // Soft-clamp: limits vertical bend with smooth deceleration at extremes
             float maxBendRad = (float) Math.toRadians(MAX_VERTICAL_AIM_DEGREES);
             float clampedPitch = softClamp(pitchRad, maxBendRad);
 
             float totalSpineBend = (clampedPitch * BODY_FACTOR) + (clampedPitch * TORSO_FACTOR);
             
-            // Fator de olhar para baixo (0 a 1) para a animação de agachamento
+            // Look down factor (0 to 1) for the crouching animation
             float lookDownFactor = Math.max(0, clampedPitch) / maxBendRad;
 
             switch (partName) {
                 case "body" -> {
                     rotX = clampedPitch * BODY_FACTOR;
                     
-                    // Se estiver olhando para baixo, recua o quadril (+Z) e abaixa levemente (+Y)
+                    // If looking down, move hips back (+Z) and slightly lower (+Y)
                     posZ = lookDownFactor * 4.0f;
                     posY = lookDownFactor * 1.5f;
                 }
@@ -163,14 +173,16 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                 }
 
                 case "right_arm", "left_arm", "right_item", "left_item" -> {
+                    // For THRUST and SLASH, CrosshairAimModifier takes over right_arm handling via Quaternions
+                    // but we still let AdjustmentModifier apply generic body-following pitch offsets to the arms.
                     rotX = pitchRad - totalSpineBend;
                 }
                 
                 case "right_leg", "left_leg" -> {
-                    // Compensa a rotação do corpo aplicando uma rotação inversa leve
+                    // Compensate for body rotation by applying a slight inverse rotation
                     rotX = -clampedPitch * LEG_DOWN_FACTOR;
                     
-                    // Avança as pernas (-Z) e sobe um pouquinho (-Y) para flexionar o joelho
+                    // Move legs forward (-Z) and slightly up (-Y) to flex the knees
                     posZ = lookDownFactor * -4.0f;
                     posY = lookDownFactor * -1.5f;
                 }
@@ -195,6 +207,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         this.addModifierLast(new BodyAlignmentModifier(player));
         this.addModifierLast(new RidingLegBlocker(player));
         this.addModifierLast(new WeaponReachModifier(player));
+        this.addModifierLast(new CrosshairAimModifier(player));
         this.addModifierLast(new CameraHeightSyncModifier(player));
         this.addModifierLast(
                 new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
@@ -487,6 +500,75 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                     }
                 }
             }
+
+            return bone;
+        }
+    }
+
+    /**
+     * CrosshairAimModifier:
+     * This modifier is specifically responsible for rotating the arm bone using Quaternions
+     * to perfectly track the crosshair (up to a 35-degree threshold).
+     * By using Quaternions, it prevents Gimbal Lock and preserves the exact twists (roll)
+     * of the original attack animation pose. Any pitch beyond 35 degrees is naturally
+     * handled by the spine bend in AdjustmentModifier to prevent breaking the shoulder.
+     */
+    public static class CrosshairAimModifier extends AbstractModifier {
+        private final AbstractClientPlayer player;
+
+        public CrosshairAimModifier(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            super.get3DTransform(bone);
+
+            if (!bone.getName().equals("right_arm")) {
+                return bone;
+            }
+
+            ClientCombatState state = ComboManager.getState(player);
+            if (state == null || state.currentMoveId == null) {
+                return bone;
+            }
+
+            net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
+            if (currentMove == null) {
+                return bone;
+            }
+
+            // Only apply strict quaternion aiming to Thrusts and Slashes
+            if (currentMove.hitType != net.dndats.hackersandslashers.datapacks.enums.HitType.THRUST && currentMove.hitType != net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH) {
+                return bone;
+            }
+
+            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float targetPitch = player.getViewXRot(partialTicks);
+            
+            // Clamp the arm tracking to 35 degrees to avoid detaching the shoulder.
+            // The remainder of the pitch will be handled by the spine in AdjustmentModifier.
+            targetPitch = Mth.clamp(targetPitch, -35.0f, 35.0f);
+            
+            float pitchRad = (float) Math.toRadians(targetPitch);
+
+            // Create quaternion from the current animation pose (Euler XYZ)
+            org.joml.Quaternionf poseQuat = new org.joml.Quaternionf().rotationXYZ(bone.getRotX(), bone.getRotY(), bone.getRotZ());
+
+            // Create aim quaternion (Parent-space approach).
+            // Rotates on the Y axis to map vertical camera pitch to arm pitch.
+            // Inverted pitchRad to correctly map "look up" to moving the arm up.
+            org.joml.Quaternionf aimQuat = new org.joml.Quaternionf().rotationY(-pitchRad);
+
+            // Multiply aim by pose (post-multiplication) to combine while preserving orientation
+            aimQuat.mul(poseQuat);
+
+            // Extract the new Euler angles safely
+            org.joml.Vector3f euler = aimQuat.getEulerAnglesXYZ(new org.joml.Vector3f());
+
+            bone.setRotX(euler.x);
+            bone.setRotY(euler.y);
+            bone.setRotZ(euler.z);
 
             return bone;
         }

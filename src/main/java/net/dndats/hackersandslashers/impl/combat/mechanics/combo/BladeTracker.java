@@ -285,7 +285,7 @@ public class BladeTracker {
         List<Entity> candidates = player.level().getEntities(
                 player,
                 attackBox.inflate(capsuleRadius + 0.2f),
-                e -> e instanceof LivingEntity && e != player && e.isAlive() && !e.isSpectator()
+                e -> e instanceof LivingEntity && e != player && e.isAlive() && !e.isSpectator() && !e.isVehicle()
         );
 
         float distance = lastTip.distance(currentTip);
@@ -397,17 +397,19 @@ public class BladeTracker {
                         boolean isMainHand = (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) == isLeftHand;
                         net.minecraft.world.item.ItemStack attackItem = isMainHand ? player.getMainHandItem() : player.getOffhandItem();
                         
-                        TrailSystem.spawnImpactParticle(
-                            player,
-                            attackItem,
-                            new Vector3f((float)exactHitPos.x, (float)exactHitPos.y, (float)exactHitPos.z),
-                            moveDir,
-                            trailLength,
-                            activeTrail.color,
-                            activeTrail.isMirrored,
-                            isLeftHand,
-                            activeTrail.trailOverride
-                        );
+                        if (candidate instanceof net.minecraft.world.entity.LivingEntity livingCandidate && livingCandidate.invulnerableTime <= 10) {
+                            TrailSystem.spawnImpactParticle(
+                                player,
+                                attackItem,
+                                new Vector3f((float)exactHitPos.x, (float)exactHitPos.y, (float)exactHitPos.z),
+                                moveDir,
+                                trailLength,
+                                activeTrail.color,
+                                activeTrail.isMirrored,
+                                isLeftHand,
+                                activeTrail.trailOverride
+                            );
+                        }
                     }
                 } else {
                     PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, false, 0, 0, 0, currentShape, 0, 0, 0, currentImpactSounds));

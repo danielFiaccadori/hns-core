@@ -9,6 +9,40 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class TrailLayer {
+    public static class TrailParticleConfig {
+        public final ResourceLocation texture;
+        public final String blendMode;
+        public final String easeMode;
+        public final float durationMultiplier;
+        public final float opacity;
+        public final float scaleMultiplier;
+        public final float density;
+        public final TrailColor color;
+
+        public TrailParticleConfig(ResourceLocation texture, String blendMode, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, float density, TrailColor color) {
+            this.texture = texture;
+            this.blendMode = blendMode;
+            this.easeMode = easeMode;
+            this.durationMultiplier = durationMultiplier;
+            this.opacity = opacity;
+            this.scaleMultiplier = scaleMultiplier;
+            this.density = density;
+            this.color = color;
+        }
+
+        public static TrailParticleConfig fromJson(JsonObject obj, TrailLayer parent) {
+            ResourceLocation texture = obj.has("texture") ? ResourceLocation.parse(obj.get("texture").getAsString()) : (parent.getTextures() != null && !parent.getTextures().isEmpty() ? parent.getTextures().get(0) : ResourceLocation.parse("minecraft:textures/particle/crit.png"));
+            String blendMode = obj.has("blendMode") ? obj.get("blendMode").getAsString() : parent.getBlendMode();
+            String easeMode = obj.has("easeMode") ? obj.get("easeMode").getAsString() : parent.getEaseMode();
+            float durationMultiplier = obj.has("durationMultiplier") ? obj.get("durationMultiplier").getAsFloat() : parent.getDurationMultiplier();
+            float opacity = obj.has("opacity") ? obj.get("opacity").getAsFloat() : parent.getOpacity();
+            float scaleMultiplier = obj.has("scaleMultiplier") ? obj.get("scaleMultiplier").getAsFloat() : parent.getScaleMultiplier();
+            float density = obj.has("density") ? obj.get("density").getAsFloat() : 1.0f;
+            TrailColor color = obj.has("color") ? TrailColor.fromJson(obj.get("color")) : parent.getColor();
+            return new TrailParticleConfig(texture, blendMode, easeMode, durationMultiplier, opacity, scaleMultiplier, density, color);
+        }
+    }
+
     private final String id;
     private final List<ResourceLocation> textures;
     private final String blendMode;
@@ -19,6 +53,7 @@ public class TrailLayer {
     private final float opacity;
     private final float scaleMultiplier;
     private final List<TrailLayer> variants;
+    private TrailParticleConfig particles;
 
     public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplier, List<TrailLayer> variants) {
         this.id = id;
@@ -31,6 +66,14 @@ public class TrailLayer {
         this.opacity = opacity;
         this.scaleMultiplier = scaleMultiplier;
         this.variants = variants;
+    }
+
+    public void setParticles(TrailParticleConfig particles) {
+        this.particles = particles;
+    }
+
+    public TrailParticleConfig getParticles() {
+        return particles;
     }
 
     public String getId() {
@@ -146,6 +189,11 @@ public class TrailLayer {
             }
         }
 
-        return new TrailLayer(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier, variants);
+        TrailLayer layer = new TrailLayer(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier, variants);
+        if (obj.has("particles")) {
+            layer.setParticles(TrailParticleConfig.fromJson(obj.getAsJsonObject("particles"), layer));
+        }
+        
+        return layer;
     }
 }

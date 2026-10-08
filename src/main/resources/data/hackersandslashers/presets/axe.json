@@ -106,10 +106,35 @@
                     }
                 }
             ]
+        },
+        "hackersandslashers:hns_weapon_mounted_attack_event": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_mounted_leftswing",
+                    "damage_multiplier": "1.0",
+                    "haste": "0.8",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
+                }
+            ]
         }
     },
     "handedness": "ONE_HANDED",
     "stances": {
-        "onRoll": "hackersandslashers:roll_front"
-    }
+        "onRoll": "hackersandslashers:roll_front",
+        "mounted": {
+            "onIdle": "hackersandslashers:one_handed_mounted_idle",
+            "onWalk": "hackersandslashers:one_handed_mounted_walk",
+            "onSprint": "hackersandslashers:one_handed_mounted_sprint"
+        }
+    },
+    "itemCategory": "WEAPON_TOOL"
 }

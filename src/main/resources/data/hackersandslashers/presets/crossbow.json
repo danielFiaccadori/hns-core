@@ -19,5 +19,13 @@
             "dualHanded": []
         }
     },
-    "handedness": "ONE_HANDED"
+    "handedness": "ONE_HANDED",
+    "itemCategory": "WEAPON",
+    "stances": {
+        "mounted": {
+            "onIdle": "hackersandslashers:one_handed_mounted_idle",
+            "onWalk": "hackersandslashers:one_handed_mounted_walk",
+            "onSprint": "hackersandslashers:one_handed_mounted_sprint"
+        }
+    }
 }

@@ -23,6 +23,7 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
     public final TwoHandedBobbingModifier bobbingModifier;
     public final LegFreedomModifier legFreedomModifier;
     public final WeaponInertiaModifier inertiaModifier;
+    public final CameraAimModifier aimModifier;
     public final PlayerBreathingModifier breathingModifier;
     public final SprintArmBobModifier sprintArmBobModifier;
     public boolean wasAttacking = false;
@@ -54,6 +55,9 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
 
         this.armSwingModifier = new ArmSwingModifier(player);
         this.addModifierLast(this.armSwingModifier);
+        
+        this.aimModifier = new CameraAimModifier(player);
+        this.addModifierLast(this.aimModifier);
 
         this.inertiaModifier = new WeaponInertiaModifier(player);
         this.addModifierLast(this.inertiaModifier);
@@ -68,6 +72,70 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentPoseAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 
+    // ─── Camera Aim Modifier for Bows / Ranged Weapons ────────────────────────────
+
+    public static class CameraAimModifier extends AbstractModifier {
+        private final AbstractClientPlayer player;
+        public boolean enabled;
+
+        public CameraAimModifier(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            bone = super.get3DTransform(bone);
+            if (!enabled) return bone;
+
+            String name = bone.getName();
+            if (!name.equals("right_arm") && !name.equals("left_arm") && !name.equals("body")) {
+                return bone;
+            }
+
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.isPaused() || mc.screen != null) return bone;
+
+            float globalTickDelta = mc.getTimer().getGameTimeDeltaPartialTick(true);
+
+            float bodyYaw = Mth.lerp(globalTickDelta, player.yBodyRotO, player.yBodyRot);
+            float headYaw = Mth.lerp(globalTickDelta, player.yHeadRotO, player.yHeadRot);
+            float headPitch = Mth.lerp(globalTickDelta, player.xRotO, player.getXRot());
+
+            float yawDiff = Mth.wrapDegrees(headYaw - bodyYaw);
+            float vanillaYawRad = (float) Math.toRadians(yawDiff);
+            float vanillaPitchRad = (float) Math.toRadians(headPitch);
+
+            if (name.equals("body")) {
+                bone.rotY += vanillaYawRad * 0.25f;
+            } else if (name.equals("right_arm")) {
+                bone.rotX += vanillaPitchRad;
+                bone.rotY += vanillaYawRad;
+
+                // Esquerda (yaw < 0): move para frente (-Z)
+                // Direita (yaw > 0): move para trás (+Z)
+                bone.setPosZ(bone.getPosZ() + vanillaYawRad * 3.0f);
+
+                // Cima (pitch < 0): rotaciona para dentro no eixo Z (roll)
+                // Ajustado: Invertido o sinal para fechar os braços em vez de abrir
+                bone.rotZ -= vanillaPitchRad * 0.4f;
+            } else if (name.equals("left_arm")) {
+                bone.rotX += vanillaPitchRad;
+                // Um pouco mais de rotação Y no braço esquerdo para acompanhar a puxada
+                bone.rotY += vanillaYawRad * 1.2f;
+
+                // Esquerda (yaw < 0): move para trás (+Z)
+                // Direita (yaw > 0): move para frente (-Z)
+                bone.setPosZ(bone.getPosZ() - vanillaYawRad * 3.0f);
+
+                // Cima (pitch < 0): rotaciona para dentro no eixo Z (roll inverso do direito)
+                // Ajustado: Invertido o sinal para fechar os braços em vez de abrir
+                bone.rotZ += vanillaPitchRad * 0.4f;
+            }
+
+            return bone;
+        }
+    }
+
     // ─── Head/Leg Alignment for Combat Poses ──────────────────────────────────────
 
     public static class CombatAlignmentModifier extends AbstractModifier {
@@ -80,9 +148,8 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
 
         @Override
         public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+            bone = super.get3DTransform(bone);
             if (!enabled) return bone;
-
-            super.get3DTransform(bone);
 
             String name = bone.getName();
             if (!name.equals("head") && !name.equals("right_leg") && !name.equals("left_leg")) {

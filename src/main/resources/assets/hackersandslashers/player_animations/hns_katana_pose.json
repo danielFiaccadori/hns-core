@@ -197,6 +197,66 @@
 				}
 			}
 		},
+		"hns_dual_handed_katana_idle": {
+			"loop": "hold_on_last_frame",
+			"animation_length": 0.5,
+			"bones": {
+				"torso": {
+					"rotation": {
+						"vector": [0, 15, 0],
+						"easing": "easeOutBack"
+					}
+				},
+				"right_arm": {
+					"rotation": {
+						"vector": [18.5786, -7.9282, 18.5189],
+						"easing": "easeOutBack",
+						"easingArgs": [0.5]
+					},
+					"position": {
+						"vector": [0, 0, 1],
+						"easing": "easeOutBack"
+					}
+				},
+				"left_arm": {
+					"rotation": {
+						"vector": [-0.9334, -2.3455, -7.5001],
+						"easing": "easeOutBack",
+						"easingArgs": [0.5]
+					},
+					"position": {
+						"vector": [0, 0, -1],
+						"easing": "easeOutBack",
+						"easingArgs": [0.5]
+					}
+				},
+				"right_leg": {
+					"rotation": {
+						"vector": [12.4164, 36.7413, 9.1511],
+						"easing": "easeOutBack"
+					},
+					"position": {
+						"vector": [0, -0.25, 0.5],
+						"easing": "easeOutBack"
+					}
+				},
+				"left_leg": {
+					"rotation": {
+						"vector": [-5, 0, 0],
+						"easing": "easeOutBack"
+					},
+					"position": {
+						"vector": [0, 0, -2],
+						"easing": "easeOutBack"
+					}
+				},
+				"right_item": {
+					"rotation": {
+						"vector": [10, 0, 0]
+					}
+				}
+			}
+		},
 		"hns_katana_idle_fp": {
 			"loop": "hold_on_last_frame",
 			"animation_length": 5.3,
@@ -561,6 +621,10 @@
 					}
 				}
 			}
+		},
+		"hns_dual_handed_katana_walk": {
+			"loop": "hold_on_last_frame",
+			"animation_length": 1
 		}
 	}
 }

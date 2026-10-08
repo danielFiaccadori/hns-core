@@ -109,6 +109,12 @@
     },
     "handedness": "ONE_HANDED",
     "stances": {
-        "onRoll": "hackersandslashers:roll_front"
-    }
+        "onRoll": "hackersandslashers:roll_front",
+        "mounted": {
+            "onIdle": "hackersandslashers:one_handed_mounted_idle",
+            "onWalk": "hackersandslashers:one_handed_mounted_walk",
+            "onSprint": "hackersandslashers:one_handed_mounted_sprint"
+        }
+    },
+    "itemCategory": "TOOL"
 }

@@ -223,10 +223,22 @@ public class WeaponStatOverride {
     public WeaponCategory weaponCategory = null;
 
     /**
+     * Category of the item: {@code WEAPON}, {@code WEAPON_TOOL}, or {@code TOOL}.
+     * <p><b>Example:</b> {@code "itemCategory": "WEAPON_TOOL"}</p>
+     */
+    public net.dndats.hackersandslashers.datapacks.enums.ItemCategory itemCategory = null;
+
+    /**
      * Weapon combat style / archetype (e.g., {@code DAGGER}, {@code SWORD}, {@code KATANA}, {@code GREATSWORD}, etc.).
      * <p><b>Example:</b> {@code "weaponStyle": "DAGGER"}</p>
      */
     public WeaponStyle weaponStyle = null;
+
+    /**
+     * Optional list of targets for this override to apply to.
+     * Can contain exact item registry names (e.g. "minecraft:iron_sword") or tags (e.g. "#irons_spellbooks:staffs").
+     */
+    public List<String> target = null;
 
     /**
      * Handedness requirement: {@code ONE_HANDED} or {@code TWO_HANDED}.
@@ -788,6 +800,7 @@ public class WeaponStatOverride {
      */
     public WeaponStatOverride mergeWith(WeaponStatOverride fallback) {
         WeaponStatOverride merged = new WeaponStatOverride();
+        merged.itemCategory = this.itemCategory != null ? this.itemCategory : fallback.itemCategory;
         if (this.weaponAttributes != null || fallback.weaponAttributes != null) {
             merged.weaponAttributes = new WeaponAttributes();
             merged.weaponAttributes.criticalMultiplier = (this.weaponAttributes != null && this.weaponAttributes.criticalMultiplier != null) ? this.weaponAttributes.criticalMultiplier : (fallback.weaponAttributes != null ? fallback.weaponAttributes.criticalMultiplier : null);
@@ -804,6 +817,7 @@ public class WeaponStatOverride {
 
         merged.weaponCategory = this.weaponCategory != null ? this.weaponCategory : fallback.weaponCategory;
         merged.weaponStyle = this.weaponStyle != null ? this.weaponStyle : fallback.weaponStyle;
+        merged.target = this.target != null ? this.target : fallback.target;
         merged.handedness = this.handedness != null ? this.handedness : fallback.handedness;
         merged.weaponDisplayIcon = this.weaponDisplayIcon != null ? this.weaponDisplayIcon : fallback.weaponDisplayIcon;
 
@@ -966,12 +980,34 @@ public class WeaponStatOverride {
             }
         }
 
+        if (json.has("target")) {
+            JsonElement targetElement = json.get("target");
+            if (targetElement.isJsonArray()) {
+                List<String> targets = new ArrayList<>();
+                for (JsonElement e : targetElement.getAsJsonArray()) {
+                    targets.add(e.getAsString());
+                }
+                override.target = targets;
+            } else {
+                override.target = List.of(targetElement.getAsString());
+            }
+        }
+
         if (json.has("weaponCategory")) {
             String categoryName = json.get("weaponCategory").getAsString().toUpperCase();
             try {
                 override.weaponCategory = WeaponCategory.valueOf(categoryName);
             } catch (IllegalArgumentException e) {
                 HackersAndSlashers.LOGGER.warn("Invalid weapon category found in datapack: {}", categoryName);
+            }
+        }
+
+        if (json.has("itemCategory")) {
+            String categoryName = json.get("itemCategory").getAsString().toUpperCase();
+            try {
+                override.itemCategory = net.dndats.hackersandslashers.datapacks.enums.ItemCategory.valueOf(categoryName);
+            } catch (IllegalArgumentException e) {
+                HackersAndSlashers.LOGGER.warn("Invalid item category found in datapack: {}", categoryName);
             }
         }
 

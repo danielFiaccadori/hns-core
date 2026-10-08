@@ -48,10 +48,20 @@
             "onPowerCharge": "hackersandslashers:charge_slicer"
         },
         "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
+            "onPowerCharge": "hackersandslashers:charge_slicer",
+            "onIdle": {
+                "third_person": "hackersandslashers:hns_dual_handed_katana_idle",
+                "first_person": "hackersandslashers:hns_dual_handed_katana_idle_fp"
+            },
+            "onWalk": "hackersandslashers:hns_dual_handed_katana_walk"
         },
         "twoHanded": {},
-        "onRoll": "hackersandslashers:roll_front"
+        "onRoll": "hackersandslashers:roll_front",
+        "mounted": {
+            "onIdle": "hackersandslashers:one_handed_mounted_idle",
+            "onWalk": "hackersandslashers:one_handed_mounted_walk",
+            "onSprint": "hackersandslashers:one_handed_mounted_sprint"
+        }
     },
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {
@@ -362,8 +372,237 @@
                     }
                 }
             ],
-            "dualHanded": []
+            "dualHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_katana_rightswing",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.0,
+                        "postAttack": 0.0
+                    },
+                    "damage_multiplier": "1.0",
+                    "haste": "3",
+                    "used_hand": "LEFT",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "used_hand": "LEFT",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.9,
+                            "duringAttack": 0.0,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": "hackersandslashers:trail_slash",
+                        "attackEvents": {
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        2.5
+                                    ],
+                                    "followCursorDirection": true
+                                }
+                            },
+                            "onAttackHit": {
+                                "applySuspendedGravity": {
+                                    "target": "BOTH",
+                                    "ticks": 15
+                                },
+                                "applyCollisionModifier": {
+                                    "type": "SOLID"
+                                }
+                            }
+                        }
+                    },
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
+                },
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_katana_leftswing2",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.0,
+                        "postAttack": 0.0
+                    },
+                    "damage_multiplier": "1.0",
+                    "haste": "1",
+                    "used_hand": "LEFT",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "used_hand": "LEFT",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.9,
+                            "duringAttack": 0.0,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": "hackersandslashers:trail_slash",
+                        "attackEvents": {
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        2.5
+                                    ],
+                                    "followCursorDirection": true
+                                }
+                            },
+                            "onAttackHit": {
+                                "applySuspendedGravity": {
+                                    "target": "BOTH",
+                                    "ticks": 15
+                                },
+                                "applyCollisionModifier": {
+                                    "type": "SOLID"
+                                }
+                            }
+                        }
+                    },
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
+                },
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_katana_rightswing",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.0,
+                        "postAttack": 0.0
+                    },
+                    "damage_multiplier": "1.0",
+                    "haste": "3",
+                    "used_hand": "RIGHT",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "used_hand": "RIGHT",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.9,
+                            "duringAttack": 0.0,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": "hackersandslashers:trail_slash",
+                        "attackEvents": {
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        2.5
+                                    ],
+                                    "followCursorDirection": true
+                                }
+                            },
+                            "onAttackHit": {
+                                "applySuspendedGravity": {
+                                    "target": "BOTH",
+                                    "ticks": 15
+                                },
+                                "applyCollisionModifier": {
+                                    "type": "SOLID"
+                                }
+                            }
+                        }
+                    },
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
+                },
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_katana_leftswing2",
+                    "attackMovespeedReduction": {
+                        "preAttack": 0.0,
+                        "duringAttack": 0.0,
+                        "postAttack": 0.0
+                    },
+                    "damage_multiplier": "1.0",
+                    "haste": "1",
+                    "used_hand": "RIGHT",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "onPowerAttack": {
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "used_hand": "RIGHT",
+                        "attackMovespeedReduction": {
+                            "preAttack": 0.9,
+                            "duringAttack": 0.0,
+                            "postAttack": 0.0
+                        },
+                        "trailParticle": "hackersandslashers:trail_slash",
+                        "attackEvents": {
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        2.5
+                                    ],
+                                    "followCursorDirection": true
+                                }
+                            },
+                            "onAttackHit": {
+                                "applySuspendedGravity": {
+                                    "target": "BOTH",
+                                    "ticks": 15
+                                },
+                                "applyCollisionModifier": {
+                                    "type": "SOLID"
+                                }
+                            }
+                        }
+                    },
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "hackersandslashers:hns_weapon_mounted_attack_event": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_mounted_leftswing",
+                    "damage_multiplier": "1.0",
+                    "haste": "0.8",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
+                }
+            ]
         }
     },
-    "handedness": "ONE_HANDED"
+    "handedness": "ONE_HANDED",
+    "itemCategory": "WEAPON"
 }

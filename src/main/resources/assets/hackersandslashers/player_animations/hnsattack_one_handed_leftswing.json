@@ -1,7 +1,7 @@
 {
     "name": "hnsattack_one_handed_leftswing",
     "author": "DnDats",
-    "description": "one_handed_leftswing",
+    "description": "one_handed_mounted_rightswing",
     "emote":{
         "isLoop": "false",
         "returnTick": 2,
@@ -10,7 +10,7 @@
         "stopTick":31,
         "degrees":false,
         "timeline": {
-        "0.15": "attack_window_start",
+        "0.1": "attack_window_start",
         "0.7": "attack_window_end"
     },
         "moves":[
@@ -260,7 +260,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "torso":{
-                    "pitch":-0.3479892909526825
+                    "pitch":-0.3479889929294586
                 }
             },
             {
@@ -324,7 +324,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightArm":{
-                    "yaw":-0.0625116303563118
+                    "yaw":-0.06108652427792549
                 }
             },
             {
@@ -356,7 +356,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightArm":{
-                    "roll":-1.414102554321289
+                    "roll":-1.3962633609771729
                 }
             },
             {
@@ -420,7 +420,7 @@
                 "easing": "EASEINOUTQUAD",
                 "turn": 0,
                 "rightArm":{
-                    "pitch":-1.1367908716201782
+                    "pitch":-1.1344640254974365
                 }
             },
             {

@@ -125,7 +125,7 @@ public class PlayerHelper {
 
         float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
         float normalizedSpeed = attackSpeed / 2.0f;
-        float hasteFactor = (float)Math.sqrt(haste);
+        float hasteFactor = haste;
 
         return Mth.clamp(normalizedSpeed * hasteFactor, 0.1f, 5f);
     }

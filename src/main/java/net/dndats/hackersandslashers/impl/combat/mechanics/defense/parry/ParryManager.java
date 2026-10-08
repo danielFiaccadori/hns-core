@@ -258,10 +258,21 @@ public class ParryManager {
                 && !PlayerHelper.isPointingAtInteractable(player)
                 && ItemHelper.isHoldingParryItem(player)
                 && !player.hasEffect(ModMobEffects.STAGGER)
-                && !(player.getOffhandItem().getItem() instanceof ShieldItem)
-                && !(player.getOffhandItem().getItem() instanceof BlockItem)
-                && !ItemHelper.isShield(player.getOffhandItem())
-                && (overrideUsable(player));
+                && canParryWithOffhandItem(player);
+    }
+    
+    private static boolean canParryWithOffhandItem(Player player) {
+        ItemStack offhand = player.getOffhandItem();
+        
+        if (offhand.isEmpty()) return true;
+        if (offhand.getItem() instanceof ShieldItem || ItemHelper.isShield(offhand)) return false;
+        
+        if (offhand.getItem() instanceof BlockItem) {
+            net.minecraft.world.phys.HitResult hit = player.pick(5.0d, 0.0f, false);
+            return hit == null || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK;
+        }
+        
+        return overrideUsable(player);
     }
 
     public static void cancel(Player player) {

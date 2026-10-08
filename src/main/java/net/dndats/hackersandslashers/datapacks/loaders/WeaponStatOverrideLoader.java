@@ -38,7 +38,7 @@ public class WeaponStatOverrideLoader extends SimpleJsonResourceReloadListener {
     protected void apply(@NotNull Map<ResourceLocation, JsonElement> map,
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
-
+        net.dndats.hackersandslashers.utils.helper.ItemHelper.clearPresetCache();
         overrides.clear();
 
         map.forEach((id, json) -> {

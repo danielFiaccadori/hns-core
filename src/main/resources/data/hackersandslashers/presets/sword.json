@@ -350,5 +350,6 @@
             ]
         }
     },
-    "handedness": "ONE_HANDED"
+    "handedness": "ONE_HANDED",
+    "itemCategory": "WEAPON"
 }

@@ -47,7 +47,7 @@ public class TrailSystem {
     private static final List<ImpactParticleInstance> impactParticles = new java.util.concurrent.CopyOnWriteArrayList<>();
 
 
-    public record LayerState(ResourceLocation texture, String blendMode, net.dndats.hackersandslashers.datapacks.models.TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier) {}
+    public record LayerState(ResourceLocation texture, String blendMode, net.dndats.hackersandslashers.datapacks.models.TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, net.dndats.hackersandslashers.datapacks.models.TrailLayer.TrailParticleConfig particles) {}
 
     public static int sampleColor(java.util.List<Integer> colors, float g, int weaponColor) {
         if (colors == null || colors.isEmpty()) {
@@ -232,8 +232,26 @@ public class TrailSystem {
                 if (lOverride.opacity != null) opacity = lOverride.opacity;
             }
             
-            LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScale);
+            LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScale, impactLayer.getParticles());
             impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, net.minecraft.Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
+            
+            if (impactLayer.getParticles() != null) {
+                int particlesToSpawn = (int) impactLayer.getParticles().density;
+                float remainderChance = impactLayer.getParticles().density - particlesToSpawn;
+                if (player != null && player.getRandom().nextFloat() < remainderChance) {
+                    particlesToSpawn++;
+                }
+                if (particlesToSpawn > 0) {
+                    LayerState pState = new LayerState(impactLayer.getParticles().texture, impactLayer.getParticles().blendMode, impactLayer.getParticles().color, impactLayer.getParticles().easeMode, impactLayer.getParticles().durationMultiplier, impactLayer.getParticles().opacity, impactLayer.getParticles().scaleMultiplier, null);
+                    long now = net.minecraft.Util.getMillis();
+                    for (int i = 0; i < particlesToSpawn; i++) {
+                        Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
+                                                    (player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
+                                                    (player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f).normalize().mul(0.1f);
+                        impactParticles.add(new ImpactParticleInstance(exactHitPos, dir, weaponLength * 0.5f, now, pState, isMirrored, isLeftHand, pState.texture(), weaponColor));
+                    }
+                }
+            }
         }
     }
 
@@ -329,7 +347,7 @@ public class TrailSystem {
                 baseColor = layerColor.getColors().get(0);
             }
 
-            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new net.dndats.hackersandslashers.datapacks.models.TrailColor(List.of(0x000000), 0f, null, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale);
+            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new net.dndats.hackersandslashers.datapacks.models.TrailColor(List.of(0x000000), 0f, null, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale, sliceLayer.getParticles());
 
             currentSurfaceTrail = new SurfaceTrailInstance(sliceThickness, state, tex, baseColor);
             surfaceTrailInstances.add(currentSurfaceTrail);
@@ -339,6 +357,30 @@ public class TrailSystem {
         for (SurfaceTrailSegment seg : newSegments) {
             float len = new Vector3f(seg.p2).sub(seg.p1).length();
             if (len < 0.001f) continue;
+            
+            if (currentSurfaceTrail.layer.particles() != null) {
+                float density = currentSurfaceTrail.layer.particles().density;
+                int particlesToSpawn = (int) (len * density);
+                float remainderChance = (len * density) - particlesToSpawn;
+                if (player != null && player.getRandom().nextFloat() < remainderChance) {
+                    particlesToSpawn++;
+                }
+                
+                if (particlesToSpawn > 0) {
+                    LayerState pState = new LayerState(currentSurfaceTrail.layer.particles().texture, currentSurfaceTrail.layer.particles().blendMode, currentSurfaceTrail.layer.particles().color, currentSurfaceTrail.layer.particles().easeMode, currentSurfaceTrail.layer.particles().durationMultiplier, currentSurfaceTrail.layer.particles().opacity, currentSurfaceTrail.layer.particles().scaleMultiplier, null);
+                    long now = net.minecraft.Util.getMillis();
+                    for (int i = 0; i < particlesToSpawn; i++) {
+                        float t = (player != null) ? player.getRandom().nextFloat() : (float) Math.random();
+                        Vector3f particlePos = new Vector3f(seg.p1).lerp(seg.p2, t);
+                        
+                        Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
+                                                    (player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
+                                                    (player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f).normalize().mul(0.1f);
+                        
+                        impactParticles.add(new ImpactParticleInstance(particlePos, dir, 1.0f, now, pState, false, false, pState.texture(), currentSurfaceTrail.color));
+                    }
+                }
+            }
             
             float vStart = currentSurfaceTrail.currentV;
             float vEnd = currentSurfaceTrail.currentV + len; // Assuming 1 block length = 1 texture repeat
@@ -513,7 +555,7 @@ public class TrailSystem {
                         
                         if (opacity <= 0.01f) continue;
 
-                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale);
+                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles());
                         layerStates.add(0, state);
                     }
                 }
@@ -554,7 +596,7 @@ public class TrailSystem {
                         
                         if (opacity <= 0.01f) continue;
 
-                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale);
+                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles());
                         thicknessLayerStates.add(0, state);
                     }
                 }
@@ -579,17 +621,50 @@ public class TrailSystem {
 
             if (distSqr > scaledMinDistSqr) {
                 float distance = last.tip().distance(tipCopy);
+                
+                Vector3f pivot = new Vector3f(baseCopy);
+                if (mc.level != null) {
+                    Entity entity = mc.level.getEntity(entityId);
+                    if (entity != null) {
+                        pivot = new Vector3f((float)entity.getX(), (float)entity.getY() + entity.getEyeHeight() - 0.2f, (float)entity.getZ());
+                    }
+                }
+                
+                if (currentInstance.layers != null) {
+                    for (LayerState layer : currentInstance.layers) {
+                        if (layer.particles() != null) {
+                            float density = layer.particles().density;
+                            int particlesToSpawn = (int) (distance * density);
+                            float remainderChance = (distance * density) - particlesToSpawn;
+                            if (living != null && living.getRandom().nextFloat() < remainderChance) {
+                                particlesToSpawn++;
+                            }
+                            
+                            if (particlesToSpawn > 0) {
+                                LayerState pState = new LayerState(layer.particles().texture, layer.particles().blendMode, layer.particles().color, layer.particles().easeMode, layer.particles().durationMultiplier, layer.particles().opacity, layer.particles().scaleMultiplier, null);
+                                for (int i = 0; i < particlesToSpawn; i++) {
+                                    float t = (living != null) ? living.getRandom().nextFloat() : (float) Math.random();
+                                    Vector3f baseP = net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.slerp(last.base(), baseCopy, pivot, t);
+                                    Vector3f tipP = net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.slerp(last.tip(), tipCopy, pivot, t);
+                                    
+                                    float bladeT = (living != null) ? living.getRandom().nextFloat() : (float) Math.random();
+                                    Vector3f particlePos = new Vector3f(baseP).lerp(tipP, bladeT);
+                                    
+                                    Vector3f dir = new Vector3f((living != null ? living.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
+                                                                (living != null ? living.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
+                                                                (living != null ? living.getRandom().nextFloat() : (float)Math.random()) - 0.5f).normalize().mul(0.1f);
+                                    
+                                    float length = baseCopy.distance(tipCopy);
+                                    impactParticles.add(new ImpactParticleInstance(particlePos, dir, length * 1.5f, now, pState, isMirrored, isLeftHand, pState.texture(), weaponColor));
+                                }
+                            }
+                        }
+                    }
+                }
+
                 int steps = Math.max(1, (int) (distance / 0.15f));
 
                 if (steps > 1) {
-                    Vector3f pivot = new Vector3f(baseCopy);
-                    if (mc.level != null) {
-                        Entity entity = mc.level.getEntity(entityId);
-                        if (entity != null) {
-                            pivot = new Vector3f((float)entity.getX(), (float)entity.getY() + entity.getEyeHeight() - 0.2f, (float)entity.getZ());
-                        }
-                    }
-
                     for (int i = 1; i < steps; i++) {
                         float t = i / (float)steps;
                         Vector3f baseInterp = net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.slerp(last.base(), baseCopy, pivot, t);
