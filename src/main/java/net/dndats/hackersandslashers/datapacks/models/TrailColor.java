@@ -32,6 +32,37 @@ public class TrailColor {
         this.colorModifier = colorModifier;
     }
 
+    public JsonElement toJson() {
+        JsonObject obj = new JsonObject();
+        JsonArray colorsArray = new JsonArray();
+        for (Integer c : colors) {
+            if (c == -1) {
+                colorsArray.add("base");
+            } else {
+                String hex = Integer.toHexString(c & 0xFFFFFF);
+                while(hex.length() < 6) hex = "0" + hex;
+                colorsArray.add("#" + hex);
+            }
+        }
+        obj.add("colors", colorsArray);
+        if (gradientRotation != 0f) obj.addProperty("gradientRotation", gradientRotation);
+        if (time != null) obj.addProperty("time", time);
+        if (next != null) obj.add("next", next.toJson());
+        if (colorModifier != null) {
+            JsonObject modObj = new JsonObject();
+            modObj.addProperty("type", colorModifier.type);
+            JsonArray modsArray = new JsonArray();
+            for (float[] m : colorModifier.modifiers) {
+                JsonArray mArr = new JsonArray();
+                for (float v : m) mArr.add(v);
+                modsArray.add(mArr);
+            }
+            modObj.add("modifiers", modsArray);
+            obj.add("colorModifier", modObj);
+        }
+        return obj;
+    }
+
     public List<Integer> getColors() {
         return colors;
     }

@@ -117,6 +117,34 @@ public class CombatParkourManager {
             return;
         }
 
+        if (player.level().isClientSide()) {
+            float forward = net.dndats.hackersandslashers.client.utils.ClientUtils.getForwardImpulse();
+            float left = net.dndats.hackersandslashers.client.utils.ClientUtils.getLeftImpulse();
+
+            if (forward != 0 || left != 0) {
+                player.setSprinting(false);
+                double moveSpeed = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) * 1.5; // ~0.15 blocks/tick
+                
+                if (forward != 0) {
+                    double newY = state.grappleLocalOffset.y + (forward * moveSpeed);
+                    newY = Math.clamp(newY, 0.0, target.getBbHeight());
+                    state.grappleLocalOffset = new Vec3(state.grappleLocalOffset.x, newY, state.grappleLocalOffset.z);
+                }
+                
+                if (left != 0) {
+                    double radius = Math.max(0.1, state.grappleLocalOffset.horizontalDistance());
+                    double angleDelta = (left * moveSpeed) / radius;
+                    state.grappleLocalOffset = state.grappleLocalOffset.yRot((float)-angleDelta);
+                    
+                    // Atualiza flag if isBehind para backstabs
+                    Vec3 mobLook = Vec3.directionFromRotation(0, target.yBodyRot).normalize();
+                    Vec3 mobToPlayer = new Vec3(state.grappleLocalOffset.x, 0, state.grappleLocalOffset.z).normalize();
+                    boolean isBehind = mobToPlayer.dot(mobLook) < 0.0;
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(target.getId(), true, isBehind));
+                }
+            }
+        }
+
         // Convert local offset back to world offset based on target's CURRENT rotation
         float currentRads = -target.getYRot() * (float)Math.PI / 180F;
         Vec3 worldOffset = state.grappleLocalOffset.yRot(currentRads);
@@ -124,9 +152,6 @@ public class CombatParkourManager {
         Vec3 targetPos = target.position().add(worldOffset);
         player.setPos(targetPos.x, targetPos.y, targetPos.z);
         
-        // We removed the forced camera rotation (player.setYRot) because it causes severe screen shaking
-        // when the mob's rotation updates from the server. The player will still physically rotate 
-        // around the mob thanks to the worldOffset calculation above.
         state.lastTargetYRot = target.getYRot();
     }
 
@@ -264,7 +289,7 @@ public class CombatParkourManager {
     }
 
     public static boolean canDash(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         if (stances == null) return false;
         if (!player.onGround()) {
             if (stances.getOnAirDash(player) == null) return false;
@@ -296,7 +321,7 @@ public class CombatParkourManager {
     }
 
     public static boolean canRoll(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         if (stances == null) return false;
         if (!player.onGround()) {
             if (stances.getOnAirRoll(player) == null) return false;
@@ -341,7 +366,7 @@ public class CombatParkourManager {
         player.setDeltaMovement(jumpBack);
 
         // Animation and Effects
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
         String anim = (stances != null && stances.getOnKickOff(player) != null) ? stances.getOnKickOff(player) : "kick_off";
         Animator.playAnimation(player, anim, 1, false);
 
@@ -406,7 +431,7 @@ public class CombatParkourManager {
         Vec3 vaultJump = vaultDir.scale(0.8).add(0, 0.4, 0);
         player.setDeltaMovement(vaultJump);
 
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
         if (stances != null && stances.getOnVault(player) != null) {
             anim = stances.getOnVault(player);
         }

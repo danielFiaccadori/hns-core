@@ -7,6 +7,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.StancesData;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
@@ -53,7 +54,7 @@ public class DynamicAnimationHandler {
     
     private static void handleItemUseEnd(net.minecraft.world.entity.LivingEntity entity, ItemStack stack) {
         if (entity instanceof Player player && player.level().isClientSide()) {
-            WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(stack);
+            StancesData stances = ItemHelper.getStances(stack);
             if (stances != null) {
                 String anim = stances.getOnItemRelease(player);
                 if (anim != null) {
@@ -71,7 +72,7 @@ public class DynamicAnimationHandler {
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         Player player = event.getEntity();
         if (player.level().isClientSide()) {
-            WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(event.getItemStack());
+            StancesData stances = ItemHelper.getStances(event.getItemStack());
             if (stances != null) {
                 String anim = stances.getOnRightClickItem(player);
                 if (anim != null) {
@@ -111,13 +112,15 @@ public class DynamicAnimationHandler {
         );
         
         ItemStack mainHand = player.getMainHandItem();
-        boolean shouldAttackDisplayLeftArm = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)
-                || ItemHelper.isMeleeWeapon(player.getOffhandItem());
+        boolean isUnarmedCombat = net.dndats.hackersandslashers.utils.helper.ItemHelper.isHoldingCombatItem(player) && mainHand.isEmpty();
+        boolean shouldAttackDisplayLeftArm = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)
+                || net.dndats.hackersandslashers.utils.helper.ItemHelper.isMeleeWeapon(player.getOffhandItem())
+                || isUnarmedCombat;
 
         fpPoseLayer.setFirstPersonConfiguration(
                 new FirstPersonConfiguration()
                         .setShowArmor(false)
-                        .setShowRightArm(!mainHand.isEmpty())
+                        .setShowRightArm(!mainHand.isEmpty() || isUnarmedCombat)
                         .setShowLeftArm(shouldAttackDisplayLeftArm)
         );
 

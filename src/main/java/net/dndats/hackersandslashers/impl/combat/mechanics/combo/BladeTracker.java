@@ -263,6 +263,7 @@ public class BladeTracker {
     }
 
     private static void processBladeCollision(Player player, Vector3f lastBase, Vector3f lastTip, Vector3f currentBase, Vector3f currentTip, boolean isLeftHand) {
+        if (currentShape == HitType.ON_HIT) return;
 
         double minX = Math.min(Math.min(lastBase.x, lastTip.x), Math.min(currentBase.x, currentTip.x));
         double minY = Math.min(Math.min(lastBase.y, lastTip.y), Math.min(currentBase.y, currentTip.y));

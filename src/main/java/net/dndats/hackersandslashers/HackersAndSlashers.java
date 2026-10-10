@@ -39,6 +39,7 @@ public class HackersAndSlashers {
         modEventBus.addListener(this::onConfigLoad);
         modEventBus.addListener(this::onConfigReload);
 
+        modEventBus.addListener(ModDataPackRegistries::onNewDataPackRegistries);
         NeoForge.EVENT_BUS.register(this);
 
         // Register configs
@@ -94,6 +95,7 @@ public class HackersAndSlashers {
         event.addListener(WeaponStatOverrideLoader.INSTANCE);
         event.addListener(MobBehaviorOverrideLoader.INSTANCE);
         event.addListener(MoveDefinitionLoader.INSTANCE);
+        event.addListener(net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader.INSTANCE);
     }
 
     @SubscribeEvent

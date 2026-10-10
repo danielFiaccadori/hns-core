@@ -294,7 +294,17 @@
 			"bones": {
 				"torso": {
 					"rotation": {
-						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
+						"0.0": {
+							"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
+						},
+						"0.3": {
+							"vector": [0, -22.5, 0],
+							"easing": "easeOutExpo"
+						},
+						"1.5": {
+							"vector": [0, 42.5, 0],
+							"easing": "easeInOutCubic"
+						}
 					}
 				},
 				"right_arm": {

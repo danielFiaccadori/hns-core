@@ -57,7 +57,9 @@
             "onPowerCharge": "hackersandslashers:charge_slicer"
         },
         "twoHanded": {},
-        "onRoll": "hackersandslashers:roll_front"
+        "onRoll": "hackersandslashers:roll_front",
+        "onAirDash": "one_handed_dash",
+        "onAirRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {
@@ -202,6 +204,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -239,6 +242,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -279,6 +283,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -317,6 +322,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,

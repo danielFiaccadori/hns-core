@@ -1,0 +1,11 @@
+{
+    "animation": "hackersandslashers:hnsattack_fist_power_jab",
+    "hitType": "ON_HIT",
+    "trailParticle": "hackersandslashers:trail_punch",
+    "trailBones": ["left_arm"],
+    "visuals": {
+        "trailStart": [0.0, 0.0, 0.0],
+        "trailEnd": [0.0, 0.8, 0.0],
+        "trailThickness": 0.2
+    }
+}

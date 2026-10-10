@@ -52,6 +52,7 @@ public class ModSounds {
     public static final Supplier<SoundEvent> BLADE_THROW_RECALL = registerSound("blade_throw_recall");
     public static final Supplier<SoundEvent> ZOMBIE_BITE = registerSound("zombie_bite");
     public static final Supplier<SoundEvent> CLOTH_MOVEMENT = registerSound("cloth_movement");
+    public static final Supplier<SoundEvent> PUNCH_SWING = registerSound("punch_swing");
     public static final Supplier<SoundEvent> STAFF_SWING1 = registerSound("staff_swing1");
     public static final Supplier<SoundEvent> STAFF_SWING2 = registerSound("staff_swing2");
     public static final Supplier<SoundEvent> STAFF_SWING3 = registerSound("staff_swing3");

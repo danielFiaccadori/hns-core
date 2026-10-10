@@ -51,7 +51,8 @@
             "onIdle": "hackersandslashers:two_handed_mounted_idle",
             "onWalk": "hackersandslashers:two_handed_mounted_walk",
             "onSprint": "hackersandslashers:two_handed_mounted_sprint"
-        }
+        },
+        "onAirDash": "one_handed_dash"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {

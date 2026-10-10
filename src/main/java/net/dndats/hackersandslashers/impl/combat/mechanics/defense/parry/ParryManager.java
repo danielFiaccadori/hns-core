@@ -241,7 +241,7 @@ public class ParryManager {
     }
 
     public static boolean canParry(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         if (stances == null || stances.getOnParry(player) == null) return false;
 
         if (PlayerHelper.isGrappling(player)) return false;

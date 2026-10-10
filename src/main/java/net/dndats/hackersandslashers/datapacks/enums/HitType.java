@@ -8,6 +8,7 @@ public enum HitType {
     SMASH(0.7, 0.7, 2.0, 1.5),
     SLAM(0.7, 0.7, 2.0, 1.5),
     BLUNT(0.7, 0.7, 2.0, 1.5),
+    ON_HIT(0, 0, 0, 0),
     NONE(0, 0, 0, 0);
 
     public final double width;

@@ -9,7 +9,7 @@ import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
-import net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader;
+
 import net.dndats.hackersandslashers.impl.tooltips.ClientCustomTextTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientHandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent;
@@ -45,7 +45,6 @@ public class HackersAndSlashersClient {
     @SubscribeEvent
     public static void onClientReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
-        event.registerReloadListener(TrailDefinitionLoader.INSTANCE);
         event.registerReloadListener(net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE);
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
             AnimationTimelineCache.clearCache();

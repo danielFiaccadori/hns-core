@@ -102,6 +102,7 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                 AttackContext.setMoveDirZ(message.moveDirZ());
                 AttackContext.setCurrentImpactSounds(message.impactSounds());
 
+                victim.invulnerableTime = 0;
                 player.attack(target);
                 UltimateHelper.addStylePoints(player, (byte) 5);
                 net.dndats.hackersandslashers.impl.manager.BondingManager.addWeaponExp(player, player.getMainHandItem(), 1);

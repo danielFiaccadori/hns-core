@@ -59,7 +59,7 @@ public class Animator {
     }
 
     public static void playDashAnimation(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
         boolean inAir = !player.onGround();
         String anim = "dash";
         if (stances != null) {
@@ -70,7 +70,7 @@ public class Animator {
     }
 
     public static void playRollAnimation(Player player, boolean isGoingBackwards) {
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
         boolean inAir = !player.onGround();
         String defaultRoll = isGoingBackwards ? "roll_back" : "roll_front";
         String anim = defaultRoll;
@@ -89,8 +89,8 @@ public class Animator {
         }
     }
 
-    public static void playPowerAttackChargeAnimation(Player player, String chargeAnimationId) {
-        startPowerAttackChargingAnimation(player, chargeAnimationId);
+    public static void playPowerAttackChargeAnimation(Player player, String chargeAnimationId, boolean shouldMirror) {
+        startPowerAttackChargingAnimation(player, chargeAnimationId, shouldMirror);
     }
 
     public static void playParryAnimation(Player player) {
@@ -98,8 +98,8 @@ public class Animator {
     }
 
     public static void playBashAnimation(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData offhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getOffhandItem());
-        net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData mainhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        net.dndats.hackersandslashers.datapacks.models.StancesData offhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getOffhandItem());
+        net.dndats.hackersandslashers.datapacks.models.StancesData mainhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
 
         String anim = "hackersandslashers:bash"; // fallback
         if (offhandStances != null && offhandStances.getOnBash(player) != null) {
@@ -113,13 +113,13 @@ public class Animator {
 
     // Helper
 
-    private static void startPowerAttackChargingAnimation(Player player, String chargeAnimationId) {
-        playAnimation(player, chargeAnimationId, 1, false);
+    private static void startPowerAttackChargingAnimation(Player player, String chargeAnimationId, boolean shouldMirror) {
+        playAnimation(player, chargeAnimationId, 1, shouldMirror);
 
         ClientTickScheduler.scheduleIf(() -> {
             if (Minecraft.getInstance().options.keyAttack.isDown() && net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.isChargingPowerAttack(player)) {
                 if (!isAttackAnimationPlaying(player)) {
-                    playAnimation(player, chargeAnimationId, 1, false);
+                    playAnimation(player, chargeAnimationId, 1, shouldMirror);
                 }
             }
         }, 5, () -> Minecraft.getInstance().level != null);

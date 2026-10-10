@@ -36,6 +36,7 @@ public class WeaponComboStep {
     public UsedHand usedHand;
     public WeaponTrailOverride trailParticle;
     public Float mobAttackRange;
+    public String chargeAnimation;
 
     // Power Attack / Grapple Attack specific attributes
     // chargeSound, releaseSound are now migrated to sounds map
@@ -115,6 +116,8 @@ public class WeaponComboStep {
         if (obj.has("trailParticle")) step.trailParticle = WeaponTrailOverride.fromJson(obj.get("trailParticle"));
         if (obj.has("attack_range")) step.mobAttackRange = obj.get("attack_range").getAsFloat();
         else if (obj.has("mobAttackRange")) step.mobAttackRange = obj.get("mobAttackRange").getAsFloat();
+        
+        if (obj.has("charge_animation")) step.chargeAnimation = obj.get("charge_animation").getAsString();
         
         if (obj.has("chargeSound")) {
             java.util.List<SoundLayer> chargeSounds = step.sounds.computeIfAbsent("charge", k -> new java.util.ArrayList<>());

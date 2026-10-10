@@ -20,6 +20,28 @@ public class TrailDefinition {
         this.terrainSliceParticle = terrainSliceParticle;
     }
 
+    public static final com.mojang.serialization.Codec<TrailDefinition> CODEC = net.minecraft.util.ExtraCodecs.JSON.xmap(
+            jsonElement -> TrailDefinition.fromJson(jsonElement.getAsJsonObject()),
+            TrailDefinition::toJson
+    );
+
+    public JsonObject toJson() {
+        JsonObject obj = new JsonObject();
+        if (layers != null && !layers.isEmpty()) {
+            JsonArray arr = new JsonArray();
+            for (TrailLayer l : layers) arr.add(l.toJson());
+            obj.add("layers", arr);
+        }
+        if (thicknessLayers != null && !thicknessLayers.isEmpty()) {
+            JsonArray arr = new JsonArray();
+            for (TrailLayer l : thicknessLayers) arr.add(l.toJson());
+            obj.add("thicknessLayers", arr);
+        }
+        if (impactParticle != null) obj.add("impactParticle", impactParticle.toJson());
+        if (terrainSliceParticle != null) obj.add("terrainSliceParticle", terrainSliceParticle.toJson());
+        return obj;
+    }
+
     public List<TrailLayer> getLayers() {
         return layers;
     }

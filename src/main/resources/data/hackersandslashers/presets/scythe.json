@@ -57,7 +57,8 @@
             "onIdle": "hackersandslashers:two_handed_mounted_idle",
             "onWalk": "hackersandslashers:two_handed_mounted_walk",
             "onSprint": "hackersandslashers:two_handed_mounted_sprint"
-        }
+        },
+        "onAirRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {
@@ -78,6 +79,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -120,6 +122,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "haste": "3",
                         "attackMovespeedReduction": {

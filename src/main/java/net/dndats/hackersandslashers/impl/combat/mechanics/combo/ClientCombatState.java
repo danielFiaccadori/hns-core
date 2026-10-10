@@ -76,6 +76,9 @@ public class ClientCombatState {
     public int powerComboOffset = 0;
     public boolean queuedAttack = false;
     public boolean queuedPowerAttack = false;
+    
+    public net.minecraft.world.phys.HitResult pendingTarget = null;
+    public int lastAttackTick = -1;
 
     public void resetCharge() {
         pressStartTick = -1;
@@ -85,6 +88,7 @@ public class ClientCombatState {
         energyConsumedDuringCharge = 0.0f;
         queuedAttack = false;
         queuedPowerAttack = false;
+        pendingTarget = null;
         
         chargeBlendWeight = 0.0f;
     }

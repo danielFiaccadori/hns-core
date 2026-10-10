@@ -44,6 +44,22 @@ public class TrailSystem {
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
     private static final java.util.Set<ResourceLocation> loggedCorruptedTrails = new java.util.HashSet<>();
 
+    public static net.dndats.hackersandslashers.datapacks.models.TrailDefinition getTrailDefinition(ResourceLocation id) {
+        if (Minecraft.getInstance().level != null) {
+            var registry = Minecraft.getInstance().level.registryAccess().registry(net.dndats.hackersandslashers.common.setup.ModDataPackRegistries.TRAIL_DEFINITION_REGISTRY);
+            if (registry.isPresent()) {
+                var def = registry.get().get(id);
+                if (def == null) {
+                    HackersAndSlashers.LOGGER.error("TRAIL SYSTEM: Registry is present, but trail {} is NULL! Known keys: {}", id, registry.get().keySet());
+                }
+                return def;
+            } else {
+                HackersAndSlashers.LOGGER.error("TRAIL SYSTEM: Registry {} is NOT PRESENT on the client!", net.dndats.hackersandslashers.common.setup.ModDataPackRegistries.TRAIL_DEFINITION_REGISTRY);
+            }
+        }
+        return null;
+    }
+
     private static final List<ImpactParticleInstance> impactParticles = new java.util.concurrent.CopyOnWriteArrayList<>();
 
 
@@ -203,7 +219,7 @@ public class TrailSystem {
 
     public static void spawnImpactParticle(net.minecraft.world.entity.LivingEntity player, net.minecraft.world.item.ItemStack attackItem, Vector3f exactHitPos, Vector3f moveDir, float weaponLength, int weaponColor, boolean isMirrored, boolean isLeftHand, net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride trailOverride) {
         if (trailOverride == null || trailOverride.base_trail == null) return;
-        net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailOverride.base_trail);
+        net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
         if (def != null && def.getImpactParticle() != null) {
             net.dndats.hackersandslashers.datapacks.models.TrailLayer baseLayer = def.getImpactParticle();
             net.dndats.hackersandslashers.datapacks.models.TrailLayer impactLayer = baseLayer.resolveVariant(player, attackItem);
@@ -308,7 +324,7 @@ public class TrailSystem {
         if (trailOverride == null || trailOverride.base_trail == null || newSegments.isEmpty()) return;
 
         if (currentSurfaceTrail == null || currentSurfaceTrail.sealTime != -1) {
-            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailOverride.base_trail);
+            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
             if (def == null || def.getTerrainSliceParticle() == null) return;
 
             net.dndats.hackersandslashers.datapacks.models.TrailLayer baseSliceLayer = def.getTerrainSliceParticle();
@@ -516,7 +532,7 @@ public class TrailSystem {
 
             List<LayerState> layerStates = new ArrayList<>();
             List<LayerState> thicknessLayerStates = new ArrayList<>();
-            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = net.dndats.hackersandslashers.datapacks.client.TrailDefinitionLoader.INSTANCE.getTrailDefinition(trailOverride.base_trail);
+            net.dndats.hackersandslashers.datapacks.models.TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
             
             if (def != null) {
                 if (def.getLayers() != null && !def.getLayers().isEmpty()) {

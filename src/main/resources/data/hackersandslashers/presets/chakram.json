@@ -52,7 +52,8 @@
             "onIdle": "hackersandslashers:two_handed_mounted_idle",
             "onWalk": "hackersandslashers:two_handed_mounted_walk",
             "onSprint": "hackersandslashers:two_handed_mounted_sprint"
-        }
+        },
+        "onAirRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {
@@ -68,6 +69,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -114,6 +116,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -163,6 +166,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
@@ -210,6 +214,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,

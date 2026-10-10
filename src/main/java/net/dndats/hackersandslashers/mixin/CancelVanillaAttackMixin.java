@@ -30,7 +30,7 @@ public abstract class CancelVanillaAttackMixin {
             return;
         }
 
-        if (!ItemHelper.isMeleeWeapon(player.getMainHandItem())) {
+        if (!ItemHelper.isHoldingCombatItem(player)) {
             return;
         }
 
@@ -48,17 +48,19 @@ public abstract class CancelVanillaAttackMixin {
         ItemCategory category = ItemHelper.getItemCategory(player.getMainHandItem());
         boolean isLookingAtBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
 
-        if (ItemHelper.isMeleeWeapon(player.getMainHandItem())) {
+        if (ItemHelper.isHoldingCombatItem(player)) {
             if (category.equals(ItemCategory.WEAPON_TOOL) || category.equals(ItemCategory.TOOL)) {
                 if (!isLookingAtBlock) {
                     hns$triggerCombo();
                     player.resetAttackStrengthTicker();
                     cir.setReturnValue(false);
+                    cir.cancel();
                 }
             } else {
                 hns$triggerCombo();
                 player.resetAttackStrengthTicker();
                 cir.setReturnValue(false);
+                cir.cancel();
             }
         }
     }

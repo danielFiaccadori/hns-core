@@ -25,34 +25,39 @@ public class ModelPartTrailMixin {
     @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V", at = @At("HEAD"))
     private void hns$captureMobTrail(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color, CallbackInfo ci) {
         LivingEntity entity = ActiveRenderEntity.get();
-        if (entity == null || entity == Minecraft.getInstance().player) return;
+        if (entity == null) return;
 
-        boolean isDebug = true; // Log for all entities but once per entity
+        boolean isPlayer = entity == Minecraft.getInstance().player;
+        boolean isDebug = false; 
+
+        MoveDefinition currentMove = null;
+        float currentSec = 0.0f;
         
-        // Log once per entity that we hit this method
-        if (DEBUG_LOGGED.add(entity.getId() + 2000000)) {
-            net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Mixin executing for entity " + entity.getType().toString() + " id=" + entity.getId());
+        if (isPlayer) {
+            net.minecraft.world.entity.player.Player player = (net.minecraft.world.entity.player.Player) entity;
+            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+            if (state.currentMoveId == null || state.currentAnimationTimeSeconds <= 0) return;
+            currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
+            currentSec = state.currentAnimationTimeSeconds;
+        } else {
+            ClientMobAnimationManager.MobAnimationInfo attackInfo = ClientMobAnimationManager.getAttackInfo(entity);
+            if (attackInfo.animationId == null || !attackInfo.state.isStarted()) return;
+            currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
+            currentSec = attackInfo.state.getAccumulatedTime() / 1000.0f;
         }
-
-        ClientMobAnimationManager.MobAnimationInfo attackInfo = ClientMobAnimationManager.getAttackInfo(entity);
-        if (attackInfo.animationId == null || !attackInfo.state.isStarted()) {
-            if (isDebug) {
-                if (DEBUG_LOGGED.add(entity.getId() + 1000000)) { // Offset to not conflict
-                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Not started! animId=" + attackInfo.animationId + " | started=" + attackInfo.state.isStarted());
-                }
-            }
-            return;
-        }
-
-        MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
         
         if (currentMove != null && currentMove.trailParticle != null && !currentMove.trailBones.isEmpty() && currentMove.visuals != null) {
             
             String matchedBoneName = null;
             for (String boneName : currentMove.trailBones) {
-                ModelPart targetBone = net.dndats.hackersandslashers.client.animations.ModelPartCache.getCachedModelPart(entity, boneName);
+                String resolvedBoneName = boneName;
+                if (isPlayer) {
+                    if (boneName.equalsIgnoreCase("left_arm")) resolvedBoneName = "right_arm";
+                    else if (boneName.equalsIgnoreCase("right_arm")) resolvedBoneName = "left_arm";
+                }
+                ModelPart targetBone = net.dndats.hackersandslashers.client.animations.ModelPartCache.getCachedModelPart(entity, resolvedBoneName);
                 if (targetBone == (Object) this) {
-                    matchedBoneName = boneName;
+                    matchedBoneName = boneName; // Keep the original name for isLeftHand logic
                     break;
                 }
             }
@@ -60,7 +65,7 @@ public class ModelPartTrailMixin {
             if (matchedBoneName != null) {
                 
                 if (isDebug) {
-                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Target bone matched for Zombie! Anim: " + attackInfo.animationId);
+                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Target bone matched! Anim: " + currentMove.animation);
                 }
 
                 // This is the correct bone! Compute world position.
@@ -82,7 +87,6 @@ public class ModelPartTrailMixin {
                 }
 
                 if (windup != null || winddown != null) {
-                    float currentSec = attackInfo.state.getAccumulatedTime() / 1000.0f;
                     if (windup != null && currentSec < windup) {
                         poseStack.popPose();
                         return;
@@ -128,7 +132,15 @@ public class ModelPartTrailMixin {
                 
                 TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, trailColor, false, isLeftHand, lifetime, currentMove.trailParticle, currentMove.visuals.getTrailThickness());
 
-                if (!attackInfo.hasSpawnedImpact && currentMove.trailParticle != null) {
+                boolean shouldSpawnImpact = false;
+                if (!isPlayer) {
+                    ClientMobAnimationManager.MobAnimationInfo mobInfo = ClientMobAnimationManager.getAttackInfo(entity);
+                    if (!mobInfo.hasSpawnedImpact && currentMove.trailParticle != null) {
+                        shouldSpawnImpact = true;
+                    }
+                }
+                
+                if (shouldSpawnImpact) {
                     net.minecraft.world.entity.player.Player localPlayer = Minecraft.getInstance().player;
                     if (localPlayer != null) {
                         net.minecraft.world.phys.AABB playerBox = localPlayer.getBoundingBox().inflate(0.5);
@@ -168,7 +180,7 @@ public class ModelPartTrailMixin {
                         }
 
                         if (hitPos != null) {
-                            attackInfo.hasSpawnedImpact = true;
+                            ClientMobAnimationManager.getAttackInfo(entity).hasSpawnedImpact = true;
                             Vector3f moveDir = new Vector3f(worldEnd).sub(worldStart);
                             float trailLength = worldStart.distance(worldEnd);
                             TrailSystem.spawnImpactParticle(
@@ -189,7 +201,7 @@ public class ModelPartTrailMixin {
                 poseStack.popPose();
             } else if (isDebug) {
                 if (DEBUG_LOGGED.add(entity.getId())) {
-                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Target bone mismatch! this=" + this.hashCode() + " | currentMove=" + attackInfo.animationId);
+                    net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("Trail Debug: Target bone mismatch! this=" + this.hashCode() + " | currentMove=" + currentMove.animation);
                 }
             }
         } else {

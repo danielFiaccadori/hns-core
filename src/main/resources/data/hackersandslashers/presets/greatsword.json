@@ -58,7 +58,9 @@
             "onPowerCharge": "hackersandslashers:hns_mace_power_attack_charge"
         },
         "onRoll": "hackersandslashers:roll_front",
-        "twoHanded": {}
+        "twoHanded": {},
+        "onAirDash": "hackersandslashers:hns_greatsword_dash",
+        "onAirRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {
@@ -79,6 +81,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -109,6 +112,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,

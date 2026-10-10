@@ -20,6 +20,12 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
+import net.dndats.api.animations.modifiers.BodyAlignmentModifier;
+import net.dndats.api.animations.modifiers.RidingLegModifier;
+import net.dndats.api.animations.modifiers.WeaponReachModifier;
+import net.dndats.api.animations.modifiers.CrosshairAimModifier;
+import net.dndats.api.animations.modifiers.CameraHeightSyncModifier;
+
 public class HnSPlayerAttackController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
@@ -126,7 +132,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                                 com.zigythebird.playeranimcore.math.Vec3f.ZERO,
                                 com.zigythebird.playeranimcore.math.Vec3f.ZERO,
                                 com.zigythebird.playeranimcore.math.Vec3f.ZERO));
-                    } else if (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.THRUST || currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH) {
+                    } else if (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.THRUST) {
                         // Spine Bend Deadzone: The arm modifier (CrosshairAimModifier) handles the first 35 degrees.
                         // The spine only bends to absorb the excess pitch beyond 35 degrees.
                         float limit = 35.0f;
@@ -137,6 +143,8 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                         } else {
                             targetPitch = 0f;
                         }
+                    } else if (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH) {
+                        // Spine bends normally without deadzone for Slash attacks
                     } else {
                         targetPitch = 0f;
                     }
@@ -173,7 +181,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                 }
 
                 case "right_arm", "left_arm", "right_item", "left_item" -> {
-                    // For THRUST and SLASH, CrosshairAimModifier takes over right_arm handling via Quaternions
+                    // For THRUST, CrosshairAimModifier takes over right_arm handling via Quaternions
                     // but we still let AdjustmentModifier apply generic body-following pitch offsets to the arms.
                     rotX = pitchRad - totalSpineBend;
                 }
@@ -205,7 +213,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         this.addModifierBefore(this.mirrorModifier);
 
         this.addModifierLast(new BodyAlignmentModifier(player));
-        this.addModifierLast(new RidingLegBlocker(player));
+        this.addModifierLast(new RidingLegModifier(player));
         this.addModifierLast(new WeaponReachModifier(player));
         this.addModifierLast(new CrosshairAimModifier(player));
         this.addModifierLast(new CameraHeightSyncModifier(player));
@@ -224,353 +232,5 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             this.currentAnim = resourceLocation;
         }
         return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
-    }
-
-    public static class BodyAlignmentModifier extends AbstractModifier {
-        private final AbstractClientPlayer player;
-
-        public BodyAlignmentModifier(AbstractClientPlayer player) {
-            this.player = player;
-        }
-
-        @Override
-        public void setupAnim(AnimationData state) {
-            super.setupAnim(state);
-        }
-
-        @Override
-        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
-            super.get3DTransform(bone);
-
-            boolean isCombatMode = ItemHelper.isHoldingParryItem(player) && !player.isPassenger();
-
-            if (!isCombatMode)
-                return bone;
-
-            ClientCombatState state = ComboManager.getState(player);
-            if (state != null && state.currentMoveId != null) {
-                net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
-                if (currentMove != null && (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM || currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH)) {
-                    return bone;
-                }
-            }
-
-            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-
-            float bodyYaw = Mth.rotLerp(partialTicks, player.yBodyRotO, player.yBodyRot);
-
-            float headYaw = player.getViewYRot(partialTicks);
-            float headPitch = player.getViewXRot(partialTicks);
-
-            float netHeadYaw = Mth.wrapDegrees(headYaw - bodyYaw);
-
-            float netHeadYawRad = (float) Math.toRadians(netHeadYaw);
-            float headPitchRad = (float) Math.toRadians(headPitch);
-
-            switch (bone.getName()) {
-                case "body" -> {
-
-                }
-
-                // case "head" -> {
-                // bone.setRotY(netHeadYawRad);
-                // bone.setRotX(headPitchRad);
-                // }
-
-                case "right_leg", "left_leg" -> {
-                    float maxLegRotation = (float) Math.toRadians(50);
-                    float clampedYawDiff = Mth.clamp(netHeadYawRad, -maxLegRotation, maxLegRotation);
-
-                    // Isso ajuda as pernas a não cruzarem estranho se o corpo girar
-                    bone.setRotY(bone.getRotY() - clampedYawDiff);
-                }
-            }
-
-            return bone;
-        }
-    }
-
-    public static class RidingLegBlocker extends AbstractModifier {
-        private final AbstractClientPlayer player;
-
-        public RidingLegBlocker(AbstractClientPlayer player) {
-            this.player = player;
-        }
-
-        @Override
-        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
-            super.get3DTransform(bone);
-
-            if (!player.isPassenger())
-                return bone;
-
-            String name = bone.getName();
-            if (name.equals("right_leg")) {
-                bone.setRotX(-1.4137167F);
-                bone.setRotY(0.31415927F);
-                bone.setRotZ(0.07853982F);
-            } else if (name.equals("left_leg")) {
-                bone.setRotX(-1.4137167F);
-                bone.setRotY(-0.31415927F);
-                bone.setRotZ(-0.07853982F);
-            }
-
-            return bone;
-        }
-    }
-
-    public static class WeaponReachModifier extends AbstractModifier {
-        private final AbstractClientPlayer player;
-
-        public WeaponReachModifier(AbstractClientPlayer player) {
-            this.player = player;
-        }
-
-        @Override
-        public void setupAnim(AnimationData stateData) {
-            super.setupAnim(stateData);
-
-            ClientCombatState state = ComboManager.getState(player);
-
-            // Se não estamos atacando, ou se a janela já passou/não começou, encolhemos
-            // suavemente
-            if (state.currentMoveId == null || !state.firedInstructions.contains("attack_window_start")
-                    || state.firedInstructions.contains("attack_window_end")) {
-                state.currentWeaponReachScale = Mth.lerp(0.4f, state.currentWeaponReachScale, 0.0f);
-                return;
-            }
-
-            float start = -1;
-            float end = -1;
-
-            net.dndats.hackersandslashers.datapacks.models.MoveDefinition move = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader
-                    .getMove(state.currentMoveId);
-            if (move != null) {
-                if (move.attackWindowStart != null && move.attackWindowEnd != null) {
-                    start = move.attackWindowStart;
-                    end = move.attackWindowEnd;
-                } else if (move.animation != null) {
-                    String animId = move.animation.replace("hackersandslashers:", "");
-                    var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache
-                            .getTimeline(animId);
-                    if (timeline != null) {
-                        for (var entry : timeline.entrySet()) {
-                            if ("attack_window_start".equals(entry.getValue()))
-                                start = entry.getKey();
-                            if ("attack_window_end".equals(entry.getValue()))
-                                end = entry.getKey();
-                        }
-                    }
-                }
-            } else {
-                String animId = state.currentMoveId.replace("hackersandslashers:", "");
-                var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache
-                        .getTimeline(animId);
-                if (timeline != null) {
-                    for (var entry : timeline.entrySet()) {
-                        if ("attack_window_start".equals(entry.getValue()))
-                            start = entry.getKey();
-                        if ("attack_window_end".equals(entry.getValue()))
-                            end = entry.getKey();
-                    }
-                }
-            }
-
-            if (start != -1 && end != -1 && end > start) {
-                float current = state.currentAnimationTimeSeconds;
-                float progress = (current - start) / (end - start);
-                progress = Mth.clamp(progress, 0.0f, 1.0f);
-
-                // Curva Sine: 0.0 no start, 1.0 no meio (pico), 0.0 no end
-                float curve = (float) Math.sin(progress * Math.PI);
-
-                double reachAttribute = player
-                        .getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.ATTACK_REACH);
-                ItemStack weapon = net.dndats.hackersandslashers.utils.helper.PlayerHelper.getLastAttackItem(player);
-                if (weapon == null || weapon.isEmpty()) {
-                    weapon = player.getMainHandItem();
-                }
-
-                float weaponLength = net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache
-                        .getAnalysis(weapon).modelLength;
-                float maxScaleAddition = 0.0f;
-                if (weaponLength > 0.01f) {
-                    maxScaleAddition = (float) (reachAttribute / weaponLength);
-                }
-
-                state.currentWeaponReachScale = maxScaleAddition * curve;
-            } else {
-                // Fallback (se por acaso a timeline não for lida)
-                state.currentWeaponReachScale = Mth.lerp(0.3f, state.currentWeaponReachScale, 0.5f);
-            }
-        }
-
-        @Override
-        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
-            super.get3DTransform(bone);
-
-            String name = bone.getName();
-            if (name.equals("right_item") || name.equals("left_item")) {
-                ClientCombatState state = ComboManager.getState(player);
-                if (state.currentWeaponReachScale > 0.001f) {
-                    boolean isLeftHand = name.equals("left_item");
-                    boolean shouldScale = true;
-
-                    var currentStep = net.dndats.hackersandslashers.utils.helper.PlayerHelper.lastComboStep(player);
-                    if (currentStep != null && currentStep.usedHand != null) {
-                        if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.RIGHT
-                                && isLeftHand) {
-                            shouldScale = false;
-                        } else if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.LEFT
-                                && !isLeftHand) {
-                            shouldScale = false;
-                        }
-                    } else {
-                        boolean lastAttackLeft = net.dndats.hackersandslashers.utils.helper.PlayerHelper
-                                .wasLastAttackLeftHanded(player);
-                        if (lastAttackLeft && !isLeftHand)
-                            shouldScale = false;
-                        if (!lastAttackLeft && isLeftHand)
-                            shouldScale = false;
-                    }
-
-                    if (shouldScale) {
-                        // Estica a arma no eixo Y, que é o padrão de comprimento no Minecraft
-                        bone.setScaleY(bone.getScaleY() + state.currentWeaponReachScale);
-                    }
-                }
-            }
-
-            return bone;
-        }
-    }
-
-    public static class CameraHeightSyncModifier extends AbstractModifier {
-        private final AbstractClientPlayer player;
-        private float bodyOffset = 0f;
-        private float torsoOffset = 0f;
-
-        public CameraHeightSyncModifier(AbstractClientPlayer player) {
-            this.player = player;
-        }
-
-        @Override
-        public void setupAnim(AnimationData stateData) {
-            super.setupAnim(stateData);
-            bodyOffset = 0f;
-            torsoOffset = 0f;
-        }
-
-        @Override
-        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
-            super.get3DTransform(bone);
-
-            String name = bone.getName();
-            if (name.equals("body")) {
-                ClientCombatState state = ComboManager.getState(player);
-                float boneY = bone.getPosY();
-
-                // Subtract the Y offset added by FirstPersonCameraModifier so the camera
-                // doesn't jump
-                if (Minecraft.getInstance().options.getCameraType().isFirstPerson() && state != null) {
-                    boneY -= state.fpCameraYOffset;
-                }
-
-                float posYOffset = boneY / 16.0f;
-                // A posição Z na animação (Blockbench) para frente é geralmente negativa (-Z).
-                // Como nosso cálculo no Mixin espera valores positivos para ir para frente, invertemos aqui:
-                float posZOffset = -bone.getPosZ() / 16.0f;
-                float pitch = bone.getRotX();
-
-                float distanceToHead = 0.75f;
-                float rotYOffset = (float) ((Math.cos(pitch) - 1.0) * distanceToHead);
-                float rotZOffset = (float) (Math.sin(pitch) * distanceToHead);
-
-                if (state != null) {
-                    if (state.currentRootMotionAnim != null) {
-                        // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double
-                        // jump.
-                        state.currentCameraYOffset = 0f;
-                        state.currentCameraZOffset = 0f;
-                    } else {
-                        // Physical Root Motion is OFF: apply Visual Camera Sync!
-                        state.currentCameraYOffset = posYOffset + rotYOffset;
-                        state.currentCameraZOffset = posZOffset + rotZOffset;
-                        state.lastCameraOffsetUpdateTick = player.tickCount;
-                    }
-                }
-            }
-
-            return bone;
-        }
-    }
-
-    /**
-     * CrosshairAimModifier:
-     * This modifier is specifically responsible for rotating the arm bone using Quaternions
-     * to perfectly track the crosshair (up to a 35-degree threshold).
-     * By using Quaternions, it prevents Gimbal Lock and preserves the exact twists (roll)
-     * of the original attack animation pose. Any pitch beyond 35 degrees is naturally
-     * handled by the spine bend in AdjustmentModifier to prevent breaking the shoulder.
-     */
-    public static class CrosshairAimModifier extends AbstractModifier {
-        private final AbstractClientPlayer player;
-
-        public CrosshairAimModifier(AbstractClientPlayer player) {
-            this.player = player;
-        }
-
-        @Override
-        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
-            super.get3DTransform(bone);
-
-            if (!bone.getName().equals("right_arm")) {
-                return bone;
-            }
-
-            ClientCombatState state = ComboManager.getState(player);
-            if (state == null || state.currentMoveId == null) {
-                return bone;
-            }
-
-            net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
-            if (currentMove == null) {
-                return bone;
-            }
-
-            // Only apply strict quaternion aiming to Thrusts and Slashes
-            if (currentMove.hitType != net.dndats.hackersandslashers.datapacks.enums.HitType.THRUST && currentMove.hitType != net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH) {
-                return bone;
-            }
-
-            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-            float targetPitch = player.getViewXRot(partialTicks);
-            
-            // Clamp the arm tracking to 35 degrees to avoid detaching the shoulder.
-            // The remainder of the pitch will be handled by the spine in AdjustmentModifier.
-            targetPitch = Mth.clamp(targetPitch, -35.0f, 35.0f);
-            
-            float pitchRad = (float) Math.toRadians(targetPitch);
-
-            // Create quaternion from the current animation pose (Euler XYZ)
-            org.joml.Quaternionf poseQuat = new org.joml.Quaternionf().rotationXYZ(bone.getRotX(), bone.getRotY(), bone.getRotZ());
-
-            // Create aim quaternion (Parent-space approach).
-            // Rotates on the Y axis to map vertical camera pitch to arm pitch.
-            // Inverted pitchRad to correctly map "look up" to moving the arm up.
-            org.joml.Quaternionf aimQuat = new org.joml.Quaternionf().rotationY(-pitchRad);
-
-            // Multiply aim by pose (post-multiplication) to combine while preserving orientation
-            aimQuat.mul(poseQuat);
-
-            // Extract the new Euler angles safely
-            org.joml.Vector3f euler = aimQuat.getEulerAnglesXYZ(new org.joml.Vector3f());
-
-            bone.setRotX(euler.x);
-            bone.setRotY(euler.y);
-            bone.setRotZ(euler.z);
-
-            return bone;
-        }
     }
 }

@@ -61,7 +61,9 @@
             "onIdle": "hackersandslashers:one_handed_mounted_idle",
             "onWalk": "hackersandslashers:one_handed_mounted_walk",
             "onSprint": "hackersandslashers:one_handed_mounted_sprint"
-        }
+        },
+        "onAirDash": "hackersandslashers:one_handed_dash",
+        "onAirRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {

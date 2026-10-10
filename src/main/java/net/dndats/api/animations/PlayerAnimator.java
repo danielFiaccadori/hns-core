@@ -180,7 +180,7 @@ public class PlayerAnimator {
             animCtrl.speedModifier.setDynamicSpeed(finalSpeed);
         } else if (controller instanceof HnSPlayerActionController actionCtrl) {
             actionCtrl.speedModifier.setDynamicSpeed(1.0f);
-            actionCtrl.mirrorModifier.enabled = false;
+            actionCtrl.mirrorModifier.enabled = shouldMirror;
         } else if (controller instanceof HnSPlayerPoseActionController poseActCtrl) {
             poseActCtrl.speedModifier.setDynamicSpeed(1.0f);
         } else if (controller instanceof HnSPlayerParkourController parkourCtrl) {
@@ -191,12 +191,23 @@ public class PlayerAnimator {
                 ? ResourceLocation.parse(animationId)
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
 
-        boolean shouldAttackDisplayLeftArm = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
-                || ItemHelper.getHandedness(player.getOffhandItem()).equals(WeaponHandedness.MULTI_HANDED)
-                || ItemHelper.isMeleeWeapon(player.getOffhandItem());
+        boolean isUnarmedCombat = net.dndats.hackersandslashers.utils.helper.ItemHelper.isHoldingCombatItem(player) && player.getMainHandItem().isEmpty();
+        boolean isWeaponLeftArm = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
+                || net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getOffhandItem()).equals(WeaponHandedness.MULTI_HANDED)
+                || net.dndats.hackersandslashers.utils.helper.ItemHelper.isMeleeWeapon(player.getOffhandItem());
+
+        boolean showRight = !player.getMainHandItem().isEmpty();
+        boolean showLeft = isWeaponLeftArm;
+
+        if (isUnarmedCombat) {
+            // Due to PlayerAnimator's internal first-person mirroring logic,
+            // setShowRightArm actually displays the left visual arm, and vice versa.
+            showRight = shouldMirror;
+            showLeft = !shouldMirror;
+        }
 
         controller.setFirstPersonConfiguration(new FirstPersonConfiguration()
-                .setShowArmor(false).setShowRightArm(!player.getMainHandItem().isEmpty()).setShowLeftArm(shouldAttackDisplayLeftArm));
+                .setShowArmor(false).setShowRightArm(showRight).setShowLeftArm(showLeft));
 
         int fadeLen = animationId.contains("sheathe") ? 5 : 3;
         AbstractFadeModifier fade = AbstractFadeModifier.standardFadeIn(fadeLen, EasingType.EASE_IN_CUBIC);

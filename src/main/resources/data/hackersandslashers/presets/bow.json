@@ -37,7 +37,8 @@
         "dualHanded": {
             "onPowerCharge": "hackersandslashers:charge_slicer"
         },
-        "twoHanded": {}
+        "twoHanded": {},
+        "onAirDash": "one_handed_dash"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_grapple_attack_event": {

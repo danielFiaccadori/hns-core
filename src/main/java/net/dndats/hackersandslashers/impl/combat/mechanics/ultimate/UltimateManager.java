@@ -99,7 +99,7 @@ public class UltimateManager {
         
 
         if (player.level().isClientSide() && wasActive != active) {
-            net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+            net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
             if (stances != null && !stances.onUltimateStance.isEmpty()) {
                 if (active && stances.onUltimateStance.containsKey("onUltimateStanceActivate")) {
                     net.dndats.hackersandslashers.utils.helper.Animator.playAnimation(player, stances.onUltimateStance.get("onUltimateStanceActivate").get(false), 1.0f, false);

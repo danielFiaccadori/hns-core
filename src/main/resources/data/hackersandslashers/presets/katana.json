@@ -61,7 +61,9 @@
             "onIdle": "hackersandslashers:one_handed_mounted_idle",
             "onWalk": "hackersandslashers:one_handed_mounted_walk",
             "onSprint": "hackersandslashers:one_handed_mounted_sprint"
-        }
+        },
+        "onAirDash": "hackersandslashers:hns_katana_dash",
+        "onAirRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {
@@ -179,6 +181,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -230,6 +233,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -281,6 +285,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -332,6 +337,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -386,6 +392,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "damage_multiplier": "2.0",
                         "used_hand": "LEFT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -438,6 +445,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "damage_multiplier": "2.0",
                         "used_hand": "LEFT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -490,6 +498,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -542,6 +551,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,

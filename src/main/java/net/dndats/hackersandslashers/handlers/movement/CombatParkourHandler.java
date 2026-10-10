@@ -91,7 +91,7 @@ public class CombatParkourHandler {
             ClientCombatState state = ComboManager.getState(player);
 
             // Grapple Start
-            net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData stances = ItemHelper.getStances(player.getMainHandItem());
+            net.dndats.hackersandslashers.datapacks.models.StancesData stances = ItemHelper.getStances(player.getMainHandItem());
             boolean canGrapple = stances != null && stances.getOnGrappleHold(player) != null;
 
             if (canGrapple && !player.onGround() && !player.isPassenger() && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
@@ -142,12 +142,15 @@ public class CombatParkourHandler {
 
             // Grapple Tick
             if (isJumping && state.grappledEntity != null) {
-                if (state.grappledEntity.distanceToSqr(player) > 16.0) {
-                    // Target got too far, break grapple
+                double maxDist = state.grappledEntity.getBbHeight() + state.grappledEntity.getBbWidth() + 4.0;
+                if (state.grappledEntity.distanceToSqr(player) > maxDist * maxDist || net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() <= 0) {
+                    // Target got too far or energy depleted, break grapple
                     state.grappledEntity = null;
                     PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
                 } else {
-                    CombatParkourManager.tickGrapple(player, state.grappledEntity);
+                    if (state.grappleTicks > 0 && state.grappleTicks % 40 == 0) {
+                        net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.consumeEnergy(1.0f);
+                    }
                     state.grappleTicks++;
                 }
             }
@@ -184,6 +187,18 @@ public class CombatParkourHandler {
             if (ModKeybinds.DASH.consumeClick()) {
                 net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("DASH");
                 if (!player.isPassenger()) tryTriggerDash(player);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onClientTickPost(ClientTickEvent.Post event) {
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (player == null) return;
+            ClientCombatState state = ComboManager.getState(player);
+            boolean isJumping = Minecraft.getInstance().options.keyJump.isDown();
+            
+            if (isJumping && state.grappledEntity != null) {
+                CombatParkourManager.tickGrapple(player, state.grappledEntity);
             }
         }
 

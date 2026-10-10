@@ -95,7 +95,9 @@ public class DamageManager {
                 }
 
                 isCritical = DamageManager.applyDamageModifiers(event);
-                float shakeIntensity = isCritical ? PlayerHelper.lastComboStep(player).damageMultiplier + 1 : PlayerHelper.lastComboStep(player).damageMultiplier;
+                WeaponComboStep shakeStep = PlayerHelper.lastComboStep(player);
+                float stepMult = (shakeStep != null && shakeStep.damageMultiplier != null) ? shakeStep.damageMultiplier : 1.0f;
+                float shakeIntensity = isCritical ? stepMult + 1 : stepMult;
 
                 if (AttackContext.isHitboxAttack()) {
                     PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(5, shakeIntensity * 0.25F));
@@ -177,7 +179,8 @@ public class DamageManager {
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
 
             if (step != null) {
-                float strength = step.knockbackMultiplier != null ? event.getStrength() * step.knockbackMultiplier : event.getStrength() * step.damageMultiplier / 2;
+                float stepDmgMult = step.damageMultiplier != null ? step.damageMultiplier : 1.0f;
+                float strength = step.knockbackMultiplier != null ? event.getStrength() * step.knockbackMultiplier : event.getStrength() * stepDmgMult / 2;
 
                 String animName = step.moveId;
                 float rotationOffset = 0f;
@@ -281,7 +284,7 @@ public class DamageManager {
                         WeaponComboStep step = PlayerHelper.lastComboStep(player);
 
                         if (step != null) {
-                            comboMultiplier = step.damageMultiplier;
+                            comboMultiplier = step.damageMultiplier != null ? step.damageMultiplier : 1.0f;
                             haste = step.haste;
                         } else {
                             comboMultiplier = 1;

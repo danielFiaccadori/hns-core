@@ -67,6 +67,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
@@ -100,6 +101,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
+                        "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,

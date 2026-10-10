@@ -5,11 +5,11 @@ import com.google.gson.JsonObject;
 import java.util.HashMap;
 import java.util.Map;
 
-public class WeaponMovesetData {
+public class MovesetData {
     public Map<String, MovesetActionData> actions = new HashMap<>();
 
-    public static WeaponMovesetData fromJson(JsonObject obj) {
-        WeaponMovesetData moveset = new WeaponMovesetData();
+    public static MovesetData fromJson(JsonObject obj) {
+        MovesetData moveset = new MovesetData();
         
         for (String key : obj.keySet()) {
             if (obj.get(key).isJsonObject()) {

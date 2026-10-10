@@ -114,7 +114,8 @@
             "onIdle": "hackersandslashers:one_handed_mounted_idle",
             "onWalk": "hackersandslashers:one_handed_mounted_walk",
             "onSprint": "hackersandslashers:one_handed_mounted_sprint"
-        }
+        },
+        "onAirRoll": "hackersandslashers:roll_front"
     },
     "itemCategory": "TOOL"
 }

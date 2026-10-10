@@ -30,6 +30,19 @@ public class TrailLayer {
             this.color = color;
         }
 
+        public JsonObject toJson() {
+            JsonObject obj = new JsonObject();
+            if (texture != null) obj.addProperty("texture", texture.toString());
+            if (blendMode != null) obj.addProperty("blendMode", blendMode);
+            if (easeMode != null) obj.addProperty("easeMode", easeMode);
+            obj.addProperty("durationMultiplier", durationMultiplier);
+            obj.addProperty("opacity", opacity);
+            obj.addProperty("scaleMultiplier", scaleMultiplier);
+            obj.addProperty("density", density);
+            if (color != null) obj.add("color", color.toJson());
+            return obj;
+        }
+
         public static TrailParticleConfig fromJson(JsonObject obj, TrailLayer parent) {
             ResourceLocation texture = obj.has("texture") ? ResourceLocation.parse(obj.get("texture").getAsString()) : (parent.getTextures() != null && !parent.getTextures().isEmpty() ? parent.getTextures().get(0) : ResourceLocation.parse("minecraft:textures/particle/crit.png"));
             String blendMode = obj.has("blendMode") ? obj.get("blendMode").getAsString() : parent.getBlendMode();
@@ -66,6 +79,30 @@ public class TrailLayer {
         this.opacity = opacity;
         this.scaleMultiplier = scaleMultiplier;
         this.variants = variants;
+    }
+
+    public JsonObject toJson() {
+        JsonObject obj = new JsonObject();
+        if (id != null) obj.addProperty("id", id);
+        if (textures != null && !textures.isEmpty()) {
+            JsonArray texArray = new JsonArray();
+            for (ResourceLocation tex : textures) texArray.add(tex.toString());
+            obj.add("textures", texArray);
+        }
+        if (blendMode != null) obj.addProperty("blendMode", blendMode);
+        if (color != null) obj.add("color", color.toJson());
+        if (easeMode != null) obj.addProperty("easeMode", easeMode);
+        obj.addProperty("durationMultiplier", durationMultiplier);
+        if (condition != null) obj.addProperty("condition", condition);
+        obj.addProperty("opacity", opacity);
+        obj.addProperty("scaleMultiplier", scaleMultiplier);
+        if (variants != null && !variants.isEmpty()) {
+            JsonArray varArray = new JsonArray();
+            for (TrailLayer v : variants) varArray.add(v.toJson());
+            obj.add("variants", varArray);
+        }
+        if (particles != null) obj.add("particles", particles.toJson());
+        return obj;
     }
 
     public void setParticles(TrailParticleConfig particles) {

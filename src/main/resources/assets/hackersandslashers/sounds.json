@@ -24,6 +24,15 @@
       "hackersandslashers:cloth2"
     ]
   },
+  "punch_swing": {
+    "subtitle": "Punch",
+    "sounds": [
+      "hackersandslashers:punch_swing1",
+      "hackersandslashers:punch_swing2",
+      "hackersandslashers:punch_swing3",
+      "hackersandslashers:punch_swing4"
+    ]
+  },
   "dagger_twirl": {
     "subtitle": "Dagger Twirl",
     "sounds": [

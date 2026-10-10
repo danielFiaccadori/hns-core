@@ -122,9 +122,12 @@ public class ItemHelper {
     }
 
     public static WeaponStatOverride resolvePresetStats(ItemStack stack) {
-        if (stack.isEmpty()) {
-            ResourceLocation unarmedId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "unarmed");
-            return WeaponStatOverrideLoader.INSTANCE.getOverride(unarmedId);
+        return resolvePresetStats(stack, null);
+    }
+
+    public static WeaponStatOverride resolvePresetStats(ItemStack stack, Player player) {
+        if (stack.isEmpty() || (!isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack))) {
+            return getFightStyleOverride(player);
         }
 
         Item item = stack.getItem();
@@ -159,14 +162,9 @@ public class ItemHelper {
                 if (specific != null) break;
             }
         }
-
-        if (!isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack)) {
-            if (specific != null) {
-                RESOLVED_PRESETS_CACHE.put(item, specific);
-                return specific;
-            }
-            ResourceLocation unarmedId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "unarmed");
-            return WeaponStatOverrideLoader.INSTANCE.getOverride(unarmedId);
+        
+        if (specific != null) {
+            RESOLVED_PRESETS_CACHE.put(item, specific);
         }
 
         WeaponStyle style = null;
@@ -192,6 +190,52 @@ public class ItemHelper {
             RESOLVED_PRESETS_CACHE.put(item, finalStats);
         }
         return finalStats;
+    }
+    
+    private static WeaponStatOverride getFightStyleOverride(Player player) {
+        if (player == null) {
+            player = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
+        }
+        
+        net.dndats.hackersandslashers.datapacks.models.FightStyle activeStyle = null;
+        
+        if (player != null) {
+            for (net.dndats.hackersandslashers.datapacks.models.FightStyle style : net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader.INSTANCE.fightStyles.values()) {
+                for (String trigger : style.triggerItems) {
+                    if (trigger.startsWith("#")) {
+                        net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse(trigger.substring(1)));
+                        for (ItemStack armor : player.getArmorSlots()) {
+                            if (armor.is(tagKey)) {
+                                if (activeStyle == null || style.priority > activeStyle.priority) {
+                                    activeStyle = style;
+                                }
+                            }
+                        }
+                    } else {
+                        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(trigger));
+                        for (ItemStack armor : player.getArmorSlots()) {
+                            if (armor.getItem() == item) {
+                                if (activeStyle == null || style.priority > activeStyle.priority) {
+                                    activeStyle = style;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        if (activeStyle != null) {
+            return activeStyle.toOverride();
+        }
+        
+        ResourceLocation defaultId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "punches");
+        net.dndats.hackersandslashers.datapacks.models.FightStyle defaultStyle = net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader.INSTANCE.getStyle(defaultId);
+        if (defaultStyle != null) {
+            return defaultStyle.toOverride();
+        }
+        
+        return null;
     }
 
     public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {
@@ -333,7 +377,7 @@ public class ItemHelper {
         return newData;
     }
 
-    public static net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponStancesData getStances(ItemStack stack) {
+    public static net.dndats.hackersandslashers.datapacks.models.StancesData getStances(ItemStack stack) {
         WeaponStatOverride preset = resolvePresetStats(stack);
         if (preset != null && preset.stances != null) {
             return preset.stances;
