@@ -108,6 +108,9 @@ public class CombatParkourHandler {
                         state.grappleBasicAttackCount = 0;
                         state.grapplePowerAttackCount = 0;
                         state.initialBoneMatrix = null;
+                        state.grappleSurfaceNormal = null;
+                        player.setNoGravity(true);
+                        player.setDeltaMovement(Vec3.ZERO);
                         Vec3 diff = player.position().subtract(target.position());
                         double distance = diff.horizontalDistance();
                         double minDistance = (player.getBbWidth() + target.getBbWidth()) / 2.0;
@@ -137,11 +140,7 @@ public class CombatParkourHandler {
 
             // Dead entity check
             if (state.grappledEntity != null && !state.grappledEntity.isAlive()) {
-                state.grappledEntity = null;
-                state.attachedBonePath = null;
-                state.boneLocalOffset = null;
-                state.initialBoneMatrix = null;
-                PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
+                CombatParkourManager.endGrapple(player, state);
             }
 
             // Grapple Tick
@@ -149,11 +148,7 @@ public class CombatParkourHandler {
                 double maxDist = state.grappledEntity.getBbHeight() + state.grappledEntity.getBbWidth() + 4.0;
                 if (state.grappledEntity.distanceToSqr(player) > maxDist * maxDist) {
                     // Target got too far, break grapple normally
-                    state.grappledEntity = null;
-                    state.attachedBonePath = null;
-                    state.boneLocalOffset = null;
-                    state.initialBoneMatrix = null;
-                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
+                    CombatParkourManager.endGrapple(player, state);
                 } else if (net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() <= 0) {
                     // Energy depleted, LAUNCH the player!
                     Vec3 launchVector = state.currentGrappleVelocity;
@@ -165,12 +160,7 @@ public class CombatParkourHandler {
                     } else {
                         player.setDeltaMovement(player.getLookAngle().scale(-0.5).add(0, 0.3, 0));
                     }
-                    
-                    state.grappledEntity = null;
-                    state.attachedBonePath = null;
-                    state.boneLocalOffset = null;
-                    state.initialBoneMatrix = null;
-                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
+                    CombatParkourManager.endGrapple(player, state);
                 } else {
                     float baseDrain = 0.05f;
                     if (state.grappledEntity.swinging) {
@@ -202,11 +192,7 @@ public class CombatParkourHandler {
                     }
                 }
                 
-                state.grappledEntity = null;
-                state.attachedBonePath = null;
-                state.boneLocalOffset = null;
-                state.initialBoneMatrix = null;
-                PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
+                CombatParkourManager.endGrapple(player, state);
             }
 
             // -- Roll Logic --

@@ -57,6 +57,7 @@ public class NetworkHandler {
         addPayload(S2C_PacketStyleSync.TYPE, S2C_PacketStyleSync.STREAM_CODEC, S2C_PacketStyleSync::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketUltimateStateSync.TYPE, S2C_PacketUltimateStateSync.STREAM_CODEC, S2C_PacketUltimateStateSync::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnParryVFX.TYPE, S2C_PacketSpawnParryVFX.STREAM_CODEC, S2C_PacketSpawnParryVFX::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketDamageVignette.TYPE, S2C_PacketDamageVignette.STREAM_CODEC, S2C_PacketDamageVignette::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncCollisionModifier.TYPE, S2C_PacketSyncCollisionModifier.STREAM_CODEC, S2C_PacketSyncCollisionModifier::handleData, NetworkDirection.TO_CLIENT);
 
         // Register C2S packets

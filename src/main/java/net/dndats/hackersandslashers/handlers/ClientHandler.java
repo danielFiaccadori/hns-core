@@ -38,6 +38,7 @@ import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -346,9 +347,9 @@ public class ClientHandler {
     private static Component buildStatText(String value, String name, boolean isYellow) {
         int valColor = isYellow ? 0xFFFF55 : 0xFFFFFF; // Yellow if enchanted, white otherwise
         MutableComponent valComp = Component.literal(" " + value)
-                .withStyle(style -> style.withColor(valColor).withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_BOLD_FONT));
+                .withStyle(style -> style.withColor(valColor).withFont(ClientStatTooltipComponent.PIXELOID_BOLD_FONT));
         MutableComponent nameComp = Component.literal(" " + name)
-                .withStyle(style -> style.withColor(0xAAAAAA).withFont(net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent.PIXELOID_NORMAL_FONT));
+                .withStyle(style -> style.withColor(0xAAAAAA).withFont(ClientStatTooltipComponent.PIXELOID_NORMAL_FONT));
         return valComp.append(nameComp);
     }
 
@@ -359,7 +360,8 @@ public class ClientHandler {
         Overlay.renderStealthOMeter(event);
         Overlay.renderCooldownOverlay(event);
         Overlay.renderEnergyOverlay(event);
-        net.dndats.hackersandslashers.utils.helper.OverlayHelper.renderParryVignette(event);
+        OverlayHelper.renderParryVignette(event);
+        CameraEffects.renderDamageVignette(event);
     }
 
     @SubscribeEvent

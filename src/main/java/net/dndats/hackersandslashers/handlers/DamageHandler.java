@@ -11,13 +11,16 @@ import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageVignette;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class DamageHandler {
@@ -48,6 +51,17 @@ public class DamageHandler {
     public static void applyKnockbackModifiers(LivingKnockBackEvent event) {
         try {
             DamageManager.modifyAttackKnockback(event);
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerDamaged(LivingDamageEvent.Post event) {
+        try {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                PacketDistributor.sendToPlayer(player, new S2C_PacketDamageVignette(event.getNewDamage(), player.getMaxHealth()));
+            }
         } catch (Exception e) {
             FancyLogger.log(e);
         }

@@ -83,19 +83,6 @@ public class WeaponAnalyzerCache {
 
             WeaponAnalysis analysis = performHeuristicAnalysis(stack);
             CACHE.put(item, analysis);
-
-            // --- Diagnostic log (TEMPORARY — remove after validation) ---
-            String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
-            float baseLength = analysis.modelLength * analysis.modelScale;
-            HackersAndSlashers.LOGGER.info("[HnS ScaleDiag] Item: {} | customRenderer={} | modelLength={} | modelScale={} | baseLength={} | bounds=[{}, {}, {}]",
-                    itemId, isCustom,
-                    String.format("%.4f", analysis.modelLength),
-                    String.format("%.4f", analysis.modelScale),
-                    String.format("%.4f", baseLength),
-                    String.format("%.4f", analysis.modelBounds[0]),
-                    String.format("%.4f", analysis.modelBounds[1]),
-                    String.format("%.4f", analysis.modelBounds[2]));
-
             return analysis;
         } catch (Exception e) {
             CACHE.put(item, DEFAULT_ANALYSIS);
@@ -249,7 +236,7 @@ public class WeaponAnalyzerCache {
         final float REFERENCE_LENGTH = 1.0f;
         if (modelLength < MIN_RELIABLE_LENGTH) {
             String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-            HackersAndSlashers.LOGGER.warn("[HnS ScaleDiag] Item '{}' has unreliable modelLength={}, falling back to reference length {}",
+            HackersAndSlashers.LOGGER.debug("Item '{}' has unreliable modelLength={}, falling back to reference length {}",
                     itemId, String.format("%.4f", modelLength), REFERENCE_LENGTH);
             modelLength = REFERENCE_LENGTH;
         }

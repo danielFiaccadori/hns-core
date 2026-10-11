@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
-import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.dndats.api.animations.HnSPlayerAttackController;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.helper.AnimationHelper;
@@ -8,45 +7,39 @@ import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.data.WeaponStatsData;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketStartPowerAttack;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.common.setup.ModParticles;
-import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponMaterial;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
+import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
-import net.dndats.hackersandslashers.datapacks.enums.WeaponMaterial;
-import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
-import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
-import net.dndats.hackersandslashers.common.setup.ModAttributes;
-import java.util.List;
+
 import java.util.ArrayList;
-
-
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
+// ░█▀▀░█▀█░█▄█░█▀▄░█▀█░░░█▄█░█▀█░█▀█░█▀█░█▀▀░█▀▀░█▀▄
+// ░█░░░█░█░█░█░█▀▄░█░█░░░█░█░█▀█░█░█░█▀█░█░█░█▀▀░█▀▄
+// ░▀▀▀░▀▀▀░▀░▀░▀▀░░▀▀▀░░░▀░▀░▀░▀░▀░▀░▀░▀░▀▀▀░▀▀▀░▀░▀
 
 public class ComboManager {
 
@@ -164,7 +157,6 @@ public class ComboManager {
         float finalMultiplier = 2.0f;
 
         int comboIndex = PlayerHelper.getComboIndex(player);
-        System.out.println("[DEBUG] powerAttackBehavior triggered! comboIndex: " + comboIndex);
 
         // Use the oneHanded or dualHanded step based on the style
         boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
@@ -188,12 +180,9 @@ public class ComboManager {
 
                     if (!validSteps.isEmpty()) {
                         WeaponComboStep baseStep = validSteps.get((comboIndex + state.powerComboOffset) % validSteps.size());
-                        System.out.println("[DEBUG] baseStep found. Has onPowerAttack? " + (baseStep.onPowerAttack != null));
                         if (baseStep != null && baseStep.onPowerAttack != null && weaponLevel >= (baseStep.onPowerAttack.requiredLevel != null ? baseStep.onPowerAttack.requiredLevel : 0)) {
                             powerStep = baseStep.onPowerAttack;
-                            System.out.println("[DEBUG] powerStep set! moveId: " + powerStep.moveId);
                         } else {
-                            System.out.println("[DEBUG] baseStep or onPowerAttack was null, or weaponLevel too low. Falling back to normal attack.");
                             // Fallback: Se for nulo, apenas pulamos para o ataque normal
                             state.isNextAttackPowerAttack = false;
                             net.dndats.hackersandslashers.client.utils.ClientUtils.invokeStartAttack();
@@ -236,7 +225,6 @@ public class ComboManager {
             PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack(cost));
 
             String powerAnim = powerStep.moveId;
-            System.out.println("[DEBUG] Playing power animation: " + powerAnim);
 
             boolean useLeft = false;
             ItemStack attackItem = player.getMainHandItem();

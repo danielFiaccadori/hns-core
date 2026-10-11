@@ -2,7 +2,10 @@ package net.dndats.hackersandslashers.mixin.combat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import net.dndats.hackersandslashers.client.animations.ModelPartCache;
+import net.dndats.hackersandslashers.client.rendering.WeaponRenderTransformHelper;
+import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -40,6 +43,11 @@ public class ItemInHandLayerMixin {
                 poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
                 poseStack.translate((float) (isLeftHand ? -1 : 1) / 16.0F, 0.125F, -0.625F);
                 
+                boolean isFirstPerson = !InventoryRenderFlag.isRenderingInventory
+                        && entity == Minecraft.getInstance().player
+                        && (FirstPersonMode.isFirstPersonPass() || Minecraft.getInstance().options.getCameraType().isFirstPerson());
+                WeaponRenderTransformHelper.applyTransforms(entity, stack, isLeftHand, poseStack, isFirstPerson);
+
                 Minecraft.getInstance().getItemRenderer().renderStatic(
                         entity, 
                         stack, 

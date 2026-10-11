@@ -1,9 +1,8 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
-import net.dndats.hackersandslashers.config.ServerConfig;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.MobNeuralController;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseType;
 import net.dndats.hackersandslashers.utils.helper.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +22,15 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.*;
+
+// ░█▀▀░▀█▀░█▀▀░█▀█░█░░░▀█▀░█░█░░░█▄█░█▀█░█▀█░█▀█░█▀▀░█▀▀░█▀▄
+// ░▀▀█░░█░░█▀▀░█▀█░█░░░░█░░█▀█░░░█░█░█▀█░█░█░█▀█░█░█░█▀▀░█▀▄
+// ░▀▀▀░░▀░░▀▀▀░▀░▀░▀▀▀░░▀░░▀░▀░░░▀░▀░▀░▀░▀░▀░▀░▀░▀▀▀░▀▀▀░▀░▀
+
+
+
+// I used the Pagga font for those titles!
+// at https://www.asciiart.eu/text-to-ascii-art
 
 public class StealthManager {
 

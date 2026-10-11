@@ -14,13 +14,14 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class WeaponStatOverrideLoader extends SimpleJsonResourceReloadListener {
 
     public static final Gson GSON = new GsonBuilder().create();
     public static final WeaponStatOverrideLoader INSTANCE = new WeaponStatOverrideLoader();
 
-    public final Map<ResourceLocation, WeaponStatOverride> overrides = new HashMap<>();
+    public final Map<ResourceLocation, WeaponStatOverride> overrides = new ConcurrentHashMap<>();
 
     public WeaponStatOverrideLoader() {
         super(GSON, "presets");
@@ -38,19 +39,20 @@ public class WeaponStatOverrideLoader extends SimpleJsonResourceReloadListener {
     protected void apply(@NotNull Map<ResourceLocation, JsonElement> map,
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
-        net.dndats.hackersandslashers.utils.helper.ItemHelper.clearPresetCache();
-        overrides.clear();
+        Map<ResourceLocation, WeaponStatOverride> newOverrides = new HashMap<>();
 
         map.forEach((id, json) -> {
             try {
                 WeaponStatOverride override = WeaponStatOverride.fromJson(json.getAsJsonObject());
-
-                overrides.put(id, override);
-
+                newOverrides.put(id, override);
             } catch (Exception e) {
                 HackersAndSlashers.LOGGER.error("Failed to load stat override {}: {}", id, e.getMessage());
             }
         });
+
+        overrides.clear();
+        overrides.putAll(newOverrides);
+        net.dndats.hackersandslashers.utils.helper.ItemHelper.clearPresetCache();
     }
 
 }

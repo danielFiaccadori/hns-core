@@ -1,11 +1,11 @@
 {
     "weaponStyle": "BATTLEAXE",
     "handling": {
-        "weight": 2.5,
-        "weapon_inertia_tilt": 2.0,
-        "hand_inertia_tilt": 0.5,
-        "momentum_speed": 0.6,
-        "sway_amplitude": 0.3,
+        "weight": 0.5,
+        "weapon_inertia_tilt": 2,
+        "hand_inertia_tilt": 0.1,
+        "momentum_speed": 0.5,
+        "sway_amplitude": 0.2,
         "sway_speed": 1,
         "crouch_drop": -2.0
     },

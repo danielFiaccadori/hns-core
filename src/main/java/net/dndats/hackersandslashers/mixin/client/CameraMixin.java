@@ -89,32 +89,18 @@ public class CameraMixin {
         }
     }
 
-    private static Vec3 smoothedGrappleEyePos = null;
     private static float currentGrappleZoom = 0f;
 
     @Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER))
     private void hackersandslashers$smoothGrappleEyePos(BlockGetter level, Entity entity, boolean thirdPerson, boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
-        if (thirdPerson) {
-            LocalPlayer player = Minecraft.getInstance().player;
-            if (player != null && entity == player) {
-                ClientCombatState state = ComboManager.getState(player);
-                if (state != null && state.grappledEntity != null && state.grappledEntity.isAlive()) {
-                    Camera camera = (Camera) (Object) this;
-                    Vec3 idealEyePos = ClientMovementHelper.getInterpolatedGrappleEyePos(player, state.grappledEntity, state.grappleLocalOffset, partialTick);
-
-                    if (smoothedGrappleEyePos == null || smoothedGrappleEyePos.distanceToSqr(idealEyePos) > 400) {
-                        smoothedGrappleEyePos = idealEyePos;
-                    } else {
-                        // Elastic lerp to absorb server packet snap and terrain bumps
-                        smoothedGrappleEyePos = smoothedGrappleEyePos.lerp(idealEyePos, 0.25);
-                    }
-                    camera.setPosition(smoothedGrappleEyePos.x, smoothedGrappleEyePos.y, smoothedGrappleEyePos.z);
-                } else {
-                    smoothedGrappleEyePos = null;
-                }
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && entity == player) {
+            ClientCombatState state = ComboManager.getState(player);
+            if (state != null && state.grappledEntity != null && state.grappledEntity.isAlive()) {
+                Camera camera = (Camera) (Object) this;
+                Vec3 idealEyePos = ClientMovementHelper.getInterpolatedGrappleEyePos(player, state.grappledEntity, state.grappleLocalOffset, partialTick);
+                camera.setPosition(idealEyePos.x, idealEyePos.y, idealEyePos.z);
             }
-        } else {
-            smoothedGrappleEyePos = null;
         }
     }
 

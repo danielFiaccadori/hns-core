@@ -1,14 +1,19 @@
 package net.dndats.hackersandslashers.client.viewport;
 
+import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 import java.util.Random;
@@ -29,9 +34,9 @@ public class CameraEffects {
 
     // ================= ATTACK SWAY =================
     //
-    // Movimenta a câmera levemente na direção do ataque durante o combo.
-    // A direção é extraída do nome do moveId (leftswing, rightswing, thrust, etc.).
-    // O efeito é puramente estético e não altera a mira real do jogador.
+    // Slightly moves the camera in the attack direction during combo.
+    // The direction is extracted from the moveId (leftswing, rightswing, thrust, etc.).
+    // This effect is purely visual and does not alter the player's actual aim.
 
     private enum AttackDirection {
         NONE,
@@ -41,22 +46,22 @@ public class CameraEffects {
         OVERHEAD
     }
 
-    // Amplitudes máximas (em graus) — mantidas sutis para não atrapalhar gameplay
+    // Maximum amplitudes (in degrees) — kept subtle to avoid disrupting gameplay
     private static final float SWAY_YAW_AMPLITUDE = 1.5f;
     private static final float SWAY_PITCH_AMPLITUDE = 0.8f;
 
-    // Velocidade de interpolação (0-1 por tick). Valores mais altos = mais responsivo
+    // Interpolation speed (0-1 per tick). Higher values = more responsive
     private static final float SWAY_ATTACK_LERP_SPEED = 0.25f;
     private static final float SWAY_RECOVERY_LERP_SPEED = 0.15f;
 
     private static AttackDirection currentAttackDirection = AttackDirection.NONE;
     private static boolean isAttackSwayActive = false;
 
-    // Targets calculados a partir da direção do ataque
+    // Targets calculated from attack direction
     private static float targetSwayYaw = 0f;
     private static float targetSwayPitch = 0f;
 
-    // Valores suavizados que são aplicados no render
+    // Smoothed values applied during render
     private static float currentSwayYaw = 0f;
     private static float currentSwayPitch = 0f;
     private static float lastSwayYaw = 0f;
@@ -64,19 +69,19 @@ public class CameraEffects {
 
     // ================= DODGE ROLL =================
     //
-    // Aplica um Roll na câmera quando o jogador faz um dodge lateral,
-    // e um Pitch dip quando o dodge é para frente/trás.
-    // O efeito persiste com decaimento suave após o dodge terminar.
+    // Applies camera roll when player performs a side dodge,
+    // and pitch dip when dodging forward/backward.
+    // The effect smoothly decays after the dodge ends.
 
-    private static final float DODGE_ROLL_AMPLITUDE = 8.0f;    // graus máximos de roll
-    private static final float DODGE_PITCH_AMPLITUDE = 3.0f;   // graus máximos de pitch dip
-    private static final float DODGE_DECAY_SPEED = 0.2f;       // velocidade de decaimento (lerp por tick)
+    private static final float DODGE_ROLL_AMPLITUDE = 8.0f;    // Maximum roll in degrees
+    private static final float DODGE_PITCH_AMPLITUDE = 3.0f;   // Maximum pitch dip in degrees
+    private static final float DODGE_DECAY_SPEED = 0.2f;       // Decay speed (lerp per tick)
 
-    private static float dodgeRollDirection = 0f;   // -1 = esquerda, +1 = direita, 0 = sem strafe
-    private static float dodgePitchDirection = 0f;   // +1 = frente (dip down), -1 = trás (dip up)
+    private static float dodgeRollDirection = 0f;   // -1 = left, +1 = right, 0 = no strafe
+    private static float dodgePitchDirection = 0f;  // +1 = forward (dip down), -1 = back (dip up)
     private static boolean isDodgeActive = false;
 
-    // Valores suavizados
+    // Smoothed values
     private static float currentDodgeRoll = 0f;
     private static float currentDodgePitch = 0f;
     private static float lastDodgeRoll = 0f;
@@ -101,8 +106,24 @@ public class CameraEffects {
     private static int parryFovTicks = 0;
     private static final int MAX_PARRY_FOV_TICKS = 8;
 
+    // ================= DAMAGE VIGNETTE =================
+    // Muted warm crimson (Minecraft Dungeons / Action RPG style)
+    private static final float DAMAGE_VIGNETTE_RED = 0.75f;
+    private static final float DAMAGE_VIGNETTE_GREEN = 0.22f;
+    private static final float DAMAGE_VIGNETTE_BLUE = 0.22f;
+    private static final float MAX_DAMAGE_VIGNETTE_ALPHA = 0.70f;
+    private static final float MIN_DAMAGE_VIGNETTE_ALPHA = 0.25f;
+    private static final int MAX_DAMAGE_VIGNETTE_TICKS = 10;
+    private static final ResourceLocation VIGNETTE_LOCATION = ResourceLocation.withDefaultNamespace("textures/misc/vignette.png");
+
+    private static int damageVignetteTicks = 0;
+    private static float damageVignetteIntensity = 0.0f;
+    private static int lastHurtTime = 0;
+
     public static void triggerParryFov() {
         parryFovTicks = MAX_PARRY_FOV_TICKS;
+        damageVignetteTicks = 0; // Cancel any lingering damage vignette so parry takes full priority
+        damageVignetteIntensity = 0.0f;
     }
     
     public static float getParryFovProgress(float partialTicks) {
@@ -112,10 +133,38 @@ public class CameraEffects {
         return currentTicks / MAX_PARRY_FOV_TICKS;
     }
 
+    /**
+     * Triggers the damage vignette effect based on damage taken and max health.
+     * Intensity scales proportionally from MIN_DAMAGE_VIGNETTE_ALPHA up to MAX_DAMAGE_VIGNETTE_ALPHA.
+     *
+     * @param damage    The amount of damage taken.
+     * @param maxHealth The maximum health of the entity.
+     */
+    public static void triggerDamageVignette(float damage, float maxHealth) {
+        if (parryFovTicks > 0) return; // Parry active: do not display damage vignette
+        if (maxHealth <= 0) maxHealth = 20.0f;
+        float damageRatio = Mth.clamp(damage / maxHealth, 0.0f, 1.0f);
+        float targetAlpha = MIN_DAMAGE_VIGNETTE_ALPHA + (MAX_DAMAGE_VIGNETTE_ALPHA - MIN_DAMAGE_VIGNETTE_ALPHA) * damageRatio;
+
+        damageVignetteIntensity = Math.min(MAX_DAMAGE_VIGNETTE_ALPHA, Math.max(damageVignetteIntensity, targetAlpha));
+        damageVignetteTicks = MAX_DAMAGE_VIGNETTE_TICKS;
+    }
+
+    public static float getDamageVignetteProgress(float partialTicks) {
+        if (damageVignetteTicks <= 0) return 0f;
+        float currentTicks = damageVignetteTicks - partialTicks;
+        if (currentTicks < 0) currentTicks = 0;
+        return currentTicks / (float) MAX_DAMAGE_VIGNETTE_TICKS;
+    }
+
+    public static float getDamageVignetteIntensity() {
+        return damageVignetteIntensity;
+    }
+
     // ================= PUBLIC API =================
 
     /**
-     * Chamado quando a janela de ataque começa. Extrai a direção do moveId.
+     * Called when the attack window starts. Extracts direction from moveId.
      */
     public static void onAttackStart(String moveId, boolean isMirrored) {
         if (moveId == null) {
@@ -134,7 +183,7 @@ public class CameraEffects {
         } else if (lower.contains("overhead") || lower.contains("slam") || lower.contains("smash")) {
             currentAttackDirection = AttackDirection.OVERHEAD;
         } else {
-            // Fallback: alterna esquerda/direita baseado no hash para variedade
+            // Fallback: alternates left/right based on hash for variety
             currentAttackDirection = (moveId.hashCode() % 2 == 0) ? 
                     (isMirrored ? AttackDirection.RIGHT : AttackDirection.LEFT) : 
                     (isMirrored ? AttackDirection.LEFT : AttackDirection.RIGHT);
@@ -167,7 +216,7 @@ public class CameraEffects {
     }
 
     /**
-     * Chamado quando o ataque termina (atacSlowdownTicks chega a 0 ou combo reseta).
+     * Called when the attack ends (attackSlowdownTicks reaches 0 or combo resets).
      */
     public static void onAttackEnd() {
         isAttackSwayActive = false;
@@ -188,8 +237,8 @@ public class CameraEffects {
 
     // ================= DASH TILT (Dodge, Bash, Power Dash) =================
     //
-    // Aplica um Roll na câmera quando o jogador sofre um impulso lateral,
-    // e um Pitch dip quando o impulso é para frente/trás/cima/baixo.
+    // Applies camera roll when player experiences lateral impulse,
+    // and pitch dip when impulse is forward/backward/up/down.
 
     private static final float DASH_ROLL_AMPLITUDE = 8.0f;    
     private static final float DASH_PITCH_AMPLITUDE = 3.0f;   
@@ -216,19 +265,38 @@ public class CameraEffects {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
 
+        // --- Damage Vignette decay ---
+        if (damageVignetteTicks > 0) {
+            damageVignetteTicks--;
+            if (damageVignetteTicks <= 0) {
+                damageVignetteIntensity = 0.0f;
+            }
+        }
+
         // --- Shake decay ---
         if (activeShakeTicks > 0) {
             activeShakeTicks--;
         }
 
-        if (player == null) return;
+        if (player == null) {
+            lastHurtTime = 0;
+            return;
+        }
+
+        // --- Client-side damage fallback (hurtTime trigger) ---
+        if (player.hurtTime == player.hurtDuration && player.hurtDuration > 0 && player.hurtTime != lastHurtTime) {
+            if (damageVignetteTicks <= 0) {
+                triggerDamageVignette(2.0f, player.getMaxHealth());
+            }
+        }
+        lastHurtTime = player.hurtTime;
 
         // --- Parry FOV decay ---
         if (parryFovTicks > 0) {
             parryFovTicks--;
         }
 
-        // --- Attack Sway: lerp suave ---
+        // --- Attack Sway: smooth lerp ---
         lastSwayYaw = currentSwayYaw;
         lastSwayPitch = currentSwayPitch;
 
@@ -287,11 +355,11 @@ public class CameraEffects {
     private static float currentGrapplePitch = 0f;
     private static float lastGrapplePitch = 0f;
 
-    // ================= RENDER (executa a cada frame) =================
+    // ================= RENDER (runs every frame) =================
 
     /**
-     * Método unificado que aplica todos os efeitos de câmera.
-     * Chamado no evento ComputeCameraAngles.
+     * Unified method that applies all camera effects.
+     * Called in ComputeCameraAngles event.
      */
     public static void applyCameraEffects(ViewportEvent.ComputeCameraAngles event) {
         float partialTicks = (float) event.getPartialTick();
@@ -370,6 +438,40 @@ public class CameraEffects {
             float fovBoost = 8.0f * (float) Math.pow(progress, 1.5);
             
             event.setFOV(event.getFOV() + fovBoost);
+        }
+    }
+
+    /**
+     * Renders the desaturated red damage vignette on screen when taking damage.
+     * Intensity scales proportionally with health lost, identical to parry vignette.
+     */
+    public static void renderDamageVignette(RenderGuiEvent.Pre event) {
+        float progress = getDamageVignetteProgress((float) Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
+        if (progress > 0 && damageVignetteIntensity > 0) {
+            float alpha = progress * damageVignetteIntensity;
+
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            RenderSystem.setShaderColor(DAMAGE_VIGNETTE_RED, DAMAGE_VIGNETTE_GREEN, DAMAGE_VIGNETTE_BLUE, alpha);
+
+            Window window = Minecraft.getInstance().getWindow();
+            int width = (int) (window.getScreenWidth() / window.getGuiScale());
+            int height = (int) (window.getScreenHeight() / window.getGuiScale());
+
+            event.getGuiGraphics().blit(
+                    VIGNETTE_LOCATION,
+                    0, 0, 0, 0,
+                    width, height,
+                    width, height
+            );
+
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.disableBlend();
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         }
     }
 }

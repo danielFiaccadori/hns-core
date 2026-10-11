@@ -15,11 +15,16 @@ import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.client.utils.ClientModelHelper;
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ShieldItem;
@@ -27,6 +32,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import java.util.List;
 
@@ -98,11 +105,28 @@ public class CombatParkourManager {
         }
     }
 
+    public static void endGrapple(Player player, ClientCombatState state) {
+        if (state != null) {
+            state.grappledEntity = null;
+            state.attachedBonePath = null;
+            state.boneLocalOffset = null;
+            state.initialBoneMatrix = null;
+            state.grappleSurfaceNormal = null;
+        }
+        if (player != null) {
+            player.setNoGravity(false);
+        }
+        PacketDistributor.sendToServer(new C2S_PacketGrappleState(0, false, false));
+    }
+
     public static void tickGrapple(Player player, LivingEntity target) {
         if (player == null || target == null) return;
         
-        // Cancel vertical/horizontal velocity to stick to target
+        // Cancel vertical/horizontal velocity and client-side gravity to stick firmly to target
         player.setDeltaMovement(0, 0, 0);
+        player.setNoGravity(true);
+        player.hasImpulse = false;
+        player.fallDistance = 0;
 
         ClientCombatState state = ComboManager.getState(player);
         if (state == null || state.grappleLocalOffset == null) {
@@ -118,25 +142,26 @@ public class CombatParkourManager {
         }
 
         if (player.level().isClientSide()) {
-            net.dndats.hackersandslashers.client.utils.ClientModelHelper.ModelGeometry geometry = net.dndats.hackersandslashers.client.utils.ClientModelHelper.getModelGeometry(target);
+            ClientModelHelper.ModelGeometry geometry = ClientModelHelper.getModelGeometry(target);
 
             // 1. Inherit bone animation: convert bone-local offset back to mob body space
             if (state.attachedBonePath != null && state.boneLocalOffset != null) {
-                org.joml.Matrix4f boneMat = geometry.boneTransforms.get(state.attachedBonePath);
+                Matrix4f boneMat = geometry.boneTransforms.get(state.attachedBonePath);
                 if (boneMat != null) {
-                    org.joml.Vector4f pt = new org.joml.Vector4f((float)state.boneLocalOffset.x, (float)state.boneLocalOffset.y, (float)state.boneLocalOffset.z, 1.0f);
+                    Vector4f pt = new Vector4f((float)state.boneLocalOffset.x, (float)state.boneLocalOffset.y, (float)state.boneLocalOffset.z, 1.0f);
                     boneMat.transform(pt);
                     // Apply visual scale to match the scaled body space
                     state.grappleLocalOffset = new Vec3(pt.x() * geometry.visualScale, pt.y() * geometry.visualScale, pt.z() * geometry.visualScale);
                 }
             }
 
-            float forward = net.dndats.hackersandslashers.client.utils.ClientUtils.getForwardImpulse();
-            float left = net.dndats.hackersandslashers.client.utils.ClientUtils.getLeftImpulse();
+            float forward = ClientUtils.getForwardImpulse();
+            float left = ClientUtils.getLeftImpulse();
+            boolean hasMovementInput = (forward != 0 || left != 0);
 
-            if (forward != 0 || left != 0) {
+            if (hasMovementInput) {
                 player.setSprinting(false);
-                double moveSpeed = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) * 1.5; // ~0.15 blocks/tick
+                double moveSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED) * 1.5; // ~0.15 blocks/tick
                 
                 if (forward != 0) {
                     double newY = state.grappleLocalOffset.y + (forward * moveSpeed);
@@ -149,103 +174,121 @@ public class CombatParkourManager {
                     double angleDelta = (left * moveSpeed) / radius;
                     state.grappleLocalOffset = state.grappleLocalOffset.yRot((float)-angleDelta);
                     
-                    // Atualiza flag if isBehind para backstabs (local space: Z+ is front, Z- is back)
+                    // Update isBehind flag for backstabs (local space: Z+ is front, Z- is back)
                     boolean isBehind = state.grappleLocalOffset.z < 0;
-                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(target.getId(), true, isBehind));
+                    PacketDistributor.sendToServer(new C2S_PacketGrappleState(target.getId(), true, isBehind));
                 }
             }
 
-            // 2. Raycast to find surface and current bone
-            net.dndats.hackersandslashers.client.utils.ClientModelHelper.SurfaceResult surface = net.dndats.hackersandslashers.client.utils.ClientModelHelper.getSurfaceResult(target, state.grappleLocalOffset, geometry);
-            
-            Vec3 dir = new Vec3(state.grappleLocalOffset.x, 0, state.grappleLocalOffset.z);
-            if (dir.lengthSqr() < 0.0001) dir = new Vec3(0, 0, 1);
-            dir = dir.normalize();
-
-            // The desired surface point in local space + player width margin pushed OUTWARDS from center to keep angle intact
-            Vec3 desiredPoint = surface.point.add(dir.scale(player.getBbWidth() / 2.0 + 0.15));
-
-            // Lerp current offset to desired point for smoothness
-            state.grappleLocalOffset = new Vec3(
-                net.minecraft.util.Mth.lerp(0.3, state.grappleLocalOffset.x, desiredPoint.x),
-                state.grappleLocalOffset.y,
-                net.minecraft.util.Mth.lerp(0.3, state.grappleLocalOffset.z, desiredPoint.z)
-            );
-
-            // 3. Update Bone Attachment to new surface
-            if (surface.attachedPath != null) {
-                state.attachedBonePath = surface.attachedPath;
-                org.joml.Matrix4f boneMat = geometry.boneTransforms.get(surface.attachedPath);
-                if (boneMat != null) {
-                    org.joml.Matrix4f inv = new org.joml.Matrix4f(boneMat).invert();
-                    // Un-scale before converting to bone space
-                    org.joml.Vector4f pt = new org.joml.Vector4f(
-                        (float)(state.grappleLocalOffset.x / geometry.visualScale), 
-                        (float)(state.grappleLocalOffset.y / geometry.visualScale), 
-                        (float)(state.grappleLocalOffset.z / geometry.visualScale), 
-                        1.0f
-                    );
-                    inv.transform(pt);
-                    state.boneLocalOffset = new Vec3(pt.x(), pt.y(), pt.z());
-                }
-            }
-            
-            // Adjust player rotation to face the surface (exponential smoothing to avoid jitter)
-            if (surface.normal.lengthSqr() > 0.1) {
-                Vec3 worldNormal = surface.normal.yRot(-target.yBodyRot * (float)Math.PI / 180F);
-                float targetRot = (float)(Math.atan2(-worldNormal.x, worldNormal.z) * (180 / Math.PI)) + 180.0f;
+            // 2. Raycast to find surface and bind to bone ONLY when climbing or on initial attach
+            // (Prevents continuous oscillation feedback loop while stationary)
+            boolean needsSurfaceBinding = hasMovementInput || state.attachedBonePath == null || state.boneLocalOffset == null;
+            if (needsSurfaceBinding) {
+                ClientModelHelper.SurfaceResult surface = ClientModelHelper.getSurfaceResult(target, state.grappleLocalOffset, geometry);
                 
-                float rotDiff = net.minecraft.util.Mth.wrapDegrees(targetRot - player.getYRot());
-                player.setYRot(player.getYRot() + rotDiff * 0.25f);
-                player.yBodyRot = player.getYRot();
-                player.yHeadRot = player.getYRot();
-                
-                // Calculate Pitch and Roll based on bone matrix
-                if (state.attachedBonePath != null) {
-                    org.joml.Matrix4f boneMat = geometry.boneTransforms.get(state.attachedBonePath);
-                    if (boneMat != null) {
-                        if (state.initialBoneMatrix == null) {
-                            state.initialBoneMatrix = new org.joml.Matrix4f(boneMat);
-                        }
+                Vec3 dir = new Vec3(state.grappleLocalOffset.x, 0, state.grappleLocalOffset.z);
+                if (dir.lengthSqr() < 0.0001) dir = new Vec3(0, 0, 1);
+                dir = dir.normalize();
 
-                        org.joml.Matrix4f invInitial = new org.joml.Matrix4f(state.initialBoneMatrix).invert();
-                        org.joml.Matrix4f deltaMat = new org.joml.Matrix4f(boneMat).mul(invInitial);
+                // Desired surface point in local space pushed outwards by player collision half-width
+                Vec3 desiredPoint = surface.point.add(dir.scale(player.getBbWidth() / 2.0 + 0.15));
 
-                        float bodyRad = target.yBodyRot * (float)Math.PI / 180F;
-                        
-                        org.joml.Vector4f upVec = new org.joml.Vector4f(0, 1, 0, 0);
-                        deltaMat.transform(upVec);
-                        Vec3 tiltedLocalUp = new Vec3(upVec.x(), upVec.y(), upVec.z()).normalize();
-                        Vec3 tiltedWorldUp = tiltedLocalUp.yRot(-bodyRad);
+                state.grappleLocalOffset = new Vec3(
+                    desiredPoint.x,
+                    state.grappleLocalOffset.y,
+                    desiredPoint.z
+                );
 
-                        float yawRad = player.getYRot() * (float)Math.PI / 180F;
-                        Vec3 worldFwd = new Vec3(-Math.sin(yawRad), 0, Math.cos(yawRad));
-                        Vec3 localFwd = worldFwd.yRot(bodyRad);
-                        
-                        org.joml.Vector4f fwdVec = new org.joml.Vector4f((float)localFwd.x, (float)localFwd.y, (float)localFwd.z, 0);
-                        deltaMat.transform(fwdVec);
-                        Vec3 tiltedLocalFwd = new Vec3(fwdVec.x(), fwdVec.y(), fwdVec.z()).normalize();
-                        Vec3 tiltedWorldFwd = tiltedLocalFwd.yRot(-bodyRad);
-
-                        state.targetBonePitch = (float) (Math.asin(tiltedWorldFwd.y) * 180.0 / Math.PI);
-                        state.targetBonePitch = net.minecraft.util.Mth.clamp(state.targetBonePitch, -60f, 60f);
-
-                        float pitchRad = state.targetBonePitch * (float)Math.PI / 180F;
-                        Vec3 stdUp = new Vec3(
-                            -Math.sin(yawRad) * Math.sin(pitchRad),
-                            Math.cos(pitchRad),
-                            Math.cos(yawRad) * Math.sin(pitchRad)
-                        );
-
-                        double dot = stdUp.dot(tiltedWorldUp);
-                        double det = worldFwd.dot(stdUp.cross(tiltedWorldUp));
-                        state.targetBoneRoll = (float) (Math.atan2(det, dot) * 180.0 / Math.PI);
-                        state.targetBoneRoll = net.minecraft.util.Mth.clamp(state.targetBoneRoll, -60f, 60f);
-                    }
+                if (surface.normal != null && surface.normal.lengthSqr() > 0.01) {
+                    state.grappleSurfaceNormal = surface.normal;
                 } else {
-                    state.targetBonePitch = 0f;
-                    state.targetBoneRoll = 0f;
+                    state.grappleSurfaceNormal = dir;
                 }
+
+                // Update bone attachment to the newly targeted surface bone
+                if (surface.attachedPath != null) {
+                    state.attachedBonePath = surface.attachedPath;
+                    Matrix4f boneMat = geometry.boneTransforms.get(surface.attachedPath);
+                    if (boneMat != null) {
+                        Matrix4f inv = new Matrix4f(boneMat).invert();
+                        Vector4f pt = new Vector4f(
+                            (float)(state.grappleLocalOffset.x / geometry.visualScale), 
+                            (float)(state.grappleLocalOffset.y / geometry.visualScale), 
+                            (float)(state.grappleLocalOffset.z / geometry.visualScale), 
+                            1.0f
+                        );
+                        inv.transform(pt);
+                        state.boneLocalOffset = new Vec3(pt.x(), pt.y(), pt.z());
+                    }
+                }
+            }
+
+            // 3. Orient player body towards mob surface (chest hugging the mob)
+            Vec3 outwardDir = state.grappleSurfaceNormal;
+            if (outwardDir == null || outwardDir.lengthSqr() < 0.0001) {
+                outwardDir = new Vec3(state.grappleLocalOffset.x, 0, state.grappleLocalOffset.z).normalize();
+            }
+            if (outwardDir.lengthSqr() > 0.0001) {
+                Vec3 worldNormal = outwardDir.yRot(-target.yBodyRot * (float)Math.PI / 180F);
+                float targetBodyRot = (float)(Math.atan2(-worldNormal.x, worldNormal.z) * (180 / Math.PI)) + 180.0f;
+                player.yBodyRot = targetBodyRot;
+                player.yBodyRotO = targetBodyRot;
+                player.yHeadRot = targetBodyRot;
+                player.yHeadRotO = targetBodyRot;
+            }
+
+            // 4. Smoothly inherit mob's turning motion into camera yaw without fighting mouse input
+            float deltaMobYaw = target.yBodyRot - state.lastTargetYRot;
+            if (Math.abs(deltaMobYaw) > 0.001f && Math.abs(deltaMobYaw) < 90f) {
+                player.setYRot(player.getYRot() + deltaMobYaw);
+                player.yRotO += deltaMobYaw;
+            }
+
+            // 5. Calculate Pitch and Roll based on bone animation matrix
+            if (state.attachedBonePath != null) {
+                Matrix4f boneMat = geometry.boneTransforms.get(state.attachedBonePath);
+                if (boneMat != null) {
+                    if (state.initialBoneMatrix == null) {
+                        state.initialBoneMatrix = new Matrix4f(boneMat);
+                    }
+
+                    Matrix4f invInitial = new Matrix4f(state.initialBoneMatrix).invert();
+                    Matrix4f deltaMat = new Matrix4f(boneMat).mul(invInitial);
+
+                    float bodyRad = target.yBodyRot * (float)Math.PI / 180F;
+                    
+                    Vector4f upVec = new Vector4f(0, 1, 0, 0);
+                    deltaMat.transform(upVec);
+                    Vec3 tiltedLocalUp = new Vec3(upVec.x(), upVec.y(), upVec.z()).normalize();
+                    Vec3 tiltedWorldUp = tiltedLocalUp.yRot(-bodyRad);
+
+                    float yawRad = player.getYRot() * (float)Math.PI / 180F;
+                    Vec3 worldFwd = new Vec3(-Math.sin(yawRad), 0, Math.cos(yawRad));
+                    Vec3 localFwd = worldFwd.yRot(bodyRad);
+                    
+                    Vector4f fwdVec = new Vector4f((float)localFwd.x, (float)localFwd.y, (float)localFwd.z, 0);
+                    deltaMat.transform(fwdVec);
+                    Vec3 tiltedLocalFwd = new Vec3(fwdVec.x(), fwdVec.y(), fwdVec.z()).normalize();
+                    Vec3 tiltedWorldFwd = tiltedLocalFwd.yRot(-bodyRad);
+
+                    state.targetBonePitch = (float) (Math.asin(tiltedWorldFwd.y) * 180.0 / Math.PI);
+                    state.targetBonePitch = Mth.clamp(state.targetBonePitch, -60f, 60f);
+
+                    float pitchRad = state.targetBonePitch * (float)Math.PI / 180F;
+                    Vec3 stdUp = new Vec3(
+                        -Math.sin(yawRad) * Math.sin(pitchRad),
+                        Math.cos(pitchRad),
+                        Math.cos(yawRad) * Math.sin(pitchRad)
+                    );
+
+                    double dot = stdUp.dot(tiltedWorldUp);
+                    double det = worldFwd.dot(stdUp.cross(tiltedWorldUp));
+                    state.targetBoneRoll = (float) (Math.atan2(det, dot) * 180.0 / Math.PI);
+                    state.targetBoneRoll = Mth.clamp(state.targetBoneRoll, -60f, 60f);
+                }
+            } else {
+                state.targetBonePitch = 0f;
+                state.targetBoneRoll = 0f;
             }
         }
 
@@ -262,7 +305,7 @@ public class CombatParkourManager {
         
         player.setPos(targetPos.x, targetPos.y, targetPos.z);
         
-        state.lastTargetYRot = target.getYRot();
+        state.lastTargetYRot = target.yBodyRot;
     }
 
     public static void dodgeBehavior(LivingIncomingDamageEvent event) {
@@ -473,6 +516,7 @@ public class CombatParkourManager {
         
         // Jump backwards and upwards
         Vec3 jumpBack = toTarget.scale(-0.6).add(0, 0.4, 0);
+        player.setNoGravity(false);
         player.setDeltaMovement(jumpBack);
 
         // Animation and Effects
@@ -539,6 +583,7 @@ public class CombatParkourManager {
 
         Vec3 vaultDir = new Vec3(impulseX, 0, impulseZ).normalize();
         Vec3 vaultJump = vaultDir.scale(0.8).add(0, 0.4, 0);
+        player.setNoGravity(false);
         player.setDeltaMovement(vaultJump);
 
         net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());

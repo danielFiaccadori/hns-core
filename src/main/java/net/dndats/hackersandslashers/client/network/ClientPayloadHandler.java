@@ -394,4 +394,8 @@ public class ClientPayloadHandler {
             CameraEffects.triggerParryFov();
         }
     }
+
+    public static void handle(S2C_PacketDamageVignette message) {
+        CameraEffects.triggerDamageVignette(message.damage(), message.maxHealth());
+    }
 }

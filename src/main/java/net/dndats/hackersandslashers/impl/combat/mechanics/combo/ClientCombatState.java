@@ -79,6 +79,7 @@ public class ClientCombatState {
     public Vec3 lastGrappleBoneWorldPos = null;
     public Vec3 currentGrappleVelocity = Vec3.ZERO;
     public org.joml.Matrix4f initialBoneMatrix = null;
+    public Vec3 grappleSurfaceNormal = null;
 
     public int powerComboOffset = 0;
     public boolean queuedAttack = false;
@@ -103,6 +104,7 @@ public class ClientCombatState {
         lastGrappleBoneWorldPos = null;
         currentGrappleVelocity = Vec3.ZERO;
         initialBoneMatrix = null;
+        grappleSurfaceNormal = null;
         
         chargeBlendWeight = 0.0f;
     }

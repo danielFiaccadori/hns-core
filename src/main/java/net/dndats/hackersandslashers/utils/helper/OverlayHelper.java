@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.debug.DebugManager;
@@ -399,9 +400,9 @@ public class OverlayHelper {
     }
 
     public static void renderParryVignette(RenderGuiEvent.Pre event) {
-        float progress = net.dndats.hackersandslashers.client.viewport.CameraEffects.getParryFovProgress((float) Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
+        float progress = CameraEffects.getParryFovProgress((float) Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
         if (progress > 0) {
-            float alpha = progress * 0.6f; // Opacidade máxima de 60%
+            float alpha = progress * 0.6f; // Maximum opacity of 60%
 
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
@@ -426,6 +427,10 @@ public class OverlayHelper {
             RenderSystem.disableBlend();
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         }
+    }
+
+    public static void renderDamageVignette(RenderGuiEvent.Pre event) {
+        CameraEffects.renderDamageVignette(event);
     }
 
 }

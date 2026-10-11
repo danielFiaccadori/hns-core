@@ -1,6 +1,8 @@
 package net.dndats.hackersandslashers.mixin.combat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.dndats.api.animations.FirstPersonCameraModifier;
 import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
@@ -21,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -29,6 +32,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.resources.ResourceLocation;
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
+import net.dndats.hackersandslashers.client.rendering.WeaponRenderTransformHelper;
+import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 
 
 @Mixin(ItemInHandRenderer.class)
@@ -386,47 +392,16 @@ public class ItemInHandRendererMixin {
 
         if (stack.isEmpty()) return;
 
-        var override = ItemHelper.resolvePresetStats(stack);
-        if (override != null) {
-            float offsetX = override.offset_x != null ? override.offset_x : 0.0f;
-            float offsetY = override.offset_y != null ? override.offset_y : 0.0f;
-            float offsetZ = override.offset_z != null ? override.offset_z : 0.0f;
+        boolean isFirstPerson = !InventoryRenderFlag.isRenderingInventory
+                && entity == Minecraft.getInstance().player
+                && (displayContext == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
+                    || displayContext == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
+                    || FirstPersonMode.isFirstPersonPass()
+                    || Minecraft.getInstance().options.getCameraType().isFirstPerson());
 
-            if (offsetX != 0.0f || offsetY != 0.0f || offsetZ != 0.0f) {
-                poseStack.translate(offsetX, offsetY, offsetZ);
-            }
-
-            if (override.scale_override != null) {
-                var analysis = WeaponAnalyzerCache.getAnalysis(stack);
-
-                // Maximum allowed scale factor to prevent absurdly oversized items
-                // from mods with unreliable BakedModel geometry.
-                final float MAX_SCALE = 3.0f;
-
-                if (override.scale_override.size() >= 3) {
-                    float dx = analysis.modelBounds[0] * analysis.modelScale;
-                    float dy = analysis.modelBounds[1] * analysis.modelScale;
-                    float dz = analysis.modelBounds[2] * analysis.modelScale;
-
-                    float scaleX = dx > 0.001f ? override.scale_override.get(0) / dx : 1.0f;
-                    float scaleY = dy > 0.001f ? override.scale_override.get(1) / dy : 1.0f;
-                    float scaleZ = dz > 0.001f ? override.scale_override.get(2) / dz : 1.0f;
-
-                    scaleX = Math.min(scaleX, MAX_SCALE);
-                    scaleY = Math.min(scaleY, MAX_SCALE);
-                    scaleZ = Math.min(scaleZ, MAX_SCALE);
-
-                    poseStack.scale(scaleX, scaleY, scaleZ);
-                } else if (override.scale_override.size() == 1) {
-                    float baseLength = analysis.modelLength * analysis.modelScale;
-                    if (baseLength > 0.001f) {
-                        float s = override.scale_override.get(0) / baseLength;
-                        s = Math.min(s, MAX_SCALE);
-                        poseStack.scale(s, s, s);
-                    }
-                }
-            }
-        }
+        WeaponRenderTransformHelper.applyTransforms(
+                entity, stack, isLeftHand, poseStack, isFirstPerson
+        );
     }
 
     // --- Resolution helpers: JSON override → heuristic fallback ---

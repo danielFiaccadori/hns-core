@@ -51,6 +51,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
     private float prevSmoothYawDiffRad = 0.0f;
     private float prevSmoothPitchRad = 0.0f;
     private float smoothCrouchOffset = 0.0f;
+    private float prevSmoothCrouchOffset = 0.0f;
 
     // ─── Obstacle Pushback State (backward & lateral tuck) ─────────────────
     private float targetPushbackBack = 0.0f;
@@ -60,6 +61,22 @@ public class FirstPersonCameraModifier extends AbstractModifier {
     private float prevSmoothPushbackBack = 0.0f;
     private float prevSmoothPushbackInward = 0.0f;
     private int lastTickCount = -1;
+
+    // ─── Camera Dynamic Angular Velocity (Mouse Inertia) ─────────────────────
+    public static float currentVelocityYaw = 0.0f;
+    public static float currentVelocityPitch = 0.0f;
+    public static float currentStepWeaponPitch = 0.0f;
+    public static float currentStepWeaponYaw = 0.0f;
+    public static float currentStrafe = 0.0f;
+    public static boolean isCurrentlyAttacking = false;
+
+    private float lastPartialTick = -1.0f;
+    private float lastCamYaw = 0.0f;
+    private float lastCamPitch = 0.0f;
+    private boolean hasInitializedCam = false;
+    private float smoothVelocityYaw = 0.0f;
+    private float smoothVelocityPitch = 0.0f;
+    private float smoothStrafe = 0.0f;
 
     /**
      * Volumetric cross-raycast in front and to the side of the player:
@@ -183,6 +200,8 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
     @Override
     public @NotNull PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
+        bone = super.get3DTransform(bone);
+
         var controller = this.getController();
         if (controller instanceof PlayerAnimationController pac) {
             AbstractClientPlayer player = pac.getPlayer();
@@ -192,7 +211,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
                 // Skip all camera transforms during inventory preview render
                 if (InventoryRenderFlag.isRenderingInventory) {
-                    return super.get3DTransform(bone);
+                    return bone;
                 }
 
                 float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(true);
@@ -224,6 +243,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     prevSmoothPitchRad = smoothPitchRad;
                     prevSmoothPushbackBack = smoothPushbackBack;
                     prevSmoothPushbackInward = smoothPushbackInward;
+                    prevSmoothCrouchOffset = smoothCrouchOffset;
 
                     // Use pure TICK values, no partialTick here, to avoid jitter!
                     float tickYawDiff = (float) Math.toRadians(Mth.wrapDegrees(player.getYRot() - player.yBodyRot));
@@ -233,8 +253,9 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     smoothYawDiffRad = Mth.lerp(handlingData.momentum_speed, smoothYawDiffRad, tickYawDiff);
                     smoothPitchRad = Mth.lerp(handlingData.momentum_speed, smoothPitchRad, tickPitch);
 
-                    // Crouch offset
-                    float targetCrouch = player.isCrouching() ? handlingData.crouch_drop : 0.0f;
+                    // Crouch offset: in Blockbench/PAL model space, +Y is DOWN (towards feet).
+                    // We take absolute value so crouch_drop (-2.0 or 2.0) drops the weapon downwards.
+                    float targetCrouch = player.isCrouching() ? Math.abs(handlingData.crouch_drop) : 0.0f;
                     smoothCrouchOffset = Mth.lerp(CROUCH_SMOOTH_SPEED, smoothCrouchOffset, targetCrouch);
 
                     // Obstacle pushback target & smoothing
@@ -256,10 +277,43 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 float usedPitchRad = Mth.lerp(partialTick, prevSmoothPitchRad, smoothPitchRad);
                 float usedPushbackBack = isAttacking ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackBack, smoothPushbackBack);
                 float usedPushbackInward = isAttacking ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackInward, smoothPushbackInward);
+                float usedCrouchOffset = Mth.lerp(partialTick, prevSmoothCrouchOffset, smoothCrouchOffset);
 
-                // Perfect look velocity for inertia tilt (smooth interpolated frame vs smooth interpolated lag)
-                float lookVelocityYaw = frameYawDiff - usedYawRad;
-                float lookVelocityPitch = framePitch - usedPitchRad;
+                // ── Real Camera Angular Velocity (Frame-to-Frame Mouse Delta) ────
+                if (partialTick != lastPartialTick) {
+                    lastPartialTick = partialTick;
+                    float currentHeadYaw = player.getViewYRot(partialTick);
+                    float currentHeadPitch = player.getViewXRot(partialTick);
+
+                    if (hasInitializedCam) {
+                        float rawDeltaYaw = Mth.wrapDegrees(currentHeadYaw - lastCamYaw);
+                        float rawDeltaPitch = currentHeadPitch - lastCamPitch;
+
+                        // Filter out massive view jumps/teleports
+                        if (Math.abs(rawDeltaYaw) > 50.0f) rawDeltaYaw = 0.0f;
+                        if (Math.abs(rawDeltaPitch) > 50.0f) rawDeltaPitch = 0.0f;
+
+                        // Smooth damping: lerps towards frame delta. When mouse stops, rawDelta is 0.0
+                        // causing smooth natural return to neutral position.
+                        smoothVelocityYaw = Mth.lerp(0.25f, smoothVelocityYaw, rawDeltaYaw);
+                        smoothVelocityPitch = Mth.lerp(0.25f, smoothVelocityPitch, rawDeltaPitch);
+                    } else {
+                        hasInitializedCam = true;
+                        smoothVelocityYaw = 0.0f;
+                        smoothVelocityPitch = 0.0f;
+                    }
+
+                    lastCamYaw = currentHeadYaw;
+                    lastCamPitch = currentHeadPitch;
+
+                    currentVelocityYaw = smoothVelocityYaw;
+                    currentVelocityPitch = smoothVelocityPitch;
+                    isCurrentlyAttacking = isAttacking;
+
+                    // Smooth strafe tracking (player.xxa: +1.0 left 'A', -1.0 right 'D')
+                    smoothStrafe = Mth.lerp(0.20f, smoothStrafe, player.xxa);
+                    currentStrafe = smoothStrafe;
+                }
 
                 // ── Adaptive Breathing Sway & Movement Walk Bobbing (Option B) ──
                 float walkSpeed = player.walkAnimation.speed(partialTick);
@@ -288,33 +342,37 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 float stepWeaponYaw = 0.0f;
 
                 if (!isAttacking && moveIntensity > 0.01f) {
-                    float stepPhase = walkPos * (float) Math.PI;
+                    // Natural walking cadence (~1 step cycle per second, proportional to weapon sway_speed)
+                    float stepPhase = walkPos * 0.60f * handlingData.sway_speed;
 
-                    // Footstep vertical bobbing (dips on foot contact and rises, scaled by weapon weight and amplitude)
-                    stepBobY = -Math.abs(Mth.sin(stepPhase)) * moveIntensity * (handlingData.sway_amplitude * 0.90f) * handlingData.weight;
+                    // Footstep vertical bobbing (subtle dip and rebound on footstep impacts)
+                    stepBobY = -Math.abs(Mth.sin(stepPhase)) * moveIntensity * (handlingData.sway_amplitude * 0.45f) * handlingData.weight;
 
-                    // Footstep horizontal weight shift (sways left/right between footsteps)
-                    stepSwayX = Mth.sin(stepPhase) * moveIntensity * (handlingData.sway_amplitude * 0.65f);
+                    // Footstep horizontal weight shift (sways gently between left and right foot)
+                    stepSwayX = Mth.sin(stepPhase) * moveIntensity * (handlingData.sway_amplitude * 0.35f);
 
                     // Forward-backward subtle inertia displacement
-                    stepBobZ = -Math.abs(Mth.cos(stepPhase)) * moveIntensity * (handlingData.sway_amplitude * 0.30f) * handlingData.weight;
+                    stepBobZ = -Math.abs(Mth.cos(stepPhase)) * moveIntensity * (handlingData.sway_amplitude * 0.15f) * handlingData.weight;
 
                     // Step inertia roll on arms
                     float handTiltMult = handlingData.hand_inertia_tilt > 0.0f ? handlingData.hand_inertia_tilt : 0.5f;
-                    stepHandRoll = Mth.sin(stepPhase) * moveIntensity * 0.022f * handTiltMult;
+                    stepHandRoll = Mth.sin(stepPhase) * moveIntensity * 0.025f * handTiltMult * handlingData.weight;
 
-                    // Step inertia pitch and yaw on weapons
+                    // Step inertia pitch and yaw on weapons (in rhythm with footstep dip and sway)
                     float wepTiltMult = handlingData.weapon_inertia_tilt > 0.0f ? handlingData.weapon_inertia_tilt : 1.0f;
-                    stepWeaponPitch = Mth.cos(stepPhase * 2.0f) * moveIntensity * 0.018f * wepTiltMult * handlingData.weight;
-                    stepWeaponYaw = Mth.sin(stepPhase) * moveIntensity * 0.025f * wepTiltMult;
+                    stepWeaponPitch = -Math.abs(Mth.sin(stepPhase)) * moveIntensity * 0.020f * wepTiltMult * handlingData.weight;
+                    stepWeaponYaw = Mth.sin(stepPhase) * moveIntensity * 0.025f * wepTiltMult * handlingData.weight;
                 }
+                currentStepWeaponPitch = stepWeaponPitch;
+                currentStepWeaponYaw = stepWeaponYaw;
 
                 String name = bone.getName();
 
-                // ── Body: lock to camera + dampened pitch + pivot correction + backward pushback + handling sway ──
+                // Align torso directly to camera look direction (frameYawDiff) both when standing still
+                // and moving, eliminating Minecraft's 50-degree standing yBodyRot delay.
+                // Arms and weapons remain governed by smooth, calibrated procedural camera/mouse inertia!
                 if (name.equals("body") || name.equals("torso")) {
-                    // Full yaw rotation so arms follow horizontal look
-                    bone.setRotY(bone.getRotY() + usedYawRad);
+                    bone.setRotY(bone.getRotY() + frameYawDiff);
 
                     // Dampened pitch: arms only follow a fraction of vertical look,
                     // keeping them visible even at extreme up/down angles.
@@ -329,13 +387,13 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     bone.setPosY(bone.getPosY() + deltaY);
 
                     // Project Z displacement along the yaw to prevent lateral slide
-                    float adjustedDeltaZ = deltaZ * (float) Math.cos(usedYawRad);
-                    float adjustedDeltaX = deltaZ * (float) Math.sin(usedYawRad);
+                    float adjustedDeltaZ = deltaZ * (float) Math.cos(frameYawDiff);
+                    float adjustedDeltaX = deltaZ * (float) Math.sin(frameYawDiff);
                     bone.setPosZ(bone.getPosZ() + adjustedDeltaZ);
                     bone.setPosX(bone.getPosX() + adjustedDeltaX);
 
-                    // Smooth crouch arm drop
-                    bone.setPosY(bone.getPosY() + smoothCrouchOffset);
+                    // Smooth crouch arm drop (sub-tick interpolated to eliminate jitter)
+                    bone.setPosY(bone.getPosY() + usedCrouchOffset);
 
                     // ── Obstacle Pushback: linear backward retraction along camera view line ──
                     float pushbackY = 0.0f;
@@ -343,8 +401,8 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                         float pushbackUnits = usedPushbackBack * 16.0f;
                         float pushbackH = pushbackUnits * (float) Math.cos(bodyPitchRad);
                         pushbackY = pushbackUnits * (float) Math.sin(bodyPitchRad);
-                        float pushbackZ = pushbackH * (float) Math.cos(usedYawRad);
-                        float pushbackX = pushbackH * (float) Math.sin(usedYawRad);
+                        float pushbackZ = pushbackH * (float) Math.cos(frameYawDiff);
+                        float pushbackX = pushbackH * (float) Math.sin(frameYawDiff);
 
                         bone.setPosY(bone.getPosY() + pushbackY);
                         bone.setPosZ(bone.getPosZ() + pushbackZ);
@@ -361,7 +419,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     bone.setPosZ(bone.getPosZ() + totalHandlingZ);
 
                     // Save the total Y offset applied by this modifier for CameraHeightSyncModifier to subtract later
-                    float totalYOffset = deltaY + smoothCrouchOffset + totalHandlingY + pushbackY;
+                    float totalYOffset = deltaY + usedCrouchOffset + totalHandlingY + pushbackY;
                     ClientCombatState state = ComboManager.getState(player);
                     if (state != null) {
                         if (name.equals("body")) {
@@ -371,33 +429,58 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 }
 
                 // ── Arms: outward yaw spread + hand inertia + lateral obstacle tuck + step roll ─────
+                float handTilt = handlingData.hand_inertia_tilt > 0.0f ? handlingData.hand_inertia_tilt : handlingData.inertia_tilt;
+                float weight = handlingData.weight > 0.0f ? handlingData.weight : 1.0f;
+                // Soften inertia response during attacks so swings remain snappy
+                float handMult = isAttacking ? 0.25f : 1.0f;
+
+                // Inertia angular offsets for the arm (in radians)
+                // Tuned to responsive AAA degrees before converting to radians
+                float armYawLagDeg = Mth.clamp(currentVelocityYaw * handTilt * 12.0f * handMult, -15.0f, 15.0f);
+                float armPitchLagDeg = Mth.clamp(-currentVelocityPitch * handTilt * 10.0f * handMult, -12.0f, 12.0f);
+                float armRollLagDeg = Mth.clamp(-currentVelocityYaw * handTilt * 14.0f * handMult, -14.0f, 14.0f);
+
+                // Strafe inertia: opposing lateral movement (intensity scales directly with weight)
+                float strafeArmSwayX = -currentStrafe * 1.8f * handTilt * weight * handMult;
+                float strafeArmRollDeg = currentStrafe * 6.0f * handTilt * weight * handMult;
+                float strafeArmYawDeg = -currentStrafe * 2.5f * handTilt * weight * handMult;
+
+                float armYawLagRad = (float) Math.toRadians(armYawLagDeg + strafeArmYawDeg);
+                float armPitchLagRad = (float) Math.toRadians(armPitchLagDeg);
+                float armRollLagRad = (float) Math.toRadians(armRollLagDeg + strafeArmRollDeg);
+
+                // Lateral spatial sway (drags arm left/right and up/down on screen)
+                float armSwayX = Mth.clamp(currentVelocityYaw * handTilt * 3.5f * handMult, -2.5f, 2.5f);
+                float totalSwayX = Mth.clamp(armSwayX + strafeArmSwayX, -3.5f, 3.5f);
+                float armSwayY = Mth.clamp(-currentVelocityPitch * handTilt * 2.5f * handMult, -2.5f, 2.5f);
+
                 boolean isRightHand = player.getMainArm() == HumanoidArm.RIGHT;
                 if (name.equals("right_arm")) {
                     float tuckInUnits = isRightHand ? (usedPushbackInward * 16.0f) : 0.0f;
                     float tuckRatio = isRightHand ? Mth.clamp(usedPushbackInward / 0.20f, 0.0f, 1.0f) : 0.0f;
                     // In Minecraft player model, right arm shoulder is at X = -5.0. Moving +X shifts inward to chest center (X = 0).
-                    bone.setPosX(bone.getPosX() + tuckInUnits);
+                    bone.setPosX(bone.getPosX() + tuckInUnits + totalSwayX);
+                    bone.setPosY(bone.getPosY() + armSwayY);
+
                     // Tucking closes the outward yaw flare (ARM_OUTWARD_YAW_RAD is +10 deg)
                     float effectiveOutward = ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
-                    bone.setRotY(bone.getRotY() + effectiveOutward);
-                    bone.setRotZ(bone.getRotZ() + lookVelocityYaw * handlingData.hand_inertia_tilt + stepHandRoll);
+                    bone.setRotY(bone.getRotY() + effectiveOutward + armYawLagRad);
+                    bone.setRotX(bone.getRotX() + armPitchLagRad);
+                    bone.setRotZ(bone.getRotZ() + armRollLagRad + stepHandRoll);
                 } else if (name.equals("left_arm")) {
                     float tuckInUnits = !isRightHand ? (usedPushbackInward * 16.0f) : 0.0f;
                     float tuckRatio = !isRightHand ? Mth.clamp(usedPushbackInward / 0.20f, 0.0f, 1.0f) : 0.0f;
                     // In Minecraft player model, left arm shoulder is at X = +5.0. Moving -X shifts inward to chest center (X = 0).
-                    bone.setPosX(bone.getPosX() - tuckInUnits);
-                    float effectiveOutward = ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
-                    bone.setRotY(bone.getRotY() - effectiveOutward);
-                    bone.setRotZ(bone.getRotZ() + lookVelocityYaw * handlingData.hand_inertia_tilt + stepHandRoll);
-                }
+                    bone.setPosX(bone.getPosX() - tuckInUnits + totalSwayX);
+                    bone.setPosY(bone.getPosY() + armSwayY);
 
-                // ── Weapons: weapon inertia + step pitch/yaw ─────────────
-                if (name.equals("right_item") || name.equals("left_item")) {
-                    bone.setRotX(bone.getRotX() + lookVelocityPitch * handlingData.weapon_inertia_tilt + stepWeaponPitch);
-                    bone.setRotY(bone.getRotY() + lookVelocityYaw * handlingData.weapon_inertia_tilt + stepWeaponYaw);
+                    float effectiveOutward = ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
+                    bone.setRotY(bone.getRotY() - effectiveOutward + armYawLagRad);
+                    bone.setRotX(bone.getRotX() + armPitchLagRad);
+                    bone.setRotZ(bone.getRotZ() + armRollLagRad + stepHandRoll);
                 }
             }
         }
-        return super.get3DTransform(bone);
+        return bone;
     }
 }
