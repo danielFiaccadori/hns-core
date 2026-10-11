@@ -37,6 +37,7 @@
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.MAGIC": "Magic damage",
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT.@Tooltip": "Changes the color of the damage flash when no specific damage type is dealt.",
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT": "Default damage",
+  "text.autoconfig.hackersandslashers.option.clientConfig.first_person_animation_fov.@Tooltip": "Field of View used when rendering the player model during first-person animations.",
+  "text.autoconfig.hackersandslashers.option.clientConfig.first_person_animation_fov": "First-Person Animation FOV",
   "key.hackersandslashers.dodge": "Dodge"
-
 }

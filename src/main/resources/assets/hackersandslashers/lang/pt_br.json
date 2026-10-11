@@ -17,5 +17,6 @@
   "text.autoconfig.hackersandslashers.option.clientConfig.stealtho_meter_style": "Estilo do furtivômetro",
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst.@Tooltip": "Ativa o efeito de burst ao causar um acerto crítico.",
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst": "Ativar efeito de burst",
-
+  "text.autoconfig.hackersandslashers.option.clientConfig.first_person_animation_fov.@Tooltip": "Campo de visão usado ao renderizar o jogador durante animações em primeira pessoa.",
+  "text.autoconfig.hackersandslashers.option.clientConfig.first_person_animation_fov": "FOV da animação em 1ª pessoa"
 }

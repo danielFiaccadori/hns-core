@@ -40,12 +40,8 @@
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
         "onBash": "hackersandslashers:bash",
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_generic_oh"
-        },
-        "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_generic_dh"
-        },
+        "oneHanded": {},
+        "dualHanded": {},
         "twoHanded": {},
         "mounted": {
             "onIdle": "hackersandslashers:two_handed_mounted_idle",
@@ -68,6 +64,7 @@
                     "trailParticle": "hackersandslashers:trail_base",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_trident_strong_thrust",
+                        "charge_animation": "hackersandslashers:charge_generic_oh",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2
                     },

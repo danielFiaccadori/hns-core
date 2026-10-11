@@ -5,8 +5,11 @@ import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -14,6 +17,35 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 @OnlyIn(Dist.CLIENT)
 public class ClientMovementHelper {
+
+    /**
+     * Calculates the frame-interpolated world position where the player should be attached to the target mob.
+     * Continuously interpolates mob translation and rotation using partialTick for 60/144+ FPS precision.
+     */
+    public static Vec3 getInterpolatedGrapplePos(LivingEntity target, Vec3 grappleLocalOffset, float partialTick) {
+        if (target == null) return Vec3.ZERO;
+        
+        double targetX = Mth.lerp(partialTick, target.xo, target.getX());
+        double targetY = Mth.lerp(partialTick, target.yo, target.getY());
+        double targetZ = Mth.lerp(partialTick, target.zo, target.getZ());
+        
+        if (grappleLocalOffset != null) {
+            float targetYaw = Mth.rotLerp(partialTick, target.yBodyRotO, target.yBodyRot);
+            float currentRads = -targetYaw * ((float)Math.PI / 180.0F);
+            Vec3 worldOffset = grappleLocalOffset.yRot(currentRads);
+            return new Vec3(targetX + worldOffset.x, targetY + worldOffset.y, targetZ + worldOffset.z);
+        }
+        
+        return new Vec3(targetX, targetY + (target.getBbHeight() * 0.6), targetZ);
+    }
+
+    /**
+     * Calculates the frame-interpolated eye position of the grappled player.
+     */
+    public static Vec3 getInterpolatedGrappleEyePos(Player player, LivingEntity target, Vec3 grappleLocalOffset, float partialTick) {
+        Vec3 pos = getInterpolatedGrapplePos(target, grappleLocalOffset, partialTick);
+        return player != null ? pos.add(0, player.getEyeHeight(), 0) : pos;
+    }
 
     /**
      * Aplica um impulso ao jogador e aciona todos os efeitos visuais associados a dashes rápidos
@@ -39,7 +71,7 @@ public class ClientMovementHelper {
             double offsetY = (mc.level.random.nextDouble() - 0.5) * 0.4;
             double offsetZ = (mc.level.random.nextDouble() - 0.5) * 0.4;
             
-            mc.level.addParticle(net.dndats.hackersandslashers.common.setup.ModParticles.ACTION_SMOKE.get(),
+            mc.level.addParticle(ModParticles.ACTION_SMOKE.get(),
                     player.getX() + offsetX,
                     player.getY() + 0.1 + offsetY,
                     player.getZ() + offsetZ,

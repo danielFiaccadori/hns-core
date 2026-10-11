@@ -44,13 +44,10 @@
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onSprint": "hackersandslashers:hns_rapier_sprint",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+        "onGrappleMove": "hackersandslashers:hns_one_handed_grapple_move",
         "onParry": "hackersandslashers:parry_generic",
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
-        "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
+        "oneHanded": {},
+        "dualHanded": {},
         "twoHanded": {},
         "onRoll": "hackersandslashers:roll_front",
         "mounted": {
@@ -75,6 +72,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
@@ -113,6 +111,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
@@ -151,6 +150,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
@@ -189,6 +189,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {

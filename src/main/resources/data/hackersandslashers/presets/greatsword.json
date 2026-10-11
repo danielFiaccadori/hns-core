@@ -51,12 +51,8 @@
             "onWalk": "hackersandslashers:two_handed_mounted_walk",
             "onSprint": "hackersandslashers:two_handed_mounted_sprint"
         },
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:hns_mace_power_attack_charge"
-        },
-        "dualHanded": {
-            "onPowerCharge": "hackersandslashers:hns_mace_power_attack_charge"
-        },
+        "oneHanded": {},
+        "dualHanded": {},
         "onRoll": "hackersandslashers:roll_front",
         "twoHanded": {},
         "onAirDash": "hackersandslashers:hns_greatsword_dash",
@@ -81,6 +77,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "charge_animation": "hackersandslashers:hns_mace_power_attack_charge",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -112,6 +109,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "charge_animation": "hackersandslashers:hns_mace_power_attack_charge",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {

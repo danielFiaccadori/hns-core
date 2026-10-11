@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatSta
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 public class CameraHeightSyncModifier extends AbstractModifier {
@@ -41,8 +42,8 @@ public class CameraHeightSyncModifier extends AbstractModifier {
             }
 
             float posYOffset = boneY / 16.0f;
-            // A posição Z na animação (Blockbench) para frente é geralmente negativa (-Z).
-            // Como nosso cálculo no Mixin espera valores positivos para ir para frente, invertemos aqui:
+            // The Z position in Blockbench animations is typically negative (-Z) for forward.
+            // Invert here so positive values represent forward motion:
             float posZOffset = -bone.getPosZ() / 16.0f;
             float pitch = bone.getRotX();
 
@@ -52,14 +53,16 @@ public class CameraHeightSyncModifier extends AbstractModifier {
 
             if (state != null) {
                 if (state.currentRootMotionAnim != null) {
-                    // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double
-                    // jump.
+                    // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double jump
                     state.currentCameraYOffset = 0f;
                     state.currentCameraZOffset = 0f;
                 } else {
-                    // Physical Root Motion is OFF: apply Visual Camera Sync!
-                    state.currentCameraYOffset = posYOffset + rotYOffset;
-                    state.currentCameraZOffset = posZOffset + rotZOffset;
+                    // Physical Root Motion is OFF: apply Visual Camera Sync with softened intensity.
+                    // Scaled down significantly on the Y axis for smoother, less intense motion.
+                    float rawY = (posYOffset + rotYOffset) * 0.35f;
+                    float rawZ = (posZOffset + rotZOffset) * 0.65f;
+                    state.currentCameraYOffset = Mth.clamp(rawY, -0.20f, 0.20f);
+                    state.currentCameraZOffset = Mth.clamp(rawZ, -0.25f, 0.45f);
                     state.lastCameraOffsetUpdateTick = player.tickCount;
                 }
             }

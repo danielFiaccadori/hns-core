@@ -107,6 +107,7 @@ public class CombatParkourHandler {
                         state.currentLastAttackComboTicker = 0;
                         state.grappleBasicAttackCount = 0;
                         state.grapplePowerAttackCount = 0;
+                        state.initialBoneMatrix = null;
                         Vec3 diff = player.position().subtract(target.position());
                         double distance = diff.horizontalDistance();
                         double minDistance = (player.getBbWidth() + target.getBbWidth()) / 2.0;
@@ -119,15 +120,15 @@ public class CombatParkourHandler {
                             diff = new Vec3(diff.x, 0, diff.z).normalize().scale(maxDistance).add(0, diff.y, 0);
                         }
                         
-                        // Store the offset in local space relative to the target's rotation
-                        float rads = target.getYRot() * (float)Math.PI / 180F;
+                        // Store the offset in local space relative to the target's body rotation
+                        float rads = target.yBodyRot * (float)Math.PI / 180F;
                         state.grappleLocalOffset = diff.yRot(rads);
-                        state.lastTargetYRot = target.getYRot();
+                        state.lastTargetYRot = target.yBodyRot;
+                        state.attachedBonePath = null;
+                        state.boneLocalOffset = null;
                         
-                        // Check if player is behind the mob (dot product < 0.0 means behind 180 deg)
-                        Vec3 mobLook = Vec3.directionFromRotation(0, target.yBodyRot).normalize();
-                        Vec3 mobToPlayer = new Vec3(diff.x, 0, diff.z).normalize();
-                        boolean isBehind = mobToPlayer.dot(mobLook) < 0.0;
+                        // Check if player is behind the mob (in local space: Z+ is front, Z- is back)
+                        boolean isBehind = state.grappleLocalOffset.z < 0;
                         
                         PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(target.getId(), true, isBehind));
                     }
@@ -137,20 +138,48 @@ public class CombatParkourHandler {
             // Dead entity check
             if (state.grappledEntity != null && !state.grappledEntity.isAlive()) {
                 state.grappledEntity = null;
+                state.attachedBonePath = null;
+                state.boneLocalOffset = null;
+                state.initialBoneMatrix = null;
                 PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
             }
 
             // Grapple Tick
             if (isJumping && state.grappledEntity != null) {
                 double maxDist = state.grappledEntity.getBbHeight() + state.grappledEntity.getBbWidth() + 4.0;
-                if (state.grappledEntity.distanceToSqr(player) > maxDist * maxDist || net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() <= 0) {
-                    // Target got too far or energy depleted, break grapple
+                if (state.grappledEntity.distanceToSqr(player) > maxDist * maxDist) {
+                    // Target got too far, break grapple normally
                     state.grappledEntity = null;
+                    state.attachedBonePath = null;
+                    state.boneLocalOffset = null;
+                    state.initialBoneMatrix = null;
+                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
+                } else if (net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() <= 0) {
+                    // Energy depleted, LAUNCH the player!
+                    Vec3 launchVector = state.currentGrappleVelocity;
+                    if (launchVector != null && launchVector.lengthSqr() > 0.001) {
+                        double len = launchVector.length();
+                        if (len > 1.5) launchVector = launchVector.normalize().scale(1.5);
+                        launchVector = launchVector.add(0, 0.4, 0);
+                        player.setDeltaMovement(launchVector);
+                    } else {
+                        player.setDeltaMovement(player.getLookAngle().scale(-0.5).add(0, 0.3, 0));
+                    }
+                    
+                    state.grappledEntity = null;
+                    state.attachedBonePath = null;
+                    state.boneLocalOffset = null;
+                    state.initialBoneMatrix = null;
                     PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
                 } else {
-                    if (state.grappleTicks > 0 && state.grappleTicks % 40 == 0) {
-                        net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.consumeEnergy(1.0f);
+                    float baseDrain = 0.05f;
+                    if (state.grappledEntity.swinging) {
+                        baseDrain = 0.4f;
+                    } else if (state.grappledEntity.position().distanceToSqr(state.grappledEntity.xOld, state.grappledEntity.yOld, state.grappledEntity.zOld) > 0.0001) {
+                        baseDrain = 0.15f;
                     }
+                    
+                    net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.consumeEnergy(baseDrain);
                     state.grappleTicks++;
                 }
             }
@@ -174,6 +203,9 @@ public class CombatParkourHandler {
                 }
                 
                 state.grappledEntity = null;
+                state.attachedBonePath = null;
+                state.boneLocalOffset = null;
+                state.initialBoneMatrix = null;
                 PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(0, false, false));
             }
 

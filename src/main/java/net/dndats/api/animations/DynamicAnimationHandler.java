@@ -127,7 +127,7 @@ public class DynamicAnimationHandler {
         String animPathTp = "idle";
         String animPathFp = "idle";
 
-        WeaponStatOverride customIdle = ItemHelper.resolvePresetStats(mainHand);
+        WeaponStatOverride customIdle = ItemHelper.resolvePresetStats(mainHand, player);
 
         boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
         boolean isCrouching = player.isCrouching();
@@ -150,18 +150,41 @@ public class DynamicAnimationHandler {
         // Force disable sprint state visually if performing these actions
         boolean isSprinting = player.isSprinting() && !isDefending && !isAction && !isUsingItem;
 
-        if (customIdle != null && customIdle.stances != null && customIdle.stances.onIdle != null) {
+        if (customIdle != null && customIdle.stances != null) {
             var stances = customIdle.stances;
             
             ClientCombatState state = ComboManager.getState(player);
             boolean isGrappling = state != null && state.grappledEntity != null;
+            boolean isVaulting = state != null && state.vaultAnimStartTick != -1;
+            boolean isDodging = PlayerHelper.isDodging(player);
             
-            if (isGrappling && stances.getOnGrappleHold(player, false) != null) {
-                animPathTp = stances.getOnGrappleHold(player, false);
-                animPathFp = stances.getOnGrappleHold(player, true);
+            if (isGrappling) {
+                if (isMoving && stances.getOnGrappleMove(player, false) != null) {
+                    animPathTp = stances.getOnGrappleMove(player, false);
+                    animPathFp = stances.getOnGrappleMove(player, true);
+                } else if (stances.getOnGrappleHold(player, false) != null) {
+                    animPathTp = stances.getOnGrappleHold(player, false);
+                    animPathFp = stances.getOnGrappleHold(player, true);
+                } else {
+                    animPathTp = stances.getOnIdle(player, false);
+                    animPathFp = stances.getOnIdle(player, true);
+                }
+            } else if (isVaulting) {
+                animPathTp = stances.getOnVault(player, false);
+                animPathFp = stances.getOnVault(player, true);
+            } else if (isDodging) {
+                boolean inAir = !player.onGround();
+                boolean isParrying = PlayerHelper.isParrying(player);
+                if (isParrying) {
+                    animPathTp = inAir ? stances.getOnAirDash(player, false) : stances.getOnDash(player, false);
+                    animPathFp = inAir ? stances.getOnAirDash(player, true) : stances.getOnDash(player, true);
+                } else {
+                    animPathTp = inAir ? stances.getOnAirRoll(player, false) : stances.getOnRoll(player, false);
+                    animPathFp = inAir ? stances.getOnAirRoll(player, true) : stances.getOnRoll(player, true);
+                }
             } else if (isUsingItem) {
                 animPathTp = stances.getOnItemUse(player, false) != null ? stances.getOnItemUse(player, false) : "idle";
-                animPathFp = stances.getOnItemUse(player, true) != null ? stances.getOnItemUse(player, true) : "idle";
+                animPathFp = stances.getOnItemUse(player, true) != null ? stances.getOnItemUse(player, true) : stances.getOnIdle(player, true);
             } else if (isCrouching) {
                 animPathTp = stances.getOnSneak(player, false);
                 animPathFp = stances.getOnSneak(player, true);
@@ -186,11 +209,12 @@ public class DynamicAnimationHandler {
             }
         }
 
-        // Se o jogador estiver agachado e atacar, ou estiver agachado e usar parry/block,
-        // voltamos a pose para "idle" para não conflitar com a animação da layer superior.
-        if (isCrouching && ((attackLayer != null && attackLayer.isActive()) || isDefending || isUsingItem)) {
+        // If the player is crouching and attacks, reset pose to "idle" so attackLayer takes full control.
+        if (isCrouching && attackLayer != null && attackLayer.isActive()) {
             animPathTp = "idle";
             animPathFp = "idle";
+        } else if (isCrouching && isDefending) {
+            animPathTp = "idle";
         }
         if (animPathTp == null) animPathTp = "idle";
         

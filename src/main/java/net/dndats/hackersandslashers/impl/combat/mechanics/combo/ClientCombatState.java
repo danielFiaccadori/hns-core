@@ -68,10 +68,17 @@ public class ClientCombatState {
 
     public LivingEntity grappledEntity = null;
     public int grappleTicks = 0;
-    public Vec3 grappleLocalOffset = null;
+    public Vec3 grappleLocalOffset = null; // offset from mob center (body space)
+    public String attachedBonePath = null;
+    public Vec3 boneLocalOffset = null; // offset from bone center (bone space)
+    public float targetBoneRoll = 0f;
+    public float targetBonePitch = 0f;
     public float lastTargetYRot = 0f;
     public int grappleBasicAttackCount = 0;
     public int grapplePowerAttackCount = 0;
+    public Vec3 lastGrappleBoneWorldPos = null;
+    public Vec3 currentGrappleVelocity = Vec3.ZERO;
+    public org.joml.Matrix4f initialBoneMatrix = null;
 
     public int powerComboOffset = 0;
     public boolean queuedAttack = false;
@@ -89,6 +96,13 @@ public class ClientCombatState {
         queuedAttack = false;
         queuedPowerAttack = false;
         pendingTarget = null;
+        attachedBonePath = null;
+        boneLocalOffset = null;
+        targetBoneRoll = 0f;
+        targetBonePitch = 0f;
+        lastGrappleBoneWorldPos = null;
+        currentGrappleVelocity = Vec3.ZERO;
+        initialBoneMatrix = null;
         
         chargeBlendWeight = 0.0f;
     }

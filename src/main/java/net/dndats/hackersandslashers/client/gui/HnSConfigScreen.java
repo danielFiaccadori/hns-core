@@ -27,12 +27,14 @@ public class HnSConfigScreen extends Screen {
     private String flashFireHex;
     private String flashMagicHex;
     private String flashDefaultHex;
+    private double firstPersonAnimationFov;
     
     // UI elements
     private EditBox criticalColorBox;
     private EditBox fireColorBox;
     private EditBox magicColorBox;
     private EditBox defaultColorBox;
+    private EditBox fpFovBox;
 
     private static final ResourceLocation BACKGROUND_TEXTURE = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/config_background.png");
     private static final ResourceLocation LOGO_TEXTURE = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/logo.png");
@@ -72,6 +74,7 @@ public class HnSConfigScreen extends Screen {
         this.flashFireHex = Integer.toHexString(ClientConfig.DAMAGE_FLASH_FIRE.get()).toUpperCase();
         this.flashMagicHex = Integer.toHexString(ClientConfig.DAMAGE_FLASH_MAGIC.get()).toUpperCase();
         this.flashDefaultHex = Integer.toHexString(ClientConfig.DAMAGE_FLASH_DEFAULT.get()).toUpperCase();
+        this.firstPersonAnimationFov = ClientConfig.FIRST_PERSON_ANIMATION_FOV.get();
     }
 
     @Override
@@ -149,6 +152,11 @@ public class HnSConfigScreen extends Screen {
         defaultColorBox.setValue(flashDefaultHex);
         visualsWidgets.add(this.addRenderableWidget(defaultColorBox));
 
+        fpFovBox = new EditBox(this.font, col2 + 65, contentStartY + ySpacing * 4, 85, 20, Component.empty());
+        fpFovBox.setValue(String.format(java.util.Locale.US, "%.1f", firstPersonAnimationFov));
+        fpFovBox.setFilter(s -> s.isEmpty() || s.matches("\\d*\\.?\\d*"));
+        visualsWidgets.add(this.addRenderableWidget(fpFovBox));
+
         // --- STEALTH WIDGETS ---
         stealthWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY, 150, 20, 
             Component.literal("Stealth UI: " + stealthoMeterStyle.name()), btn -> {
@@ -202,6 +210,10 @@ public class HnSConfigScreen extends Screen {
         try { ClientConfig.DAMAGE_FLASH_FIRE.set(Integer.parseInt(fireColorBox.getValue(), 16)); } catch (Exception e) {}
         try { ClientConfig.DAMAGE_FLASH_MAGIC.set(Integer.parseInt(magicColorBox.getValue(), 16)); } catch (Exception e) {}
         try { ClientConfig.DAMAGE_FLASH_DEFAULT.set(Integer.parseInt(defaultColorBox.getValue(), 16)); } catch (Exception e) {}
+        try {
+            double parsedFov = Double.parseDouble(fpFovBox.getValue());
+            ClientConfig.FIRST_PERSON_ANIMATION_FOV.set(Math.clamp(parsedFov, 30.0D, 150.0D));
+        } catch (Exception e) {}
         
         ClientConfig.SPEC.save();
         this.minecraft.setScreen(this.parent);
@@ -241,11 +253,12 @@ public class HnSConfigScreen extends Screen {
             int col2 = rightAreaStart + (rightAreaWidth * 3 / 4) - 75;
             
             int textY = 60;
-            int ySpacing = 30;
+            int ySpacing = 35;
             graphics.drawString(this.font, "Crit Hex:", col2, textY + 6, 0xFFFFFF);
             graphics.drawString(this.font, "Fire Hex:", col2, textY + 6 + ySpacing, 0xFFFFFF);
             graphics.drawString(this.font, "Magic Hex:", col2, textY + 6 + ySpacing * 2, 0xFFFFFF);
             graphics.drawString(this.font, "Dflt Hex:", col2, textY + 6 + ySpacing * 3, 0xFFFFFF);
+            graphics.drawString(this.font, "Anim FOV:", col2, textY + 6 + ySpacing * 4, 0xFFFFFF);
         }
     }
 }

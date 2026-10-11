@@ -44,11 +44,8 @@
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onSprint": "hackersandslashers:hns_katana_sprint",
         "onParry": "hackersandslashers:hns_dagger_parry",
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
+        "oneHanded": {},
         "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer",
             "onIdle": {
                 "third_person": "hackersandslashers:hns_dual_handed_katana_idle",
                 "first_person": "hackersandslashers:hns_dual_handed_katana_idle_fp"
@@ -181,6 +178,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -233,6 +231,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -285,6 +284,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -337,6 +337,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -392,6 +393,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "LEFT",
                         "attackMovespeedReduction": {
@@ -445,6 +447,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "LEFT",
                         "attackMovespeedReduction": {
@@ -498,6 +501,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -551,6 +555,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {

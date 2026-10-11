@@ -24,6 +24,9 @@ public class ClientConfig {
     public static final ModConfigSpec.BooleanValue ENABLE_CRITICAL_BURST;
     public static final ModConfigSpec.BooleanValue ENABLE_SPEEDLINES;
 
+    // First Person FOV
+    public static final ModConfigSpec.DoubleValue FIRST_PERSON_ANIMATION_FOV;
+
     // --- DEBUG ---
     public static final ModConfigSpec.BooleanValue DEBUG_MOB_DETECTION;
 
@@ -38,6 +41,9 @@ public class ClientConfig {
 
         BUILDER.push("Visuals");
         ENABLE_CUSTOM_DAMAGE_FLASH = BUILDER.define("enable_custom_damage_flash", true);
+        FIRST_PERSON_ANIMATION_FOV = BUILDER
+                .comment("Field of View used when rendering player model during first-person animations.")
+                .defineInRange("first_person_animation_fov", 100.0D, 30.0D, 150.0D);
         
         BUILDER.push("Damage Flash Colors");
         DAMAGE_FLASH_CRITICAL_HIT = BUILDER.defineInRange("critical_hit", 0xDFD7FC, 0x000000, 0xFFFFFF);

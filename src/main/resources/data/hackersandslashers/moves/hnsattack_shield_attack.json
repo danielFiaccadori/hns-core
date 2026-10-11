@@ -1,5 +1,5 @@
 {
     "animation": "hackersandslashers:hnsattack_shield_bash",
-    "hitType": "BLUNT",
+    "hitType": "ON_HIT",
     "isRootMotion": true
 }

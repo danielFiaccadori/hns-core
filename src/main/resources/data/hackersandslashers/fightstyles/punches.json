@@ -1,20 +1,11 @@
 {
     "stances": {
-        "onSprint": "hackersandslashers:one_handed_sprint",
-        "onSneak": "hackersandslashers:one_handed_sneak",
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
         "onVault": "roll_front",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
-        "oneHanded": {},
-        "dualHanded": {},
-        "twoHanded": {},
+        "onGrappleMove": "hackersandslashers:hns_one_handed_grapple_move",
         "onRoll": "hackersandslashers:roll_front",
-        "mounted": {
-            "onIdle": "hackersandslashers:one_handed_mounted_idle",
-            "onWalk": "hackersandslashers:one_handed_mounted_walk",
-            "onSprint": "hackersandslashers:one_handed_mounted_sprint"
-        },
         "onAirDash": "one_handed_dash",
         "onAirRoll": "hackersandslashers:roll_front"
     },

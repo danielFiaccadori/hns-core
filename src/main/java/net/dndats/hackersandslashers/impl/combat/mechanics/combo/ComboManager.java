@@ -1155,7 +1155,7 @@ public class ComboManager {
         if (override != null && override.moveset != null) {
             var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
             if (attackAction != null) {
-                int comboIndex = PlayerHelper.getComboIndex(player);
+                int comboIndex = PlayerHelper.getComboIndex(player) + getState(player).powerComboOffset;
                 boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
                 java.util.List<net.dndats.hackersandslashers.datapacks.models.WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                 if (!attackList.isEmpty()) {

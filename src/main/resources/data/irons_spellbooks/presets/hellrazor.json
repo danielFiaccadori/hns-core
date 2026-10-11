@@ -43,10 +43,18 @@
         "onWalk": "hackersandslashers:dual_handed_walk",
         "onSprint": "hackersandslashers:dual_handed_sprint",
         "onSneak": "hackersandslashers:dual_handed_sneak",
-        "onBash": "dual_handed_bash",
-        "onPowerChargeOneHanded": "hackersandslashers:charge_heavy",
-        "onPowerChargeDualHanded": "hackersandslashers:charge_heavy",
-        "onParry": "hackersandslashers:parry_generic"
+        "onBash": "hackersandslashers:bash",
+        "onParry": "hackersandslashers:parry_heavy",
+        "oneHanded": {},
+        "dualHanded": {},
+        "onRoll": "hackersandslashers:roll_front",
+        "twoHanded": {},
+        "mounted": {
+            "onIdle": "hackersandslashers:two_handed_mounted_idle",
+            "onWalk": "hackersandslashers:two_handed_mounted_walk",
+            "onSprint": "hackersandslashers:two_handed_mounted_sprint"
+        },
+        "onAirRoll": "hackersandslashers:roll_front"
     },
     "moveset": {
         "onGrappleAttack": {
@@ -67,6 +75,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
+                        "charge_animation": "hackersandslashers:charge_heavy",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -101,6 +110,7 @@
                     },
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
+                        "charge_animation": "hackersandslashers:charge_heavy",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {

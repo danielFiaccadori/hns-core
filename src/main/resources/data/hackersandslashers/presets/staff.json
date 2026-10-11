@@ -43,14 +43,11 @@
         "onSprint": "hackersandslashers:hns_staff_sprint",
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+        "onGrappleMove": "hackersandslashers:hns_one_handed_grapple_move",
         "onParry": "hackersandslashers:hns_staff_parry",
         "onBash": "hackersandslashers:bash",
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
-        "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
+        "oneHanded": {},
+        "dualHanded": {},
         "onRoll": "hackersandslashers:roll_front",
         "twoHanded": {},
         "mounted": {
@@ -75,6 +72,7 @@
                     "trailParticle": "hackersandslashers:trail_slash_pole",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "haste": 1,
@@ -118,6 +116,7 @@
                     "trailParticle": "hackersandslashers:trail_slash_pole",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "haste": 1,

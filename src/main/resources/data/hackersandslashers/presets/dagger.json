@@ -45,16 +45,13 @@
         "onWalk": "hackersandslashers:hns_dagger_walk",
         "onKickOff": "hackersandslashers:one_handed_kick_off",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+        "onGrappleMove": "hackersandslashers:hns_one_handed_grapple_move",
         "onUltimateStance": {
             "onUltimateStanceActivate": "hackersandslashers:dagger_ultimate_activate"
         },
         "onParry": "hackersandslashers:hns_dagger_parry",
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
-        "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_double_handed_backwards"
-        },
+        "oneHanded": {},
+        "dualHanded": {},
         "twoHanded": {},
         "onRoll": "hackersandslashers:roll_front",
         "mounted": {
@@ -68,66 +65,6 @@
     "moveset": {
         "hackersandslashers:hns_weapon_ultimate_attack_event": {
             "oneHanded": [
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
-                    "damage_multiplier": "1",
-                    "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
-                    "damage_multiplier": "1",
-                    "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
-                    "damage_multiplier": "1",
-                    "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
-                    "damage_multiplier": "1",
-                    "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
                     "damage_multiplier": "1",
@@ -223,38 +160,6 @@
                             }
                         ]
                     }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
-                    "used_hand": "LEFT",
-                    "damage_multiplier": "1",
-                    "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
-                    "used_hand": "RIGHT",
-                    "damage_multiplier": "1",
-                    "haste": "3",
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
                 }
             ]
         },
@@ -316,10 +221,11 @@
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
                     "damage_multiplier": "1",
-                    "haste": "1.5",
+                    "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
@@ -354,162 +260,11 @@
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
                     "damage_multiplier": "0.5",
-                    "haste": "1.5",
+                    "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
-                        "used_hand": "RIGHT",
-                        "damage_multiplier": 2,
-                        "attackMovespeedReduction": {
-                            "preAttack": 0.0,
-                            "duringAttack": 0.9,
-                            "postAttack": 0.0
-                        },
-                        "trailParticle": "hackersandslashers:trail_slash",
-                        "attackEvents": {
-                            "onAttackRelease": {
-                                "applyImpulse": {
-                                    "xyz": [
-                                        0.0,
-                                        0.0,
-                                        1.2
-                                    ],
-                                    "followCursorDirection": true
-                                }
-                            }
-                        }
-                    },
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
-                    "damage_multiplier": "0.5",
-                    "haste": "1.5",
-                    "trailParticle": "hackersandslashers:trail_slash",
-                    "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
-                        "used_hand": "RIGHT",
-                        "damage_multiplier": 2,
-                        "attackMovespeedReduction": {
-                            "preAttack": 0.0,
-                            "duringAttack": 0.9,
-                            "postAttack": 0.0
-                        },
-                        "trailParticle": "hackersandslashers:trail_slash",
-                        "attackEvents": {
-                            "onAttackRelease": {
-                                "applyImpulse": {
-                                    "xyz": [
-                                        0.0,
-                                        0.0,
-                                        1.2
-                                    ],
-                                    "followCursorDirection": true
-                                }
-                            }
-                        }
-                    },
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
-                    "damage_multiplier": "0.5",
-                    "haste": "1.5",
-                    "trailParticle": "hackersandslashers:trail_slash",
-                    "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
-                        "used_hand": "RIGHT",
-                        "damage_multiplier": 2,
-                        "attackMovespeedReduction": {
-                            "preAttack": 0.0,
-                            "duringAttack": 0.9,
-                            "postAttack": 0.0
-                        },
-                        "trailParticle": "hackersandslashers:trail_slash",
-                        "attackEvents": {
-                            "onAttackRelease": {
-                                "applyImpulse": {
-                                    "xyz": [
-                                        0.0,
-                                        0.0,
-                                        1.2
-                                    ],
-                                    "followCursorDirection": true
-                                }
-                            }
-                        }
-                    },
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
-                    "damage_multiplier": "0.5",
-                    "haste": "1.5",
-                    "trailParticle": "hackersandslashers:trail_slash",
-                    "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
-                        "used_hand": "RIGHT",
-                        "damage_multiplier": 2,
-                        "attackMovespeedReduction": {
-                            "preAttack": 0.0,
-                            "duringAttack": 0.9,
-                            "postAttack": 0.0
-                        },
-                        "trailParticle": "hackersandslashers:trail_slash",
-                        "attackEvents": {
-                            "onAttackRelease": {
-                                "applyImpulse": {
-                                    "xyz": [
-                                        0.0,
-                                        0.0,
-                                        1.2
-                                    ],
-                                    "followCursorDirection": true
-                                }
-                            }
-                        }
-                    },
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
-                    "damage_multiplier": "1",
-                    "haste": "0.5",
-                    "trailParticle": "hackersandslashers:trail_slash",
-                    "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
@@ -547,10 +302,11 @@
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
                     "used_hand": "LEFT",
                     "damage_multiplier": "2",
-                    "haste": "1.5",
+                    "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
+                        "charge_animation": "hackersandslashers:charge_double_handed_backwards",
                         "used_hand": "BOTH",
                         "damage_multiplier": 3,
                         "attackMovespeedReduction": {
@@ -586,10 +342,11 @@
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
                     "used_hand": "LEFT",
                     "damage_multiplier": "0.75",
-                    "haste": "1.5",
+                    "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
+                        "charge_animation": "hackersandslashers:charge_double_handed_backwards",
                         "used_hand": "BOTH",
                         "damage_multiplier": 3,
                         "attackMovespeedReduction": {
@@ -625,10 +382,11 @@
                     "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
                     "used_hand": "RIGHT",
                     "damage_multiplier": "0.75",
-                    "haste": "1.5",
+                    "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
+                        "charge_animation": "hackersandslashers:charge_double_handed_backwards",
                         "used_hand": "BOTH",
                         "damage_multiplier": 3,
                         "attackMovespeedReduction": {
@@ -664,88 +422,11 @@
                     "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
                     "used_hand": "RIGHT",
                     "damage_multiplier": "0.75",
-                    "haste": "1.5",
+                    "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
-                        "used_hand": "BOTH",
-                        "damage_multiplier": 3,
-                        "attackMovespeedReduction": {
-                            "preAttack": 0.0,
-                            "duringAttack": 0.9,
-                            "postAttack": 0.0
-                        },
-                        "trailParticle": "hackersandslashers:trail_slash",
-                        "attackEvents": {
-                            "onAttackRelease": {
-                                "applyImpulse": {
-                                    "xyz": [
-                                        0.0,
-                                        0.0,
-                                        1.2
-                                    ],
-                                    "followCursorDirection": true
-                                }
-                            }
-                        }
-                    },
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_leftswing",
-                    "used_hand": "LEFT",
-                    "damage_multiplier": "0.75",
-                    "haste": "1.5",
-                    "trailParticle": "hackersandslashers:trail_slash",
-                    "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_double_handed_stab",
-                        "used_hand": "BOTH",
-                        "damage_multiplier": 3,
-                        "attackMovespeedReduction": {
-                            "preAttack": 0.0,
-                            "duringAttack": 0.9,
-                            "postAttack": 0.0
-                        },
-                        "trailParticle": "hackersandslashers:trail_slash",
-                        "attackEvents": {
-                            "onAttackRelease": {
-                                "applyImpulse": {
-                                    "xyz": [
-                                        0.0,
-                                        0.0,
-                                        1.2
-                                    ],
-                                    "followCursorDirection": true
-                                }
-                            }
-                        }
-                    },
-                    "sounds": {
-                        "impact": [
-                            {
-                                "sound": "hackersandslashers:impact",
-                                "pitch": 1.0,
-                                "volume": 1.0
-                            }
-                        ]
-                    }
-                },
-                {
-                    "attack": "hackersandslashers:hnsattack_one_handed_light_rightswing",
-                    "used_hand": "RIGHT",
-                    "damage_multiplier": "0.75",
-                    "haste": "0.5",
-                    "trailParticle": "hackersandslashers:trail_slash",
-                    "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_double_handed_stab",
+                        "charge_animation": "hackersandslashers:charge_double_handed_backwards",
                         "used_hand": "BOTH",
                         "damage_multiplier": 3,
                         "attackMovespeedReduction": {

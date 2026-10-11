@@ -49,12 +49,8 @@
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
         "onParry": "hackersandslashers:hns_staff_parry",
         "onBash": "hackersandslashers:bash",
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
-        "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
+        "oneHanded": {},
+        "dualHanded": {},
         "twoHanded": {}
     },
     "moveset": {
@@ -91,6 +87,7 @@
                     "impact_sound": "hackersandslashers:impact",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "haste": 1,
@@ -148,6 +145,7 @@
                     "impact_sound": "hackersandslashers:impact",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "haste": 1,

@@ -40,12 +40,8 @@
         "onSneak": "hackersandslashers:one_handed_sneak",
         "onParry": "hackersandslashers:parry_generic",
         "onBash": "hackersandslashers:bash",
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
-        "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
+        "oneHanded": {},
+        "dualHanded": {},
         "twoHanded": {},
         "onRoll": "hackersandslashers:roll_front",
         "mounted": {
@@ -69,6 +65,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -116,6 +113,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -166,6 +164,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -214,6 +213,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_chakram_throw",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {

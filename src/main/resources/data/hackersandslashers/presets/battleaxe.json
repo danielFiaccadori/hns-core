@@ -51,12 +51,8 @@
             "onWalk": "hackersandslashers:battleaxe_ultimate_active_walk"
         },
         "onParry": "hackersandslashers:parry_heavy",
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_side"
-        },
-        "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_side"
-        },
+        "oneHanded": {},
+        "dualHanded": {},
         "onRoll": "hackersandslashers:roll_front",
         "twoHanded": {},
         "mounted": {
@@ -125,6 +121,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_leftswing_spin",
+                        "charge_animation": "hackersandslashers:charge_side",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
@@ -164,6 +161,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_dual_handed_leftswing_spin",
+                        "charge_animation": "hackersandslashers:charge_side",
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {

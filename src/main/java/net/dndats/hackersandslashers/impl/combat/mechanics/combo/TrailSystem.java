@@ -15,6 +15,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.dndats.hackersandslashers.config.ClientConfig;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.*;
@@ -731,6 +734,20 @@ public class TrailSystem {
             
             List<TrailInstance> instances = entry.getValue();
 
+            boolean isLocalPlayerFp = (mc.player != null && entityId == mc.player.getId() && mc.options.getCameraType().isFirstPerson());
+            Matrix4f savedProjection = null;
+
+            if (isLocalPlayerFp) {
+                for (RenderType rt : usedRenderTypes) {
+                    bufferSource.endBatch(rt);
+                }
+                usedRenderTypes.clear();
+
+                savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+                double fpFov = ClientConfig.FIRST_PERSON_ANIMATION_FOV.get();
+                mc.gameRenderer.resetProjectionMatrix(mc.gameRenderer.getProjectionMatrix(fpFov));
+            }
+
             boolean freezeEntityTrails = false;
             if (entityId != -1 && Minecraft.getInstance().player != null && entityId == Minecraft.getInstance().player.getId()) {
                 if (net.dndats.hackersandslashers.client.effects.HitStopManager.getRemainingTicks() > 0) {
@@ -1122,7 +1139,18 @@ public class TrailSystem {
                 }
             }
 
-            // Se a entidade não tem mais trails ativas, remove do mapa principal
+            if (isLocalPlayerFp) {
+                for (RenderType rt : usedRenderTypes) {
+                    bufferSource.endBatch(rt);
+                }
+                usedRenderTypes.clear();
+
+                if (savedProjection != null) {
+                    mc.gameRenderer.resetProjectionMatrix(savedProjection);
+                }
+            }
+
+            // If the entity has no active trails left, remove it from the main map
             if (instances.isEmpty()) {
                 entityIterator.remove();
             }

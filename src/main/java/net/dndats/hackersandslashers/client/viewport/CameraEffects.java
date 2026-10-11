@@ -1,20 +1,24 @@
 package net.dndats.hackersandslashers.client.viewport;
 
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 import java.util.Random;
 
-
 @OnlyIn(Dist.CLIENT)
 public class CameraEffects {
 
-
+    // ================= GRAPPLE =================
+    private static Vec3 smoothedGrapplePos = null;
+    private static float currentGrappleZoom = 0f;
 
     // ================= SHAKE =================
 
@@ -79,7 +83,9 @@ public class CameraEffects {
     private static float lastDodgePitch = 0f;
 
     // ================= HEIGHT SYNC =================
-    // Sincroniza a altura e a profundidade da câmera com as animações de ataque.
+    // Synchronizes camera height and depth with attack animations.
+    private static final float ANIM_Y_SMOOTH_SPEED = 0.12f;
+    private static final float ANIM_Z_SMOOTH_SPEED = 0.18f;
     private static float currentAnimYOffset = 0f;
     private static float currentAnimZOffset = 0f;
 
@@ -254,15 +260,32 @@ public class CameraEffects {
         }
 
         // --- Height Sync (Decay only in tick) ---
-        net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+        ClientCombatState state = ComboManager.getState(player);
         if (state != null) {
-            // Se a animação parou de atualizar o valor (já se passaram mais de 3 ticks desde o ultimo update)
+            // If the animation stopped updating the offset (more than 3 ticks elapsed)
             if (player.tickCount - state.lastCameraOffsetUpdateTick > 3) {
-                state.currentCameraYOffset = 0f; // Força decaimento
+                state.currentCameraYOffset = 0f; // Force decay
                 state.currentCameraZOffset = 0f;
+            }
+
+            lastGrappleRoll = currentGrappleRoll;
+            lastGrapplePitch = currentGrapplePitch;
+            if (state.grappledEntity != null && state.attachedBonePath != null) {
+                currentGrappleRoll = Mth.lerp(0.3f, currentGrappleRoll, state.targetBoneRoll);
+                currentGrapplePitch = Mth.lerp(0.3f, currentGrapplePitch, state.targetBonePitch);
+            } else {
+                currentGrappleRoll = Mth.lerp(0.3f, currentGrappleRoll, 0f);
+                if (Math.abs(currentGrappleRoll) < 0.1f) currentGrappleRoll = 0f;
+                currentGrapplePitch = Mth.lerp(0.3f, currentGrapplePitch, 0f);
+                if (Math.abs(currentGrapplePitch) < 0.1f) currentGrapplePitch = 0f;
             }
         }
     }
+
+    private static float currentGrappleRoll = 0f;
+    private static float lastGrappleRoll = 0f;
+    private static float currentGrapplePitch = 0f;
+    private static float lastGrapplePitch = 0f;
 
     // ================= RENDER (executa a cada frame) =================
 
@@ -299,6 +322,16 @@ public class CameraEffects {
                 event.setPitch(event.getPitch() + swayPitch);
             }
 
+            // --- Grapple Roll & Pitch ---
+            float grappleRoll = Mth.lerp(partialTicks, lastGrappleRoll, currentGrappleRoll);
+            if (grappleRoll != 0f) {
+                event.setRoll(event.getRoll() + grappleRoll);
+            }
+            float grapplePitch = Mth.lerp(partialTicks, lastGrapplePitch, currentGrapplePitch);
+            if (grapplePitch != 0f) {
+                event.setPitch(event.getPitch() + grapplePitch);
+            }
+
             // 3. Dash Tilt (Roll & Pitch)
             float dashRoll = Mth.lerp(partialTicks, lastDashRoll, currentDashRoll);
             float dashPitch = Mth.lerp(partialTicks, lastDashPitch, currentDashPitch);
@@ -313,19 +346,20 @@ public class CameraEffects {
 
         // 4. Height Sync (Anim Body Y and Z Offset)
         if (mc.options.getCameraType().isFirstPerson()) {
-            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(mc.player);
+            ClientCombatState state = ComboManager.getState(mc.player);
             if (state != null) {
-                // Smoothing at frame level
+                // Smoothing at frame level with gentle, cushioned rates
                 float targetY = state.currentCameraYOffset;
                 float targetZ = state.currentCameraZOffset;
                 if (Float.isNaN(targetY) || Float.isInfinite(targetY)) targetY = 0.0f;
                 if (Float.isNaN(targetZ) || Float.isInfinite(targetZ)) targetZ = 0.0f;
                 if (Float.isNaN(currentAnimYOffset) || Float.isInfinite(currentAnimYOffset)) currentAnimYOffset = 0.0f;
                 if (Float.isNaN(currentAnimZOffset) || Float.isInfinite(currentAnimZOffset)) currentAnimZOffset = 0.0f;
-                currentAnimYOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimYOffset, targetY);
-                currentAnimZOffset = net.minecraft.util.Mth.lerp(0.3f, currentAnimZOffset, targetZ);
+                currentAnimYOffset = Mth.lerp(ANIM_Y_SMOOTH_SPEED, currentAnimYOffset, targetY);
+                currentAnimZOffset = Mth.lerp(ANIM_Z_SMOOTH_SPEED, currentAnimZOffset, targetZ);
             }
         }
+
     }
 
     public static void applyFovEffects(ViewportEvent.ComputeFov event) {

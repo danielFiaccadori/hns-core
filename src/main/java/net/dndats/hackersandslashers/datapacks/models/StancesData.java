@@ -76,6 +76,8 @@ public class StancesData {
         
         /** Grapple hold animation identifier. */
         public StanceAnimation onGrappleHold;
+        /** Grapple move animation identifier. */
+        public StanceAnimation onGrappleMove;
         /** One-handed power attack charge animation identifier. */
         public StanceAnimation onPowerCharge;
         
@@ -178,91 +180,135 @@ public class StancesData {
             return getOnRoll(player, false);
         }
         public String getOnRoll(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onRoll", onRoll);
+            String anim = getContextualAnim(player, isFirstPerson, "onRoll", onRoll);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         public String getOnDash(Player player) {
             return getOnDash(player, false);
         }
         public String getOnDash(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onDash", onDash);
+            String anim = getContextualAnim(player, isFirstPerson, "onDash", onDash);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         public String getOnKickOff(Player player) {
             return getOnKickOff(player, false);
         }
         public String getOnKickOff(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onKickOff", onKickOff);
+            String anim = getContextualAnim(player, isFirstPerson, "onKickOff", onKickOff);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         public String getOnAirDash(Player player) {
             return getOnAirDash(player, false);
         }
         public String getOnAirDash(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onAirDash", onAirDash);
+            String anim = getContextualAnim(player, isFirstPerson, "onAirDash", onAirDash);
+            if (anim == null && isFirstPerson) {
+                String dash = getOnDash(player, true);
+                return dash != null ? dash : getOnIdle(player, true);
+            }
+            return anim;
         }
 
         public String getOnAirRoll(Player player) {
             return getOnAirRoll(player, false);
         }
         public String getOnAirRoll(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onAirRoll", onAirRoll);
+            String anim = getContextualAnim(player, isFirstPerson, "onAirRoll", onAirRoll);
+            if (anim == null && isFirstPerson) {
+                String roll = getOnRoll(player, true);
+                return roll != null ? roll : getOnIdle(player, true);
+            }
+            return anim;
         }
 
         public String getOnVault(Player player) {
             return getOnVault(player, false);
         }
         public String getOnVault(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onVault", onVault);
+            String anim = getContextualAnim(player, isFirstPerson, "onVault", onVault);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
-                public String getOnParry(Player player) {
+        public String getOnParry(Player player) {
             return getOnParry(player, false);
         }
         public String getOnParry(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onParry", onParry);
+            String anim = getContextualAnim(player, isFirstPerson, "onParry", onParry);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         public String getOnBash(Player player) {
             return getOnBash(player, false);
         }
         public String getOnBash(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onBash", onBash);
+            String anim = getContextualAnim(player, isFirstPerson, "onBash", onBash);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         public String getOnPowerCharge(Player player) {
             return getOnPowerCharge(player, false);
         }
         public String getOnPowerCharge(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onPowerCharge", onPowerCharge);
+            String anim = getContextualAnim(player, isFirstPerson, "onPowerCharge", onPowerCharge);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         public String getOnGrappleHold(Player player) {
             return getOnGrappleHold(player, false);
         }
         public String getOnGrappleHold(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onGrappleHold", onGrappleHold);
+            String anim = getContextualAnim(player, isFirstPerson, "onGrappleHold", onGrappleHold);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
+        }
+        
+        public String getOnGrappleMove(Player player) {
+            return getOnGrappleMove(player, false);
+        }
+        public String getOnGrappleMove(Player player, boolean isFirstPerson) {
+            String anim = getContextualAnim(player, isFirstPerson, "onGrappleMove", onGrappleMove);
+            if (anim == null && isFirstPerson) {
+                String hold = getOnGrappleHold(player, true);
+                return hold != null ? hold : getOnIdle(player, true);
+            }
+            return anim;
         }
         
         public String getOnItemUse(Player player) {
             return getOnItemUse(player, false);
         }
         public String getOnItemUse(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onItemUse", onItemUse);
+            String anim = getContextualAnim(player, isFirstPerson, "onItemUse", onItemUse);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         public String getOnItemRelease(Player player) {
             return getOnItemRelease(player, false);
         }
         public String getOnItemRelease(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onItemRelease", onItemRelease);
+            String anim = getContextualAnim(player, isFirstPerson, "onItemRelease", onItemRelease);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         public String getOnRightClickItem(Player player) {
             return getOnRightClickItem(player, false);
         }
         public String getOnRightClickItem(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onRightClickItem", onRightClickItem);
+            String anim = getContextualAnim(player, isFirstPerson, "onRightClickItem", onRightClickItem);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
         }
 
         /**
@@ -293,6 +339,7 @@ public class StancesData {
             if (json.has("onParry")) stances.onParry = StanceAnimation.fromJson(json.get("onParry"));
             
             if (json.has("onGrappleHold")) stances.onGrappleHold = StanceAnimation.fromJson(json.get("onGrappleHold"));
+            if (json.has("onGrappleMove")) stances.onGrappleMove = StanceAnimation.fromJson(json.get("onGrappleMove"));
             if (json.has("onPowerCharge")) stances.onPowerCharge = StanceAnimation.fromJson(json.get("onPowerCharge"));
             
             if (json.has("onItemUse")) stances.onItemUse = StanceAnimation.fromJson(json.get("onItemUse"));
@@ -364,6 +411,7 @@ public class StancesData {
             merged.onParry = this.onParry != null ? this.onParry.mergeWith(fallback.onParry) : fallback.onParry;
             
             merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold.mergeWith(fallback.onGrappleHold) : fallback.onGrappleHold;
+            merged.onGrappleMove = this.onGrappleMove != null ? this.onGrappleMove.mergeWith(fallback.onGrappleMove) : fallback.onGrappleMove;
             merged.onPowerCharge = this.onPowerCharge != null ? this.onPowerCharge.mergeWith(fallback.onPowerCharge) : fallback.onPowerCharge;
             merged.onItemUse = this.onItemUse != null ? this.onItemUse.mergeWith(fallback.onItemUse) : fallback.onItemUse;
             merged.onItemRelease = this.onItemRelease != null ? this.onItemRelease.mergeWith(fallback.onItemRelease) : fallback.onItemRelease;

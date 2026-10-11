@@ -2,10 +2,10 @@
     "weaponStyle": "SWORD",
     "handling": {
         "weight": 1.0,
-        "weapon_inertia_tilt": 2.0,
-        "hand_inertia_tilt": 0.5,
-        "momentum_speed": 0.85,
-        "sway_amplitude": 0.3,
+        "weapon_inertia_tilt": 0.2,
+        "hand_inertia_tilt": 0.2,
+        "momentum_speed": 0.2,
+        "sway_amplitude": 0.2,
         "sway_speed": 1,
         "crouch_drop": -2.0
     },
@@ -44,18 +44,15 @@
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
+        "onGrappleMove": "hackersandslashers:hns_one_handed_grapple_move",
         "mounted": {
             "onIdle": "hackersandslashers:one_handed_mounted_idle",
             "onWalk": "hackersandslashers:one_handed_mounted_walk",
             "onSprint": "hackersandslashers:one_handed_mounted_sprint"
         },
         "onParry": "hackersandslashers:hns_sword_parry",
-        "oneHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
-        "dualHanded": {
-            "onPowerCharge": "hackersandslashers:charge_slicer"
-        },
+        "oneHanded": {},
+        "dualHanded": {},
         "twoHanded": {},
         "onRoll": "hackersandslashers:roll_front",
         "onAirDash": "one_handed_dash",
@@ -204,6 +201,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -242,6 +240,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -283,6 +282,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -322,6 +322,7 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
+                        "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {

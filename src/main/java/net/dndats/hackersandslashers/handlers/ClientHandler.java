@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.handlers;
 
 import com.mojang.datafixers.util.Either;
+import com.mojang.math.Axis;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.dndats.api.animations.HnSPlayerActionController;
 import net.dndats.api.animations.HnSPlayerDefenseController;
@@ -8,6 +9,7 @@ import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
+import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
@@ -20,6 +22,7 @@ import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.TooltipAbility;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
@@ -43,8 +46,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -511,6 +516,41 @@ public class ClientHandler {
 
         // 3. Trava a animação de andar das pernas e braços
         entity.walkAnimation.setSpeed(0.0f);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onRenderPlayerGrapple(RenderLivingEvent.Pre<?, ?> event) {
+        if (event.getEntity() instanceof LocalPlayer player) {
+            ClientCombatState state = ComboManager.getState(player);
+            if (state != null && state.grappledEntity != null && state.grappledEntity.isAlive()) {
+                float partialTick = event.getPartialTick();
+                double renderX = Mth.lerp(partialTick, player.xo, player.getX());
+                double renderY = Mth.lerp(partialTick, player.yo, player.getY());
+                double renderZ = Mth.lerp(partialTick, player.zo, player.getZ());
+
+                Vec3 idealPos = ClientMovementHelper.getInterpolatedGrapplePos(state.grappledEntity, state.grappleLocalOffset, partialTick);
+                double dx = idealPos.x - renderX;
+                double dy = idealPos.y - renderY;
+                double dz = idealPos.z - renderZ;
+
+                event.getPoseStack().translate(dx, dy, dz);
+
+                if (state.attachedBonePath != null) {
+                    float roll = state.targetBoneRoll;
+                    float pitch = state.targetBonePitch;
+                    if (Math.abs(roll) > 0.1f || Math.abs(pitch) > 0.1f) {
+                        // Tilted around the waist/center of the player (approx 1.0 block high)
+                        event.getPoseStack().translate(0.0, 1.0, 0.0);
+                        
+                        // Minecraft's entity model renders Pitch inverted (positive = down), so we negate it for the visual model
+                        event.getPoseStack().mulPose(Axis.XP.rotationDegrees(-pitch));
+                        event.getPoseStack().mulPose(Axis.ZP.rotationDegrees(roll));
+                        
+                        event.getPoseStack().translate(0.0, -1.0, 0.0);
+                    }
+                }
+            }
+        }
     }
 
     @SubscribeEvent
