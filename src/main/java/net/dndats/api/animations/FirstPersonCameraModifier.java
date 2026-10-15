@@ -332,14 +332,11 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 if (Float.isNaN(breathY) || Float.isInfinite(breathY)) breathY = 0.0f;
                 if (Float.isNaN(breathX) || Float.isInfinite(breathX)) breathX = 0.0f;
 
-                // 2. Procedural Walk Bobbing & Step Sway (driven by player footsteps and weapon handling)
+                // 2. Procedural Walk Bobbing (vertical & longitudinal footstep impact)
                 float moveIntensity = Mth.clamp(walkSpeed, 0.0f, 1.25f);
                 float stepBobY = 0.0f;
-                float stepSwayX = 0.0f;
                 float stepBobZ = 0.0f;
-                float stepHandRoll = 0.0f;
                 float stepWeaponPitch = 0.0f;
-                float stepWeaponYaw = 0.0f;
 
                 if (!isAttacking && moveIntensity > 0.01f) {
                     // Natural walking cadence (~1 step cycle per second, proportional to weapon sway_speed)
@@ -348,23 +345,15 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     // Footstep vertical bobbing (subtle dip and rebound on footstep impacts)
                     stepBobY = -Math.abs(Mth.sin(stepPhase)) * moveIntensity * (handlingData.sway_amplitude * 0.45f) * handlingData.weight;
 
-                    // Footstep horizontal weight shift (sways gently between left and right foot)
-                    stepSwayX = Mth.sin(stepPhase) * moveIntensity * (handlingData.sway_amplitude * 0.35f);
-
                     // Forward-backward subtle inertia displacement
                     stepBobZ = -Math.abs(Mth.cos(stepPhase)) * moveIntensity * (handlingData.sway_amplitude * 0.15f) * handlingData.weight;
 
-                    // Step inertia roll on arms
-                    float handTiltMult = handlingData.hand_inertia_tilt > 0.0f ? handlingData.hand_inertia_tilt : 0.5f;
-                    stepHandRoll = Mth.sin(stepPhase) * moveIntensity * 0.025f * handTiltMult * handlingData.weight;
-
-                    // Step inertia pitch and yaw on weapons (in rhythm with footstep dip and sway)
+                    // Step inertia pitch on weapons (in rhythm with footstep dip and rebound)
                     float wepTiltMult = handlingData.weapon_inertia_tilt > 0.0f ? handlingData.weapon_inertia_tilt : 1.0f;
                     stepWeaponPitch = -Math.abs(Mth.sin(stepPhase)) * moveIntensity * 0.020f * wepTiltMult * handlingData.weight;
-                    stepWeaponYaw = Mth.sin(stepPhase) * moveIntensity * 0.025f * wepTiltMult * handlingData.weight;
                 }
                 currentStepWeaponPitch = stepWeaponPitch;
-                currentStepWeaponYaw = stepWeaponYaw;
+                currentStepWeaponYaw = 0.0f;
 
                 String name = bone.getName();
 
@@ -409,9 +398,9 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                         bone.setPosX(bone.getPosX() + pushbackX);
                     }
 
-                    // ── Combined Handling Motion (Breathing + Walk Bobbing & Sway) ───────
+                    // ── Combined Handling Motion (Breathing + Walk Bobbing) ─────────────
                     float totalHandlingY = breathY + stepBobY;
-                    float totalHandlingX = breathX + stepSwayX;
+                    float totalHandlingX = breathX;
                     float totalHandlingZ = stepBobZ;
 
                     bone.setPosY(bone.getPosY() + totalHandlingY);
@@ -428,7 +417,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     }
                 }
 
-                // ── Arms: outward yaw spread + hand inertia + lateral obstacle tuck + step roll ─────
+                // ── Arms: outward yaw spread + hand inertia + lateral obstacle tuck ───
                 float handTilt = handlingData.hand_inertia_tilt > 0.0f ? handlingData.hand_inertia_tilt : handlingData.inertia_tilt;
                 float weight = handlingData.weight > 0.0f ? handlingData.weight : 1.0f;
                 // Soften inertia response during attacks so swings remain snappy
@@ -466,7 +455,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     float effectiveOutward = ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
                     bone.setRotY(bone.getRotY() + effectiveOutward + armYawLagRad);
                     bone.setRotX(bone.getRotX() + armPitchLagRad);
-                    bone.setRotZ(bone.getRotZ() + armRollLagRad + stepHandRoll);
+                    bone.setRotZ(bone.getRotZ() + armRollLagRad);
                 } else if (name.equals("left_arm")) {
                     float tuckInUnits = !isRightHand ? (usedPushbackInward * 16.0f) : 0.0f;
                     float tuckRatio = !isRightHand ? Mth.clamp(usedPushbackInward / 0.20f, 0.0f, 1.0f) : 0.0f;
@@ -477,7 +466,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     float effectiveOutward = ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
                     bone.setRotY(bone.getRotY() - effectiveOutward + armYawLagRad);
                     bone.setRotX(bone.getRotX() + armPitchLagRad);
-                    bone.setRotZ(bone.getRotZ() + armRollLagRad + stepHandRoll);
+                    bone.setRotZ(bone.getRotZ() + armRollLagRad);
                 }
             }
         }

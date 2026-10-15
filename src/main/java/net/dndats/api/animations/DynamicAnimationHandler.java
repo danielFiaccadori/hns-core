@@ -11,11 +11,11 @@ import net.dndats.hackersandslashers.datapacks.models.StancesData;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -159,7 +159,12 @@ public class DynamicAnimationHandler {
             boolean isDodging = PlayerHelper.isDodging(player);
             
             if (isGrappling) {
-                if (isMoving && stances.getOnGrappleMove(player, false) != null) {
+                boolean canClimbVertically = state.grappledEntity.getBbHeight() >= player.getBbHeight() + 1.0;
+                boolean isGrappleMoving = canClimbVertically
+                        ? isMoving
+                        : (player instanceof LocalPlayer lp && (lp.input.left || lp.input.right));
+
+                if (isGrappleMoving && stances.getOnGrappleMove(player, false) != null) {
                     animPathTp = stances.getOnGrappleMove(player, false);
                     animPathFp = stances.getOnGrappleMove(player, true);
                 } else if (stances.getOnGrappleHold(player, false) != null) {

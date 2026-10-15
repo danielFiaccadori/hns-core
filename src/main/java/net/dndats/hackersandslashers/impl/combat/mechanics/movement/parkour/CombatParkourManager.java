@@ -7,10 +7,11 @@ import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulne
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.models.StancesData;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -27,7 +28,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -157,14 +157,21 @@ public class CombatParkourManager {
 
             float forward = ClientUtils.getForwardImpulse();
             float left = ClientUtils.getLeftImpulse();
-            boolean hasMovementInput = (forward != 0 || left != 0);
+
+            // Dynamic size check: vertical climbing (W/S) is only permitted on large mobs (targetHeight >= playerHeight + 1.0)
+            double playerHeight = player.getBbHeight();
+            double targetHeight = target.getBbHeight();
+            boolean canClimbVertically = targetHeight >= playerHeight + 1.0;
+
+            float effectiveForward = canClimbVertically ? forward : 0.0f;
+            boolean hasMovementInput = (effectiveForward != 0 || left != 0);
 
             if (hasMovementInput) {
                 player.setSprinting(false);
                 double moveSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED) * 1.5; // ~0.15 blocks/tick
                 
-                if (forward != 0) {
-                    double newY = state.grappleLocalOffset.y + (forward * moveSpeed);
+                if (effectiveForward != 0) {
+                    double newY = state.grappleLocalOffset.y + (effectiveForward * moveSpeed);
                     newY = Math.clamp(newY, 0.0, target.getBbHeight());
                     state.grappleLocalOffset = new Vec3(state.grappleLocalOffset.x, newY, state.grappleLocalOffset.z);
                 }
@@ -442,7 +449,8 @@ public class CombatParkourManager {
     }
 
     public static boolean canDash(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        if (PlayerHelper.isFlying(player)) return false;
+        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         if (stances == null) return false;
         if (!player.onGround()) {
             if (stances.getOnAirDash(player) == null) return false;
@@ -470,11 +478,13 @@ public class CombatParkourManager {
         }
         return !PlayerHelper.isDodging(player)
                 && !player.isPassenger()
+                && !PlayerHelper.isFlying(player)
                 && !player.hasEffect(ModMobEffects.STAGGER);
     }
 
     public static boolean canRoll(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        if (PlayerHelper.isFlying(player)) return false;
+        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         if (stances == null) return false;
         if (!player.onGround()) {
             if (stances.getOnAirRoll(player) == null) return false;
@@ -502,6 +512,7 @@ public class CombatParkourManager {
 
         return !PlayerHelper.isDodging(player)
                 && !player.isPassenger()
+                && !PlayerHelper.isFlying(player)
                 && !player.hasEffect(ModMobEffects.STAGGER);
     }
 
@@ -520,12 +531,12 @@ public class CombatParkourManager {
         player.setDeltaMovement(jumpBack);
 
         // Animation and Effects
-        net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         String anim = (stances != null && stances.getOnKickOff(player) != null) ? stances.getOnKickOff(player) : "kick_off";
         Animator.playAnimation(player, anim, 1, false);
 
         Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
-        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.KICK_OFF));
+        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, EnergyCosts.KICK_OFF));
 
         if (player.isInWater()) {
             player.playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.0f, 1.2f);
@@ -548,8 +559,8 @@ public class CombatParkourManager {
 
     public static void performVault(Player player, LivingEntity target) {
         // Determine direction based on WASD input
-        float left = net.dndats.hackersandslashers.client.utils.ClientUtils.getLeftImpulse();
-        float forward = net.dndats.hackersandslashers.client.utils.ClientUtils.getForwardImpulse();
+        float left = ClientUtils.getLeftImpulse();
+        float forward = ClientUtils.getForwardImpulse();
 
         String anim = "roll_front";
         float tiltX = 0; // Sideways tilt (left/right)
@@ -586,7 +597,7 @@ public class CombatParkourManager {
         player.setNoGravity(false);
         player.setDeltaMovement(vaultJump);
 
-        net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         if (stances != null && stances.getOnVault(player) != null) {
             anim = stances.getOnVault(player);
         }
@@ -595,7 +606,7 @@ public class CombatParkourManager {
 
         Vec3 toTarget = target.position().subtract(player.position()).normalize();
         Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
-        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.VAULT));
+        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, EnergyCosts.VAULT));
 
         if (player.isInWater()) {
             player.playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.0f, 1.5f);

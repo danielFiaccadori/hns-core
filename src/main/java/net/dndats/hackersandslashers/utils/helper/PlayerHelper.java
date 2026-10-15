@@ -170,8 +170,16 @@ public class PlayerHelper {
     }
 
     /**
-     * Verifica se o jogador está se movendo horizontalmente (andando ou correndo).
-     * Usa o input direto no client (LocalPlayer) para precisão, ou delta movement para players remotos.
+     * Checks if the player is currently flying (creative flight, spectator, modded abilities, or elytra gliding).
+     */
+    public static boolean isFlying(Player player) {
+        if (player == null) return false;
+        return player.getAbilities().flying || player.isFallFlying();
+    }
+
+    /**
+     * Checks if the player is moving horizontally (walking or running).
+     * Uses direct input on client (LocalPlayer) for precision, or delta movement for remote players.
      */
     public static boolean isWalkingOrRunning(Player player) {
         if (player instanceof LocalPlayer localPlayer) {

@@ -56,9 +56,8 @@ public class WeaponRenderTransformHelper {
                 // Strafe weapon tilt: opposes lateral movement, intensity scales directly with weapon weight
                 float strafeWeaponTilt = -FirstPersonCameraModifier.currentStrafe * 8.5f * wepInertia * tipLever * weight * attackDampen;
 
-                // Angular inertia tilt: opposes camera movement, walking step, and strafing, scaled by weapon tip length and weight
+                // Angular inertia tilt: opposes camera movement and strafing, scaled by weapon tip length and weight
                 float tiltYaw = (FirstPersonCameraModifier.currentVelocityYaw * wepInertia * 3.0f * tipLever * weight * attackDampen)
-                        + (float) Math.toDegrees(FirstPersonCameraModifier.currentStepWeaponYaw)
                         + strafeWeaponTilt;
                 float tiltPitch = (-FirstPersonCameraModifier.currentVelocityPitch * wepInertia * 2.5f * tipLever * weight * attackDampen)
                         + (float) Math.toDegrees(FirstPersonCameraModifier.currentStepWeaponPitch);

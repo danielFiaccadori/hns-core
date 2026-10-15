@@ -2,13 +2,17 @@ package net.dndats.hackersandslashers.handlers.movement;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
-import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.client.utils.SpamTracker;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState;
+import net.dndats.hackersandslashers.datapacks.models.StancesData;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour.CombatParkourManager;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -25,7 +29,6 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 import java.util.List;
-import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -61,7 +64,7 @@ public class CombatParkourHandler {
             boolean justReleasedJump = !isJumping && wasJumping;
             wasJumping = isJumping;
 
-            if (justPressedJump && !player.isPassenger()) {
+            if (justPressedJump && !player.isPassenger() && !PlayerHelper.isFlying(player)) {
                 if (PlayerHelper.lastComboStep(player) != null && BladeTracker.isCurrentAttackPower()) {
                     var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
                     WeaponComboStep powerStep = null;
@@ -86,20 +89,40 @@ public class CombatParkourHandler {
                 }
             }
 
-            boolean isTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
-            boolean hasShield = player.getOffhandItem().getItem() instanceof ShieldItem;
             ClientCombatState state = ComboManager.getState(player);
 
             // Grapple Start
-            net.dndats.hackersandslashers.datapacks.models.StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+            StancesData stances = ItemHelper.getStances(player.getMainHandItem());
             boolean canGrapple = stances != null && stances.getOnGrappleHold(player) != null;
 
-            if (canGrapple && !player.onGround() && !player.isPassenger() && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
+            if (canGrapple && !player.onGround() && !player.isPassenger() && !PlayerHelper.isFlying(player) && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
                 AABB searchBox = player.getBoundingBox().inflate(1.25);
                 List<LivingEntity> entities = player.level().getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
 
                 if (!entities.isEmpty()) {
                     LivingEntity target = entities.get(0);
+                    
+                    // Dynamic size check: compare target height to current player height
+                    double playerHeight = player.getBbHeight();
+                    double targetHeight = target.getBbHeight();
+
+                    // Tier 1: Tiny mob (< 0.5 * playerHeight) -> bypass grapple and perform parkour vault/kick-off directly
+                    if (targetHeight < playerHeight * 0.5) {
+                        boolean isMoveBackwardDown = Minecraft.getInstance().options.keyDown.isDown();
+                        if (isMoveBackwardDown) {
+                            if (stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.KICK_OFF)) {
+                                CombatParkourManager.performKickOff(player, target);
+                                CombatParkourManager.setParkourCooldown(5);
+                            }
+                        } else {
+                            if (stances.getOnVault(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.VAULT)) {
+                                CombatParkourManager.performVault(player, target);
+                                CombatParkourManager.setParkourCooldown(5);
+                            }
+                        }
+                        return;
+                    }
+
                     if (true) {
                         state.grappledEntity = target;
                         state.grappleTicks = 0;
@@ -133,13 +156,13 @@ public class CombatParkourHandler {
                         // Check if player is behind the mob (in local space: Z+ is front, Z- is back)
                         boolean isBehind = state.grappleLocalOffset.z < 0;
                         
-                        PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState(target.getId(), true, isBehind));
+                        PacketDistributor.sendToServer(new C2S_PacketGrappleState(target.getId(), true, isBehind));
                     }
                 }
             }
 
-            // Dead entity check
-            if (state.grappledEntity != null && !state.grappledEntity.isAlive()) {
+            // Dead entity or flying check
+            if (state.grappledEntity != null && (!state.grappledEntity.isAlive() || PlayerHelper.isFlying(player))) {
                 CombatParkourManager.endGrapple(player, state);
             }
 
@@ -149,7 +172,7 @@ public class CombatParkourHandler {
                 if (state.grappledEntity.distanceToSqr(player) > maxDist * maxDist) {
                     // Target got too far, break grapple normally
                     CombatParkourManager.endGrapple(player, state);
-                } else if (net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.getCurrentEnergy() <= 0) {
+                } else if (EnergyManager.getCurrentEnergy() <= 0) {
                     // Energy depleted, LAUNCH the player!
                     Vec3 launchVector = state.currentGrappleVelocity;
                     if (launchVector != null && launchVector.lengthSqr() > 0.001) {
@@ -169,26 +192,28 @@ public class CombatParkourHandler {
                         baseDrain = 0.15f;
                     }
                     
-                    net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager.consumeEnergy(baseDrain);
+                    EnergyManager.consumeEnergy(baseDrain);
                     state.grappleTicks++;
                 }
             }
 
             // Grapple Release (Vault / Kick-off)
             if (justReleasedJump && state.grappledEntity != null) {
-                boolean isMoveBackwardDown = Minecraft.getInstance().options.keyDown.isDown();
-                
-                stances = ItemHelper.getStances(player.getMainHandItem());
+                if (!PlayerHelper.isFlying(player)) {
+                    boolean isMoveBackwardDown = Minecraft.getInstance().options.keyDown.isDown();
+                    
+                    stances = ItemHelper.getStances(player.getMainHandItem());
 
-                if (isMoveBackwardDown) {
-                    if (stances != null && stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.KICK_OFF)) {
-                        CombatParkourManager.performKickOff(player, state.grappledEntity);
-                        CombatParkourManager.setParkourCooldown(5);
-                    }
-                } else {
-                    if (stances != null && stances.getOnVault(player) != null && EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.VAULT)) {
-                        CombatParkourManager.performVault(player, state.grappledEntity);
-                        CombatParkourManager.setParkourCooldown(5);
+                    if (isMoveBackwardDown) {
+                        if (stances != null && stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.KICK_OFF)) {
+                            CombatParkourManager.performKickOff(player, state.grappledEntity);
+                            CombatParkourManager.setParkourCooldown(5);
+                        }
+                    } else {
+                        if (stances != null && stances.getOnVault(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.VAULT)) {
+                            CombatParkourManager.performVault(player, state.grappledEntity);
+                            CombatParkourManager.setParkourCooldown(5);
+                        }
                     }
                 }
                 
@@ -197,13 +222,13 @@ public class CombatParkourHandler {
 
             // -- Roll Logic --
             if (ModKeybinds.ROLL.consumeClick()) {
-                net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("ROLL");
+                SpamTracker.trackAction("ROLL");
                 if (!player.isPassenger()) tryTriggerRoll(player);
             }
 
             // -- Dash Logic --
             if (ModKeybinds.DASH.consumeClick()) {
-                net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("DASH");
+                SpamTracker.trackAction("DASH");
                 if (!player.isPassenger()) tryTriggerDash(player);
             }
         }
@@ -227,8 +252,8 @@ public class CombatParkourHandler {
 
             ClientCombatState state = ComboManager.getState(player);
 
-            // Reset aerial action charges when landing
-            if (player.onGround() || player.isInWater()) {
+            // Reset aerial action charges when landing or flying
+            if (player.onGround() || player.isInWater() || PlayerHelper.isFlying(player)) {
                 state.hasPerformedAirRoll = false;
                 state.hasPerformedAirDash = false;
             }
@@ -236,7 +261,7 @@ public class CombatParkourHandler {
 
         private static void tryTriggerRoll(LocalPlayer player) {
             if (CombatParkourManager.getDodgeCooldown() == 0 && CombatParkourManager.canRoll(player)) {
-                if (EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.ROLL)) {
+                if (EnergyHelper.tryConsume(player, EnergyCosts.ROLL)) {
                     CombatParkourManager.setDodgeCooldown(10);
                     CombatParkourManager.triggerRoll(player);
                 }
@@ -246,7 +271,7 @@ public class CombatParkourHandler {
         private static void tryTriggerDash(LocalPlayer player) {
             if (player.isCrouching()) return;
             if (CombatParkourManager.getDodgeCooldown() == 0 && CombatParkourManager.canDash(player)) {
-                if (EnergyHelper.tryConsume(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.DASH)) {
+                if (EnergyHelper.tryConsume(player, EnergyCosts.DASH)) {
                     CombatParkourManager.setDodgeCooldown(10);
                     CombatParkourManager.triggerDash(player);
                 }
