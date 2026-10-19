@@ -1,11 +1,14 @@
 package net.dndats.hackersandslashers.handlers.stealth;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthPvp;
+import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -26,6 +29,7 @@ import java.util.UUID;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import org.joml.Matrix4f;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientStealthHandler {
@@ -179,8 +183,8 @@ public class ClientStealthHandler {
                         state.lastWhiteBolts = whiteBolts;
                         state.lastRedBolts = redBolts;
 
-                        double visionRange = net.dndats.hackersandslashers.utils.helper.DatapackHelper.getMobVisionRange(mob);
-                        double hearingRange = net.dndats.hackersandslashers.utils.helper.DatapackHelper.getMobListeningRange(mob);
+                        double visionRange = DatapackHelper.getMobVisionRange(mob);
+                        double hearingRange = DatapackHelper.getMobListeningRange(mob);
                         double maxRange = Math.max(visionRange, hearingRange) + 2.0;
                         boolean inRange = localPlayer.distanceToSqr(mob) <= (maxRange * maxRange);
 
@@ -420,9 +424,9 @@ public class ClientStealthHandler {
 
     public static void drawColoredBillboard(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource,
             ResourceLocation texturePath, float size, float r, float g, float b, float alpha, boolean mirrorX) {
-        com.mojang.blaze3d.vertex.VertexConsumer buffer = bufferSource
+        VertexConsumer buffer = bufferSource
                 .getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(texturePath));
-        org.joml.Matrix4f matrix = poseStack.last().pose();
+        Matrix4f matrix = poseStack.last().pose();
 
         float halfSize = size / 2.0f;
         int packedLight = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
@@ -433,28 +437,28 @@ public class ClientStealthHandler {
         buffer.addVertex(matrix, -halfSize, halfSize, 0)
                 .setColor(r, g, b, alpha)
                 .setUv(u0, 1)
-                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(packedLight)
                 .setNormal(0, 1, 0);
 
         buffer.addVertex(matrix, -halfSize, -halfSize, 0)
                 .setColor(r, g, b, alpha)
                 .setUv(u0, 0)
-                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(packedLight)
                 .setNormal(0, 1, 0);
 
         buffer.addVertex(matrix, halfSize, -halfSize, 0)
                 .setColor(r, g, b, alpha)
                 .setUv(u1, 0)
-                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(packedLight)
                 .setNormal(0, 1, 0);
 
         buffer.addVertex(matrix, halfSize, halfSize, 0)
                 .setColor(r, g, b, alpha)
                 .setUv(u1, 1)
-                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(packedLight)
                 .setNormal(0, 1, 0);
     }
