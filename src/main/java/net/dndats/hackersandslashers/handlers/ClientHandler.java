@@ -1,8 +1,5 @@
 package net.dndats.hackersandslashers.handlers;
 
-import com.mojang.datafixers.util.Either;
-import com.mojang.math.Axis;
-import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.dndats.api.animations.HnSPlayerActionController;
 import net.dndats.api.animations.HnSPlayerDefenseController;
 import net.dndats.api.animations.PlayerAnimator;
@@ -16,12 +13,15 @@ import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.common.data.SoulWeaponData;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.TooltipAbility;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
@@ -37,22 +37,27 @@ import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -67,15 +72,14 @@ import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import com.zigythebird.playeranim.api.PlayerAnimationAccess;
+import com.mojang.datafixers.util.Either;
+import com.mojang.math.Axis;
 import org.joml.Vector3f;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.world.inventory.tooltip.TooltipComponent;
-
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientHandler {
@@ -160,7 +164,7 @@ public class ClientHandler {
                 boolean isShiftDown = Screen.hasShiftDown();
                 int hiddenStatsCount = 0;
                 
-                List<com.mojang.datafixers.util.Either<FormattedText, TooltipComponent>> advancedElements = new ArrayList<>();
+                List<Either<FormattedText, TooltipComponent>> advancedElements = new ArrayList<>();
 
                 CriticalStats criticalStats = DamageManager.calculateCriticalStats(stack, player);
                 float critMultiplier = criticalStats.getFinalRounded();
@@ -423,7 +427,7 @@ public class ClientHandler {
             double vy = 0.02 + player.getRandom().nextDouble() * 0.03;
             
             player.level().addParticle(
-                net.dndats.hackersandslashers.common.setup.ModParticles.ACTION_SMOKE.get(),
+                ModParticles.ACTION_SMOKE.get(),
                 player.getX() + offsetX, player.getY(), player.getZ() + offsetZ,
                 vx, vy, vz
             );
@@ -435,7 +439,7 @@ public class ClientHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
         
-        if (net.dndats.hackersandslashers.utils.helper.PlayerHelper.isMounted(player)) {
+        if (PlayerHelper.isMounted(player)) {
             boolean sprintKeyDown = Minecraft.getInstance().options.keySprint.isDown();
             if (sprintKeyDown && player.input.forwardImpulse > 0) {
                 player.setSprinting(true);
@@ -450,10 +454,10 @@ public class ClientHandler {
             if (player.isUsingItem()) {
                 shouldCancelSprint = true;
             } else {
-                var actionLayer = com.zigythebird.playeranim.api.PlayerAnimationAccess.getPlayerAnimationLayer(player, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
-                var defenseLayer = com.zigythebird.playeranim.api.PlayerAnimationAccess.getPlayerAnimationLayer(player, net.dndats.api.animations.PlayerAnimator.DEFENSE_LAYER);
+                var actionLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ACTION_LAYER);
+                var defenseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.DEFENSE_LAYER);
 
-                if (actionLayer instanceof net.dndats.api.animations.HnSPlayerActionController actCtrl) {
+                if (actionLayer instanceof HnSPlayerActionController actCtrl) {
                     if (actCtrl.isActive() && actCtrl.currentAnim != null) {
                         String animPath = actCtrl.currentAnim.getPath();
                         if (!animPath.equals("idle") && !animPath.contains("dash") && !animPath.contains("roll")) {
@@ -461,7 +465,7 @@ public class ClientHandler {
                         }
                     }
                 }
-                if (defenseLayer instanceof net.dndats.api.animations.HnSPlayerDefenseController defCtrl) {
+                if (defenseLayer instanceof HnSPlayerDefenseController defCtrl) {
                     if (defCtrl.isActive() && defCtrl.currentAnim != null && !defCtrl.currentAnim.getPath().equals("idle")) {
                         shouldCancelSprint = true;
                     }
@@ -566,14 +570,14 @@ public class ClientHandler {
     }
 
     @SubscribeEvent
-    public static void onEntityTickClient(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+    public static void onEntityTickClient(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof LocalPlayer localPlayer) {
-            if (localPlayer.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER) || localPlayer.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH)) {
-                var state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(localPlayer);
+            if (localPlayer.hasEffect(ModMobEffects.STAGGER) || localPlayer.hasEffect(ModMobEffects.FLINCH)) {
+                var state = ComboManager.getState(localPlayer);
                 if (state.isPowerAttackCharging || state.currentMoveId != null || state.pressStartTick != -1) {
-                    net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(localPlayer, net.dndats.api.animations.PlayerAnimator.ACTION_LAYER);
-                    net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(localPlayer, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
-                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.forceStopAttack();
+                    Animator.cancelAnimation(localPlayer, PlayerAnimator.ACTION_LAYER);
+                    Animator.cancelAnimation(localPlayer, PlayerAnimator.ATTACK_LAYER);
+                    BladeTracker.forceStopAttack();
                     state.resetCharge();
                     state.currentMoveId = null;
                     state.attackSlowdownTicks = 0;

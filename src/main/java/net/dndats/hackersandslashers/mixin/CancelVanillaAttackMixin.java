@@ -1,10 +1,18 @@
 package net.dndats.hackersandslashers.mixin;
 
+import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.utils.helper.Animator;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -34,31 +42,32 @@ public abstract class CancelVanillaAttackMixin {
             return;
         }
 
-        boolean hasAttackSpeed = player.getMainHandItem().getAttributeModifiers().modifiers().stream()
-                .anyMatch(entry -> entry.attribute() == net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
-
-        boolean isPowerAttack = ComboManager.getState(player).isNextAttackPowerAttack;
-
-        if (hasAttackSpeed && !isPowerAttack && player.getAttackStrengthScale(0F) < 1.0F) {
-            cir.setReturnValue(false);
-            cir.cancel();
-            return;
-        }
-
         ItemCategory category = ItemHelper.getItemCategory(player.getMainHandItem());
         boolean isLookingAtBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
+        Entity lookingAtEntity = mc.hitResult instanceof EntityHitResult entityHit ? entityHit.getEntity() : null;
+        boolean isLookingAtDecorative = EntityHelper.isDecorativeOrNonCombatEntity(lookingAtEntity);
 
         if (ItemHelper.isHoldingCombatItem(player)) {
+            if (isLookingAtDecorative) {
+                // Let vanilla handle interaction/breaking for decorative or non-combat entities
+                ClientCombatState state = ComboManager.getState(player);
+                if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
+                    Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
+                    BladeTracker.forceStopAttack();
+                    state.currentMoveId = null;
+                    state.attackSlowdownTicks = 0;
+                }
+                return;
+            }
+
             if (category.equals(ItemCategory.WEAPON_TOOL) || category.equals(ItemCategory.TOOL)) {
                 if (!isLookingAtBlock) {
                     hns$triggerCombo();
-                    player.resetAttackStrengthTicker();
                     cir.setReturnValue(false);
                     cir.cancel();
                 }
             } else {
                 hns$triggerCombo();
-                player.resetAttackStrengthTicker();
                 cir.setReturnValue(false);
                 cir.cancel();
             }

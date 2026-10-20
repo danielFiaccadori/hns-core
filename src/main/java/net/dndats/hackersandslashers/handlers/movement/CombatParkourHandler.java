@@ -14,6 +14,7 @@ import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
@@ -108,14 +109,19 @@ public class CombatParkourHandler {
 
                     // Tier 1: Tiny mob (< 0.5 * playerHeight) -> bypass grapple and perform parkour vault/kick-off directly
                     if (targetHeight < playerHeight * 0.5) {
+                        if (CombatHelper.isInActiveHitbox(player)) {
+                            return;
+                        }
                         boolean isMoveBackwardDown = Minecraft.getInstance().options.keyDown.isDown();
                         if (isMoveBackwardDown) {
                             if (stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.KICK_OFF)) {
+                                ComboManager.performFeint(player);
                                 CombatParkourManager.performKickOff(player, target);
                                 CombatParkourManager.setParkourCooldown(5);
                             }
                         } else {
                             if (stances.getOnVault(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.VAULT)) {
+                                ComboManager.performFeint(player);
                                 CombatParkourManager.performVault(player, target);
                                 CombatParkourManager.setParkourCooldown(5);
                             }
@@ -206,11 +212,13 @@ public class CombatParkourHandler {
 
                     if (isMoveBackwardDown) {
                         if (stances != null && stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.KICK_OFF)) {
+                            ComboManager.performFeint(player);
                             CombatParkourManager.performKickOff(player, state.grappledEntity);
                             CombatParkourManager.setParkourCooldown(5);
                         }
                     } else {
                         if (stances != null && stances.getOnVault(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.VAULT)) {
+                            ComboManager.performFeint(player);
                             CombatParkourManager.performVault(player, state.grappledEntity);
                             CombatParkourManager.setParkourCooldown(5);
                         }

@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour;
 
+import net.dndats.api.animations.HnSPlayerParkourController;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketParkourHit;
@@ -14,6 +15,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.dndats.hackersandslashers.utils.helper.Animator;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.client.utils.ClientModelHelper;
@@ -80,27 +82,38 @@ public class CombatParkourManager {
         }
         
         // Ensure isDashing and isRolling are cleared when dash/roll ends
-        if (!PlayerHelper.isDodging(player)) {
-            if (state != null) {
-                state.isDashing = false;
-                state.isRolling = false;
-            }
+        if (!PlayerHelper.isDodging(player) && state != null && !state.isRolling) {
+            state.isDashing = false;
         } else if (state != null && state.isRolling) {
             boolean animPlaying = false;
-            var parkourLayer = net.dndats.hackersandslashers.client.utils.ClientUtils.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
-            if (parkourLayer instanceof net.dndats.api.animations.HnSPlayerParkourController pkCtrl) {
-                if (pkCtrl.isActive() && pkCtrl.currentAnim != null && pkCtrl.currentAnim.getPath().contains("dodge")) {
-                    animPlaying = true;
+            var parkourLayer = ClientUtils.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
+            if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
+                if (pkCtrl.isActive() && pkCtrl.currentAnim != null) {
+                    String path = pkCtrl.currentAnim.getPath();
+                    if (path.contains("dodge") || path.contains("roll")) {
+                        animPlaying = true;
+                    }
                 }
             }
-            
-            if (!animPlaying && player.onGround() && player.getDeltaMovement().horizontalDistanceSqr() < 0.05) {
+
+            if (!animPlaying && player.onGround()) {
                 state.isRolling = false;
                 var playerData = player.getData(ModDataAttachments.IS_DODGING);
                 if (playerData.getIsDodging()) {
                     playerData.setDodging(false);
                     PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
                 }
+            }
+        } else if (state != null && state.isDashing) {
+            boolean dashAnimPlaying = false;
+            var parkourLayer = ClientUtils.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
+            if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
+                if (pkCtrl.isActive() && pkCtrl.currentAnim != null && pkCtrl.currentAnim.getPath().contains("dash")) {
+                    dashAnimPlaying = true;
+                }
+            }
+            if (!dashAnimPlaying) {
+                state.isDashing = false;
             }
         }
     }
@@ -339,9 +352,8 @@ public class CombatParkourManager {
             Vec3 impulse = calculateDodgeVector(localPlayer, true);
             Animator.playDashAnimation(player);
 
-            // Dash is fast and has no i-frames
             ClientMovementHelper.applyDashEffects(localPlayer, impulse, false, 0, true);
-            cancelAttack(player);
+            ComboManager.performFeint(player);
 
             ClientCombatState state = ComboManager.getState(player);
             if (state != null) {
@@ -362,12 +374,11 @@ public class CombatParkourManager {
         if (player == null) return;
         if (player instanceof Player localPlayer) {
             Vec3 impulse = calculateDodgeVector(localPlayer, false);
-            boolean isGoingBackwards = net.dndats.hackersandslashers.client.utils.ClientUtils.getForwardImpulse() < 0;
+            boolean isGoingBackwards = ClientUtils.getForwardImpulse() < 0;
             Animator.playDodgeAnimation(player, isGoingBackwards);
 
-            // Roll applies 5 ticks of invulnerability
             ClientMovementHelper.applyDashEffects(localPlayer, impulse, false, 0, true);
-            cancelAttack(player);
+            ComboManager.performFeint(player);
 
             ClientCombatState state = ComboManager.getState(player);
             if (state != null) {
@@ -384,14 +395,13 @@ public class CombatParkourManager {
         }
     }
 
+    /**
+     * Cancels any active attack, delegating directly to the centralized feint system.
+     *
+     * @param player The player whose attack is being canceled.
+     */
     private static void cancelAttack(Player player) {
-        ClientCombatState state = ComboManager.getState(player);
-        if (state != null && (state.currentMoveId != null || state.attackSlowdownTicks > 0)) {
-            Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
-            BladeTracker.forceStopAttack();
-            state.currentMoveId = null;
-            state.attackSlowdownTicks = 0;
-        }
+        ComboManager.performFeint(player);
     }
 
     private static boolean shouldDodgeDamage(DamageSource source) {
@@ -405,10 +415,10 @@ public class CombatParkourManager {
     }
 
     private static Vec3 calculateDodgeVector(Player player, boolean isDash) {
-        boolean up = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyUp.isDown();
-        boolean down = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyDown.isDown();
-        boolean left = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyLeft.isDown();
-        boolean right = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyRight.isDown();
+        boolean up = ClientUtils.getOptions().keyUp.isDown();
+        boolean down = ClientUtils.getOptions().keyDown.isDown();
+        boolean left = ClientUtils.getOptions().keyLeft.isDown();
+        boolean right = ClientUtils.getOptions().keyRight.isDown();
 
         float forward = up == down ? 0.0F : (up ? 1.0F : -1.0F);
         float strafe = left == right ? 0.0F : (left ? 1.0F : -1.0F);
@@ -448,6 +458,13 @@ public class CombatParkourManager {
         }
     }
 
+    /**
+     * Determines whether the player can initiate a dash.
+     * Prevents dashing while inside an active attack damage window.
+     *
+     * @param player The target player.
+     * @return True if the player is eligible to dash.
+     */
     public static boolean canDash(Player player) {
         if (PlayerHelper.isFlying(player)) return false;
         StancesData stances = ItemHelper.getStances(player.getMainHandItem());
@@ -461,11 +478,7 @@ public class CombatParkourManager {
         if (player.level().isClientSide()) {
             ClientCombatState state = ComboManager.getState(player);
             if (state != null) {
-                if (state.pressStartTick != -1) {
-                    return false;
-                }
-                // Prevents dash during weapon swing before attack_window ends
-                if (state.currentMoveId != null && !state.firedInstructions.contains("attack_window_end")) {
+                if (CombatHelper.isInActiveHitbox(player)) {
                     return false;
                 }
                 if (!player.onGround() && state.hasPerformedAirDash) {
@@ -482,6 +495,13 @@ public class CombatParkourManager {
                 && !player.hasEffect(ModMobEffects.STAGGER);
     }
 
+    /**
+     * Determines whether the player can initiate a roll.
+     * Prevents rolling while inside an active attack damage window.
+     *
+     * @param player The target player.
+     * @return True if the player is eligible to roll.
+     */
     public static boolean canRoll(Player player) {
         if (PlayerHelper.isFlying(player)) return false;
         StancesData stances = ItemHelper.getStances(player.getMainHandItem());
@@ -495,10 +515,7 @@ public class CombatParkourManager {
         if (player.level().isClientSide()) {
             ClientCombatState state = ComboManager.getState(player);
             if (state != null) {
-                if (state.pressStartTick != -1) {
-                    return false;
-                }
-                if (state.currentMoveId != null && !state.firedInstructions.contains("attack_window_end")) {
+                if (CombatHelper.isInActiveHitbox(player)) {
                     return false;
                 }
                 if (!player.onGround() && state.hasPerformedAirRoll) {
@@ -623,4 +640,5 @@ public class CombatParkourManager {
             state.vaultAnimStartTick = player.tickCount;
         }
     }
+
 }

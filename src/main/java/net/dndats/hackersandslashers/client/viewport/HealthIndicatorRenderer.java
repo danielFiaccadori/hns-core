@@ -3,17 +3,15 @@ package net.dndats.hackersandslashers.client.viewport;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
 import net.dndats.hackersandslashers.debug.DebugManager;
+import net.dndats.hackersandslashers.handlers.stealth.StealthClientHandler;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -30,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.world.effect.MobEffect;
+
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Items;
 
@@ -138,7 +136,7 @@ public class HealthIndicatorRenderer {
         boolean active = (System.currentTimeMillis() - data.lastHitTime < 5000) || (System.currentTimeMillis() - data.lastSeenTime < 2000);
         float targetAlpha = active ? 1.0f : 0.0f;
         
-        float stingAlpha = net.dndats.hackersandslashers.handlers.stealth.ClientStealthHandler.getStingAlpha(entity.getId());
+        float stingAlpha = StealthClientManager.getStingAlpha(entity.getId());
         if (stingAlpha > 0.1f) {
             targetAlpha = 0.0f;
         }

@@ -1,4 +1,530 @@
 package net.dndats.hackersandslashers.client.utils;
 
-public class VisualEffectsMathHelper {
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.datapacks.models.TrailLayer;
+import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
+import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Helper class dedicated to client-side visual trail rendering, particle spawning,
+ * and terrain ribbon slicing calculations.
+ */
+public class TrailRenderingHelper {
+
+    /**
+     * UV coordinates representing a sub-region (quad) of a texture or spritesheet.
+     *
+     * @param u0 Left horizontal texture coordinate.
+     * @param u1 Right horizontal texture coordinate.
+     * @param v0 Top vertical texture coordinate.
+     * @param v1 Bottom vertical texture coordinate.
+     */
+    public record SpriteSheetUV(float u0, float u1, float v0, float v1) {}
+
+    /**
+     * Calculates UV coordinates for an animated spritesheet based on lifetime progress.
+     *
+     * @param progress Normalized progress from 0.0 to 1.0.
+     * @param animation Spritesheet configuration containing grid dimensions and frame count.
+     * @param flip Whether horizontal UVs should be flipped.
+     * @return The computed {@link SpriteSheetUV} bounding coordinates.
+     */
+    public static SpriteSheetUV calculateSpriteSheetUV(float progress, TrailLayer.TrailAnimationConfig animation, boolean flip) {
+        if (animation == null || animation.columns <= 0 || animation.rows <= 0) {
+            float u0 = flip ? 1.0f : 0.0f;
+            float u1 = flip ? 0.0f : 1.0f;
+            return new SpriteSheetUV(u0, u1, 0.0f, 1.0f);
+        }
+
+        int totalFrames = animation.totalFrames > 0 ? animation.totalFrames : (animation.columns * animation.rows);
+        float clamped = Mth.clamp(progress, 0.0f, 0.9999f);
+        int frameIndex = (int) (clamped * totalFrames);
+        frameIndex = Math.min(frameIndex, totalFrames - 1);
+
+        int col = frameIndex % animation.columns;
+        int row = frameIndex / animation.columns;
+
+        float frameWidth = 1.0f / animation.columns;
+        float frameHeight = 1.0f / animation.rows;
+
+        float u0 = col * frameWidth;
+        float u1 = (col + 1) * frameWidth;
+        float v0 = row * frameHeight;
+        float v1 = (row + 1) * frameHeight;
+
+        if (flip) {
+            float temp = u0;
+            u0 = u1;
+            u1 = temp;
+        }
+
+        return new SpriteSheetUV(u0, u1, v0, v1);
+    }
+
+    private static boolean cachedIsBothHands = false;
+    private static WeaponTrailOverride cachedTrailParticle = null;
+
+    /**
+     * Caches visual attack configurations for weapon trails.
+     *
+     * @param isBothHands Whether both hands are utilized in the attack.
+     * @param trailParticle The custom weapon trail override if defined.
+     */
+    public static void cacheAttackVisuals(boolean isBothHands, WeaponTrailOverride trailParticle) {
+        cachedIsBothHands = isBothHands;
+        cachedTrailParticle = trailParticle;
+    }
+
+    /**
+     * @return True if the cached attack involves both hands.
+     */
+    public static boolean isCachedBothHands() {
+        return cachedIsBothHands;
+    }
+
+    /**
+     * @return The cached weapon trail override descriptor.
+     */
+    public static WeaponTrailOverride getCachedTrailParticle() {
+        return cachedTrailParticle;
+    }
+
+    /**
+     * Resolves the active weapon trail override for the player.
+     *
+     * @param player The attacking player.
+     * @return The active {@link WeaponTrailOverride}.
+     */
+    public static WeaponTrailOverride getActiveTrailOverride(Player player) {
+        return cachedTrailParticle;
+    }
+
+    /**
+     * Renders impact trail particles at the contact point when an attack successfully strikes an entity.
+     *
+     * @param player The attacking player.
+     * @param candidate The hit entity.
+     * @param exactHitPos Exact hit location in world space.
+     * @param lastTip Previous frame blade tip.
+     * @param currentBase Current frame blade base.
+     * @param currentTip Current frame blade tip.
+     * @param isLeftHand True if offhand attack.
+     */
+    public static void renderImpactTrail(
+            Player player,
+            Entity candidate,
+            Vec3 exactHitPos,
+            Vector3f lastTip,
+            Vector3f currentBase,
+            Vector3f currentTip,
+            boolean isLeftHand
+    ) {
+        if (!(candidate instanceof LivingEntity livingCandidate) || livingCandidate.invulnerableTime > 10) {
+            return;
+        }
+
+        boolean isMainHand = (player.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
+        ItemStack attackItem = isMainHand ? player.getMainHandItem() : player.getOffhandItem();
+
+        TrailSystem.TrailInstance activeTrail = TrailSystem.cloneLastTrail(player.getId(), isLeftHand);
+        WeaponTrailOverride trailOverride;
+        int color;
+        boolean isMirrored;
+
+        if (activeTrail != null) {
+            trailOverride = activeTrail.trailOverride;
+            color = activeTrail.color;
+            isMirrored = activeTrail.isMirrored;
+        } else {
+            TrailSystem.ThrustTrailInstance thrustTrail = TrailSystem.getActiveThrustTrail(player.getId(), isLeftHand);
+            if (thrustTrail != null) {
+                trailOverride = thrustTrail.trailOverride;
+                color = thrustTrail.weaponColor;
+                isMirrored = false;
+            } else {
+                trailOverride = getActiveTrailOverride(player);
+                color = (attackItem != null && !attackItem.isEmpty()) ? WeaponAnalyzerCache.getAnalysis(attackItem).color : 0xFFFFFF;
+                isMirrored = false;
+            }
+        }
+
+        if (trailOverride == null) {
+            return;
+        }
+
+        Vector3f moveDir = new Vector3f(currentTip).sub(lastTip);
+        if (moveDir.lengthSquared() < 0.0001f) {
+            moveDir = new Vector3f(currentTip).sub(currentBase);
+        }
+        if (moveDir.lengthSquared() < 0.0001f) {
+            moveDir.set(0, 0, 1);
+        }
+
+        float trailLength = currentBase.distance(currentTip);
+        if (trailLength <= 0.0001f) {
+            trailLength = 1.0f;
+        }
+
+        TrailSystem.spawnImpactParticle(
+                player,
+                attackItem,
+                new Vector3f((float) exactHitPos.x, (float) exactHitPos.y, (float) exactHitPos.z),
+                moveDir,
+                trailLength,
+                color,
+                isMirrored,
+                isLeftHand,
+                trailOverride
+        );
+    }
+
+    /**
+     * Data record collecting terrain slice collision information during block intersection checks.
+     *
+     * @param hitPos The intersection point on the block face.
+     * @param face The block face that was intercepted.
+     * @param blockPos The block coordinate.
+     * @param blockAABB The bounding box of the block collision.
+     * @param blockColor Evaluated darkened color based on the block texture/map color.
+     */
+    public record TerrainSliceHit(Vec3 hitPos, Direction face, BlockPos blockPos, AABB blockAABB, int blockColor) {}
+
+    /**
+     * Evaluates whether an intersection with a block qualifies for a vertical-face terrain slice ribbon,
+     * and appends it to the hit list if eligible.
+     *
+     * @param level The current level.
+     * @param mutablePos Block position.
+     * @param exactHitPos Intersection point.
+     * @param blockAABB Block collision bounds.
+     * @param frameHits Target list collecting slice hits.
+     * @return True if a new slice hit was added.
+     */
+    public static boolean tryCollectTerrainSliceHit(
+            Level level,
+            BlockPos.MutableBlockPos mutablePos,
+            Vec3 exactHitPos,
+            AABB blockAABB,
+            List<TerrainSliceHit> frameHits
+    ) {
+        if (exactHitPos == null) return false;
+        Direction hitFace = determineFace(exactHitPos, blockAABB);
+        if (hitFace != null && hitFace.getAxis() != Direction.Axis.Y) {
+            int mapColor = level.getBlockState(mutablePos).getMapColor(level, mutablePos).col;
+            int r = (int) (((mapColor >> 16) & 0xFF) * 0.6f);
+            int g = (int) (((mapColor >> 8) & 0xFF) * 0.6f);
+            int b = (int) ((mapColor & 0xFF) * 0.6f);
+            int darkenedColor = (r << 16) | (g << 8) | b;
+
+            frameHits.add(new TerrainSliceHit(exactHitPos, hitFace, mutablePos.immutable(), blockAABB, darkenedColor));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Spawns terrain slice ribbon particles by intersecting the blade's sweep quad with each impacted block face.
+     *
+     * @param player The attacking player.
+     * @param isLeftHand Whether the offhand weapon caused the slice.
+     * @param hits The collected slice hits for this frame.
+     * @param sweepQuad 4-vertex quad of the swept blade [lastBase, lastTip, currentTip, currentBase].
+     */
+    public static void spawnTerrainSlice(Player player, boolean isLeftHand, List<TerrainSliceHit> hits, Vector3f[] sweepQuad) {
+        if (hits.isEmpty()) return;
+
+        WeaponTrailOverride trailOverride = getActiveTrailOverride(player);
+        if (trailOverride == null || trailOverride.base_trail == null) return;
+
+        List<TrailSystem.SurfaceTrailSegment> segments = new ArrayList<>();
+        for (TerrainSliceHit hit : hits) {
+            Vector3f planeP = new Vector3f((float) hit.hitPos.x, (float) hit.hitPos.y, (float) hit.hitPos.z);
+            Vector3f planeN = new Vector3f(hit.face.getStepX(), hit.face.getStepY(), hit.face.getStepZ());
+
+            List<Vector3f> intersections = getQuadPlaneIntersections(sweepQuad, planeP, planeN);
+            if (intersections.size() >= 2) {
+                Vector3f p1 = intersections.get(0);
+                Vector3f p2 = intersections.get(1);
+
+                float maxDistSqr = p1.distanceSquared(p2);
+                for (int i = 0; i < intersections.size(); i++) {
+                    for (int j = i + 1; j < intersections.size(); j++) {
+                        float distSqr = intersections.get(i).distanceSquared(intersections.get(j));
+                        if (distSqr > maxDistSqr) {
+                            maxDistSqr = distSqr;
+                            p1 = intersections.get(i);
+                            p2 = intersections.get(j);
+                        }
+                    }
+                }
+
+                Vec3[] clipped = clipLineSegmentToFace(new Vec3(p1.x, p1.y, p1.z), new Vec3(p2.x, p2.y, p2.z), hit.blockAABB, hit.face);
+                if (clipped != null) {
+                    Vector3f segP1 = new Vector3f((float) clipped[0].x, (float) clipped[0].y, (float) clipped[0].z);
+                    Vector3f segP2 = new Vector3f((float) clipped[1].x, (float) clipped[1].y, (float) clipped[1].z);
+                    segments.add(new TrailSystem.SurfaceTrailSegment(segP1, segP2, planeN, hit.blockColor));
+                }
+            }
+        }
+
+        float sliceThickness = 0.3f;
+        boolean isMainHand = (player.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
+        ItemStack attackItem = isMainHand ? player.getMainHandItem() : player.getOffhandItem();
+        TrailSystem.appendSurfaceTrailSegments(player, attackItem, segments, sliceThickness, trailOverride);
+    }
+
+    /**
+     * Calculates intersection points between a planar polygon quad and an infinite 3D plane.
+     *
+     * @param quad 4 vertices of the polygon.
+     * @param planeP A point on the plane.
+     * @param planeN The normal vector of the plane.
+     * @return List of intersection points.
+     */
+    public static List<Vector3f> getQuadPlaneIntersections(Vector3f[] quad, Vector3f planeP, Vector3f planeN) {
+        List<Vector3f> points = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Vector3f p1 = quad[i];
+            Vector3f p2 = quad[(i + 1) % 4];
+            Vector3f dir = new Vector3f(p2).sub(p1);
+            float denom = planeN.dot(dir);
+            if (Math.abs(denom) > 1e-6f) {
+                Vector3f pToP1 = new Vector3f(planeP).sub(p1);
+                float t = planeN.dot(pToP1) / denom;
+                if (t >= 0.0f && t <= 1.0f) {
+                    points.add(new Vector3f(p1).add(new Vector3f(dir).mul(t)));
+                }
+            }
+        }
+        return points;
+    }
+
+    /**
+     * Clips a 3D line segment to the 2D rectangular bounds of a specific block face.
+     *
+     * @param p1 Segment start point.
+     * @param p2 Segment end point.
+     * @param aabb The block bounding box.
+     * @param face The block face.
+     * @return Array of two points [clippedStart, clippedEnd], or null if outside.
+     */
+    public static Vec3[] clipLineSegmentToFace(Vec3 p1, Vec3 p2, AABB aabb, Direction face) {
+        float u0, v0, u1, v1, uMin, uMax, vMin, vMax;
+
+        if (face.getAxis() == Direction.Axis.Z) {
+            u0 = (float) p1.x; v0 = (float) p1.y;
+            u1 = (float) p2.x; v1 = (float) p2.y;
+            uMin = (float) aabb.minX; uMax = (float) aabb.maxX;
+            vMin = (float) aabb.minY; vMax = (float) aabb.maxY;
+        } else if (face.getAxis() == Direction.Axis.X) {
+            u0 = (float) p1.y; v0 = (float) p1.z;
+            u1 = (float) p2.y; v1 = (float) p2.z;
+            uMin = (float) aabb.minY; uMax = (float) aabb.maxY;
+            vMin = (float) aabb.minZ; vMax = (float) aabb.maxZ;
+        } else {
+            return null;
+        }
+
+        float du = u1 - u0;
+        float dv = v1 - v0;
+        float t_start = 0.0f;
+        float t_end = 1.0f;
+
+        if (Math.abs(du) > 1e-5f) {
+            float tA = (uMin - u0) / du;
+            float tB = (uMax - u0) / du;
+            t_start = Math.max(t_start, Math.min(tA, tB));
+            t_end = Math.min(t_end, Math.max(tA, tB));
+        } else if (u0 < uMin || u0 > uMax) {
+            return null;
+        }
+
+        if (Math.abs(dv) > 1e-5f) {
+            float tA = (vMin - v0) / dv;
+            float tB = (vMax - v0) / dv;
+            t_start = Math.max(t_start, Math.min(tA, tB));
+            t_end = Math.min(t_end, Math.max(tA, tB));
+        } else if (v0 < vMin || v0 > vMax) {
+            return null;
+        }
+
+        if (t_start <= t_end) {
+            Vec3 out1 = p1.add((p2.x - p1.x) * t_start, (p2.y - p1.y) * t_start, (p2.z - p1.z) * t_start);
+            Vec3 out2 = p1.add((p2.x - p1.x) * t_end, (p2.y - p1.y) * t_end, (p2.z - p1.z) * t_end);
+            return new Vec3[]{out1, out2};
+        }
+        return null;
+    }
+
+    /**
+     * Determines which face of a block AABB is closest to the given contact position.
+     *
+     * @param exactHitPos Contact coordinate.
+     * @param blockAABB Block collision bounding box.
+     * @return The closest {@link Direction} face, or null.
+     */
+    public static Direction determineFace(Vec3 exactHitPos, AABB blockAABB) {
+        double x = exactHitPos.x;
+        double y = exactHitPos.y;
+        double z = exactHitPos.z;
+
+        double dlx = Math.abs(x - blockAABB.minX);
+        double dhx = Math.abs(x - blockAABB.maxX);
+        double dly = Math.abs(y - blockAABB.minY);
+        double dhy = Math.abs(y - blockAABB.maxY);
+        double dlz = Math.abs(z - blockAABB.minZ);
+        double dhz = Math.abs(z - blockAABB.maxZ);
+
+        double min = Math.min(Math.min(Math.min(dlx, dhx), Math.min(dly, dhy)), Math.min(dlz, dhz));
+
+        if (min == dly) return Direction.DOWN;
+        if (min == dhy) return Direction.UP;
+        if (min == dlz) return Direction.NORTH;
+        if (min == dhz) return Direction.SOUTH;
+        if (min == dlx) return Direction.WEST;
+        if (min == dhx) return Direction.EAST;
+
+        return null;
+    }
+
+    public static void renderThrustTrail(
+            PoseStack poseStack,
+            MultiBufferSource.BufferSource bufferSource,
+            Vec3 cameraPos,
+            TrailSystem.ThrustTrailInstance instance,
+            long now,
+            Set<RenderType> usedRenderTypes
+    ) {
+        if (instance.layers == null || instance.layers.isEmpty()) return;
+
+        float camX = (float) cameraPos.x;
+        float camY = (float) cameraPos.y;
+        float camZ = (float) cameraPos.z;
+
+        for (TrailSystem.LayerState layer : instance.layers) {
+            float layerLifetime = instance.lifetime * layer.durationMultiplier();
+            float age = now - instance.startTime;
+            if (age < 0 || age > layerLifetime) continue;
+
+            float agePercent = Mth.clamp(age / layerLifetime, 0.0f, 1.0f);
+
+            float alpha = 1.0f - agePercent;
+            alpha = alpha * alpha;
+            alpha *= layer.opacity();
+            if (alpha <= 0.001f) continue;
+
+            float halfWidth = instance.radius * layer.scaleMultiplierX();
+
+            Vector3f forward = new Vector3f(instance.tip).sub(instance.base);
+            float length = forward.length();
+            if (length > 1e-6f) {
+                forward.normalize();
+            }
+
+            Vector3f renderBase = new Vector3f(instance.base);
+            Vector3f renderTip = new Vector3f(instance.base).add(new Vector3f(forward).mul(length * layer.scaleMultiplierZ()));
+
+            if ("momentum_fade".equals(layer.easeMode())) {
+                if (forward.lengthSquared() > 1e-6f) {
+                    float momentumProgress = 1.0f - (1.0f - agePercent) * (1.0f - agePercent);
+                    float momentumDist = 0.25f * momentumProgress;
+                    Vector3f offset = new Vector3f(forward).mul(momentumDist);
+                    renderBase.add(offset);
+                    renderTip.add(offset);
+                }
+                halfWidth *= (1.0f - agePercent * 0.1f);
+            } else if ("shrink_and_fade".equals(layer.easeMode()) || "fadeAndShrink".equals(layer.easeMode())) {
+                halfWidth *= (1.0f - agePercent * 0.5f);
+            } else if ("fadeAndGrow".equals(layer.easeMode())) {
+                halfWidth *= (1.0f + agePercent * 0.3f);
+            }
+
+            Vector3f[] quad = CollisionCapsuleMathHelper.calculateThrustQuadVertices(renderBase, renderTip, halfWidth);
+
+            float rot = layer.color() != null ? layer.color().getGradientRotation() : 0.0f;
+
+            float g0 = TrailSystem.calculateGradientCoord(0.0f, 1.0f, rot);
+            float g1 = TrailSystem.calculateGradientCoord(1.0f, 1.0f, rot);
+            float g2 = TrailSystem.calculateGradientCoord(1.0f, 0.0f, rot);
+            float g3 = TrailSystem.calculateGradientCoord(0.0f, 0.0f, rot);
+
+            int c0 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g0, instance.weaponColor);
+            int c1 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g1, instance.weaponColor);
+            int c2 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g2, instance.weaponColor);
+            int c3 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g3, instance.weaponColor);
+
+            float r0 = ((c0 >> 16) & 0xFF) / 255.0f;
+            float g_0 = ((c0 >> 8) & 0xFF) / 255.0f;
+            float b0 = (c0 & 0xFF) / 255.0f;
+
+            float r1 = ((c1 >> 16) & 0xFF) / 255.0f;
+            float g_1 = ((c1 >> 8) & 0xFF) / 255.0f;
+            float b1 = (c1 & 0xFF) / 255.0f;
+
+            float r2 = ((c2 >> 16) & 0xFF) / 255.0f;
+            float g_2 = ((c2 >> 8) & 0xFF) / 255.0f;
+            float b2 = (c2 & 0xFF) / 255.0f;
+
+            float r3 = ((c3 >> 16) & 0xFF) / 255.0f;
+            float g_3 = ((c3 >> 8) & 0xFF) / 255.0f;
+            float b3 = (c3 & 0xFF) / 255.0f;
+
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
+            for (RenderType renderType : renderTypes) {
+                usedRenderTypes.add(renderType);
+                VertexConsumer consumer = bufferSource.getBuffer(renderType);
+
+                consumer.addVertex(poseStack.last().pose(), quad[0].x - camX, quad[0].y - camY, quad[0].z - camZ)
+                        .setColor(r0, g_0, b0, alpha)
+                        .setUv(0.0f, 1.0f)
+                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(15728880)
+                        .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+
+                consumer.addVertex(poseStack.last().pose(), quad[1].x - camX, quad[1].y - camY, quad[1].z - camZ)
+                        .setColor(r1, g_1, b1, alpha)
+                        .setUv(1.0f, 1.0f)
+                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(15728880)
+                        .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+
+                consumer.addVertex(poseStack.last().pose(), quad[2].x - camX, quad[2].y - camY, quad[2].z - camZ)
+                        .setColor(r2, g_2, b2, alpha)
+                        .setUv(1.0f, 0.0f)
+                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(15728880)
+                        .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+
+                consumer.addVertex(poseStack.last().pose(), quad[3].x - camX, quad[3].y - camY, quad[3].z - camZ)
+                        .setColor(r3, g_3, b3, alpha)
+                        .setUv(0.0f, 0.0f)
+                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(15728880)
+                        .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+            }
+        }
+    }
 }

@@ -10,11 +10,13 @@ import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlas
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnAttackParticle;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnDamageNumber;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
@@ -52,6 +54,14 @@ public class DamageManager {
         LivingEntity target = event.getEntity();
         DamageSource source = event.getSource();
         String damageCategory = "generic";
+
+        if (target instanceof Player player && source.is(DamageTypeTags.IS_FALL)) {
+            var comboData = player.getData(ModDataAttachments.PLAYER_COMBO_DATA);
+            if (UltimateManager.isUltimateActive(player) || (comboData != null && comboData.isAttackActive())) {
+                event.setCanceled(true);
+                return;
+            }
+        }
 
         if (event.getSource().getEntity() != null) {
             if (event.getSource().getEntity() instanceof Player player && DamageManager.isAnyCriticalEnabled()) {

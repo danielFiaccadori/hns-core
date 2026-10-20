@@ -1,15 +1,34 @@
 {
   "impactParticle": {
     "id": "impact",
-    "textures": [
-      "hackersandslashers:textures/vfx/shield_impact1.png",
-      "hackersandslashers:textures/vfx/shield_impact2.png",
-      "hackersandslashers:textures/vfx/shield_impact3.png"
-    ],
     "blendMode": "additive",
-    "easeMode": "fadeAndGrow",
-    "durationMultiplier": 0.2,
     "opacity": 1,
-    "scaleMultiplier": 0.75
+    "variants": [
+      {
+        "condition": "minecraft:sharpness",
+        "textures": [
+          "hackersandslashers:textures/vfx/sharpness_slice.png"
+        ],
+        "color": [
+          "#ffffff",
+          "#8fb0ff",
+          "#004bff"
+        ],
+        "blendMode": "additive",
+        "durationMultiplier": 0.25,
+        "easeMode": "fade",
+        "scaleMultiplier": 1
+      },
+      {
+        "textures": [
+          "hackersandslashers:textures/vfx/slash_impact_slice1.png",
+          "hackersandslashers:textures/vfx/slash_impact_slice2.png",
+          "hackersandslashers:textures/vfx/slash_impact_slice3.png"
+        ],
+        "durationMultiplier": 0.25,
+        "easeMode": "fadeAndGrow",
+        "scaleMultiplier": 1
+      }
+    ]
   }
 }

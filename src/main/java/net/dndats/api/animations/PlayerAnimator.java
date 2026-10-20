@@ -12,6 +12,7 @@ import com.zigythebird.playeranimcore.event.EventResult;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -162,7 +163,9 @@ public class PlayerAnimator {
         } else if (isAttackAnim) {
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
-            cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
+            if (!CombatHelper.isPerformingParkour(clientPlayer)) {
+                cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
+            }
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
             cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
         } else if (isPoseActionAnim) {

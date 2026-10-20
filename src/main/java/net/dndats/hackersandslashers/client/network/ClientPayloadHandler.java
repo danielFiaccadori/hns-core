@@ -19,10 +19,16 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 
+import java.lang.reflect.Type;
 import java.util.Map;
 import java.util.UUID;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
+import net.dndats.hackersandslashers.datapacks.models.TrailDefinition;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
@@ -44,11 +50,16 @@ import net.dndats.hackersandslashers.assets.particles.critical.type.providers.Cr
 import net.dndats.hackersandslashers.assets.particles.effects.stun.instance.StaggerIndicator;
 import net.dndats.hackersandslashers.assets.particles.effects.stun.providers.StaggerIndicatorProvider;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.debug.DebugManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Vector3f;
 
 @OnlyIn(Dist.CLIENT)
 public class ClientPayloadHandler {
@@ -298,7 +309,7 @@ public class ClientPayloadHandler {
         try {
             Gson gson = new Gson();
 
-            java.lang.reflect.Type weaponMapType = new TypeToken<Map<String, WeaponStatOverride>>(){}.getType();
+            Type weaponMapType = new TypeToken<Map<String, WeaponStatOverride>>(){}.getType();
             Map<String, WeaponStatOverride> rawWeapons = gson.fromJson(message.weaponsJson(), weaponMapType);
 
             WeaponStatOverrideLoader.INSTANCE.overrides.clear();
@@ -306,7 +317,7 @@ public class ClientPayloadHandler {
                 rawWeapons.forEach((k, v) -> WeaponStatOverrideLoader.INSTANCE.overrides.put(ResourceLocation.parse(k), v));
             }
 
-            java.lang.reflect.Type moveMapType = new TypeToken<Map<String, MoveDefinition>>(){}.getType();
+            Type moveMapType = new TypeToken<Map<String, MoveDefinition>>(){}.getType();
             Map<String, MoveDefinition> rawMoves = gson.fromJson(message.movesJson(), moveMapType);
 
             MoveDefinitionLoader.INSTANCE.moves.clear();
@@ -314,9 +325,26 @@ public class ClientPayloadHandler {
                 rawMoves.forEach((k, v) -> MoveDefinitionLoader.INSTANCE.moves.put(ResourceLocation.parse(k), v));
             }
 
-            HackersAndSlashers.LOGGER.info("Successfully Synced Combat Data! Weapons: {} | Moves: {}",
+            int syncedTrailsCount = 0;
+            if (message.trailsJson() != null && !message.trailsJson().isBlank()) {
+                TrailSystem.CLIENT_TRAILS.clear();
+                JsonObject trailsObj = JsonParser.parseString(message.trailsJson()).getAsJsonObject();
+                for (Map.Entry<String, JsonElement> entry : trailsObj.entrySet()) {
+                    try {
+                        ResourceLocation id = ResourceLocation.parse(entry.getKey());
+                        TrailDefinition def = TrailDefinition.fromJson(entry.getValue().getAsJsonObject());
+                        TrailSystem.CLIENT_TRAILS.put(id, def);
+                        syncedTrailsCount++;
+                    } catch (Exception e) {
+                        HackersAndSlashers.LOGGER.error("Failed to parse synced trail {}: {}", entry.getKey(), e.getMessage());
+                    }
+                }
+            }
+
+            HackersAndSlashers.LOGGER.info("Successfully Synced Combat Data! Weapons: {} | Moves: {} | Trails: {}",
                     rawWeapons != null ? rawWeapons.size() : 0,
-                    rawMoves != null ? rawMoves.size() : 0);
+                    rawMoves != null ? rawMoves.size() : 0,
+                    syncedTrailsCount);
 
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Failed to Sync Combat Data!", e);
@@ -388,10 +416,59 @@ public class ClientPayloadHandler {
         }
     }
 
+    /**
+     * Handles parry VFX spawn packet on the client, rendering weapon parry particles
+     * and activating local camera FOV effects.
+     *
+     * @param message The server packet with the parrying entity's ID.
+     */
     public static void handle(S2C_PacketSpawnParryVFX message) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && player.getId() == message.entityId()) {
+        LocalPlayer localPlayer = Minecraft.getInstance().player;
+        if (localPlayer != null && localPlayer.getId() == message.entityId()) {
             CameraEffects.triggerParryFov();
+        }
+
+        Level level = Minecraft.getInstance().level;
+        if (level == null) return;
+
+        Entity entity = level.getEntity(message.entityId());
+        if (entity instanceof LivingEntity living) {
+            ItemStack weapon = living.getMainHandItem();
+            boolean isLeftHand = false;
+            if (weapon.isEmpty() && !living.getOffhandItem().isEmpty()) {
+                weapon = living.getOffhandItem();
+                isLeftHand = true;
+            }
+
+            Vector3f hitPos = null;
+            if (localPlayer != null && localPlayer.getId() == message.entityId()) {
+                hitPos = BladeTracker.getParryContactPosition(isLeftHand);
+            }
+
+            if (hitPos == null) {
+                hitPos = new Vector3f((float) living.getX(), (float) living.getY() + living.getEyeHeight() * 0.8f, (float) living.getZ())
+                        .add(living.getViewVector(1.0f).toVector3f().mul(0.8f));
+            }
+
+            Vector3f moveDir = living.getViewVector(1.0f).toVector3f();
+            if (moveDir.lengthSquared() < 0.0001f) {
+                moveDir.set(0, 0, 1);
+            } else {
+                moveDir.normalize();
+            }
+
+            WeaponTrailOverride trailOverride = null;
+            if (localPlayer != null && localPlayer.getId() == message.entityId()) {
+                trailOverride = BladeTracker.getCachedTrailParticle();
+            }
+            if (trailOverride == null) {
+                trailOverride = new WeaponTrailOverride();
+                trailOverride.base_trail = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_slash");
+            }
+
+            int color = (weapon != null && !weapon.isEmpty()) ? WeaponAnalyzerCache.getAnalysis(weapon).color : 0xFFFFFF;
+
+            TrailSystem.spawnParryParticle(living, weapon, hitPos, moveDir, 1.5f, color, false, isLeftHand, trailOverride);
         }
     }
 

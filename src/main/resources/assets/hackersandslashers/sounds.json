@@ -103,29 +103,31 @@
       }
     ]
   },
-  "thrust": {
+  "thrust1": {
     "subtitle": "Weapon thrust",
     "sounds": [
       {
         "name": "hackersandslashers:thrust1",
         "volume": 0.8
-      },
+      }
+    ]
+  },
+  "thrust2": {
+    "subtitle": "Weapon thrust",
+    "sounds": [
       {
         "name": "hackersandslashers:thrust2",
         "volume": 0.8
       }
     ]
   },
-  "light_thrust": {
-    "subtitle": "Weapon swing",
+  "thrust3": {
+    "subtitle": "Weapon thrust",
     "sounds": [
-      "hackersandslashers:light_thrust"
-    ]
-  },
-  "medium_thrust": {
-    "subtitle": "Weapon swing",
-    "sounds": [
-      "hackersandslashers:medium_thrust"
+      {
+        "name": "hackersandslashers:thrust3",
+        "volume": 0.8
+      }
     ]
   },
   "impact": {

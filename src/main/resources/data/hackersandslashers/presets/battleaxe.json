@@ -68,14 +68,14 @@
                 {
                     "attack": "hackersandslashers:hnsattack_battleaxe_ultimate",
                     "haste": 1.0,
-                    "used_hand": "RIGHT",
+                    "used_hand": "BOTH",
                     "damage_multiplier": 4,
                     "attackMovespeedReduction": {
                         "preAttack": 0.5,
                         "duringAttack": 0.9,
                         "postAttack": 0.5
                     },
-                    "trailParticle": "hackersandslashers:trail_slash_ultimate",
+                    "trailParticle": "hackersandslashers:trail_slash",
                     "attackEvents": {
                         "onAttackRelease": {
                             "applyImpulse": {

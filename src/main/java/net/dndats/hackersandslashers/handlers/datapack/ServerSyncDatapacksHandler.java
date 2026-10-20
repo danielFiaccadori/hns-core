@@ -1,21 +1,27 @@
 package net.dndats.hackersandslashers.handlers.datapack;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import java.util.HashMap;
+import java.util.Map;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCombatData;
-import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-
-import java.util.Map;
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-
+/**
+ * Event handler responsible for intercepting datapack synchronization events
+ * and broadcasting weapon presets, moves, and custom trail definitions to players.
+ */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class ServerSyncDatapacksHandler {
 
@@ -23,26 +29,42 @@ public class ServerSyncDatapacksHandler {
 
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        Gson gson = new Gson();
-
-        Map<String, WeaponStatOverride> stringWeapons = new java.util.HashMap<>();
+        Map<String, WeaponStatOverride> stringWeapons = new HashMap<>();
         WeaponStatOverrideLoader.INSTANCE.overrides.forEach((k, v) -> stringWeapons.put(k.toString(), v));
 
-        Map<String, MoveDefinition> stringMoves = new java.util.HashMap<>();
+        Map<String, MoveDefinition> stringMoves = new HashMap<>();
         MoveDefinitionLoader.INSTANCE.moves.forEach((k, v) -> stringMoves.put(k.toString(), v));
 
-        String weaponsJsonStr = gson.toJson(stringWeapons);
-        String movesJsonStr = gson.toJson(stringMoves);
+        Map<String, JsonObject> stringTrails = new HashMap<>();
+        MinecraftServer server = null;
+        if (event.getPlayerList() != null) {
+            server = event.getPlayerList().getServer();
+        } else if (event.getPlayer() instanceof ServerPlayer sp) {
+            server = sp.getServer();
+        }
 
-        S2C_PacketSyncCombatData packet = new S2C_PacketSyncCombatData(weaponsJsonStr, movesJsonStr);
+        if (server != null) {
+            var trailRegistry = server.registryAccess().registry(ModDataPackRegistries.TRAIL_DEFINITION_REGISTRY);
+            if (trailRegistry.isPresent()) {
+                trailRegistry.get().entrySet().forEach(entry ->
+                        stringTrails.put(entry.getKey().location().toString(), entry.getValue().toJson())
+                );
+            }
+        }
+
+        String weaponsJsonStr = GSON.toJson(stringWeapons);
+        String movesJsonStr = GSON.toJson(stringMoves);
+        String trailsJsonStr = GSON.toJson(stringTrails);
+
+        S2C_PacketSyncCombatData packet = new S2C_PacketSyncCombatData(weaponsJsonStr, movesJsonStr, trailsJsonStr);
 
         if (event.getPlayer() != null) {
             PacketDistributor.sendToPlayer((ServerPlayer) event.getPlayer(), packet);
-        } else {
+        } else if (event.getPlayerList() != null) {
             for (ServerPlayer player : event.getPlayerList().getPlayers()) {
                 PacketDistributor.sendToPlayer(player, packet);
             }
         }
     }
-
 }
+

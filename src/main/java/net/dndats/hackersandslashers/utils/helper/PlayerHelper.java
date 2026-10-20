@@ -5,6 +5,8 @@ import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -163,7 +165,7 @@ public class PlayerHelper {
     public static boolean isGrappling(Player player) {
         if (player == null) return false;
         if (player.level().isClientSide()) {
-            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+            ClientCombatState state = ComboManager.getState(player);
             return state != null && state.grappledEntity != null;
         }
         return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).isGrappling();

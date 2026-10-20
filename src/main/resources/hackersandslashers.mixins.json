@@ -41,6 +41,7 @@
     "accessor.PostChainAccessor",
     "accessor.TextureShardAccessor",
     "client.CameraMixin",
+    "client.GuiMixin",
     "client.PlayerRendererFovMixin",
     "client.InventoryScreenMixin",
     "client.LivingEntityAnimationMixin",

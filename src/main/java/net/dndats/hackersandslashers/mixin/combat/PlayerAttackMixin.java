@@ -3,7 +3,9 @@ package net.dndats.hackersandslashers.mixin.combat;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
+import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
 import net.dndats.hackersandslashers.mixin.accessor.AttackStrengthAccessor;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.util.Mth;
@@ -34,13 +36,17 @@ public class PlayerAttackMixin {
     private boolean hns$interceptDamage(Entity target, DamageSource source, float amount) {
         Player player = (Player) (Object) this;
 
+        if (EntityHelper.isDecorativeOrNonCombatEntity(target)) {
+            return target.hurt(source, amount);
+        }
+
         boolean isHnSWeapon = ItemHelper.resolvePresetStats(player.getMainHandItem()) != null;
         int sweepingValue = PlayerHelper.getLastAttackItem(player).getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sweeping_edge"));
 
         if (isHnSWeapon) {
             boolean hasImpactSound = AttackContext.getCurrentImpactSounds() != null && !AttackContext.getCurrentImpactSounds().isEmpty();
             if (hasImpactSound) {
-                net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.SUPPRESS_VANILLA_SOUNDS.set(true);
+                ServerMobCombatManager.SUPPRESS_VANILLA_SOUNDS.set(true);
             }
             try {
                 if (AttackContext.isHitboxAttack()) {
@@ -52,7 +58,7 @@ public class PlayerAttackMixin {
                 }
             } finally {
                 if (hasImpactSound) {
-                    net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.SUPPRESS_VANILLA_SOUNDS.remove();
+                    ServerMobCombatManager.SUPPRESS_VANILLA_SOUNDS.remove();
                 }
             }
         }
@@ -84,26 +90,22 @@ public class PlayerAttackMixin {
         return 1.0F;
     }
 
-    @Inject(method = "resetAttackStrengthTicker", at = @At("TAIL"))
-    private void HnS$applyComboRhythm(CallbackInfo ci) {
-
-        Player player = (Player)(Object)this;
-        WeaponComboStep step = PlayerHelper.lastComboStep(player);
-
-        if (step == null) {
-            return;
+    @Inject(method = "resetAttackStrengthTicker", at = @At("HEAD"), cancellable = true)
+    private void hns$preventResetForCombatItem(CallbackInfo ci) {
+        Player player = (Player) (Object) this;
+        if (ItemHelper.isHoldingCombatItem(player)) {
+            AttackStrengthAccessor accessor = (AttackStrengthAccessor) player;
+            accessor.setAttackStrengthTicker((int) Math.ceil(player.getCurrentItemAttackStrengthDelay()));
+            ci.cancel();
         }
+    }
 
-        float haste = step.haste != null ? step.haste : 1.0f;
-        float baseDelay = player.getCurrentItemAttackStrengthDelay();
-
-        float startValue = baseDelay * (1.0f - (1.0f / haste));
-
-        startValue = Mth.clamp(startValue, -baseDelay, baseDelay);
-
-        AttackStrengthAccessor accessor = (AttackStrengthAccessor) player;
-
-        accessor.setAttackStrengthTicker((int) startValue);
+    @Inject(method = "getAttackStrengthScale", at = @At("HEAD"), cancellable = true)
+    private void hns$forceFullAttackStrengthScale(float adjustTicks, CallbackInfoReturnable<Float> cir) {
+        Player player = (Player) (Object) this;
+        if (ItemHelper.isHoldingCombatItem(player)) {
+            cir.setReturnValue(1.0F);
+        }
     }
 
     @Inject(method = "getWeaponItem", at = @At("HEAD"), cancellable = true)
@@ -137,7 +139,7 @@ public class PlayerAttackMixin {
 
         boolean isHnSWeapon = ItemHelper.resolvePresetStats(usedItem) != null;
 
-        if (isHnSWeapon) {
+        if (isHnSWeapon && !EntityHelper.isDecorativeOrNonCombatEntity(target)) {
             if (!AttackContext.isHitboxAttack() && !AttackContext.isIsSweepAttack()) {
                 ci.cancel();
                 return;

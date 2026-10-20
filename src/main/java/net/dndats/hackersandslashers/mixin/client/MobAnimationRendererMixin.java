@@ -1,11 +1,25 @@
 package net.dndats.hackersandslashers.mixin.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.dndats.hackersandslashers.client.animations.ActiveRenderEntity;
 import net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager;
+import net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry;
+import net.dndats.hackersandslashers.client.animations.MobAnimationConfig;
+import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,22 +29,23 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Collections;
-import java.util.Map;
 import java.util.HashMap;
+import java.util.Map;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extends EntityModel<T>> {
 
-    @Shadow public abstract M getModel();
+    @Shadow
+    public abstract M getModel();
 
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"))
-    private void hns$preRenderToBuffer(T entity, float f, float g, com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-        net.dndats.hackersandslashers.client.animations.ActiveRenderEntity.set(entity);
+    private void hns$preRenderToBuffer(T entity, float f, float g, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+        ActiveRenderEntity.set(entity);
     }
 
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("RETURN"))
-    private void hns$postRenderToBuffer(T entity, float f, float g, com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-        net.dndats.hackersandslashers.client.animations.ActiveRenderEntity.clear();
+    private void hns$postRenderToBuffer(T entity, float f, float g, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+        ActiveRenderEntity.clear();
     }
 
 
@@ -38,7 +53,7 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
             method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER)
     )
-    private void hns$applyDataDrivenAnimations(T entity, float entityYaw, float partialTicks, com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+    private void hns$applyDataDrivenAnimations(T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
         if (entity instanceof AbstractClientPlayer) return;
 
         var attackInfo = ClientMobAnimationManager.getAttackInfo(entity);
@@ -47,25 +62,25 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
         if (attackState.isStarted()) {
             EntityModel<?> model = this.getModel();
 
-            net.minecraft.client.animation.AnimationDefinition animDef = null;
-            net.dndats.hackersandslashers.client.animations.MobAnimationConfig.AnimationData animData = null;
+            AnimationDefinition animDef = null;
+            MobAnimationConfig.AnimationData animData = null;
 
             if (attackInfo.animationId != null) {
                 // New System
-                net.dndats.hackersandslashers.datapacks.models.MoveDefinition moveDef = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
+                MoveDefinition moveDef = MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
                 if (moveDef != null && moveDef.animation != null) {
-                    animDef = net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE.getAnimation(moveDef.animation);
+                    animDef = ClientMobAnimationRegistry.INSTANCE.getAnimation(moveDef.animation);
                 } else {
                     // It's not a MoveDefinition, just a raw animation ID (like a stance)
-                    animDef = net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE.getAnimation(attackInfo.animationId.toString());
+                    animDef = ClientMobAnimationRegistry.INSTANCE.getAnimation(attackInfo.animationId.toString());
                 }
             } else {
                 // Fallback (old system)
-                net.minecraft.resources.ResourceLocation entityId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-                net.dndats.hackersandslashers.client.animations.MobAnimationConfig config = net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE.getConfig(entityId);
+                ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+                MobAnimationConfig config = ClientMobAnimationRegistry.INSTANCE.getConfig(entityId);
                 if (config != null && config.animations.containsKey("attack")) {
                     animData = config.animations.get("attack");
-                    animDef = net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE.getFirstAnimation(animData.file);
+                    animDef = ClientMobAnimationRegistry.INSTANCE.getFirstAnimation(animData.file);
                 }
             }
 
@@ -73,7 +88,7 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                 attackState.updateTime(entity.tickCount + partialTicks, attackInfo.speed);
                 long currentMs = attackState.getAccumulatedTime();
                 float totalDurationMs = animDef.lengthInSeconds() * 1000f;
-                
+
                 if (currentMs >= totalDurationMs) {
                     attackState.stop();
                     return; // Stop rendering the animation and trail
@@ -107,8 +122,10 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                         public ModelPart root() {
                             return proxyRoot;
                         }
+
                         @Override
-                        public void setupAnim(net.minecraft.world.entity.Entity e, float f1, float f2, float f3, float f4, float f5) {}
+                        public void setupAnim(net.minecraft.world.entity.Entity e, float f1, float f2, float f3, float f4, float f5) {
+                        }
                     };
 
                     for (String boneName : animDef.boneAnimations().keySet()) {
@@ -135,7 +152,8 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                             if (part != null) {
                                 proxyParts.put(entry.getKey(), part);
                             }
-                        } catch (Exception e) {}
+                        } catch (Exception e) {
+                        }
                     }
 
                     for (String boneName : animDef.boneAnimations().keySet()) {
@@ -147,12 +165,12 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
 
                             part.resetPose();
 
-                            part.xRot = net.minecraft.util.Mth.lerp(finalFadeWeight, curXRot, part.xRot);
-                            part.yRot = net.minecraft.util.Mth.lerp(finalFadeWeight, curYRot, part.yRot);
-                            part.zRot = net.minecraft.util.Mth.lerp(finalFadeWeight, curZRot, part.zRot);
-                            part.x = net.minecraft.util.Mth.lerp(finalFadeWeight, curX, part.x);
-                            part.y = net.minecraft.util.Mth.lerp(finalFadeWeight, curY, part.y);
-                            part.z = net.minecraft.util.Mth.lerp(finalFadeWeight, curZ, part.z);
+                            part.xRot = Mth.lerp(finalFadeWeight, curXRot, part.xRot);
+                            part.yRot = Mth.lerp(finalFadeWeight, curYRot, part.yRot);
+                            part.zRot = Mth.lerp(finalFadeWeight, curZRot, part.zRot);
+                            part.x = Mth.lerp(finalFadeWeight, curX, part.x);
+                            part.y = Mth.lerp(finalFadeWeight, curY, part.y);
+                            part.z = Mth.lerp(finalFadeWeight, curZ, part.z);
                         }
                     }
 
@@ -162,16 +180,18 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                         public ModelPart root() {
                             return proxyRoot;
                         }
+
                         @Override
-                        public void setupAnim(net.minecraft.world.entity.Entity e, float f1, float f2, float f3, float f4, float f5) {}
+                        public void setupAnim(Entity e, float f1, float f2, float f3, float f4, float f5) {
+                        }
                     };
                 }
 
-                net.minecraft.client.animation.KeyframeAnimations.animate(
+                KeyframeAnimations.animate(
                         proxy,
                         animDef,
                         attackState.getAccumulatedTime(),
-                        finalFadeWeight, 
+                        finalFadeWeight,
                         new Vector3f()
                 );
 
@@ -179,15 +199,16 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                     poseStack.translate(proxyRoot.x / 16.0F, proxyRoot.y / 16.0F, proxyRoot.z / 16.0F);
                 }
                 if (proxyRoot.zRot != 0.0F) {
-                    poseStack.mulPose(com.mojang.math.Axis.ZP.rotation(proxyRoot.zRot));
+                    poseStack.mulPose(Axis.ZP.rotation(proxyRoot.zRot));
                 }
                 if (proxyRoot.yRot != 0.0F) {
-                    poseStack.mulPose(com.mojang.math.Axis.YP.rotation(proxyRoot.yRot));
+                    poseStack.mulPose(Axis.YP.rotation(proxyRoot.yRot));
                 }
                 if (proxyRoot.xRot != 0.0F) {
-                    poseStack.mulPose(com.mojang.math.Axis.XP.rotation(proxyRoot.xRot));
+                    poseStack.mulPose(Axis.XP.rotation(proxyRoot.xRot));
                 }
             }
         }
+
     }
 }

@@ -27,6 +27,7 @@ public class RemoteAttackManager {
         activeAttacks.remove(entityId);
         // Seal trails so the next attack from this remote player creates a fresh instance
         TrailSystem.sealCurrentTrails(entityId);
+        TrailSystem.detachThrustTrails(entityId);
     }
 
     public static void tick() {

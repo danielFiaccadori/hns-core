@@ -186,7 +186,7 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "attackEvents": {
                             "onAttackHit": {
                                 "applySuspendedGravity": {
@@ -229,7 +229,7 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "attackEvents": {
                             "onAttackHit": {
                                 "applySuspendedGravity": {
@@ -272,7 +272,7 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "attackEvents": {
                             "onAttackHit": {
                                 "applySuspendedGravity": {
@@ -315,7 +315,7 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "attackEvents": {
                             "onAttackHit": {
                                 "applySuspendedGravity": {
@@ -361,7 +361,7 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "attackEvents": {
                             "onAttackHit": {
                                 "applySuspendedGravity": {
@@ -405,7 +405,7 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "attackEvents": {
                             "onAttackHit": {
                                 "applySuspendedGravity": {
@@ -449,7 +449,7 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "attackEvents": {
                             "onAttackHit": {
                                 "applySuspendedGravity": {
@@ -493,7 +493,7 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_slash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "attackEvents": {
                             "onAttackHit": {
                                 "applySuspendedGravity": {

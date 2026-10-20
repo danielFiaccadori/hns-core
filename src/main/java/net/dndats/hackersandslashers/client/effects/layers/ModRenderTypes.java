@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 import net.minecraft.Util;
+import java.util.List;
 import java.util.function.Function;
 
 public class ModRenderTypes extends RenderType {
@@ -64,6 +65,29 @@ public class ModRenderTypes extends RenderType {
             return TRAIL_RENDER_TYPE_ADDITIVE.apply(texture);
         }
         return TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture);
+    }
+
+    /**
+     * Resolves the list of render types to use for rendering a trail layer.
+     * When blendMode is additive and opacity is at least 1.0, returns both translucent and additive
+     * passes to provide an opaque backing with an additive emissive glow.
+     *
+     * @param texture The texture resource location.
+     * @param blendMode The configured blend mode.
+     * @param opacity The configured opacity value.
+     * @return List of render types to execute in order.
+     */
+    public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, String blendMode, float opacity) {
+        if ("additive".equalsIgnoreCase(blendMode) && opacity >= 1.0f) {
+            return List.of(
+                    TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture),
+                    TRAIL_RENDER_TYPE_ADDITIVE.apply(texture)
+            );
+        }
+        if ("additive".equalsIgnoreCase(blendMode)) {
+            return List.of(TRAIL_RENDER_TYPE_ADDITIVE.apply(texture));
+        }
+        return List.of(TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture));
     }
 
     public static final RenderType TRAIL_TRANSLUCENT = getTrailRenderType(TrailSystem.TRAIL_TEXTURE, "translucent");

@@ -22,7 +22,9 @@ public class ModSounds {
     public static final Supplier<SoundEvent> PLAYER_HEADSHOT_CRIT = registerHeadshotSound();
     public static final Supplier<SoundEvent> SPYGLASS_ZOOM = registerSpyglassZoomSound();
 
-    public static final Supplier<SoundEvent> THRUST = registerThrustSound();
+    public static final Supplier<SoundEvent> THRUST1 = registerSound("thrust1");
+    public static final Supplier<SoundEvent> THRUST2 = registerSound("thrust2");
+    public static final Supplier<SoundEvent> THRUST3 = registerSound("thrust3");
     public static final Supplier<SoundEvent> METAL_LIGHT_SWING = registerSound("metal_light_swing");
     public static final Supplier<SoundEvent> METAL_MEDIUM_SWING = registerSound("metal_medium_swing");
     public static final Supplier<SoundEvent> METAL_HEAVY_SWING = registerSound("metal_heavy_swing");
@@ -61,9 +63,6 @@ public class ModSounds {
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));
     }
 
-    private static Supplier<SoundEvent> registerThrustSound() {
-        return registerSound("thrust");
-    }
     private static Supplier<SoundEvent> registerBaseWhooshSound() {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "base_whoosh");
         return SOUND_EVENTS.register("base_whoosh", () -> SoundEvent.createVariableRangeEvent(id));

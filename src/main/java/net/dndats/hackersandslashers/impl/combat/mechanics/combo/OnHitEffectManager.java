@@ -93,4 +93,5 @@ public class OnHitEffectManager {
             // If ticks is -1 (or any negative), it means it's indefinite until manually cleared (e.g. attack ends).
         }
     }
+
 }

@@ -11,6 +11,8 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
+import net.dndats.hackersandslashers.datapacks.models.StancesData;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -28,6 +30,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
@@ -242,14 +245,20 @@ public class ParryManager {
         }
     }
 
+    /**
+     * Determines whether the player can initiate a parry.
+     * Prevents parrying while inside an active attack damage window.
+     *
+     * @param player The target player.
+     * @return True if eligible to parry.
+     */
     public static boolean canParry(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         if (stances == null || stances.getOnParry(player) == null) return false;
 
         if (PlayerHelper.isGrappling(player)) return false;
         if (player.level().isClientSide()) {
-            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
-            if (state != null && state.pressStartTick != -1) {
+            if (CombatHelper.isInActiveHitbox(player)) {
                 return false;
             }
         }
@@ -263,6 +272,12 @@ public class ParryManager {
                 && canParryWithOffhandItem(player);
     }
     
+    /**
+     * Verifies if the offhand item permits parrying with the main hand weapon.
+     *
+     * @param player The target player.
+     * @return True if offhand does not obstruct parry.
+     */
     private static boolean canParryWithOffhandItem(Player player) {
         ItemStack offhand = player.getOffhandItem();
         
@@ -270,8 +285,8 @@ public class ParryManager {
         if (offhand.getItem() instanceof ShieldItem || ItemHelper.isShield(offhand)) return false;
         
         if (offhand.getItem() instanceof BlockItem) {
-            net.minecraft.world.phys.HitResult hit = player.pick(5.0d, 0.0f, false);
-            return hit == null || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK;
+            HitResult hit = player.pick(5.0d, 0.0f, false);
+            return hit == null || hit.getType() != HitResult.Type.BLOCK;
         }
         
         return overrideUsable(player);

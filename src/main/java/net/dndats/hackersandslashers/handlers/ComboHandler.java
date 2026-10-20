@@ -1,8 +1,13 @@
 package net.dndats.hackersandslashers.handlers;
 
+import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
+import net.dndats.hackersandslashers.utils.helper.Animator;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -24,7 +29,7 @@ public class ComboHandler {
         if (player instanceof LocalPlayer && !player.isPassenger()) {
             var input = event.getInput();
 
-            if (player.isUsingItem() && net.dndats.hackersandslashers.utils.helper.ItemHelper.isShield(player.getUseItem()) && ComboManager.getState(player).currentMoveId != null) {
+            if (player.isUsingItem() && ItemHelper.isShield(player.getUseItem()) && ComboManager.getState(player).currentMoveId != null) {
                 // Remove the 0.2F slowdown that vanilla applies when blocking during an attack
                 multiplier *= 5.0f;
             }
@@ -42,10 +47,10 @@ public class ComboHandler {
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (event.getLevel().isClientSide() && event.getEntity() instanceof LocalPlayer player) {
-            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = ComboManager.getState(player);
+            ClientCombatState state = ComboManager.getState(player);
             if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
-                net.dndats.hackersandslashers.utils.helper.Animator.cancelAnimation(player, net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER);
-                net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker.forceStopAttack();
+                Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
+                BladeTracker.forceStopAttack();
                 state.currentMoveId = null;
                 state.attackSlowdownTicks = 0;
             }

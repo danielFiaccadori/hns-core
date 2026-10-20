@@ -1,11 +1,18 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
+import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep.MovespeedReductionData;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import org.joml.Matrix4f;
 
 @OnlyIn(Dist.CLIENT)
 public class ClientCombatState {
@@ -25,39 +32,34 @@ public class ClientCombatState {
     public String currentMoveId = null;
     public float currentAttackAnimSpeed = 1.0f;
     public float currentPowerAttackMultiplier = 1.0f;
-    public net.dndats.hackersandslashers.datapacks.models.WeaponComboStep.MovespeedReductionData currentAttackMovespeedReduction = null;
+    public MovespeedReductionData currentAttackMovespeedReduction = null;
     public float currentLerpedMovespeedReduction = 0.0f;
     public float energyConsumedDuringCharge = 0.0f;
-    
-    // Pending impulse values (applied on attack window start)
+
     public Float pendingDashImpulse = null;
     public Float pendingJumpImpulse = null;
     public boolean pendingImpulseRequiresForward = true;
-    
-    
 
-    public float chargeBlendWeight = 0.0f; // Used for smooth leaning during charge
+    public float chargeBlendWeight = 0.0f;
 
     public float currentWeaponReachScale = 0.0f;
-    
+
     public float currentCameraYOffset = 0.0f;
     public float currentCameraZOffset = 0.0f;
     public float fpCameraYOffset = 0.0f;
     public int lastCameraOffsetUpdateTick = -1;
 
-    // Root Motion Variables
     public float rootMotionStartY = -1f;
     public String currentRootMotionAnim = null;
 
     public float currentAnimationTimeSeconds = 0.0f;
-    public java.util.Set<String> firedInstructions = new java.util.HashSet<>();
+    public Set<String> firedInstructions = new HashSet<>();
 
-    public java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> pendingAttackSounds = new java.util.ArrayList<>();
+    public List<SoundLayer> pendingAttackSounds = new ArrayList<>();
 
     public ItemStack lastMainHandItem = ItemStack.EMPTY;
     public ItemStack lastOffHandItem = ItemStack.EMPTY;
 
-    // Parkour System State
     public boolean hasPerformedAirRoll = false;
     public boolean hasPerformedAirDash = false;
     public boolean isDashing = false;
@@ -68,9 +70,9 @@ public class ClientCombatState {
 
     public LivingEntity grappledEntity = null;
     public int grappleTicks = 0;
-    public Vec3 grappleLocalOffset = null; // offset from mob center (body space)
+    public Vec3 grappleLocalOffset = null;
     public String attachedBonePath = null;
-    public Vec3 boneLocalOffset = null; // offset from bone center (bone space)
+    public Vec3 boneLocalOffset = null;
     public float targetBoneRoll = 0f;
     public float targetBonePitch = 0f;
     public float lastTargetYRot = 0f;
@@ -78,16 +80,20 @@ public class ClientCombatState {
     public int grapplePowerAttackCount = 0;
     public Vec3 lastGrappleBoneWorldPos = null;
     public Vec3 currentGrappleVelocity = Vec3.ZERO;
-    public org.joml.Matrix4f initialBoneMatrix = null;
+    public Matrix4f initialBoneMatrix = null;
     public Vec3 grappleSurfaceNormal = null;
 
     public int powerComboOffset = 0;
     public boolean queuedAttack = false;
     public boolean queuedPowerAttack = false;
-    
-    public net.minecraft.world.phys.HitResult pendingTarget = null;
+    public int queuedAttackTicks = 0;
+
+    public HitResult pendingTarget = null;
     public int lastAttackTick = -1;
 
+    /**
+     * Resets the charging state, queued attacks, and grapple targets on the combat state.
+     */
     public void resetCharge() {
         pressStartTick = -1;
         chargeAnimStartTick = -1;
@@ -96,6 +102,7 @@ public class ClientCombatState {
         energyConsumedDuringCharge = 0.0f;
         queuedAttack = false;
         queuedPowerAttack = false;
+        queuedAttackTicks = 0;
         pendingTarget = null;
         attachedBonePath = null;
         boneLocalOffset = null;
@@ -105,7 +112,6 @@ public class ClientCombatState {
         currentGrappleVelocity = Vec3.ZERO;
         initialBoneMatrix = null;
         grappleSurfaceNormal = null;
-        
         chargeBlendWeight = 0.0f;
     }
 }

@@ -14,6 +14,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.dndats.hackersandslashers.client.utils.SpamTracker;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
@@ -45,11 +47,12 @@ public class ParryKeybindHandler {
         }
 
         if (ModKeybinds.PARRY.consumeClick() && ServerConfig.ENABLE_PARRY_SYSTEM.get()) {
-            net.dndats.hackersandslashers.client.utils.SpamTracker.trackAction("PARRY");
-            if (ParryManager.canParry(player) && !Minecraft.getInstance().options.keyAttack.isDown()) {
+            SpamTracker.trackAction("PARRY");
+            if (ParryManager.canParry(player)) {
                 if (currentParryCooldown >= ParryManager.getCooldown(player, player.getWeaponItem())) {
                     currentParryCooldown = 0;
 
+                    ComboManager.performFeint(player);
                     Animator.playParryAnimation(player);
                     ParryManager.triggerDefensive(7, player, true);
                 }

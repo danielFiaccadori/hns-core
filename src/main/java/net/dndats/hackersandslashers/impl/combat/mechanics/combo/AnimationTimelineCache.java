@@ -221,7 +221,7 @@ public class AnimationTimelineCache {
                                     int tick = move.get("tick").getAsInt();
                                     JsonObject torso = move.getAsJsonObject("torso");
                                     if (torso.has("y")) {
-                                        rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).yTranslation = torso.get("y").getAsFloat() / 16.0f;
+                                        rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).yTranslation = torso.get("y").getAsFloat();
                                     }
                                 }
                             }

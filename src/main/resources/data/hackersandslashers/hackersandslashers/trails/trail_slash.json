@@ -92,8 +92,8 @@
       ],
       "easeMode": "fade",
       "durationMultiplier": 0.5,
-      "blendMode": "additive",
-      "opacity": 1
+      "blendMode": "translucent",
+      "opacity": 0.85
     },
     {
       "id": "fire_aspect_motion",
@@ -167,14 +167,35 @@
       },
       {
         "textures": [
-          "hackersandslashers:textures/vfx/slash_impact_slice1.png",
-          "hackersandslashers:textures/vfx/slash_impact_slice2.png",
-          "hackersandslashers:textures/vfx/slash_impact_slice3.png"
+          "hackersandslashers:textures/vfx/slash_impact1.png"
         ],
-        "durationMultiplier": 0.1,
-        "easeMode": "fadeAndGrow",
-        "scaleMultiplier": 1
+        "durationMultiplier": 0.35,
+        "easeMode": "fade",
+        "scaleMultiplier": 1.25,
+        "animation": {
+          "columns": 3,
+          "rows": 2,
+          "totalFrames": 6,
+          "interpolate": true
+        }
       }
     ]
+  },
+  "parryParticle": {
+    "id": "parry",
+    "textures": [
+      "hackersandslashers:textures/vfx/parry_impact.png"
+    ],
+    "blendMode": "additive",
+    "opacity": 1.0,
+    "durationMultiplier": 0.35,
+    "easeMode": "fadeAndGrow",
+    "scaleMultiplier": 1.5,
+    "animation": {
+      "columns": 4,
+      "rows": 3,
+      "totalFrames": 10,
+      "interpolate": false
+    }
   }
 }

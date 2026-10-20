@@ -22,12 +22,17 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -287,5 +292,18 @@ public class EntityHelper {
 
     public static boolean isStunned(LivingEntity livingEntity) {
         return livingEntity.hasEffect(ModMobEffects.STAGGER);
+    }
+
+    /**
+     * Checks if an entity is a decorative, utility, or non-combat entity (such as armor stands,
+     * paintings, item frames, vehicles, or crystals) that should be interacted with or broken via vanilla mechanics.
+     */
+    public static boolean isDecorativeOrNonCombatEntity(Entity entity) {
+        if (entity == null) return false;
+        return entity instanceof ArmorStand
+                || entity instanceof HangingEntity
+                || entity instanceof EndCrystal
+                || entity instanceof Boat
+                || entity instanceof AbstractMinecart;
     }
 }

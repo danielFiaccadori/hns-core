@@ -1,0 +1,45 @@
+{
+  "layers": [
+    {
+      "id": "wave",
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_thrust_wave.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "momentum_fade",
+      "durationMultiplier": 1,
+      "scaleMultiplier": [
+        1.5,
+        1
+      ],
+      "opacity": 0.5
+    },
+    {
+      "id": "base",
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_thrust.png"
+      ],
+      "blendMode": "additive",
+      "easeMode": "momentum_fade",
+      "durationMultiplier": 0.5,
+      "scaleMultiplier": [
+        1.5,
+        1
+      ],
+      "opacity": 1
+    }
+  ],
+  "impactParticle": {
+    "id": "impact",
+    "blendMode": "additive",
+    "opacity": 1,
+    "textures": [
+      "hackersandslashers:textures/vfx/thrust_impact1.png",
+      "hackersandslashers:textures/vfx/thrust_impact2.png",
+      "hackersandslashers:textures/vfx/thrust_impact3.png"
+    ],
+    "durationMultiplier": 0.25,
+    "scaleMultiplier": 0.5,
+    "easeMode": "fadeAndGrow"
+  }
+}

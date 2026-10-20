@@ -18,7 +18,7 @@ public class UltimateManager {
     private static long lastStyleGainTime = 0;
     private static boolean isAnimatingBounce = false;
 
-    public static final boolean IS_ULTIMATE_SYSTEM_ENABLED = false; // TODO: Re-enable ultimate system here
+    public static final boolean IS_ULTIMATE_SYSTEM_ENABLED = true; // TODO: Re-enable ultimate system here
 
     public static byte getStylePoints(Player player) {
         if (!IS_ULTIMATE_SYSTEM_ENABLED) return 0;

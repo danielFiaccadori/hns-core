@@ -3,12 +3,78 @@ package net.dndats.hackersandslashers.datapacks.models;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.minecraft.resources.ResourceLocation;
-
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 
+/**
+ * Represents a configurable visual layer for weapon trails and combat particles.
+ */
 public class TrailLayer {
+
+    /**
+     * Configuration for animated particle spritesheets.
+     */
+    public static class TrailAnimationConfig {
+        public final int columns;
+        public final int rows;
+        public final int totalFrames;
+        public final boolean interpolate;
+
+        /**
+         * Constructs a new spritesheet animation configuration.
+         *
+         * @param columns The number of columns in the spritesheet grid.
+         * @param rows The number of rows in the spritesheet grid.
+         * @param totalFrames The total active frames in the animation sequence.
+         * @param interpolate Whether frames should smoothly interpolate UVs.
+         */
+        public TrailAnimationConfig(int columns, int rows, int totalFrames, boolean interpolate) {
+            this.columns = Math.max(1, columns);
+            this.rows = Math.max(1, rows);
+            this.totalFrames = totalFrames > 0 ? totalFrames : (this.columns * this.rows);
+            this.interpolate = interpolate;
+        }
+
+        /**
+         * Serializes the animation configuration to a JSON object.
+         *
+         * @return The serialized {@link JsonObject}.
+         */
+        public JsonObject toJson() {
+            JsonObject obj = new JsonObject();
+            obj.addProperty("columns", columns);
+            obj.addProperty("rows", rows);
+            obj.addProperty("totalFrames", totalFrames);
+            obj.addProperty("interpolate", interpolate);
+            return obj;
+        }
+
+        /**
+         * Deserializes a spritesheet animation configuration from JSON.
+         *
+         * @param obj The source JSON object.
+         * @return The parsed {@link TrailAnimationConfig}, or null if object is null.
+         */
+        public static TrailAnimationConfig fromJson(JsonObject obj) {
+            if (obj == null) return null;
+            int columns = obj.has("columns") ? obj.get("columns").getAsInt() : 1;
+            int rows = obj.has("rows") ? obj.get("rows").getAsInt() : 1;
+            int totalFrames = obj.has("totalFrames") ? obj.get("totalFrames").getAsInt() : (columns * rows);
+            boolean interpolate = obj.has("interpolate") && obj.get("interpolate").getAsBoolean();
+            return new TrailAnimationConfig(columns, rows, totalFrames, interpolate);
+        }
+    }
+
+    /**
+     * Configuration for secondary particle emitters spawned along a trail or impact.
+     */
     public static class TrailParticleConfig {
         public final ResourceLocation texture;
         public final String blendMode;
@@ -18,8 +84,19 @@ public class TrailLayer {
         public final float scaleMultiplier;
         public final float density;
         public final TrailColor color;
+        public final TrailAnimationConfig animation;
 
+        /**
+         * Backwards-compatible constructor without animation config.
+         */
         public TrailParticleConfig(ResourceLocation texture, String blendMode, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, float density, TrailColor color) {
+            this(texture, blendMode, easeMode, durationMultiplier, opacity, scaleMultiplier, density, color, null);
+        }
+
+        /**
+         * Constructs a new particle emitter configuration with optional spritesheet animation.
+         */
+        public TrailParticleConfig(ResourceLocation texture, String blendMode, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, float density, TrailColor color, TrailAnimationConfig animation) {
             this.texture = texture;
             this.blendMode = blendMode;
             this.easeMode = easeMode;
@@ -28,8 +105,14 @@ public class TrailLayer {
             this.scaleMultiplier = scaleMultiplier;
             this.density = density;
             this.color = color;
+            this.animation = animation;
         }
 
+        /**
+         * Serializes this particle configuration to JSON.
+         *
+         * @return The serialized {@link JsonObject}.
+         */
         public JsonObject toJson() {
             JsonObject obj = new JsonObject();
             if (texture != null) obj.addProperty("texture", texture.toString());
@@ -40,19 +123,43 @@ public class TrailLayer {
             obj.addProperty("scaleMultiplier", scaleMultiplier);
             obj.addProperty("density", density);
             if (color != null) obj.add("color", color.toJson());
+            if (animation != null) obj.add("animation", animation.toJson());
             return obj;
         }
 
+        /**
+         * @return The optional spritesheet animation configuration.
+         */
+        public TrailAnimationConfig getAnimation() {
+            return animation;
+        }
+
+        /**
+         * Deserializes particle emitter configuration from JSON, inheriting missing values from parent layer.
+         *
+         * @param obj The JSON object representing the particle settings.
+         * @param parent The enclosing trail layer for fallback values.
+         * @return The parsed {@link TrailParticleConfig}.
+         */
         public static TrailParticleConfig fromJson(JsonObject obj, TrailLayer parent) {
             ResourceLocation texture = obj.has("texture") ? ResourceLocation.parse(obj.get("texture").getAsString()) : (parent.getTextures() != null && !parent.getTextures().isEmpty() ? parent.getTextures().get(0) : ResourceLocation.parse("minecraft:textures/particle/crit.png"));
             String blendMode = obj.has("blendMode") ? obj.get("blendMode").getAsString() : parent.getBlendMode();
             String easeMode = obj.has("easeMode") ? obj.get("easeMode").getAsString() : parent.getEaseMode();
             float durationMultiplier = obj.has("durationMultiplier") ? obj.get("durationMultiplier").getAsFloat() : parent.getDurationMultiplier();
             float opacity = obj.has("opacity") ? obj.get("opacity").getAsFloat() : parent.getOpacity();
-            float scaleMultiplier = obj.has("scaleMultiplier") ? obj.get("scaleMultiplier").getAsFloat() : parent.getScaleMultiplier();
+            float scaleMultiplier = parent.getScaleMultiplierX();
+            if (obj.has("scaleMultiplier")) {
+                JsonElement scaleEl = obj.get("scaleMultiplier");
+                if (scaleEl.isJsonArray() && !scaleEl.getAsJsonArray().isEmpty()) {
+                    scaleMultiplier = scaleEl.getAsJsonArray().get(0).getAsFloat();
+                } else if (scaleEl.isJsonPrimitive()) {
+                    scaleMultiplier = scaleEl.getAsFloat();
+                }
+            }
             float density = obj.has("density") ? obj.get("density").getAsFloat() : 1.0f;
             TrailColor color = obj.has("color") ? TrailColor.fromJson(obj.get("color")) : parent.getColor();
-            return new TrailParticleConfig(texture, blendMode, easeMode, durationMultiplier, opacity, scaleMultiplier, density, color);
+            TrailAnimationConfig animation = obj.has("animation") ? TrailAnimationConfig.fromJson(obj.getAsJsonObject("animation")) : (parent != null ? parent.getAnimation() : null);
+            return new TrailParticleConfig(texture, blendMode, easeMode, durationMultiplier, opacity, scaleMultiplier, density, color, animation);
         }
     }
 
@@ -64,11 +171,21 @@ public class TrailLayer {
     private final float durationMultiplier;
     private final String condition;
     private final float opacity;
-    private final float scaleMultiplier;
+    private final float scaleMultiplierX;
+    private final float scaleMultiplierZ;
     private final List<TrailLayer> variants;
+    private final TrailAnimationConfig animation;
     private TrailParticleConfig particles;
 
     public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplier, List<TrailLayer> variants) {
+        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier, scaleMultiplier, variants, null);
+    }
+
+    public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplierX, float scaleMultiplierZ, List<TrailLayer> variants) {
+        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, null);
+    }
+
+    public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplierX, float scaleMultiplierZ, List<TrailLayer> variants, TrailAnimationConfig animation) {
         this.id = id;
         this.textures = textures;
         this.blendMode = blendMode;
@@ -77,10 +194,17 @@ public class TrailLayer {
         this.durationMultiplier = durationMultiplier;
         this.condition = condition;
         this.opacity = opacity;
-        this.scaleMultiplier = scaleMultiplier;
+        this.scaleMultiplierX = scaleMultiplierX;
+        this.scaleMultiplierZ = scaleMultiplierZ;
         this.variants = variants;
+        this.animation = animation;
     }
 
+    /**
+     * Serializes this layer to JSON.
+     *
+     * @return The serialized {@link JsonObject}.
+     */
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
         if (id != null) obj.addProperty("id", id);
@@ -95,72 +219,150 @@ public class TrailLayer {
         obj.addProperty("durationMultiplier", durationMultiplier);
         if (condition != null) obj.addProperty("condition", condition);
         obj.addProperty("opacity", opacity);
-        obj.addProperty("scaleMultiplier", scaleMultiplier);
+        if (scaleMultiplierX == scaleMultiplierZ) {
+            obj.addProperty("scaleMultiplier", scaleMultiplierX);
+        } else {
+            JsonArray scaleArr = new JsonArray();
+            scaleArr.add(scaleMultiplierX);
+            scaleArr.add(scaleMultiplierZ);
+            obj.add("scaleMultiplier", scaleArr);
+        }
         if (variants != null && !variants.isEmpty()) {
             JsonArray varArray = new JsonArray();
             for (TrailLayer v : variants) varArray.add(v.toJson());
             obj.add("variants", varArray);
         }
-        if (particles != null) obj.add("particles", particles.toJson());
+        if (animation != null) {
+            obj.add("animation", animation.toJson());
+        }
+        if (particles != null) {
+            obj.add("particles", particles.toJson());
+        }
         return obj;
     }
 
+    /**
+     * Attaches secondary particle emission settings to this layer.
+     *
+     * @param particles The particle configuration.
+     */
     public void setParticles(TrailParticleConfig particles) {
         this.particles = particles;
     }
 
+    /**
+     * @return The secondary particle configuration, or null if none defined.
+     */
     public TrailParticleConfig getParticles() {
         return particles;
     }
 
+    /**
+     * @return The spritesheet animation configuration, or null if not animated.
+     */
+    public TrailAnimationConfig getAnimation() {
+        return animation;
+    }
+
+    /**
+     * @return The identifier of this layer.
+     */
     public String getId() {
         return id;
     }
 
+    /**
+     * @return List of candidate textures for this layer.
+     */
     public List<ResourceLocation> getTextures() {
         return textures;
     }
 
-
+    /**
+     * @return The blend mode for rendering this layer.
+     */
     public String getBlendMode() {
         return blendMode;
     }
 
+    /**
+     * @return The color tint descriptor.
+     */
     public TrailColor getColor() {
         return color;
     }
 
+    /**
+     * @return The easing animation profile.
+     */
     public String getEaseMode() {
         return easeMode;
     }
 
+    /**
+     * @return The lifetime duration multiplier.
+     */
     public float getDurationMultiplier() {
         return durationMultiplier;
     }
 
+    /**
+     * @return The condition string required to activate this layer.
+     */
     public String getCondition() {
         return condition;
     }
 
+    /**
+     * @return The base opacity.
+     */
     public float getOpacity() {
         return opacity;
     }
 
+    /**
+     * @return The primary scale multiplier.
+     */
     public float getScaleMultiplier() {
-        return scaleMultiplier;
+        return scaleMultiplierX;
     }
 
+    /**
+     * @return Horizontal scale multiplier.
+     */
+    public float getScaleMultiplierX() {
+        return scaleMultiplierX;
+    }
+
+    /**
+     * @return Vertical/forward scale multiplier.
+     */
+    public float getScaleMultiplierZ() {
+        return scaleMultiplierZ;
+    }
+
+    /**
+     * @return Conditional variants of this layer.
+     */
     public List<TrailLayer> getVariants() {
         return variants;
     }
 
-    private boolean evaluateCondition(String cond, net.minecraft.world.entity.LivingEntity living, net.minecraft.world.item.ItemStack weapon) {
+    /**
+     * Evaluates condition requirements such as active enchantments on weapon.
+     *
+     * @param cond Condition key/enchantment id.
+     * @param living The entity using the weapon.
+     * @param weapon The weapon stack.
+     * @return True if condition criteria is met.
+     */
+    private boolean evaluateCondition(String cond, LivingEntity living, ItemStack weapon) {
         if (cond == null || cond.isEmpty()) {
             return true;
         }
         if (living != null && weapon != null) {
             try {
-                var holder = net.dndats.hackersandslashers.utils.helper.ItemHelper.getEnchantmentHolder(living.level(), cond);
+                Holder<Enchantment> holder = ItemHelper.getEnchantmentHolder(living.level(), cond);
                 if (weapon.getEnchantmentLevel(holder) > 0) {
                     return true;
                 }
@@ -169,7 +371,14 @@ public class TrailLayer {
         return false;
     }
 
-    public TrailLayer resolveVariant(net.minecraft.world.entity.LivingEntity living, net.minecraft.world.item.ItemStack weapon) {
+    /**
+     * Resolves matching variant for the given entity and weapon.
+     *
+     * @param living The attacking entity.
+     * @param weapon The active weapon item.
+     * @return The resolved matching {@link TrailLayer}, or null if requirements fail.
+     */
+    public TrailLayer resolveVariant(LivingEntity living, ItemStack weapon) {
         if (variants == null || variants.isEmpty()) {
             return evaluateCondition(this.condition, living, weapon) ? this : null;
         }
@@ -183,6 +392,12 @@ public class TrailLayer {
         return evaluateCondition(this.condition, living, weapon) ? this : null;
     }
 
+    /**
+     * Deserializes a trail layer from JSON.
+     *
+     * @param obj Source JSON object.
+     * @return The parsed {@link TrailLayer}.
+     */
     public static TrailLayer fromJson(JsonObject obj) {
         String id = obj.has("id") ? obj.get("id").getAsString() : "base";
         
@@ -203,7 +418,25 @@ public class TrailLayer {
         float durationMultiplier = obj.has("durationMultiplier") ? obj.get("durationMultiplier").getAsFloat() : 1.0f;
         String condition = obj.has("condition") ? obj.get("condition").getAsString() : null;
         float opacity = obj.has("opacity") ? obj.get("opacity").getAsFloat() : 1.0f;
-        float scaleMultiplier = obj.has("scaleMultiplier") ? obj.get("scaleMultiplier").getAsFloat() : 1.0f;
+
+        float scaleMultiplierX = 1.0f;
+        float scaleMultiplierZ = 1.0f;
+        if (obj.has("scaleMultiplier")) {
+            JsonElement scaleEl = obj.get("scaleMultiplier");
+            if (scaleEl.isJsonArray()) {
+                JsonArray scaleArr = scaleEl.getAsJsonArray();
+                if (!scaleArr.isEmpty()) {
+                    scaleMultiplierX = scaleArr.get(0).getAsFloat();
+                    scaleMultiplierZ = scaleArr.size() > 1 ? scaleArr.get(1).getAsFloat() : scaleMultiplierX;
+                }
+            } else if (scaleEl.isJsonPrimitive()) {
+                float val = scaleEl.getAsFloat();
+                scaleMultiplierX = val;
+                scaleMultiplierZ = val;
+            }
+        }
+
+        TrailAnimationConfig animation = obj.has("animation") ? TrailAnimationConfig.fromJson(obj.getAsJsonObject("animation")) : null;
 
         List<TrailLayer> variants = null;
         if (obj.has("variants")) {
@@ -213,20 +446,20 @@ public class TrailLayer {
                 JsonObject varObj = element.getAsJsonObject();
                 JsonObject merged = new JsonObject();
                 // Inherit properties from base object
-                for (java.util.Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
                     if (!entry.getKey().equals("variants") && !entry.getKey().equals("condition")) {
                         merged.add(entry.getKey(), entry.getValue());
                     }
                 }
                 // Override with variant properties
-                for (java.util.Map.Entry<String, JsonElement> entry : varObj.entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : varObj.entrySet()) {
                     merged.add(entry.getKey(), entry.getValue());
                 }
                 variants.add(TrailLayer.fromJson(merged));
             }
         }
 
-        TrailLayer layer = new TrailLayer(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier, variants);
+        TrailLayer layer = new TrailLayer(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, animation);
         if (obj.has("particles")) {
             layer.setParticles(TrailParticleConfig.fromJson(obj.getAsJsonObject("particles"), layer));
         }
@@ -234,3 +467,4 @@ public class TrailLayer {
         return layer;
     }
 }
+

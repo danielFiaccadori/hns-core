@@ -68,7 +68,7 @@
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
                     "damage_multiplier": "1.0",
-                    "haste": "2.5",
+                    "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust",
@@ -229,7 +229,7 @@
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_mounted_leftswing",
                     "damage_multiplier": "1.0",
-                    "haste": "0.8",
+                    "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "sounds": {
                         "impact": [
