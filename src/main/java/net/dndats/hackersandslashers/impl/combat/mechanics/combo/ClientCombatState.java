@@ -87,12 +87,18 @@ public class ClientCombatState {
     public boolean queuedAttack = false;
     public boolean queuedPowerAttack = false;
     public int queuedAttackTicks = 0;
+    public int rollStartTick = -1;
+    public int dashStartTick = -1;
+    public int bufferDebounceTicks = 0;
+    public boolean isLeaningLeft = false;
+    public boolean isLeaningRight = false;
+    public float targetLeanX = 0.0f;
 
     public HitResult pendingTarget = null;
     public int lastAttackTick = -1;
 
     /**
-     * Resets the charging state, queued attacks, and grapple targets on the combat state.
+     * Resets the charging state and grapple targets on the combat state.
      */
     public void resetCharge() {
         pressStartTick = -1;
@@ -100,9 +106,6 @@ public class ClientCombatState {
         pendingChargeAnim = null;
         isPowerAttackCharging = false;
         energyConsumedDuringCharge = 0.0f;
-        queuedAttack = false;
-        queuedPowerAttack = false;
-        queuedAttackTicks = 0;
         pendingTarget = null;
         attachedBonePath = null;
         boneLocalOffset = null;
@@ -113,5 +116,14 @@ public class ClientCombatState {
         initialBoneMatrix = null;
         grappleSurfaceNormal = null;
         chargeBlendWeight = 0.0f;
+    }
+
+    /**
+     * Clears any buffered attack intent.
+     */
+    public void clearAttackQueue() {
+        queuedAttack = false;
+        queuedPowerAttack = false;
+        queuedAttackTicks = 0;
     }
 }

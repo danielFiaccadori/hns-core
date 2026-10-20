@@ -21,6 +21,7 @@ import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.client.utils.ClientModelHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState;
+import net.minecraft.client.player.Input;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -69,35 +70,73 @@ public class CombatParkourManager {
         }
     }
 
+    /**
+     * Handles lean and peeking input updates when crouching.
+     * Anchors the player in place when the dash key is held and updates directional lean offsets.
+     *
+     * @param player the player performing the action
+     * @param input the player movement input
+     * @param isDashDown whether the dash key is currently held
+     */
+    public static void handleLeanInput(Player player, Input input, boolean isDashDown) {
+        ClientCombatState state = ComboManager.getState(player);
+        if (state == null) {
+            return;
+        }
+
+        if (player.isCrouching()) {
+            if (isDashDown) {
+                input.forwardImpulse = 0.0f;
+                input.leftImpulse = 0.0f;
+                player.setDeltaMovement(0.0, player.getDeltaMovement().y, 0.0);
+
+                if (input.left && !input.right) {
+                    state.isLeaningLeft = true;
+                    state.isLeaningRight = false;
+                    state.targetLeanX = -0.45f;
+                } else if (input.right && !input.left) {
+                    state.isLeaningRight = true;
+                    state.isLeaningLeft = false;
+                    state.targetLeanX = 0.45f;
+                } else {
+                    state.isLeaningLeft = false;
+                    state.isLeaningRight = false;
+                    state.targetLeanX = 0.0f;
+                }
+            } else {
+                state.isLeaningLeft = false;
+                state.isLeaningRight = false;
+                state.targetLeanX = 0.0f;
+            }
+        } else {
+            state.isLeaningLeft = false;
+            state.isLeaningRight = false;
+            state.targetLeanX = 0.0f;
+        }
+    }
+
+    /**
+     * Updates movement states for dashing and rolling on each client tick.
+     * Halts dash momentum when colliding with an entity and synchronizes dodge completion with the server.
+     *
+     * @param player The target player.
+     */
     public static void tickState(Player player) {
         ClientCombatState state = ComboManager.getState(player);
         if (state != null && state.isDashing) {
             AABB searchBox = player.getBoundingBox().inflate(0.1);
             List<LivingEntity> entities = player.level().getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
             if (!entities.isEmpty()) {
-                // Stop momentum completely on enemy collision
                 player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
-                state.isDashing = false; // Reset so it doesn't trigger repeatedly
+                state.isDashing = false;
             }
         }
-        
-        // Ensure isDashing and isRolling are cleared when dash/roll ends
-        if (!PlayerHelper.isDodging(player) && state != null && !state.isRolling) {
-            state.isDashing = false;
-        } else if (state != null && state.isRolling) {
-            boolean animPlaying = false;
-            var parkourLayer = ClientUtils.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
-            if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
-                if (pkCtrl.isActive() && pkCtrl.currentAnim != null) {
-                    String path = pkCtrl.currentAnim.getPath();
-                    if (path.contains("dodge") || path.contains("roll")) {
-                        animPlaying = true;
-                    }
-                }
-            }
 
-            if (!animPlaying && player.onGround()) {
+        if (state != null && state.isRolling) {
+            int elapsed = player.tickCount - state.rollStartTick;
+            if (state.rollStartTick != -1 && (elapsed >= 10 || (elapsed >= 8 && player.onGround()))) {
                 state.isRolling = false;
+                state.rollStartTick = -1;
                 var playerData = player.getData(ModDataAttachments.IS_DODGING);
                 if (playerData.getIsDodging()) {
                     playerData.setDodging(false);
@@ -105,16 +144,19 @@ public class CombatParkourManager {
                 }
             }
         } else if (state != null && state.isDashing) {
-            boolean dashAnimPlaying = false;
-            var parkourLayer = ClientUtils.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
-            if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
-                if (pkCtrl.isActive() && pkCtrl.currentAnim != null && pkCtrl.currentAnim.getPath().contains("dash")) {
-                    dashAnimPlaying = true;
+            int elapsed = player.tickCount - state.dashStartTick;
+            if (state.dashStartTick != -1 && elapsed >= 6) {
+                state.isDashing = false;
+                state.dashStartTick = -1;
+                var playerData = player.getData(ModDataAttachments.IS_DODGING);
+                if (playerData.getIsDodging()) {
+                    playerData.setDodging(false);
+                    PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
                 }
             }
-            if (!dashAnimPlaying) {
-                state.isDashing = false;
-            }
+        } else if (!PlayerHelper.isDodging(player) && state != null) {
+            state.isDashing = false;
+            state.isRolling = false;
         }
     }
 
@@ -346,6 +388,12 @@ public class CombatParkourManager {
         }
     }
 
+    /**
+     * Triggers an evasive dash maneuver for the player.
+     * Plays the dash animation, applies movement impulses, cancels attack startup, and registers the dash timestamp.
+     *
+     * @param player The player performing the dash.
+     */
     public static void triggerDash(Player player) {
         if (player == null) return;
         if (player instanceof Player localPlayer) {
@@ -359,6 +407,7 @@ public class CombatParkourManager {
             if (state != null) {
                 state.isDashing = true;
                 state.isRolling = false;
+                state.dashStartTick = localPlayer.tickCount;
                 if (!player.onGround()) {
                     state.hasPerformedAirDash = true;
                 }
@@ -370,6 +419,13 @@ public class CombatParkourManager {
         }
     }
 
+    /**
+     * Triggers a roll maneuver for the player.
+     * Plays the roll animation, applies movement impulses, cancels attack startup, registers the roll timestamp,
+     * and synchronizes a 10-tick dodge duration with the server.
+     *
+     * @param player The player performing the roll.
+     */
     public static void triggerRoll(Player player) {
         if (player == null) return;
         if (player instanceof Player localPlayer) {
@@ -384,6 +440,7 @@ public class CombatParkourManager {
             if (state != null) {
                 state.isRolling = true;
                 state.isDashing = false;
+                state.rollStartTick = localPlayer.tickCount;
                 if (!player.onGround()) {
                     state.hasPerformedAirRoll = true;
                 }
@@ -391,7 +448,7 @@ public class CombatParkourManager {
 
             var playerData = localPlayer.getData(ModDataAttachments.IS_DODGING);
             playerData.setDodging(true);
-            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 20, impulse.x, impulse.y, impulse.z));
+            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 10, impulse.x, impulse.y, impulse.z));
         }
     }
 

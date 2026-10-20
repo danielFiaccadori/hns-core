@@ -23,24 +23,33 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = Camera.class, priority = 2000)
 public class CameraMixin {
 
+    /**
+     * Applies dynamic vertical, forward, and lateral camera offsets from animations and lean peeking.
+     * Checks all displacements against block colliders to prevent clipping through terrain.
+     *
+     * @param level the block getter level
+     * @param entity the camera entity
+     * @param thirdPerson whether camera is in third person
+     * @param thirdPersonReverse whether camera is in third person reverse
+     * @param partialTick partial tick time
+     * @param ci callback info
+     */
     @Inject(method = "setup", at = @At("TAIL"))
     private void hackersandslashers$applyAnimationHeight(BlockGetter level, Entity entity, boolean thirdPerson, boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
         if (!thirdPerson) {
             float yOffset = CameraEffects.getCurrentAnimYOffset();
             float zOffsetLocal = CameraEffects.getCurrentAnimZOffset();
+            float xOffsetLocal = CameraEffects.getCurrentLeanXOffset();
             
-            if (yOffset != 0f || zOffsetLocal != 0f) {
+            if (yOffset != 0f || zOffsetLocal != 0f || xOffsetLocal != 0f) {
                 Camera camera = (Camera) (Object) this;
                 Vec3 basePos = camera.getPosition();
                 
                 float yawRad = camera.getYRot() * ((float)Math.PI / 180f);
                 
-                // In Minecraft, positive Z is south. Looking south (Yaw = 0) moves forward along +Z.
-                // dx = -sin(yaw) * zOffsetLocal, dz = cos(yaw) * zOffsetLocal
-                float dx = (float) (-Math.sin(yawRad) * zOffsetLocal);
-                float dz = (float) (Math.cos(yawRad) * zOffsetLocal);
+                float dx = (float) (-Math.sin(yawRad) * zOffsetLocal - Math.cos(yawRad) * xOffsetLocal);
+                float dz = (float) (Math.cos(yawRad) * zOffsetLocal - Math.sin(yawRad) * xOffsetLocal);
                 
-                // 1. Check horizontal forward displacement against solid obstacles
                 double hDist = Math.sqrt(dx * dx + dz * dz);
                 if (hDist > 1e-4) {
                     Vec3 targetH = new Vec3(basePos.x + dx, basePos.y, basePos.z + dz);
@@ -48,14 +57,13 @@ public class CameraMixin {
                     BlockHitResult hitH = level.clip(contextH);
                     if (hitH.getType() == HitResult.Type.BLOCK) {
                         double hitDistH = hitH.getLocation().distanceTo(basePos);
-                        double safeDistH = Math.max(0.0, hitDistH - 0.15); // 15cm buffer for camera near plane
+                        double safeDistH = Math.max(0.0, hitDistH - 0.15);
                         double ratioH = safeDistH / hDist;
                         dx = (float) (dx * ratioH);
                         dz = (float) (dz * ratioH);
                     }
                 }
                 
-                // 2. Check vertical displacement against ceilings / floors
                 Vec3 currentH = new Vec3(basePos.x + dx, basePos.y, basePos.z + dz);
                 if (Math.abs(yOffset) > 1e-4) {
                     Vec3 targetV = new Vec3(currentH.x, currentH.y + yOffset, currentH.z);
@@ -63,13 +71,12 @@ public class CameraMixin {
                     BlockHitResult hitV = level.clip(contextV);
                     if (hitV.getType() == HitResult.Type.BLOCK) {
                         double hitDistV = hitV.getLocation().distanceTo(currentH);
-                        double safeDistV = Math.max(0.0, hitDistV - 0.12); // 12cm buffer
+                        double safeDistV = Math.max(0.0, hitDistV - 0.12);
                         double ratioV = safeDistV / Math.abs(yOffset);
                         yOffset = (float) (yOffset * ratioV);
                     }
                 }
                 
-                // 3. Final 3D path safety check from basePos to final clamped target
                 Vec3 finalTarget = new Vec3(basePos.x + dx, basePos.y + yOffset, basePos.z + dz);
                 ClipContext finalContext = new ClipContext(basePos, finalTarget, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity);
                 BlockHitResult finalHit = level.clip(finalContext);

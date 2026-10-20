@@ -180,7 +180,7 @@ public class ComboManager {
 
         boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
         if (state.currentMoveId != null && !hasEnded) {
-            state.queuedPowerAttack = true;
+            queueAttack(player, true);
             return;
         }
 
@@ -192,8 +192,8 @@ public class ComboManager {
         float finalMultiplier = 2.0f;
 
         int comboIndex = PlayerHelper.getComboIndex(player);
+        int maxComboLength = 1;
 
-        // Use the oneHanded or dualHanded step based on the style
         boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
         WeaponComboStep powerStep = null;
         
@@ -214,18 +214,17 @@ public class ComboManager {
                     List<WeaponComboStep> validSteps = attackList.stream().filter(s -> weaponLevel >= (s.requiredLevel != null ? s.requiredLevel : 0)).toList();
 
                     if (!validSteps.isEmpty()) {
-                        WeaponComboStep baseStep = validSteps.get((comboIndex + state.powerComboOffset) % validSteps.size());
+                        maxComboLength = validSteps.size();
+                        WeaponComboStep baseStep = validSteps.get(comboIndex % validSteps.size());
                         if (baseStep != null && baseStep.onPowerAttack != null && weaponLevel >= (baseStep.onPowerAttack.requiredLevel != null ? baseStep.onPowerAttack.requiredLevel : 0)) {
                             powerStep = baseStep.onPowerAttack;
                         } else {
-                            // Fallback: Se for nulo, apenas pulamos para o ataque normal
                             state.isNextAttackPowerAttack = false;
                             ClientUtils.invokeStartAttack();
                             state.resetCharge();
                             return;
                         }
                     } else {
-                        // Se não houver steps válidos, falha o power attack
                         state.isNextAttackPowerAttack = false;
                         ClientUtils.invokeStartAttack();
                         state.resetCharge();
@@ -234,11 +233,6 @@ public class ComboManager {
                 }
             }
         }
-        
-        if (state.grappledEntity != null) {
-            state.grapplePowerAttackCount++;
-        }
-        state.powerComboOffset++;
 
         if (powerStep != null) {
             float cost = powerStep.energyCost != null ? powerStep.energyCost : 0.0f;
@@ -291,6 +285,17 @@ public class ComboManager {
                 return;
             }
             EnergyManager.consumeEnergy(cost);
+
+            int next = comboIndex + 1;
+            if (next >= maxComboLength) {
+                next = 0;
+            }
+            PlayerHelper.setComboIndex(player, next);
+            if (state.grappledEntity != null) {
+                state.grapplePowerAttackCount++;
+            }
+            state.powerComboOffset = 0;
+            state.currentLastAttackComboTicker = 0;
 
             PlayerHelper.setLastHandLeft(player, useLeft);
             PlayerHelper.setLastStep(player, powerStep);
@@ -455,7 +460,7 @@ public class ComboManager {
 
         boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
         if (state.currentMoveId != null && !hasEnded) {
-            state.queuedAttack = true;
+            queueAttack(player, false);
             return;
         }
 
@@ -605,19 +610,17 @@ public class ComboManager {
 
             state.currentLastAttackComboTicker++;
 
+            if (state.bufferDebounceTicks > 0) {
+                state.bufferDebounceTicks--;
+            }
+
             if (state.queuedAttackTicks > 0) {
                 state.queuedAttackTicks--;
                 if (!CombatHelper.isPerformingParkour(player) && (state.currentMoveId == null || CombatHelper.isInAttackRecovery(player))) {
-                    boolean isPower = state.queuedPowerAttack;
-                    state.queuedPowerAttack = false;
-                    state.queuedAttack = false;
-                    state.queuedAttackTicks = 0;
-                    state.isNextAttackPowerAttack = isPower;
-                    ClientUtils.invokeStartAttack();
+                    executeBufferedAttack(player, state);
                 }
             }
 
-            // Timeline Tracker: Corre solto independente do slowdown!
             if (state.currentMoveId != null) {
                 boolean wasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
                 state.currentAnimationTimeSeconds += (0.05f * state.currentAttackAnimSpeed);
@@ -771,19 +774,11 @@ public class ComboManager {
                 
                 boolean isEndedNow = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
                 if (!wasEnded && isEndedNow) {
-                    if (state.queuedPowerAttack) {
-                        state.queuedPowerAttack = false;
-                        state.queuedAttack = false;
-                        state.isNextAttackPowerAttack = true;
-                        ClientUtils.invokeStartAttack();
-                    } else if (state.queuedAttack) {
-                        state.queuedAttack = false;
-                        state.isNextAttackPowerAttack = false;
-                        ClientUtils.invokeStartAttack();
+                    if (state.queuedAttackTicks > 0) {
+                        executeBufferedAttack(player, state);
                     }
                 }
 
-                // Fallback de segurança: Se a animação acabou e por algum motivo o attack_window_end não disparou
                 String baseAnimId = state.currentMoveId.replace("hackersandslashers:", "");
                 if (move != null && move.animation != null) {
                     baseAnimId = move.animation.replace("hackersandslashers:", "");
@@ -834,7 +829,7 @@ public class ComboManager {
                                     boolean isSameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
                                     List<WeaponComboStep> attackList = isSameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                                     if (!attackList.isEmpty()) {
-                                        WeaponComboStep currentStep = attackList.get((comboIndex + state.powerComboOffset) % attackList.size());
+                                        WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
                                         if (currentStep != null && currentStep.onPowerAttack != null) {
                                             useLeft = currentStep.onPowerAttack.usedHand == UsedHand.LEFT;
                                         }
@@ -844,11 +839,8 @@ public class ComboManager {
                             Animator.playPowerAttackChargeAnimation(player, animId, useLeft);
                         }
                     }
-                    // Removemos o forceStopAttack() daqui para a hitbox durar o tempo que a Timeline mandar!
                 }
             } else if (state.attackSlowdownTicks == 0) {
-                // Mecânica de Animation Canceling
-                // Só é permitida DEPOIS que o Attack Cooldown termina e a Hitbox já foi fechada!
                 boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
 
                 boolean canCancel = true;
@@ -876,6 +868,7 @@ public class ComboManager {
                 if (state.grappledEntity == null) {
                     PlayerHelper.setComboIndex(player, 0);
                     state.powerComboOffset = 0;
+                    state.currentLastAttackComboTicker = 0;
                 }
             }
 
@@ -928,7 +921,6 @@ public class ComboManager {
                     }
 
                     if (canCharge) {
-                        // Entra no estado de charge (animação)
                         state.isPowerAttackCharging = true;
                         String animId = resolveChargeAnimation(player, override);
                         if (animId != null && state.attackSlowdownTicks == 0) {
@@ -940,7 +932,7 @@ public class ComboManager {
                                     boolean isSameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
                                     List<WeaponComboStep> attackList = isSameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                                     if (!attackList.isEmpty()) {
-                                        WeaponComboStep currentStep = attackList.get((comboIndex + state.powerComboOffset) % attackList.size());
+                                        WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
                                         if (currentStep != null && currentStep.onPowerAttack != null) {
                                             useLeft = currentStep.onPowerAttack.usedHand == UsedHand.LEFT;
                                         }
@@ -1216,8 +1208,6 @@ public class ComboManager {
         return 1.0f;
     }
 
-    // Helpers
-
     public static boolean isChargingPowerAttack(Player player) {
         return getState(player).pressStartTick != -1;
     }
@@ -1226,7 +1216,7 @@ public class ComboManager {
         if (override != null && override.moveset != null) {
             var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
             if (attackAction != null) {
-                int comboIndex = PlayerHelper.getComboIndex(player) + getState(player).powerComboOffset;
+                int comboIndex = PlayerHelper.getComboIndex(player);
                 boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
                 List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                 if (!attackList.isEmpty()) {
@@ -1256,6 +1246,7 @@ public class ComboManager {
         if (state == null) return;
 
         state.resetCharge();
+        state.clearAttackQueue();
         if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
             Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
             BladeTracker.forceStopAttack();
@@ -1274,20 +1265,53 @@ public class ComboManager {
     }
 
     /**
+     * Executes a buffered attack or power attack, consuming the queue and setting a debounce lockout.
+     *
+     * @param player The local player executing the attack.
+     * @param state The local combat state.
+     */
+    @OnlyIn(Dist.CLIENT)
+    private static void executeBufferedAttack(Player player, ClientCombatState state) {
+        boolean isPower = state.queuedPowerAttack;
+        state.clearAttackQueue();
+        state.bufferDebounceTicks = 4;
+        state.isNextAttackPowerAttack = isPower;
+        ClientUtils.invokeStartAttack();
+    }
+
+    /**
      * Buffers an attack or power attack into the input queue when an action lock prevents immediate execution.
+     * Enforces late buffer windows and short time-to-live to prevent ghost attacks.
      *
      * @param player The local player.
      * @param isPowerAttack True if the queued attack should execute as a power attack.
      */
     @OnlyIn(Dist.CLIENT)
     public static void queueAttack(Player player, boolean isPowerAttack) {
+        if (player == null) return;
         ClientCombatState state = getState(player);
         if (state == null) return;
+
+        if (state.bufferDebounceTicks > 0) {
+            return;
+        }
+
+        if (CombatHelper.isPerformingParkour(player)) {
+            if (!CombatHelper.canBufferRollAttack(player)) {
+                return;
+            }
+        } else if (state.currentMoveId != null) {
+            if (!CombatHelper.canBufferComboAttack(player)) {
+                return;
+            }
+        }
+
+        state.clearAttackQueue();
         if (isPowerAttack) {
             state.queuedPowerAttack = true;
         } else {
             state.queuedAttack = true;
         }
-        state.queuedAttackTicks = 15;
+        state.queuedAttackTicks = 6;
     }
 }

@@ -40,7 +40,6 @@
             "first_person": "hackersandslashers:hns_dagger_idle_fp"
         },
         "onSprint": "hackersandslashers:hns_dagger_sprint",
-        "onSneak": "hackersandslashers:hns_dagger_sneak",
         "onDash": "hackersandslashers:one_handed_dash",
         "onWalk": "hackersandslashers:hns_dagger_walk",
         "onKickOff": "hackersandslashers:one_handed_kick_off",

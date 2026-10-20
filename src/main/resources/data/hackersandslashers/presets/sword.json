@@ -40,7 +40,6 @@
             "first_person": "hackersandslashers:hns_sword_idle_fp"
         },
         "onSprint": "hackersandslashers:one_handed_sprint",
-        "onSneak": "hackersandslashers:one_handed_sneak",
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",

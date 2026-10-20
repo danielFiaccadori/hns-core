@@ -253,18 +253,24 @@ public class CombatParkourHandler {
             }
         }
 
+        /**
+         * Intercepts player movement input updates to reset aerial parkour states upon landing
+         * and delegates crouch leaning peeking controls to CombatParkourManager.
+         *
+         * @param event the movement input update event
+         */
         @SubscribeEvent
         public static void onMovementInput(MovementInputUpdateEvent event) {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) return;
 
             ClientCombatState state = ComboManager.getState(player);
-
-            // Reset aerial action charges when landing or flying
             if (player.onGround() || player.isInWater() || PlayerHelper.isFlying(player)) {
                 state.hasPerformedAirRoll = false;
                 state.hasPerformedAirDash = false;
             }
+
+            CombatParkourManager.handleLeanInput(player, event.getInput(), ModKeybinds.DASH.isDown());
         }
 
         private static void tryTriggerRoll(LocalPlayer player) {

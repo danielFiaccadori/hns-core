@@ -41,7 +41,6 @@
         },
         "onDash": "hackersandslashers:hns_rapier_dash",
         "onWalk": "hackersandslashers:hns_rapier_walk",
-        "onSneak": "hackersandslashers:one_handed_sneak",
         "onSprint": "hackersandslashers:hns_rapier_sprint",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
         "onGrappleMove": "hackersandslashers:hns_one_handed_grapple_move",

@@ -20,11 +20,16 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+
 import net.dndats.api.animations.modifiers.BodyAlignmentModifier;
 import net.dndats.api.animations.modifiers.RidingLegModifier;
 import net.dndats.api.animations.modifiers.WeaponReachModifier;
 import net.dndats.api.animations.modifiers.CrosshairAimModifier;
 import net.dndats.api.animations.modifiers.CameraHeightSyncModifier;
+import net.dndats.api.animations.modifiers.CrouchPostureModifier;
 
 public class HnSPlayerAttackController extends PlayerAnimationController {
 
@@ -124,17 +129,15 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
             ClientCombatState state = ComboManager.getState(player);
             if (state != null && state.currentMoveId != null) {
-                net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
+                MoveDefinition currentMove = MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
                 if (currentMove != null) {
-                    if (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM || currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH) {
+                    if (currentMove.hitType == HitType.SLAM || currentMove.hitType == HitType.SMASH) {
                         HnSPlayerAttackController.this.smoothPitch = 0f;
                         return Optional.of(new AdjustmentModifier.PartModifier(
-                                com.zigythebird.playeranimcore.math.Vec3f.ZERO,
-                                com.zigythebird.playeranimcore.math.Vec3f.ZERO,
-                                com.zigythebird.playeranimcore.math.Vec3f.ZERO));
-                    } else if (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.THRUST) {
-                        // Spine Bend Deadzone: The arm modifier (CrosshairAimModifier) handles the first 35 degrees.
-                        // The spine only bends to absorb the excess pitch beyond 35 degrees.
+                                Vec3f.ZERO,
+                                Vec3f.ZERO,
+                                Vec3f.ZERO));
+                    } else if (currentMove.hitType == HitType.THRUST) {
                         float limit = 35.0f;
                         if (targetPitch > limit) {
                             targetPitch = targetPitch - limit;
@@ -143,8 +146,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                         } else {
                             targetPitch = 0f;
                         }
-                    } else if (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLASH) {
-                        // Spine bends normally without deadzone for Slash attacks
+                    } else if (currentMove.hitType == HitType.SLASH) {
                     } else {
                         targetPitch = 0f;
                     }
@@ -154,20 +156,15 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             HnSPlayerAttackController.this.smoothPitch = Mth.lerp(0.15f, HnSPlayerAttackController.this.smoothPitch, targetPitch);
             float pitchRad = (float) Math.toRadians(HnSPlayerAttackController.this.smoothPitch);
 
-            // Soft-clamp: limits vertical bend with smooth deceleration at extremes
             float maxBendRad = (float) Math.toRadians(MAX_VERTICAL_AIM_DEGREES);
             float clampedPitch = softClamp(pitchRad, maxBendRad);
 
             float totalSpineBend = (clampedPitch * BODY_FACTOR) + (clampedPitch * TORSO_FACTOR);
-            
-            // Look down factor (0 to 1) for the crouching animation
             float lookDownFactor = Math.max(0, clampedPitch) / maxBendRad;
 
             switch (partName) {
                 case "body" -> {
                     rotX = clampedPitch * BODY_FACTOR;
-                    
-                    // If looking down, move hips back (+Z) and slightly lower (+Y)
                     posZ = lookDownFactor * 4.0f;
                     posY = lookDownFactor * 1.5f;
                 }
@@ -181,25 +178,20 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
                 }
 
                 case "right_arm", "left_arm", "right_item", "left_item" -> {
-                    // For THRUST, CrosshairAimModifier takes over right_arm handling via Quaternions
-                    // but we still let AdjustmentModifier apply generic body-following pitch offsets to the arms.
                     rotX = pitchRad - totalSpineBend;
                 }
                 
                 case "right_leg", "left_leg" -> {
-                    // Compensate for body rotation by applying a slight inverse rotation
                     rotX = -clampedPitch * LEG_DOWN_FACTOR;
-                    
-                    // Move legs forward (-Z) and slightly up (-Y) to flex the knees
                     posZ = lookDownFactor * -4.0f;
                     posY = lookDownFactor * -1.5f;
                 }
             }
 
             return Optional.of(new AdjustmentModifier.PartModifier(
-                    new Vec3f(rotX, 0, 0), // Rotation
-                    Vec3f.ZERO,            // Scale (0 additive)
-                    new Vec3f(posX, posY, posZ))); // Offset (Position)
+                    new Vec3f(rotX, 0, 0),
+                    Vec3f.ZERO,
+                    new Vec3f(posX, posY, posZ)));
         });
 
         this.addModifierBefore(adjustmentModifier);
@@ -217,6 +209,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         this.addModifierLast(new WeaponReachModifier(player));
         this.addModifierLast(new CrosshairAimModifier(player));
         this.addModifierLast(new CameraHeightSyncModifier(player));
+        this.addModifierLast(new CrouchPostureModifier(player));
         this.addModifierLast(
                 new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
     }

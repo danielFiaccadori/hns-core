@@ -23,6 +23,7 @@ import net.dndats.api.animations.modifiers.WeaponInertiaModifier;
 import net.dndats.api.animations.modifiers.PlayerBreathingModifier;
 import net.dndats.api.animations.modifiers.SprintArmBobModifier;
 import net.dndats.api.animations.modifiers.RidingLegModifier;
+import net.dndats.api.animations.modifiers.CrouchPostureModifier;
 
 public class HnSPlayerPoseController extends PlayerAnimationController {
 
@@ -77,6 +78,7 @@ public class HnSPlayerPoseController extends PlayerAnimationController {
 
         this.sprintArmBobModifier = new SprintArmBobModifier(player);
         this.addModifierLast(this.sprintArmBobModifier);
+        this.addModifierLast(new CrouchPostureModifier(player));
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentPoseAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 }

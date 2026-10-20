@@ -37,7 +37,6 @@
     },
     "stances": {
         "onIdle": "hackersandslashers:hns_dagger_idle",
-        "onSneak": "hackersandslashers:one_handed_sneak",
         "onParry": "hackersandslashers:parry_generic",
         "onBash": "hackersandslashers:bash",
         "oneHanded": {},

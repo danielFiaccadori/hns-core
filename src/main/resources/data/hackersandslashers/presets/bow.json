@@ -22,7 +22,6 @@
         },
         "onSprint": "hackersandslashers:hns_bow_sprint",
         "onWalk": "hackersandslashers:hns_bow_walk",
-        "onSneak": "hackersandslashers:one_handed_sneak",
         "onDash": "one_handed_dash",
         "onKickOff": "one_handed_kick_off",
         "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",

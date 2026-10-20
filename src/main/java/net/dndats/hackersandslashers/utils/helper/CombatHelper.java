@@ -1,13 +1,7 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import com.zigythebird.playeranim.animation.PlayerAnimationController;
-import com.zigythebird.playeranim.api.PlayerAnimationAccess;
-import net.dndats.api.animations.HnSPlayerParkourController;
-import net.dndats.api.animations.PlayerAnimator;
-import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -86,53 +80,75 @@ public class CombatHelper {
      * Checks if the player is actively executing a parkour maneuver (roll, dash, vault, etc.).
      *
      * @param player The target player.
-     * @return True if dodging, rolling, dashing, or if the parkour animation layer is actively playing.
+     * @return True if actively rolling, dashing, or performing a parkour vault.
      */
     public static boolean isPerformingParkour(Player player) {
         if (player == null) return false;
-        if (PlayerHelper.isDodging(player)) return true;
 
         if (player.level().isClientSide()) {
             ClientCombatState state = ComboManager.getState(player);
-            if (state != null && (state.isRolling || state.isDashing)) return true;
-
-            if (player instanceof AbstractClientPlayer clientPlayer) {
-                var parkourLayer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, PlayerAnimator.PARKOUR_LAYER);
-                if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
-                    if (pkCtrl.isActive() && pkCtrl.currentAnim != null) {
-                        String path = pkCtrl.currentAnim.getPath();
-                        return path.contains("roll") || path.contains("dodge") || path.contains("dash") || path.contains("vault") || path.contains("kick_off");
-                    }
-                }
+            if (state != null) {
+                if (state.isRolling || state.isDashing) return true;
+                if (state.vaultAnimStartTick != -1 && (player.tickCount - state.vaultAnimStartTick < 12)) return true;
+                return false;
             }
         }
 
-        return false;
+        return PlayerHelper.isDodging(player);
     }
 
     /**
      * Checks specifically if the player is actively rolling on the ground or in the air.
      *
      * @param player The target player.
-     * @return True if the roll state is active or a roll animation is playing.
+     * @return True if the roll state is active.
      */
     public static boolean isPerformingRoll(Player player) {
         if (player == null) return false;
-        if (!player.level().isClientSide()) return PlayerHelper.isDodging(player);
-
-        ClientCombatState state = ComboManager.getState(player);
-        if (state != null && state.isRolling) return true;
-
-        if (player instanceof AbstractClientPlayer clientPlayer) {
-            var parkourLayer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, PlayerAnimator.PARKOUR_LAYER);
-            if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
-                if (pkCtrl.isActive() && pkCtrl.currentAnim != null) {
-                    String path = pkCtrl.currentAnim.getPath();
-                    return path.contains("roll") || path.contains("dodge");
-                }
+        if (player.level().isClientSide()) {
+            ClientCombatState state = ComboManager.getState(player);
+            if (state != null) {
+                return state.isRolling;
             }
         }
+        return PlayerHelper.isDodging(player);
+    }
 
-        return false;
+    /**
+     * Evaluates if the player is within the late buffer window of a roll or dash.
+     * Prevents button spam during early roll frames from buffering unwanted attacks.
+     *
+     * @param player The target player.
+     * @return True if past the dead zone and eligible to buffer an attack.
+     */
+    public static boolean canBufferRollAttack(Player player) {
+        if (player == null || !player.level().isClientSide()) return false;
+        ClientCombatState state = ComboManager.getState(player);
+        if (state == null) return false;
+        if (state.isRolling) {
+            if (state.rollStartTick == -1) return false;
+            int elapsed = player.tickCount - state.rollStartTick;
+            return elapsed >= 6;
+        }
+        if (state.isDashing) {
+            if (state.dashStartTick == -1) return false;
+            int elapsed = player.tickCount - state.dashStartTick;
+            return elapsed >= 3;
+        }
+        return true;
+    }
+
+    /**
+     * Evaluates if the player can buffer the next step of an attack combo during an ongoing move.
+     * Enforces late buffering by only permitting inputs once the active attack window has begun.
+     *
+     * @param player The target player.
+     * @return True if eligible to buffer a follow-up combo attack.
+     */
+    public static boolean canBufferComboAttack(Player player) {
+        if (player == null || !player.level().isClientSide()) return false;
+        ClientCombatState state = ComboManager.getState(player);
+        if (state == null || state.currentMoveId == null) return true;
+        return state.firedInstructions.contains("attack_window_start");
     }
 }

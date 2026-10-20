@@ -102,6 +102,13 @@ public class CameraEffects {
         return currentAnimZOffset;
     }
 
+    // ================= LEAN & PEEK =================
+    private static float currentLeanXOffset = 0f;
+
+    public static float getCurrentLeanXOffset() {
+        return currentLeanXOffset;
+    }
+
     // ================= PARRY FOV =================
     private static int parryFovTicks = 0;
     private static final int MAX_PARRY_FOV_TICKS = 8;
@@ -412,20 +419,39 @@ public class CameraEffects {
             }
         }
 
-        // 4. Height Sync (Anim Body Y and Z Offset)
+        // 4. Height Sync (Anim Body Y and Z Offset) & Lean Sync
         if (mc.options.getCameraType().isFirstPerson()) {
             ClientCombatState state = ComboManager.getState(mc.player);
             if (state != null) {
-                // Smoothing at frame level with gentle, cushioned rates
                 float targetY = state.currentCameraYOffset;
                 float targetZ = state.currentCameraZOffset;
+                float targetLeanX = state.targetLeanX;
+
                 if (Float.isNaN(targetY) || Float.isInfinite(targetY)) targetY = 0.0f;
                 if (Float.isNaN(targetZ) || Float.isInfinite(targetZ)) targetZ = 0.0f;
+                if (Float.isNaN(targetLeanX) || Float.isInfinite(targetLeanX)) targetLeanX = 0.0f;
+
                 if (Float.isNaN(currentAnimYOffset) || Float.isInfinite(currentAnimYOffset)) currentAnimYOffset = 0.0f;
                 if (Float.isNaN(currentAnimZOffset) || Float.isInfinite(currentAnimZOffset)) currentAnimZOffset = 0.0f;
+                if (Float.isNaN(currentLeanXOffset) || Float.isInfinite(currentLeanXOffset)) currentLeanXOffset = 0.0f;
+
                 currentAnimYOffset = Mth.lerp(ANIM_Y_SMOOTH_SPEED, currentAnimYOffset, targetY);
                 currentAnimZOffset = Mth.lerp(ANIM_Z_SMOOTH_SPEED, currentAnimZOffset, targetZ);
+                currentLeanXOffset = Mth.lerp(0.20f, currentLeanXOffset, targetLeanX);
+
+                if (Math.abs(currentLeanXOffset) < 0.005f) {
+                    currentLeanXOffset = 0.0f;
+                }
+            } else {
+                currentLeanXOffset = 0.0f;
             }
+
+            float leanRoll = (currentLeanXOffset / 0.45f) * 2.5f;
+            if (Math.abs(leanRoll) > 0.01f) {
+                event.setRoll(event.getRoll() + leanRoll);
+            }
+        } else {
+            currentLeanXOffset = 0.0f;
         }
 
     }

@@ -42,7 +42,6 @@
         },
         "onWalk": "hackersandslashers:dual_handed_walk",
         "onSprint": "hackersandslashers:dual_handed_sprint",
-        "onSneak": "hackersandslashers:dual_handed_sneak",
         "onBash": "hackersandslashers:bash",
         "onParry": "hackersandslashers:parry_heavy",
         "oneHanded": {},

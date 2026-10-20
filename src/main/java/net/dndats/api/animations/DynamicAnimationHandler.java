@@ -112,9 +112,9 @@ public class DynamicAnimationHandler {
         );
         
         ItemStack mainHand = player.getMainHandItem();
-        boolean isUnarmedCombat = net.dndats.hackersandslashers.utils.helper.ItemHelper.isHoldingCombatItem(player) && mainHand.isEmpty();
-        boolean shouldAttackDisplayLeftArm = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)
-                || net.dndats.hackersandslashers.utils.helper.ItemHelper.isMeleeWeapon(player.getOffhandItem())
+        boolean isUnarmedCombat = ItemHelper.isHoldingCombatItem(player) && mainHand.isEmpty();
+        boolean shouldAttackDisplayLeftArm = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)
+                || ItemHelper.isMeleeWeapon(player.getOffhandItem())
                 || isUnarmedCombat;
 
         fpPoseLayer.setFirstPersonConfiguration(
@@ -127,6 +127,7 @@ public class DynamicAnimationHandler {
         String animPathTp = "idle";
         String animPathFp = "idle";
 
+        ClientCombatState state = ComboManager.getState(player);
         WeaponStatOverride customIdle = ItemHelper.resolvePresetStats(mainHand, player);
 
         boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
@@ -147,13 +148,11 @@ public class DynamicAnimationHandler {
             }
         }
         
-        // Force disable sprint state visually if performing these actions
         boolean isSprinting = player.isSprinting() && !isDefending && !isAction && !isUsingItem;
 
         if (customIdle != null && customIdle.stances != null) {
             var stances = customIdle.stances;
             
-            ClientCombatState state = ComboManager.getState(player);
             boolean isGrappling = state != null && state.grappledEntity != null;
             boolean isVaulting = state != null && state.vaultAnimStartTick != -1;
             boolean isDodging = PlayerHelper.isDodging(player);
@@ -191,8 +190,21 @@ public class DynamicAnimationHandler {
                 animPathTp = stances.getOnItemUse(player, false) != null ? stances.getOnItemUse(player, false) : "idle";
                 animPathFp = stances.getOnItemUse(player, true) != null ? stances.getOnItemUse(player, true) : stances.getOnIdle(player, true);
             } else if (isCrouching) {
-                animPathTp = stances.getOnSneak(player, false);
-                animPathFp = stances.getOnSneak(player, true);
+                if (state != null && state.isLeaningLeft) {
+                    animPathTp = "hns_lean_left";
+                } else if (state != null && state.isLeaningRight) {
+                    animPathTp = "hns_lean_right";
+                } else {
+                    String customSneak = stances.getOnSneak(player, false);
+                    if (customSneak != null) {
+                        animPathTp = customSneak;
+                    } else if (isMoving) {
+                        animPathTp = stances.getOnWalk(player, false);
+                    } else {
+                        animPathTp = stances.getOnIdle(player, false);
+                    }
+                }
+                animPathFp = stances.getOnIdle(player, true);
             } else if (isSprinting) {
                 animPathTp = stances.getOnSprint(player, false);
                 animPathFp = stances.getOnSprint(player, true);
@@ -206,6 +218,15 @@ public class DynamicAnimationHandler {
         } else if (isUsingItem) {
             animPathTp = "idle";
             animPathFp = "idle";
+        } else if (isCrouching) {
+            if (state != null && state.isLeaningLeft) {
+                animPathTp = "hns_lean_left";
+            } else if (state != null && state.isLeaningRight) {
+                animPathTp = "hns_lean_right";
+            } else {
+                animPathTp = "hns_sneak";
+            }
+            animPathFp = "idle";
         } else if (ItemHelper.isMeleeWeapon(mainHand) || ItemHelper.isRangedWeapon(mainHand)) {
             boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
             if (isTwoHanded) {
@@ -214,7 +235,6 @@ public class DynamicAnimationHandler {
             }
         }
 
-        // If the player is crouching and attacks, reset pose to "idle" so attackLayer takes full control.
         if (isCrouching && attackLayer != null && attackLayer.isActive()) {
             animPathTp = "idle";
             animPathFp = "idle";
