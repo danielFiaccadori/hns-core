@@ -2,9 +2,11 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
+import net.dndats.api.animations.HnSPlayerAttackController;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -24,6 +26,20 @@ public class Animator {
 
     public static void playAnimation(Player player, String animationKey, float speed, boolean shouldMirror) {
         AnimationHelper.playAnimation(player, animationKey, speed, shouldMirror);
+    }
+
+    /**
+     * Sets the playback speed of the active attack animation dynamically.
+     *
+     * @param player The client player.
+     * @param speed The target animation playback speed.
+     */
+    public static void setAttackAnimationSpeed(Player player, float speed) {
+        if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
+        var controller = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, ATTACK_LAYER);
+        if (controller instanceof HnSPlayerAttackController animCtrl) {
+            animCtrl.speedModifier.setDynamicSpeed(speed);
+        }
     }
 
     public static void cancelAnimation(Player player, @Nullable ResourceLocation layerId) {
@@ -117,7 +133,7 @@ public class Animator {
         playAnimation(player, chargeAnimationId, 1, shouldMirror);
 
         ClientTickScheduler.scheduleIf(() -> {
-            if (Minecraft.getInstance().options.keyAttack.isDown() && net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.isChargingPowerAttack(player)) {
+            if (Minecraft.getInstance().options.keyAttack.isDown() && ComboManager.isChargingPowerAttack(player)) {
                 if (!isAttackAnimationPlaying(player)) {
                     playAnimation(player, chargeAnimationId, 1, shouldMirror);
                 }

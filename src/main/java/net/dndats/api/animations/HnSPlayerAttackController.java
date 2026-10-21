@@ -209,7 +209,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         this.addModifierLast(new WeaponReachModifier(player));
         this.addModifierLast(new CrosshairAimModifier(player));
         this.addModifierLast(new CameraHeightSyncModifier(player));
-        this.addModifierLast(new CrouchPostureModifier(player));
+        this.addModifierLast(new CrouchPostureModifier(player, false, true, -4.0f));
         this.addModifierLast(
                 new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
     }

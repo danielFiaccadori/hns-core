@@ -157,6 +157,13 @@ public class HnSConfigScreen extends Screen {
         fpFovBox.setFilter(s -> s.isEmpty() || s.matches("\\d*\\.?\\d*"));
         visualsWidgets.add(this.addRenderableWidget(fpFovBox));
 
+        visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col2, contentStartY + ySpacing * 5, 150, 20,
+            Component.literal("Reposition Energy Bar"), btn -> {
+                if (this.minecraft != null) {
+                    this.minecraft.setScreen(new EnergyBarPositionScreen(this));
+                }
+            })));
+
         // --- STEALTH WIDGETS ---
         stealthWidgets.add(this.addRenderableWidget(new DungeonsButton(col1, contentStartY, 150, 20, 
             Component.literal("Stealth UI: " + stealthoMeterStyle.name()), btn -> {

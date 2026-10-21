@@ -253,7 +253,7 @@
                                     "xyz": [
                                         0.0,
                                         0.0,
-                                        1.1
+                                        1.05
                                     ],
                                     "followCursorDirection": true
                                 }
@@ -273,6 +273,7 @@
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_rightswing",
                     "damage_multiplier": "1.0",
+                    "knockbackMultiplier": "2.0",
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
@@ -292,7 +293,7 @@
                                     "xyz": [
                                         0.0,
                                         0.0,
-                                        1.1
+                                        1.05
                                     ],
                                     "followCursorDirection": true
                                 }
@@ -334,7 +335,7 @@
                                     "xyz": [
                                         0.0,
                                         0.0,
-                                        1.1
+                                        1.05
                                     ],
                                     "followCursorDirection": true
                                 }
@@ -374,7 +375,7 @@
                                     "xyz": [
                                         0.0,
                                         0.0,
-                                        1.1
+                                        1.05
                                     ],
                                     "followCursorDirection": true
                                 }

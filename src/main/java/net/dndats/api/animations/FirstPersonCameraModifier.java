@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
@@ -40,7 +41,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
     public WeaponStatOverride.WeaponHandlingData handlingData = new WeaponStatOverride.WeaponHandlingData();
 
     // ─── Hardcoded configs ──────────────────────────────────────────────────
-    private static final float CROUCH_SMOOTH_SPEED = 0.18f;
+    private static final float CROUCH_SMOOTH_SPEED = 0.35f;
     private static final float BASE_BREATH_FREQ = 0.05f;
     private static final float ARM_OUTWARD_YAW_RAD = (float) Math.toRadians(10.0f);
     private static final float PUSHBACK_SMOOTH_SPEED = 0.35f;
@@ -216,12 +217,14 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
                 float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(true);
 
-                // Check whether an attack animation is currently active
+                // Check whether an attack or defense animation is currently active
                 boolean isAttacking = false;
                 var attackLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
                 if (attackLayer instanceof PlayerAnimationController pac2 && pac2.isActive()) {
                     isAttacking = true;
                 }
+                boolean isDefending = PlayerHelper.isParrying(player);
+                boolean isCombatAction = isAttacking || isDefending;
 
                 // ── Raw frame values (interpolated for smooth rendering) ─
                 float frameBodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
@@ -253,9 +256,9 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     smoothYawDiffRad = Mth.lerp(handlingData.momentum_speed, smoothYawDiffRad, tickYawDiff);
                     smoothPitchRad = Mth.lerp(handlingData.momentum_speed, smoothPitchRad, tickPitch);
 
-                    // Crouch offset: in Blockbench/PAL model space, +Y is DOWN (towards feet).
-                    // We take absolute value so crouch_drop (-2.0 or 2.0) drops the weapon downwards.
-                    float targetCrouch = player.isCrouching() ? Math.abs(handlingData.crouch_drop) : 0.0f;
+                    // Crouch offset: in Blockbench/PAL model space, -Y is DOWN (towards feet).
+                    boolean canCrouch = player.isCrouching() && !PlayerHelper.isGrappling(player);
+                    float targetCrouch = canCrouch ? -Math.abs(handlingData.crouch_drop) : 0.0f;
                     smoothCrouchOffset = Mth.lerp(CROUCH_SMOOTH_SPEED, smoothCrouchOffset, targetCrouch);
 
                     // Obstacle pushback target & smoothing
@@ -275,8 +278,8 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 // This is what eliminates jitter — no jumping between smooth and raw.
                 float usedYawRad = Mth.lerp(partialTick, prevSmoothYawDiffRad, smoothYawDiffRad);
                 float usedPitchRad = Mth.lerp(partialTick, prevSmoothPitchRad, smoothPitchRad);
-                float usedPushbackBack = isAttacking ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackBack, smoothPushbackBack);
-                float usedPushbackInward = isAttacking ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackInward, smoothPushbackInward);
+                float usedPushbackBack = isCombatAction ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackBack, smoothPushbackBack);
+                float usedPushbackInward = isCombatAction ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackInward, smoothPushbackInward);
                 float usedCrouchOffset = Mth.lerp(partialTick, prevSmoothCrouchOffset, smoothCrouchOffset);
 
                 // ── Real Camera Angular Velocity (Frame-to-Frame Mouse Delta) ────
@@ -308,7 +311,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
                     currentVelocityYaw = smoothVelocityYaw;
                     currentVelocityPitch = smoothVelocityPitch;
-                    isCurrentlyAttacking = isAttacking;
+                    isCurrentlyAttacking = isCombatAction;
 
                     // Smooth strafe tracking (player.xxa: +1.0 left 'A', -1.0 right 'D')
                     smoothStrafe = Mth.lerp(0.20f, smoothStrafe, player.xxa);
@@ -365,8 +368,8 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
                     // Dampened pitch: arms only follow a fraction of vertical look,
                     // keeping them visible even at extreme up/down angles.
-                    // If attacking, zero this out so the attack animation uses 3rd-person aim logic!
-                    float bodyPitchRad = isAttacking ? 0.0f : usedPitchRad * PITCH_DAMPEN;
+                    // If attacking or defending, zero this out so the combat animation uses 3rd-person aim logic!
+                    float bodyPitchRad = isCombatAction ? 0.0f : usedPitchRad * PITCH_DAMPEN;
                     bone.setRotX(bone.getRotX() + bodyPitchRad);
 
                     // Pivot compensation using the dampened pitch
@@ -420,8 +423,8 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 // ── Arms: outward yaw spread + hand inertia + lateral obstacle tuck ───
                 float handTilt = handlingData.hand_inertia_tilt > 0.0f ? handlingData.hand_inertia_tilt : handlingData.inertia_tilt;
                 float weight = handlingData.weight > 0.0f ? handlingData.weight : 1.0f;
-                // Soften inertia response during attacks so swings remain snappy
-                float handMult = isAttacking ? 0.25f : 1.0f;
+                // Soften inertia response during attacks and parries so swings and guards remain snappy and stable
+                float handMult = isCombatAction ? 0.25f : 1.0f;
 
                 // Inertia angular offsets for the arm (in radians)
                 // Tuned to responsive AAA degrees before converting to radians
@@ -449,7 +452,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     float tuckRatio = isRightHand ? Mth.clamp(usedPushbackInward / 0.20f, 0.0f, 1.0f) : 0.0f;
                     // In Minecraft player model, right arm shoulder is at X = -5.0. Moving +X shifts inward to chest center (X = 0).
                     bone.setPosX(bone.getPosX() + tuckInUnits + totalSwayX);
-                    bone.setPosY(bone.getPosY() + armSwayY);
+                    bone.setPosY(bone.getPosY() + armSwayY + usedCrouchOffset);
 
                     // Tucking closes the outward yaw flare (ARM_OUTWARD_YAW_RAD is +10 deg)
                     float effectiveOutward = ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
@@ -461,7 +464,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     float tuckRatio = !isRightHand ? Mth.clamp(usedPushbackInward / 0.20f, 0.0f, 1.0f) : 0.0f;
                     // In Minecraft player model, left arm shoulder is at X = +5.0. Moving -X shifts inward to chest center (X = 0).
                     bone.setPosX(bone.getPosX() - tuckInUnits + totalSwayX);
-                    bone.setPosY(bone.getPosY() + armSwayY);
+                    bone.setPosY(bone.getPosY() + armSwayY + usedCrouchOffset);
 
                     float effectiveOutward = ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
                     bone.setRotY(bone.getRotY() - effectiveOutward + armYawLagRad);

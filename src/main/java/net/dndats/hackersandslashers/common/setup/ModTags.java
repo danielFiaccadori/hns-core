@@ -31,6 +31,9 @@ public class ModTags {
         public static final TagKey<Item> CROSSBOW = create("crossbow");
         public static final TagKey<Item> PICKAXE = create("pickaxe");
         public static final TagKey<Item> STAFF = create("staff");
+        public static final TagKey<Item> SHOVEL = create("shovel");
+        public static final TagKey<Item> HOE = create("hoe");
+        public static final TagKey<Item> GLAIVE = create("glaive");
         public static final TagKey<Item> SCYTHE = create("scythe");
         public static final TagKey<Item> SHIELD = create("shield");
 

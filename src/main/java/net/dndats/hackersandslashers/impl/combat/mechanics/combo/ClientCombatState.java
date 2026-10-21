@@ -54,6 +54,8 @@ public class ClientCombatState {
 
     public float currentAnimationTimeSeconds = 0.0f;
     public Set<String> firedInstructions = new HashSet<>();
+    public boolean hasJumpedFromGround = false;
+    public boolean isJumpAttack = false;
 
     public List<SoundLayer> pendingAttackSounds = new ArrayList<>();
 
@@ -116,6 +118,7 @@ public class ClientCombatState {
         initialBoneMatrix = null;
         grappleSurfaceNormal = null;
         chargeBlendWeight = 0.0f;
+        isJumpAttack = false;
     }
 
     /**

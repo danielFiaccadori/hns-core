@@ -353,6 +353,7 @@ public class ComboManager {
         Player player = ClientUtils.getClientPlayer();
         if (player == null) return;
         ClientCombatState state = getState(player);
+
         if (CombatHelper.isPerformingParkour(player)) {
             queueAttack(player, false);
             return;
@@ -374,14 +375,16 @@ public class ComboManager {
 
         boolean isUltimate = UltimateManager.isUltimateActive(player);
         boolean isGuarding = player.isBlocking() || PlayerHelper.isParrying(player);
-        boolean isJumping = !player.onGround() && !player.getAbilities().flying && !player.isFallFlying() && !player.isInWater() && !player.onClimbable() && !player.isPassenger();
+        boolean isJumping = state.hasJumpedFromGround && !player.onGround() && !PlayerHelper.isFlying(player) && !player.isInWater() && !player.onClimbable() && !player.isPassenger();
         
         String eventKey = "hackersandslashers:hns_weapon_attack_event";
         if (isGuarding) eventKey = "hackersandslashers:hns_weapon_bash_event";
         else if (isMounted) eventKey = "hackersandslashers:hns_weapon_mounted_attack_event";
         else if (isUltimate) eventKey = "hackersandslashers:hns_weapon_ultimate_attack_event";
         else if (isGrappling) eventKey = "hackersandslashers:hns_weapon_grapple_attack_event";
-        else if (isJumping) eventKey = "hackersandslashers:hns_weapon_jump_attack_event";
+        else if (isJumping) {
+            eventKey = "hackersandslashers:hns_weapon_jump_attack_event";
+        }
 
         boolean mainHasEvent = mainOverride != null && mainOverride.moveset != null && mainOverride.moveset.actions.containsKey(eventKey);
         var mainAction = mainHasEvent ? mainOverride.moveset.actions.get(eventKey) : null;
@@ -405,7 +408,9 @@ public class ComboManager {
 
         if (!hasMain && (!isMounted && !isOffhandMultiHanded && !isMainhandMultiHanded || !hasOff) && !forceOffhand) return;
 
-        boolean sameStyle = hasOff && mainOverride != null && mainOverride.weaponStyle != null && mainOverride.weaponStyle == offOverride.weaponStyle;
+        state.isJumpAttack = eventKey.equals("hackersandslashers:hns_weapon_jump_attack_event") && (mainHasEvent || offHasEvent);
+
+        boolean sameStyle = hasOff && ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
         boolean hasSpecialDualCombo = sameStyle && mainAction != null && !mainAction.dualHanded.isEmpty();
 
         List<WeaponComboStep> comboList;
@@ -484,6 +489,9 @@ public class ComboManager {
         PlayerHelper.setLastHandLeft(player, useLeft);
         PlayerHelper.setLastStep(player, step);
         PlayerHelper.setLastAttackItem(player, attackItem);
+        if (state.isJumpAttack) {
+            state.hasJumpedFromGround = false;
+        }
 
         // Cache impulse values — they will be applied on attack window start
         state.pendingDashImpulse = step.dashImpulseStrength;
@@ -520,17 +528,19 @@ public class ComboManager {
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
         float finalAnimSpeed = calculateClampedSpeed(player, step, move);
 
-        int next = comboIndex + 1;
-        if (next >= maxComboLength) {
-            next = 0;
-        }
+        if (!state.isJumpAttack) {
+            int next = comboIndex + 1;
+            if (next >= maxComboLength) {
+                next = 0;
+            }
 
-        if (isUltimate) {
-            boolean isLast = (next == 0);
-            PacketDistributor.sendToServer(new C2S_PacketConsumeUltimateAttack(maxComboLength, isLast));
-        }
+            if (isUltimate) {
+                boolean isLast = (next == 0);
+                PacketDistributor.sendToServer(new C2S_PacketConsumeUltimateAttack(maxComboLength, isLast));
+            }
 
-        PlayerHelper.setComboIndex(player, next);
+            PlayerHelper.setComboIndex(player, next);
+        }
         if (isGrappling) {
             state.grappleBasicAttackCount++;
         }
@@ -583,12 +593,21 @@ public class ComboManager {
 
         if (player != null) {
             ClientCombatState state = getState(player);
+
+            if (player.onGround() && player.getDeltaMovement().y <= 0.0) {
+                state.hasJumpedFromGround = false;
+            } else if (!player.onGround() && !PlayerHelper.isFlying(player) && !player.isPassenger()) {
+                if (Minecraft.getInstance().options.keyJump.isDown() || player.getDeltaMovement().y > 0.05) {
+                    state.hasJumpedFromGround = true;
+                }
+            }
             
             boolean mainHandSwapped = !ItemStack.isSameItem(player.getMainHandItem(), state.lastMainHandItem);
             boolean offHandSwapped = !ItemStack.isSameItem(player.getOffhandItem(), state.lastOffHandItem);
 
             if (mainHandSwapped || offHandSwapped) {
                 if (state.currentMoveId != null || state.attackSlowdownTicks > 0 || state.isPowerAttackCharging || state.pressStartTick != -1) {
+                    state.isJumpAttack = false;
                     if (state.currentRootMotionAnim != null) {
                         state.currentRootMotionAnim = null;
                         player.setNoGravity(false);
@@ -1164,6 +1183,10 @@ public class ComboManager {
     @OnlyIn(Dist.CLIENT)
     public static void onAttackWindowEnd(Player player) {
         BladeTracker.stopAttackWindow();
+        ClientCombatState state = getState(player);
+        if (state != null) {
+            state.isJumpAttack = false;
+        }
         if (player instanceof AbstractClientPlayer clientPlayer) {
             DynamicAnimationHandler.restartIdleAnimation(clientPlayer);
         }

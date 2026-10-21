@@ -7,8 +7,8 @@
       ],
       "blendMode": "translucent",
       "easeMode": "fade",
-      "durationMultiplier": 0.75,
-      "opacity": 0.2,
+      "durationMultiplier": 1,
+      "opacity": 0.125,
       "color": "#ffffff"
     },
     {
@@ -18,8 +18,8 @@
       ],
       "blendMode": "translucent",
       "easeMode": "fade",
-      "durationMultiplier": 0.75,
-      "opacity": 0.2,
+      "durationMultiplier": 1,
+      "opacity": 0.125,
       "color": "#ffffff"
     }
   ],

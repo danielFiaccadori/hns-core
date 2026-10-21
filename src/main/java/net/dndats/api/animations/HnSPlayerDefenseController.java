@@ -17,6 +17,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 
+import net.dndats.api.animations.modifiers.BodyAlignmentModifier;
+import net.dndats.api.animations.modifiers.RidingLegModifier;
 
 public class HnSPlayerDefenseController extends PlayerAnimationController {
 
@@ -102,90 +104,11 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
         this.addModifierLast(this.speedModifier);
         this.addModifierBefore(this.mirrorModifier);
 
-        this.addModifierLast(new BodyAlignmentModifier(this, player));
-        this.addModifierLast(new RidingLegBlocker(player));
+        this.addModifierLast(new BodyAlignmentModifier(player));
+        this.addModifierLast(new RidingLegModifier(player));
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 
-    public static class BodyAlignmentModifier extends AbstractModifier {
-        private final HnSPlayerDefenseController controller;
-        private final AbstractClientPlayer player;
-
-        public BodyAlignmentModifier(HnSPlayerDefenseController controller, AbstractClientPlayer player) {
-            this.controller = controller;
-            this.player = player;
-        }
-
-        @Override
-        public void setupAnim(com.zigythebird.playeranimcore.animation.AnimationData state) {
-            super.setupAnim(state);
-        }
-
-        @Override
-        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
-            super.get3DTransform(bone);
-
-            if (controller.isCancelling) return bone;
-
-            boolean isCombatMode = ItemHelper.isHoldingParryItem(player) && !player.isPassenger();
-            if (!isCombatMode) return bone;
-
-            float globalTickDelta = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-
-            float bodyYaw = Mth.rotLerp(globalTickDelta, player.yBodyRotO, player.yBodyRot);
-            float headYaw = player.getViewYRot(globalTickDelta);
-            float headPitch = player.getViewXRot(globalTickDelta);
-
-            float yawDiff = Mth.wrapDegrees(headYaw - bodyYaw);
-            float yawDiffRad = (float) Math.toRadians(yawDiff);
-
-            switch (bone.getName()) {
-                case "body" -> bone.setRotY(bone.getRotY() + yawDiffRad);
-                case "head" -> {
-                    bone.setRotY(0);
-
-                    bone.setRotX((float) Math.toRadians(headPitch));
-                }
-                case "right_leg", "left_leg" -> {
-                    float maxLegRotation = (float) Math.toRadians(50);
-                    float clampedYawDiff = Mth.clamp(yawDiffRad, -maxLegRotation, maxLegRotation);
-
-                    bone.setRotY(bone.getRotY() - clampedYawDiff);
-                }
-            }
-
-            return bone;
-        }
-    }
-
-    public static class RidingLegBlocker extends AbstractModifier {
-        private final AbstractClientPlayer player;
-
-        public RidingLegBlocker(AbstractClientPlayer player) {
-            this.player = player;
-        }
-
-        @Override
-        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
-            super.get3DTransform(bone);
-            
-            if (!player.isPassenger()) return bone;
-
-            String name = bone.getName();
-            if (name.equals("right_leg")) {
-                bone.setRotX(-1.4137167F);
-                bone.setRotY(0.31415927F);
-                bone.setRotZ(0.07853982F);
-            } else if (name.equals("left_leg")) {
-                bone.setRotX(-1.4137167F);
-                bone.setRotY(-0.31415927F);
-                bone.setRotZ(-0.07853982F);
-            }
-
-            return bone;
-        }
-    }
-    
     @Override
     public boolean replaceAnimationWithFade(AbstractFadeModifier fadeModifier, ResourceLocation resourceLocation) {
         if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {

@@ -4,10 +4,12 @@ import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.client.gui.EnergyBarPositionScreen;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.handlers.keybinds.ParryKeybindHandler;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
@@ -39,7 +41,10 @@ public class Overlay {
     }
 
     public static void renderEnergyOverlay(RenderGuiEvent.Pre event) {
-        Player player = Minecraft.getInstance().player;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof EnergyBarPositionScreen) return;
+
+        Player player = mc.player;
         if (player == null || player.isSpectator() || player.isCreative()) return;
 
         boolean isStaggered = player.hasEffect(ModMobEffects.STAGGER);
@@ -48,7 +53,7 @@ public class Overlay {
         double maxEnergy = 10.0f;
         double scaledEnergy = maxEnergy > 0 ? (currentEnergy / maxEnergy) * 100.0 : 0;
         
-        byte stylePoints = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.getStylePoints(player);
+        byte stylePoints = UltimateManager.getStylePoints(player);
         
         float alpha = (isStaggered || stylePoints > 0) ? 1.0f : EnergyManager.calculateFadeAlpha();
 

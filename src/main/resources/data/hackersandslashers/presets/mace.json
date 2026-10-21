@@ -29,7 +29,7 @@
             ],
             "trailEnd": [
                 0.0,
-                1.5,
+                1.25,
                 0.0
             ],
             "trailThickness": 0.35
@@ -59,26 +59,47 @@
             "oneHanded": [],
             "dualHanded": []
         },
+        "hackersandslashers:hns_weapon_jump_attack_event": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                    "damage_multiplier": 1.5,
+                    "haste": 1.5,
+                    "used_hand": "RIGHT",
+                    "trailParticle": "hackersandslashers:trail_smash",
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:mace_impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
+                }
+            ],
+            "dualHanded": []
+        },
         "hackersandslashers:hns_weapon_attack_event": {
             "oneHanded": [
                 {
                     "attack": "hackersandslashers:hnsattack_dual_handed_smash_rightswing",
-                    "attack_crit": "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit",
+                    "attack_crit": "hackersandslashers:hnsattack_one_handed_mace_slam",
                     "damage_multiplier": "1",
-                    "haste": "1.75",
+                    "haste": "1",
                     "trailParticle": "hackersandslashers:trail_smash",
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "attack": "hackersandslashers:hnsattack_dual_handed_smash_thrust",
                         "charge_animation": "hackersandslashers:hns_mace_power_attack_charge",
-                        "used_hand": "RIGHT",
+                        "used_hand": "BOTH",
                         "damage_multiplier": 2,
-                        "haste": 2,
+                        "haste": 1,
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_smash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "sounds": {
                             "impact": [
                                 {
@@ -101,22 +122,22 @@
                 },
                 {
                     "attack": "hackersandslashers:hnsattack_dual_handed_smash_leftswing",
-                    "attack_crit": "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit",
+                    "attack_crit": "hackersandslashers:hnsattack_one_handed_mace_slam",
                     "damage_multiplier": "1",
-                    "haste": "1.75",
+                    "haste": "1",
                     "trailParticle": "hackersandslashers:trail_smash",
                     "onPowerAttack": {
-                        "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                        "attack": "hackersandslashers:hnsattack_dual_handed_smash_thrust",
                         "charge_animation": "hackersandslashers:hns_mace_power_attack_charge",
-                        "used_hand": "RIGHT",
+                        "used_hand": "BOTH",
                         "damage_multiplier": 2,
-                        "haste": 2,
+                        "haste": 1,
                         "attackMovespeedReduction": {
                             "preAttack": 0.0,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_smash",
+                        "trailParticle": "hackersandslashers:trail_thrust",
                         "sounds": {
                             "impact": [
                                 {
@@ -145,7 +166,7 @@
                 {
                     "attack": "hackersandslashers:hnsattack_one_handed_mounted_leftswing",
                     "damage_multiplier": "1.0",
-                    "haste": "0.8",
+                    "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "sounds": {
                         "impact": [

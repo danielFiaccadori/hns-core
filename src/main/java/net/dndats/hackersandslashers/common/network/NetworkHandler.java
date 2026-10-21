@@ -80,6 +80,7 @@ public class NetworkHandler {
         addPayload(C2S_PacketConsumeStyle.TYPE, C2S_PacketConsumeStyle.STREAM_CODEC, C2S_PacketConsumeStyle::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketConsumeUltimateAttack.TYPE, C2S_PacketConsumeUltimateAttack.STREAM_CODEC, C2S_PacketConsumeUltimateAttack::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketPlayAnimationSound.TYPE, C2S_PacketPlayAnimationSound.STREAM_CODEC, C2S_PacketPlayAnimationSound::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketCutCobweb.TYPE, C2S_PacketCutCobweb.STREAM_CODEC, C2S_PacketCutCobweb::handleData, NetworkDirection.TO_SERVER);
 
         // Register BIDIRECTIONAL packets
         addPayload(C2S_PacketSetPlayerParry.TYPE, C2S_PacketSetPlayerParry.STREAM_CODEC, C2S_PacketSetPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);

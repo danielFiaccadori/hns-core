@@ -39,7 +39,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 
 import java.util.Objects;
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
+import net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader;
+import net.dndats.hackersandslashers.datapacks.models.FightStyle;
+import net.dndats.hackersandslashers.datapacks.models.StancesData;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffects;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 
 public class ItemHelper {
@@ -107,7 +113,7 @@ public class ItemHelper {
 
         // Check if offhand is MULTI_HANDED with a moveset
         WeaponStatOverride offOverride = resolvePresetStats(player.getOffhandItem());
-        if (offOverride != null && offOverride.handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.MULTI_HANDED
+        if (offOverride != null && offOverride.handedness == WeaponHandedness.MULTI_HANDED
                 && offOverride.moveset != null && !offOverride.moveset.actions.isEmpty()) return true;
 
         return false;
@@ -121,12 +127,20 @@ public class ItemHelper {
         RESOLVED_PRESETS_CACHE.clear();
     }
 
+    /**
+     * Resolves the weapon stats override for a given item stack without player context.
+     */
     public static WeaponStatOverride resolvePresetStats(ItemStack stack) {
         return resolvePresetStats(stack, null);
     }
 
+    /**
+     * Resolves the weapon stats override for a given item stack and optional player context.
+     * Empty stacks resolve to the player's active fight style (defaulting to unarmed punches).
+     * Items that are not weapons or shields and lack custom overrides return null.
+     */
     public static WeaponStatOverride resolvePresetStats(ItemStack stack, Player player) {
-        if (stack.isEmpty() || (!isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack))) {
+        if (stack.isEmpty()) {
             return getFightStyleOverride(player);
         }
 
@@ -151,7 +165,7 @@ public class ItemHelper {
                 if (override.target != null) {
                     for (String t : override.target) {
                         if (t.startsWith("#")) {
-                            net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse(t.substring(1)));
+                            TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(t.substring(1)));
                             if (stack.is(tagKey)) {
                                 specific = override;
                                 break;
@@ -162,7 +176,11 @@ public class ItemHelper {
                 if (specific != null) break;
             }
         }
-        
+
+        if (specific == null && !isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack)) {
+            return null;
+        }
+
         if (specific != null) {
             RESOLVED_PRESETS_CACHE.put(item, specific);
         }
@@ -191,19 +209,22 @@ public class ItemHelper {
         }
         return finalStats;
     }
-    
+
+    /**
+     * Resolves the active fight style override for a player based on worn armor or fallback to default punches.
+     */
     private static WeaponStatOverride getFightStyleOverride(Player player) {
-        if (player == null) {
-            player = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
+        if (player == null && FMLEnvironment.dist.isClient()) {
+            player = ClientUtils.getClientPlayer();
         }
-        
-        net.dndats.hackersandslashers.datapacks.models.FightStyle activeStyle = null;
-        
+
+        FightStyle activeStyle = null;
+
         if (player != null) {
-            for (net.dndats.hackersandslashers.datapacks.models.FightStyle style : net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader.INSTANCE.fightStyles.values()) {
+            for (FightStyle style : FightStyleLoader.INSTANCE.fightStyles.values()) {
                 for (String trigger : style.triggerItems) {
                     if (trigger.startsWith("#")) {
-                        net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse(trigger.substring(1)));
+                        TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(trigger.substring(1)));
                         for (ItemStack armor : player.getArmorSlots()) {
                             if (armor.is(tagKey)) {
                                 if (activeStyle == null || style.priority > activeStyle.priority) {
@@ -224,21 +245,27 @@ public class ItemHelper {
                 }
             }
         }
-        
+
         if (activeStyle != null) {
             return activeStyle.toOverride();
         }
-        
+
         ResourceLocation defaultId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "punches");
-        net.dndats.hackersandslashers.datapacks.models.FightStyle defaultStyle = net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader.INSTANCE.getStyle(defaultId);
+        FightStyle defaultStyle = FightStyleLoader.INSTANCE.getStyle(defaultId);
         if (defaultStyle != null) {
             return defaultStyle.toOverride();
         }
-        
+
         return null;
     }
 
+    /**
+     * Checks if two item stacks share the same weapon style.
+     * Two empty stacks are considered the same style (dual unarmed).
+     * If only one hand is empty, they are considered different styles.
+     */
     public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {
+        if (stack1.isEmpty() && stack2.isEmpty()) return true;
         if (stack1.isEmpty() || stack2.isEmpty()) return false;
         return WeaponStyle.identify(stack1).equals(WeaponStyle.identify(stack2));
     }
@@ -377,7 +404,10 @@ public class ItemHelper {
         return newData;
     }
 
-    public static net.dndats.hackersandslashers.datapacks.models.StancesData getStances(ItemStack stack) {
+    /**
+     * Retrieves the stances data associated with the given item stack.
+     */
+    public static StancesData getStances(ItemStack stack) {
         WeaponStatOverride preset = resolvePresetStats(stack);
         if (preset != null && preset.stances != null) {
             return preset.stances;

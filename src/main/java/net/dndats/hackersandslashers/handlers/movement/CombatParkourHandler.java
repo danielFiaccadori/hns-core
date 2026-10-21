@@ -129,41 +129,7 @@ public class CombatParkourHandler {
                         return;
                     }
 
-                    if (true) {
-                        state.grappledEntity = target;
-                        state.grappleTicks = 0;
-                        PlayerHelper.setComboIndex(player, 0);
-                        state.currentLastAttackComboTicker = 0;
-                        state.grappleBasicAttackCount = 0;
-                        state.grapplePowerAttackCount = 0;
-                        state.initialBoneMatrix = null;
-                        state.grappleSurfaceNormal = null;
-                        player.setNoGravity(true);
-                        player.setDeltaMovement(Vec3.ZERO);
-                        Vec3 diff = player.position().subtract(target.position());
-                        double distance = diff.horizontalDistance();
-                        double minDistance = (player.getBbWidth() + target.getBbWidth()) / 2.0;
-                        double maxDistance = minDistance + 0.5;
-                        
-                        if (distance < minDistance || distance == 0) {
-                            if (distance == 0) diff = new Vec3(1, diff.y, 0); // fallback
-                            diff = new Vec3(diff.x, 0, diff.z).normalize().scale(minDistance).add(0, diff.y, 0);
-                        } else if (distance > maxDistance) {
-                            diff = new Vec3(diff.x, 0, diff.z).normalize().scale(maxDistance).add(0, diff.y, 0);
-                        }
-                        
-                        // Store the offset in local space relative to the target's body rotation
-                        float rads = target.yBodyRot * (float)Math.PI / 180F;
-                        state.grappleLocalOffset = diff.yRot(rads);
-                        state.lastTargetYRot = target.yBodyRot;
-                        state.attachedBonePath = null;
-                        state.boneLocalOffset = null;
-                        
-                        // Check if player is behind the mob (in local space: Z+ is front, Z- is back)
-                        boolean isBehind = state.grappleLocalOffset.z < 0;
-                        
-                        PacketDistributor.sendToServer(new C2S_PacketGrappleState(target.getId(), true, isBehind));
-                    }
+                    CombatParkourManager.startGrapple(player, target, state);
                 }
             }
 
@@ -264,13 +230,7 @@ public class CombatParkourHandler {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) return;
 
-            ClientCombatState state = ComboManager.getState(player);
-            if (player.onGround() || player.isInWater() || PlayerHelper.isFlying(player)) {
-                state.hasPerformedAirRoll = false;
-                state.hasPerformedAirDash = false;
-            }
-
-            CombatParkourManager.handleLeanInput(player, event.getInput(), ModKeybinds.DASH.isDown());
+            CombatParkourManager.handleMovementInput(player, event.getInput(), ModKeybinds.DASH.isDown());
         }
 
         private static void tryTriggerRoll(LocalPlayer player) {

@@ -37,24 +37,21 @@ public class ConfigButton extends Button {
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
 
-        // Escolhe a textura baseada no hover (se está ativo e se o mouse está em cima)
+        // Choose texture based on hover state (active and hovered)
         ResourceLocation texture = (this.isHovered() && this.active) ? HOVER_TEXTURE : NORMAL_TEXTURE;
 
-        // Renderiza a textura (imagem original é 61x21)
+        // Render texture (original image is 61x21)
         graphics.blit(texture, this.getX(), this.getY(), 0, 0, this.width, this.height, 61, 21);
 
-        // Prepara o texto
+        // Prepare text color
         int textColor = this.active ? 0xFFFFFF : 0xA0A0A0;
 
-        // Converte a mensagem para maiúsculo e aplica a fonte
+        // Convert message to uppercase and apply custom Quinquefive font
         String uppercaseText = this.getMessage().getString().toUpperCase();
         MutableComponent textComponent = Component.literal(uppercaseText)
                 .withStyle(Style.EMPTY.withFont(QUINQUEFIVE_FONT));
 
-        // Centraliza o texto (a fonte quinquefive geralmente é um pouco diferente em altura, 
-        // ajustamos o Y da mesma forma padrão por enquanto, centralizado)
-        // Subtraindo alguns pixels no Y (ex: -3) para alinhar visualmente, pois a textura
-        // do botão verde costuma ter uma borda inferior 3D grossa.
+        // Center the text vertically and horizontally
         graphics.drawCenteredString(
                 Minecraft.getInstance().font,
                 textComponent,

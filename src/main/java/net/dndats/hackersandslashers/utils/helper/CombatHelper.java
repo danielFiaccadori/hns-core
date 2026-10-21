@@ -3,6 +3,10 @@ package net.dndats.hackersandslashers.utils.helper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Utility helper class for combat states, attack phase evaluation, and action locks.
@@ -150,5 +154,30 @@ public class CombatHelper {
         ClientCombatState state = ComboManager.getState(player);
         if (state == null || state.currentMoveId == null) return true;
         return state.firedInstructions.contains("attack_window_start");
+    }
+
+    /**
+     * Calculates the vertical distance from the player's position to the nearest ground block directly underneath.
+     *
+     * @param player The target player.
+     * @param maxDistance The maximum downward distance to search.
+     * @return The distance in blocks to the ground, or maxDistance if no solid block was detected.
+     */
+    public static double getDistanceToGround(Player player, double maxDistance) {
+        if (player == null) return 0.0;
+        Vec3 start = player.position();
+        Vec3 end = new Vec3(start.x, start.y - maxDistance, start.z);
+        ClipContext context = new ClipContext(
+            start,
+            end,
+            ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE,
+            player
+        );
+        BlockHitResult hit = player.level().clip(context);
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            return Math.max(0.0, start.y - hit.getLocation().y);
+        }
+        return maxDistance;
     }
 }

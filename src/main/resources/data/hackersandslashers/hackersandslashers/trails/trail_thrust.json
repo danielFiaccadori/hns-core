@@ -33,13 +33,21 @@
     "id": "impact",
     "blendMode": "additive",
     "opacity": 1,
-    "textures": [
-      "hackersandslashers:textures/vfx/thrust_impact1.png",
-      "hackersandslashers:textures/vfx/thrust_impact2.png",
-      "hackersandslashers:textures/vfx/thrust_impact3.png"
-    ],
-    "durationMultiplier": 0.25,
-    "scaleMultiplier": 0.5,
-    "easeMode": "fadeAndGrow"
+    "variants": [
+      {
+        "textures": [
+          "hackersandslashers:textures/vfx/slash_impact1.png"
+        ],
+        "durationMultiplier": 0.35,
+        "easeMode": "fade",
+        "scaleMultiplier": 1.25,
+        "animation": {
+          "columns": 3,
+          "rows": 2,
+          "totalFrames": 6,
+          "interpolate": true
+        }
+      }
+    ]
   }
 }

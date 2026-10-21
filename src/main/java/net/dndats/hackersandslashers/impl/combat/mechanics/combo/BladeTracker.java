@@ -2,12 +2,18 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
-import net.dndats.hackersandslashers.common.network.packets.*;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketBroadcastAttackTrail;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketCutCobweb;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPerformAttack;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnShockwave;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerGroundSlam;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerSweepAttack;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
 import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
 import net.dndats.hackersandslashers.debug.DebugManager;
+import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -23,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -32,7 +39,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 public class BladeTracker {
@@ -89,6 +100,8 @@ public class BladeTracker {
     private static double startY;
     private static boolean hasHitGround = false;
     private static final Set<BlockPos> soundedBlocks = new HashSet<>();
+    private static final Set<BlockPos> cutCobwebs = new HashSet<>();
+    private static int cobwebSlowdownTicks = 0;
 
     private static boolean isCurrentAttackPower = false;
     private static float currentPowerAttackMultiplier = 1.0f;
@@ -123,8 +136,22 @@ public class BladeTracker {
         Vec3 lockedLookVec = player.getViewVector(1.0f);
     }
 
+    /**
+     * Ticks combat mechanics such as hitstop slowdown decay.
+     *
+     * @param player The local client player.
+     */
     public static void tick(Player player) {
-        // Ticks are no longer used for attack duration
+        if (cobwebSlowdownTicks > 0) {
+            cobwebSlowdownTicks--;
+            if (cobwebSlowdownTicks == 0 && player != null) {
+                ClientCombatState state = ComboManager.getState(player);
+                if (state != null) {
+                    float baseSpeed = state.currentAttackAnimSpeed > 0.05f ? state.currentAttackAnimSpeed : 1.0f;
+                    Animator.setAttackAnimationSpeed(player, baseSpeed);
+                }
+            }
+        }
     }
 
     private static int lastUpdateFrameLeft = -1;
@@ -218,6 +245,8 @@ public class BladeTracker {
         hitEntities.clear();
         hasHitGround = false;
         soundedBlocks.clear();
+        cutCobwebs.clear();
+        cobwebSlowdownTicks = 0;
         TrailSystem.clearSurfaceTrail();
 
         startY = player.getY();
@@ -239,6 +268,18 @@ public class BladeTracker {
         isDetached = false;
         lastMainHandDetachedCenter = null;
         lastOffhandDetachedCenter = null;
+        if (cobwebSlowdownTicks > 0) {
+            cobwebSlowdownTicks = 0;
+            Player p = ClientUtils.getClientPlayer();
+            if (p != null) {
+                ClientCombatState combatState = ComboManager.getState(p);
+                if (combatState != null) {
+                    float baseSpeed = combatState.currentAttackAnimSpeed > 0.05f ? combatState.currentAttackAnimSpeed : 1.0f;
+                    Animator.setAttackAnimationSpeed(p, baseSpeed);
+                }
+            }
+        }
+        cutCobwebs.clear();
         if (ClientUtils.getClientPlayer() != null) {
             OnHitEffectManager.clearCollisionModifier(ClientUtils.getClientPlayer());
             // Seal current trails so the next attack creates a fresh, independent trail instance
@@ -409,7 +450,31 @@ public class BladeTracker {
                     mutablePos.set(x, y, z);
                     BlockState state = level.getBlockState(mutablePos);
 
-                    if (state.isAir() || state.getCollisionShape(level, mutablePos).isEmpty()) continue;
+                    if (state.isAir()) continue;
+
+                    boolean isCobweb = state.is(Blocks.COBWEB);
+                    if (isCobweb) {
+                        AABB webBox = new AABB(x, y, z, x + 1.0, y + 1.0, z + 1.0);
+                        Optional<Vec3> hit = CollisionCapsuleMathHelper.sweepCapsuleAgainstAABB(
+                            lastBase, lastTip, currentBase, currentTip, pivot, isDetached, 0.3f, webBox, null
+                        );
+                        if (hit.isPresent()) {
+                            BlockPos immutablePos = mutablePos.immutable();
+                            if (!cutCobwebs.contains(immutablePos)) {
+                                cutCobwebs.add(immutablePos);
+                                level.destroyBlock(immutablePos, false);
+                                PacketDistributor.sendToServer(new C2S_PacketCutCobweb(immutablePos, isLeftHand));
+
+                                cobwebSlowdownTicks = 4;
+                                ClientCombatState combatState = ComboManager.getState(player);
+                                float baseSpeed = (combatState != null && combatState.currentAttackAnimSpeed > 0.05f) ? combatState.currentAttackAnimSpeed : 1.0f;
+                                Animator.setAttackAnimationSpeed(player, baseSpeed * 0.20f);
+                            }
+                        }
+                        continue;
+                    }
+
+                    if (state.getCollisionShape(level, mutablePos).isEmpty()) continue;
 
                     AABB blockAABB = state.getCollisionShape(level, mutablePos).bounds().move(x, y, z);
                     Optional<Vec3> clip = CollisionCapsuleMathHelper.sweepSegmentClipAABB(

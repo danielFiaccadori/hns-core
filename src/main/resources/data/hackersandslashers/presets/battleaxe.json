@@ -110,6 +110,27 @@
             "oneHanded": [],
             "dualHanded": []
         },
+        "hackersandslashers:hns_weapon_jump_attack_event": {
+            "oneHanded": [
+                {
+                    "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
+                    "damage_multiplier": 1.5,
+                    "haste": 1.0,
+                    "used_hand": "BOTH",
+                    "trailParticle": "hackersandslashers:trail_slash",
+                    "sounds": {
+                        "impact": [
+                            {
+                                "sound": "hackersandslashers:impact",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ]
+                    }
+                }
+            ],
+            "dualHanded": []
+        },
         "hackersandslashers:hns_weapon_attack_event": {
             "oneHanded": [
                 {

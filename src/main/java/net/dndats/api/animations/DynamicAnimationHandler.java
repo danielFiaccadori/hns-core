@@ -224,7 +224,7 @@ public class DynamicAnimationHandler {
             } else if (state != null && state.isLeaningRight) {
                 animPathTp = "hns_lean_right";
             } else {
-                animPathTp = "hns_sneak";
+                animPathTp = "idle";
             }
             animPathFp = "idle";
         } else if (ItemHelper.isMeleeWeapon(mainHand) || ItemHelper.isRangedWeapon(mainHand)) {

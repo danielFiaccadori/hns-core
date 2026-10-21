@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.ServerConfig;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.datapacks.models.StancesData;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
@@ -195,7 +196,7 @@ public class ParryManager {
         ItemHelper.damageBlockWeapon(player, (int) event.getAmount());
 
         event.setCanceled(true);
-        EnergyHelper.restoreAdditionalEnergy(player, net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.PERFECT_PARRY_RECOVERY);
+        EnergyHelper.restoreAdditionalEnergy(player, EnergyCosts.PERFECT_PARRY_RECOVERY);
 
         if (shouldStaggerAttacker(event) && event.getSource().getEntity() instanceof LivingEntity entity) {
             EntityHelper.staggerTarget(player, entity, 30);

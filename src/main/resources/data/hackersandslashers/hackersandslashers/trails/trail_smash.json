@@ -84,13 +84,17 @@
       },
       {
         "textures": [
-          "hackersandslashers:textures/vfx/slash_impact_slice1.png",
-          "hackersandslashers:textures/vfx/slash_impact_slice2.png",
-          "hackersandslashers:textures/vfx/slash_impact_slice3.png"
+          "hackersandslashers:textures/vfx/slash_impact1.png"
         ],
-        "durationMultiplier": 0.25,
-        "easeMode": "fadeAndGrow",
-        "scaleMultiplier": 1
+        "durationMultiplier": 0.35,
+        "easeMode": "fade",
+        "scaleMultiplier": 1.25,
+        "animation": {
+          "columns": 3,
+          "rows": 2,
+          "totalFrames": 6,
+          "interpolate": true
+        }
       }
     ]
   }

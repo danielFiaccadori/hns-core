@@ -3,6 +3,9 @@ package net.dndats.api.animations.modifiers;
 import com.zigythebird.playeranimcore.animation.AnimationData;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -34,8 +37,8 @@ public class BodyAlignmentModifier extends AbstractModifier {
 
         ClientCombatState state = ComboManager.getState(player);
         if (state != null && state.currentMoveId != null) {
-            net.dndats.hackersandslashers.datapacks.models.MoveDefinition currentMove = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
-            if (currentMove != null && (currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM || currentMove.hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH)) {
+            MoveDefinition currentMove = MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
+            if (currentMove != null && (currentMove.hitType == HitType.SLAM || currentMove.hitType == HitType.SMASH)) {
                 return bone;
             }
         }
@@ -61,7 +64,7 @@ public class BodyAlignmentModifier extends AbstractModifier {
                 float maxLegRotation = (float) Math.toRadians(50);
                 float clampedYawDiff = Mth.clamp(netHeadYawRad, -maxLegRotation, maxLegRotation);
 
-                // Isso ajuda as pernas a não cruzarem estranho se o corpo girar
+                // Prevents legs from crossing awkwardly when the body rotates
                 bone.setRotY(bone.getRotY() - clampedYawDiff);
             }
         }

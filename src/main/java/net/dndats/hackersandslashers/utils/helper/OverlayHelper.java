@@ -19,6 +19,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.minecraft.tags.FluidTags;
 
@@ -67,7 +70,7 @@ public class OverlayHelper {
 
 
     /**
-     * Renders the Stealth'o Meter overlay on screen
+     * Renders the Stealth'o Meter(that stealth eye <3) overlay on screen
      */
 
     public static void renderStealthOMeterOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
@@ -120,14 +123,15 @@ public class OverlayHelper {
         int textureWidth = 17;
         int textureHeight = 7;
         int spacing = -1;
-        int xOffset = 0;
-        int yOffset = -22;
+        int offsetX = ClientConfig.ENERGY_BAR_OFFSET_X.get();
+        int offsetY = ClientConfig.ENERGY_BAR_OFFSET_Y.get();
 
-        int startX = (width / 2) + 10 + xOffset;
-        int posY = height - 39 - textureHeight + 20 + yOffset;
+        int startX = (width / 2) + offsetX;
+        int posY = height + offsetY;
 
         boolean hasBubbles = player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
-        if (hasBubbles) {
+        boolean isNearVanillaPosition = Math.abs(offsetX - 10) < 40 && Math.abs(offsetY - (-48)) < 30;
+        if (hasBubbles && isNearVanillaPosition) {
             posY -= 10;
         }
 
@@ -232,13 +236,14 @@ public class OverlayHelper {
         int textureWidth = 16;
         int textureHeight = 3;
         int spacing = 1; 
-        int xOffset = 2;
-        int yOffset = -22;
+        int offsetX = ClientConfig.ENERGY_BAR_OFFSET_X.get();
+        int offsetY = ClientConfig.ENERGY_BAR_OFFSET_Y.get();
 
-        int startX = (width / 2) + 10 + xOffset;
-        int energyPosY = height - 39 - 7 + 20 + yOffset;
+        int startX = (width / 2) + offsetX + 2;
+        int energyPosY = height + offsetY;
         boolean hasBubbles = player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
-        if (hasBubbles) {
+        boolean isNearVanillaPosition = Math.abs(offsetX - 10) < 40 && Math.abs(offsetY - (-48)) < 30;
+        if (hasBubbles && isNearVanillaPosition) {
             energyPosY -= 10;
         }
 
@@ -249,26 +254,26 @@ public class OverlayHelper {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        boolean isUltimateActive = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
+        boolean isUltimateActive = UltimateManager.isUltimateActive(player);
         if (isUltimateActive) {
             RenderSystem.setShaderColor(1.0f, 0.8f, 0.0f, alpha); // Dourado
         } else {
             RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha); // Roxo neon
         }
 
-        boolean isAnimating = net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isAnimatingBounce();
+        boolean isAnimating = UltimateManager.isAnimatingBounce();
 
         int fullPods = stylePoints / 20;
 
         for (int i = 0; i < fullPods && i < 5; i++) {
             int podX = startX + i * (textureWidth + spacing);
 
-            com.mojang.blaze3d.vertex.PoseStack poseStack = event.getGuiGraphics().pose();
+            PoseStack poseStack = event.getGuiGraphics().pose();
             poseStack.pushPose();
             
             // Animation for the last acquired pod
             if (isAnimating && i == fullPods - 1) {
-                long elapsed = System.currentTimeMillis() - net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.getLastStyleGainTime();
+                long elapsed = System.currentTimeMillis() - UltimateManager.getLastStyleGainTime();
                 float progress = Math.min(1.0f, elapsed / 300.0f);
                 float scaleBump = (float) Math.sin(progress * Math.PI) * 0.8f; // peaks at 1.8x height
                 float scaleY = 1.0f + scaleBump;
@@ -433,4 +438,111 @@ public class OverlayHelper {
         CameraEffects.renderDamageVignette(event);
     }
 
+    /**
+     * Renders a preview of the Energy Bar and Style Meter for the HUD editor screen.
+     *
+     * @param graphics The GUI graphics context.
+     * @param startX   The X position on screen.
+     * @param posY     The Y position on screen.
+     * @param alpha    The opacity of the preview.
+     */
+    public static void renderEnergyPreview(GuiGraphics graphics, int startX, int posY, float alpha) {
+        int textureWidth = 17;
+        int textureHeight = 7;
+        int spacing = -1;
+
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+
+        // 1. Render Style Meter Pods (5 full pods above energy bar)
+        RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
+        int styleWidth = 16;
+        int styleHeight = 3;
+        int styleSpacing = 1;
+        int styleStartX = startX + 2;
+        int stylePosY = posY - 4;
+
+        for (int i = 0; i < 5; i++) {
+            int podX = styleStartX + i * (styleWidth + styleSpacing);
+            graphics.blit(
+                    ResourceLocation.parse("hackersandslashers:textures/screens/style/style_meter20.png"),
+                    podX, stylePosY,
+                    0, 0,
+                    styleWidth, styleHeight,
+                    styleWidth, styleHeight
+            );
+
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            float podOpacity = 0.4f + (i * 0.15f);
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * podOpacity);
+
+            graphics.blit(
+                    ResourceLocation.parse("hackersandslashers:textures/screens/style/style_lightmap.png"),
+                    podX, stylePosY,
+                    0, 0,
+                    styleWidth, styleHeight,
+                    styleWidth, styleHeight
+            );
+
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
+        }
+
+        // 2. Render Energy Pods (4 full pods, 1 half pod preview)
+        double previewEnergy = 90.0;
+        RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
+
+        for (int i = 0; i < 5; i++) {
+            double energyOffset = (4 - i) * 20.0;
+            double podEnergy = previewEnergy - energyOffset;
+
+            String podTexture;
+            if (podEnergy <= 0) {
+                podTexture = "hackersandslashers:textures/screens/energy/energy_empty.png";
+            } else if (podEnergy < 20) {
+                podTexture = "hackersandslashers:textures/screens/energy/energy_1.png";
+            } else {
+                podTexture = "hackersandslashers:textures/screens/energy/energy_2.png";
+            }
+
+            int podX = startX + i * (textureWidth + spacing);
+
+            graphics.blit(
+                    ResourceLocation.parse(podTexture),
+                    podX, posY,
+                    0, 0,
+                    textureWidth, textureHeight,
+                    textureWidth, textureHeight
+            );
+
+            if (podEnergy > 0) {
+                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                float podOpacity = 1.0f - (i * 0.15f);
+                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * podOpacity);
+
+                String lightmapTexture = podEnergy < 20
+                        ? "hackersandslashers:textures/screens/energy/energy_1_lightmap.png"
+                        : "hackersandslashers:textures/screens/energy/energy_2_lightmap.png";
+
+                graphics.blit(
+                        ResourceLocation.parse(lightmapTexture),
+                        podX, posY,
+                        0, 0,
+                        textureWidth, textureHeight,
+                        textureWidth, textureHeight
+                );
+
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
+            }
+        }
+
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+    }
 }

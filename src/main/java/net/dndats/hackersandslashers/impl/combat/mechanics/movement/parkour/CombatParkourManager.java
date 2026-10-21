@@ -22,6 +22,7 @@ import net.dndats.hackersandslashers.client.utils.ClientModelHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState;
 import net.minecraft.client.player.Input;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -158,6 +159,75 @@ public class CombatParkourManager {
             state.isDashing = false;
             state.isRolling = false;
         }
+    }
+
+    /**
+     * Initializes a grapple connection from the player to the target entity,
+     * resetting combo and combat flags, setting zero gravity, and clearing sneak.
+     *
+     * @param player the player initiating the grapple
+     * @param target the target entity being grappled
+     * @param state the combat state of the player
+     */
+    public static void startGrapple(Player player, LivingEntity target, ClientCombatState state) {
+        if (player == null || target == null || state == null) return;
+
+        state.grappledEntity = target;
+        state.grappleTicks = 0;
+        PlayerHelper.setComboIndex(player, 0);
+        state.currentLastAttackComboTicker = 0;
+        state.grappleBasicAttackCount = 0;
+        state.grapplePowerAttackCount = 0;
+        state.initialBoneMatrix = null;
+        state.grappleSurfaceNormal = null;
+        player.setShiftKeyDown(false);
+        player.setNoGravity(true);
+        player.setDeltaMovement(Vec3.ZERO);
+
+        Vec3 diff = player.position().subtract(target.position());
+        double distance = diff.horizontalDistance();
+        double minDistance = (player.getBbWidth() + target.getBbWidth()) / 2.0;
+        double maxDistance = minDistance + 0.5;
+
+        if (distance < minDistance || distance == 0) {
+            if (distance == 0) diff = new Vec3(1, diff.y, 0);
+            diff = new Vec3(diff.x, 0, diff.z).normalize().scale(minDistance).add(0, diff.y, 0);
+        } else if (distance > maxDistance) {
+            diff = new Vec3(diff.x, 0, diff.z).normalize().scale(maxDistance).add(0, diff.y, 0);
+        }
+
+        float rads = target.yBodyRot * (float) Math.PI / 180F;
+        state.grappleLocalOffset = diff.yRot(rads);
+        state.lastTargetYRot = target.yBodyRot;
+        state.attachedBonePath = null;
+        state.boneLocalOffset = null;
+
+        boolean isBehind = state.grappleLocalOffset.z < 0;
+        PacketDistributor.sendToServer(new C2S_PacketGrappleState(target.getId(), true, isBehind));
+    }
+
+    /**
+     * Handles movement input updates, resetting aerial dodge flags on landing,
+     * enforcing sneak disabling while grappled, and delegating lean logic.
+     *
+     * @param player the local player
+     * @param input the player's movement input
+     * @param isDashDown whether the dash key is currently down
+     */
+    public static void handleMovementInput(LocalPlayer player, Input input, boolean isDashDown) {
+        if (player == null || input == null) return;
+
+        ClientCombatState state = ComboManager.getState(player);
+        if (state != null && (player.onGround() || player.isInWater() || PlayerHelper.isFlying(player))) {
+            state.hasPerformedAirRoll = false;
+            state.hasPerformedAirDash = false;
+        }
+
+        if (PlayerHelper.isGrappling(player)) {
+            input.shiftKeyDown = false;
+        }
+
+        handleLeanInput(player, input, isDashDown);
     }
 
     public static void endGrapple(Player player, ClientCombatState state) {

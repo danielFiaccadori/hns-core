@@ -6,18 +6,33 @@ import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
 public class CrouchPostureModifier extends AbstractModifier {
 
     private final AbstractClientPlayer player;
+    private final boolean affectTorsoAndHead;
+    private final boolean affectArms;
+    private final float crouchYOffset;
     private float smoothCrouch = 0.0f;
 
-    private static final float CROUCH_Y_OFFSET = -4.0f;
+    private static final float DEFAULT_CROUCH_Y_OFFSET = -4.0f;
     private static final float CROUCH_PITCH_RAD = (float) Math.toRadians(20.0f);
     private static final float LERP_SPEED = 0.2f;
 
     public CrouchPostureModifier(AbstractClientPlayer player) {
+        this(player, true, true, DEFAULT_CROUCH_Y_OFFSET);
+    }
+
+    public CrouchPostureModifier(AbstractClientPlayer player, boolean affectTorsoAndHead, boolean affectArms) {
+        this(player, affectTorsoAndHead, affectArms, DEFAULT_CROUCH_Y_OFFSET);
+    }
+
+    public CrouchPostureModifier(AbstractClientPlayer player, boolean affectTorsoAndHead, boolean affectArms, float crouchYOffset) {
         this.player = player;
+        this.affectTorsoAndHead = affectTorsoAndHead;
+        this.affectArms = affectArms;
+        this.crouchYOffset = crouchYOffset;
     }
 
     /**
@@ -28,7 +43,8 @@ public class CrouchPostureModifier extends AbstractModifier {
     @Override
     public void setupAnim(AnimationData state) {
         super.setupAnim(state);
-        float targetCrouch = (player != null && player.isCrouching()) ? 1.0f : 0.0f;
+        boolean canCrouch = player != null && player.isCrouching() && !PlayerHelper.isGrappling(player);
+        float targetCrouch = canCrouch ? 1.0f : 0.0f;
         smoothCrouch = Mth.lerp(LERP_SPEED, smoothCrouch, targetCrouch);
         if (smoothCrouch < 0.001f) {
             smoothCrouch = 0.0f;
@@ -49,13 +65,18 @@ public class CrouchPostureModifier extends AbstractModifier {
         }
 
         String name = bone.getName();
-        switch (name) {
-            case "torso" -> {
+        if (affectTorsoAndHead) {
+            if (name.equals("torso")) {
                 bone.setRotX(bone.getRotX() + smoothCrouch * CROUCH_PITCH_RAD);
-                bone.setPosY(bone.getPosY() + smoothCrouch * CROUCH_Y_OFFSET);
+                bone.setPosY(bone.getPosY() + smoothCrouch * crouchYOffset);
+            } else if (name.equals("head")) {
+                bone.setPosY(bone.getPosY() + smoothCrouch * crouchYOffset);
             }
-            case "head", "right_arm", "left_arm", "right_item", "left_item" -> {
-                bone.setPosY(bone.getPosY() + smoothCrouch * CROUCH_Y_OFFSET);
+        }
+
+        if (affectArms) {
+            if (name.equals("right_arm") || name.equals("left_arm")) {
+                bone.setPosY(bone.getPosY() + smoothCrouch * crouchYOffset);
             }
         }
 

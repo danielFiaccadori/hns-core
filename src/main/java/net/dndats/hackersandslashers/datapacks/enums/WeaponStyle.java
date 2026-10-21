@@ -15,6 +15,8 @@ public enum WeaponStyle {
     KATANA("katana", List.of("katana", "wakizashi", "tanto"), ModTags.Items.KATANA),
     AXE("axe", List.of("axe", "hatchet"), ModTags.Items.AXE),
     PICKAXE("pickaxe", List.of("pickaxe"), ModTags.Items.PICKAXE),
+    SHOVEL("shovel", List.of("shovel"), ModTags.Items.SHOVEL),
+    HOE("hoe", List.of("hoe"), ModTags.Items.HOE),
     RAPIER("rapier", List.of("rapier"), ModTags.Items.RAPIER),
     GAUNTLET("gauntlet", List.of("gauntlet"), ModTags.Items.GAUNTLET),
     MACE("mace", List.of("mace", "club"), ModTags.Items.MACE),
@@ -27,6 +29,7 @@ public enum WeaponStyle {
     TRIDENT("trident", List.of("trident"), ModTags.Items.TRIDENT),
     CHAKRAM("chakram", List.of("chakram"), ModTags.Items.CHAKRAM),
     STAFF("staff", List.of("staff", "rod", "cane"), ModTags.Items.STAFF),
+    GLAIVE("glaive", List.of("glaive"), ModTags.Items.GLAIVE),
     SCYTHE("scythe", List.of("scythe"), ModTags.Items.SCYTHE),
 
     // RANGED
