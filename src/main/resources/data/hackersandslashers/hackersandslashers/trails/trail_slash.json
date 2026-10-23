@@ -91,9 +91,9 @@
         "hackersandslashers:textures/vfx/trail_smash.png"
       ],
       "easeMode": "fade",
-      "durationMultiplier": 0.5,
-      "blendMode": "translucent",
-      "opacity": 0.85
+      "durationMultiplier": 1,
+      "blendMode": "distortion",
+      "opacity": 0.25
     },
     {
       "id": "fire_aspect_motion",
@@ -142,45 +142,46 @@
     "blendMode": "translucent",
     "easeMode": "fade",
     "durationMultiplier": 1,
-    "opacity": 0.6,
+    "opacity": 1,
     "scaleMultiplier": 3
   },
-  "impactParticle": {
-    "id": "impact",
-    "blendMode": "additive",
-    "opacity": 1,
-    "variants": [
-      {
-        "condition": "minecraft:sharpness",
-        "textures": [
-          "hackersandslashers:textures/vfx/sharpness_slice.png"
-        ],
-        "color": [
-          "#ffffff",
-          "#8fb0ff",
-          "#004bff"
-        ],
-        "blendMode": "additive",
-        "durationMultiplier": 0.25,
-        "easeMode": "fade",
-        "scaleMultiplier": 1
-      },
-      {
-        "textures": [
-          "hackersandslashers:textures/vfx/slash_impact1.png"
-        ],
-        "durationMultiplier": 0.35,
-        "easeMode": "fade",
-        "scaleMultiplier": 1.25,
-        "animation": {
-          "columns": 3,
-          "rows": 2,
-          "totalFrames": 6,
-          "interpolate": true
-        }
+  "impactParticle": [
+    {
+      "id": "impact1",
+      "blendMode": "additive",
+      "opacity": 1,
+      "textures": [
+        "hackersandslashers:textures/vfx/slash_impact1.png"
+      ],
+      "durationMultiplier": 0.35,
+      "easeMode": "fade",
+      "scaleMultiplier": 1.5,
+      "animation": {
+        "columns": 3,
+        "rows": 2,
+        "totalFrames": 6,
+        "interpolate": true
       }
-    ]
-  },
+    },
+    {
+      "id": "impact2",
+      "blendMode": "additive",
+      "opacity": 1,
+      "textures": [
+        "hackersandslashers:textures/vfx/slash_impact1.png"
+      ],
+      "durationMultiplier": 0.25,
+      "color": "#fff45c",
+      "easeMode": "fade",
+      "scaleMultiplier": 0.75,
+      "animation": {
+        "columns": 3,
+        "rows": 2,
+        "totalFrames": 6,
+        "interpolate": true
+      }
+    }
+  ],
   "parryParticle": {
     "id": "parry",
     "textures": [
@@ -188,14 +189,11 @@
     ],
     "blendMode": "additive",
     "opacity": 1.0,
-    "durationMultiplier": 0.35,
+    "durationMultiplier": 0.125,
     "easeMode": "fadeAndGrow",
-    "scaleMultiplier": 1.5,
-    "animation": {
-      "columns": 4,
-      "rows": 3,
-      "totalFrames": 10,
-      "interpolate": false
-    }
+    "scaleMultiplier": [
+      3,
+      0.5
+    ]
   }
 }

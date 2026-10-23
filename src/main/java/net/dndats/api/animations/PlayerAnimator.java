@@ -107,14 +107,18 @@ public class PlayerAnimator {
     }
 
     public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed, boolean shouldMirror) {
+        playAnimation(world, player, animationId, speed, shouldMirror, null);
+    }
+
+    public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
         try {
             if (world.isClientSide()) {
-                playClientAnimation(player, animationId, speed, shouldMirror);
+                playClientAnimation(player, animationId, speed, shouldMirror, explicitLayer);
             } else {
                 playServerAnimation(world, player, animationId, speed, shouldMirror);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Erro ao tocar animação: {}", e.getMessage(), e);
+            HackersAndSlashers.LOGGER.error("Error playing animation: {}", e.getMessage(), e);
         }
     }
 
@@ -126,24 +130,47 @@ public class PlayerAnimator {
                 cancelServerAnimation(world, entity, layerId);
             }
         } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Erro ao cancelar animação: {}", e.getMessage(), e);
+            HackersAndSlashers.LOGGER.error("Error canceling animation: {}", e.getMessage(), e);
         }
     }
     
-    private static void playClientAnimation(Player player, String animationId, float speed, boolean shouldMirror) {
+    private static void playClientAnimation(Player player, String animationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
         if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
 
-        boolean isDefenseAnim = animationId.contains("parry");
-        boolean isDash = animationId.contains("dash");
-        boolean isVault = animationId.contains("vault");
-        boolean isRoll = animationId.contains("roll");
-        boolean isKickOff = animationId.contains("kick_off");
-        boolean isParkour = isDash || isVault || isRoll || isKickOff;
+        boolean isDefenseAnim;
+        boolean isDash;
+        boolean isVault;
+        boolean isRoll;
+        boolean isKickOff;
+        boolean isParkour;
+        boolean isPoseActionAnim;
+        boolean isAttackAnim;
+        boolean isBash;
+        boolean isActionAnim;
+        ResourceLocation targetLayer;
 
-        boolean isPoseActionAnim = animationId.contains("ult_activate") || animationId.contains("ultimate_activate") || animationId.contains("ult_deactivate") || animationId.contains("ultimate_deactivate");
-        boolean isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
-        boolean isBash = animationId.contains("bash") && !isAttackAnim;
-        boolean isActionAnim = animationId.contains("action") || isBash || animationId.contains("charge");
+        if (explicitLayer != null) {
+            targetLayer = explicitLayer;
+            isDefenseAnim = DEFENSE_LAYER.equals(explicitLayer);
+            isParkour = PARKOUR_LAYER.equals(explicitLayer);
+            isPoseActionAnim = POSE_ACTION_LAYER.equals(explicitLayer);
+            isAttackAnim = ATTACK_LAYER.equals(explicitLayer);
+            isActionAnim = ACTION_LAYER.equals(explicitLayer);
+            isBash = false;
+        } else {
+            isDefenseAnim = animationId.contains("parry");
+            isDash = animationId.contains("dash");
+            isVault = animationId.contains("vault");
+            isRoll = animationId.contains("roll");
+            isKickOff = animationId.contains("kick_off");
+            isParkour = isDash || isVault || isRoll || isKickOff;
+
+            isPoseActionAnim = animationId.contains("ult_activate") || animationId.contains("ultimate_activate") || animationId.contains("ult_deactivate") || animationId.contains("ultimate_deactivate");
+            isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
+            isBash = animationId.contains("bash") && !isAttackAnim;
+            isActionAnim = animationId.contains("action") || isBash || animationId.contains("charge");
+            targetLayer = isParkour ? PARKOUR_LAYER : (isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : (isPoseActionAnim ? POSE_ACTION_LAYER : ATTACK_LAYER)));
+        }
 
         if (isParkour) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
@@ -153,6 +180,7 @@ public class PlayerAnimator {
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
             cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
             cancelLayerSafe(clientPlayer, POSE_LAYER);
+            cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
             if (!isBash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             if (isBash) clientPlayer.setSprinting(false);
         } else if (isDefenseAnim) {
@@ -168,11 +196,8 @@ public class PlayerAnimator {
             }
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
             cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
-        } else if (isPoseActionAnim) {
-            // Can't be canceled by pose, so we don't cancel anything except maybe old ones on the same layer (done automatically)
         }
 
-        ResourceLocation targetLayer = isParkour ? PARKOUR_LAYER : (isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : (isPoseActionAnim ? POSE_ACTION_LAYER : ATTACK_LAYER)));
         var animationLayer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, targetLayer);
 
         if (!(animationLayer instanceof PlayerAnimationController controller)) return;

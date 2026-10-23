@@ -11,6 +11,10 @@ public class MovesetActionData {
     public List<WeaponComboStep> oneHanded = new ArrayList<>();
     public List<WeaponComboStep> dualHanded = new ArrayList<>();
 
+    public boolean hasAnySteps() {
+        return (oneHanded != null && !oneHanded.isEmpty()) || (dualHanded != null && !dualHanded.isEmpty());
+    }
+
     public static MovesetActionData fromJson(JsonObject obj) {
         MovesetActionData actionData = new MovesetActionData();
         

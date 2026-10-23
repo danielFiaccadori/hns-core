@@ -16,7 +16,11 @@ import javax.annotation.Nullable;
 public class AnimationHelper {
 
     public static void playAnimation(Player player, String animationKey, float speed, boolean shouldMirror) {
-        PlayerAnimator.playAnimation(player.level(), player, animationKey, speed, shouldMirror);
+        playAnimation(player, animationKey, speed, shouldMirror, null);
+    }
+
+    public static void playAnimation(Player player, String animationKey, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
+        PlayerAnimator.playAnimation(player.level(), player, animationKey, speed, shouldMirror, explicitLayer);
         PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(animationKey, speed, shouldMirror));
         PlayerHelper.alignPlayerAxis(player);
     }

@@ -1,0 +1,52 @@
+{
+  "parryParticle": [
+    {
+      "id": "parry_distortion",
+      "textures": [
+        "hackersandslashers:textures/vfx/parry_glow.png"
+      ],
+      "blendMode": "distortion",
+      "opacity": 0.0,
+      "durationMultiplier": 0.5,
+      "easeMode": "fadeAndGrow",
+      "scaleMultiplier": [
+        3.6,
+        1
+      ]
+    },
+    {
+      "id": "impact",
+      "textures": [
+        "hackersandslashers:textures/vfx/parry_impact2.png"
+      ],
+      "blendMode": "additive",
+      "opacity": 1.0,
+      "durationMultiplier": 0.125,
+      "easeMode": "fadeAndGrow",
+      "scaleMultiplier": [
+        1,
+        1
+      ],
+      "animation": {
+        "columns": 4,
+        "rows": 3,
+        "totalFrames": 10,
+        "interpolate": true
+      }
+    },
+    {
+      "id": "parry",
+      "textures": [
+        "hackersandslashers:textures/vfx/parry_glow.png"
+      ],
+      "blendMode": "additive",
+      "opacity": 1.0,
+      "durationMultiplier": 0.25,
+      "easeMode": "fadeAndGrow",
+      "scaleMultiplier": [
+        3,
+        1.5
+      ]
+    }
+  ]
+}

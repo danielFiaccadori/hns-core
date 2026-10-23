@@ -300,6 +300,9 @@ public class WeaponStatOverride {
     /** Hitbox and visual trail override configuration. */
     public WeaponHitboxData hitboxData = null;
 
+    /** Parry particle trail override configuration. */
+    public WeaponTrailOverride parryParticle = null;
+
     /**
      * Represents a single unique ability or passive effect displayed in the weapon tooltip.
      *
@@ -660,6 +663,12 @@ public class WeaponStatOverride {
 
         if (json.has("progression_scaling")) {
             override.progressionScaling = ProgressionScalingData.fromJson(json.getAsJsonObject("progression_scaling"));
+        }
+
+        if (json.has("parryParticle")) {
+            override.parryParticle = WeaponTrailOverride.fromJson(json.get("parryParticle"));
+        } else if (json.has("parryTrail")) {
+            override.parryParticle = WeaponTrailOverride.fromJson(json.get("parryTrail"));
         }
 
         return override;

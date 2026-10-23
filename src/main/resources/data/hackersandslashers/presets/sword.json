@@ -1,5 +1,6 @@
 {
     "weaponStyle": "SWORD",
+    "parryParticle": "hackersandslashers:trail_parry",
     "handling": {
         "weight": 0.5,
         "weapon_inertia_tilt": 2,
@@ -50,6 +51,7 @@
             "onSprint": "hackersandslashers:one_handed_mounted_sprint"
         },
         "onParry": "hackersandslashers:hns_sword_parry",
+        "onParryHit": "hackersandslashers:hns_one_handed_sword_parry",
         "oneHanded": {},
         "dualHanded": {},
         "twoHanded": {},

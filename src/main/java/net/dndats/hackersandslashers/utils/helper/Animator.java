@@ -16,8 +16,14 @@ import net.minecraft.world.item.ShieldItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.models.StancesData;
+import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import javax.annotation.Nullable;
 
+import static net.dndats.api.animations.PlayerAnimator.ACTION_LAYER;
 import static net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER;
 import static net.dndats.api.animations.PlayerAnimator.DEFENSE_LAYER;
 
@@ -26,6 +32,18 @@ public class Animator {
 
     public static void playAnimation(Player player, String animationKey, float speed, boolean shouldMirror) {
         AnimationHelper.playAnimation(player, animationKey, speed, shouldMirror);
+    }
+
+    public static void playAnimation(Player player, String animationKey, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
+        AnimationHelper.playAnimation(player, animationKey, speed, shouldMirror, explicitLayer);
+    }
+
+    public static void playActionAnimation(Player player, String animationKey, float speed, boolean shouldMirror) {
+        AnimationHelper.playAnimation(player, animationKey, speed, shouldMirror, ACTION_LAYER);
+    }
+
+    public static void playAttackAnimation(Player player, String animationKey, float speed, boolean shouldMirror) {
+        AnimationHelper.playAnimation(player, animationKey, speed, shouldMirror, ATTACK_LAYER);
     }
 
     /**
@@ -61,8 +79,8 @@ public class Animator {
     }
 
     private static String getParryAnimationString(Player player) {
-        var override = net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader.INSTANCE.getOverride(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()));
-        if (override == null) override = net.dndats.hackersandslashers.utils.helper.ItemHelper.resolvePresetStats(player.getMainHandItem());
+        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()));
+        if (override == null) override = ItemHelper.resolvePresetStats(player.getMainHandItem());
         return override != null && override.stances != null ? override.stances.getOnParry(player, false) : null;
     }
 
@@ -75,7 +93,7 @@ public class Animator {
     }
 
     public static void playDashAnimation(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         boolean inAir = !player.onGround();
         String anim = "dash";
         if (stances != null) {
@@ -86,7 +104,7 @@ public class Animator {
     }
 
     public static void playRollAnimation(Player player, boolean isGoingBackwards) {
-        net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         boolean inAir = !player.onGround();
         String defaultRoll = isGoingBackwards ? "roll_back" : "roll_front";
         String anim = defaultRoll;
@@ -114,8 +132,8 @@ public class Animator {
     }
 
     public static void playBashAnimation(Player player) {
-        net.dndats.hackersandslashers.datapacks.models.StancesData offhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getOffhandItem());
-        net.dndats.hackersandslashers.datapacks.models.StancesData mainhandStances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+        StancesData offhandStances = ItemHelper.getStances(player.getOffhandItem());
+        StancesData mainhandStances = ItemHelper.getStances(player.getMainHandItem());
 
         String anim = "hackersandslashers:bash"; // fallback
         if (offhandStances != null && offhandStances.getOnBash(player) != null) {

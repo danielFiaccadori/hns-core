@@ -38,10 +38,10 @@
       "textures": [
         "hackersandslashers:textures/vfx/trail_smash_base.png"
       ],
-      "blendMode": "translucent",
+      "blendMode": "distortion",
       "easeMode": "fade",
       "durationMultiplier": 0.75,
-      "opacity": 0.5,
+      "opacity": 0.25,
       "color": {
         "colorModifier": {
           "type": "HSL",

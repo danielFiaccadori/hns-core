@@ -7,8 +7,8 @@
       ],
       "easeMode": "fade",
       "durationMultiplier": 1.5,
-      "blendMode": "translucent",
-      "opacity": 1,
+      "blendMode": "distortion",
+      "opacity": 0.75,
       "color": {
         "time": 0.0,
         "colors": [
@@ -79,8 +79,8 @@
       ],
       "easeMode": "fade",
       "durationMultiplier": 1.5,
-      "blendMode": "translucent",
-      "opacity": 1,
+      "blendMode": "distortion",
+      "opacity": 0.75,
       "color": {
         "time": 0.0,
         "colors": [

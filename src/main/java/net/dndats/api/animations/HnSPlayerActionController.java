@@ -5,12 +5,15 @@ import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModif
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.math.Vec3f;
+import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.minecraft.client.player.AbstractClientPlayer;
-
-import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Optional;
 
 
 public class HnSPlayerActionController extends PlayerAnimationController {
@@ -57,8 +60,8 @@ public class HnSPlayerActionController extends PlayerAnimationController {
             }
             float cw = state.chargeBlendWeight;
 
-            // Dobramento dinâmico baseado na câmera (pitchRad)
-            // Se olha para cima (pitch negativo), dynamicLean é negativo.
+            // Dynamic camera bending based on pitchRad
+            // Looking up (negative pitch) yields negative dynamicLean.
             float dynamicLean = cw * pitchRad;
 
             // Vault Tilt Logic
@@ -96,27 +99,25 @@ public class HnSPlayerActionController extends PlayerAnimationController {
                 }
 
                 case "right_arm", "left_arm" -> {
-                    // Mantenha os braços "retinhos" em relação à pose (ignora o pitch da câmera)
+                    // Keep arms straight relative to pose (ignoring camera pitch)
                     rotX = Mth.lerp(cw, pitchRad - spineTotalRotation, 0f);
                     rotY = 0;
                     rotZ = 0;
                 }
 
                 case "head" -> {
-                    // A cabeça precisa compensar o exagero do torso para continuar olhando para o
-                    // crosshair
+                    // Head compensates torso exaggeration to remain aligned with crosshair
                     rotX = (pitchRad - spineTotalRotation) - (dynamicLean * 0.6f) - (vaultTiltAmountX * 1.5f);
                     rotZ = -vaultTiltAmountZ * 1.5f;
                 }
 
                 case "right_leg", "left_leg" -> {
                     if (pitch > 0) {
-                        rotX = -pitchRad * 0.30F; // Comportamento normal olhando para baixo
+                        rotX = -pitchRad * 0.30F; // Standard behavior looking down
                     } else {
                         rotX = 0;
                     }
-                    // Pernas vão para trás quando olha para cima (pitch negativo -> dynamicLean
-                    // negativo -> rotX positivo)
+                    // Legs shift backwards when looking up (negative pitch -> negative dynamicLean -> positive rotX)
                     rotX -= dynamicLean * 0.5f;
                 }
 
@@ -153,8 +154,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
         }
 
         @Override
-        public com.zigythebird.playeranimcore.bones.PlayerAnimBone get3DTransform(
-                @org.jetbrains.annotations.NotNull com.zigythebird.playeranimcore.bones.PlayerAnimBone bone) {
+        public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
             super.get3DTransform(bone);
 
             if (!player.isPassenger())
@@ -177,7 +177,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
     @Override
     public boolean replaceAnimationWithFade(
-            com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
+            AbstractFadeModifier fadeModifier,
             ResourceLocation resourceLocation) {
         if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
             this.isCancelling = true;

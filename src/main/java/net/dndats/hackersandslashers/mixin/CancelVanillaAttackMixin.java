@@ -57,11 +57,17 @@ public abstract class CancelVanillaAttackMixin {
                     state.currentMoveId = null;
                     state.attackSlowdownTicks = 0;
                 }
+                if (state.isPowerAttackCharging) {
+                    Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+                    state.resetCharge();
+                }
                 return;
             }
 
+            boolean isPowerAttack = ComboManager.getState(player).isNextAttackPowerAttack;
+
             if (category.equals(ItemCategory.WEAPON_TOOL) || category.equals(ItemCategory.TOOL)) {
-                if (!isLookingAtBlock) {
+                if (!isLookingAtBlock || isPowerAttack) {
                     hns$triggerCombo();
                     cir.setReturnValue(false);
                     cir.cancel();

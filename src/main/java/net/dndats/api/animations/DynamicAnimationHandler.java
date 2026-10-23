@@ -25,6 +25,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.dndats.hackersandslashers.utils.helper.Animator;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.minecraft.world.entity.player.Player;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
@@ -310,13 +311,17 @@ public class DynamicAnimationHandler {
         // ACTION_LAYER: Should only be active during bash, charge, or ground slam
         var actionLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ACTION_LAYER);
         if (actionLayer instanceof HnSPlayerActionController actCtrl) {
-            if (actCtrl.isActive() && actCtrl.currentAnim == null) {
-                if (actCtrl.fadeOutTicks > 0) {
-                    actCtrl.fadeOutTicks--;
-                } else {
-                    actCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                    actCtrl.setFirstPersonMode(FirstPersonMode.NONE);
-                    actCtrl.stop();
+            if (actCtrl.isActive()) {
+                if (actCtrl.currentAnim == null) {
+                    if (actCtrl.fadeOutTicks > 0) {
+                        actCtrl.fadeOutTicks--;
+                    } else {
+                        actCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                        actCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                        actCtrl.stop();
+                    }
+                } else if (actCtrl.currentAnim.getPath().contains("charge") && !CombatHelper.isChargingAttack(player)) {
+                    Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
                 }
             }
         }

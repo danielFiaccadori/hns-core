@@ -6,6 +6,7 @@ import net.dndats.api.events.PlayerParryEvent;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetPlayerParry;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerParry;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketClientCancelAnimation;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnParryVFX;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
@@ -22,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -91,8 +93,8 @@ public class ParryManager {
             );
             
             float cost = (damageAfterArmor >= player.getHealth()) 
-                    ? net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.BLOCK_FATAL 
-                    : net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.BLOCK_MISS;
+                    ? EnergyCosts.BLOCK_FATAL 
+                    : EnergyCosts.BLOCK_MISS;
 
             if (EnergyHelper.tryConsume(player, cost)) {
                 SoundEffects.playBlockSound(player);
@@ -202,7 +204,16 @@ public class ParryManager {
             EntityHelper.staggerTarget(player, entity, 30);
         }
 
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnParryVFX(player.getId()));
+        // Cancel active guard/parry state upon a perfect parry
+        PlayerHelper.removeSpeedModifier(player);
+        var parryData = player.getData(ModDataAttachments.IS_PARRYING);
+        parryData.setIsParrying(false);
+        parryData.syncData(player);
+
+        Entity attacker = event.getSource().getEntity();
+        int attackerId = attacker != null ? attacker.getId() : -1;
+
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new S2C_PacketSpawnParryVFX(player.getId(), attackerId));
     }
 
     private static float calculateReducedDamage(float originalDamage, float reductionPercentage) {

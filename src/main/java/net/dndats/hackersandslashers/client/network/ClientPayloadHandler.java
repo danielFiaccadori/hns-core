@@ -38,6 +38,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthPvp;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
+import net.dndats.hackersandslashers.client.effects.ParryHitManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.viewport.DamageIndicatorRenderer;
@@ -58,6 +59,7 @@ import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 
@@ -433,6 +435,10 @@ public class ClientPayloadHandler {
 
         Entity entity = level.getEntity(message.entityId());
         if (entity instanceof LivingEntity living) {
+            if (living instanceof Player player) {
+                ParryHitManager.onParrySuccess(player, message.attackerId());
+            }
+
             ItemStack weapon = living.getMainHandItem();
             boolean isLeftHand = false;
             if (weapon.isEmpty() && !living.getOffhandItem().isEmpty()) {
@@ -458,12 +464,13 @@ public class ClientPayloadHandler {
             }
 
             WeaponTrailOverride trailOverride = null;
-            if (localPlayer != null && localPlayer.getId() == message.entityId()) {
-                trailOverride = BladeTracker.getCachedTrailParticle();
+            WeaponStatOverride preset = ItemHelper.resolvePresetStats(weapon);
+            if (preset != null && preset.parryParticle != null) {
+                trailOverride = preset.parryParticle;
             }
-            if (trailOverride == null) {
+            if (trailOverride == null || trailOverride.base_trail == null) {
                 trailOverride = new WeaponTrailOverride();
-                trailOverride.base_trail = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_slash");
+                trailOverride.base_trail = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_parry");
             }
 
             int color = (weapon != null && !weapon.isEmpty()) ? WeaponAnalyzerCache.getAnalysis(weapon).color : 0xFFFFFF;

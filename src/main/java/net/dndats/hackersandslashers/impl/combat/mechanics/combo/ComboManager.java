@@ -22,6 +22,7 @@ import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponMaterial;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.datapacks.models.MovesetActionData;
 import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
@@ -146,20 +147,23 @@ public class ComboManager {
                 state.isNextAttackPowerAttack = false;
                 event.setCanceled(true);
             } else if (event.getAction() == GLFW.GLFW_RELEASE) {
-                if (state.pressStartTick != -1) {
-                    int holdDurationTicks = ClientUtils.getClientPlayer().tickCount - state.pressStartTick;
+                if (state.pressStartTick != -1 || state.isPowerAttackCharging) {
+                    int holdDurationTicks = state.pressStartTick != -1 ? (ClientUtils.getClientPlayer().tickCount - state.pressStartTick) : POWER_ATTACK_HOLD_TICKS;
                     
                     if (state.isPowerAttackCharging) {
-                        // Execute immediately
+                        // Power attack ↴
                         state.isNextAttackPowerAttack = true;
+                        Animator.cancelAnimation(ClientUtils.getClientPlayer(), PlayerAnimator.ACTION_LAYER);
+                        Animator.cancelAnimation(ClientUtils.getClientPlayer(), PlayerAnimator.PARKOUR_LAYER);
                         ClientUtils.invokeStartAttack();
                         state.resetCharge();
                     } else if (holdDurationTicks < POWER_ATTACK_HOLD_TICKS) {
-                        // Soltou rápido: ataque normal
+                        // Basic attack ↴
                         state.isNextAttackPowerAttack = false;
                         ClientUtils.invokeStartAttack();
                         state.resetCharge();
                     } else {
+                        Animator.cancelAnimation(ClientUtils.getClientPlayer(), PlayerAnimator.ACTION_LAYER);
                         state.resetCharge();
                     }
                 }
@@ -172,6 +176,16 @@ public class ComboManager {
         Player player = ClientUtils.getClientPlayer();
         if (player == null) return;
         ClientCombatState state = getState(player);
+
+        // Always cancel charging pose immediately upon entering power attack execution
+        Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+        Animator.cancelAnimation(player, PlayerAnimator.PARKOUR_LAYER);
+
+        // Reset parkour vault timer if active so in-air power attacks can execute immediately
+        if (state.vaultAnimStartTick != -1) {
+            state.vaultAnimStartTick = -1;
+        }
+
         if (CombatHelper.isPerformingParkour(player)) {
             queueAttack(player, true);
             return;
@@ -183,9 +197,6 @@ public class ComboManager {
             queueAttack(player, true);
             return;
         }
-
-        // Cancels the charging animation stuck on the layer
-        Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
         var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
         
@@ -220,12 +231,14 @@ public class ComboManager {
                             powerStep = baseStep.onPowerAttack;
                         } else {
                             state.isNextAttackPowerAttack = false;
+                            Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
                             ClientUtils.invokeStartAttack();
                             state.resetCharge();
                             return;
                         }
                     } else {
                         state.isNextAttackPowerAttack = false;
+                        Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
                         ClientUtils.invokeStartAttack();
                         state.resetCharge();
                         return;
@@ -237,6 +250,7 @@ public class ComboManager {
         if (powerStep != null) {
             float cost = powerStep.energyCost != null ? powerStep.energyCost : 0.0f;
             if (EnergyManager.getCurrentEnergy() < cost) {
+                Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
                 state.resetCharge();
                 return;
             }
@@ -281,6 +295,7 @@ public class ComboManager {
             if (NeoForge.EVENT_BUS.post(new HnSWeaponPowerAttackEvent(player, attackItem)).isCanceled()) {
                 if (state.grappledEntity != null) state.grapplePowerAttackCount--;
                 PlayerHelper.setComboIndex(player, comboIndex);
+                Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
                 state.resetCharge();
                 return;
             }
@@ -354,6 +369,9 @@ public class ComboManager {
         if (player == null) return;
         ClientCombatState state = getState(player);
 
+        // Cancel any lingering charge pose on the action layer
+        Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+
         if (CombatHelper.isPerformingParkour(player)) {
             queueAttack(player, false);
             return;
@@ -386,20 +404,22 @@ public class ComboManager {
             eventKey = "hackersandslashers:hns_weapon_jump_attack_event";
         }
 
-        boolean mainHasEvent = mainOverride != null && mainOverride.moveset != null && mainOverride.moveset.actions.containsKey(eventKey);
-        var mainAction = mainHasEvent ? mainOverride.moveset.actions.get(eventKey) : null;
+        MovesetActionData mainRawAction = (mainOverride != null && mainOverride.moveset != null) ? mainOverride.moveset.actions.get(eventKey) : null;
+        boolean mainHasEvent = mainRawAction != null && mainRawAction.hasAnySteps();
+        MovesetActionData mainAction = mainHasEvent ? mainRawAction : null;
         if (mainAction == null && mainOverride != null && mainOverride.moveset != null) {
             mainAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
         }
         
-        boolean offHasEvent = offOverride != null && offOverride.moveset != null && offOverride.moveset.actions.containsKey(eventKey);
-        var offAction = offHasEvent ? offOverride.moveset.actions.get(eventKey) : null;
+        MovesetActionData offRawAction = (offOverride != null && offOverride.moveset != null) ? offOverride.moveset.actions.get(eventKey) : null;
+        boolean offHasEvent = offRawAction != null && offRawAction.hasAnySteps();
+        MovesetActionData offAction = offHasEvent ? offRawAction : null;
         if (offAction == null && offOverride != null && offOverride.moveset != null) {
             offAction = offOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
         }
 
-        boolean hasMain = mainAction != null && !mainAction.oneHanded.isEmpty();
-        boolean hasOff = offAction != null && !offAction.oneHanded.isEmpty();
+        boolean hasMain = mainAction != null && mainAction.hasAnySteps();
+        boolean hasOff = offAction != null && offAction.hasAnySteps();
         boolean isOffhandMultiHanded = offOverride != null && offOverride.handedness == WeaponHandedness.MULTI_HANDED;
         boolean isMainhandMultiHanded = mainOverride != null && mainOverride.handedness == WeaponHandedness.MULTI_HANDED;
 
@@ -410,19 +430,19 @@ public class ComboManager {
 
         state.isJumpAttack = eventKey.equals("hackersandslashers:hns_weapon_jump_attack_event") && (mainHasEvent || offHasEvent);
 
-        boolean sameStyle = hasOff && ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
+        boolean sameStyle = hasOff && mainOverride != null && mainOverride.weaponStyle != null && mainOverride.weaponStyle == offOverride.weaponStyle;
         boolean hasSpecialDualCombo = sameStyle && mainAction != null && !mainAction.dualHanded.isEmpty();
 
         List<WeaponComboStep> comboList;
         boolean offHandOnly = false;
 
         if (forceOffhand || (!hasMain && (isMounted || isOffhandMultiHanded || isMainhandMultiHanded) && hasOff)) {
-            comboList = offAction.oneHanded;
+            comboList = !offAction.oneHanded.isEmpty() ? offAction.oneHanded : offAction.dualHanded;
             offHandOnly = true;
         } else if (hasSpecialDualCombo) {
             comboList = mainAction.dualHanded;
         } else {
-            comboList = mainAction.oneHanded;
+            comboList = (mainAction != null && !mainAction.oneHanded.isEmpty()) ? mainAction.oneHanded : (mainAction != null ? mainAction.dualHanded : List.of());
         }
 
         int comboIndex = PlayerHelper.getComboIndex(player);
@@ -644,7 +664,7 @@ public class ComboManager {
                 boolean wasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
                 state.currentAnimationTimeSeconds += (0.05f * state.currentAttackAnimSpeed);
                 
-                // --- ROOT MOTION ---
+                // --- ROOT MOTION STUFF ---
                 if (state.currentRootMotionAnim != null) {
                     var rm = AnimationTimelineCache.getRootMotion(state.currentRootMotionAnim);
                     if (!rm.isEmpty()) {
@@ -798,7 +818,7 @@ public class ComboManager {
                     }
                 }
 
-                String baseAnimId = state.currentMoveId.replace("hackersandslashers:", "");
+                String baseAnimId = state.currentMoveId != null ? state.currentMoveId.replace("hackersandslashers:", "") : "";
                 if (move != null && move.animation != null) {
                     baseAnimId = move.animation.replace("hackersandslashers:", "");
                 }
@@ -808,7 +828,7 @@ public class ComboManager {
                 }
             }
 
-            // --- Movement Speed Lerp Logic ---
+            // --- MOVESPEED LERP STUFF ---
             float targetReduction = 0.0f;
             if (state.attackSlowdownTicks > 0 && state.currentAttackMovespeedReduction != null) {
                 boolean hasEnd = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
@@ -891,6 +911,18 @@ public class ComboManager {
                 }
             }
 
+            if (state.pressStartTick == -1 && Minecraft.getInstance().options.keyAttack.isDown()) {
+                if (ItemHelper.isHoldingCombatItem(player) && !PlayerHelper.isParrying(player) && !PlayerHelper.isMounted(player)) {
+                    boolean isStrictlyWeapon = isStrictlyWeapon(player.getMainHandItem());
+                    HitResult hit = Minecraft.getInstance().hitResult;
+                    boolean aimingAtBlock = hit != null && hit.getType() == HitResult.Type.BLOCK;
+                    if (!aimingAtBlock || isStrictlyWeapon) {
+                        state.pressStartTick = player.tickCount;
+                        state.isNextAttackPowerAttack = false;
+                    }
+                }
+            }
+
             if (state.pressStartTick != -1) {
                 int heldTimeTicks = player.tickCount - state.pressStartTick;
                 
@@ -935,7 +967,6 @@ public class ComboManager {
                     }
 
                     if (!canCharge) {
-                        state.resetCharge();
                         return;
                     }
 
@@ -1268,8 +1299,17 @@ public class ComboManager {
         ClientCombatState state = getState(player);
         if (state == null) return;
 
+        boolean isHoldingAttack = Minecraft.getInstance().options.keyAttack.isDown() && ItemHelper.isHoldingCombatItem(player);
+        int savedPressTick = isHoldingAttack ? state.pressStartTick : -1;
+
         state.resetCharge();
         state.clearAttackQueue();
+        state.vaultAnimStartTick = -1;
+        Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+
+        if (isHoldingAttack) {
+            state.pressStartTick = savedPressTick != -1 ? savedPressTick : player.tickCount;
+        }
         if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
             Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
             BladeTracker.forceStopAttack();

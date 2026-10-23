@@ -433,7 +433,9 @@ public class TrailRenderingHelper {
 
             float alpha = 1.0f - agePercent;
             alpha = alpha * alpha;
-            alpha *= layer.opacity();
+            if (!"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
+                alpha *= layer.opacity();
+            }
             if (alpha <= 0.001f) continue;
 
             float halfWidth = instance.radius * layer.scaleMultiplierX();

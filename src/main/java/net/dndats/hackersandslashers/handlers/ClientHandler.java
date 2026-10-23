@@ -5,6 +5,7 @@ import net.dndats.api.animations.HnSPlayerDefenseController;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
+import net.dndats.hackersandslashers.client.effects.ParryHitManager;
 import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
@@ -364,7 +365,6 @@ public class ClientHandler {
         Overlay.renderStealthOMeter(event);
         Overlay.renderCooldownOverlay(event);
         Overlay.renderEnergyOverlay(event);
-        OverlayHelper.renderParryVignette(event);
         CameraEffects.renderDamageVignette(event);
     }
 
@@ -389,6 +389,7 @@ public class ClientHandler {
         SpeedLineRenderer.tick();
         ComboManager.handleComboReset(event);
         EnergyManager.updateStaggerTimer();
+        ParryHitManager.tick();
     }
 
     private static boolean wasOnGround = true;

@@ -1,5 +1,6 @@
 {
     "weaponStyle": "STAFF",
+    "parryParticle": "hackersandslashers:trail_parry",
     "target": [
         "#irons_spellbooks:staff"
     ],

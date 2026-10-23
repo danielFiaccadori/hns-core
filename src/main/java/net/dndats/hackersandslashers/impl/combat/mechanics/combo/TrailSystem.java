@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.config.ClientConfig;
@@ -414,51 +415,59 @@ public class TrailSystem {
     public static void spawnImpactParticle(LivingEntity player, ItemStack attackItem, Vector3f exactHitPos, Vector3f moveDir, float weaponLength, int weaponColor, boolean isMirrored, boolean isLeftHand, WeaponTrailOverride trailOverride) {
         if (trailOverride == null || trailOverride.base_trail == null) return;
         TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
-        if (def != null && def.getImpactParticle() != null) {
-            TrailLayer baseLayer = def.getImpactParticle();
-            TrailLayer impactLayer = baseLayer.resolveVariant(player, attackItem);
-            if (impactLayer == null) return;
-            
-            Random rand = new Random();
-            List<ResourceLocation> texs = impactLayer.getTextures();
-            ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
-            
-            TrailColor layerColor = impactLayer.getColor();
-            if (trailOverride.color != null) layerColor = trailOverride.color;
-            
-            float duration = impactLayer.getDurationMultiplier();
-            if (trailOverride.duration != null) duration *= trailOverride.duration;
-            
-            float layerScale = impactLayer.getScaleMultiplier();
-            if (trailOverride.scale != null) layerScale = trailOverride.scale;
-            
-            float opacity = impactLayer.getOpacity();
-            
-            if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(impactLayer.getId())) {
-                var lOverride = trailOverride.layerOverrides.get(impactLayer.getId());
-                if (lOverride.duration != null) duration *= lOverride.duration;
-                if (lOverride.color != null) layerColor = lOverride.color;
-                if (lOverride.scale != null) layerScale = lOverride.scale;
-                if (lOverride.opacity != null) opacity = lOverride.opacity;
-            }
-            
-            LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScale, impactLayer.getParticles(), impactLayer.getAnimation());
-            impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
-            
-            if (impactLayer.getParticles() != null) {
-                int particlesToSpawn = (int) impactLayer.getParticles().density;
-                float remainderChance = impactLayer.getParticles().density - particlesToSpawn;
-                if (player != null && player.getRandom().nextFloat() < remainderChance) {
-                    particlesToSpawn++;
+        if (def != null && !def.getImpactParticles().isEmpty()) {
+            for (TrailLayer baseLayer : def.getImpactParticles()) {
+                TrailLayer impactLayer = baseLayer.resolveVariant(player, attackItem);
+                if (impactLayer == null) continue;
+
+                Random rand = new Random();
+                List<ResourceLocation> texs = impactLayer.getTextures();
+                ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+
+                TrailColor layerColor = impactLayer.getColor();
+                if (trailOverride.color != null) layerColor = trailOverride.color;
+
+                float duration = impactLayer.getDurationMultiplier();
+                if (trailOverride.duration != null) duration *= trailOverride.duration;
+
+                float layerScaleX = impactLayer.getScaleMultiplierX();
+                float layerScaleZ = impactLayer.getScaleMultiplierZ();
+                if (trailOverride.scale != null) {
+                    layerScaleX *= trailOverride.scale;
+                    layerScaleZ *= trailOverride.scale;
                 }
-                if (particlesToSpawn > 0) {
-                    LayerState pState = new LayerState(impactLayer.getParticles().texture, impactLayer.getParticles().blendMode, impactLayer.getParticles().color, impactLayer.getParticles().easeMode, impactLayer.getParticles().durationMultiplier, impactLayer.getParticles().opacity, impactLayer.getParticles().scaleMultiplier, null, impactLayer.getParticles().getAnimation());
-                    long now = Util.getMillis();
-                    for (int i = 0; i < particlesToSpawn; i++) {
-                        Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
-                                                    (player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
-                                                    (player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f).normalize().mul(0.1f);
-                        impactParticles.add(new ImpactParticleInstance(exactHitPos, dir, weaponLength * 0.5f, now, pState, isMirrored, isLeftHand, pState.texture(), weaponColor));
+
+                float opacity = impactLayer.getOpacity();
+
+                if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(impactLayer.getId())) {
+                    var lOverride = trailOverride.layerOverrides.get(impactLayer.getId());
+                    if (lOverride.duration != null) duration *= lOverride.duration;
+                    if (lOverride.color != null) layerColor = lOverride.color;
+                    if (lOverride.scale != null) {
+                        layerScaleX *= lOverride.scale;
+                        layerScaleZ *= lOverride.scale;
+                    }
+                    if (lOverride.opacity != null) opacity = lOverride.opacity;
+                }
+
+                LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, impactLayer.getParticles(), impactLayer.getAnimation());
+                impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
+
+                if (impactLayer.getParticles() != null) {
+                    int particlesToSpawn = (int) impactLayer.getParticles().density;
+                    float remainderChance = impactLayer.getParticles().density - particlesToSpawn;
+                    if (player != null && player.getRandom().nextFloat() < remainderChance) {
+                        particlesToSpawn++;
+                    }
+                    if (particlesToSpawn > 0) {
+                        LayerState pState = new LayerState(impactLayer.getParticles().texture, impactLayer.getParticles().blendMode, impactLayer.getParticles().color, impactLayer.getParticles().easeMode, impactLayer.getParticles().durationMultiplier, impactLayer.getParticles().opacity, impactLayer.getParticles().scaleMultiplier, null, impactLayer.getParticles().getAnimation());
+                        long now = Util.getMillis();
+                        for (int i = 0; i < particlesToSpawn; i++) {
+                            Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
+                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
+                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f).normalize().mul(0.1f);
+                            impactParticles.add(new ImpactParticleInstance(exactHitPos, dir, weaponLength * 0.5f, now, pState, isMirrored, isLeftHand, pState.texture(), weaponColor));
+                        }
                     }
                 }
             }
@@ -481,51 +490,65 @@ public class TrailSystem {
     public static void spawnParryParticle(LivingEntity player, ItemStack weapon, Vector3f exactHitPos, Vector3f moveDir, float size, int weaponColor, boolean isMirrored, boolean isLeftHand, WeaponTrailOverride trailOverride) {
         if (trailOverride == null || trailOverride.base_trail == null) return;
         TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
-        if (def != null && def.getParryParticle() != null) {
-            TrailLayer baseLayer = def.getParryParticle();
-            TrailLayer parryLayer = baseLayer.resolveVariant(player, weapon);
-            if (parryLayer == null) return;
-
-            Random rand = new Random();
-            List<ResourceLocation> texs = parryLayer.getTextures();
-            ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
-
-            TrailColor layerColor = parryLayer.getColor();
-            if (trailOverride.color != null) layerColor = trailOverride.color;
-
-            float duration = parryLayer.getDurationMultiplier();
-            if (trailOverride.duration != null) duration *= trailOverride.duration;
-
-            float layerScale = parryLayer.getScaleMultiplier();
-            if (trailOverride.scale != null) layerScale = trailOverride.scale;
-
-            float opacity = parryLayer.getOpacity();
-
-            if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(parryLayer.getId())) {
-                var lOverride = trailOverride.layerOverrides.get(parryLayer.getId());
-                if (lOverride.duration != null) duration *= lOverride.duration;
-                if (lOverride.color != null) layerColor = lOverride.color;
-                if (lOverride.scale != null) layerScale = lOverride.scale;
-                if (lOverride.opacity != null) opacity = lOverride.opacity;
+        if (def == null || def.getParryParticles().isEmpty()) {
+            def = getTrailDefinition(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_parry"));
+            if (def == null || def.getParryParticles().isEmpty()) {
+                def = getTrailDefinition(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_slash"));
             }
+        }
+        if (def != null && !def.getParryParticles().isEmpty()) {
+            for (TrailLayer baseLayer : def.getParryParticles()) {
+                TrailLayer parryLayer = baseLayer.resolveVariant(player, weapon);
+                if (parryLayer == null) continue;
 
-            LayerState state = new LayerState(tex, parryLayer.getBlendMode(), layerColor, parryLayer.getEaseMode(), duration, opacity, layerScale, layerScale, parryLayer.getParticles(), parryLayer.getAnimation());
-            impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, size, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
+                Random rand = new Random();
+                List<ResourceLocation> texs = parryLayer.getTextures();
+                ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
 
-            if (parryLayer.getParticles() != null) {
-                int particlesToSpawn = (int) parryLayer.getParticles().density;
-                float remainderChance = parryLayer.getParticles().density - particlesToSpawn;
-                if (player != null && player.getRandom().nextFloat() < remainderChance) {
-                    particlesToSpawn++;
+                TrailColor layerColor = parryLayer.getColor();
+                if (trailOverride.color != null) layerColor = trailOverride.color;
+
+                float duration = parryLayer.getDurationMultiplier();
+                if (trailOverride.duration != null) duration *= trailOverride.duration;
+
+                float layerScaleX = parryLayer.getScaleMultiplierX();
+                float layerScaleZ = parryLayer.getScaleMultiplierZ();
+                if (trailOverride.scale != null) {
+                    layerScaleX *= trailOverride.scale;
+                    layerScaleZ *= trailOverride.scale;
                 }
-                if (particlesToSpawn > 0) {
-                    LayerState pState = new LayerState(parryLayer.getParticles().texture, parryLayer.getParticles().blendMode, parryLayer.getParticles().color, parryLayer.getParticles().easeMode, parryLayer.getParticles().durationMultiplier, parryLayer.getParticles().opacity, parryLayer.getParticles().scaleMultiplier, null, parryLayer.getParticles().getAnimation());
-                    long now = Util.getMillis();
-                    for (int i = 0; i < particlesToSpawn; i++) {
-                        Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
-                                (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
-                                (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f).normalize().mul(0.1f);
-                        impactParticles.add(new ImpactParticleInstance(exactHitPos, dir, size * 0.5f, now, pState, isMirrored, isLeftHand, pState.texture(), weaponColor));
+
+                float opacity = parryLayer.getOpacity();
+
+                if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(parryLayer.getId())) {
+                    var lOverride = trailOverride.layerOverrides.get(parryLayer.getId());
+                    if (lOverride.duration != null) duration *= lOverride.duration;
+                    if (lOverride.color != null) layerColor = lOverride.color;
+                    if (lOverride.scale != null) {
+                        layerScaleX *= lOverride.scale;
+                        layerScaleZ *= lOverride.scale;
+                    }
+                    if (lOverride.opacity != null) opacity = lOverride.opacity;
+                }
+
+                LayerState state = new LayerState(tex, parryLayer.getBlendMode(), layerColor, parryLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, parryLayer.getParticles(), parryLayer.getAnimation());
+                impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, size, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
+
+                if (parryLayer.getParticles() != null) {
+                    int particlesToSpawn = (int) parryLayer.getParticles().density;
+                    float remainderChance = parryLayer.getParticles().density - particlesToSpawn;
+                    if (player != null && player.getRandom().nextFloat() < remainderChance) {
+                        particlesToSpawn++;
+                    }
+                    if (particlesToSpawn > 0) {
+                        LayerState pState = new LayerState(parryLayer.getParticles().texture, parryLayer.getParticles().blendMode, parryLayer.getParticles().color, parryLayer.getParticles().easeMode, parryLayer.getParticles().durationMultiplier, parryLayer.getParticles().opacity, parryLayer.getParticles().scaleMultiplier, null, parryLayer.getParticles().getAnimation());
+                        long now = Util.getMillis();
+                        for (int i = 0; i < particlesToSpawn; i++) {
+                            Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
+                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
+                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f).normalize().mul(0.1f);
+                            impactParticles.add(new ImpactParticleInstance(exactHitPos, dir, size * 0.5f, now, pState, isMirrored, isLeftHand, pState.texture(), weaponColor));
+                        }
                     }
                 }
             }
@@ -575,7 +598,7 @@ public class TrailSystem {
     }
 
     private static final List<SurfaceTrailInstance> surfaceTrailInstances = new CopyOnWriteArrayList<>();
-    private static SurfaceTrailInstance currentSurfaceTrail = null;
+    private static final List<SurfaceTrailInstance> activeSurfaceTrails = new CopyOnWriteArrayList<>();
 
     /**
      * Appends segments to the current surface trail.
@@ -584,86 +607,93 @@ public class TrailSystem {
     public static void appendSurfaceTrailSegments(LivingEntity player, ItemStack attackItem, List<SurfaceTrailSegment> newSegments, float sliceThickness, WeaponTrailOverride trailOverride) {
         if (trailOverride == null || trailOverride.base_trail == null || newSegments.isEmpty()) return;
 
-        if (currentSurfaceTrail == null || currentSurfaceTrail.sealTime != -1) {
+        if (activeSurfaceTrails.isEmpty() || activeSurfaceTrails.get(0).sealTime != -1) {
+            activeSurfaceTrails.clear();
             TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
-            if (def == null || def.getTerrainSliceParticle() == null) return;
+            if (def == null || def.getTerrainSliceParticles().isEmpty()) return;
 
-            TrailLayer baseSliceLayer = def.getTerrainSliceParticle();
-            TrailLayer sliceLayer = baseSliceLayer.resolveVariant(player, attackItem);
-            if (sliceLayer == null) return;
-            
-            // Apply overrides
-            float duration = sliceLayer.getDurationMultiplier();
-            if (trailOverride.duration != null) duration *= trailOverride.duration;
-            
-            TrailColor layerColor = sliceLayer.getColor();
-            if (trailOverride.color != null) layerColor = trailOverride.color;
-            
-            float scale = sliceLayer.getScaleMultiplier();
-            if (trailOverride.scale != null) scale = trailOverride.scale;
-            
-            float opacity = sliceLayer.getOpacity();
-            
-            if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(sliceLayer.getId())) {
-                var lOverride = trailOverride.layerOverrides.get(sliceLayer.getId());
-                if (lOverride.duration != null) duration *= lOverride.duration;
-                if (lOverride.color != null) layerColor = lOverride.color;
-                if (lOverride.scale != null) scale = lOverride.scale;
-                if (lOverride.opacity != null) opacity = lOverride.opacity;
+            for (TrailLayer baseSliceLayer : def.getTerrainSliceParticles()) {
+                TrailLayer sliceLayer = baseSliceLayer.resolveVariant(player, attackItem);
+                if (sliceLayer == null) continue;
+
+                // Apply overrides
+                float duration = sliceLayer.getDurationMultiplier();
+                if (trailOverride.duration != null) duration *= trailOverride.duration;
+
+                TrailColor layerColor = sliceLayer.getColor();
+                if (trailOverride.color != null) layerColor = trailOverride.color;
+
+                float scale = sliceLayer.getScaleMultiplier();
+                if (trailOverride.scale != null) scale *= trailOverride.scale;
+
+                float opacity = sliceLayer.getOpacity();
+
+                if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(sliceLayer.getId())) {
+                    var lOverride = trailOverride.layerOverrides.get(sliceLayer.getId());
+                    if (lOverride.duration != null) duration *= lOverride.duration;
+                    if (lOverride.color != null) layerColor = lOverride.color;
+                    if (lOverride.scale != null) scale *= lOverride.scale;
+                    if (lOverride.opacity != null) opacity = lOverride.opacity;
+                }
+
+                if (opacity <= 0.01f) continue;
+
+                Random rand = new Random();
+                List<ResourceLocation> texs = sliceLayer.getTextures();
+                ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+
+                // Default to -1 if no color specified (meaning it will use block color)
+                int baseColor = -1;
+                if (layerColor != null && layerColor.getColors() != null && !layerColor.getColors().isEmpty() && layerColor.getColors().get(0) != -1) {
+                    baseColor = layerColor.getColors().get(0);
+                }
+
+                LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new TrailColor(List.of(0x000000), 0f, null, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale, sliceLayer.getParticles(), sliceLayer.getAnimation());
+
+                SurfaceTrailInstance trail = new SurfaceTrailInstance(sliceThickness, state, tex, baseColor);
+                activeSurfaceTrails.add(trail);
+                surfaceTrailInstances.add(trail);
             }
-            
-            if (opacity <= 0.01f) return;
-
-            Random rand = new Random();
-            List<ResourceLocation> texs = sliceLayer.getTextures();
-            ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
-
-            // Default to -1 if no color specified (meaning it will use block color)
-            int baseColor = -1;
-            if (layerColor != null && layerColor.getColors() != null && !layerColor.getColors().isEmpty() && layerColor.getColors().get(0) != -1) {
-                baseColor = layerColor.getColors().get(0);
-            }
-
-            LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new TrailColor(List.of(0x000000), 0f, null, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale, sliceLayer.getParticles(), sliceLayer.getAnimation());
-
-            currentSurfaceTrail = new SurfaceTrailInstance(sliceThickness, state, tex, baseColor);
-            surfaceTrailInstances.add(currentSurfaceTrail);
         }
+
+        if (activeSurfaceTrails.isEmpty()) return;
 
         // Add segments and compute V mapping based on physical length
         for (SurfaceTrailSegment seg : newSegments) {
             float len = new Vector3f(seg.p2).sub(seg.p1).length();
             if (len < 0.001f) continue;
-            
-            if (currentSurfaceTrail.layer.particles() != null) {
-                float density = currentSurfaceTrail.layer.particles().density;
-                int particlesToSpawn = (int) (len * density);
-                float remainderChance = (len * density) - particlesToSpawn;
-                if (player != null && player.getRandom().nextFloat() < remainderChance) {
-                    particlesToSpawn++;
-                }
-                
-                if (particlesToSpawn > 0) {
-                    LayerState pState = new LayerState(currentSurfaceTrail.layer.particles().texture, currentSurfaceTrail.layer.particles().blendMode, currentSurfaceTrail.layer.particles().color, currentSurfaceTrail.layer.particles().easeMode, currentSurfaceTrail.layer.particles().durationMultiplier, currentSurfaceTrail.layer.particles().opacity, currentSurfaceTrail.layer.particles().scaleMultiplier, null);
-                    long now = Util.getMillis();
-                    for (int i = 0; i < particlesToSpawn; i++) {
-                        float t = (player != null) ? player.getRandom().nextFloat() : (float) Math.random();
-                        Vector3f particlePos = new Vector3f(seg.p1).lerp(seg.p2, t);
-                        
-                        Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
-                                                    (player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f, 
-                                                    (player != null ? player.getRandom().nextFloat() : (float)Math.random()) - 0.5f).normalize().mul(0.1f);
-                        
-                        impactParticles.add(new ImpactParticleInstance(particlePos, dir, 1.0f, now, pState, false, false, pState.texture(), currentSurfaceTrail.color));
+
+            for (SurfaceTrailInstance activeTrail : activeSurfaceTrails) {
+                if (activeTrail.layer.particles() != null) {
+                    float density = activeTrail.layer.particles().density;
+                    int particlesToSpawn = (int) (len * density);
+                    float remainderChance = (len * density) - particlesToSpawn;
+                    if (player != null && player.getRandom().nextFloat() < remainderChance) {
+                        particlesToSpawn++;
+                    }
+
+                    if (particlesToSpawn > 0) {
+                        LayerState pState = new LayerState(activeTrail.layer.particles().texture, activeTrail.layer.particles().blendMode, activeTrail.layer.particles().color, activeTrail.layer.particles().easeMode, activeTrail.layer.particles().durationMultiplier, activeTrail.layer.particles().opacity, activeTrail.layer.particles().scaleMultiplier, null);
+                        long now = Util.getMillis();
+                        for (int i = 0; i < particlesToSpawn; i++) {
+                            float t = (player != null) ? player.getRandom().nextFloat() : (float) Math.random();
+                            Vector3f particlePos = new Vector3f(seg.p1).lerp(seg.p2, t);
+
+                            Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
+                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
+                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f).normalize().mul(0.1f);
+
+                            impactParticles.add(new ImpactParticleInstance(particlePos, dir, 1.0f, now, pState, false, false, pState.texture(), activeTrail.color));
+                        }
                     }
                 }
+
+                float vStart = activeTrail.currentV;
+                float vEnd = activeTrail.currentV + len; // Assuming 1 block length = 1 texture repeat
+
+                activeTrail.segments.add(new SurfaceTrailSegment(seg.p1, seg.p2, seg.faceNormal, vStart, vEnd, seg.color));
+                activeTrail.currentV = vEnd;
             }
-            
-            float vStart = currentSurfaceTrail.currentV;
-            float vEnd = currentSurfaceTrail.currentV + len; // Assuming 1 block length = 1 texture repeat
-            
-            currentSurfaceTrail.segments.add(new SurfaceTrailSegment(seg.p1, seg.p2, seg.faceNormal, vStart, vEnd, seg.color));
-            currentSurfaceTrail.currentV = vEnd;
         }
     }
 
@@ -671,20 +701,20 @@ public class TrailSystem {
      * Seals the active surface trail so it starts fading out all at once.
      */
     public static void sealSurfaceTrail() {
-        if (currentSurfaceTrail != null && currentSurfaceTrail.sealTime == -1) {
-            currentSurfaceTrail.sealTime = Util.getMillis();
+        for (SurfaceTrailInstance trail : activeSurfaceTrails) {
+            if (trail.sealTime == -1) {
+                trail.sealTime = Util.getMillis();
+            }
         }
-        currentSurfaceTrail = null;
+        activeSurfaceTrails.clear();
     }
 
     /**
      * Clears the current surface trail immediately without fading.
      */
     public static void clearSurfaceTrail() {
-        if (currentSurfaceTrail != null) {
-            surfaceTrailInstances.remove(currentSurfaceTrail);
-        }
-        currentSurfaceTrail = null;
+        surfaceTrailInstances.removeAll(activeSurfaceTrails);
+        activeSurfaceTrails.clear();
     }
 
     /**
@@ -956,6 +986,40 @@ public class TrailSystem {
         if (points.size() > 1000) points.removeLast();
     }
 
+    private static boolean hasActiveDistortionEffects() {
+        for (List<TrailInstance> list : entityTrails.values()) {
+            for (TrailInstance instance : list) {
+                if (instance.layers != null) {
+                    for (LayerState layer : instance.layers) {
+                        if ("distortion".equalsIgnoreCase(layer.blendMode()) || "refraction".equalsIgnoreCase(layer.blendMode())) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        for (ImpactParticleInstance p : impactParticles) {
+            if (p.layer != null && ("distortion".equalsIgnoreCase(p.layer.blendMode()) || "refraction".equalsIgnoreCase(p.layer.blendMode()))) {
+                return true;
+            }
+        }
+        for (SurfaceTrailInstance s : surfaceTrailInstances) {
+            if (s.layer != null && ("distortion".equalsIgnoreCase(s.layer.blendMode()) || "refraction".equalsIgnoreCase(s.layer.blendMode()))) {
+                return true;
+            }
+        }
+        for (ThrustTrailInstance t : thrustTrails) {
+            if (t.layers != null) {
+                for (LayerState layer : t.layers) {
+                    if ("distortion".equalsIgnoreCase(layer.blendMode()) || "refraction".equalsIgnoreCase(layer.blendMode())) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
 
@@ -967,6 +1031,10 @@ public class TrailSystem {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
 
         Minecraft mc = Minecraft.getInstance();
+        if (hasActiveDistortionEffects()) {
+            DistortionFrameBufferHelper.captureScreen(mc.getMainRenderTarget());
+        }
+
         MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
 
         Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
@@ -1205,8 +1273,10 @@ public class TrailSystem {
                             alpha1 = alpha1 * alpha1;
                             alpha2 = alpha2 * alpha2;
                             
-                            alpha1 *= layer.opacity();
-                            alpha2 *= layer.opacity();
+                            if (!"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
+                                alpha1 *= layer.opacity();
+                                alpha2 *= layer.opacity();
+                            }
 
                             if (alpha1 <= 0 && alpha2 <= 0) continue;
 
@@ -1250,7 +1320,7 @@ public class TrailSystem {
                                             .setColor(r2_base, g_c2_base, b2_base, alpha2).setUv(u2, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
                                             
                                     if (instance.thicknessLayers == null || instance.thicknessLayers.isEmpty()) {
-                                        RenderType edgeRenderType = ModRenderTypes.getTrailRenderType(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_thickness_fallback.png"), layer.blendMode());
+                                        RenderType edgeRenderType = ModRenderTypes.getTrailRenderType(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_thickness_fallback.png"), layer.blendMode(), layer.opacity());
                                         usedRenderTypes.add(edgeRenderType);
                                         VertexConsumer edgeConsumer = bufferSource.getBuffer(edgeRenderType);
                                         
@@ -1354,8 +1424,12 @@ public class TrailSystem {
                                 
                                 float alpha1 = 1.0f - Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
                                 float alpha2 = 1.0f - Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
-                                alpha1 = alpha1 * alpha1 * layer.opacity();
-                                alpha2 = alpha2 * alpha2 * layer.opacity();
+                                alpha1 = alpha1 * alpha1;
+                                alpha2 = alpha2 * alpha2;
+                                if (!"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
+                                    alpha1 *= layer.opacity();
+                                    alpha2 *= layer.opacity();
+                                }
 
                                 if (alpha1 <= 0 && alpha2 <= 0) continue;
 
@@ -1425,7 +1499,9 @@ public class TrailSystem {
             } else {
                 alpha = 1.0f - progress;
             }
-            alpha *= particle.layer.opacity();
+            if (!"distortion".equalsIgnoreCase(particle.layer.blendMode()) && !"refraction".equalsIgnoreCase(particle.layer.blendMode())) {
+                alpha *= particle.layer.opacity();
+            }
             if (alpha <= 0) continue;
 
             boolean flip = particle.isMirrored;
@@ -1470,13 +1546,17 @@ public class TrailSystem {
             float g4 = ((c4 >> 8) & 0xFF) / 255.0f;
             float b4 = (c4 & 0xFF) / 255.0f;
 
-            float size = particle.size * 0.5f * particle.layer.scaleMultiplier(); // Quad goes from -size to +size, so total width = particle.size * scaleMultiplier
+            float sizeX = particle.size * 0.5f * particle.layer.scaleMultiplierX();
+            float sizeY = particle.size * 0.5f * particle.layer.scaleMultiplierZ();
             if ("shrink_and_fade".equals(particle.layer.easeMode())) {
-                size *= (1.0f - progress * 0.5f);
+                sizeX *= (1.0f - progress * 0.5f);
+                sizeY *= (1.0f - progress * 0.5f);
             } else if ("fadeAndShrink".equals(particle.layer.easeMode())) {
-                size *= (1.0f - progress);
+                sizeX *= (1.0f - progress);
+                sizeY *= (1.0f - progress);
             } else if ("fadeAndGrow".equals(particle.layer.easeMode())) {
-                size *= (0.5f + progress * 1.5f);
+                sizeX *= (0.5f + progress * 1.5f);
+                sizeY *= (0.5f + progress * 1.5f);
             }
 
             Vector3f viewDir = new Vector3f(particle.pos).sub(new Vector3f((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z));
@@ -1511,10 +1591,10 @@ public class TrailSystem {
                 right = new Vector3f(up).cross(viewDir).normalize();
             }
 
-            Vector3f p1 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-size)).add(new Vector3f(up).mul(-size));
-            Vector3f p2 = new Vector3f(particle.pos).add(new Vector3f(right).mul(size)).add(new Vector3f(up).mul(-size));
-            Vector3f p3 = new Vector3f(particle.pos).add(new Vector3f(right).mul(size)).add(new Vector3f(up).mul(size));
-            Vector3f p4 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-size)).add(new Vector3f(up).mul(size));
+            Vector3f p1 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-sizeX)).add(new Vector3f(up).mul(-sizeY));
+            Vector3f p2 = new Vector3f(particle.pos).add(new Vector3f(right).mul(sizeX)).add(new Vector3f(up).mul(-sizeY));
+            Vector3f p3 = new Vector3f(particle.pos).add(new Vector3f(right).mul(sizeX)).add(new Vector3f(up).mul(sizeY));
+            Vector3f p4 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-sizeX)).add(new Vector3f(up).mul(sizeY));
 
             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity());
             for (RenderType renderType : renderTypes) {
@@ -1554,7 +1634,9 @@ public class TrailSystem {
                     alpha = 1.0f - progress;
                 }
             }
-            alpha *= particle.layer.opacity();
+            if (!"distortion".equalsIgnoreCase(particle.layer.blendMode()) && !"refraction".equalsIgnoreCase(particle.layer.blendMode())) {
+                alpha *= particle.layer.opacity();
+            }
             if (alpha <= 0) continue;
 
             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity());

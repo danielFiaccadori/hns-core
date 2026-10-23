@@ -15,20 +15,48 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.loading.FMLLoader;
 
+import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class FancyLogger {
 
     private static final Map<Integer, Long> errorLogTimes = new ConcurrentHashMap<>();
     private static final long LOG_INTERVAL_MS = 60000;
-    private static final boolean IS_DEV_ENV = !FMLLoader.isProduction();
 
-    public static void log(Exception e, Player player) {
-        if (e == null) return;
+    private static final String[] WITTY_COMMENTS = new String[] {
+            "Did you try parrying that NullPointerException?",
+            "Critical hit on the JVM!",
+            "Hi, I'm Hackers 'n Slashers, and I'm a combo-breaker.",
+            "Rolling a saving throw... Nat 1.",
+            "You cannot dodge-roll through an unhandled exception.",
+            "Stun locked by the JVM.",
+            "Not even Hal would fix this strange animation...",
+            "Maybe you should ask Aurelia?",
+            "Out of energy to execute this method.",
+            "Who canceled my attack window?",
+            "I took an arrow to the knee, but this exception hurts more."
+    };
 
-        if (IS_DEV_ENV) {
+    public static boolean isDevEnvironment() {
+        try {
+            return !FMLLoader.isProduction();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    public static String getRandomWittyComment() {
+        return WITTY_COMMENTS[ThreadLocalRandom.current().nextInt(WITTY_COMMENTS.length)];
+    }
+
+    public static void log(Exception e, @Nullable Player player) {
+        if (e == null)
+            return;
+
+        if (isDevEnvironment()) {
             logDevelopment(e, player);
             return;
         }
@@ -41,11 +69,11 @@ public class FancyLogger {
             errorLogTimes.put(errorSignature, currentTime);
 
             String errorId = UUID.randomUUID().toString().substring(0, 8);
-            String playerName = (player != null) ? player.getName().getString() : "N/A";
+            StackTraceElement trace = findRelevantStackTrace(e);
+            String consoleBox = formatConsoleBox(e, player, trace, errorId);
 
-            HackersAndSlashers.LOGGER.error(
-                    "[FancyLogger] Error ID [{}]. Player: {}. Signature Hash: {}. Suppressing for {}s.",
-                    errorId, playerName, errorSignature, LOG_INTERVAL_MS / 1000, e);
+            HackersAndSlashers.LOGGER.error("{}\n[FancyLogger] Suppressing duplicate errors for {}s.",
+                    consoleBox, LOG_INTERVAL_MS / 1000, e);
 
             if (player instanceof ServerPlayer sp && player.hasPermissions(2)) {
                 sendFancyChatMessage(sp, errorId, null);
@@ -57,44 +85,93 @@ public class FancyLogger {
         log(e, null);
     }
 
-    private static void logDevelopment(Exception e, Player player) {
-        HackersAndSlashers.LOGGER.error("[FancyLogger DEV] An error occurred:", e);
+    private static void logDevelopment(Exception e, @Nullable Player player) {
+        StackTraceElement trace = findRelevantStackTrace(e);
+        String consoleBox = formatConsoleBox(e, player, trace, "DEV_MODE");
+        HackersAndSlashers.LOGGER.error("{}\nStack trace:", consoleBox, e);
 
         if (player instanceof ServerPlayer sp && player.hasPermissions(2)) {
-            StackTraceElement trace = findRelevantStackTrace(e);
             sendFancyChatMessage(sp, "DEV_MODE", trace);
         }
     }
 
-    private static void sendFancyChatMessage(ServerPlayer player, String errorId, StackTraceElement trace) {
+    public static String formatConsoleBox(Exception e, @Nullable Player player, @Nullable StackTraceElement trace,
+            @Nullable String errorId) {
+        String playerName = (player != null) ? player.getName().getString() : null;
+        return formatConsoleBox(e, playerName, trace, errorId);
+    }
+
+    public static String formatConsoleBox(Exception e, @Nullable String playerName, @Nullable StackTraceElement trace,
+            @Nullable String errorId) {
+        String comment = getRandomWittyComment();
+        String context = trace != null
+                ? getSimpleClassName(trace.getClassName()) + " -> " + trace.getMethodName()
+                : "Unknown";
+        String location = trace != null
+                ? trace.getFileName() + ":" + trace.getLineNumber()
+                : "Unknown";
+        String errorName = e.getClass().getSimpleName();
+        String errorMsg = e.getMessage() != null ? ": " + e.getMessage() : "";
+        String fullError = errorName + errorMsg;
+
+        StringBuilder sb = new StringBuilder("\n");
+        sb.append("+================================================================================+\n");
+        sb.append("|  [!] HACKERS 'N SLASHERS - EXCEPTION                                           |\n");
+        sb.append("+================================================================================+\n");
+        sb.append("|  // \"").append(comment).append("\"\n");
+        sb.append("|\n");
+        sb.append("|  * Context  : ").append(context).append("\n");
+        sb.append("|  * Error    : ").append(fullError).append("\n");
+        sb.append("|  * Location : ").append(location).append("\n");
+        if (playerName != null) {
+            sb.append("|  * Player   : ").append(playerName).append("\n");
+        }
+        if (errorId != null) {
+            sb.append("|  * Error ID : ").append(errorId).append("\n");
+        }
+        sb.append("+================================================================================+");
+        return sb.toString();
+    }
+
+    private static String getSimpleClassName(String fullClassName) {
+        int lastDot = fullClassName.lastIndexOf('.');
+        return lastDot >= 0 ? fullClassName.substring(lastDot + 1) : fullClassName;
+    }
+
+    private static void sendFancyChatMessage(ServerPlayer player, String errorId, @Nullable StackTraceElement trace) {
         player.sendSystemMessage(Component.literal(""));
         player.sendSystemMessage(
                 Component.literal("  ℹ Hello operator! ").withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
-                        .append(Component.literal("(" + HackersAndSlashers.MODID + ")").withStyle(ChatFormatting.GRAY))
-        );
+                        .append(Component.literal("(" + HackersAndSlashers.MODID + ")")
+                                .withStyle(ChatFormatting.GRAY)));
         player.sendSystemMessage(Component.literal(""));
 
-        if (IS_DEV_ENV && trace != null) {
-            player.sendSystemMessage(Component.literal("  An error was detected in your DEV environment.").withStyle(ChatFormatting.GRAY));
+        if (isDevEnvironment() && trace != null) {
+            player.sendSystemMessage(Component.literal("  An error was detected in your DEV environment.")
+                    .withStyle(ChatFormatting.GRAY));
 
             Component copyComponent = Component.literal("[CLICK TO COPY LOCATION]")
                     .withStyle(Style.EMPTY
                             .withColor(ChatFormatting.AQUA)
                             .withUnderlined(true)
-                            .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, trace.getFileName() + ":" + trace.getLineNumber()))
-                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Copy " + trace.getFileName() + ":" + trace.getLineNumber())))
-                    );
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD,
+                                    trace.getFileName() + ":" + trace.getLineNumber()))
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                    Component.literal("Copy " + trace.getFileName() + ":" + trace.getLineNumber()))));
 
-            player.sendSystemMessage(Component.literal("  Location: ").withStyle(ChatFormatting.GRAY).append(copyComponent));
+            player.sendSystemMessage(
+                    Component.literal("  Location: ").withStyle(ChatFormatting.GRAY).append(copyComponent));
 
         } else {
-            player.sendSystemMessage(Component.literal("  I found an issue with the ID below: ").withStyle(ChatFormatting.GRAY));
+            player.sendSystemMessage(
+                    Component.literal("  I found an issue with the ID below: ").withStyle(ChatFormatting.GRAY));
             player.sendSystemMessage(
                     Component.literal("  Error ID: ").withStyle(ChatFormatting.GRAY)
-                            .append(Component.literal(errorId).withStyle(ChatFormatting.RED, ChatFormatting.UNDERLINE))
-            );
+                            .append(Component.literal(errorId).withStyle(ChatFormatting.RED,
+                                    ChatFormatting.UNDERLINE)));
             player.sendSystemMessage(Component.literal(""));
-            player.sendSystemMessage(Component.literal("  If possible, you can report us this error ❤ ").withStyle(ChatFormatting.DARK_GRAY));
+            player.sendSystemMessage(Component.literal("  If possible, you can report us this error ❤ ")
+                    .withStyle(ChatFormatting.DARK_GRAY));
         }
 
         player.sendSystemMessage(Component.literal(""));
@@ -109,7 +186,9 @@ public class FancyLogger {
         return sb.toString().hashCode();
     }
 
-    private static StackTraceElement findRelevantStackTrace(Exception e) {
+    public static StackTraceElement findRelevantStackTrace(Exception e) {
+        if (e == null || e.getStackTrace() == null)
+            return null;
         for (StackTraceElement element : e.getStackTrace()) {
             if (element.getClassName().startsWith("net.dndats.hackersandslashers")) {
                 return element;
@@ -122,12 +201,11 @@ public class FancyLogger {
         dispatcher.register(
                 Commands.literal("testerror")
                         .requires(source -> source.hasPermission(2))
-                        .executes(FancyLogger::run)
-        );
+                        .executes(FancyLogger::run));
     }
 
     public static void executeOnDevEnv(Runnable runnable) {
-        if (IS_DEV_ENV) {
+        if (isDevEnvironment()) {
             try {
                 runnable.run();
             } catch (Exception e) {

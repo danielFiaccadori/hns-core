@@ -30,10 +30,18 @@ import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactori
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.dndats.hackersandslashers.client.gui.HnSConfigScreen;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.dndats.hackersandslashers.client.effects.ModShaders;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import java.io.IOException;
+
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
+@SuppressWarnings("removal")
+@EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class HackersAndSlashersClient {
 
     @SubscribeEvent
@@ -64,6 +72,25 @@ public class HackersAndSlashersClient {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SWEEPING_WAVE.get(), SweepingWaveRenderer::new);
         event.registerEntityRenderer(ModEntities.REWARD_ORB.get(), RewardOrbRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void onRegisterShaders(RegisterShadersEvent event) {
+        try {
+            event.registerShader(
+                    new ShaderInstance(
+                            event.getResourceProvider(),
+                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_distortion"),
+                            DefaultVertexFormat.NEW_ENTITY
+                    ),
+                    (shader) -> {
+                        ModShaders.setTrailDistortionShader(shader);
+                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered trail_distortion shader: {}", shader.getName());
+                    }
+            );
+        } catch (IOException e) {
+            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register trail_distortion shader", e);
+        }
     }
 
 }

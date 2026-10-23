@@ -9,15 +9,22 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record S2C_PacketSpawnParryVFX(int entityId) implements CustomPacketPayload {
+public record S2C_PacketSpawnParryVFX(int defenderId, int attackerId) implements CustomPacketPayload {
+
+    public int entityId() {
+        return defenderId;
+    }
 
     public static final Type<S2C_PacketSpawnParryVFX> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spawn_parry_vfx"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketSpawnParryVFX> STREAM_CODEC =
             StreamCodec.of(
-                    (buffer, message) -> buffer.writeInt(message.entityId()),
-                    buffer -> new S2C_PacketSpawnParryVFX(buffer.readInt())
+                    (buffer, message) -> {
+                        buffer.writeInt(message.defenderId());
+                        buffer.writeInt(message.attackerId());
+                    },
+                    buffer -> new S2C_PacketSpawnParryVFX(buffer.readInt(), buffer.readInt())
             );
 
     public static void handleData(final S2C_PacketSpawnParryVFX message, final IPayloadContext context) {

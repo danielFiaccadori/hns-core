@@ -1,7 +1,10 @@
 package net.dndats.hackersandslashers.client.effects.layers;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.dndats.hackersandslashers.client.effects.ModShaders;
+import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -60,9 +63,52 @@ public class ModRenderTypes extends RenderType {
             )
     );
 
+    public record DistortionKey(ResourceLocation texture, float opacity) {}
+
+    private static final Function<DistortionKey, RenderType> TRAIL_RENDER_TYPE_DISTORTION = Util.memoize((key) ->
+            RenderType.create(
+                    "weapon_trail_distortion_" + key.texture().getPath().replace('/', '_').replace('.', '_') + "_" + (int)(key.opacity() * 100),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getTrailDistortionShader))
+                            .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false))
+                            .setTexturingState(new RenderStateShard.TexturingStateShard(
+                                    "distortion_screen_texture",
+                                    () -> {
+                                        RenderSystem.setShaderTexture(1, DistortionFrameBufferHelper.getCapturedTextureId());
+                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+                                    },
+                                    () -> {
+                                        RenderSystem.setShaderTexture(1, 0);
+                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                                    }
+                            ))
+                            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+                            .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
+                            .createCompositeState(false)
+            )
+    );
+
     public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode) {
+        return getTrailRenderType(texture, blendMode, 1.0f);
+    }
+
+    public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode, float opacity) {
         if ("additive".equalsIgnoreCase(blendMode)) {
             return TRAIL_RENDER_TYPE_ADDITIVE.apply(texture);
+        }
+        if ("distortion".equalsIgnoreCase(blendMode) || "refraction".equalsIgnoreCase(blendMode)) {
+            if (!DistortionFrameBufferHelper.isExternalShaderPackActive() && ModShaders.getTrailDistortionShader() != null) {
+                return TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity));
+            }
         }
         return TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture);
     }
@@ -86,6 +132,11 @@ public class ModRenderTypes extends RenderType {
         }
         if ("additive".equalsIgnoreCase(blendMode)) {
             return List.of(TRAIL_RENDER_TYPE_ADDITIVE.apply(texture));
+        }
+        if ("distortion".equalsIgnoreCase(blendMode) || "refraction".equalsIgnoreCase(blendMode)) {
+            if (!DistortionFrameBufferHelper.isExternalShaderPackActive() && ModShaders.getTrailDistortionShader() != null) {
+                return List.of(TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity)));
+            }
         }
         return List.of(TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture));
     }
