@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -17,6 +18,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
@@ -39,27 +42,63 @@ public class DistortionDirectMeshHelper {
             float u, float v
     ) {}
 
+    /**
+     * A recorded quad. Vertices are stored in camera (view) space, and {@code projection}
+     * holds the projection matrix that was active when the quad was recorded
+     * (e.g. the custom first-person FOV projection).
+     */
     public record QuadRecord(
             ResourceLocation texture,
             float opacity,
+            Matrix4f projection,
             VertexRecord v0,
             VertexRecord v1,
             VertexRecord v2,
             VertexRecord v3
     ) {}
 
+    private record GroupKey(ResourceLocation texture, Matrix4f projection) {}
+
     private static final List<QuadRecord> QUEUED_QUADS = new ArrayList<>();
+
+    /** View (camera rotation) matrix of the current frame, captured at the recording stage. */
+    private static final Matrix4f FRAME_MODEL_VIEW = new Matrix4f();
+
+    /** Cached projection snapshot, reused while the active projection does not change. */
+    private static Matrix4f cachedProjection = null;
 
     public static void clear() {
         QUEUED_QUADS.clear();
+        cachedProjection = null;
     }
 
     public static boolean hasQueuedQuads() {
         return !QUEUED_QUADS.isEmpty();
     }
 
+    /**
+     * Sets the view matrix for the current frame. Must be called at the recording stage
+     * (AFTER_TRANSLUCENT_BLOCKS) with {@code RenderLevelStageEvent#getModelViewMatrix()},
+     * because in 1.21.1 the event PoseStack does not contain the camera rotation.
+     */
+    public static void setFrameModelView(Matrix4f modelView) {
+        FRAME_MODEL_VIEW.set(modelView);
+    }
+
     public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity) {
-        return new RecordingConsumer(texture, opacity);
+        return new RecordingConsumer(texture, opacity, snapshotProjection());
+    }
+
+    /**
+     * Snapshots the currently active projection matrix, reusing the previous snapshot
+     * when unchanged to avoid allocating a matrix per consumer.
+     */
+    private static Matrix4f snapshotProjection() {
+        Matrix4f current = RenderSystem.getProjectionMatrix();
+        if (cachedProjection == null || !cachedProjection.equals(current)) {
+            cachedProjection = new Matrix4f(current);
+        }
+        return cachedProjection;
     }
 
     /**
@@ -85,11 +124,20 @@ public class DistortionDirectMeshHelper {
             return;
         }
 
-        // Group quads by texture to minimize state switches
-        Map<ResourceLocation, List<QuadRecord>> grouped = new LinkedHashMap<>();
+        // Group quads by texture and projection to minimize state switches
+        Map<GroupKey, List<QuadRecord>> grouped = new LinkedHashMap<>();
         for (QuadRecord q : QUEUED_QUADS) {
-            grouped.computeIfAbsent(q.texture, k -> new ArrayList<>()).add(q);
+            grouped.computeIfAbsent(new GroupKey(q.texture(), q.projection()), k -> new ArrayList<>()).add(q);
         }
+
+        // Save matrices. At AFTER_LEVEL the ModelView stack has already been popped (identity)
+        // and the projection may differ from the one used when recording.
+        Matrix4f previousProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        VertexSorting previousSorting = RenderSystem.getVertexSorting();
+        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+        modelViewStack.pushMatrix();
+        modelViewStack.identity(); // Vertices are already in view space
+        RenderSystem.applyModelViewMatrix();
 
         // Configure GL states
         RenderSystem.enableBlend();
@@ -104,8 +152,9 @@ public class DistortionDirectMeshHelper {
             shader.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
         }
 
-        for (Map.Entry<ResourceLocation, List<QuadRecord>> entry : grouped.entrySet()) {
-            ResourceLocation texture = entry.getKey();
+        for (Map.Entry<GroupKey, List<QuadRecord>> entry : grouped.entrySet()) {
+            ResourceLocation texture = entry.getKey().texture();
+            RenderSystem.setProjectionMatrix(entry.getKey().projection(), VertexSorting.DISTANCE_TO_ORIGIN);
             List<QuadRecord> quads = entry.getValue();
             float opacity = quads.get(0).opacity();
 
@@ -129,6 +178,11 @@ public class DistortionDirectMeshHelper {
             }
         }
 
+        // Restore matrices
+        modelViewStack.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setProjectionMatrix(previousProjection, previousSorting);
+
         // Restore GL states
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
@@ -150,6 +204,8 @@ public class DistortionDirectMeshHelper {
     private static class RecordingConsumer implements VertexConsumer {
         private final ResourceLocation texture;
         private final float opacity;
+        private final Matrix4f projection;
+        private final Vector3f scratch = new Vector3f();
 
         private final VertexRecord[] tempVertices = new VertexRecord[4];
         private int count = 0;
@@ -159,17 +215,20 @@ public class DistortionDirectMeshHelper {
         private float curR = 1.0f, curG = 1.0f, curB = 1.0f, curA = 1.0f;
         private float curU = 0.0f, curV = 0.0f;
 
-        public RecordingConsumer(ResourceLocation texture, float opacity) {
+        public RecordingConsumer(ResourceLocation texture, float opacity, Matrix4f projection) {
             this.texture = texture;
             this.opacity = opacity;
+            this.projection = projection;
         }
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             commitPendingVertex();
-            this.curX = x;
-            this.curY = y;
-            this.curZ = z;
+            // Bake the camera rotation so the vertex is stored in view space
+            FRAME_MODEL_VIEW.transformPosition(x, y, z, scratch);
+            this.curX = scratch.x;
+            this.curY = scratch.y;
+            this.curZ = scratch.z;
             this.vertexPending = true;
             return this;
         }
@@ -238,7 +297,7 @@ public class DistortionDirectMeshHelper {
                     tempVertices[count] = new VertexRecord(curX, curY, curZ, curR, curG, curB, curA, curU, curV);
                     count++;
                     if (count == 4) {
-                        QUEUED_QUADS.add(new QuadRecord(texture, opacity, tempVertices[0], tempVertices[1], tempVertices[2], tempVertices[3]));
+                        QUEUED_QUADS.add(new QuadRecord(texture, opacity, projection, tempVertices[0], tempVertices[1], tempVertices[2], tempVertices[3]));
                         count = 0;
                     }
                 }

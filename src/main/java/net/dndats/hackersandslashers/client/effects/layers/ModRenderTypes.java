@@ -157,13 +157,13 @@ public class ModRenderTypes extends RenderType {
      * @return List of render types to execute in order.
      */
     public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, String blendMode, float opacity) {
-        if ("additive".equalsIgnoreCase(blendMode) && opacity >= 1.0f) {
-            return List.of(
-                    TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture),
-                    TRAIL_RENDER_TYPE_ADDITIVE.apply(texture)
-            );
-        }
         if ("additive".equalsIgnoreCase(blendMode)) {
+            if (opacity >= 1.0f && !DistortionFrameBufferHelper.isExternalShaderPackActive()) {
+                return List.of(
+                        TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture),
+                        TRAIL_RENDER_TYPE_ADDITIVE.apply(texture)
+                );
+            }
             return List.of(TRAIL_RENDER_TYPE_ADDITIVE.apply(texture));
         }
         if (isDistortionBlendMode(blendMode)) {

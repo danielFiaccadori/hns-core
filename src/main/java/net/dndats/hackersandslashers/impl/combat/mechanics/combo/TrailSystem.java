@@ -1139,6 +1139,7 @@ public class TrailSystem {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
 
         DistortionDirectMeshHelper.clear();
+        DistortionDirectMeshHelper.setFrameModelView(event.getModelViewMatrix());
 
         Minecraft mc = Minecraft.getInstance();
         if (!shadersActive && hasActiveDistortionEffects()) {
