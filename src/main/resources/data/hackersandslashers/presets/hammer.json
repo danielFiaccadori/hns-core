@@ -1,5 +1,8 @@
 {
     "weaponStyle": "HAMMER",
+    "attributes": {
+        "hackersandslashers:critical_multiplier": 1.1
+    },
     "parryParticle": "hackersandslashers:trail_parry",
     "handling": {
         "weight": 0.5,
@@ -90,6 +93,7 @@
                     "haste": "1.75",
                     "trailParticle": "hackersandslashers:trail_smash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "charge_animation": "hackersandslashers:hns_mace_power_attack_charge",
                         "used_hand": "RIGHT",
@@ -128,6 +132,7 @@
                     "haste": "1.75",
                     "trailParticle": "hackersandslashers:trail_smash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "charge_animation": "hackersandslashers:hns_mace_power_attack_charge",
                         "used_hand": "RIGHT",

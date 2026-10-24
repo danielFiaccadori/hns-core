@@ -1,11 +1,12 @@
 package net.dndats.hackersandslashers.datapacks.loaders;
 
-import net.dndats.hackersandslashers.datapacks.models.*;
-
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -16,6 +17,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Reload listener responsible for loading and caching weapon stat presets and overrides from datapacks.
+ */
 public class WeaponStatOverrideLoader extends SimpleJsonResourceReloadListener {
 
     public static final Gson GSON = new GsonBuilder().create();
@@ -46,13 +50,12 @@ public class WeaponStatOverrideLoader extends SimpleJsonResourceReloadListener {
                 WeaponStatOverride override = WeaponStatOverride.fromJson(json.getAsJsonObject());
                 newOverrides.put(id, override);
             } catch (Exception e) {
-                HackersAndSlashers.LOGGER.error("Failed to load stat override {}: {}", id, e.getMessage());
+                FancyLogger.recordDatapackError("PRESET_PARSE", id.toString(), "JSON parsing error: " + e.getMessage(), "Check JSON syntax and field types.");
             }
         });
 
         overrides.clear();
         overrides.putAll(newOverrides);
-        net.dndats.hackersandslashers.utils.helper.ItemHelper.clearPresetCache();
+        ItemHelper.clearPresetCache();
     }
-
 }

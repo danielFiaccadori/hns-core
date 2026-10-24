@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
 import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
@@ -81,6 +82,11 @@ public class ModRenderTypes extends RenderType {
                                     () -> {
                                         RenderSystem.setShaderTexture(1, DistortionFrameBufferHelper.getCapturedTextureId());
                                         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+                                        var shader = ModShaders.getTrailDistortionShader();
+                                        if (shader != null && shader.SCREEN_SIZE != null) {
+                                            var window = Minecraft.getInstance().getWindow();
+                                            shader.SCREEN_SIZE.set((float)window.getWidth(), (float)window.getHeight());
+                                        }
                                     },
                                     () -> {
                                         RenderSystem.setShaderTexture(1, 0);
@@ -97,6 +103,33 @@ public class ModRenderTypes extends RenderType {
             )
     );
 
+    /**
+     * Checks if a given render type corresponds to a weapon trail distortion effect.
+     *
+     * @param renderType The render type to check.
+     * @return True if the render type is a distortion pass.
+     */
+    public static boolean isDistortionRenderType(RenderType renderType) {
+        return renderType != null && renderType.name.startsWith("weapon_trail_distortion_");
+    }
+
+    /**
+     * Checks if a blend mode string represents screen-space distortion/refraction.
+     *
+     * @param blendMode The configured blend mode.
+     * @return True if the blend mode requires refraction.
+     */
+    public static boolean isDistortionBlendMode(String blendMode) {
+        return "distortion".equalsIgnoreCase(blendMode) || "refraction".equalsIgnoreCase(blendMode);
+    }
+
+    /**
+     * Returns the dedicated distortion RenderType for the given texture and opacity.
+     */
+    public static RenderType getDistortionRenderType(ResourceLocation texture, float opacity) {
+        return TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity));
+    }
+
     public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode) {
         return getTrailRenderType(texture, blendMode, 1.0f);
     }
@@ -105,8 +138,8 @@ public class ModRenderTypes extends RenderType {
         if ("additive".equalsIgnoreCase(blendMode)) {
             return TRAIL_RENDER_TYPE_ADDITIVE.apply(texture);
         }
-        if ("distortion".equalsIgnoreCase(blendMode) || "refraction".equalsIgnoreCase(blendMode)) {
-            if (!DistortionFrameBufferHelper.isExternalShaderPackActive() && ModShaders.getTrailDistortionShader() != null) {
+        if (isDistortionBlendMode(blendMode)) {
+            if (ModShaders.getTrailDistortionShader() != null) {
                 return TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity));
             }
         }
@@ -133,8 +166,8 @@ public class ModRenderTypes extends RenderType {
         if ("additive".equalsIgnoreCase(blendMode)) {
             return List.of(TRAIL_RENDER_TYPE_ADDITIVE.apply(texture));
         }
-        if ("distortion".equalsIgnoreCase(blendMode) || "refraction".equalsIgnoreCase(blendMode)) {
-            if (!DistortionFrameBufferHelper.isExternalShaderPackActive() && ModShaders.getTrailDistortionShader() != null) {
+        if (isDistortionBlendMode(blendMode)) {
+            if (ModShaders.getTrailDistortionShader() != null) {
                 return List.of(TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity)));
             }
         }

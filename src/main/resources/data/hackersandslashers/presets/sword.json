@@ -1,5 +1,8 @@
 {
     "weaponStyle": "SWORD",
+    "attributes": {
+        "hackersandslashers:critical_multiplier": 1.5
+    },
     "parryParticle": "hackersandslashers:trail_parry",
     "handling": {
         "weight": 0.5,
@@ -51,7 +54,7 @@
             "onSprint": "hackersandslashers:one_handed_mounted_sprint"
         },
         "onParry": "hackersandslashers:hns_sword_parry",
-        "onParryHit": "hackersandslashers:hns_one_handed_sword_parry",
+        "onParryHit": "hackersandslashers:hns_one_handed_sword_parry_hit",
         "oneHanded": {},
         "dualHanded": {},
         "twoHanded": {},
@@ -239,6 +242,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_sword_thrust",
                         "charge_animation": "hackersandslashers:hns_sword_power_attack_charge",
                         "damage_multiplier": "2.0",
@@ -279,6 +283,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_sword_thrust",
                         "charge_animation": "hackersandslashers:hns_sword_power_attack_charge",
                         "damage_multiplier": "2.0",
@@ -321,6 +326,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_sword_thrust",
                         "charge_animation": "hackersandslashers:hns_sword_power_attack_charge",
                         "damage_multiplier": "2.0",
@@ -361,6 +367,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                         "charge_animation": "hackersandslashers:hns_sword_power_attack_charge",
                         "damage_multiplier": "2.0",

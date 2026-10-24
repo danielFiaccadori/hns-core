@@ -175,17 +175,22 @@ public class TrailLayer {
     private final float scaleMultiplierZ;
     private final List<TrailLayer> variants;
     private final TrailAnimationConfig animation;
+    private final float airResistance;
     private TrailParticleConfig particles;
 
     public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplier, List<TrailLayer> variants) {
-        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier, scaleMultiplier, variants, null);
+        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier, scaleMultiplier, variants, null, 0.0f);
     }
 
     public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplierX, float scaleMultiplierZ, List<TrailLayer> variants) {
-        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, null);
+        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, null, 0.0f);
     }
 
     public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplierX, float scaleMultiplierZ, List<TrailLayer> variants, TrailAnimationConfig animation) {
+        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, animation, 0.0f);
+    }
+
+    public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplierX, float scaleMultiplierZ, List<TrailLayer> variants, TrailAnimationConfig animation, float airResistance) {
         this.id = id;
         this.textures = textures;
         this.blendMode = blendMode;
@@ -198,6 +203,7 @@ public class TrailLayer {
         this.scaleMultiplierZ = scaleMultiplierZ;
         this.variants = variants;
         this.animation = animation;
+        this.airResistance = airResistance;
     }
 
     /**
@@ -238,6 +244,7 @@ public class TrailLayer {
         if (particles != null) {
             obj.add("particles", particles.toJson());
         }
+        obj.addProperty("airResistance", airResistance);
         return obj;
     }
 
@@ -342,6 +349,13 @@ public class TrailLayer {
     }
 
     /**
+     * @return The air resistance factor (0.0 = follows player position and yaw, 1.0 = fixed in world space).
+     */
+    public float getAirResistance() {
+        return airResistance;
+    }
+
+    /**
      * @return Conditional variants of this layer.
      */
     public List<TrailLayer> getVariants() {
@@ -437,6 +451,7 @@ public class TrailLayer {
         }
 
         TrailAnimationConfig animation = obj.has("animation") ? TrailAnimationConfig.fromJson(obj.getAsJsonObject("animation")) : null;
+        float airResistance = obj.has("airResistance") ? obj.get("airResistance").getAsFloat() : 0.0f;
 
         List<TrailLayer> variants = null;
         if (obj.has("variants")) {
@@ -459,7 +474,7 @@ public class TrailLayer {
             }
         }
 
-        TrailLayer layer = new TrailLayer(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, animation);
+        TrailLayer layer = new TrailLayer(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, animation, airResistance);
         if (obj.has("particles")) {
             layer.setParticles(TrailParticleConfig.fromJson(obj.getAsJsonObject("particles"), layer));
         }

@@ -16,12 +16,50 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.loading.FMLLoader;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Centralized logging utility for Hackers 'n Slashers.
+ * Provides formatted console visual boxes for exceptions and datapack diagnostics,
+ * rate-limiting duplicate errors, and delivering in-game notifications to operators.
+ */
 public class FancyLogger {
+
+    /**
+     * Severity level for datapack issues.
+     */
+    public enum IssueSeverity {
+        ERROR,
+        WARN,
+        INFO
+    }
+
+    /**
+     * Represents a single detected issue during datapack loading or validation.
+     *
+     * @param severity The severity of the issue (ERROR, WARN, INFO).
+     * @param category The functional category (e.g. PRESET, MOVE, FIGHT_STYLE, TRAIL).
+     * @param fileId The ResourceLocation or file identifier where the issue occurred.
+     * @param message Detailed description of the error or inconsistency.
+     * @param suggestion Actionable recommendation for fixing the issue.
+     */
+    public record DatapackIssue(
+            IssueSeverity severity,
+            String category,
+            String fileId,
+            String message,
+            @Nullable String suggestion
+    ) {}
+
+    private static final List<DatapackIssue> pendingDatapackIssues = new CopyOnWriteArrayList<>();
+    private static volatile List<DatapackIssue> lastReportedIssues = List.of();
 
     private static final Map<Integer, Long> errorLogTimes = new ConcurrentHashMap<>();
     private static final long LOG_INTERVAL_MS = 60000;
@@ -116,7 +154,7 @@ public class FancyLogger {
 
         StringBuilder sb = new StringBuilder("\n");
         sb.append("+================================================================================+\n");
-        sb.append("|  [!] HACKERS 'N SLASHERS - EXCEPTION                                           |\n");
+        sb.append("|  (!) HACKERS 'N SLASHERS - EXCEPTION                                           |\n");
         sb.append("+================================================================================+\n");
         sb.append("|  // \"").append(comment).append("\"\n");
         sb.append("|\n");
@@ -223,5 +261,127 @@ public class FancyLogger {
             FancyLogger.log(e, context.getSource().getPlayer());
         }
         return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * Records a datapack loading or validation error.
+     *
+     * @param category The issue category (e.g., "PRESET", "MOVE").
+     * @param fileId The affected file identifier or ResourceLocation string.
+     * @param message Explanation of the failure.
+     * @param suggestion Recommended resolution step.
+     */
+    public static void recordDatapackError(String category, String fileId, String message, @Nullable String suggestion) {
+        recordDatapackIssue(new DatapackIssue(IssueSeverity.ERROR, category, fileId, message, suggestion));
+    }
+
+    /**
+     * Records a datapack loading or validation warning.
+     *
+     * @param category The issue category (e.g., "PRESET", "MOVE").
+     * @param fileId The affected file identifier or ResourceLocation string.
+     * @param message Explanation of the warning.
+     * @param suggestion Recommended resolution step.
+     */
+    public static void recordDatapackWarn(String category, String fileId, String message, @Nullable String suggestion) {
+        recordDatapackIssue(new DatapackIssue(IssueSeverity.WARN, category, fileId, message, suggestion));
+    }
+
+    /**
+     * Adds an issue to the pending diagnostics queue.
+     *
+     * @param issue The issue to record.
+     */
+    public static void recordDatapackIssue(DatapackIssue issue) {
+        if (issue != null) {
+            pendingDatapackIssues.add(issue);
+        }
+    }
+
+    /**
+     * Formats a collection of datapack diagnostic issues into a decorated ASCII box.
+     *
+     * @param issues The list of issues to display.
+     * @return Formatted multi-line string representing the diagnostic report.
+     */
+    public static String formatDatapackReportBox(List<DatapackIssue> issues) {
+        String comment = getRandomWittyComment();
+        StringBuilder sb = new StringBuilder("\n");
+        sb.append("+================================================================================+\n");
+        sb.append("|  (!) HACKERS 'N SLASHERS - DATAPACK DIAGNOSTICS                                |\n");
+        sb.append("+================================================================================+\n");
+        sb.append("|  // \"").append(comment).append("\"\n");
+        sb.append("|\n");
+        sb.append("|  Found ").append(issues.size()).append(" datapack issue(s) during validation:\n");
+        sb.append("|\n");
+
+        for (DatapackIssue issue : issues) {
+            sb.append("|  [").append(issue.severity()).append("] [").append(issue.category()).append("] ").append(issue.fileId()).append("\n");
+            sb.append("|    -> ").append(issue.message()).append("\n");
+            if (issue.suggestion() != null && !issue.suggestion().isBlank()) {
+                sb.append("|    -> Suggestion: ").append(issue.suggestion()).append("\n");
+            }
+            sb.append("|\n");
+        }
+        sb.append("+================================================================================+");
+        return sb.toString();
+    }
+
+    /**
+     * Flushes all queued datapack validation issues, printing a consolidated diagnostic box
+     * to the server console and notifying the triggering player if they are an operator.
+     *
+     * @param player Optional player who triggered the reload.
+     */
+    public static void flushDatapackDiagnostics(@Nullable Player player) {
+        if (pendingDatapackIssues.isEmpty()) {
+            lastReportedIssues = List.of();
+            return;
+        }
+
+        List<DatapackIssue> issues = new ArrayList<>(pendingDatapackIssues);
+        pendingDatapackIssues.clear();
+        lastReportedIssues = Collections.unmodifiableList(issues);
+
+        String reportBox = formatDatapackReportBox(issues);
+
+        boolean hasErrors = issues.stream().anyMatch(i -> i.severity() == IssueSeverity.ERROR);
+        if (hasErrors) {
+            HackersAndSlashers.LOGGER.error(reportBox);
+        } else {
+            HackersAndSlashers.LOGGER.warn(reportBox);
+        }
+
+        if (player instanceof ServerPlayer sp && sp.hasPermissions(2)) {
+            sendDatapackReportChatMessage(sp, issues.size(), hasErrors);
+        }
+    }
+
+    /**
+     * Notifies an operator upon connection or synchronization if issues were detected
+     * during the last datapack reload.
+     *
+     * @param player The player to notify.
+     */
+    public static void notifyOperatorIfIssues(Player player) {
+        if (!lastReportedIssues.isEmpty() && player instanceof ServerPlayer sp && sp.hasPermissions(2)) {
+            boolean hasErrors = lastReportedIssues.stream().anyMatch(i -> i.severity() == IssueSeverity.ERROR);
+            sendDatapackReportChatMessage(sp, lastReportedIssues.size(), hasErrors);
+        }
+    }
+
+    private static void sendDatapackReportChatMessage(ServerPlayer player, int issueCount, boolean hasErrors) {
+        ChatFormatting headerColor = hasErrors ? ChatFormatting.RED : ChatFormatting.GOLD;
+        player.sendSystemMessage(Component.literal(""));
+        player.sendSystemMessage(
+                Component.literal("  ⚠ [Hackers 'N Slashers] ").withStyle(headerColor, ChatFormatting.BOLD)
+                        .append(Component.literal("Datapack Diagnostics: Found " + issueCount + " issue(s)!")
+                                .withStyle(ChatFormatting.YELLOW))
+        );
+        player.sendSystemMessage(
+                Component.literal("  Please check the server console for the full diagnostic report box.")
+                        .withStyle(ChatFormatting.GRAY)
+        );
+        player.sendSystemMessage(Component.literal(""));
     }
 }

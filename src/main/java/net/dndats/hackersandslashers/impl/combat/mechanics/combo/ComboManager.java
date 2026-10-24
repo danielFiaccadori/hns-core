@@ -36,6 +36,7 @@ import net.dndats.hackersandslashers.events.HnSWeaponPowerAttackEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponUltimateAttackEvent;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour.CombatParkourManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.impl.manager.BondingManager;
@@ -186,7 +187,9 @@ public class ComboManager {
             state.vaultAnimStartTick = -1;
         }
 
-        if (CombatHelper.isPerformingParkour(player)) {
+        if (!player.onGround() && CombatHelper.isPerformingParkour(player)) {
+            CombatParkourManager.interruptAerialParkour(player);
+        } else if (CombatHelper.isPerformingParkour(player)) {
             queueAttack(player, true);
             return;
         }
@@ -198,7 +201,7 @@ public class ComboManager {
             return;
         }
 
-        var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
+        var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem(), player);
         
         float finalMultiplier = 2.0f;
 
@@ -372,7 +375,9 @@ public class ComboManager {
         // Cancel any lingering charge pose on the action layer
         Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
-        if (CombatHelper.isPerformingParkour(player)) {
+        if (!player.onGround() && CombatHelper.isPerformingParkour(player)) {
+            CombatParkourManager.interruptAerialParkour(player);
+        } else if (CombatHelper.isPerformingParkour(player)) {
             queueAttack(player, false);
             return;
         }
@@ -857,7 +862,7 @@ public class ComboManager {
                     }
                     
                     if (state.isPowerAttackCharging) {
-                        var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
+                        var override = ItemHelper.resolvePresetStats(player.getMainHandItem(), player);
                         String animId = resolveChargeAnimation(player, override);
                         if (animId != null) {
                             boolean useLeft = false;
@@ -934,7 +939,7 @@ public class ComboManager {
                 } else if (heldTimeTicks >= POWER_ATTACK_HOLD_TICKS && !state.isPowerAttackCharging && !UltimateManager.isUltimateActive(player)) {
                     boolean canCharge = true;
                     boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                    var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
+                    var override = ItemHelper.resolvePresetStats(player.getMainHandItem(), player);
                     
                     if (override != null && override.moveset != null) {
                         var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
@@ -1230,7 +1235,7 @@ public class ComboManager {
         }
 
         if (state.pressStartTick != -1 && !state.isNextAttackPowerAttack) {
-            var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
+            var override = ItemHelper.resolvePresetStats(player.getMainHandItem(), player);
             WeaponComboStep powerStep = null;
             if (override != null && override.moveset != null) {
                 var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");

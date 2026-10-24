@@ -1,6 +1,10 @@
 {
     "weaponStyle": "DAGGER",
     "parryParticle": "hackersandslashers:trail_parry",
+    "attributes": {
+        "hackersandslashers:lethality": 4.0,
+        "hackersandslashers:critical_multiplier": 2.0
+    },
     "handling": {
         "weight": 0.5,
         "weapon_inertia_tilt": 2,
@@ -262,6 +266,7 @@
                     "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
@@ -301,6 +306,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
@@ -343,6 +349,7 @@
                     "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
                         "charge_animation": "hackersandslashers:charge_double_handed_backwards",
                         "used_hand": "BOTH",
@@ -383,6 +390,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
                         "charge_animation": "hackersandslashers:charge_double_handed_backwards",
                         "used_hand": "BOTH",
@@ -423,6 +431,7 @@
                     "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
                         "charge_animation": "hackersandslashers:charge_double_handed_backwards",
                         "used_hand": "BOTH",
@@ -463,6 +472,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
                         "charge_animation": "hackersandslashers:charge_double_handed_backwards",
                         "used_hand": "BOTH",

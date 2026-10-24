@@ -1,5 +1,8 @@
 {
     "weaponStyle": "KATANA",
+    "attributes": {
+        "hackersandslashers:critical_multiplier": 1.8
+    },
     "parryParticle": "hackersandslashers:trail_parry",
     "handling": {
         "weight": 0.5,
@@ -215,6 +218,7 @@
                     "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
@@ -258,6 +262,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
@@ -301,6 +306,7 @@
                     "haste": "3",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
@@ -344,6 +350,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
@@ -390,6 +397,7 @@
                     "used_hand": "LEFT",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
@@ -434,6 +442,7 @@
                     "used_hand": "LEFT",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
@@ -478,6 +487,7 @@
                     "used_hand": "RIGHT",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
@@ -522,6 +532,7 @@
                     "used_hand": "RIGHT",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",

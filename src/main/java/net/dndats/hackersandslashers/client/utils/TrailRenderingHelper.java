@@ -8,11 +8,13 @@ import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
@@ -110,6 +112,22 @@ public class TrailRenderingHelper {
      */
     public static WeaponTrailOverride getCachedTrailParticle() {
         return cachedTrailParticle;
+    }
+
+    /**
+     * Resolves a texture variant from a candidate list using a synchronized variation index.
+     * Ensures companion layers with matching texture variation counts always align consistently.
+     *
+     * @param textures List of candidate texture locations.
+     * @param variationIndex Synchronized variation index rolled for this effect event.
+     * @param fallback Fallback texture if the candidate list is empty or null.
+     * @return The selected {@link ResourceLocation}.
+     */
+    public static ResourceLocation resolveSynchronizedTexture(List<ResourceLocation> textures, int variationIndex, ResourceLocation fallback) {
+        if (textures == null || textures.isEmpty()) {
+            return fallback;
+        }
+        return textures.get(Math.floorMod(variationIndex, textures.size()));
     }
 
     /**
@@ -496,8 +514,13 @@ public class TrailRenderingHelper {
 
             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
             for (RenderType renderType : renderTypes) {
-                usedRenderTypes.add(renderType);
-                VertexConsumer consumer = bufferSource.getBuffer(renderType);
+                VertexConsumer consumer;
+                if (DistortionFrameBufferHelper.isExternalShaderPackActive() && ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
+                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity());
+                } else {
+                    usedRenderTypes.add(renderType);
+                    consumer = bufferSource.getBuffer(renderType);
+                }
 
                 consumer.addVertex(poseStack.last().pose(), quad[0].x - camX, quad[0].y - camY, quad[0].z - camZ)
                         .setColor(r0, g_0, b0, alpha)
@@ -529,4 +552,117 @@ public class TrailRenderingHelper {
             }
         }
     }
+
+    /**
+     * Applies air resistance anchoring to a point in world space.
+     * With airResistance = 0.0, the point translates to follow the entity's current pose.
+     * If followYaw is true, it also rotates horizontally with the entity's yaw.
+     * If followYaw is false (e.g. for SLASH attacks), horizontal entity rotation expands the trail into a wide sweep arc.
+     * With airResistance = 1.0, the point remains completely frozen in world space.
+     *
+     * @param point The original world-space position.
+     * @param recordedOrigin The entity world-space position when the point was created.
+     * @param recordedYaw The entity yaw in degrees when the point was created.
+     * @param currentOrigin The current entity world-space position.
+     * @param currentYaw The current entity yaw in degrees.
+     * @param airResistance The air resistance factor [0.0 = full follow, 1.0 = world fixed].
+     * @param followYaw Whether horizontal yaw rotation of the entity should be followed.
+     * @return The adjusted 3D world position.
+     */
+    public static Vector3f applyAirResistance(
+            Vector3f point,
+            Vector3f recordedOrigin,
+            float recordedYaw,
+            Vector3f currentOrigin,
+            float currentYaw,
+            float airResistance,
+            boolean followYaw
+    ) {
+        if (point == null) {
+            return new Vector3f();
+        }
+        float followFactor = 1.0f - Mth.clamp(airResistance, 0.0f, 1.0f);
+        if (followFactor <= 0.0001f || recordedOrigin == null || currentOrigin == null) {
+            return new Vector3f(point);
+        }
+
+        Vector3f rel = new Vector3f(point).sub(recordedOrigin);
+
+        if (followYaw) {
+            float deltaYaw = Mth.wrapDegrees(currentYaw - recordedYaw) * followFactor;
+            float rad = (float) Math.toRadians(-deltaYaw);
+            rel.rotateY(rad);
+        }
+
+        Vector3f targetOrigin = new Vector3f(recordedOrigin).lerp(currentOrigin, followFactor);
+        return targetOrigin.add(rel);
+    }
+
+    /**
+     * Applies air resistance anchoring to a point in world space with default yaw following.
+     *
+     * @param point The original world-space position.
+     * @param recordedOrigin The entity world-space position when the point was created.
+     * @param recordedYaw The entity yaw in degrees when the point was created.
+     * @param currentOrigin The current entity world-space position.
+     * @param currentYaw The current entity yaw in degrees.
+     * @param airResistance The air resistance factor [0.0 = full follow, 1.0 = world fixed].
+     * @return The adjusted 3D world position.
+     */
+    public static Vector3f applyAirResistance(
+            Vector3f point,
+            Vector3f recordedOrigin,
+            float recordedYaw,
+            Vector3f currentOrigin,
+            float currentYaw,
+            float airResistance
+    ) {
+        return applyAirResistance(point, recordedOrigin, recordedYaw, currentOrigin, currentYaw, airResistance, true);
+    }
+
+    /**
+     * Resolves the smooth, sub-frame 3D world position of an entity at the current render frame.
+     * In first-person for the client player, returns the exact camera position to eliminate jitter.
+     *
+     * @param entity The entity to sample.
+     * @param partialTick The sub-frame progress between ticks.
+     * @return The smoothly interpolated world position.
+     */
+    public static Vector3f getSmoothEntityPosition(Entity entity, float partialTick) {
+        if (entity == null) {
+            return new Vector3f();
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (entity == mc.player && mc.options.getCameraType().isFirstPerson() && mc.gameRenderer.getMainCamera().isInitialized()) {
+            Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
+            return new Vector3f((float) camPos.x, (float) camPos.y, (float) camPos.z);
+        }
+        double x = Mth.lerp(partialTick, entity.xo, entity.getX());
+        double y = Mth.lerp(partialTick, entity.yo, entity.getY());
+        double z = Mth.lerp(partialTick, entity.zo, entity.getZ());
+        return new Vector3f((float) x, (float) y, (float) z);
+    }
+
+    /**
+     * Resolves the smooth horizontal yaw rotation of an entity at the current render frame.
+     * In first-person for the client player, returns the exact camera yaw to eliminate lag.
+     *
+     * @param entity The entity to sample.
+     * @param partialTick The sub-frame progress between ticks.
+     * @return The smoothly interpolated horizontal yaw in degrees.
+     */
+    public static float getSmoothEntityYaw(Entity entity, float partialTick) {
+        if (entity == null) {
+            return 0.0f;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (entity == mc.player && mc.options.getCameraType().isFirstPerson() && mc.gameRenderer.getMainCamera().isInitialized()) {
+            return mc.gameRenderer.getMainCamera().getYRot();
+        }
+        if (entity instanceof LivingEntity living) {
+            return Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot);
+        }
+        return Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
+    }
 }
+

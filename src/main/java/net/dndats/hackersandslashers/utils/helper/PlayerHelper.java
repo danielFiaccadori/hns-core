@@ -115,14 +115,16 @@ public class PlayerHelper {
 
     public static float calculateAnimSpeed(Player player) {
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-        WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon);
+        WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon, player);
 
         float haste = 1;
 
         var attackAction = override != null && override.moveset != null ? override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event") : null;
-        if (attackAction != null && !attackAction.oneHanded.isEmpty()) {
+        if (attackAction != null && attackAction.hasAnySteps()) {
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
-            haste = step.haste;
+            if (step != null && step.haste != null) {
+                haste = step.haste;
+            }
         }
 
         float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);

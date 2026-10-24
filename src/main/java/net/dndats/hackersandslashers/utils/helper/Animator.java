@@ -27,6 +27,9 @@ import static net.dndats.api.animations.PlayerAnimator.ACTION_LAYER;
 import static net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER;
 import static net.dndats.api.animations.PlayerAnimator.DEFENSE_LAYER;
 
+/**
+ * Client-side animation utility helper for triggering combat, defense, and parkour animations.
+ */
 @OnlyIn(Dist.CLIENT)
 public class Animator {
 
@@ -78,10 +81,20 @@ public class Animator {
         return controller != null && controller.getCurrentRawAnimation() != null;
     }
 
-    private static String getParryAnimationString(Player player) {
+    public static String getParryAnimationString(Player player) {
         WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()));
         if (override == null) override = ItemHelper.resolvePresetStats(player.getMainHandItem());
-        return override != null && override.stances != null ? override.stances.getOnParry(player, false) : null;
+        if (override != null && override.stances != null) {
+            boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
+            if (isFirstPerson) {
+                String fpParry = override.stances.getExplicitOnParry(player, true);
+                if (fpParry != null) {
+                    return fpParry;
+                }
+            }
+            return override.stances.getOnParry(player, false);
+        }
+        return null;
     }
 
     public static void playBreakFreeAnimation(Player player) {

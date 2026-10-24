@@ -2,8 +2,6 @@ package net.dndats.hackersandslashers.handlers.datapack;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import java.util.HashMap;
-import java.util.Map;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCombatData;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
@@ -11,6 +9,8 @@ import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.DatapackValidatorHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -18,9 +18,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
- * Event handler responsible for intercepting datapack synchronization events
- * and broadcasting weapon presets, moves, and custom trail definitions to players.
+ * Event handler responsible for intercepting datapack synchronization events,
+ * triggering validation diagnostics, and broadcasting combat data to players.
  */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class ServerSyncDatapacksHandler {
@@ -29,6 +32,20 @@ public class ServerSyncDatapacksHandler {
 
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
+        MinecraftServer server = null;
+        if (event.getPlayerList() != null) {
+            server = event.getPlayerList().getServer();
+        } else if (event.getPlayer() instanceof ServerPlayer sp) {
+            server = sp.getServer();
+        }
+
+        // When event.getPlayer() is null, a global reload or server startup occurred
+        if (event.getPlayer() == null) {
+            DatapackValidatorHelper.validateAll(server, null);
+        } else {
+            FancyLogger.notifyOperatorIfIssues(event.getPlayer());
+        }
+
         Map<String, WeaponStatOverride> stringWeapons = new HashMap<>();
         WeaponStatOverrideLoader.INSTANCE.overrides.forEach((k, v) -> stringWeapons.put(k.toString(), v));
 
@@ -36,12 +53,6 @@ public class ServerSyncDatapacksHandler {
         MoveDefinitionLoader.INSTANCE.moves.forEach((k, v) -> stringMoves.put(k.toString(), v));
 
         Map<String, JsonObject> stringTrails = new HashMap<>();
-        MinecraftServer server = null;
-        if (event.getPlayerList() != null) {
-            server = event.getPlayerList().getServer();
-        } else if (event.getPlayer() instanceof ServerPlayer sp) {
-            server = sp.getServer();
-        }
 
         if (server != null) {
             var trailRegistry = server.registryAccess().registry(ModDataPackRegistries.TRAIL_DEFINITION_REGISTRY);

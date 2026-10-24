@@ -20,10 +20,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.dndats.api.animations.modifiers.BodyAlignmentModifier;
 import net.dndats.api.animations.modifiers.RidingLegModifier;
 
+/**
+ * Animation controller dedicated to parry, guard, and defensive stance animations.
+ */
 public class HnSPlayerDefenseController extends PlayerAnimationController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
+    public final FirstPersonCameraModifier cameraModifier;
     public ResourceLocation currentAnim = null;
     public boolean isCancelling = false;
     public int fadeOutTicks = 0;
@@ -35,9 +39,9 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
         });
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
             if (this.isCancelling) return Optional.of(new AdjustmentModifier.PartModifier(
-                    new com.zigythebird.playeranimcore.math.Vec3f(0, 0, 0),
-                    com.zigythebird.playeranimcore.math.Vec3f.ZERO,
-                    com.zigythebird.playeranimcore.math.Vec3f.ZERO
+                    new Vec3f(0, 0, 0),
+                    Vec3f.ZERO,
+                    Vec3f.ZERO
             ));
             
             float rotX = 0;
@@ -107,6 +111,9 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
         this.addModifierLast(new BodyAlignmentModifier(player));
         this.addModifierLast(new RidingLegModifier(player));
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
+
+        this.cameraModifier = new FirstPersonCameraModifier();
+        this.addModifierLast(this.cameraModifier);
     }
 
     @Override

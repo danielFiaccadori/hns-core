@@ -10,12 +10,16 @@ import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlas
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnAttackParticle;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnDamageNumber;
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
+import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
@@ -28,10 +32,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -74,6 +80,7 @@ public class DamageManager {
                     weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
                 }
 
+                WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon, player);
                 float mountedBonusMultiplier = 1.0f;
 
                 // Apply mounted modifiers
@@ -124,11 +131,11 @@ public class DamageManager {
                     dirZ = -projVelocity.z * 0.5;
 
                     PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), 10, isCritical, dirX, dirY, dirZ, AttackContext.hasExactHitPos(), AttackContext.getHitX(), AttackContext.getHitY(), AttackContext.getHitZ()));
-                } else if (ItemHelper.isMeleeWeapon(weapon) || ItemHelper.isRangedWeapon(weapon)) {
+                } else if (override != null || ItemHelper.isMeleeWeapon(weapon) || ItemHelper.isRangedWeapon(weapon)) {
                     WeaponComboStep step = PlayerHelper.lastComboStep(player);
                     float rotationOffset = 0f;
 
-                    if (step != null) {
+                    if (step != null && step.moveId != null) {
                         String animName = step.moveId.toLowerCase();
                         if (animName.contains("right")) {
                             rotationOffset = 45f;
@@ -168,11 +175,11 @@ public class DamageManager {
             damageCategory = source.toString().toLowerCase();
         }
 
-        net.dndats.hackersandslashers.datapacks.enums.HitType hitType = AttackContext.getCurrentHitType();
+        HitType hitType = AttackContext.getCurrentHitType();
         float squashRatio = 0f;
         boolean isLethal = false;
         
-        if (hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH || hitType == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM) {
+        if (hitType == HitType.SMASH || hitType == HitType.SLAM) {
             squashRatio = Mth.clamp((float)event.getAmount() / target.getMaxHealth(), 0.1f, 0.95f);
             isLethal = (target.getHealth() - event.getAmount()) <= 0;
         }
@@ -229,8 +236,8 @@ public class DamageManager {
                         currentMot.z / 2 + motZ * resistance
                 );
             }
-        } else if (event.getEntity().getLastAttacker() instanceof net.minecraft.world.entity.Mob) {
-            Float mobKbMult = net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.CURRENT_MOB_KNOCKBACK_MULTIPLIER.get();
+        } else if (event.getEntity().getLastAttacker() instanceof Mob) {
+            Float mobKbMult = ServerMobCombatManager.CURRENT_MOB_KNOCKBACK_MULTIPLIER.get();
             if (mobKbMult != null) {
                 event.setStrength(event.getStrength() * mobKbMult);
             }
@@ -256,7 +263,10 @@ public class DamageManager {
                     weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
                 }
 
-                boolean isRangedOrMeleeWeapon = ItemHelper.isMeleeWeapon(weapon)
+                WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon, player);
+
+                boolean isRangedOrMeleeWeapon = override != null
+                        || ItemHelper.isMeleeWeapon(weapon)
                         || ItemHelper.isRangedWeapon(weapon)
                         || ItemHelper.isShield(weapon);
 
@@ -281,21 +291,19 @@ public class DamageManager {
 
                 if (isRangedOrMeleeWeapon) {
 
-                    WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon);
-
                     // Calculates combo multipliers
                     float comboMultiplier;
                     float haste;
 
                     var attackAction = override != null && override.moveset != null ? override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event") : null;
-                    if (attackAction == null || attackAction.oneHanded.isEmpty()) {
+                    if (attackAction == null || !attackAction.hasAnySteps()) {
                         comboMultiplier = 1;
                     } else {
                         WeaponComboStep step = PlayerHelper.lastComboStep(player);
 
                         if (step != null) {
                             comboMultiplier = step.damageMultiplier != null ? step.damageMultiplier : 1.0f;
-                            haste = step.haste;
+                            haste = step.haste != null ? step.haste : 1.0f;
                         } else {
                             comboMultiplier = 1;
                             haste = 1;
@@ -319,9 +327,9 @@ public class DamageManager {
                     event.setAmount(desiredFinalDamage);
                     injectArmorPenetrationModifier(event, player);
 
-                    net.dndats.hackersandslashers.datapacks.models.WeaponComboStep step = net.dndats.hackersandslashers.utils.helper.PlayerHelper.lastComboStep(player);
+                    WeaponComboStep step = PlayerHelper.lastComboStep(player);
                     if (step != null) {
-                        net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor.executeEvent(player, targetEntity, step, "onAttackHit");
+                        ActionExecutor.executeEvent(player, targetEntity, step, "onAttackHit");
                     }
 
                     return totalDamageMultiplier > 1;
@@ -339,39 +347,25 @@ public class DamageManager {
 
     public static void injectArmorPenetrationModifier(LivingIncomingDamageEvent event, Player player) {
         try {
-                ItemStack weapon;
-                if (event.getSource().getDirectEntity() instanceof Projectile) {
-                    weapon = player.getMainHandItem();
-                } else {
-                    ItemStack cachedWeapon = PlayerHelper.getLastAttackItem(player);
-                    weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
-                }
-            if (weapon.isEmpty()) return;
-
-            PiercingStats generatedStats = calculatePiercingStats(weapon, player);
-            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(weapon.getItem());
-            WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(itemId);
-
-            float armorPen = (override != null && override.weaponAttributes != null && override.weaponAttributes.armorPenetration != null)
-                    ? override.weaponAttributes.armorPenetration
-                    : generatedStats.armorPenetration;
-
-            float lethality = (override != null && override.weaponAttributes != null && override.weaponAttributes.lethality != null)
-                    ? override.weaponAttributes.lethality
-                    : generatedStats.lethality;
+            float armorPen = (float) player.getAttributeValue(ModAttributes.ARMOR_PENETRATION);
+            float lethality = (float) player.getAttributeValue(ModAttributes.LETHALITY);
 
             if (armorPen <= 0f && lethality <= 0f) return;
 
             event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reductionAmount) -> {
-                int baseArmor = event.getEntity().getArmorValue();
-                int reducedArmor = Math.max(0, baseArmor - (int) lethality);
-                float finalArmor = reducedArmor * (1f - armorPen / 100f);
-                float adjustedReduction = Math.min(finalArmor * 0.04f, 0.8f);
+                LivingEntity target = event.getEntity();
+                float baseArmor = (float) target.getArmorValue();
+                if (baseArmor <= 0f) return 0f;
 
-                float vanillaReduction = Math.min(baseArmor * 0.04f, 0.8f);
-                if (vanillaReduction <= 0f) return 0f;
+                float toughness = (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
+                float reducedArmor = Math.max(0f, baseArmor - lethality);
+                float finalArmor = Math.max(0f, reducedArmor * (1f - Math.min(100f, armorPen) / 100f));
 
-                return reductionAmount * (adjustedReduction / vanillaReduction);
+                float currentDamage = event.getAmount();
+                float damageAfterArmor = CombatRules.getDamageAfterAbsorb(target, currentDamage, event.getSource(), finalArmor, toughness);
+                float newReduction = Math.max(0f, currentDamage - damageAfterArmor);
+
+                return newReduction;
             });
 
         } catch (Exception e) {
@@ -385,89 +379,70 @@ public class DamageManager {
 
     public static PiercingStats calculatePiercingStats(ItemStack itemStack, Player player) {
         PiercingStats stats = new PiercingStats();
+        if (itemStack == null || itemStack.isEmpty()) return stats;
 
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(itemStack.getItem());
-        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(itemId);
+        WeaponStatOverride override = ItemHelper.resolvePresetStats(itemStack);
+        if (override != null) {
+            Double let = override.getAttributeAmount(ModAttributes.LETHALITY.getId());
+            if (let != null) stats.lethality = let.floatValue();
 
-        if (override != null && override.weaponAttributes != null) {
-            if (override.weaponAttributes.lethality != null) stats.lethality = override.weaponAttributes.lethality;
-            if (override.weaponAttributes.armorPenetration != null) stats.armorPenetration = override.weaponAttributes.armorPenetration;
-            return stats;
-        }
-
-        if (ServerConfig.ENABLE_AUTOGENERATED_ARMOR_PEN_ATTRIBUTES.get()) {
-            float attackSpeed = ItemHelper.getAttackSpeed(itemStack, player);
-            float attackDamage = ItemHelper.getBaseAttackDamage(itemStack, player);
-            WeaponWeight category = ItemHelper.getWeaponWeight(player, itemStack);
-
-            if (category != null) {
-                switch (category) {
-                    case LIGHT -> {
-                        float speedFactor = (float) Math.log(attackSpeed + 1.0);
-                        float damageFactor = (float) Math.sqrt(attackDamage) * 0.35f;
-                        stats.lethality = Math.min((speedFactor + damageFactor) * 2.75f, 80f);
-                    }
-                    case MEDIUM -> {
-                        if (attackSpeed > 1.7f) {
-                            float speedFactor = (float) Math.log(attackSpeed + 3.0);
-                            float damageFactor = (float) Math.sqrt(attackDamage);
-                            stats.armorPenetration = Math.min((speedFactor + damageFactor) * 2.75f, 80f);
-                        }
-                    }
-                    default -> {}
-                }
-            }
-
-            if (stats.lethality >= stats.armorPenetration) {
-                stats.armorPenetration = 0f;
-            } else {
-                stats.lethality = 0f;
-            }
+            Double arm = override.getAttributeAmount(ModAttributes.ARMOR_PENETRATION.getId());
+            if (arm != null) stats.armorPenetration = arm.floatValue();
         }
         return stats;
     }
 
     public static CriticalStats calculateCriticalStats(ItemStack itemStack, Player player) {
         CriticalStats stats = new CriticalStats();
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(itemStack.getItem());
-        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(itemId);
+        if (itemStack == null || itemStack.isEmpty()) return stats;
+
+        WeaponStatOverride override = ItemHelper.resolvePresetStats(itemStack);
+        if (override != null) {
+            Double crit = override.getAttributeAmount(ModAttributes.CRITICAL_MULTIPLIER.getId());
+            if (crit != null) {
+                stats.baseMultiplier = crit.floatValue();
+            }
+        }
+        if (stats.baseMultiplier <= 0) {
+            stats.baseMultiplier = 1.5f;
+        }
 
         boolean isMelee = ItemHelper.isMeleeWeapon(itemStack);
         boolean isRanged = ItemHelper.isRangedWeapon(itemStack);
 
-        if (override != null && override.weaponAttributes != null && override.weaponAttributes.criticalMultiplier != null) {
-            stats.baseMultiplier = override.weaponAttributes.criticalMultiplier;
-        } else if (ServerConfig.ENABLE_AUTOGENERATED_CRITICAL_MULTIPLIER.get()) {
-            if (isMelee) {
-                float attackSpeed = ItemHelper.getAttackSpeed(itemStack, player);
-                float attackDamage = ItemHelper.getBaseAttackDamage(itemStack, player);
-                float attackSpeedFactor = (float) (Math.pow(attackSpeed - 1, 2) * 0.8f + Math.log(attackSpeed + 1) * 0.2f);
-                float damageFactor = (float) Math.sqrt(attackDamage) * 0.025f;
-                float categoryBonus = switch (ItemHelper.getWeaponWeight(player, itemStack)) {
-                    case LIGHT -> 1.25f;
-                    case MEDIUM -> 0.25f;
-                    case HEAVY -> -0f;
-                    default -> 0f;
-                };
-                stats.baseMultiplier = 1 + Math.min(attackSpeedFactor, 6) + damageFactor + categoryBonus;
-            } else if (isRanged) {
-                stats.baseMultiplier = 1.5f;
+        if (stats.baseMultiplier > 0) {
+            if (isMelee && player != null) {
+                int sharpness = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sharpness"));
+                stats.enchantmentBonus = 1 + sharpness * 0.05f;
+            } else if (isRanged && player != null) {
+                int power = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "power"));
+                stats.enchantmentBonus = 1 + power * 0.075f;
+            } else {
+                stats.enchantmentBonus = 1.0f;
             }
+            stats.finalMultiplier = stats.baseMultiplier * stats.enchantmentBonus;
         }
 
-        if (isMelee) {
-            int sharpness = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sharpness"));
-            stats.enchantmentBonus = 1 + sharpness * 0.05f;
-        } else if (isRanged) {
-            int power = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "power"));
-            stats.enchantmentBonus = 1 + power * 0.075f;
-        }
-
-        stats.finalMultiplier = stats.baseMultiplier * stats.enchantmentBonus;
         return stats;
     }
 
     public static float getTotalWeaponCriticalMultiplier(ItemStack itemStack, Player player) {
+        if (player != null) {
+            float weaponCrit = (float) player.getAttributeValue(ModAttributes.CRITICAL_MULTIPLIER);
+            if (weaponCrit <= 0f) {
+                weaponCrit = 1.5f;
+            }
+            if (itemStack != null && !itemStack.isEmpty()) {
+                if (ItemHelper.isMeleeWeapon(itemStack)) {
+                    int sharpness = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sharpness"));
+                    weaponCrit *= (1 + sharpness * 0.05f);
+                } else if (ItemHelper.isRangedWeapon(itemStack)) {
+                    int power = itemStack.getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "power"));
+                    weaponCrit *= (1 + power * 0.075f);
+                }
+            }
+            return Math.max(1, ((int)(weaponCrit * 10)) / 10f);
+        }
         return calculateCriticalStats(itemStack, player).getFinalRounded();
     }
 

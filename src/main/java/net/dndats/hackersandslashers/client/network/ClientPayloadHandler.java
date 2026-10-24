@@ -56,13 +56,17 @@ import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.debug.DebugManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 
+/**
+ * Client-side network packet handler responsible for intercepting server packets,
+ * updating client combat states, triggering animations, rendering visual effects,
+ * and dispatching client-side VFX (e.g., parry flashes, trails, vignettes).
+ */
 @OnlyIn(Dist.CLIENT)
 public class ClientPayloadHandler {
 
@@ -446,15 +450,9 @@ public class ClientPayloadHandler {
                 isLeftHand = true;
             }
 
-            Vector3f hitPos = null;
-            if (localPlayer != null && localPlayer.getId() == message.entityId()) {
-                hitPos = BladeTracker.getParryContactPosition(isLeftHand);
-            }
-
-            if (hitPos == null) {
-                hitPos = new Vector3f((float) living.getX(), (float) living.getY() + living.getEyeHeight() * 0.8f, (float) living.getZ())
-                        .add(living.getViewVector(1.0f).toVector3f().mul(0.8f));
-            }
+            // Always spawn centered on the crosshair / eye look direction
+            Vector3f hitPos = new Vector3f((float) living.getX(), (float) living.getEyeY(), (float) living.getZ())
+                    .add(living.getViewVector(1.0f).toVector3f().mul(1.15f));
 
             Vector3f moveDir = living.getViewVector(1.0f).toVector3f();
             if (moveDir.lengthSquared() < 0.0001f) {

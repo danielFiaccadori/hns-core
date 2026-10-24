@@ -6,6 +6,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import net.dndats.hackersandslashers.client.animations.ModelPartCache;
 import net.dndats.hackersandslashers.client.rendering.WeaponRenderTransformHelper;
 import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
+import net.dndats.hackersandslashers.client.utils.ShaderHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -44,6 +45,7 @@ public class ItemInHandLayerMixin {
                 poseStack.translate((float) (isLeftHand ? -1 : 1) / 16.0F, 0.125F, -0.625F);
                 
                 boolean isFirstPerson = !InventoryRenderFlag.isRenderingInventory
+                        && !ShaderHelper.isShadowPass()
                         && entity == Minecraft.getInstance().player
                         && (FirstPersonMode.isFirstPersonPass() || Minecraft.getInstance().options.getCameraType().isFirstPerson());
                 WeaponRenderTransformHelper.applyTransforms(entity, stack, isLeftHand, poseStack, isFirstPerson);

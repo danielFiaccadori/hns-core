@@ -1,5 +1,8 @@
 {
     "weaponStyle": "BOW",
+    "attributes": {
+        "hackersandslashers:critical_multiplier": 1.6
+    },
     "handedness": "TWO_HANDED",
     "scale_override": 1.5,
     "handling": {

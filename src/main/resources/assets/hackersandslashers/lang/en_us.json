@@ -14,6 +14,9 @@
   "attribute.hackersandslashers.headshot_power": "Headshot power",
   "attribute.hackersandslashers.parry_recharge": "Parry recharge",
   "attribute.hackersandslashers.bash_recharge": "Bash recharge",
+  "attribute.hackersandslashers.lethality": "Lethality",
+  "attribute.hackersandslashers.armor_penetration": "Armor Penetration",
+  "attribute.hackersandslashers.critical_multiplier": "Critical Multiplier",
 
   "text.autoconfig.hackersandslashers.title": "Hackers 'n Slashers",
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_attack_particles.@Tooltip": "Enables attack sparks while attacking targets",

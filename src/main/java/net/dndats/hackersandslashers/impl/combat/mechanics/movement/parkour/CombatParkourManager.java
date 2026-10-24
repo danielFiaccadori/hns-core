@@ -451,7 +451,7 @@ public class CombatParkourManager {
         
         // Check for Grapple backstab immunity
         if (event.getSource().getEntity() != null) {
-            var data = player.getData(net.dndats.hackersandslashers.common.setup.ModDataAttachments.PLAYER_COMBO_DATA);
+            var data = player.getData(ModDataAttachments.PLAYER_COMBO_DATA);
             if (data.isGrappling() && data.isGrappledToBack() && event.getSource().getEntity().getId() == data.getGrappledTargetId()) {
                 event.setCanceled(true);
             }
@@ -480,6 +480,7 @@ public class CombatParkourManager {
                 state.dashStartTick = localPlayer.tickCount;
                 if (!player.onGround()) {
                     state.hasPerformedAirDash = true;
+                    state.hasJumpedFromGround = true;
                 }
             }
 
@@ -513,6 +514,7 @@ public class CombatParkourManager {
                 state.rollStartTick = localPlayer.tickCount;
                 if (!player.onGround()) {
                     state.hasPerformedAirRoll = true;
+                    state.hasJumpedFromGround = true;
                 }
             }
 
@@ -529,6 +531,34 @@ public class CombatParkourManager {
      */
     private static void cancelAttack(Player player) {
         ComboManager.performFeint(player);
+    }
+
+    /**
+     * Interrupts any active aerial parkour maneuver (air dash, air roll, or vault),
+     * synchronizing dodge cancellation with the server, clearing action layer animation,
+     * and setting aerial attack eligibility.
+     *
+     * @param player The player canceling the aerial maneuver.
+     */
+    public static void interruptAerialParkour(Player player) {
+        if (player == null) return;
+        ClientCombatState state = ComboManager.getState(player);
+        if (state != null) {
+            state.isDashing = false;
+            state.isRolling = false;
+            state.dashStartTick = -1;
+            state.rollStartTick = -1;
+            state.vaultAnimStartTick = -1;
+            state.hasJumpedFromGround = true;
+
+            Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+
+            var playerData = player.getData(ModDataAttachments.IS_DODGING);
+            if (playerData.getIsDodging()) {
+                playerData.setDodging(false);
+                PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
+            }
+        }
     }
 
     private static boolean shouldDodgeDamage(DamageSource source) {
@@ -698,6 +728,7 @@ public class CombatParkourManager {
         if (state != null) {
             state.hasPerformedAirRoll = false;
             state.hasPerformedAirDash = false;
+            state.hasJumpedFromGround = true;
         }
     }
 
@@ -765,6 +796,7 @@ public class CombatParkourManager {
             state.vaultTiltX = tiltX;
             state.vaultTiltZ = tiltZ;
             state.vaultAnimStartTick = player.tickCount;
+            state.hasJumpedFromGround = true;
         }
     }
 

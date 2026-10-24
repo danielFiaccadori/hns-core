@@ -1,11 +1,10 @@
 package net.dndats.hackersandslashers.datapacks.loaders;
 
-import net.dndats.hackersandslashers.datapacks.models.*;
-
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.datapacks.models.MobModifiersOverride;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -16,6 +15,9 @@ import org.jetbrains.annotations.NotNull;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Reload listener responsible for loading and resolving prioritized mob behavior overrides from datapacks.
+ */
 public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener {
 
     public static final Gson GSON = new GsonBuilder().create();
@@ -42,10 +44,7 @@ public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener 
         resourceLocationJsonElementMap.forEach((fileId, json) -> {
             try {
                 MobModifiersOverride newOverride = MobModifiersOverride.fromJson(json.getAsJsonObject());
-
-                // LOG
-                HackersAndSlashers.LOGGER.info("Override carregado com prioridade {}", newOverride.priority);
-                // LOG
+                HackersAndSlashers.LOGGER.info("Mob override loaded with priority {}", newOverride.priority);
 
                 MobModifiersOverride existingCandidate = candidates.get(fileId);
 
@@ -54,10 +53,9 @@ public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener 
                 }
 
             } catch (Exception e) {
-                FancyLogger.log(e);
+                FancyLogger.recordDatapackError("MOB_BEHAVIOR_PARSE", fileId.toString(), "JSON parsing error: " + e.getMessage(), "Check mob behavior override syntax.");
             }
         });
-
 
         this.finalOverrides.clear();
         this.finalOverrides.putAll(candidates);

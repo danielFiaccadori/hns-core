@@ -1,21 +1,27 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.common.data.WeaponStatsData;
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
-import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponCategory;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponMaterial;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
+import net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.models.FightStyle;
+import net.dndats.hackersandslashers.datapacks.models.StancesData;
+import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -25,6 +31,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -34,12 +42,13 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 import java.util.Objects;
-import net.minecraft.world.effect.MobEffects;
 
 
 public class ItemHelper {
@@ -126,7 +135,7 @@ public class ItemHelper {
     }
 
     public static WeaponStatOverride resolvePresetStats(ItemStack stack, Player player) {
-        if (stack.isEmpty() || (!isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack))) {
+        if (stack.isEmpty()) {
             return getFightStyleOverride(player);
         }
 
@@ -151,7 +160,7 @@ public class ItemHelper {
                 if (override.target != null) {
                     for (String t : override.target) {
                         if (t.startsWith("#")) {
-                            net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse(t.substring(1)));
+                            TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(t.substring(1)));
                             if (stack.is(tagKey)) {
                                 specific = override;
                                 break;
@@ -162,9 +171,9 @@ public class ItemHelper {
                 if (specific != null) break;
             }
         }
-        
-        if (specific != null) {
-            RESOLVED_PRESETS_CACHE.put(item, specific);
+
+        if (specific == null && !isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack)) {
+            return null;
         }
 
         WeaponStyle style = null;
@@ -191,19 +200,19 @@ public class ItemHelper {
         }
         return finalStats;
     }
-    
+
     private static WeaponStatOverride getFightStyleOverride(Player player) {
-        if (player == null) {
-            player = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
+        if (player == null && FMLEnvironment.dist.isClient()) {
+            player = ClientUtils.getClientPlayer();
         }
-        
-        net.dndats.hackersandslashers.datapacks.models.FightStyle activeStyle = null;
-        
+
+        FightStyle activeStyle = null;
+
         if (player != null) {
-            for (net.dndats.hackersandslashers.datapacks.models.FightStyle style : net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader.INSTANCE.fightStyles.values()) {
+            for (FightStyle style : FightStyleLoader.INSTANCE.fightStyles.values()) {
                 for (String trigger : style.triggerItems) {
                     if (trigger.startsWith("#")) {
-                        net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse(trigger.substring(1)));
+                        TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(trigger.substring(1)));
                         for (ItemStack armor : player.getArmorSlots()) {
                             if (armor.is(tagKey)) {
                                 if (activeStyle == null || style.priority > activeStyle.priority) {
@@ -224,21 +233,22 @@ public class ItemHelper {
                 }
             }
         }
-        
+
         if (activeStyle != null) {
             return activeStyle.toOverride();
         }
-        
+
         ResourceLocation defaultId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "punches");
-        net.dndats.hackersandslashers.datapacks.models.FightStyle defaultStyle = net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader.INSTANCE.getStyle(defaultId);
+        FightStyle defaultStyle = FightStyleLoader.INSTANCE.getStyle(defaultId);
         if (defaultStyle != null) {
             return defaultStyle.toOverride();
         }
-        
+
         return null;
     }
 
     public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {
+        if (stack1.isEmpty() && stack2.isEmpty()) return true;
         if (stack1.isEmpty() || stack2.isEmpty()) return false;
         return WeaponStyle.identify(stack1).equals(WeaponStyle.identify(stack2));
     }
@@ -268,6 +278,7 @@ public class ItemHelper {
     }
 
     public static boolean isRangedWeapon(ItemStack item) {
+        if (item == null || item.isEmpty()) return false;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
         WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
@@ -275,10 +286,16 @@ public class ItemHelper {
             return override.weaponCategory.equals(WeaponCategory.RANGED);
         }
 
+        WeaponStyle style = WeaponStyle.identify(item);
+        if (style == WeaponStyle.BOW || style == WeaponStyle.CROSSBOW) {
+            return true;
+        }
+
         return item.getItem() instanceof ProjectileWeaponItem;
     }
 
     public static boolean isShield(ItemStack item) {
+        if (item == null || item.isEmpty()) return false;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
         WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
@@ -286,10 +303,14 @@ public class ItemHelper {
             return override.weaponStyle.equals(WeaponStyle.SHIELD);
         }
 
-        return WeaponStyle.identify(item).equals(WeaponStyle.SHIELD);
+        return WeaponStyle.identify(item).equals(WeaponStyle.SHIELD) || item.getItem() instanceof ShieldItem;
     }
 
     public static boolean isMeleeWeapon(ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return false;
+        }
+
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
         WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
 
@@ -297,19 +318,23 @@ public class ItemHelper {
             return override.weaponCategory.equals(WeaponCategory.MELEE);
         }
 
-        boolean hasAttackDamageAttribute = item.getAttributeModifiers().modifiers().stream()
-                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED || entry.attribute() == Attributes.ATTACK_DAMAGE);
-
-        if (!hasAttackDamageAttribute) {
-            return false;
-        }
-
         WeaponStyle style = WeaponStyle.identify(item);
-        if (style != WeaponStyle.UNKNOWN && !style.equals(WeaponStyle.BOW) && !style.equals(WeaponStyle.CROSSBOW)) {
+        if (style != WeaponStyle.UNKNOWN && !style.equals(WeaponStyle.BOW) && !style.equals(WeaponStyle.CROSSBOW) && !style.equals(WeaponStyle.SHIELD)) {
             return true;
         }
 
-        return getItemCategory(item).equals(ItemCategory.WEAPON) || getItemCategory(item).equals(ItemCategory.WEAPON_TOOL);
+        if (getItemCategory(item).equals(ItemCategory.WEAPON) || getItemCategory(item).equals(ItemCategory.WEAPON_TOOL)) {
+            return true;
+        }
+
+        ItemAttributeModifiers modifiers = item.get(DataComponents.ATTRIBUTE_MODIFIERS);
+        if (modifiers != null) {
+            return modifiers.modifiers().stream().anyMatch(entry ->
+                    entry.attribute().equals(Attributes.ATTACK_SPEED) || entry.attribute().equals(Attributes.ATTACK_DAMAGE)
+            );
+        }
+
+        return false;
     }
 
     public static ItemCategory getItemCategory(ItemStack itemStack) {
@@ -346,7 +371,7 @@ public class ItemHelper {
     // Attribute Getters
 
     public static WeaponStatsData getOrCalculateWeaponStats(ItemStack stack, Player player) {
-        boolean isClient = player.level().isClientSide();
+        boolean isClient = player != null && player.level().isClientSide();
 
         if (stack.has(ModDataComponents.WEAPON_STATS.get())) {
             return stack.get(ModDataComponents.WEAPON_STATS.get());
@@ -362,11 +387,21 @@ public class ItemHelper {
                 range = override.weaponAttributes.attackRange;
             }
         }
-        float crit = (override != null && override.weaponAttributes != null && override.weaponAttributes.criticalMultiplier != null) ? override.weaponAttributes.criticalMultiplier : 1.2f;
 
-        PiercingStats pierceStats = DamageManager.calculatePiercingStats(stack, player);
-        float armPen = (override != null && override.weaponAttributes != null && override.weaponAttributes.armorPenetration != null) ? override.weaponAttributes.armorPenetration : pierceStats.armorPenetration;
-        float lethality = (override != null && override.weaponAttributes != null && override.weaponAttributes.lethality != null) ? override.weaponAttributes.lethality : pierceStats.lethality;
+        float crit = 0.0f;
+        float armPen = 0.0f;
+        float lethality = 0.0f;
+
+        if (override != null) {
+            Double c = override.getAttributeAmount(ModAttributes.CRITICAL_MULTIPLIER.getId());
+            if (c != null) crit = c.floatValue();
+
+            Double a = override.getAttributeAmount(ModAttributes.ARMOR_PENETRATION.getId());
+            if (a != null) armPen = a.floatValue();
+
+            Double l = override.getAttributeAmount(ModAttributes.LETHALITY.getId());
+            if (l != null) lethality = l.floatValue();
+        }
 
         WeaponStatsData newData = new WeaponStatsData(range, crit, armPen, lethality);
 
@@ -377,7 +412,7 @@ public class ItemHelper {
         return newData;
     }
 
-    public static net.dndats.hackersandslashers.datapacks.models.StancesData getStances(ItemStack stack) {
+    public static StancesData getStances(ItemStack stack) {
         WeaponStatOverride preset = resolvePresetStats(stack);
         if (preset != null && preset.stances != null) {
             return preset.stances;

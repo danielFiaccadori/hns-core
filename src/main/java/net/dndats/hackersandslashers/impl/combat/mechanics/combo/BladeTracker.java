@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
+import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketBroadcastAttackTrail;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketCutCobweb;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPerformAttack;
@@ -514,11 +515,19 @@ public class BladeTracker {
                             double finalY = exactHitPos.y;
                             double finalZ = exactHitPos.z;
 
-                            if (currentShape == HitType.SMASH || currentShape == HitType.SLAM) {
+                            ClientCombatState combatState = ComboManager.getState(player);
+                            boolean isJumpAttack = combatState != null && combatState.isJumpAttack;
+
+                            if (currentShape == HitType.SMASH || currentShape == HitType.SLAM || isJumpAttack) {
                                 player.setDeltaMovement(player.getDeltaMovement().x, 0.1, player.getDeltaMovement().z);
 
                                 double dropHeight = Math.max(0, startY - player.getY());
                                 float radius = 1.5f + (float) dropHeight * 0.5f;
+
+                                // Trigger dynamic ground slam screen shake capped within comfortable limits
+                                float shakeIntensity = Math.min(2.8f, 1.2f + (float) dropHeight * 0.15f);
+                                int shakeDuration = Math.min(10, 6 + (int) (dropHeight * 0.35f));
+                                CameraEffects.triggerCameraShake(shakeDuration, shakeIntensity);
 
                                 PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(finalX, finalY, finalZ, radius, currentImpactSounds));
                                 PacketDistributor.sendToServer(new C2S_PacketTriggerGroundSlam(shockwavePos));

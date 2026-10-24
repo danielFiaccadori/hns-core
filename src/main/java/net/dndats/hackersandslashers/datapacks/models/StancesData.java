@@ -2,10 +2,17 @@ package net.dndats.hackersandslashers.datapacks.models;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.player.Player;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Data model representing weapon stance animations across perspectives (first-person and third-person).
+ */
 public class StancesData {
 
         public static class StanceAnimation {
@@ -100,12 +107,12 @@ public class StancesData {
             if (hasUltimateStance(player) && onUltimateStance.containsKey(key)) return onUltimateStance.get(key).get(isFirstPerson);
 
             if (player != null) {
-                boolean dual = net.dndats.hackersandslashers.utils.helper.ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
+                boolean dual = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
                 if (dual && dualHanded.containsKey(key)) return dualHanded.get(key).get(isFirstPerson);
                 
                 boolean offhandEmpty = player.getOffhandItem().isEmpty();
-                net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride mainStats = net.dndats.hackersandslashers.utils.helper.ItemHelper.resolvePresetStats(player.getMainHandItem());
-                boolean isTwoHanded = mainStats != null && mainStats.handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED && offhandEmpty;
+                WeaponStatOverride mainStats = ItemHelper.resolvePresetStats(player.getMainHandItem());
+                boolean isTwoHanded = mainStats != null && mainStats.handedness == WeaponHandedness.TWO_HANDED && offhandEmpty;
                 
                 if (isTwoHanded && twoHanded.containsKey(key)) return twoHanded.get(key).get(isFirstPerson);
                 if (!isTwoHanded && oneHanded.containsKey(key)) return oneHanded.get(key).get(isFirstPerson);
@@ -115,11 +122,11 @@ public class StancesData {
 
 
         private boolean hasUltimateStance(Player player) {
-            return player != null && !onUltimateStance.isEmpty() && net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.isUltimateActive(player);
+            return player != null && !onUltimateStance.isEmpty() && UltimateManager.isUltimateActive(player);
         }
 
         private boolean isMounted(Player player) {
-            return player != null && net.dndats.hackersandslashers.utils.helper.PlayerHelper.isMounted(player);
+            return player != null && PlayerHelper.isMounted(player);
         }
 
         /**
@@ -245,6 +252,18 @@ public class StancesData {
             String anim = getContextualAnim(player, isFirstPerson, "onParry", onParry);
             if (anim == null && isFirstPerson) return getOnIdle(player, true);
             return anim;
+        }
+
+        /**
+         * Returns the explicitly defined parry animation for the given perspective,
+         * without falling back to idle. Returns {@code null} if no animation was configured.
+         *
+         * @param player the player performing the parry
+         * @param isFirstPerson true if requesting the first-person variant
+         * @return the parry animation identifier, or null if not explicitly defined
+         */
+        public String getExplicitOnParry(Player player, boolean isFirstPerson) {
+            return getContextualAnim(player, isFirstPerson, "onParry", onParry);
         }
 
         public String getOnParryHit(Player player) {

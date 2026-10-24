@@ -53,7 +53,12 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ArmorItem;
@@ -241,6 +246,30 @@ public class ClientHandler {
                     reachElements.add(new TooltipElement.TextElement(buildStatText(String.format(Locale.US, "%.1f", totalReach), "Attack Reach", false)));
                     advancedElements.add(Either.right(new StatTooltipComponent(reachElements)));
                     hiddenStatsCount++;
+                }
+
+                if (override != null && override.attributes != null) {
+                    for (WeaponStatOverride.PresetAttributeModifier mod : override.attributes) {
+                        if (mod.attribute.equals(ModAttributes.CRITICAL_MULTIPLIER.getId())
+                                || mod.attribute.equals(ModAttributes.ARMOR_PENETRATION.getId())
+                                || mod.attribute.equals(ModAttributes.LETHALITY.getId())
+                                || mod.attribute.equals(ModAttributes.ATTACK_REACH.getId())
+                                || mod.attribute.equals(Attributes.ATTACK_DAMAGE.getKey().location())
+                                || mod.attribute.equals(Attributes.ATTACK_SPEED.getKey().location())) {
+                            continue;
+                        }
+                        var holderOpt = BuiltInRegistries.ATTRIBUTE.getHolder(mod.attribute);
+                        if (holderOpt.isPresent()) {
+                            String name = Component.translatable(holderOpt.get().value().getDescriptionId()).getString();
+                            String prefix = mod.amount >= 0 ? "+" : "";
+                            String valueStr = prefix + (mod.operation == AttributeModifier.Operation.ADD_VALUE ? String.format(Locale.US, "%.1f", mod.amount) : String.format(Locale.US, "%.1f%%", mod.amount * 100));
+                            List<TooltipElement> customElements = new ArrayList<>();
+                            customElements.add(new TooltipElement.ImageElement(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/gui/icons/pen.png"), 9, 9));
+                            customElements.add(new TooltipElement.TextElement(buildStatText(valueStr, name, false)));
+                            advancedElements.add(Either.right(new StatTooltipComponent(customElements)));
+                            hiddenStatsCount++;
+                        }
+                    }
                 }
                 
                 if (hiddenStatsCount > 0) {

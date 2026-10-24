@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 public class FancyLoggerTest {
 
     @Test
@@ -30,7 +32,7 @@ public class FancyLoggerTest {
         System.out.println(formattedBox);
 
         // Verify required visual and diagnostic components
-        Assertions.assertTrue(formattedBox.contains("[!] HACKERS 'N SLASHERS - COMBAT EXCEPTION"), "Box must contain title");
+        Assertions.assertTrue(formattedBox.contains("(!) HACKERS 'N SLASHERS - EXCEPTION"), "Box must contain title");
         Assertions.assertTrue(formattedBox.contains("ComboManager -> handleFinisher"), "Box must contain method context");
         Assertions.assertTrue(formattedBox.contains("ComboManager.java:188"), "Box must contain source code location");
         Assertions.assertTrue(formattedBox.contains("NullPointerException"), "Box must contain error type");
@@ -45,5 +47,33 @@ public class FancyLoggerTest {
             Assertions.assertNotNull(comment);
             Assertions.assertFalse(comment.isBlank());
         }
+    }
+
+    @Test
+    @DisplayName("Verify datapack diagnostics report box formatting")
+    public void testDatapackReportBox() {
+        FancyLogger.DatapackIssue errorIssue = new FancyLogger.DatapackIssue(
+                FancyLogger.IssueSeverity.ERROR,
+                "PRESET",
+                "irons_spellbooks:presets/pyrium_staff",
+                "Referenced move does not exist: staff_attack_1",
+                "Ensure move definition exists in data/irons_spellbooks/moves/"
+        );
+        FancyLogger.DatapackIssue warnIssue = new FancyLogger.DatapackIssue(
+                FancyLogger.IssueSeverity.WARN,
+                "MOVE",
+                "hackersandslashers:moves/broken_swing",
+                "Missing animation property",
+                "Specify a valid animation ID"
+        );
+
+        String reportBox = FancyLogger.formatDatapackReportBox(List.of(errorIssue, warnIssue));
+        System.out.println(reportBox);
+
+        Assertions.assertTrue(reportBox.contains("(!) HACKERS 'N SLASHERS - DATAPACK DIAGNOSTICS"));
+        Assertions.assertTrue(reportBox.contains("[ERROR] [PRESET] irons_spellbooks:presets/pyrium_staff"));
+        Assertions.assertTrue(reportBox.contains("Referenced move does not exist: staff_attack_1"));
+        Assertions.assertTrue(reportBox.contains("[WARN] [MOVE] hackersandslashers:moves/broken_swing"));
+        Assertions.assertTrue(reportBox.contains("Suggestion: Specify a valid animation ID"));
     }
 }

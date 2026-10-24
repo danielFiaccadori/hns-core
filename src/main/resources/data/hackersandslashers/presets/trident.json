@@ -1,5 +1,8 @@
 {
     "weaponStyle": "TRIDENT",
+    "attributes": {
+        "hackersandslashers:critical_multiplier": 1.45
+    },
     "handling": {
         "weight": 0.5,
         "weapon_inertia_tilt": 2,
@@ -67,6 +70,7 @@
                     "haste": "1.25",
                     "trailParticle": "hackersandslashers:trail_thrust",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_trident_strong_thrust",
                         "haste": "1.75",
                         "charge_animation": "hackersandslashers:charge_generic_oh",

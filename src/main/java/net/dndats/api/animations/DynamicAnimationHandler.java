@@ -26,8 +26,13 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
+/**
+ * Client-side animation handler responsible for dynamically updating player poses,
+ * defense stances, and first-person weapon handling each client tick.
+ */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class DynamicAnimationHandler {
 
@@ -53,7 +58,7 @@ public class DynamicAnimationHandler {
         handleItemUseEnd(event.getEntity(), event.getItem());
     }
     
-    private static void handleItemUseEnd(net.minecraft.world.entity.LivingEntity entity, ItemStack stack) {
+    private static void handleItemUseEnd(LivingEntity entity, ItemStack stack) {
         if (entity instanceof Player player && player.level().isClientSide()) {
             StancesData stances = ItemHelper.getStances(stack);
             if (stances != null) {
@@ -139,6 +144,11 @@ public class DynamicAnimationHandler {
         var defenseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.DEFENSE_LAYER);
         if (defenseLayer instanceof HnSPlayerDefenseController defCtrl) {
             isDefending = defCtrl.isActive() && defCtrl.currentAnim != null && !defCtrl.currentAnim.getPath().equals("idle");
+            if (customIdle != null && customIdle.handling != null) {
+                defCtrl.cameraModifier.handlingData = customIdle.handling;
+            } else {
+                defCtrl.cameraModifier.handlingData = new WeaponStatOverride.WeaponHandlingData();
+            }
         }
         
         boolean isAction = false;
@@ -241,7 +251,11 @@ public class DynamicAnimationHandler {
             animPathFp = "idle";
         } else if (isCrouching && isDefending) {
             animPathTp = "idle";
+            animPathFp = "idle";
+        } else if (isDefending) {
+            animPathFp = "idle";
         }
+
         if (animPathTp == null) animPathTp = "idle";
         
         ResourceLocation targetAnimTp = animPathTp.contains(":") ? ResourceLocation.parse(animPathTp) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPathTp);
@@ -269,7 +283,7 @@ public class DynamicAnimationHandler {
         if (customIdle != null && customIdle.handling != null) {
             fpPoseLayer.cameraModifier.handlingData = customIdle.handling;
         } else {
-            fpPoseLayer.cameraModifier.handlingData = new net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.WeaponHandlingData();
+            fpPoseLayer.cameraModifier.handlingData = new WeaponStatOverride.WeaponHandlingData();
         }
 
         boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();

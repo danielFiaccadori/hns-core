@@ -5,6 +5,7 @@ import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
+import net.dndats.hackersandslashers.client.utils.ShaderHelper;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
@@ -210,8 +211,8 @@ public class FirstPersonCameraModifier extends AbstractModifier {
 
             if (player != null && player == mc.player && mc.options.getCameraType().isFirstPerson()) {
 
-                // Skip all camera transforms during inventory preview render
-                if (InventoryRenderFlag.isRenderingInventory) {
+                // Skip all camera transforms during inventory preview render or shader shadow pass
+                if (InventoryRenderFlag.isRenderingInventory || ShaderHelper.isShadowPass()) {
                     return bone;
                 }
 
@@ -278,8 +279,8 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 // This is what eliminates jitter — no jumping between smooth and raw.
                 float usedYawRad = Mth.lerp(partialTick, prevSmoothYawDiffRad, smoothYawDiffRad);
                 float usedPitchRad = Mth.lerp(partialTick, prevSmoothPitchRad, smoothPitchRad);
-                float usedPushbackBack = isCombatAction ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackBack, smoothPushbackBack);
-                float usedPushbackInward = isCombatAction ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackInward, smoothPushbackInward);
+                float usedPushbackBack = isAttacking ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackBack, smoothPushbackBack);
+                float usedPushbackInward = isAttacking ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackInward, smoothPushbackInward);
                 float usedCrouchOffset = Mth.lerp(partialTick, prevSmoothCrouchOffset, smoothCrouchOffset);
 
                 // ── Real Camera Angular Velocity (Frame-to-Frame Mouse Delta) ────
@@ -454,8 +455,8 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     bone.setPosX(bone.getPosX() + tuckInUnits + totalSwayX);
                     bone.setPosY(bone.getPosY() + armSwayY + usedCrouchOffset);
 
-                    // Tucking closes the outward yaw flare (ARM_OUTWARD_YAW_RAD is +10 deg)
-                    float effectiveOutward = ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
+                    // Tucking closes the outward yaw flare (ARM_OUTWARD_YAW_RAD is +10 deg, disabled during combat actions)
+                    float effectiveOutward = isCombatAction ? 0.0f : ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
                     bone.setRotY(bone.getRotY() + effectiveOutward + armYawLagRad);
                     bone.setRotX(bone.getRotX() + armPitchLagRad);
                     bone.setRotZ(bone.getRotZ() + armRollLagRad);
@@ -466,7 +467,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     bone.setPosX(bone.getPosX() - tuckInUnits + totalSwayX);
                     bone.setPosY(bone.getPosY() + armSwayY + usedCrouchOffset);
 
-                    float effectiveOutward = ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
+                    float effectiveOutward = isCombatAction ? 0.0f : ARM_OUTWARD_YAW_RAD * (1.0f - tuckRatio * 1.6f);
                     bone.setRotY(bone.getRotY() - effectiveOutward + armYawLagRad);
                     bone.setRotX(bone.getRotX() + armPitchLagRad);
                     bone.setRotZ(bone.getRotZ() + armRollLagRad);

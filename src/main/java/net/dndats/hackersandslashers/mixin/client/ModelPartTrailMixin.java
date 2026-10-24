@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.animations.ActiveRenderEntity;
 import net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager;
 import net.dndats.hackersandslashers.client.animations.ModelPartCache;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
@@ -140,7 +141,8 @@ public class ModelPartTrailMixin {
                 
                 boolean isLeftHand = matchedBoneName != null && matchedBoneName.toLowerCase().contains("left");
                 
-                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, trailColor, false, isLeftHand, lifetime, currentMove.trailParticle, currentMove.visuals.getTrailThickness());
+                HitType hitType = currentMove.hitType != null ? currentMove.hitType : HitType.SLASH;
+                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, trailColor, false, isLeftHand, lifetime, currentMove.trailParticle, currentMove.visuals.getTrailThickness(), hitType);
 
                 boolean shouldSpawnImpact = false;
                 if (!isPlayer) {
@@ -151,13 +153,13 @@ public class ModelPartTrailMixin {
                 }
                 
                 if (shouldSpawnImpact) {
-                    net.minecraft.world.entity.player.Player localPlayer = Minecraft.getInstance().player;
+                    Player localPlayer = Minecraft.getInstance().player;
                     if (localPlayer != null) {
                         AABB playerBox = localPlayer.getBoundingBox().inflate(0.5);
-                        Vec3 segStart = new net.minecraft.world.phys.Vec3(worldStart.x, worldStart.y, worldStart.z);
-                        Vec3 segEnd = new net.minecraft.world.phys.Vec3(worldEnd.x, worldEnd.y, worldEnd.z);
+                        Vec3 segStart = new Vec3(worldStart.x, worldStart.y, worldStart.z);
+                        Vec3 segEnd = new Vec3(worldEnd.x, worldEnd.y, worldEnd.z);
                         
-                        net.minecraft.world.phys.Vec3 hitPos = null;
+                        Vec3 hitPos = null;
                         if (playerBox.contains(segEnd)) {
                             hitPos = segEnd;
                         } else if (playerBox.contains(segStart)) {

@@ -1,5 +1,9 @@
 {
     "weaponStyle": "RAPIER",
+    "attributes": {
+        "hackersandslashers:armor_penetration": 20.0,
+        "hackersandslashers:critical_multiplier": 1.85
+    },
     "parryParticle": "hackersandslashers:trail_parry",
     "handling": {
         "weight": 0.5,
@@ -92,6 +96,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
@@ -131,6 +136,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
@@ -170,6 +176,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
@@ -209,6 +216,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_rapier_thrust",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",

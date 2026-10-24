@@ -10,7 +10,12 @@ import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 
 
@@ -152,6 +157,71 @@ public class WeaponStatOverride {
         public Float bashKnockbackMultiplier = null;
     }
 
+    /**
+     * Represents an attribute modifier entry defined in presets or item overrides.
+     * Supports flat values, percentage modifiers, and custom equipment slots.
+     */
+    public static class PresetAttributeModifier {
+        public ResourceLocation attribute;
+        public double amount;
+        public AttributeModifier.Operation operation = AttributeModifier.Operation.ADD_VALUE;
+        public EquipmentSlotGroup slot = EquipmentSlotGroup.MAINHAND;
+
+        public PresetAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
+            this.attribute = attribute;
+            this.amount = amount;
+            this.operation = operation;
+            this.slot = slot;
+        }
+
+        public static PresetAttributeModifier fromJson(String key, JsonElement element) {
+            ResourceLocation attrId = ResourceLocation.parse(key);
+            if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
+                return new PresetAttributeModifier(attrId, element.getAsDouble(), AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND);
+            } else if (element.isJsonObject()) {
+                JsonObject obj = element.getAsJsonObject();
+                double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
+                AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
+                EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
+                return new PresetAttributeModifier(attrId, amount, op, slot);
+            }
+            return null;
+        }
+
+        public static PresetAttributeModifier fromJson(JsonObject obj) {
+            if (!obj.has("attribute")) return null;
+            ResourceLocation attrId = ResourceLocation.parse(obj.get("attribute").getAsString());
+            double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
+            AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
+            EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
+            return new PresetAttributeModifier(attrId, amount, op, slot);
+        }
+
+        public static AttributeModifier.Operation parseOperation(String op) {
+            if (op == null) return AttributeModifier.Operation.ADD_VALUE;
+            return switch (op.toLowerCase()) {
+                case "add_multiplied_base", "multiply_base" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+                case "add_multiplied_total", "multiply_total" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+                default -> AttributeModifier.Operation.ADD_VALUE;
+            };
+        }
+
+        public static EquipmentSlotGroup parseSlot(String slot) {
+            if (slot == null) return EquipmentSlotGroup.MAINHAND;
+            return switch (slot.toLowerCase()) {
+                case "offhand" -> EquipmentSlotGroup.OFFHAND;
+                case "hand" -> EquipmentSlotGroup.HAND;
+                case "head" -> EquipmentSlotGroup.HEAD;
+                case "chest" -> EquipmentSlotGroup.CHEST;
+                case "legs" -> EquipmentSlotGroup.LEGS;
+                case "feet" -> EquipmentSlotGroup.FEET;
+                case "armor" -> EquipmentSlotGroup.ARMOR;
+                case "any" -> EquipmentSlotGroup.ANY;
+                default -> EquipmentSlotGroup.MAINHAND;
+            };
+        }
+    }
+
     public static class ProgressionScalingData {
         public static class AttributeScalingConfig {
             public float incrementPerLevel = 0.0f;
@@ -185,6 +255,20 @@ public class WeaponStatOverride {
      * Nested combat attributes (crit, range, penetration).
      */
     public WeaponAttributes weaponAttributes = null;
+
+    /**
+     * Configured attribute modifiers applied to weapons using this preset or override.
+     */
+    public List<PresetAttributeModifier> attributes = new ArrayList<>();
+
+    public Double getAttributeAmount(ResourceLocation attrId) {
+        for (PresetAttributeModifier mod : attributes) {
+            if (mod.attribute.equals(attrId)) {
+                return mod.amount;
+            }
+        }
+        return null;
+    }
 
     /**
      * Scaling configuration for attributes based on the weapon's level.
@@ -421,6 +505,17 @@ public class WeaponStatOverride {
             merged.weaponAttributes.bashKnockbackMultiplier = (this.weaponAttributes != null && this.weaponAttributes.bashKnockbackMultiplier != null) ? this.weaponAttributes.bashKnockbackMultiplier : (fallback.weaponAttributes != null ? fallback.weaponAttributes.bashKnockbackMultiplier : null);
         }
 
+        if (!this.attributes.isEmpty() || !fallback.attributes.isEmpty()) {
+            Map<String, PresetAttributeModifier> mergedAttrs = new LinkedHashMap<>();
+            for (PresetAttributeModifier mod : fallback.attributes) {
+                mergedAttrs.put(mod.attribute.toString() + "@" + mod.slot.getSerializedName(), mod);
+            }
+            for (PresetAttributeModifier mod : this.attributes) {
+                mergedAttrs.put(mod.attribute.toString() + "@" + mod.slot.getSerializedName(), mod);
+            }
+            merged.attributes = new ArrayList<>(mergedAttrs.values());
+        }
+
         merged.scale_override = this.scale_override != null ? this.scale_override : fallback.scale_override;
         merged.offset_x = this.offset_x != null ? this.offset_x : fallback.offset_x;
         merged.offset_y = this.offset_y != null ? this.offset_y : fallback.offset_y;
@@ -536,20 +631,50 @@ public class WeaponStatOverride {
             override.handling = WeaponHandlingData.fromJson(json.getAsJsonObject("handling"));
         }
 
+        if (json.has("attributes")) {
+            JsonElement attrElem = json.get("attributes");
+            if (attrElem.isJsonObject()) {
+                JsonObject attrObj = attrElem.getAsJsonObject();
+                for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
+                    PresetAttributeModifier mod = PresetAttributeModifier.fromJson(entry.getKey(), entry.getValue());
+                    if (mod != null) {
+                        override.attributes.add(mod);
+                    }
+                }
+            } else if (attrElem.isJsonArray()) {
+                for (JsonElement itemElem : attrElem.getAsJsonArray()) {
+                    if (itemElem.isJsonObject()) {
+                        PresetAttributeModifier mod = PresetAttributeModifier.fromJson(itemElem.getAsJsonObject());
+                        if (mod != null) {
+                            override.attributes.add(mod);
+                        }
+                    }
+                }
+            }
+        }
+
         if (json.has("weaponAttributes")) {
             JsonObject attrJson = json.getAsJsonObject("weaponAttributes");
             override.weaponAttributes = new WeaponAttributes();
             if (attrJson.has("criticalMultiplier")) {
-                override.weaponAttributes.criticalMultiplier = attrJson.get("criticalMultiplier").getAsFloat();
+                float val = attrJson.get("criticalMultiplier").getAsFloat();
+                override.weaponAttributes.criticalMultiplier = val;
+                override.attributes.add(new PresetAttributeModifier(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "critical_multiplier"), val, AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND));
             }
             if (attrJson.has("attackRange")) {
-                override.weaponAttributes.attackRange = attrJson.get("attackRange").getAsFloat();
+                float val = attrJson.get("attackRange").getAsFloat();
+                override.weaponAttributes.attackRange = val;
+                override.attributes.add(new PresetAttributeModifier(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "attack_reach"), val, AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND));
             }
             if (attrJson.has("armorPenetration")) {
-                override.weaponAttributes.armorPenetration = attrJson.get("armorPenetration").getAsFloat();
+                float val = attrJson.get("armorPenetration").getAsFloat();
+                override.weaponAttributes.armorPenetration = val;
+                override.attributes.add(new PresetAttributeModifier(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "armor_penetration"), val, AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND));
             }
             if (attrJson.has("lethality")) {
-                override.weaponAttributes.lethality = attrJson.get("lethality").getAsFloat();
+                float val = attrJson.get("lethality").getAsFloat();
+                override.weaponAttributes.lethality = val;
+                override.attributes.add(new PresetAttributeModifier(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "lethality"), val, AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND));
             }
             if (attrJson.has("bashKnockbackMultiplier")) {
                 override.weaponAttributes.bashKnockbackMultiplier = attrJson.get("bashKnockbackMultiplier").getAsFloat();

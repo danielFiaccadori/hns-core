@@ -1,5 +1,8 @@
 {
     "weaponStyle": "STAFF",
+    "attributes": {
+        "hackersandslashers:critical_multiplier": 1.3
+    },
     "parryParticle": "hackersandslashers:trail_parry",
     "handling": {
         "weight": 0.5,
@@ -42,8 +45,6 @@
         "onDash": "hackersandslashers:hns_one_handed_dash",
         "onWalk": "hackersandslashers:hns_staff_walk",
         "onSprint": "hackersandslashers:hns_staff_sprint",
-        "onGrappleHold": "hackersandslashers:hns_one_handed_grapple",
-        "onGrappleMove": "hackersandslashers:hns_one_handed_grapple_move",
         "onParry": "hackersandslashers:hns_staff_parry",
         "onBash": "hackersandslashers:bash",
         "oneHanded": {},
@@ -72,6 +73,13 @@
                     "used_hand": "BOTH",
                     "trailParticle": "hackersandslashers:trail_slash_pole",
                     "sounds": {
+                        "swing": [
+                            {
+                                "sound": "hackersandslashers:staff_swing2",
+                                "pitch": 1.0,
+                                "volume": 1.0
+                            }
+                        ],
                         "impact": [
                             {
                                 "sound": "hackersandslashers:impact",
@@ -92,6 +100,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash_pole",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",
@@ -136,6 +145,7 @@
                     "haste": "1",
                     "trailParticle": "hackersandslashers:trail_slash_pole",
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "used_hand": "RIGHT",

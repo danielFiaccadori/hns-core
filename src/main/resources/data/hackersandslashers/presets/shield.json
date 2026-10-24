@@ -1,5 +1,8 @@
 {
     "weaponStyle": "SHIELD",
+    "attributes": {
+        "hackersandslashers:critical_multiplier": 1.1
+    },
     "handling": {
         "weight": 0.5,
         "weapon_inertia_tilt": 2,
@@ -42,7 +45,7 @@
                     "attack": "hackersandslashers:hnsattack_shield_attack",
                     "damage_multiplier": 1.0,
                     "knockback_multiplier": 2.0,
-                    "haste": 1,
+                    "haste": 0.75,
                     "energyCost": 2.0,
                     "attackMovespeedReduction": 0.8,
                     "trailParticle": "hackersandslashers:trail_shield",
@@ -76,7 +79,7 @@
                     "attack": "hackersandslashers:hnsattack_shield_attack",
                     "damage_multiplier": 1.0,
                     "knockback_multiplier": 2.0,
-                    "haste": 1,
+                    "haste": 0.75,
                     "used_hand": "RIGHT",
                     "energyCost": 2.0,
                     "attackMovespeedReduction": 0.8,
@@ -109,7 +112,7 @@
                     "attack": "hackersandslashers:hnsattack_shield_attack",
                     "damage_multiplier": 1.0,
                     "knockback_multiplier": 2.0,
-                    "haste": 1,
+                    "haste": 0.75,
                     "used_hand": "LEFT",
                     "energyCost": 2.0,
                     "attackMovespeedReduction": 0.8,

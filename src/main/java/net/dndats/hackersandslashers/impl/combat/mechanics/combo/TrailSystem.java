@@ -3,16 +3,20 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.client.utils.DistortionDirectMeshHelper;
 import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.config.ClientConfig;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import net.dndats.hackersandslashers.datapacks.models.TrailColor;
 import net.dndats.hackersandslashers.datapacks.models.TrailDefinition;
 import net.dndats.hackersandslashers.datapacks.models.TrailLayer;
 import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
+import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.Util;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -38,6 +42,18 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+/**
+ * Central client-side trail and VFX rendering system.
+ * Manages melee weapon trails, projectile ribbons, parry flashes,
+ * screen-aligned impact billboards, and terrain surface slicing trails.
+ * 
+ * Some utilities from this class have been moved to:
+ * @link TrailRenderingHelper.java
+ * 
+ * Also, you can find the trail points at:
+ * @link TrailPoint.java
+ */
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class TrailSystem {
@@ -104,18 +120,27 @@ public class TrailSystem {
             float scaleMultiplierX,
             float scaleMultiplierZ,
             TrailLayer.TrailParticleConfig particles,
-            TrailLayer.TrailAnimationConfig animation
+            TrailLayer.TrailAnimationConfig animation,
+            float airResistance
     ) {
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, null);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, null, 0.0f);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, 0.0f);
+        }
+
+        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation, float airResistance) {
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, airResistance);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, null);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, null, 0.0f);
+        }
+
+        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation) {
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, 0.0f);
         }
 
         public float scaleMultiplier() {
@@ -218,9 +243,10 @@ public class TrailSystem {
         public final List<LayerState> thicknessLayers;
         public final WeaponTrailOverride trailOverride;
         public final Float thickness;
+        public final HitType hitType;
         public boolean sealed = false; // When true, no new points are accepted (trail just fades out)
 
-        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness) {
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType) {
             this.color = color;
             this.isMirrored = isMirrored;
             this.isLeftHand = isLeftHand;
@@ -230,6 +256,11 @@ public class TrailSystem {
             this.thicknessLayers = thicknessLayers;
             this.trailOverride = trailOverride;
             this.thickness = thickness;
+            this.hitType = hitType != null ? hitType : HitType.SLASH;
+        }
+
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness) {
+            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, HitType.SLASH);
         }
     }
 
@@ -241,9 +272,9 @@ public class TrailSystem {
         for (int i = instances.size() - 1; i >= 0; i--) {
             TrailInstance inst = instances.get(i);
             if (inst.isLeftHand == isLeftHand) {
-                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.thicknessLayers != null ? new ArrayList<>(inst.thicknessLayers) : new ArrayList<>(), inst.trailOverride, inst.thickness);
+                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.thicknessLayers != null ? new ArrayList<>(inst.thicknessLayers) : new ArrayList<>(), inst.trailOverride, inst.thickness, inst.hitType);
                 for (TrailPoint p : inst.points) {
-                    clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp()));
+                    clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp(), p.entityOrigin() != null ? new Vector3f(p.entityOrigin()) : null, p.entityYaw()));
                 }
                 return clone;
             }
@@ -261,8 +292,13 @@ public class TrailSystem {
         public final boolean isLeftHand;
         public final ResourceLocation texture;
         public final int color;
+        public final boolean screenAligned;
 
         public ImpactParticleInstance(Vector3f pos, Vector3f moveDir, float size, long startTime, LayerState layer, boolean isMirrored, boolean isLeftHand, ResourceLocation texture, int color) {
+            this(pos, moveDir, size, startTime, layer, isMirrored, isLeftHand, texture, color, false);
+        }
+
+        public ImpactParticleInstance(Vector3f pos, Vector3f moveDir, float size, long startTime, LayerState layer, boolean isMirrored, boolean isLeftHand, ResourceLocation texture, int color, boolean screenAligned) {
             this.pos = pos;
             this.moveDir = moveDir;
             this.size = size;
@@ -272,6 +308,7 @@ public class TrailSystem {
             this.isLeftHand = isLeftHand;
             this.texture = texture;
             this.color = color;
+            this.screenAligned = screenAligned;
         }
     }
 
@@ -321,14 +358,13 @@ public class TrailSystem {
         }
 
         List<LayerState> layerStates = new ArrayList<>();
-        Random rand = new Random();
+        int variantIndex = player != null ? player.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
 
         for (TrailLayer baseLayer : def.getLayers()) {
             TrailLayer layer = baseLayer.resolveVariant(player, attackItem);
             if (layer == null) continue;
 
-            List<ResourceLocation> texs = layer.getTextures();
-            ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+            ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(layer.getTextures(), variantIndex, TRAIL_TEXTURE);
 
             TrailColor layerColor = layer.getColor();
             if (trailOverride.color != null) layerColor = trailOverride.color;
@@ -358,7 +394,7 @@ public class TrailSystem {
 
             if (opacity <= 0.01f) continue;
 
-            LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, layer.getParticles(), layer.getAnimation());
+            LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, layer.getParticles(), layer.getAnimation(), layer.getAirResistance());
             layerStates.add(state);
         }
 
@@ -416,13 +452,12 @@ public class TrailSystem {
         if (trailOverride == null || trailOverride.base_trail == null) return;
         TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
         if (def != null && !def.getImpactParticles().isEmpty()) {
+            int variantIndex = player != null ? player.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
             for (TrailLayer baseLayer : def.getImpactParticles()) {
                 TrailLayer impactLayer = baseLayer.resolveVariant(player, attackItem);
                 if (impactLayer == null) continue;
 
-                Random rand = new Random();
-                List<ResourceLocation> texs = impactLayer.getTextures();
-                ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+                ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(impactLayer.getTextures(), variantIndex, TRAIL_TEXTURE);
 
                 TrailColor layerColor = impactLayer.getColor();
                 if (trailOverride.color != null) layerColor = trailOverride.color;
@@ -450,7 +485,7 @@ public class TrailSystem {
                     if (lOverride.opacity != null) opacity = lOverride.opacity;
                 }
 
-                LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, impactLayer.getParticles(), impactLayer.getAnimation());
+                LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, impactLayer.getParticles(), impactLayer.getAnimation(), impactLayer.getAirResistance());
                 impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
 
                 if (impactLayer.getParticles() != null) {
@@ -497,13 +532,12 @@ public class TrailSystem {
             }
         }
         if (def != null && !def.getParryParticles().isEmpty()) {
+            int variantIndex = player != null ? player.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
             for (TrailLayer baseLayer : def.getParryParticles()) {
                 TrailLayer parryLayer = baseLayer.resolveVariant(player, weapon);
                 if (parryLayer == null) continue;
 
-                Random rand = new Random();
-                List<ResourceLocation> texs = parryLayer.getTextures();
-                ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+                ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(parryLayer.getTextures(), variantIndex, TRAIL_TEXTURE);
 
                 TrailColor layerColor = parryLayer.getColor();
                 if (trailOverride.color != null) layerColor = trailOverride.color;
@@ -531,8 +565,8 @@ public class TrailSystem {
                     if (lOverride.opacity != null) opacity = lOverride.opacity;
                 }
 
-                LayerState state = new LayerState(tex, parryLayer.getBlendMode(), layerColor, parryLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, parryLayer.getParticles(), parryLayer.getAnimation());
-                impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, size, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
+                LayerState state = new LayerState(tex, parryLayer.getBlendMode(), layerColor, parryLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, parryLayer.getParticles(), parryLayer.getAnimation(), parryLayer.getAirResistance());
+                impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, size, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor, true));
 
                 if (parryLayer.getParticles() != null) {
                     int particlesToSpawn = (int) parryLayer.getParticles().density;
@@ -612,6 +646,7 @@ public class TrailSystem {
             TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
             if (def == null || def.getTerrainSliceParticles().isEmpty()) return;
 
+            int variantIndex = player != null ? player.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
             for (TrailLayer baseSliceLayer : def.getTerrainSliceParticles()) {
                 TrailLayer sliceLayer = baseSliceLayer.resolveVariant(player, attackItem);
                 if (sliceLayer == null) continue;
@@ -638,9 +673,7 @@ public class TrailSystem {
 
                 if (opacity <= 0.01f) continue;
 
-                Random rand = new Random();
-                List<ResourceLocation> texs = sliceLayer.getTextures();
-                ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+                ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(sliceLayer.getTextures(), variantIndex, TRAIL_TEXTURE);
 
                 // Default to -1 if no color specified (meaning it will use block color)
                 int baseColor = -1;
@@ -648,7 +681,7 @@ public class TrailSystem {
                     baseColor = layerColor.getColors().get(0);
                 }
 
-                LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new TrailColor(List.of(0x000000), 0f, null, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale, sliceLayer.getParticles(), sliceLayer.getAnimation());
+                LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new TrailColor(List.of(0x000000), 0f, null, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale, sliceLayer.getParticles(), sliceLayer.getAnimation(), sliceLayer.getAirResistance());
 
                 SurfaceTrailInstance trail = new SurfaceTrailInstance(sliceThickness, state, tex, baseColor);
                 activeSurfaceTrails.add(trail);
@@ -732,13 +765,50 @@ public class TrailSystem {
         }
     }
 
+    /**
+     * Records a weapon trail segment between the blade base and tip in world space.
+     * Positions are tracked relative to the entity origin so that dashing, walking,
+     * or camera movements interpolate smoothly without jitter in both 1st and 3rd person.
+     *
+     * @param entityId ID of the entity swinging the weapon.
+     * @param baseWorldPos Blade base position in world space.
+     * @param tipWorldPos Blade tip position in world space.
+     * @param weaponColor Hexadecimal tint color for the weapon trail.
+     * @param isMirrored Whether the animation or texture orientation is mirrored.
+     * @param isLeftHand Whether the weapon is held in the offhand.
+     * @param lifetimeMs Trail lifespan duration in milliseconds.
+     * @param trailOverride Visual configuration and particle override.
+     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
+     */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness) {
+        recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, HitType.SLASH);
+    }
+
+    /**
+     * Records a weapon trail segment between the blade base and tip in world space.
+     * Positions are tracked relative to the entity origin so that dashing, walking,
+     * or camera movements interpolate smoothly without jitter in both 1st and 3rd person.
+     *
+     * @param entityId ID of the entity swinging the weapon.
+     * @param baseWorldPos Blade base position in world space.
+     * @param tipWorldPos Blade tip position in world space.
+     * @param weaponColor Hexadecimal tint color for the weapon trail.
+     * @param isMirrored Whether the animation or texture orientation is mirrored.
+     * @param isLeftHand Whether the weapon is held in the offhand.
+     * @param lifetimeMs Trail lifespan duration in milliseconds.
+     * @param trailOverride Visual configuration and particle override.
+     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
+     * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
+     */
+    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType) {
         String key = entityId + "_" + isLeftHand;
         int lastFrame = lastRecordFrame.getOrDefault(key, -1);
         if (lastFrame == currentRenderFrame) {
             return;
         }
         lastRecordFrame.put(key, currentRenderFrame);
+
+        HitType resolvedHitType = hitType != null ? hitType : HitType.SLASH;
 
         // Defensive copies — prevents external mutation from corrupting stored trail points
         Vector3f baseCopy = new Vector3f(baseWorldPos);
@@ -748,8 +818,15 @@ public class TrailSystem {
         Minecraft mc = Minecraft.getInstance();
         LivingEntity living = null;
         if (trailOverride == null || trailOverride.base_trail == null) return;
+        Vector3f entityOrigin = new Vector3f(baseCopy);
+        float entityYaw = 0.0f;
         if (mc.level != null) {
             Entity entity = mc.level.getEntity(entityId);
+            if (entity != null) {
+                float partialTick = mc.getTimer() != null ? mc.getTimer().getGameTimeDeltaPartialTick(true) : 1.0f;
+                entityOrigin = TrailRenderingHelper.getSmoothEntityPosition(entity, partialTick);
+                entityYaw = TrailRenderingHelper.getSmoothEntityYaw(entity, partialTick);
+            }
             if (entity instanceof LivingEntity le) {
                 living = le;
                 scale = (float) living.getAttributeValue(Attributes.SCALE);
@@ -775,6 +852,7 @@ public class TrailSystem {
         // Lifetime controls per-point fade in the renderer, not instance validity.
         // Mirror can flip in the first frames (SwingDirection ANY → actual) causing false restarts.
         if (currentInstance != null && (currentInstance.color != weaponColor ||
+                currentInstance.hitType != resolvedHitType ||
                 !Objects.equals(currentInstance.trailOverride, trailOverride))) {
             currentInstance = null;
         }
@@ -808,11 +886,22 @@ public class TrailSystem {
             if (currentInstance.points.isEmpty()) shouldStartNewTrail = true;
 
             if (!currentInstance.points.isEmpty()) {
-                float jumpDist = currentInstance.points.getFirst().tip().distanceSquared(tipCopy);
-                // Grace period: skip teleport detection in the first 80ms to avoid false positives
-                // from the weapon snapping from idle pose to attack pose on the first frame.
-                boolean isYoungTrail = (now - currentInstance.startTime) < 80;
-                if (!isYoungTrail && jumpDist > scaledMaxJumpSqr) shouldStartNewTrail = true;
+                TrailPoint firstPt = currentInstance.points.getFirst();
+                Vector3f lastOrigin = firstPt.entityOrigin() != null ? firstPt.entityOrigin() : entityOrigin;
+                float originJumpDist = lastOrigin.distanceSquared(entityOrigin);
+
+                // If entity itself teleported > 16 blocks (e.g. ender pearl, waypoint, command), restart trail
+                if (originJumpDist > 256.0f) {
+                    shouldStartNewTrail = true;
+                } else {
+                    Vector3f lastRelTip = new Vector3f(firstPt.tip()).sub(lastOrigin);
+                    Vector3f currentRelTip = new Vector3f(tipCopy).sub(entityOrigin);
+                    float jumpDist = lastRelTip.distanceSquared(currentRelTip);
+                    // Grace period: skip teleport detection in the first 80ms to avoid false positives
+                    // from the weapon snapping from idle pose to attack pose on the first frame.
+                    boolean isYoungTrail = (now - currentInstance.startTime) < 80;
+                    if (!isYoungTrail && jumpDist > scaledMaxJumpSqr) shouldStartNewTrail = true;
+                }
             }
         }
 
@@ -826,8 +915,8 @@ public class TrailSystem {
             TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
             
             if (def != null) {
+                int variantIndex = living != null ? living.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
                 if (def.getLayers() != null && !def.getLayers().isEmpty()) {
-                    Random rand = new Random();
                     for (TrailLayer baseLayer : def.getLayers()) {
                         ItemStack attackItem = null;
                         if (living != null) {
@@ -838,8 +927,7 @@ public class TrailSystem {
                         TrailLayer layer = baseLayer.resolveVariant(living, attackItem);
                         if (layer == null) continue;
 
-                        List<ResourceLocation> texs = layer.getTextures();
-                        ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+                        ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(layer.getTextures(), variantIndex, TRAIL_TEXTURE);
                         
                         TrailColor layerColor = layer.getColor();
                         if (trailOverride.color != null) layerColor = trailOverride.color;
@@ -862,13 +950,12 @@ public class TrailSystem {
                         
                         if (opacity <= 0.01f) continue;
 
-                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles(), layer.getAnimation());
+                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles(), layer.getAnimation(), layer.getAirResistance());
                         layerStates.add(0, state);
                     }
                 }
                 
                 if (def.getThicknessLayers() != null && !def.getThicknessLayers().isEmpty()) {
-                    Random rand = new Random();
                     for (TrailLayer baseLayer : def.getThicknessLayers()) {
                         ItemStack attackItem = null;
                         if (living != null) {
@@ -879,8 +966,7 @@ public class TrailSystem {
                         TrailLayer layer = baseLayer.resolveVariant(living, attackItem);
                         if (layer == null) continue;
 
-                        List<ResourceLocation> texs = layer.getTextures();
-                        ResourceLocation tex = texs != null && !texs.isEmpty() ? texs.get(rand.nextInt(texs.size())) : TRAIL_TEXTURE;
+                        ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(layer.getTextures(), variantIndex, TRAIL_TEXTURE);
                         
                         TrailColor layerColor = layer.getColor();
                         if (trailOverride.color != null) layerColor = trailOverride.color;
@@ -903,7 +989,7 @@ public class TrailSystem {
                         
                         if (opacity <= 0.01f) continue;
 
-                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles(), layer.getAnimation());
+                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles(), layer.getAnimation(), layer.getAirResistance());
                         thicknessLayerStates.add(0, state);
                     }
                 }
@@ -915,28 +1001,34 @@ public class TrailSystem {
                 return;
             }
 
-            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, thicknessLayerStates, trailOverride, thickness);
+            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, thicknessLayerStates, trailOverride, thickness, resolvedHitType);
             instances.addLast(currentInstance);
         }
 
         Deque<TrailPoint> points = currentInstance.points;
         if (points.isEmpty()) {
-            points.addFirst(new TrailPoint(baseCopy, tipCopy, now));
+            points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw));
         } else {
             TrailPoint last = points.getFirst();
-            float distSqr = last.tip().distanceSquared(tipCopy);
+            Vector3f lastOrigin = last.entityOrigin() != null ? last.entityOrigin() : entityOrigin;
+            Vector3f lastRelTip = new Vector3f(last.tip()).sub(lastOrigin);
+            Vector3f currentRelTip = new Vector3f(tipCopy).sub(entityOrigin);
+            float distSqr = lastRelTip.distanceSquared(currentRelTip);
 
             if (distSqr > scaledMinDistSqr) {
-                float distance = last.tip().distance(tipCopy);
+                float distance = (float) Math.sqrt(distSqr);
                 
-                Vector3f pivot = new Vector3f(baseCopy);
-                if (mc.level != null) {
-                    Entity entity = mc.level.getEntity(entityId);
-                    if (entity != null) {
-                        pivot = new Vector3f((float)entity.getX(), (float)entity.getY() + entity.getEyeHeight() - 0.2f, (float)entity.getZ());
-                    }
+                Vector3f relPivot;
+                if (mc.player != null && entityId == mc.player.getId() && mc.options.getCameraType().isFirstPerson()) {
+                    relPivot = new Vector3f(0.0f, -0.2f, 0.0f);
+                } else {
+                    float eyeHeight = living != null ? living.getEyeHeight() : 1.6f;
+                    relPivot = new Vector3f(0.0f, eyeHeight - 0.2f, 0.0f);
                 }
                 
+                Vector3f lastRelBase = new Vector3f(last.base()).sub(lastOrigin);
+                Vector3f currentRelBase = new Vector3f(baseCopy).sub(entityOrigin);
+
                 if (currentInstance.layers != null) {
                     for (LayerState layer : currentInstance.layers) {
                         if (layer.particles() != null) {
@@ -951,8 +1043,11 @@ public class TrailSystem {
                                 LayerState pState = new LayerState(layer.particles().texture, layer.particles().blendMode, layer.particles().color, layer.particles().easeMode, layer.particles().durationMultiplier, layer.particles().opacity, layer.particles().scaleMultiplier, null);
                                 for (int i = 0; i < particlesToSpawn; i++) {
                                     float t = (living != null) ? living.getRandom().nextFloat() : (float) Math.random();
-                                    Vector3f baseP = BladeTracker.slerp(last.base(), baseCopy, pivot, t);
-                                    Vector3f tipP = BladeTracker.slerp(last.tip(), tipCopy, pivot, t);
+                                    Vector3f baseP = CollisionCapsuleMathHelper.slerp(lastRelBase, currentRelBase, relPivot, t);
+                                    Vector3f tipP = CollisionCapsuleMathHelper.slerp(lastRelTip, currentRelTip, relPivot, t);
+                                    Vector3f ptOrigin = new Vector3f(lastOrigin).lerp(entityOrigin, t);
+                                    baseP.add(ptOrigin);
+                                    tipP.add(ptOrigin);
                                     
                                     float bladeT = (living != null) ? living.getRandom().nextFloat() : (float) Math.random();
                                     Vector3f particlePos = new Vector3f(baseP).lerp(tipP, bladeT);
@@ -974,12 +1069,16 @@ public class TrailSystem {
                 if (steps > 1) {
                     for (int i = 1; i < steps; i++) {
                         float t = i / (float)steps;
-                        Vector3f baseInterp = BladeTracker.slerp(last.base(), baseCopy, pivot, t);
-                        Vector3f tipInterp = BladeTracker.slerp(last.tip(), tipCopy, pivot, t);
-                        points.addFirst(new TrailPoint(baseInterp, tipInterp, now));
+                        Vector3f relBaseInterp = CollisionCapsuleMathHelper.slerp(lastRelBase, currentRelBase, relPivot, t);
+                        Vector3f relTipInterp = CollisionCapsuleMathHelper.slerp(lastRelTip, currentRelTip, relPivot, t);
+                        Vector3f interpOrigin = new Vector3f(lastOrigin).lerp(entityOrigin, t);
+                        Vector3f baseInterp = new Vector3f(interpOrigin).add(relBaseInterp);
+                        Vector3f tipInterp = new Vector3f(interpOrigin).add(relTipInterp);
+                        float interpYaw = Mth.rotLerp(t, last.entityYaw(), entityYaw);
+                        points.addFirst(new TrailPoint(baseInterp, tipInterp, now, interpOrigin, interpYaw));
                     }
                 }
-                points.addFirst(new TrailPoint(baseCopy, tipCopy, now));
+                points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw));
             }
         }
 
@@ -1028,10 +1127,21 @@ public class TrailSystem {
             if (currentRenderFrame % 2000 == 0) lastRecordFrame.clear();
         }
 
+        boolean shadersActive = DistortionFrameBufferHelper.isExternalShaderPackActive();
+
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            if (shadersActive && DistortionDirectMeshHelper.hasQueuedQuads()) {
+                DistortionDirectMeshHelper.renderAll();
+            }
+            return;
+        }
+
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
 
+        DistortionDirectMeshHelper.clear();
+
         Minecraft mc = Minecraft.getInstance();
-        if (hasActiveDistortionEffects()) {
+        if (!shadersActive && hasActiveDistortionEffects()) {
             DistortionFrameBufferHelper.captureScreen(mc.getMainRenderTarget());
         }
 
@@ -1057,6 +1167,11 @@ public class TrailSystem {
             try {
                 entityId = Integer.parseInt(key.split("_")[0]);
             } catch (Exception ignored) {}
+
+            Entity trackingEntity = (mc.level != null && entityId != -1) ? mc.level.getEntity(entityId) : null;
+            float pt = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+            Vector3f currentEntityOrigin = trackingEntity != null ? TrailRenderingHelper.getSmoothEntityPosition(trackingEntity, pt) : null;
+            float currentEntityYaw = trackingEntity != null ? TrailRenderingHelper.getSmoothEntityYaw(trackingEntity, pt) : 0.0f;
             
             List<TrailInstance> instances = entry.getValue();
 
@@ -1088,7 +1203,7 @@ public class TrailSystem {
                     instance.startTime += deltaMs;
                     Deque<TrailPoint> newPoints = new ArrayDeque<>();
                     for (TrailPoint p : instance.points) {
-                        newPoints.addLast(new TrailPoint(p.base(), p.tip(), p.timestamp() + deltaMs));
+                        newPoints.addLast(new TrailPoint(p.base(), p.tip(), p.timestamp() + deltaMs, p.entityOrigin(), p.entityYaw()));
                     }
                     instance.points.clear();
                     instance.points.addAll(newPoints);
@@ -1125,13 +1240,22 @@ public class TrailSystem {
                 // causing the trail to start/end AWAY from the weapon instead of AT the weapon.
                 var pointList = new ArrayList<TrailPoint>();
 
-                // Virtual leading point: extrapolate from the first two real points
+                // Virtual leading point: extrapolate from the first two real points in player-relative space
                 TrailPoint first = rawPoints.get(0);
                 if (rawPoints.size() >= 2) {
                     TrailPoint second = rawPoints.get(1);
-                    Vector3f vBase = new Vector3f(first.base()).add(new Vector3f(first.base()).sub(second.base()));
-                    Vector3f vTip = new Vector3f(first.tip()).add(new Vector3f(first.tip()).sub(second.tip()));
-                    pointList.add(new TrailPoint(vBase, vTip, first.timestamp()));
+                    Vector3f firstOrigin = first.entityOrigin() != null ? first.entityOrigin() : new Vector3f();
+                    Vector3f secondOrigin = second.entityOrigin() != null ? second.entityOrigin() : firstOrigin;
+                    Vector3f firstRelBase = new Vector3f(first.base()).sub(firstOrigin);
+                    Vector3f secondRelBase = new Vector3f(second.base()).sub(secondOrigin);
+                    Vector3f firstRelTip = new Vector3f(first.tip()).sub(firstOrigin);
+                    Vector3f secondRelTip = new Vector3f(second.tip()).sub(secondOrigin);
+
+                    Vector3f vRelBase = new Vector3f(firstRelBase).add(new Vector3f(firstRelBase).sub(secondRelBase));
+                    Vector3f vRelTip = new Vector3f(firstRelTip).add(new Vector3f(firstRelTip).sub(secondRelTip));
+                    Vector3f vBase = new Vector3f(firstOrigin).add(vRelBase);
+                    Vector3f vTip = new Vector3f(firstOrigin).add(vRelTip);
+                    pointList.add(new TrailPoint(vBase, vTip, first.timestamp(), firstOrigin, first.entityYaw()));
                 } else {
                     pointList.add(first);
                 }
@@ -1139,14 +1263,23 @@ public class TrailSystem {
                 // All real points
                 pointList.addAll(rawPoints);
 
-                // Virtual trailing point: extrapolate from the last two real points
+                // Virtual trailing point: extrapolate from the last two real points in player-relative space
                 int lastIdx = rawPoints.size() - 1;
                 TrailPoint last = rawPoints.get(lastIdx);
                 if (rawPoints.size() >= 2) {
                     TrailPoint secondLast = rawPoints.get(lastIdx - 1);
-                    Vector3f vBase = new Vector3f(last.base()).add(new Vector3f(last.base()).sub(secondLast.base()));
-                    Vector3f vTip = new Vector3f(last.tip()).add(new Vector3f(last.tip()).sub(secondLast.tip()));
-                    pointList.add(new TrailPoint(vBase, vTip, last.timestamp()));
+                    Vector3f lastOrigin = last.entityOrigin() != null ? last.entityOrigin() : new Vector3f();
+                    Vector3f secondLastOrigin = secondLast.entityOrigin() != null ? secondLast.entityOrigin() : lastOrigin;
+                    Vector3f lastRelBase = new Vector3f(last.base()).sub(lastOrigin);
+                    Vector3f secondLastRelBase = new Vector3f(secondLast.base()).sub(secondLastOrigin);
+                    Vector3f lastRelTip = new Vector3f(last.tip()).sub(lastOrigin);
+                    Vector3f secondLastRelTip = new Vector3f(secondLast.tip()).sub(secondLastOrigin);
+
+                    Vector3f vRelBase = new Vector3f(lastRelBase).add(new Vector3f(lastRelBase).sub(secondLastRelBase));
+                    Vector3f vRelTip = new Vector3f(lastRelTip).add(new Vector3f(lastRelTip).sub(secondLastRelTip));
+                    Vector3f vBase = new Vector3f(lastOrigin).add(vRelBase);
+                    Vector3f vTip = new Vector3f(lastOrigin).add(vRelTip);
+                    pointList.add(new TrailPoint(vBase, vTip, last.timestamp(), lastOrigin, last.entityYaw()));
                 } else {
                     pointList.add(last);
                 }
@@ -1156,10 +1289,16 @@ public class TrailSystem {
 
                 float totalDistance = 0.0f;
                 float[] segmentDistances = new float[totalPoints - 1];
+                float primaryAirResistance = (instance.layers != null && !instance.layers.isEmpty()) ? instance.layers.get(0).airResistance() : 0.0f;
+                boolean followYaw = instance.hitType != HitType.SLASH;
                 for (int i = 0; i < totalPoints - 1; i++) {
                     TrailPoint rp1 = rawPoints.get(i);
                     TrailPoint rp2 = rawPoints.get(i + 1);
-                    float dist = rp1.base().distance(rp2.base()) + rp1.tip().distance(rp2.tip());
+                    Vector3f b1 = TrailRenderingHelper.applyAirResistance(rp1.base(), rp1.entityOrigin(), rp1.entityYaw(), currentEntityOrigin, currentEntityYaw, primaryAirResistance, followYaw);
+                    Vector3f b2 = TrailRenderingHelper.applyAirResistance(rp2.base(), rp2.entityOrigin(), rp2.entityYaw(), currentEntityOrigin, currentEntityYaw, primaryAirResistance, followYaw);
+                    Vector3f t1 = TrailRenderingHelper.applyAirResistance(rp1.tip(), rp1.entityOrigin(), rp1.entityYaw(), currentEntityOrigin, currentEntityYaw, primaryAirResistance, followYaw);
+                    Vector3f t2 = TrailRenderingHelper.applyAirResistance(rp2.tip(), rp2.entityOrigin(), rp2.entityYaw(), currentEntityOrigin, currentEntityYaw, primaryAirResistance, followYaw);
+                    float dist = b1.distance(b2) + t1.distance(t2);
                     segmentDistances[i] = dist;
                     totalDistance += dist;
                 }
@@ -1192,6 +1331,14 @@ public class TrailSystem {
 
                         Vector3f globalBase2 = safeCatmullRom(p0.base(), p1.base(), p2.base(), p3.base(), tNext);
                         Vector3f globalTip2 = safeCatmullRom(p0.tip(), p1.tip(), p2.tip(), p3.tip(), tNext);
+
+                        Vector3f origin1 = p1.entityOrigin();
+                        Vector3f origin2 = p2.entityOrigin();
+                        Vector3f interpOrigin1 = (origin1 != null && origin2 != null) ? new Vector3f(origin1).lerp(origin2, t) : origin1;
+                        float interpYaw1 = (origin1 != null && origin2 != null) ? Mth.rotLerp(t, p1.entityYaw(), p2.entityYaw()) : (origin1 != null ? p1.entityYaw() : 0.0f);
+
+                        Vector3f interpOrigin2 = (origin1 != null && origin2 != null) ? new Vector3f(origin1).lerp(origin2, tNext) : origin1;
+                        float interpYaw2 = (origin1 != null && origin2 != null) ? Mth.rotLerp(tNext, p1.entityYaw(), p2.entityYaw()) : (origin1 != null ? p1.entityYaw() : 0.0f);
 
                         float currentAge1 = Mth.lerp(t, age1, age2);
                         float currentAge2 = Mth.lerp(tNext, age1, age2);
@@ -1240,10 +1387,10 @@ public class TrailSystem {
                             
                             float layerLifetime = dynamicLifetime * layer.durationMultiplier();
                             
-                            Vector3f base1 = new Vector3f(globalBase1);
-                            Vector3f tip1 = new Vector3f(globalTip1);
-                            Vector3f base2 = new Vector3f(globalBase2);
-                            Vector3f tip2 = new Vector3f(globalTip2);
+                            Vector3f base1 = TrailRenderingHelper.applyAirResistance(globalBase1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                            Vector3f tip1 = TrailRenderingHelper.applyAirResistance(globalTip1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                            Vector3f base2 = TrailRenderingHelper.applyAirResistance(globalBase2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                            Vector3f tip2 = TrailRenderingHelper.applyAirResistance(globalTip2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
                             
                             if ("shrink_and_fade".equals(layer.easeMode()) || "fadeAndShrink".equals(layer.easeMode())) {
                                 float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
@@ -1283,8 +1430,13 @@ public class TrailSystem {
                             float thickness = instance.thickness != null ? instance.thickness : 0.0f;
                             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
                             for (RenderType renderType : renderTypes) {
-                                usedRenderTypes.add(renderType);
-                                VertexConsumer consumer = bufferSource.getBuffer(renderType);
+                                VertexConsumer consumer;
+                                if (shadersActive && ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
+                                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity());
+                                } else {
+                                    usedRenderTypes.add(renderType);
+                                    consumer = bufferSource.getBuffer(renderType);
+                                }
 
                                 if (thickness > 0.01f) {
                                     Vector3f dir1 = new Vector3f(tip1).sub(base1);
@@ -1320,9 +1472,15 @@ public class TrailSystem {
                                             .setColor(r2_base, g_c2_base, b2_base, alpha2).setUv(u2, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
                                             
                                     if (instance.thicknessLayers == null || instance.thicknessLayers.isEmpty()) {
-                                        RenderType edgeRenderType = ModRenderTypes.getTrailRenderType(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_thickness_fallback.png"), layer.blendMode(), layer.opacity());
-                                        usedRenderTypes.add(edgeRenderType);
-                                        VertexConsumer edgeConsumer = bufferSource.getBuffer(edgeRenderType);
+                                        ResourceLocation fallbackTex = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_thickness_fallback.png");
+                                        RenderType edgeRenderType = ModRenderTypes.getTrailRenderType(fallbackTex, layer.blendMode(), layer.opacity());
+                                        VertexConsumer edgeConsumer;
+                                        if (shadersActive && ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
+                                            edgeConsumer = DistortionDirectMeshHelper.createRecordingConsumer(fallbackTex, layer.opacity());
+                                        } else {
+                                            usedRenderTypes.add(edgeRenderType);
+                                            edgeConsumer = bufferSource.getBuffer(edgeRenderType);
+                                        }
                                         
                                         edgeConsumer.addVertex(poseStack.last().pose(), tip1.x + n1.x - (float)cameraPos.x, tip1.y + n1.y - (float)cameraPos.y, tip1.z + n1.z - (float)cameraPos.z)
                                                 .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
@@ -1395,10 +1553,10 @@ public class TrailSystem {
                                 
                                 float layerLifetime = dynamicLifetime * layer.durationMultiplier();
                                 
-                                Vector3f base1 = new Vector3f(globalBase1);
-                                Vector3f tip1 = new Vector3f(globalTip1);
-                                Vector3f base2 = new Vector3f(globalBase2);
-                                Vector3f tip2 = new Vector3f(globalTip2);
+                                Vector3f base1 = TrailRenderingHelper.applyAirResistance(globalBase1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                Vector3f tip1 = TrailRenderingHelper.applyAirResistance(globalTip1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                Vector3f base2 = TrailRenderingHelper.applyAirResistance(globalBase2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                Vector3f tip2 = TrailRenderingHelper.applyAirResistance(globalTip2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
                                 
                                 if ("shrink_and_fade".equals(layer.easeMode()) || "fadeAndShrink".equals(layer.easeMode())) {
                                     float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
@@ -1435,8 +1593,13 @@ public class TrailSystem {
 
                                 List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
                                 for (RenderType renderType : renderTypes) {
-                                    usedRenderTypes.add(renderType);
-                                    VertexConsumer consumer = bufferSource.getBuffer(renderType);
+                                    VertexConsumer consumer;
+                                    if (shadersActive && ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
+                                        consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity());
+                                    } else {
+                                        usedRenderTypes.add(renderType);
+                                        consumer = bufferSource.getBuffer(renderType);
+                                    }
 
                                     Vector3f dir1 = new Vector3f(tip1).sub(base1);
                                     if (dir1.lengthSquared() > 0.0001f) dir1.normalize(); else dir1.set(0,1,0);
@@ -1566,29 +1729,36 @@ public class TrailSystem {
                 viewDir.normalize();
             }
 
-            Vector3f rawMoveDir = new Vector3f(particle.moveDir);
-            if (rawMoveDir.lengthSquared() < 0.0001f) {
-                rawMoveDir.set(1, 0, 0);
-            } else {
-                rawMoveDir.normalize();
-            }
-
-            Vector3f planeDir = new Vector3f(rawMoveDir).sub(new Vector3f(viewDir).mul(rawMoveDir.dot(viewDir)));
             Vector3f right;
             Vector3f up;
 
-            if (planeDir.lengthSquared() > 0.05f) {
-                right = planeDir.normalize();
-                up = new Vector3f(viewDir).cross(right).normalize();
+            if (particle.screenAligned) {
+                Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+                right = new Vector3f(camera.getLeftVector()).mul(-1.0f);
+                up = new Vector3f(camera.getUpVector());
             } else {
-                Vector3f worldUp = new Vector3f(0, 1, 0);
-                up = new Vector3f(worldUp).sub(new Vector3f(viewDir).mul(worldUp.dot(viewDir)));
-                if (up.lengthSquared() < 0.0001f) {
-                    up.set(0, 0, 1);
+                Vector3f rawMoveDir = new Vector3f(particle.moveDir);
+                if (rawMoveDir.lengthSquared() < 0.0001f) {
+                    rawMoveDir.set(1, 0, 0);
                 } else {
-                    up.normalize();
+                    rawMoveDir.normalize();
                 }
-                right = new Vector3f(up).cross(viewDir).normalize();
+
+                Vector3f planeDir = new Vector3f(rawMoveDir).sub(new Vector3f(viewDir).mul(rawMoveDir.dot(viewDir)));
+
+                if (planeDir.lengthSquared() > 0.05f) {
+                    right = planeDir.normalize();
+                    up = new Vector3f(viewDir).cross(right).normalize();
+                } else {
+                    Vector3f worldUp = new Vector3f(0, 1, 0);
+                    up = new Vector3f(worldUp).sub(new Vector3f(viewDir).mul(worldUp.dot(viewDir)));
+                    if (up.lengthSquared() < 0.0001f) {
+                        up.set(0, 0, 1);
+                    } else {
+                        up.normalize();
+                    }
+                    right = new Vector3f(up).cross(viewDir).normalize();
+                }
             }
 
             Vector3f p1 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-sizeX)).add(new Vector3f(up).mul(-sizeY));
@@ -1598,8 +1768,13 @@ public class TrailSystem {
 
             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity());
             for (RenderType renderType : renderTypes) {
-                usedRenderTypes.add(renderType);
-                VertexConsumer consumer = bufferSource.getBuffer(renderType);
+                VertexConsumer consumer;
+                if (shadersActive && ModRenderTypes.isDistortionBlendMode(particle.layer.blendMode())) {
+                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(particle.texture, particle.layer.opacity());
+                } else {
+                    usedRenderTypes.add(renderType);
+                    consumer = bufferSource.getBuffer(renderType);
+                }
 
                 consumer.addVertex(poseStack.last().pose(), p1.x - (float)cameraPos.x, p1.y - (float)cameraPos.y, p1.z - (float)cameraPos.z)
                         .setColor(r1, g1, b1, alpha).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
@@ -1641,8 +1816,13 @@ public class TrailSystem {
 
             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity());
             for (RenderType renderType : renderTypes) {
-                usedRenderTypes.add(renderType);
-                VertexConsumer consumer = bufferSource.getBuffer(renderType);
+                VertexConsumer consumer;
+                if (shadersActive && ModRenderTypes.isDistortionBlendMode(particle.layer.blendMode())) {
+                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(particle.texture, particle.layer.opacity());
+                } else {
+                    usedRenderTypes.add(renderType);
+                    consumer = bufferSource.getBuffer(renderType);
+                }
 
                 for (SurfaceTrailSegment seg : particle.segments) {
                     int c = particle.color != -1 ? particle.color : seg.color;

@@ -62,6 +62,24 @@ public class ModAttributes {
                             .setSyncable(true)
     );
 
+    public static final DeferredHolder<Attribute, Attribute> LETHALITY = ATTRIBUTES.register(
+            "lethality", () ->
+                    new RangedAttribute("attribute.hackersandslashers.lethality", 0.0, 0.0, 2048.0)
+                            .setSyncable(true)
+    );
+
+    public static final DeferredHolder<Attribute, Attribute> ARMOR_PENETRATION = ATTRIBUTES.register(
+            "armor_penetration", () ->
+                    new RangedAttribute("attribute.hackersandslashers.armor_penetration", 0.0, 0.0, 100.0)
+                            .setSyncable(true)
+    );
+
+    public static final DeferredHolder<Attribute, Attribute> CRITICAL_MULTIPLIER = ATTRIBUTES.register(
+            "critical_multiplier", () ->
+                    new RangedAttribute("attribute.hackersandslashers.critical_multiplier", 0.0, 0.0, 100.0)
+                            .setSyncable(true)
+    );
+
     @SubscribeEvent
     public static void addAttributesToPlayers(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, ModAttributes.SNEAKINESS);
@@ -71,6 +89,9 @@ public class ModAttributes {
         event.add(EntityType.PLAYER, ModAttributes.HEADSHOT_POWER);
         event.add(EntityType.PLAYER, ModAttributes.ENERGY_RECHARGE);
         event.add(EntityType.PLAYER, ModAttributes.ATTACK_REACH);
+        event.add(EntityType.PLAYER, ModAttributes.LETHALITY);
+        event.add(EntityType.PLAYER, ModAttributes.ARMOR_PENETRATION);
+        event.add(EntityType.PLAYER, ModAttributes.CRITICAL_MULTIPLIER);
     }
 
     public static void register(IEventBus eventBus) {

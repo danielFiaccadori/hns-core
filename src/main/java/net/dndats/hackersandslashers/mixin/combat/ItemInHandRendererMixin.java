@@ -35,6 +35,7 @@ import net.minecraft.resources.ResourceLocation;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import net.dndats.hackersandslashers.client.rendering.WeaponRenderTransformHelper;
 import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
+import net.dndats.hackersandslashers.client.utils.ShaderHelper;
 
 
 @Mixin(ItemInHandRenderer.class)
@@ -357,7 +358,7 @@ public class ItemInHandRendererMixin {
 
                 // Trail uses blade-only positions (or generated dynamic line if detached)
                 Float thickness = hitboxData != null ? hitboxData.getTrailThickness() : null;
-                TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride, thickness);
+                TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride, thickness, attackShape);
                 
                 // Hitbox uses full weapon positions
                 if (entity == Minecraft.getInstance().player) {
@@ -414,6 +415,7 @@ public class ItemInHandRendererMixin {
         if (stack.isEmpty()) return;
 
         boolean isFirstPerson = !InventoryRenderFlag.isRenderingInventory
+                && !ShaderHelper.isShadowPass()
                 && entity == Minecraft.getInstance().player
                 && (displayContext == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                     || displayContext == ItemDisplayContext.FIRST_PERSON_LEFT_HAND

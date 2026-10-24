@@ -1,5 +1,8 @@
 {
     "weaponStyle": "GREATSWORD",
+    "attributes": {
+        "hackersandslashers:critical_multiplier": 1.2
+    },
     "parryParticle": "hackersandslashers:trail_parry",
     "handling": {
         "weight": 0.5,
@@ -97,6 +100,7 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "charge_animation": "hackersandslashers:hns_mace_power_attack_charge",
                         "damage_multiplier": "2.0",
@@ -129,6 +133,7 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "charge_animation": "hackersandslashers:hns_mace_power_attack_charge",
                         "damage_multiplier": "2.0",

@@ -1,5 +1,8 @@
 {
     "weaponStyle": "SCYTHE",
+    "attributes": {
+        "hackersandslashers:critical_multiplier": 1.6
+    },
     "parryParticle": "hackersandslashers:trail_parry",
     "handling": {
         "weight": 0.5,
@@ -95,6 +98,7 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
@@ -104,7 +108,7 @@
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_spin",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
                             "onAttackRelease": {
                                 "applyImpulse": {
@@ -139,17 +143,18 @@
                         "postAttack": 0.0
                     },
                     "onPowerAttack": {
+                        "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_dual_handed_scythe_spin",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
-                        "haste": "3",
+                        "haste": "1",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_spin",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
                             "onAttackRelease": {
                                 "applyImpulse": {

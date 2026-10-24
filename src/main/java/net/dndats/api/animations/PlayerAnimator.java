@@ -31,6 +31,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import javax.annotation.Nullable;
 
 
+/**
+ * Central animation controller and dispatcher for Player Animation Library (PAL) layers,
+ * managing attack, defense, parkour, action, and pose animation lifecycles.
+ */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class PlayerAnimator {
 
@@ -219,10 +223,10 @@ public class PlayerAnimator {
                 ? ResourceLocation.parse(animationId)
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
 
-        boolean isUnarmedCombat = net.dndats.hackersandslashers.utils.helper.ItemHelper.isHoldingCombatItem(player) && player.getMainHandItem().isEmpty();
-        boolean isWeaponLeftArm = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
-                || net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(player.getOffhandItem()).equals(WeaponHandedness.MULTI_HANDED)
-                || net.dndats.hackersandslashers.utils.helper.ItemHelper.isMeleeWeapon(player.getOffhandItem());
+        boolean isUnarmedCombat = ItemHelper.isHoldingCombatItem(player) && player.getMainHandItem().isEmpty();
+        boolean isWeaponLeftArm = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
+                || ItemHelper.getHandedness(player.getOffhandItem()).equals(WeaponHandedness.MULTI_HANDED)
+                || ItemHelper.isMeleeWeapon(player.getOffhandItem());
 
         boolean showRight = !player.getMainHandItem().isEmpty();
         boolean showLeft = isWeaponLeftArm;

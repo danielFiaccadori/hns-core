@@ -11,6 +11,9 @@
   "attribute.hackersandslashers.headshot_power": "Poder de headshot",
   "attribute.hackersandslashers.parry_recharge": "Recarga de aparar",
   "attribute.hackersandslashers.bash_recharge": "Recarga de empurrão",
+  "attribute.hackersandslashers.lethality": "Letalidade",
+  "attribute.hackersandslashers.armor_penetration": "Penetração de Armadura",
+  "attribute.hackersandslashers.critical_multiplier": "Multiplicador Crítico",
 
   "text.autoconfig.hackersandslashers.title": "Hackers 'n Slashers",
   "text.autoconfig.hackersandslashers.option.clientConfig.stealtho_meter_style.@Tooltip": "Modifica o estilo do furtivômetro.\n(modifique caso haja incompatibilidade com mods que modificam o crosshair)",
