@@ -1306,6 +1306,7 @@ public class TrailSystem {
                 if (totalDistance < 0.001f) totalDistance = 0.001f;
 
                 int subdivisions = 5;
+                int firstDistortionLayer = TrailRenderingHelper.findFirstDistortionLayerIndex(instance.layers);
 
                 float currentAccumulatedDist = 0.0f;
                 for (int i = 0; i < pointList.size() - 3; i++) {
@@ -1353,7 +1354,13 @@ public class TrailSystem {
                         float vBase = 1.0f;
                         float vTip  = 0.0f;
 
-                        for (LayerState layer : instance.layers) {
+                        for (int layerIdx = 0; layerIdx < instance.layers.size(); layerIdx++) {
+                            LayerState layer = instance.layers.get(layerIdx);
+                            // With shaders, distortion, core_glow, and every layer declared after distortion are drawn at AFTER_LEVEL
+                            boolean recordDirect = shadersActive
+                                    && (ModRenderTypes.isDistortionBlendMode(layer.blendMode())
+                                    || ModRenderTypes.isCoreGlowBlendMode(layer.blendMode())
+                                    || layerIdx > firstDistortionLayer);
                             float rot = layer.color().getGradientRotation();
                             List<Integer> colors = layer.color().getColors();
                             
@@ -1432,8 +1439,8 @@ public class TrailSystem {
                             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
                             for (RenderType renderType : renderTypes) {
                                 VertexConsumer consumer;
-                                if (shadersActive && ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
-                                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity());
+                                if (recordDirect) {
+                                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.blendMode());
                                 } else {
                                     usedRenderTypes.add(renderType);
                                     consumer = bufferSource.getBuffer(renderType);
@@ -1476,8 +1483,8 @@ public class TrailSystem {
                                         ResourceLocation fallbackTex = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_thickness_fallback.png");
                                         RenderType edgeRenderType = ModRenderTypes.getTrailRenderType(fallbackTex, layer.blendMode(), layer.opacity());
                                         VertexConsumer edgeConsumer;
-                                        if (shadersActive && ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
-                                            edgeConsumer = DistortionDirectMeshHelper.createRecordingConsumer(fallbackTex, layer.opacity());
+                                        if (recordDirect) {
+                                            edgeConsumer = DistortionDirectMeshHelper.createRecordingConsumer(fallbackTex, layer.opacity(), layer.blendMode());
                                         } else {
                                             usedRenderTypes.add(edgeRenderType);
                                             edgeConsumer = bufferSource.getBuffer(edgeRenderType);

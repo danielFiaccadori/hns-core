@@ -53,20 +53,14 @@ void main() {
         }
     }
 
-    // Distortion strength scales with lifetime fade so the air settles as the trail dies
-    float baseStrength = 0.07;
-    vec2 distortion = dispDir * baseStrength * lifetimeFade;
+    // Distortion strength scales with lifetime fade and configured opacity
+    float distortionIntensity = clamp(ColorModulator.a, 0.0, 1.0);
+    float baseStrength = 0.06;
+    vec2 distortion = dispDir * baseStrength * lifetimeFade * distortionIntensity;
 
-    // 4. Sample the distorted background with chromatic aberration
-    float r = texture(Sampler1, clamp(screenUV + distortion * 1.15, 0.001, 0.999)).r;
-    float g = texture(Sampler1, clamp(screenUV + distortion * 1.00, 0.001, 0.999)).g;
-    float b = texture(Sampler1, clamp(screenUV + distortion * 0.85, 0.001, 0.999)).b;
-    vec3 sceneDistorted = vec3(r, g, b);
+    // 4. Sample the distorted background (pure optical heat haze without chromatic aberration)
+    vec3 sceneDistorted = texture(Sampler1, clamp(screenUV + distortion, 0.001, 0.999)).rgb;
 
-    // 5. Mix the trail color over the distorted background based on colorOpacity (no outline)
-    vec3 trailColor = vertexColor.rgb;
-    vec3 finalRgb = mix(sceneDistorted, trailColor, colorOpacity);
-
-    // 6. Output final pixel with effectAlpha (fading out smoothly over time)
-    fragColor = vec4(finalRgb, effectAlpha);
+    // 5. Output pure optical haze with natural scene colors
+    fragColor = vec4(sceneDistorted, effectAlpha);
 }

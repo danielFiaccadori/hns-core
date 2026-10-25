@@ -74,16 +74,6 @@
       }
     },
     {
-      "id": "base",
-      "textures": [
-        "hackersandslashers:textures/vfx/trail_smash.png"
-      ],
-      "easeMode": "fade",
-      "durationMultiplier": 0.75,
-      "blendMode": "distortion",
-      "opacity": 0.25
-    },
-    {
       "id": "motion",
       "textures": [
         "hackersandslashers:textures/vfx/trail_motion1.png",
@@ -94,6 +84,26 @@
       "easeMode": "fade",
       "durationMultiplier": 0.25,
       "opacity": 1
+    },
+    {
+      "id": "base",
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
+      ],
+      "easeMode": "fade",
+      "durationMultiplier": 0.5,
+      "blendMode": "additive",
+      "opacity": 1
+    },
+    {
+      "id": "base_distortion",
+      "textures": [
+        "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
+      ],
+      "easeMode": "fade",
+      "durationMultiplier": 0.75,
+      "blendMode": "distortion",
+      "opacity": 0.25
     }
   ],
   "terrainSliceParticle": {

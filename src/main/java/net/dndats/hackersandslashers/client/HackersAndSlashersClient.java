@@ -91,6 +91,22 @@ public class HackersAndSlashersClient {
         } catch (IOException e) {
             HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register trail_distortion shader", e);
         }
+
+        try {
+            event.registerShader(
+                    new ShaderInstance(
+                            event.getResourceProvider(),
+                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_core_glow"),
+                            DefaultVertexFormat.NEW_ENTITY
+                    ),
+                    (shader) -> {
+                        ModShaders.setTrailCoreGlowShader(shader);
+                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered trail_core_glow shader: {}", shader.getName());
+                    }
+            );
+        } catch (IOException e) {
+            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register trail_core_glow shader", e);
+        }
     }
 
 }

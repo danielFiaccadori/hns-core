@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.client.utils;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -11,7 +12,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
+import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -43,11 +46,28 @@ public class DistortionDirectMeshHelper {
     ) {}
 
     /**
+     * Render pass of a recorded quad. DISTORTION quads are drawn first (refracting the captured scene),
+     * then TRANSLUCENT/ADDITIVE overlay quads are drawn on top, so layers declared after a distortion
+     * layer are not warped by it.
+     */
+    public enum Pass {
+        DISTORTION, TRANSLUCENT, ADDITIVE, CORE_GLOW;
+
+        public static Pass fromBlendMode(String blendMode) {
+            if (ModRenderTypes.isDistortionBlendMode(blendMode)) return DISTORTION;
+            if (ModRenderTypes.isCoreGlowBlendMode(blendMode)) return CORE_GLOW;
+            if ("additive".equalsIgnoreCase(blendMode)) return ADDITIVE;
+            return TRANSLUCENT;
+        }
+    }
+
+    /**
      * A recorded quad. Vertices are stored in camera (view) space, and {@code projection}
      * holds the projection matrix that was active when the quad was recorded
      * (e.g. the custom first-person FOV projection).
      */
     public record QuadRecord(
+            Pass pass,
             ResourceLocation texture,
             float opacity,
             Matrix4f projection,
@@ -57,7 +77,7 @@ public class DistortionDirectMeshHelper {
             VertexRecord v3
     ) {}
 
-    private record GroupKey(ResourceLocation texture, Matrix4f projection) {}
+    private record GroupKey(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection) {}
 
     private static final List<QuadRecord> QUEUED_QUADS = new ArrayList<>();
 
@@ -85,8 +105,19 @@ public class DistortionDirectMeshHelper {
         FRAME_MODEL_VIEW.set(modelView);
     }
 
+    /**
+     * Creates a recorder for a distortion quad.
+     */
     public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity) {
-        return new RecordingConsumer(texture, opacity, snapshotProjection());
+        return new RecordingConsumer(Pass.DISTORTION, texture, opacity, snapshotProjection());
+    }
+
+    /**
+     * Creates a recorder whose pass is resolved from the layer blend mode. Non-distortion layers
+     * recorded here are drawn on top of the distortion pass at AFTER_LEVEL.
+     */
+    public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, String blendMode) {
+        return new RecordingConsumer(Pass.fromBlendMode(blendMode), texture, opacity, snapshotProjection());
     }
 
     /**
@@ -102,32 +133,32 @@ public class DistortionDirectMeshHelper {
     }
 
     /**
-     * Renders all collected distortion quads directly via BufferUploader and ModShaders.
-     * This bypasses Iris's GBuffer pipeline and draws directly over the composited scene.
+     * Renders all collected quads directly via BufferUploader.
+     * Distortion quads are drawn first over the composited scene, then overlay quads on top.
+     * This bypasses Iris's GBuffer pipeline entirely.
      */
     public static void renderAll() {
         if (QUEUED_QUADS.isEmpty()) {
             return;
         }
 
-        ShaderInstance shader = ModShaders.getTrailDistortionShader();
-        if (shader == null) {
-            QUEUED_QUADS.clear();
-            return;
-        }
-
         Minecraft mc = Minecraft.getInstance();
-        DistortionFrameBufferHelper.captureScreen(mc.getMainRenderTarget());
-        int capturedTexId = DistortionFrameBufferHelper.getCapturedTextureId();
-        if (capturedTexId <= 0) {
-            QUEUED_QUADS.clear();
-            return;
+
+        // Split into distortion and overlay groups, preserving recording order inside each
+        Map<GroupKey, List<QuadRecord>> distortionGroups = new LinkedHashMap<>();
+        Map<GroupKey, List<QuadRecord>> overlayGroups = new LinkedHashMap<>();
+        for (QuadRecord q : QUEUED_QUADS) {
+            Map<GroupKey, List<QuadRecord>> target = q.pass() == Pass.DISTORTION ? distortionGroups : overlayGroups;
+            float keyOpacity = (q.pass() == Pass.DISTORTION || q.pass() == Pass.CORE_GLOW) ? q.opacity() : 1.0f;
+            target.computeIfAbsent(new GroupKey(q.pass(), q.texture(), keyOpacity, q.projection()), k -> new ArrayList<>()).add(q);
         }
 
-        // Group quads by texture and projection to minimize state switches
-        Map<GroupKey, List<QuadRecord>> grouped = new LinkedHashMap<>();
-        for (QuadRecord q : QUEUED_QUADS) {
-            grouped.computeIfAbsent(new GroupKey(q.texture(), q.projection()), k -> new ArrayList<>()).add(q);
+        // Capture the scene BEFORE any overlay is drawn, so overlays are never refracted
+        ShaderInstance distortionShader = ModShaders.getTrailDistortionShader();
+        int capturedTexId = -1;
+        if (!distortionGroups.isEmpty() && distortionShader != null) {
+            DistortionFrameBufferHelper.captureScreen(mc.getMainRenderTarget());
+            capturedTexId = DistortionFrameBufferHelper.getCapturedTextureId();
         }
 
         // Save matrices. At AFTER_LEVEL the ModelView stack has already been popped (identity)
@@ -147,35 +178,19 @@ public class DistortionDirectMeshHelper {
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
 
-        var window = mc.getWindow();
-        if (shader.SCREEN_SIZE != null) {
-            shader.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
+        if (distortionShader != null && capturedTexId > 0) {
+            var window = mc.getWindow();
+            if (distortionShader.SCREEN_SIZE != null) {
+                distortionShader.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
+            }
+            for (Map.Entry<GroupKey, List<QuadRecord>> entry : distortionGroups.entrySet()) {
+                drawDistortionGroup(entry.getKey(), entry.getValue(), distortionShader, capturedTexId);
+            }
+            RenderSystem.setShaderTexture(1, 0);
         }
 
-        for (Map.Entry<GroupKey, List<QuadRecord>> entry : grouped.entrySet()) {
-            ResourceLocation texture = entry.getKey().texture();
-            RenderSystem.setProjectionMatrix(entry.getKey().projection(), VertexSorting.DISTANCE_TO_ORIGIN);
-            List<QuadRecord> quads = entry.getValue();
-            float opacity = quads.get(0).opacity();
-
-            BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
-
-            for (QuadRecord q : quads) {
-                addQuadVertex(buffer, q.v0());
-                addQuadVertex(buffer, q.v1());
-                addQuadVertex(buffer, q.v2());
-                addQuadVertex(buffer, q.v3());
-            }
-
-            MeshData mesh = buffer.build();
-            if (mesh != null) {
-                RenderSystem.setShader(() -> shader);
-                RenderSystem.setShaderTexture(0, texture);
-                RenderSystem.setShaderTexture(1, capturedTexId);
-                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, opacity);
-
-                BufferUploader.drawWithShader(mesh);
-            }
+        for (Map.Entry<GroupKey, List<QuadRecord>> entry : overlayGroups.entrySet()) {
+            drawOverlayGroup(mc, entry.getKey(), entry.getValue());
         }
 
         // Restore matrices
@@ -184,15 +199,89 @@ public class DistortionDirectMeshHelper {
         RenderSystem.setProjectionMatrix(previousProjection, previousSorting);
 
         // Restore GL states
+        RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        RenderSystem.setShaderTexture(1, 0);
 
         QUEUED_QUADS.clear();
     }
 
-    private static void addQuadVertex(BufferBuilder buffer, VertexRecord v) {
+    private static void drawDistortionGroup(GroupKey key, List<QuadRecord> quads, ShaderInstance shader, int capturedTexId) {
+        RenderSystem.setProjectionMatrix(key.projection(), VertexSorting.DISTANCE_TO_ORIGIN);
+
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+        for (QuadRecord q : quads) {
+            addEntityVertex(buffer, q.v0());
+            addEntityVertex(buffer, q.v1());
+            addEntityVertex(buffer, q.v2());
+            addEntityVertex(buffer, q.v3());
+        }
+
+        MeshData mesh = buffer.build();
+        if (mesh != null) {
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShader(() -> shader);
+            RenderSystem.setShaderTexture(0, key.texture());
+            RenderSystem.setShaderTexture(1, capturedTexId);
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+            BufferUploader.drawWithShader(mesh);
+        }
+    }
+
+    private static void drawOverlayGroup(Minecraft mc, GroupKey key, List<QuadRecord> quads) {
+        RenderSystem.setProjectionMatrix(key.projection(), VertexSorting.DISTANCE_TO_ORIGIN);
+
+        if (key.pass() == Pass.CORE_GLOW) {
+            ShaderInstance coreGlowShader = ModShaders.getTrailCoreGlowShader();
+            if (coreGlowShader != null) {
+                BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+                for (QuadRecord q : quads) {
+                    addEntityVertex(buffer, q.v0());
+                    addEntityVertex(buffer, q.v1());
+                    addEntityVertex(buffer, q.v2());
+                    addEntityVertex(buffer, q.v3());
+                }
+
+                MeshData mesh = buffer.build();
+                if (mesh != null) {
+                    RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+                    RenderSystem.setShader(() -> coreGlowShader);
+                    RenderSystem.setShaderTexture(0, key.texture());
+                    mc.getTextureManager().getTexture(key.texture()).setFilter(true, false);
+                    RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+                    BufferUploader.drawWithShader(mesh);
+                }
+                return;
+            }
+        }
+
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (QuadRecord q : quads) {
+            addOverlayVertex(buffer, q.v0());
+            addOverlayVertex(buffer, q.v1());
+            addOverlayVertex(buffer, q.v2());
+            addOverlayVertex(buffer, q.v3());
+        }
+
+        MeshData mesh = buffer.build();
+        if (mesh != null) {
+            if (key.pass() == Pass.ADDITIVE) {
+                // Same as RenderType.LIGHTNING_TRANSPARENCY used by the additive trail render type
+                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            } else {
+                RenderSystem.defaultBlendFunc();
+            }
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            RenderSystem.setShaderTexture(0, key.texture());
+            // Match the bilinear filtering of the trail RenderType texture state
+            mc.getTextureManager().getTexture(key.texture()).setFilter(true, false);
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+            BufferUploader.drawWithShader(mesh);
+        }
+    }
+
+    private static void addEntityVertex(BufferBuilder buffer, VertexRecord v) {
         buffer.addVertex(v.x(), v.y(), v.z())
                 .setColor(v.r(), v.g(), v.b(), v.a())
                 .setUv(v.u(), v.v())
@@ -201,7 +290,14 @@ public class DistortionDirectMeshHelper {
                 .setNormal(0.0f, 1.0f, 0.0f);
     }
 
+    private static void addOverlayVertex(BufferBuilder buffer, VertexRecord v) {
+        buffer.addVertex(v.x(), v.y(), v.z())
+                .setUv(v.u(), v.v())
+                .setColor(v.r(), v.g(), v.b(), v.a());
+    }
+
     private static class RecordingConsumer implements VertexConsumer {
+        private final Pass pass;
         private final ResourceLocation texture;
         private final float opacity;
         private final Matrix4f projection;
@@ -215,7 +311,8 @@ public class DistortionDirectMeshHelper {
         private float curR = 1.0f, curG = 1.0f, curB = 1.0f, curA = 1.0f;
         private float curU = 0.0f, curV = 0.0f;
 
-        public RecordingConsumer(ResourceLocation texture, float opacity, Matrix4f projection) {
+        public RecordingConsumer(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection) {
+            this.pass = pass;
             this.texture = texture;
             this.opacity = opacity;
             this.projection = projection;
@@ -297,7 +394,7 @@ public class DistortionDirectMeshHelper {
                     tempVertices[count] = new VertexRecord(curX, curY, curZ, curR, curG, curB, curA, curU, curV);
                     count++;
                     if (count == 4) {
-                        QUEUED_QUADS.add(new QuadRecord(texture, opacity, projection, tempVertices[0], tempVertices[1], tempVertices[2], tempVertices[3]));
+                        QUEUED_QUADS.add(new QuadRecord(pass, texture, opacity, projection, tempVertices[0], tempVertices[1], tempVertices[2], tempVertices[3]));
                         count = 0;
                     }
                 }

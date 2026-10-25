@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.client.effects.layers;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -21,6 +22,18 @@ public class ModRenderTypes extends RenderType {
     public ModRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
     }
+
+    public static final RenderStateShard.TransparencyStateShard PREMULTIPLIED_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
+            "premultiplied_transparency",
+            () -> {
+                RenderSystem.enableBlend();
+                RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            },
+            () -> {
+                RenderSystem.disableBlend();
+                RenderSystem.defaultBlendFunc();
+            }
+    );
 
     private static final Function<ResourceLocation, RenderType> TRAIL_RENDER_TYPE_TRANSLUCENT = Util.memoize((texture) -> 
             RenderType.create(
@@ -55,6 +68,27 @@ public class ModRenderTypes extends RenderType {
                             .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
                             .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
                             .setTransparencyState(RenderType.LIGHTNING_TRANSPARENCY)
+                            .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
+                            .createCompositeState(false)
+            )
+    );
+
+    private static final Function<ResourceLocation, RenderType> TRAIL_RENDER_TYPE_CORE_GLOW = Util.memoize((texture) ->
+            RenderType.create(
+                    "weapon_trail_core_glow_" + texture.getPath().replace('/', '_').replace('.', '_'),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getTrailCoreGlowShader))
+                            .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
+                            .setTransparencyState(PREMULTIPLIED_TRANSPARENCY)
                             .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
                             .setWriteMaskState(RenderType.COLOR_WRITE)
                             .setCullState(RenderType.NO_CULL)
@@ -124,6 +158,19 @@ public class ModRenderTypes extends RenderType {
     }
 
     /**
+     * Checks if a blend mode string represents a stylized hot-core emissive glow.
+     *
+     * @param blendMode The configured blend mode.
+     * @return True if the blend mode is core_glow or its aliases.
+     */
+    public static boolean isCoreGlowBlendMode(String blendMode) {
+        if (blendMode == null) return false;
+        return "core_glow".equalsIgnoreCase(blendMode)
+                || "coreglow".equalsIgnoreCase(blendMode)
+                || "energy".equalsIgnoreCase(blendMode);
+    }
+
+    /**
      * Returns the dedicated distortion RenderType for the given texture and opacity.
      */
     public static RenderType getDistortionRenderType(ResourceLocation texture, float opacity) {
@@ -136,6 +183,12 @@ public class ModRenderTypes extends RenderType {
 
     public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode, float opacity) {
         if ("additive".equalsIgnoreCase(blendMode)) {
+            return TRAIL_RENDER_TYPE_ADDITIVE.apply(texture);
+        }
+        if (isCoreGlowBlendMode(blendMode)) {
+            if (ModShaders.getTrailCoreGlowShader() != null) {
+                return TRAIL_RENDER_TYPE_CORE_GLOW.apply(texture);
+            }
             return TRAIL_RENDER_TYPE_ADDITIVE.apply(texture);
         }
         if (isDistortionBlendMode(blendMode)) {
@@ -163,6 +216,12 @@ public class ModRenderTypes extends RenderType {
                         TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture),
                         TRAIL_RENDER_TYPE_ADDITIVE.apply(texture)
                 );
+            }
+            return List.of(TRAIL_RENDER_TYPE_ADDITIVE.apply(texture));
+        }
+        if (isCoreGlowBlendMode(blendMode)) {
+            if (ModShaders.getTrailCoreGlowShader() != null) {
+                return List.of(TRAIL_RENDER_TYPE_CORE_GLOW.apply(texture));
             }
             return List.of(TRAIL_RENDER_TYPE_ADDITIVE.apply(texture));
         }

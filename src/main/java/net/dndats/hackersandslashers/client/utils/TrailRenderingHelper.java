@@ -442,7 +442,15 @@ public class TrailRenderingHelper {
         float camY = (float) cameraPos.y;
         float camZ = (float) cameraPos.z;
 
-        for (TrailSystem.LayerState layer : instance.layers) {
+        boolean shadersActive = DistortionFrameBufferHelper.isExternalShaderPackActive();
+        int firstDistortionLayer = findFirstDistortionLayerIndex(instance.layers);
+
+        for (int layerIdx = 0; layerIdx < instance.layers.size(); layerIdx++) {
+            TrailSystem.LayerState layer = instance.layers.get(layerIdx);
+            boolean recordDirect = shadersActive
+                    && (ModRenderTypes.isDistortionBlendMode(layer.blendMode())
+                    || ModRenderTypes.isCoreGlowBlendMode(layer.blendMode())
+                    || layerIdx > firstDistortionLayer);
             float layerLifetime = instance.lifetime * layer.durationMultiplier();
             float age = now - instance.startTime;
             if (age < 0 || age > layerLifetime) continue;
@@ -515,8 +523,8 @@ public class TrailRenderingHelper {
             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
-                if (DistortionFrameBufferHelper.isExternalShaderPackActive() && ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
-                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity());
+                if (recordDirect) {
+                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.blendMode());
                 } else {
                     usedRenderTypes.add(renderType);
                     consumer = bufferSource.getBuffer(renderType);
@@ -663,6 +671,26 @@ public class TrailRenderingHelper {
             return Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot);
         }
         return Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
+    }
+
+    /**
+     * Finds the index of the first distortion/refraction layer in a layer stack.
+     * With an external shaderpack, layers after this index must be drawn after the
+     * distortion pass (at AFTER_LEVEL) so the refraction does not warp them.
+     *
+     * @param layers The ordered layer stack.
+     * @return The index of the first distortion layer, or {@link Integer#MAX_VALUE} if none.
+     */
+    public static int findFirstDistortionLayerIndex(List<TrailSystem.LayerState> layers) {
+        if (layers == null) {
+            return Integer.MAX_VALUE;
+        }
+        for (int i = 0; i < layers.size(); i++) {
+            if (ModRenderTypes.isDistortionBlendMode(layers.get(i).blendMode())) {
+                return i;
+            }
+        }
+        return Integer.MAX_VALUE;
     }
 }
 
