@@ -44,6 +44,7 @@ import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.viewport.DamageIndicatorRenderer;
 import net.dndats.hackersandslashers.client.viewport.HealthIndicatorRenderer;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
+import net.dndats.hackersandslashers.client.utils.ShockwaveDistortionHelper;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.assets.VisualEffects;
 import net.dndats.hackersandslashers.assets.particles.critical.type.instance.CritGeneric;
@@ -255,6 +256,9 @@ public class ClientPayloadHandler {
 
             level.addParticle(ModParticles.HEAVY_ATTACK_SPARK.get(), x, y, z, dirX, dirY, dirZ);
         }
+
+        // Spawn filled ground blast distortion field extending past the particle ring
+        ShockwaveDistortionHelper.spawn(x, y, z, radius);
     }
 
     public static void handle(S2C_PacketSpawnStaggerParticle message) {

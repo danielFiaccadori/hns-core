@@ -137,6 +137,131 @@ public class ModRenderTypes extends RenderType {
             )
     );
 
+    public static final Function<DistortionKey, RenderType> SHOCKWAVE_RENDER_TYPE_DISTORTION = Util.memoize((key) ->
+            RenderType.create(
+                    "shockwave_distortion_" + (int)(key.opacity() * 100),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getShockwaveDistortionShader))
+                            .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false))
+                            .setTexturingState(new RenderStateShard.TexturingStateShard(
+                                    "shockwave_screen_texture",
+                                    () -> {
+                                        RenderSystem.setShaderTexture(1, DistortionFrameBufferHelper.getCapturedTextureId());
+                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+                                        var shader = ModShaders.getShockwaveDistortionShader();
+                                        if (shader != null && shader.SCREEN_SIZE != null) {
+                                            var window = Minecraft.getInstance().getWindow();
+                                            shader.SCREEN_SIZE.set((float)window.getWidth(), (float)window.getHeight());
+                                        }
+                                    },
+                                    () -> {
+                                        RenderSystem.setShaderTexture(1, 0);
+                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                                    }
+                            ))
+                            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+                            .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
+                            .createCompositeState(false)
+            )
+    );
+
+    /**
+     * Resolves the render type for ground shockwave optical distortion.
+     */
+    public static RenderType getShockwaveDistortionRenderType(ResourceLocation texture, float opacity) {
+        if (ModShaders.getShockwaveDistortionShader() != null) {
+            return SHOCKWAVE_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity));
+        }
+        return TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture);
+    }
+
+    public static final Function<DistortionKey, RenderType> CRIT_RENDER_TYPE_DISTORTION = Util.memoize((key) ->
+            RenderType.create(
+                    "crit_distortion_" + (int)(key.opacity() * 100),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getCritDistortionShader))
+                            .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false))
+                            .setTexturingState(new RenderStateShard.TexturingStateShard(
+                                    "crit_screen_texture",
+                                    () -> {
+                                        RenderSystem.setShaderTexture(1, DistortionFrameBufferHelper.getCapturedTextureId());
+                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+                                        var shader = ModShaders.getCritDistortionShader();
+                                        if (shader != null && shader.SCREEN_SIZE != null) {
+                                            var window = Minecraft.getInstance().getWindow();
+                                            shader.SCREEN_SIZE.set((float)window.getWidth(), (float)window.getHeight());
+                                        }
+                                    },
+                                    () -> {
+                                        RenderSystem.setShaderTexture(1, 0);
+                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                                    }
+                            ))
+                            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+                            .setDepthTestState(RenderType.NO_DEPTH_TEST)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
+                            .createCompositeState(false)
+            )
+    );
+
+    public static final Function<DistortionKey, RenderType> CRIT_RENDER_TYPE_GLOW = Util.memoize((key) ->
+            RenderType.create(
+                    "crit_glow_" + (int)(key.opacity() * 100),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getCritGlowShader))
+                            .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false))
+                            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+                            .setDepthTestState(RenderType.NO_DEPTH_TEST)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
+                            .createCompositeState(false)
+            )
+    );
+
+    /**
+     * Resolves the render type for critical hit impact chromatic distortion.
+     */
+    public static RenderType getCritDistortionRenderType(ResourceLocation texture, float opacity) {
+        if (ModShaders.getCritDistortionShader() != null) {
+            return CRIT_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity));
+        }
+        return RenderType.textSeeThrough(texture);
+    }
+
+    /**
+     * Resolves the render type for critical hit dark saturated neon glow.
+     */
+    public static RenderType getCritGlowRenderType(ResourceLocation texture, float opacity) {
+        if (ModShaders.getCritGlowShader() != null) {
+            return CRIT_RENDER_TYPE_GLOW.apply(new DistortionKey(texture, opacity));
+        }
+        return RenderType.textSeeThrough(texture);
+    }
+
     /**
      * Checks if a given render type corresponds to a weapon trail distortion effect.
      *

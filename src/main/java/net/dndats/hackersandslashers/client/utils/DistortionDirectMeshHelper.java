@@ -51,9 +51,11 @@ public class DistortionDirectMeshHelper {
      * layer are not warped by it.
      */
     public enum Pass {
-        DISTORTION, TRANSLUCENT, ADDITIVE, CORE_GLOW;
+        DISTORTION, SHOCKWAVE_DISTORTION, CRIT_DISTORTION, TRANSLUCENT, ADDITIVE, CORE_GLOW;
 
         public static Pass fromBlendMode(String blendMode) {
+            if ("crit_distortion".equalsIgnoreCase(blendMode)) return CRIT_DISTORTION;
+            if ("shockwave_distortion".equalsIgnoreCase(blendMode)) return SHOCKWAVE_DISTORTION;
             if (ModRenderTypes.isDistortionBlendMode(blendMode)) return DISTORTION;
             if (ModRenderTypes.isCoreGlowBlendMode(blendMode)) return CORE_GLOW;
             if ("additive".equalsIgnoreCase(blendMode)) return ADDITIVE;
@@ -113,6 +115,20 @@ public class DistortionDirectMeshHelper {
     }
 
     /**
+     * Creates a recorder specifically using the shockwave distortion Core Shader.
+     */
+    public static VertexConsumer createShockwaveRecordingConsumer(ResourceLocation texture, float opacity) {
+        return new RecordingConsumer(Pass.SHOCKWAVE_DISTORTION, texture, opacity, snapshotProjection());
+    }
+
+    /**
+     * Creates a recorder specifically using the critical hit impact distortion Core Shader.
+     */
+    public static VertexConsumer createCritRecordingConsumer(ResourceLocation texture, float opacity) {
+        return new RecordingConsumer(Pass.CRIT_DISTORTION, texture, opacity, snapshotProjection());
+    }
+
+    /**
      * Creates a recorder whose pass is resolved from the layer blend mode. Non-distortion layers
      * recorded here are drawn on top of the distortion pass at AFTER_LEVEL.
      */
@@ -148,15 +164,18 @@ public class DistortionDirectMeshHelper {
         Map<GroupKey, List<QuadRecord>> distortionGroups = new LinkedHashMap<>();
         Map<GroupKey, List<QuadRecord>> overlayGroups = new LinkedHashMap<>();
         for (QuadRecord q : QUEUED_QUADS) {
-            Map<GroupKey, List<QuadRecord>> target = q.pass() == Pass.DISTORTION ? distortionGroups : overlayGroups;
-            float keyOpacity = (q.pass() == Pass.DISTORTION || q.pass() == Pass.CORE_GLOW) ? q.opacity() : 1.0f;
+            boolean isDistort = (q.pass() == Pass.DISTORTION || q.pass() == Pass.SHOCKWAVE_DISTORTION || q.pass() == Pass.CRIT_DISTORTION);
+            Map<GroupKey, List<QuadRecord>> target = isDistort ? distortionGroups : overlayGroups;
+            float keyOpacity = (isDistort || q.pass() == Pass.CORE_GLOW) ? q.opacity() : 1.0f;
             target.computeIfAbsent(new GroupKey(q.pass(), q.texture(), keyOpacity, q.projection()), k -> new ArrayList<>()).add(q);
         }
 
         // Capture the scene BEFORE any overlay is drawn, so overlays are never refracted
         ShaderInstance distortionShader = ModShaders.getTrailDistortionShader();
+        ShaderInstance shockwaveShader = ModShaders.getShockwaveDistortionShader();
+        ShaderInstance critShader = ModShaders.getCritDistortionShader();
         int capturedTexId = -1;
-        if (!distortionGroups.isEmpty() && distortionShader != null) {
+        if (!distortionGroups.isEmpty() && (distortionShader != null || shockwaveShader != null || critShader != null)) {
             DistortionFrameBufferHelper.captureScreen(mc.getMainRenderTarget());
             capturedTexId = DistortionFrameBufferHelper.getCapturedTextureId();
         }
@@ -178,13 +197,29 @@ public class DistortionDirectMeshHelper {
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
 
-        if (distortionShader != null && capturedTexId > 0) {
+        if (capturedTexId > 0) {
             var window = mc.getWindow();
-            if (distortionShader.SCREEN_SIZE != null) {
+            if (distortionShader != null && distortionShader.SCREEN_SIZE != null) {
                 distortionShader.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
             }
+            if (shockwaveShader != null && shockwaveShader.SCREEN_SIZE != null) {
+                shockwaveShader.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
+            }
+            if (critShader != null && critShader.SCREEN_SIZE != null) {
+                critShader.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
+            }
             for (Map.Entry<GroupKey, List<QuadRecord>> entry : distortionGroups.entrySet()) {
-                drawDistortionGroup(entry.getKey(), entry.getValue(), distortionShader, capturedTexId);
+                ShaderInstance activeShader;
+                if (entry.getKey().pass() == Pass.CRIT_DISTORTION) {
+                    activeShader = critShader != null ? critShader : distortionShader;
+                } else if (entry.getKey().pass() == Pass.SHOCKWAVE_DISTORTION) {
+                    activeShader = shockwaveShader != null ? shockwaveShader : distortionShader;
+                } else {
+                    activeShader = distortionShader;
+                }
+                if (activeShader != null) {
+                    drawDistortionGroup(entry.getKey(), entry.getValue(), activeShader, capturedTexId);
+                }
             }
             RenderSystem.setShaderTexture(1, 0);
         }

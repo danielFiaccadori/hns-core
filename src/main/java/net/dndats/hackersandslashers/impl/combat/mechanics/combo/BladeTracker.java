@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
+import net.dndats.hackersandslashers.client.utils.ShockwaveDistortionHelper;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketBroadcastAttackTrail;
@@ -521,13 +522,16 @@ public class BladeTracker {
                             if (currentShape == HitType.SMASH || currentShape == HitType.SLAM || isJumpAttack) {
                                 player.setDeltaMovement(player.getDeltaMovement().x, 0.1, player.getDeltaMovement().z);
 
-                                double dropHeight = Math.max(0, startY - player.getY());
-                                float radius = 1.5f + (float) dropHeight * 0.5f;
+                                double dropHeight = Math.max((double) player.fallDistance, Math.max(0.0, startY - player.getY()));
+                                float radius = Math.min(7.5f, 1.8f + (float) dropHeight * 0.55f);
 
                                 // Trigger dynamic ground slam screen shake capped within comfortable limits
-                                float shakeIntensity = Math.min(2.8f, 1.2f + (float) dropHeight * 0.15f);
-                                int shakeDuration = Math.min(10, 6 + (int) (dropHeight * 0.35f));
+                                float shakeIntensity = Math.min(3.5f, 1.2f + (float) dropHeight * 0.20f);
+                                int shakeDuration = Math.min(14, 6 + (int) (dropHeight * 0.40f));
                                 CameraEffects.triggerCameraShake(shakeDuration, shakeIntensity);
+
+                                // Trigger zero-latency ground shockwave distortion field for local player
+                                ShockwaveDistortionHelper.spawn(finalX, finalY, finalZ, radius);
 
                                 PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(finalX, finalY, finalZ, radius, currentImpactSounds));
                                 PacketDistributor.sendToServer(new C2S_PacketTriggerGroundSlam(shockwavePos));

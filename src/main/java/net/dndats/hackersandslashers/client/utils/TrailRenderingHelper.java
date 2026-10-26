@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.client.utils;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.datapacks.enums.TrailUvMode;
 import net.dndats.hackersandslashers.datapacks.models.TrailLayer;
 import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
@@ -84,6 +85,36 @@ public class TrailRenderingHelper {
         }
 
         return new SpriteSheetUV(u0, u1, v0, v1);
+    }
+
+    /**
+     * Calculates the horizontal U coordinate for a trail point based on arc distance,
+     * reference length, and UV mapping mode.
+     *
+     * @param arcDist Cumulative arc distance of this point from swing start.
+     * @param bladeDist Cumulative arc distance of the blade (newest point).
+     * @param refLength Reference length of the full attack arc.
+     * @param mode The {@link TrailUvMode} to apply.
+     * @return The clamped U coordinate between 0.0 and 1.0.
+     */
+    public static float calculateTrailU(float arcDist, float bladeDist, float refLength, TrailUvMode mode) {
+        if (refLength <= 0.0001f) refLength = 0.0001f;
+        float u;
+        if (mode == TrailUvMode.BLADE_RELATIVE) {
+            float distBehindBlade = Math.max(0.0f, bladeDist - arcDist);
+            u = 1.0f - (distBehindBlade / refLength);
+        } else {
+            u = arcDist / refLength;
+        }
+        return Mth.clamp(u, 0.0f, 1.0f);
+    }
+
+    /**
+     * Backwards-compatible overload. Note: 3D trails do not invert UV coordinates with isMirrored,
+     * as ribbon geometry is oriented in 3D world space along the blade trajectory.
+     */
+    public static float calculateTrailU(float arcDist, float bladeDist, float refLength, TrailUvMode mode, boolean isMirrored) {
+        return calculateTrailU(arcDist, bladeDist, refLength, mode);
     }
 
     private static boolean cachedIsBothHands = false;

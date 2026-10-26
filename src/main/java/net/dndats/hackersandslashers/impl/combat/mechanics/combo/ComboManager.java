@@ -164,11 +164,20 @@ public class ComboManager {
                         ClientUtils.invokeStartAttack();
                         state.resetCharge();
                     } else {
-                        Animator.cancelAnimation(ClientUtils.getClientPlayer(), PlayerAnimator.ACTION_LAYER);
-                        state.resetCharge();
+                        cancelCharge(ClientUtils.getClientPlayer());
                     }
                 }
             }
+        }
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    public static void cancelCharge(Player player) {
+        if (player == null) return;
+        ClientCombatState state = getState(player);
+        if (state.isPowerAttackCharging || state.pressStartTick != -1) {
+            Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+            state.resetCharge();
         }
     }
 
@@ -619,6 +628,12 @@ public class ComboManager {
         if (player != null) {
             ClientCombatState state = getState(player);
 
+            if (ClientUtils.hasScreen()) {
+                if (state.isPowerAttackCharging || state.pressStartTick != -1) {
+                    cancelCharge(player);
+                }
+            }
+
             if (player.onGround() && player.getDeltaMovement().y <= 0.0) {
                 state.hasJumpedFromGround = false;
             } else if (!player.onGround() && !PlayerHelper.isFlying(player) && !player.isPassenger()) {
@@ -916,7 +931,7 @@ public class ComboManager {
                 }
             }
 
-            if (state.pressStartTick == -1 && Minecraft.getInstance().options.keyAttack.isDown()) {
+            if (!ClientUtils.hasScreen() && state.pressStartTick == -1 && Minecraft.getInstance().options.keyAttack.isDown()) {
                 if (ItemHelper.isHoldingCombatItem(player) && !PlayerHelper.isParrying(player) && !PlayerHelper.isMounted(player)) {
                     boolean isStrictlyWeapon = isStrictlyWeapon(player.getMainHandItem());
                     HitResult hit = Minecraft.getInstance().hitResult;

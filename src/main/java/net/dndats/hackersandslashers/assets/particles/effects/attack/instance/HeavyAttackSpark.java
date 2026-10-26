@@ -47,8 +47,11 @@ public class HeavyAttackSpark extends TextureSheetParticle {
         this.yd = vy * speedFactor;
         this.zd = vz * speedFactor;
 
-        // Fatter, larger sparks
-        this.sparkLength = 0.7F + this.random.nextFloat() * 0.4F;
+        double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        float stretchFactor = Math.clamp((float) (speed * 3.2), 1.0f, 3.8f);
+
+        // Dynamically stretch spark length based on impact ejection speed
+        this.sparkLength = (0.7F + this.random.nextFloat() * 0.4F) * stretchFactor;
         this.sparkWidth = 0.15F + this.random.nextFloat() * 0.15F;
 
         this.baseSkew = (this.random.nextFloat() - 0.5F) * 0.5F;

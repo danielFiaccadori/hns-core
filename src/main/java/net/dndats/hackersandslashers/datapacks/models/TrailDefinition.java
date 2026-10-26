@@ -6,8 +6,11 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import net.minecraft.util.ExtraCodecs;
 
+import net.dndats.hackersandslashers.datapacks.enums.TrailUvMode;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Definition of a weapon trail configuration loaded from datapacks.
@@ -18,6 +21,8 @@ public class TrailDefinition {
     private final List<TrailLayer> impactParticles;
     private final List<TrailLayer> terrainSliceParticles;
     private final List<TrailLayer> parryParticles;
+    private final TrailUvMode uvMode;
+    private final Float referenceLength;
 
     /**
      * Backwards-compatible constructor without parry particle layer.
@@ -40,14 +45,23 @@ public class TrailDefinition {
     }
 
     /**
-     * Constructs a full trail definition including multi-layered particle effects.
+     * Backwards-compatible constructor with particle lists.
      */
     public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles, List<TrailLayer> parryParticles) {
+        this(layers, thicknessLayers, impactParticles, terrainSliceParticles, parryParticles, TrailUvMode.ARC_PROGRESS, null);
+    }
+
+    /**
+     * Constructs a full trail definition including multi-layered particle effects, UV mode, and reference arc length.
+     */
+    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles, List<TrailLayer> parryParticles, TrailUvMode uvMode, Float referenceLength) {
         this.layers = layers != null ? layers : List.of();
         this.thicknessLayers = thicknessLayers != null ? thicknessLayers : List.of();
         this.impactParticles = impactParticles != null ? impactParticles : List.of();
         this.terrainSliceParticles = terrainSliceParticles != null ? terrainSliceParticles : List.of();
         this.parryParticles = parryParticles != null ? parryParticles : List.of();
+        this.uvMode = uvMode != null ? uvMode : TrailUvMode.ARC_PROGRESS;
+        this.referenceLength = referenceLength;
     }
 
     public static final Codec<TrailDefinition> CODEC = ExtraCodecs.JSON.xmap(
@@ -98,6 +112,12 @@ public class TrailDefinition {
                 for (TrailLayer l : parryParticles) arr.add(l.toJson());
                 obj.add("parryParticles", arr);
             }
+        }
+        if (uvMode != null) {
+            obj.addProperty("uvMode", uvMode.name().toLowerCase(Locale.ROOT));
+        }
+        if (referenceLength != null) {
+            obj.addProperty("referenceLength", referenceLength);
         }
         return obj;
     }
@@ -159,6 +179,20 @@ public class TrailDefinition {
     }
 
     /**
+     * @return The UV texture mapping mode for this trail.
+     */
+    public TrailUvMode getUvMode() {
+        return uvMode != null ? uvMode : TrailUvMode.ARC_PROGRESS;
+    }
+
+    /**
+     * @return The optional custom reference arc length in blocks, or null for default geometry.
+     */
+    public Float getReferenceLength() {
+        return referenceLength;
+    }
+
+    /**
      * Parses a particle layer list from JSON, supporting singular objects, singular arrays, or plural arrays.
      */
     private static List<TrailLayer> parseLayerList(JsonObject obj, String singularKey, String pluralKey) {
@@ -214,7 +248,14 @@ public class TrailDefinition {
         List<TrailLayer> impactParticles = parseLayerList(obj, "impactParticle", "impactParticles");
         List<TrailLayer> terrainSliceParticles = parseLayerList(obj, "terrainSliceParticle", "terrainSliceParticles");
         List<TrailLayer> parryParticles = parseLayerList(obj, "parryParticle", "parryParticles");
+        TrailUvMode uvMode = obj.has("uvMode") ? TrailUvMode.fromString(obj.get("uvMode").getAsString()) : TrailUvMode.ARC_PROGRESS;
+        Float referenceLength = null;
+        if (obj.has("referenceLength") && !obj.get("referenceLength").isJsonNull()) {
+            referenceLength = obj.get("referenceLength").getAsFloat();
+        } else if (obj.has("arcLength") && !obj.get("arcLength").isJsonNull()) {
+            referenceLength = obj.get("arcLength").getAsFloat();
+        }
 
-        return new TrailDefinition(layers, thicknessLayers, impactParticles, terrainSliceParticles, parryParticles);
+        return new TrailDefinition(layers, thicknessLayers, impactParticles, terrainSliceParticles, parryParticles, uvMode, referenceLength);
     }
 }

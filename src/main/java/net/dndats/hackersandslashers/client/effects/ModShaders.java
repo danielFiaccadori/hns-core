@@ -31,4 +31,37 @@ public class ModShaders {
     public static ShaderInstance getTrailCoreGlowShader() {
         return trailCoreGlowShader;
     }
+
+    private static ShaderInstance shockwaveDistortionShader;
+
+    public static void setShockwaveDistortionShader(ShaderInstance shader) {
+        shockwaveDistortionShader = shader;
+    }
+
+    @Nullable
+    public static ShaderInstance getShockwaveDistortionShader() {
+        return shockwaveDistortionShader;
+    }
+
+    private static ShaderInstance critDistortionShader;
+
+    public static void setCritDistortionShader(ShaderInstance shader) {
+        critDistortionShader = shader;
+    }
+
+    @Nullable
+    public static ShaderInstance getCritDistortionShader() {
+        return critDistortionShader;
+    }
+
+    private static ShaderInstance critGlowShader;
+
+    public static void setCritGlowShader(ShaderInstance shader) {
+        critGlowShader = shader;
+    }
+
+    @Nullable
+    public static ShaderInstance getCritGlowShader() {
+        return critGlowShader;
+    }
 }

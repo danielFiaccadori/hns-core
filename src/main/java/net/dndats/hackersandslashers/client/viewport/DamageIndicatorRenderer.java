@@ -1,14 +1,18 @@
 package net.dndats.hackersandslashers.client.viewport;
-import net.dndats.hackersandslashers.config.ClientConfig;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
+import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.client.utils.DistortionDirectMeshHelper;
+import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
+import net.dndats.hackersandslashers.config.ClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -78,6 +82,17 @@ public class DamageIndicatorRenderer {
 
         long now = System.currentTimeMillis();
 
+        boolean hasActiveCritDistortion = false;
+        for (DamageNumber ind : indicators) {
+            if (ind.isCrit && (now - ind.spawnTime) < 500) {
+                hasActiveCritDistortion = true;
+                break;
+            }
+        }
+        if (hasActiveCritDistortion) {
+            DistortionFrameBufferHelper.captureScreen(mc.getMainRenderTarget());
+        }
+
         Iterator<DamageNumber> iterator = indicators.iterator();
         while (iterator.hasNext()) {
             DamageNumber indicator = iterator.next();
@@ -133,10 +148,10 @@ public class DamageIndicatorRenderer {
             float iconWidth = iconSize;
 
             if (indicator.isCrit) {
-                float stretchDuration = 300.0f; // Aumentado para 300ms para podermos ver o efeito
+                float stretchDuration = 300.0f;
                 if (age < stretchDuration) {
                     float progress = age / stretchDuration;
-                    // Curva Ease-Out Cubic (começa rápido e freia suave no final)
+                    // Ease-Out Cubic curve (starts fast, smoothly brakes)
                     float easeOut = 1.0f - (float) Math.pow(1.0f - progress, 3);
                     float startWidth = iconSize * 10.0f; 
                     iconWidth = startWidth + (iconSize - startWidth) * easeOut;
@@ -153,11 +168,38 @@ public class DamageIndicatorRenderer {
             Matrix4f matrix = poseStack.last().pose();
 
             if (indicator.isCrit) {
-                VertexConsumer iconConsumer = bufferSource.getBuffer(RenderType.textSeeThrough(CRIT_ICON));
-
                 float iconX = startX;
                 float iconY = -1.25f;
 
+                // 1. IMPACT CHROMATIC DISTORTION LAYER (Shockwave heat refraction + wide chromatic split)
+                // Lingers smoothly until 500ms (after the 300ms un-stretch has finished)
+                float distDuration = 500.0f;
+                if (age < distDuration) {
+                    float distProgress = age / distDuration;
+                    float distLife = 1.0f - distProgress;
+                    float distIntensity = (float) Math.pow(distLife, 1.2);
+
+                    // Much wider than the icon at the start, smoothly shrinking as it dissolves
+                    float distPadX = (iconWidth * 0.60f + 16.0f) * (0.35f + 0.65f * distIntensity);
+                    float distPadY = (iconSize * 1.60f + 8.0f) * (0.35f + 0.65f * distIntensity);
+                    float distX = iconX - distPadX;
+                    float distY = iconY - distPadY;
+                    float distW = iconWidth + distPadX * 2.0f;
+                    float distH = iconSize + distPadY * 2.0f;
+
+                    if (DistortionFrameBufferHelper.isExternalShaderPackActive()) {
+                        VertexConsumer distConsumer = DistortionDirectMeshHelper.createCritRecordingConsumer(CRIT_ICON, distIntensity);
+                        drawEntityQuad(distConsumer, matrix, distX, distY, distW, distH, 0xFFFFFF, alpha, light);
+                    } else {
+                        RenderType distRenderType = ModRenderTypes.getCritDistortionRenderType(CRIT_ICON, distIntensity);
+                        VertexConsumer distConsumer = bufferSource.getBuffer(distRenderType);
+                        drawEntityQuad(distConsumer, matrix, distX, distY, distW, distH, 0xFFFFFF, alpha, light);
+                        bufferSource.endBatch(distRenderType);
+                    }
+                }
+
+                // 2. FOREGROUND ICON LAYER (Original bright crit skull on top)
+                VertexConsumer iconConsumer = bufferSource.getBuffer(RenderType.textSeeThrough(CRIT_ICON));
                 drawTexture(iconConsumer, matrix, iconX, iconY, iconWidth, iconSize, colorRGB, alpha, light);
             }
 
@@ -238,5 +280,17 @@ public class DamageIndicatorRenderer {
         consumer.addVertex(matrix, x + w, y + h, 0).setColor(r, g, b, a).setUv(1, 1).setLight(light);
         consumer.addVertex(matrix, x + w, y, 0).setColor(r, g, b, a).setUv(1, 0).setLight(light);
         consumer.addVertex(matrix, x, y, 0).setColor(r, g, b, a).setUv(0, 0).setLight(light);
+    }
+
+    private static void drawEntityQuad(VertexConsumer consumer, Matrix4f matrix, float x, float y, float w, float h, int color, int alpha, int light) {
+        float r = ((color >> 16) & 0xFF) / 255f;
+        float g = ((color >> 8) & 0xFF) / 255f;
+        float b = (color & 0xFF) / 255f;
+        float a = alpha / 255f;
+
+        consumer.addVertex(matrix, x, y + h, 0).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0.0f, 0.0f, 1.0f);
+        consumer.addVertex(matrix, x + w, y + h, 0).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0.0f, 0.0f, 1.0f);
+        consumer.addVertex(matrix, x + w, y, 0).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0.0f, 0.0f, 1.0f);
+        consumer.addVertex(matrix, x, y, 0).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0.0f, 0.0f, 1.0f);
     }
 }

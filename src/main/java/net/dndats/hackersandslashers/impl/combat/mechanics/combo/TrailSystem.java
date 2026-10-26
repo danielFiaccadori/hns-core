@@ -5,10 +5,12 @@ import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.dndats.hackersandslashers.client.utils.DistortionDirectMeshHelper;
 import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
+import net.dndats.hackersandslashers.client.utils.ShockwaveDistortionHelper;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.datapacks.enums.TrailUvMode;
 import net.dndats.hackersandslashers.datapacks.models.TrailColor;
 import net.dndats.hackersandslashers.datapacks.models.TrailDefinition;
 import net.dndats.hackersandslashers.datapacks.models.TrailLayer;
@@ -244,9 +246,12 @@ public class TrailSystem {
         public final WeaponTrailOverride trailOverride;
         public final Float thickness;
         public final HitType hitType;
+        public final TrailUvMode uvMode;
+        public float expectedArcLength;
+        public float totalAccumulatedDistance = 0.0f;
         public boolean sealed = false; // When true, no new points are accepted (trail just fades out)
 
-        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType) {
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, TrailUvMode uvMode, float expectedArcLength) {
             this.color = color;
             this.isMirrored = isMirrored;
             this.isLeftHand = isLeftHand;
@@ -257,6 +262,12 @@ public class TrailSystem {
             this.trailOverride = trailOverride;
             this.thickness = thickness;
             this.hitType = hitType != null ? hitType : HitType.SLASH;
+            this.uvMode = uvMode != null ? uvMode : TrailUvMode.ARC_PROGRESS;
+            this.expectedArcLength = expectedArcLength > 0.001f ? expectedArcLength : 3.0f;
+        }
+
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType) {
+            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, hitType, TrailUvMode.ARC_PROGRESS, 3.0f);
         }
 
         public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness) {
@@ -272,9 +283,10 @@ public class TrailSystem {
         for (int i = instances.size() - 1; i >= 0; i--) {
             TrailInstance inst = instances.get(i);
             if (inst.isLeftHand == isLeftHand) {
-                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.thicknessLayers != null ? new ArrayList<>(inst.thicknessLayers) : new ArrayList<>(), inst.trailOverride, inst.thickness, inst.hitType);
+                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.thicknessLayers != null ? new ArrayList<>(inst.thicknessLayers) : new ArrayList<>(), inst.trailOverride, inst.thickness, inst.hitType, inst.uvMode, inst.expectedArcLength);
+                clone.totalAccumulatedDistance = inst.totalAccumulatedDistance;
                 for (TrailPoint p : inst.points) {
-                    clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp(), p.entityOrigin() != null ? new Vector3f(p.entityOrigin()) : null, p.entityYaw()));
+                    clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp(), p.entityOrigin() != null ? new Vector3f(p.entityOrigin()) : null, p.entityYaw(), p.arcDistance()));
                 }
                 return clone;
             }
@@ -1001,13 +1013,21 @@ public class TrailSystem {
                 return;
             }
 
-            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, thicknessLayerStates, trailOverride, thickness, resolvedHitType);
+            float bladeLength = baseCopy.distance(tipCopy);
+            float reach = bladeLength + 0.6f;
+            float defaultArcLength = (resolvedHitType == HitType.SLASH) ? (reach * 2.1f) : 3.0f;
+            TrailUvMode uvMode = def != null ? def.getUvMode() : TrailUvMode.ARC_PROGRESS;
+            Float customRefLength = def != null ? def.getReferenceLength() : null;
+            float initialExpectedArc = customRefLength != null ? customRefLength : Math.max(2.5f, defaultArcLength);
+
+            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, thicknessLayerStates, trailOverride, thickness, resolvedHitType, uvMode, initialExpectedArc);
             instances.addLast(currentInstance);
         }
 
         Deque<TrailPoint> points = currentInstance.points;
         if (points.isEmpty()) {
-            points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw));
+            currentInstance.totalAccumulatedDistance = 0.0f;
+            points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw, 0.0f));
         } else {
             TrailPoint last = points.getFirst();
             Vector3f lastOrigin = last.entityOrigin() != null ? last.entityOrigin() : entityOrigin;
@@ -1065,6 +1085,8 @@ public class TrailSystem {
                 }
 
                 int steps = Math.max(1, (int) (distance / 0.15f));
+                float startDist = currentInstance.totalAccumulatedDistance;
+                float endDist = startDist + distance;
 
                 if (steps > 1) {
                     for (int i = 1; i < steps; i++) {
@@ -1075,10 +1097,12 @@ public class TrailSystem {
                         Vector3f baseInterp = new Vector3f(interpOrigin).add(relBaseInterp);
                         Vector3f tipInterp = new Vector3f(interpOrigin).add(relTipInterp);
                         float interpYaw = Mth.rotLerp(t, last.entityYaw(), entityYaw);
-                        points.addFirst(new TrailPoint(baseInterp, tipInterp, now, interpOrigin, interpYaw));
+                        float ptDist = Mth.lerp(t, startDist, endDist);
+                        points.addFirst(new TrailPoint(baseInterp, tipInterp, now, interpOrigin, interpYaw, ptDist));
                     }
                 }
-                points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw));
+                points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw, endDist));
+                currentInstance.totalAccumulatedDistance = endDist;
             }
         }
 
@@ -1115,6 +1139,9 @@ public class TrailSystem {
                     }
                 }
             }
+        }
+        if (ShockwaveDistortionHelper.hasActiveDistortion()) {
+            return true;
         }
         return false;
     }
@@ -1204,7 +1231,7 @@ public class TrailSystem {
                     instance.startTime += deltaMs;
                     Deque<TrailPoint> newPoints = new ArrayDeque<>();
                     for (TrailPoint p : instance.points) {
-                        newPoints.addLast(new TrailPoint(p.base(), p.tip(), p.timestamp() + deltaMs, p.entityOrigin(), p.entityYaw()));
+                        newPoints.addLast(new TrailPoint(p.base(), p.tip(), p.timestamp() + deltaMs, p.entityOrigin(), p.entityYaw(), p.arcDistance()));
                     }
                     instance.points.clear();
                     instance.points.addAll(newPoints);
@@ -1256,7 +1283,8 @@ public class TrailSystem {
                     Vector3f vRelTip = new Vector3f(firstRelTip).add(new Vector3f(firstRelTip).sub(secondRelTip));
                     Vector3f vBase = new Vector3f(firstOrigin).add(vRelBase);
                     Vector3f vTip = new Vector3f(firstOrigin).add(vRelTip);
-                    pointList.add(new TrailPoint(vBase, vTip, first.timestamp(), firstOrigin, first.entityYaw()));
+                    float vLeadDist = first.arcDistance() + (first.arcDistance() - second.arcDistance());
+                    pointList.add(new TrailPoint(vBase, vTip, first.timestamp(), firstOrigin, first.entityYaw(), vLeadDist));
                 } else {
                     pointList.add(first);
                 }
@@ -1280,35 +1308,20 @@ public class TrailSystem {
                     Vector3f vRelTip = new Vector3f(lastRelTip).add(new Vector3f(lastRelTip).sub(secondLastRelTip));
                     Vector3f vBase = new Vector3f(lastOrigin).add(vRelBase);
                     Vector3f vTip = new Vector3f(lastOrigin).add(vRelTip);
-                    pointList.add(new TrailPoint(vBase, vTip, last.timestamp(), lastOrigin, last.entityYaw()));
+                    float vTailDist = last.arcDistance() - (secondLast.arcDistance() - last.arcDistance());
+                    pointList.add(new TrailPoint(vBase, vTip, last.timestamp(), lastOrigin, last.entityYaw(), vTailDist));
                 } else {
                     pointList.add(last);
                 }
 
-                // totalPoints counts only REAL points (for UV mapping)
-                int totalPoints = rawPoints.size();
-
-                float totalDistance = 0.0f;
-                float[] segmentDistances = new float[totalPoints - 1];
-                float primaryAirResistance = (instance.layers != null && !instance.layers.isEmpty()) ? instance.layers.get(0).airResistance() : 0.0f;
                 boolean followYaw = instance.hitType != HitType.SLASH;
-                for (int i = 0; i < totalPoints - 1; i++) {
-                    TrailPoint rp1 = rawPoints.get(i);
-                    TrailPoint rp2 = rawPoints.get(i + 1);
-                    Vector3f b1 = TrailRenderingHelper.applyAirResistance(rp1.base(), rp1.entityOrigin(), rp1.entityYaw(), currentEntityOrigin, currentEntityYaw, primaryAirResistance, followYaw);
-                    Vector3f b2 = TrailRenderingHelper.applyAirResistance(rp2.base(), rp2.entityOrigin(), rp2.entityYaw(), currentEntityOrigin, currentEntityYaw, primaryAirResistance, followYaw);
-                    Vector3f t1 = TrailRenderingHelper.applyAirResistance(rp1.tip(), rp1.entityOrigin(), rp1.entityYaw(), currentEntityOrigin, currentEntityYaw, primaryAirResistance, followYaw);
-                    Vector3f t2 = TrailRenderingHelper.applyAirResistance(rp2.tip(), rp2.entityOrigin(), rp2.entityYaw(), currentEntityOrigin, currentEntityYaw, primaryAirResistance, followYaw);
-                    float dist = b1.distance(b2) + t1.distance(t2);
-                    segmentDistances[i] = dist;
-                    totalDistance += dist;
-                }
-                if (totalDistance < 0.001f) totalDistance = 0.001f;
-
                 int subdivisions = 5;
                 int firstDistortionLayer = TrailRenderingHelper.findFirstDistortionLayerIndex(instance.layers);
 
-                float currentAccumulatedDist = 0.0f;
+                float bladeDist = rawPoints.get(0).arcDistance();
+                float refLength = Math.max(instance.expectedArcLength, instance.totalAccumulatedDistance);
+                if (refLength < 0.001f) refLength = 0.001f;
+
                 for (int i = 0; i < pointList.size() - 3; i++) {
                     TrailPoint p0 = pointList.get(i);
                     TrailPoint p1 = pointList.get(i + 1);
@@ -1317,12 +1330,8 @@ public class TrailSystem {
 
                     float age1 = now - p1.timestamp();
                     float age2 = now - p2.timestamp();
-
-                    float segmentDist = segmentDistances[i];
-                    float uStartGlobal = currentAccumulatedDist / totalDistance;
-                    float uEndGlobal = (currentAccumulatedDist + segmentDist) / totalDistance;
-                    
-                    currentAccumulatedDist += segmentDist;
+                    float arcDist1 = p1.arcDistance();
+                    float arcDist2 = p2.arcDistance();
 
                     for (int j = 0; j < subdivisions; j++) {
                         float t = (float) j / subdivisions;
@@ -1344,12 +1353,12 @@ public class TrailSystem {
 
                         float currentAge1 = Mth.lerp(t, age1, age2);
                         float currentAge2 = Mth.lerp(tNext, age1, age2);
-                        
-                        float rawProgress1 = Mth.lerp(t, uStartGlobal, uEndGlobal);
-                        float rawProgress2 = Mth.lerp(tNext, uStartGlobal, uEndGlobal);
 
-                        float u1 = 1.0f - rawProgress1;
-                        float u2 = 1.0f - rawProgress2;
+                        float currentArcDist1 = Mth.lerp(t, arcDist1, arcDist2);
+                        float currentArcDist2 = Mth.lerp(tNext, arcDist1, arcDist2);
+
+                        float u1 = TrailRenderingHelper.calculateTrailU(currentArcDist1, bladeDist, refLength, instance.uvMode);
+                        float u2 = TrailRenderingHelper.calculateTrailU(currentArcDist2, bladeDist, refLength, instance.uvMode);
 
                         float vBase = 1.0f;
                         float vTip  = 0.0f;
@@ -1889,6 +1898,8 @@ public class TrailSystem {
         for (ThrustTrailInstance thrust : thrustTrails) {
             TrailRenderingHelper.renderThrustTrail(poseStack, bufferSource, cameraPos, thrust, now, usedRenderTypes);
         }
+
+        ShockwaveDistortionHelper.render(poseStack, bufferSource, cameraPos, now, shadersActive, usedRenderTypes);
 
         for (RenderType rt : usedRenderTypes) {
             bufferSource.endBatch(rt);
