@@ -22,7 +22,6 @@ public class ClientConfig {
     public static final ModConfigSpec.IntValue DAMAGE_FLASH_DEFAULT;
 
     // Combat Particles
-    public static final ModConfigSpec.BooleanValue ENABLE_ATTACK_PARTICLES;
     public static final ModConfigSpec.BooleanValue ENABLE_CRITICAL_BURST;
     public static final ModConfigSpec.BooleanValue ENABLE_SPEEDLINES;
 
@@ -61,7 +60,6 @@ public class ClientConfig {
         BUILDER.pop();
 
         BUILDER.push("Combat Particles");
-        ENABLE_ATTACK_PARTICLES = BUILDER.define("enable_attack_particles", true);
         ENABLE_CRITICAL_BURST = BUILDER.define("enable_critical_burst", true);
         ENABLE_SPEEDLINES = BUILDER.define("enable_speedlines", true);
         BUILDER.pop();

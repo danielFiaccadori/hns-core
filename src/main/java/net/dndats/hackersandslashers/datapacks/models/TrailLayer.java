@@ -177,6 +177,7 @@ public class TrailLayer {
     private final TrailAnimationConfig animation;
     private final float airResistance;
     private TrailParticleConfig particles;
+    private TrailSparkConfig sparks;
 
     public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplier, List<TrailLayer> variants) {
         this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier, scaleMultiplier, variants, null, 0.0f);
@@ -244,6 +245,9 @@ public class TrailLayer {
         if (particles != null) {
             obj.add("particles", particles.toJson());
         }
+        if (sparks != null) {
+            obj.add("sparks", sparks.toJson());
+        }
         obj.addProperty("airResistance", airResistance);
         return obj;
     }
@@ -262,6 +266,22 @@ public class TrailLayer {
      */
     public TrailParticleConfig getParticles() {
         return particles;
+    }
+
+    /**
+     * Attaches spark emitter settings to this layer.
+     *
+     * @param sparks The spark configuration.
+     */
+    public void setSparks(TrailSparkConfig sparks) {
+        this.sparks = sparks;
+    }
+
+    /**
+     * @return The spark configuration, or null if none defined.
+     */
+    public TrailSparkConfig getSparks() {
+        return sparks;
     }
 
     /**
@@ -477,6 +497,9 @@ public class TrailLayer {
         TrailLayer layer = new TrailLayer(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, animation, airResistance);
         if (obj.has("particles")) {
             layer.setParticles(TrailParticleConfig.fromJson(obj.getAsJsonObject("particles"), layer));
+        }
+        if (obj.has("sparks")) {
+            layer.setSparks(TrailSparkConfig.fromJson(obj.getAsJsonObject("sparks"), layer));
         }
         
         return layer;

@@ -13,6 +13,7 @@ public class TrailColor {
     private Float time;
     private TrailColor next;
     private final ColorModifier colorModifier;
+    private final List<Float> positions;
 
     public static class ColorModifier {
         public final String type;
@@ -24,14 +25,43 @@ public class TrailColor {
         }
     }
 
+    /**
+     * Constructs a TrailColor with uniform color distribution.
+     *
+     * @param colors The list of RGB color integers.
+     * @param gradientRotation Rotation angle for gradient evaluation in degrees.
+     * @param time Keyframe timestamp.
+     * @param next Next color keyframe.
+     * @param colorModifier Color modifier descriptor.
+     */
     public TrailColor(List<Integer> colors, float gradientRotation, Float time, TrailColor next, ColorModifier colorModifier) {
+        this(colors, gradientRotation, time, next, colorModifier, null);
+    }
+
+    /**
+     * Constructs a TrailColor with explicit gradient stop positions.
+     *
+     * @param colors The list of RGB color integers.
+     * @param gradientRotation Rotation angle for gradient evaluation in degrees.
+     * @param time Keyframe timestamp.
+     * @param next Next color keyframe.
+     * @param colorModifier Color modifier descriptor.
+     * @param positions Explicit stop positions between 0.0 and 1.0 for each color.
+     */
+    public TrailColor(List<Integer> colors, float gradientRotation, Float time, TrailColor next, ColorModifier colorModifier, List<Float> positions) {
         this.colors = colors;
         this.gradientRotation = gradientRotation;
         this.time = time;
         this.next = next;
         this.colorModifier = colorModifier;
+        this.positions = positions != null ? positions : List.of();
     }
 
+    /**
+     * Serializes this color descriptor to JSON.
+     *
+     * @return The serialized JsonElement.
+     */
     public JsonElement toJson() {
         JsonObject obj = new JsonObject();
         JsonArray colorsArray = new JsonArray();
@@ -48,6 +78,11 @@ public class TrailColor {
         if (gradientRotation != 0f) obj.addProperty("gradientRotation", gradientRotation);
         if (time != null) obj.addProperty("time", time);
         if (next != null) obj.add("next", next.toJson());
+        if (positions != null && !positions.isEmpty()) {
+            JsonArray posArray = new JsonArray();
+            for (Float p : positions) posArray.add(p);
+            obj.add("positions", posArray);
+        }
         if (colorModifier != null) {
             JsonObject modObj = new JsonObject();
             modObj.addProperty("type", colorModifier.type);

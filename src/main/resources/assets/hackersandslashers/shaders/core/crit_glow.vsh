@@ -13,6 +13,9 @@ out vec2 texCoord0;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    vertexColor = Color * ColorModulator;
+    // Keep Color.a intact without pre-multiplying by ColorModulator.a here,
+    // so ColorModulator.a can serve as splitIntensity in the fragment shader
+    // while vertexColor.a retains the icon's true opacity and fade.
+    vertexColor = Color;
     texCoord0 = UV0;
 }

@@ -13,7 +13,6 @@
         "sway_speed": 1,
         "crouch_drop": -2.0
     },
-    "scale_override": 1.5,
     "hitboxData": {
         "hitboxStart": [
             0.0,

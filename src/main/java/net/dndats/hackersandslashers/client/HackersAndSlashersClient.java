@@ -124,21 +124,6 @@ public class HackersAndSlashersClient {
             HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register shockwave_distortion shader", e);
         }
 
-        try {
-            event.registerShader(
-                    new ShaderInstance(
-                            event.getResourceProvider(),
-                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "crit_distortion"),
-                            DefaultVertexFormat.NEW_ENTITY
-                    ),
-                    (shader) -> {
-                        ModShaders.setCritDistortionShader(shader);
-                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered crit_distortion shader: {}", shader.getName());
-                    }
-            );
-        } catch (IOException e) {
-            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register crit_distortion shader", e);
-        }
 
         try {
             event.registerShader(

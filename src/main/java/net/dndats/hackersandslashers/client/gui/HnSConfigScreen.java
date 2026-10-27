@@ -16,7 +16,6 @@ public class HnSConfigScreen extends Screen {
     // Config state
     private StealthoMeterStyle stealthoMeterStyle;
     private boolean enableCustomDamageFlash;
-    private boolean enableAttackParticles;
     private boolean enableCriticalBurst;
     private boolean enableSpeedlines;
     private boolean debugMobDetection;
@@ -63,7 +62,6 @@ public class HnSConfigScreen extends Screen {
         // Load config state
         this.stealthoMeterStyle = ClientConfig.STEALTHO_METER_STYLE.get();
         this.enableCustomDamageFlash = ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.get();
-        this.enableAttackParticles = ClientConfig.ENABLE_ATTACK_PARTICLES.get();
         this.enableCriticalBurst = ClientConfig.ENABLE_CRITICAL_BURST.get();
         this.enableSpeedlines = ClientConfig.ENABLE_SPEEDLINES.get();
         this.debugMobDetection = ClientConfig.DEBUG_MOB_DETECTION.get();
@@ -121,18 +119,15 @@ public class HnSConfigScreen extends Screen {
             "Damage Flash", enableCustomDamageFlash, state -> enableCustomDamageFlash = state)));
         
         visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing, 150, 20, 
-            "Attack Particles", enableAttackParticles, state -> enableAttackParticles = state)));
-        
-        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 2, 150, 20, 
             "Critical Burst", enableCriticalBurst, state -> enableCriticalBurst = state)));
         
-        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 3, 150, 20, 
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 2, 150, 20, 
             "Speed Lines", enableSpeedlines, state -> enableSpeedlines = state)));
 
-        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 4, 150, 20, 
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 3, 150, 20, 
             "Health Bar", enableHealthBar, state -> enableHealthBar = state)));
 
-        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 5, 150, 20, 
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 4, 150, 20, 
             "Damage Numbers", enableDamageNumbers, state -> enableDamageNumbers = state)));
 
         // Hex Colors in Col2 for Visuals
@@ -206,7 +201,6 @@ public class HnSConfigScreen extends Screen {
     private void saveAndClose() {
         ClientConfig.STEALTHO_METER_STYLE.set(stealthoMeterStyle);
         ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.set(enableCustomDamageFlash);
-        ClientConfig.ENABLE_ATTACK_PARTICLES.set(enableAttackParticles);
         ClientConfig.ENABLE_CRITICAL_BURST.set(enableCriticalBurst);
         ClientConfig.ENABLE_SPEEDLINES.set(enableSpeedlines);
         ClientConfig.DEBUG_MOB_DETECTION.set(debugMobDetection);

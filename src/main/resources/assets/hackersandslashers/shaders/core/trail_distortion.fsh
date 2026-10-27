@@ -22,16 +22,17 @@ void main() {
     }
 
     // 2. Color Opacity (configured by the JSON "opacity" parameter via ColorModulator.a)
-    // 1.0 = completely solid color (cannot see through)
+    // 1.0 = 100% solid color (completely opaque trail color/texture)
     // 0.5 = 50% color, 50% refracted background
-    // 0.0 = pure transparent air distortion (no color)
+    // 0.0 = pure transparent air distortion (0% color, only refractive bending)
     float colorOpacity = clamp(ColorModulator.a, 0.0, 1.0);
 
     // 3. Screen UV & Distortion displacement
     vec2 screenUV = gl_FragCoord.xy / ScreenSize;
 
+    bool isNormalMap = (abs(tex.r - tex.g) > 0.05 || abs(tex.g - tex.b) > 0.05);
     vec2 dispDir;
-    if (abs(tex.r - tex.g) > 0.05 || abs(tex.g - tex.b) > 0.05) {
+    if (isNormalMap) {
         // Tangent space normal map (R=X, G=Y)
         dispDir = (tex.rg * 2.0 - 1.0);
     } else {
@@ -53,14 +54,22 @@ void main() {
         }
     }
 
-    // Distortion strength scales with lifetime fade and configured opacity
-    float distortionIntensity = clamp(ColorModulator.a, 0.0, 1.0);
+    // Distortion displacement is independent of color opacity:
+    // even with opacity = 0.0, optical distortion still bends the world!
     float baseStrength = 0.06;
-    vec2 distortion = dispDir * baseStrength * lifetimeFade * distortionIntensity;
+    vec2 distortion = dispDir * baseStrength * lifetimeFade;
 
-    // 4. Sample the distorted background (pure optical heat haze without chromatic aberration)
+    // 4. Sample the distorted background
     vec3 sceneDistorted = texture(Sampler1, clamp(screenUV + distortion, 0.001, 0.999)).rgb;
 
-    // 5. Output pure optical haze with natural scene colors
-    fragColor = vec4(sceneDistorted, effectAlpha);
+    // 5. Layer color (gradient color from datapack multiplied by texture)
+    vec3 layerColor = isNormalMap ? vertexColor.rgb : (tex.rgb * vertexColor.rgb);
+
+    // 6. Blend between refracted background and layer color:
+    // opacity = 0.0 -> pure transparent optical refraction
+    // opacity = 1.0 -> 100% solid trail color
+    vec3 finalRgb = mix(sceneDistorted, layerColor, colorOpacity);
+
+    // 7. Output final color with smooth lifetime fade
+    fragColor = vec4(finalRgb, effectAlpha);
 }

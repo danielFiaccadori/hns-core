@@ -184,42 +184,6 @@ public class ModRenderTypes extends RenderType {
         return TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture);
     }
 
-    public static final Function<DistortionKey, RenderType> CRIT_RENDER_TYPE_DISTORTION = Util.memoize((key) ->
-            RenderType.create(
-                    "crit_distortion_" + (int)(key.opacity() * 100),
-                    DefaultVertexFormat.NEW_ENTITY,
-                    VertexFormat.Mode.QUADS,
-                    256,
-                    false,
-                    true,
-                    RenderType.CompositeState.builder()
-                            .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getCritDistortionShader))
-                            .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false))
-                            .setTexturingState(new RenderStateShard.TexturingStateShard(
-                                    "crit_screen_texture",
-                                    () -> {
-                                        RenderSystem.setShaderTexture(1, DistortionFrameBufferHelper.getCapturedTextureId());
-                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
-                                        var shader = ModShaders.getCritDistortionShader();
-                                        if (shader != null && shader.SCREEN_SIZE != null) {
-                                            var window = Minecraft.getInstance().getWindow();
-                                            shader.SCREEN_SIZE.set((float)window.getWidth(), (float)window.getHeight());
-                                        }
-                                    },
-                                    () -> {
-                                        RenderSystem.setShaderTexture(1, 0);
-                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-                                    }
-                            ))
-                            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
-                            .setDepthTestState(RenderType.NO_DEPTH_TEST)
-                            .setWriteMaskState(RenderType.COLOR_WRITE)
-                            .setCullState(RenderType.NO_CULL)
-                            .setLightmapState(RenderType.LIGHTMAP)
-                            .setOverlayState(RenderType.OVERLAY)
-                            .createCompositeState(false)
-            )
-    );
 
     public static final Function<DistortionKey, RenderType> CRIT_RENDER_TYPE_GLOW = Util.memoize((key) ->
             RenderType.create(
@@ -232,6 +196,11 @@ public class ModRenderTypes extends RenderType {
                     RenderType.CompositeState.builder()
                             .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getCritGlowShader))
                             .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false))
+                            .setTexturingState(new RenderStateShard.TexturingStateShard(
+                                    "crit_aberration_setup",
+                                    () -> RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity()),
+                                    () -> RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f)
+                            ))
                             .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
                             .setDepthTestState(RenderType.NO_DEPTH_TEST)
                             .setWriteMaskState(RenderType.COLOR_WRITE)
@@ -242,18 +211,16 @@ public class ModRenderTypes extends RenderType {
             )
     );
 
+
     /**
-     * Resolves the render type for critical hit impact chromatic distortion.
+     * Resolves the render type for critical hit icon kinetic chromatic aberration.
      */
-    public static RenderType getCritDistortionRenderType(ResourceLocation texture, float opacity) {
-        if (ModShaders.getCritDistortionShader() != null) {
-            return CRIT_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity));
-        }
-        return RenderType.textSeeThrough(texture);
+    public static RenderType getCritAberrationRenderType(ResourceLocation texture, float splitIntensity) {
+        return getCritGlowRenderType(texture, splitIntensity);
     }
 
     /**
-     * Resolves the render type for critical hit dark saturated neon glow.
+     * Resolves the render type for critical hit icon glow / chromatic aberration.
      */
     public static RenderType getCritGlowRenderType(ResourceLocation texture, float opacity) {
         if (ModShaders.getCritGlowShader() != null) {

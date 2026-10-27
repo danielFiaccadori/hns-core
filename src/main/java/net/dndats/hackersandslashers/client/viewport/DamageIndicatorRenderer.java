@@ -3,16 +3,11 @@ package net.dndats.hackersandslashers.client.viewport;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
-import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
-import net.dndats.hackersandslashers.client.utils.DistortionDirectMeshHelper;
-import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -82,17 +77,6 @@ public class DamageIndicatorRenderer {
 
         long now = System.currentTimeMillis();
 
-        boolean hasActiveCritDistortion = false;
-        for (DamageNumber ind : indicators) {
-            if (ind.isCrit && (now - ind.spawnTime) < 500) {
-                hasActiveCritDistortion = true;
-                break;
-            }
-        }
-        if (hasActiveCritDistortion) {
-            DistortionFrameBufferHelper.captureScreen(mc.getMainRenderTarget());
-        }
-
         Iterator<DamageNumber> iterator = indicators.iterator();
         while (iterator.hasNext()) {
             DamageNumber indicator = iterator.next();
@@ -144,7 +128,7 @@ public class DamageIndicatorRenderer {
             float textWidth = font.width(component);
 
             float iconSize = 10.0f;
-            float padding = 2.0f;
+            float padding = 3.5f;
             float iconWidth = iconSize;
 
             if (indicator.isCrit) {
@@ -171,36 +155,8 @@ public class DamageIndicatorRenderer {
                 float iconX = startX;
                 float iconY = -1.25f;
 
-                // 1. IMPACT CHROMATIC DISTORTION LAYER (Shockwave heat refraction + wide chromatic split)
-                // Lingers smoothly until 500ms (after the 300ms un-stretch has finished)
-                float distDuration = 500.0f;
-                if (age < distDuration) {
-                    float distProgress = age / distDuration;
-                    float distLife = 1.0f - distProgress;
-                    float distIntensity = (float) Math.pow(distLife, 1.2);
-
-                    // Much wider than the icon at the start, smoothly shrinking as it dissolves
-                    float distPadX = (iconWidth * 0.60f + 16.0f) * (0.35f + 0.65f * distIntensity);
-                    float distPadY = (iconSize * 1.60f + 8.0f) * (0.35f + 0.65f * distIntensity);
-                    float distX = iconX - distPadX;
-                    float distY = iconY - distPadY;
-                    float distW = iconWidth + distPadX * 2.0f;
-                    float distH = iconSize + distPadY * 2.0f;
-
-                    if (DistortionFrameBufferHelper.isExternalShaderPackActive()) {
-                        VertexConsumer distConsumer = DistortionDirectMeshHelper.createCritRecordingConsumer(CRIT_ICON, distIntensity);
-                        drawEntityQuad(distConsumer, matrix, distX, distY, distW, distH, 0xFFFFFF, alpha, light);
-                    } else {
-                        RenderType distRenderType = ModRenderTypes.getCritDistortionRenderType(CRIT_ICON, distIntensity);
-                        VertexConsumer distConsumer = bufferSource.getBuffer(distRenderType);
-                        drawEntityQuad(distConsumer, matrix, distX, distY, distW, distH, 0xFFFFFF, alpha, light);
-                        bufferSource.endBatch(distRenderType);
-                    }
-                }
-
-                // 2. FOREGROUND ICON LAYER (Original bright crit skull on top)
                 VertexConsumer iconConsumer = bufferSource.getBuffer(RenderType.textSeeThrough(CRIT_ICON));
-                drawTexture(iconConsumer, matrix, iconX, iconY, iconWidth, iconSize, colorRGB, alpha, light);
+                drawTexture(iconConsumer, matrix, iconX, iconY, 0.0f, iconWidth, iconSize, colorRGB, alpha, light);
             }
 
             float textX = startX;
@@ -221,10 +177,6 @@ public class DamageIndicatorRenderer {
                     light
             );
 
-            if (indicator.isCrit) {
-                poseStack.translate(0, 0, -0.01f);
-            }
-
             poseStack.popPose();
         }
 
@@ -235,33 +187,33 @@ public class DamageIndicatorRenderer {
         float distance = (float) Math.sqrt(distSq);
         float fixedSizeFactor = 0.005f;
 
-        // Fator de escala baseado no dano (Damage Scaling)
-        float maxDamageThreshold = 50.0f; // Dano máximo para atingir a escala máxima
+        // Damage-based scale factor (Damage Scaling)
+        float maxDamageThreshold = 50.0f; // Maximum damage threshold to reach maximum scale
         float clampedDamage = Math.min(indicator.damage, maxDamageThreshold);
-        float damagePct = clampedDamage / maxDamageThreshold; // Vai de 0.0 até 1.0
+        float damagePct = clampedDamage / maxDamageThreshold; // Ranges from 0.0 to 1.0
 
-        // Multiplicador de tamanho: varia de 0.8x (dano zero/baixo) até 1.8x (dano máximo)
+        // Size multiplier: varies from 0.8x (zero/low damage) up to 1.8x (max damage)
         float minScale = 0.8f;
         float maxScale = 1.8f;
         float damageScaleMult = minScale + (maxScale - minScale) * damagePct;
 
-        // Críticos são naturalmente 50% maiores na base
+        // Critical hits are naturally 50% larger at the base
         float critMult = indicator.isCrit ? 1.5f : 1.0f;
 
         float baseScale = critMult * damageScaleMult * fixedSizeFactor * distance;
         baseScale = Math.max(baseScale, 0.01f);
 
-        // Curva de "pop-in" mais rápida (cresce em 50ms para podermos ver o resto dos efeitos)
+        // Faster pop-in curve (grows in 50ms so other effects are visible)
         float popDuration = indicator.isCrit ? 80.0f : 50.0f;
         float popScale = Math.min(1.0f, age / popDuration);
 
-        // Se for um "porradão" e for crítico, damos um overshoot para impacto extra
+        // If high-damage critical hit, add an overshoot pop for extra impact
         if (indicator.isCrit && damagePct > 0.8f) {
             float overshootDuration = 250.0f;
             if (age < overshootDuration) {
                 float progress = age / overshootDuration;
                 float easeOutProgress = 1.0f - (1.0f - progress) * (1.0f - progress);
-                // Dá um bônus de tamanho que cai de 0.4x até 0
+                // Grants a size bonus that decays from 0.4x down to 0
                 float extraScale = 0.4f * (1.0f - easeOutProgress);
                 popScale += extraScale;
             }
@@ -270,27 +222,15 @@ public class DamageIndicatorRenderer {
         return baseScale * popScale;
     }
 
-    private static void drawTexture(VertexConsumer consumer, Matrix4f matrix, float x, float y, float w, float h, int color, int alpha, int light) {
+    private static void drawTexture(VertexConsumer consumer, Matrix4f matrix, float x, float y, float z, float w, float h, int color, int alpha, int light) {
         float r = ((color >> 16) & 0xFF) / 255f;
         float g = ((color >> 8) & 0xFF) / 255f;
         float b = (color & 0xFF) / 255f;
         float a = alpha / 255f;
 
-        consumer.addVertex(matrix, x, y + h, 0).setColor(r, g, b, a).setUv(0, 1).setLight(light);
-        consumer.addVertex(matrix, x + w, y + h, 0).setColor(r, g, b, a).setUv(1, 1).setLight(light);
-        consumer.addVertex(matrix, x + w, y, 0).setColor(r, g, b, a).setUv(1, 0).setLight(light);
-        consumer.addVertex(matrix, x, y, 0).setColor(r, g, b, a).setUv(0, 0).setLight(light);
-    }
-
-    private static void drawEntityQuad(VertexConsumer consumer, Matrix4f matrix, float x, float y, float w, float h, int color, int alpha, int light) {
-        float r = ((color >> 16) & 0xFF) / 255f;
-        float g = ((color >> 8) & 0xFF) / 255f;
-        float b = (color & 0xFF) / 255f;
-        float a = alpha / 255f;
-
-        consumer.addVertex(matrix, x, y + h, 0).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0.0f, 0.0f, 1.0f);
-        consumer.addVertex(matrix, x + w, y + h, 0).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0.0f, 0.0f, 1.0f);
-        consumer.addVertex(matrix, x + w, y, 0).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0.0f, 0.0f, 1.0f);
-        consumer.addVertex(matrix, x, y, 0).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0.0f, 0.0f, 1.0f);
+        consumer.addVertex(matrix, x, y + h, z).setColor(r, g, b, a).setUv(0, 1).setLight(light);
+        consumer.addVertex(matrix, x + w, y + h, z).setColor(r, g, b, a).setUv(1, 1).setLight(light);
+        consumer.addVertex(matrix, x + w, y, z).setColor(r, g, b, a).setUv(1, 0).setLight(light);
+        consumer.addVertex(matrix, x, y, z).setColor(r, g, b, a).setUv(0, 0).setLight(light);
     }
 }

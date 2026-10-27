@@ -5,14 +5,54 @@
       "textures": [
         "hackersandslashers:textures/vfx/parry_glow.png"
       ],
-      "blendMode": "additive",
+      "blendMode": "core_glow",
       "opacity": 1.0,
       "durationMultiplier": 0.25,
       "easeMode": "fadeAndShrink",
       "scaleMultiplier": [
         5,
         1
-      ]
+      ],
+      "sparks": {
+        "texture": "hackersandslashers:textures/particle/attack_spark.png",
+        "blendMode": "additive",
+        "color": {
+          "gradientRotation": 0.0,
+          "colorModifier": {
+            "type": "HSL",
+            "modifiers": [
+              [
+                1.0,
+                1.8,
+                0.8
+              ],
+              [
+                1.0,
+                1.85,
+                1.95
+              ]
+            ]
+          }
+        },
+        "count": 10,
+        "speed": 0.8,
+        "spread": 0.5,
+        "gravity": 0.0,
+        "damping": 0.86,
+        "length": [
+          0.75,
+          2.5
+        ],
+        "width": [
+          0.1,
+          0.35
+        ],
+        "lifetime": [
+          5,
+          10
+        ],
+        "easeMode": "shrink"
+      }
     }
   ]
 }

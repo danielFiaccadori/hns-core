@@ -40,7 +40,6 @@ public class NetworkHandler {
         addPayload(S2C_PacketSpawnStaggerParticle.TYPE, S2C_PacketSpawnStaggerParticle.STREAM_CODEC, S2C_PacketSpawnStaggerParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnDetectionIndicatorParticle.TYPE, S2C_PacketSpawnDetectionIndicatorParticle.STREAM_CODEC, S2C_PacketSpawnDetectionIndicatorParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketUpdateClientTargetData.TYPE, S2C_PacketUpdateClientTargetData.STREAM_CODEC, S2C_PacketUpdateClientTargetData::handleData, NetworkDirection.TO_CLIENT);
-        addPayload(S2C_PacketSpawnAttackParticle.TYPE, S2C_PacketSpawnAttackParticle.STREAM_CODEC, S2C_PacketSpawnAttackParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnCritParticle.TYPE, S2C_PacketSpawnCritParticle.STREAM_CODEC, S2C_PacketSpawnCritParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncMobSightLevel.TYPE, S2C_PacketSyncMobSightLevel.STREAM_CODEC, S2C_PacketSyncMobSightLevel::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketPutShadowFormTimeout.TYPE, S2C_PacketPutShadowFormTimeout.STREAM_CODEC, S2C_PacketPutShadowFormTimeout::handleData, NetworkDirection.TO_CLIENT);

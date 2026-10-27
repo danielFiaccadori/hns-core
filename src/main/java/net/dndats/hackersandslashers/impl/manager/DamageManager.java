@@ -8,7 +8,6 @@ import net.dndats.api.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnAttackParticle;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnDamageNumber;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
@@ -120,42 +119,7 @@ public class DamageManager {
                     PacketDistributor.sendToPlayer((ServerPlayer) player, new S2C_PacketPlayCameraShake(5, shakeIntensity * 0.25F));
                 }
 
-                double dirX = 0;
-                double dirY = 0;
-                double dirZ = 0;
-
-                if (event.getSource().getDirectEntity() instanceof Projectile projectile) {
-                    Vec3 projVelocity = projectile.getDeltaMovement().normalize();
-                    dirX = -projVelocity.x * 0.5;
-                    dirY = -projVelocity.y * 0.5 + 0.1;
-                    dirZ = -projVelocity.z * 0.5;
-
-                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), 10, isCritical, dirX, dirY, dirZ, AttackContext.hasExactHitPos(), AttackContext.getHitX(), AttackContext.getHitY(), AttackContext.getHitZ()));
-                } else if (override != null || ItemHelper.isMeleeWeapon(weapon) || ItemHelper.isRangedWeapon(weapon)) {
-                    WeaponComboStep step = PlayerHelper.lastComboStep(player);
-                    float rotationOffset = 0f;
-
-                    if (step != null && step.moveId != null) {
-                        String animName = step.moveId.toLowerCase();
-                        if (animName.contains("right")) {
-                            rotationOffset = 45f;
-                        } else if (animName.contains("left")) {
-                            rotationOffset = -45f;
-                        } else if (animName.contains("overhead") || animName.contains("slam")) {
-                            dirY = 0.5;
-                        }
-                    }
-
-                    float yaw = player.getYRot() + rotationOffset;
-                    float rad = yaw * ((float) Math.PI / 180F);
-
-                    if (dirY == 0) {
-                        dirX = -Math.sin(rad) * 0.4;
-                        dirZ = Math.cos(rad) * 0.4;
-                        dirY = 0.1;
-                    }
-
-                    PacketDistributor.sendToPlayersInDimension((ServerLevel) player.level(), new S2C_PacketSpawnAttackParticle(target.getId(), 10, isCritical, dirX, dirY, dirZ, AttackContext.hasExactHitPos(), AttackContext.getHitX(), AttackContext.getHitY(), AttackContext.getHitZ()));
+                if (override != null || ItemHelper.isMeleeWeapon(weapon) || ItemHelper.isRangedWeapon(weapon)) {
                     SoundEffects.playDamageImpactSound(target);
                 }
 

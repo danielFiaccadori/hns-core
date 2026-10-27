@@ -31,11 +31,6 @@ public class ModParticles {
             () -> new SimpleParticleType(true)
     );
 
-    public static final Supplier<SimpleParticleType> ATTACK_SPARK_CRIT_GENERIC = PARTICLES.register(
-            "attack_spark_crit_generic",
-            () -> new SimpleParticleType(true)
-    );
-
     public static final Supplier<SimpleParticleType> CRIT_MAGIC = PARTICLES.register(
             "crit_magic",
             () -> new SimpleParticleType(true)
@@ -45,11 +40,6 @@ public class ModParticles {
 
     public static final Supplier<SimpleParticleType> POWER_ATTACK_CHARGE = PARTICLES.register(
             "power_attack_charge",
-            () -> new SimpleParticleType(true)
-    );
-
-    public static final Supplier<SimpleParticleType> ATTACK_SPARK = PARTICLES.register(
-            "attack_spark",
             () -> new SimpleParticleType(true)
     );
 

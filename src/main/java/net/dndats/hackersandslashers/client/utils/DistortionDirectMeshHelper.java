@@ -51,10 +51,10 @@ public class DistortionDirectMeshHelper {
      * layer are not warped by it.
      */
     public enum Pass {
-        DISTORTION, SHOCKWAVE_DISTORTION, CRIT_DISTORTION, TRANSLUCENT, ADDITIVE, CORE_GLOW;
+        DISTORTION, SHOCKWAVE_DISTORTION, CRIT_ABERRATION, TRANSLUCENT, ADDITIVE, CORE_GLOW;
 
         public static Pass fromBlendMode(String blendMode) {
-            if ("crit_distortion".equalsIgnoreCase(blendMode)) return CRIT_DISTORTION;
+            if ("crit_aberration".equalsIgnoreCase(blendMode)) return CRIT_ABERRATION;
             if ("shockwave_distortion".equalsIgnoreCase(blendMode)) return SHOCKWAVE_DISTORTION;
             if (ModRenderTypes.isDistortionBlendMode(blendMode)) return DISTORTION;
             if (ModRenderTypes.isCoreGlowBlendMode(blendMode)) return CORE_GLOW;
@@ -121,11 +121,12 @@ public class DistortionDirectMeshHelper {
         return new RecordingConsumer(Pass.SHOCKWAVE_DISTORTION, texture, opacity, snapshotProjection());
     }
 
+
     /**
-     * Creates a recorder specifically using the critical hit impact distortion Core Shader.
+     * Creates a recorder specifically using the critical hit icon chromatic aberration Core Shader.
      */
-    public static VertexConsumer createCritRecordingConsumer(ResourceLocation texture, float opacity) {
-        return new RecordingConsumer(Pass.CRIT_DISTORTION, texture, opacity, snapshotProjection());
+    public static VertexConsumer createCritAberrationRecordingConsumer(ResourceLocation texture, float opacity) {
+        return new RecordingConsumer(Pass.CRIT_ABERRATION, texture, opacity, snapshotProjection());
     }
 
     /**
@@ -150,8 +151,8 @@ public class DistortionDirectMeshHelper {
 
     /**
      * Renders all collected quads directly via BufferUploader.
-     * Distortion quads are drawn first over the composited scene, then overlay quads on top.
-     * This bypasses Iris's GBuffer pipeline entirely.
+     * Distortion quads are dispatched first to refract the composited scene,
+     * followed by overlay quads drawn on top to prevent visual warping.
      */
     public static void renderAll() {
         if (QUEUED_QUADS.isEmpty()) {
@@ -160,36 +161,30 @@ public class DistortionDirectMeshHelper {
 
         Minecraft mc = Minecraft.getInstance();
 
-        // Split into distortion and overlay groups, preserving recording order inside each
         Map<GroupKey, List<QuadRecord>> distortionGroups = new LinkedHashMap<>();
         Map<GroupKey, List<QuadRecord>> overlayGroups = new LinkedHashMap<>();
         for (QuadRecord q : QUEUED_QUADS) {
-            boolean isDistort = (q.pass() == Pass.DISTORTION || q.pass() == Pass.SHOCKWAVE_DISTORTION || q.pass() == Pass.CRIT_DISTORTION);
+            boolean isDistort = (q.pass() == Pass.DISTORTION || q.pass() == Pass.SHOCKWAVE_DISTORTION);
             Map<GroupKey, List<QuadRecord>> target = isDistort ? distortionGroups : overlayGroups;
-            float keyOpacity = (isDistort || q.pass() == Pass.CORE_GLOW) ? q.opacity() : 1.0f;
+            float keyOpacity = (isDistort || q.pass() == Pass.CORE_GLOW || q.pass() == Pass.ADDITIVE) ? q.opacity() : 1.0f;
             target.computeIfAbsent(new GroupKey(q.pass(), q.texture(), keyOpacity, q.projection()), k -> new ArrayList<>()).add(q);
         }
 
-        // Capture the scene BEFORE any overlay is drawn, so overlays are never refracted
         ShaderInstance distortionShader = ModShaders.getTrailDistortionShader();
         ShaderInstance shockwaveShader = ModShaders.getShockwaveDistortionShader();
-        ShaderInstance critShader = ModShaders.getCritDistortionShader();
         int capturedTexId = -1;
-        if (!distortionGroups.isEmpty() && (distortionShader != null || shockwaveShader != null || critShader != null)) {
+        if (!distortionGroups.isEmpty() && (distortionShader != null || shockwaveShader != null)) {
             DistortionFrameBufferHelper.captureScreen(mc.getMainRenderTarget());
             capturedTexId = DistortionFrameBufferHelper.getCapturedTextureId();
         }
 
-        // Save matrices. At AFTER_LEVEL the ModelView stack has already been popped (identity)
-        // and the projection may differ from the one used when recording.
         Matrix4f previousProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorting previousSorting = RenderSystem.getVertexSorting();
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
         modelViewStack.pushMatrix();
-        modelViewStack.identity(); // Vertices are already in view space
+        modelViewStack.identity();
         RenderSystem.applyModelViewMatrix();
 
-        // Configure GL states
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
@@ -205,14 +200,9 @@ public class DistortionDirectMeshHelper {
             if (shockwaveShader != null && shockwaveShader.SCREEN_SIZE != null) {
                 shockwaveShader.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
             }
-            if (critShader != null && critShader.SCREEN_SIZE != null) {
-                critShader.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
-            }
             for (Map.Entry<GroupKey, List<QuadRecord>> entry : distortionGroups.entrySet()) {
                 ShaderInstance activeShader;
-                if (entry.getKey().pass() == Pass.CRIT_DISTORTION) {
-                    activeShader = critShader != null ? critShader : distortionShader;
-                } else if (entry.getKey().pass() == Pass.SHOCKWAVE_DISTORTION) {
+                if (entry.getKey().pass() == Pass.SHOCKWAVE_DISTORTION) {
                     activeShader = shockwaveShader != null ? shockwaveShader : distortionShader;
                 } else {
                     activeShader = distortionShader;
@@ -228,12 +218,10 @@ public class DistortionDirectMeshHelper {
             drawOverlayGroup(mc, entry.getKey(), entry.getValue());
         }
 
-        // Restore matrices
         modelViewStack.popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(previousProjection, previousSorting);
 
-        // Restore GL states
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
@@ -242,6 +230,14 @@ public class DistortionDirectMeshHelper {
         QUEUED_QUADS.clear();
     }
 
+    /**
+     * Draws a grouped batch of distortion quads using the specified distortion shader and captured screen texture.
+     *
+     * @param key The rendering configuration group key.
+     * @param quads The list of recorded distortion quads to render.
+     * @param shader The active distortion shader instance.
+     * @param capturedTexId The OpenGL texture identifier for the captured scene framebuffer.
+     */
     private static void drawDistortionGroup(GroupKey key, List<QuadRecord> quads, ShaderInstance shader, int capturedTexId) {
         RenderSystem.setProjectionMatrix(key.projection(), VertexSorting.DISTANCE_TO_ORIGIN);
 
@@ -264,8 +260,41 @@ public class DistortionDirectMeshHelper {
         }
     }
 
+    /**
+     * Dispatches an overlay quad group using appropriate Core Shaders or blend pipelines.
+     * Core glow and additive passes utilize the custom core glow shader when available
+     * to preserve incandescent emissive radiance across external shader environments.
+     *
+     * @param mc The Minecraft client instance.
+     * @param key The rendering configuration group key.
+     * @param quads The list of recorded overlay quads to render.
+     */
     private static void drawOverlayGroup(Minecraft mc, GroupKey key, List<QuadRecord> quads) {
         RenderSystem.setProjectionMatrix(key.projection(), VertexSorting.DISTANCE_TO_ORIGIN);
+
+        if (key.pass() == Pass.CRIT_ABERRATION) {
+            ShaderInstance critAberrationShader = ModShaders.getCritGlowShader();
+            if (critAberrationShader != null) {
+                BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+                for (QuadRecord q : quads) {
+                    addEntityVertex(buffer, q.v0());
+                    addEntityVertex(buffer, q.v1());
+                    addEntityVertex(buffer, q.v2());
+                    addEntityVertex(buffer, q.v3());
+                }
+
+                MeshData mesh = buffer.build();
+                if (mesh != null) {
+                    RenderSystem.defaultBlendFunc();
+                    RenderSystem.setShader(() -> critAberrationShader);
+                    RenderSystem.setShaderTexture(0, key.texture());
+                    mc.getTextureManager().getTexture(key.texture()).setFilter(true, false);
+                    RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+                    BufferUploader.drawWithShader(mesh);
+                }
+                return;
+            }
+        }
 
         if (key.pass() == Pass.CORE_GLOW) {
             ShaderInstance coreGlowShader = ModShaders.getTrailCoreGlowShader();
@@ -302,14 +331,12 @@ public class DistortionDirectMeshHelper {
         MeshData mesh = buffer.build();
         if (mesh != null) {
             if (key.pass() == Pass.ADDITIVE) {
-                // Same as RenderType.LIGHTNING_TRANSPARENCY used by the additive trail render type
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             } else {
                 RenderSystem.defaultBlendFunc();
             }
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, key.texture());
-            // Match the bilinear filtering of the trail RenderType texture state
             mc.getTextureManager().getTexture(key.texture()).setFilter(true, false);
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
             BufferUploader.drawWithShader(mesh);
@@ -356,7 +383,6 @@ public class DistortionDirectMeshHelper {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             commitPendingVertex();
-            // Bake the camera rotation so the vertex is stored in view space
             FRAME_MODEL_VIEW.transformPosition(x, y, z, scratch);
             this.curX = scratch.x;
             this.curY = scratch.y;

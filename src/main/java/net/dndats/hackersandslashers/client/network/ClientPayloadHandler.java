@@ -159,46 +159,6 @@ public class ClientPayloadHandler {
         }
     }
 
-    public static void handle(S2C_PacketSpawnAttackParticle message) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return;
-
-        if (ClientConfig.ENABLE_ATTACK_PARTICLES.get()) {
-            ParticleOptions particleOptions = message.isCritical() ? ModParticles.ATTACK_SPARK_CRIT_GENERIC.get() : ModParticles.ATTACK_SPARK.get();
-
-            Entity entity = level.getEntity(message.entityId());
-            if (entity != null) {
-
-                double dX = message.dirX();
-                double dY = message.dirY();
-                double dZ = message.dirZ();
-
-                if (entity instanceof LivingEntity) {
-                    for (int i = 0; i < Math.clamp(message.damageAmount(), 3, 8); i++) {
-                        double spawnX = message.hasExactHitPos() ? message.hitX() : entity.getX();
-                        double spawnY = message.hasExactHitPos() ? message.hitY() : entity.getY() + entity.getBbHeight() / 2 + 0.25;
-                        double spawnZ = message.hasExactHitPos() ? message.hitZ() : entity.getZ();
-                        
-                        level.addParticle(
-                                particleOptions,
-                                spawnX,
-                                spawnY,
-                                spawnZ,
-                                dX, dY, dZ
-                        );
-                    }
-                } else if (entity instanceof Projectile projectile) {
-                    for (int i = 0; i < 15; i++) {
-                        level.addParticle(
-                                particleOptions,
-                                projectile.getX(), projectile.getY(), projectile.getZ(),
-                                dX, dY, dZ
-                        );
-                    }
-                }
-            }
-        }
-    }
 
     public static void handle(S2C_PacketSpawnCritParticle message) {
         ClientLevel level = Minecraft.getInstance().level;

@@ -394,6 +394,7 @@ public class BladeTracker {
             if (hitResult.isPresent()) {
                 Vec3 exactHitPos = hitResult.get();
                 hitEntities.add(candidate.getId());
+                candidate.invulnerableTime = 0;
                 PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, exactHitPos.x, exactHitPos.y, exactHitPos.z, currentShape, 0, 0, 0, currentImpactSounds));
 
                 TrailRenderingHelper.renderImpactTrail(player, candidate, exactHitPos, lastTip, currentBase, currentTip, isLeftHand);

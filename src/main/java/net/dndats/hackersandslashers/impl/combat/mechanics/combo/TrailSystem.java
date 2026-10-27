@@ -14,6 +14,7 @@ import net.dndats.hackersandslashers.datapacks.enums.TrailUvMode;
 import net.dndats.hackersandslashers.datapacks.models.TrailColor;
 import net.dndats.hackersandslashers.datapacks.models.TrailDefinition;
 import net.dndats.hackersandslashers.datapacks.models.TrailLayer;
+import net.dndats.hackersandslashers.datapacks.models.TrailSparkConfig;
 import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
 import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -26,6 +27,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,6 +45,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -110,6 +113,7 @@ public class TrailSystem {
     }
 
     private static final List<ImpactParticleInstance> impactParticles = new CopyOnWriteArrayList<>();
+    private static final List<SparkInstance> sparkInstances = new CopyOnWriteArrayList<>();
 
 
     public record LayerState(
@@ -123,26 +127,31 @@ public class TrailSystem {
             float scaleMultiplierZ,
             TrailLayer.TrailParticleConfig particles,
             TrailLayer.TrailAnimationConfig animation,
-            float airResistance
+            float airResistance,
+            TrailSparkConfig sparks
     ) {
+        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation, float airResistance) {
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, airResistance, null);
+        }
+
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, null, 0.0f);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, null, 0.0f, null);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, 0.0f);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, 0.0f, null);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation, float airResistance) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, airResistance);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, airResistance, null);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, null, 0.0f);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, null, 0.0f, null);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, 0.0f);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, 0.0f, null);
         }
 
         public float scaleMultiplier() {
@@ -324,6 +333,60 @@ public class TrailSystem {
         }
     }
 
+    public static class SparkInstance {
+        public final Vector3f pos;
+        public final Vector3f vel;
+        public final float initialLength;
+        public final float width;
+        public final float baseSkew;
+        public final float topSkew;
+        public final long startTime;
+        public final long lifetime;
+        public final float gravity;
+        public final float damping;
+        public final ResourceLocation texture;
+        public final String blendMode;
+        public final TrailColor color;
+        public final int weaponColor;
+        public final String easeMode;
+        public long lastTime;
+
+        public SparkInstance(
+                Vector3f pos,
+                Vector3f vel,
+                float initialLength,
+                float width,
+                float baseSkew,
+                float topSkew,
+                long startTime,
+                long lifetime,
+                float gravity,
+                float damping,
+                ResourceLocation texture,
+                String blendMode,
+                TrailColor color,
+                int weaponColor,
+                String easeMode
+        ) {
+            this.pos = pos;
+            this.vel = vel;
+            this.initialLength = initialLength;
+            this.width = width;
+            this.baseSkew = baseSkew;
+            this.topSkew = topSkew;
+            this.startTime = startTime;
+            this.lifetime = lifetime;
+            this.gravity = gravity;
+            this.damping = damping;
+            this.texture = texture;
+            this.blendMode = blendMode;
+            this.color = color;
+            this.weaponColor = weaponColor;
+            this.easeMode = easeMode;
+            this.lastTime = startTime;
+        }
+    }
+
     public static class ThrustTrailInstance {
         public final Vector3f base;
         public final Vector3f tip;
@@ -497,8 +560,12 @@ public class TrailSystem {
                     if (lOverride.opacity != null) opacity = lOverride.opacity;
                 }
 
-                LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, impactLayer.getParticles(), impactLayer.getAnimation(), impactLayer.getAirResistance());
+                LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, impactLayer.getParticles(), impactLayer.getAnimation(), impactLayer.getAirResistance(), impactLayer.getSparks());
                 impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
+
+                if (impactLayer.getSparks() != null) {
+                    spawnSparks(impactLayer.getSparks(), player, exactHitPos, moveDir, weaponColor);
+                }
 
                 if (impactLayer.getParticles() != null) {
                     int particlesToSpawn = (int) impactLayer.getParticles().density;
@@ -577,8 +644,12 @@ public class TrailSystem {
                     if (lOverride.opacity != null) opacity = lOverride.opacity;
                 }
 
-                LayerState state = new LayerState(tex, parryLayer.getBlendMode(), layerColor, parryLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, parryLayer.getParticles(), parryLayer.getAnimation(), parryLayer.getAirResistance());
+                LayerState state = new LayerState(tex, parryLayer.getBlendMode(), layerColor, parryLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, parryLayer.getParticles(), parryLayer.getAnimation(), parryLayer.getAirResistance(), parryLayer.getSparks());
                 impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, size, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor, true));
+
+                if (parryLayer.getSparks() != null) {
+                    spawnSparks(parryLayer.getSparks(), player, exactHitPos, moveDir, weaponColor);
+                }
 
                 if (parryLayer.getParticles() != null) {
                     int particlesToSpawn = (int) parryLayer.getParticles().density;
@@ -598,6 +669,75 @@ public class TrailSystem {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Spawns physics-based directional sparks at the specified position.
+     *
+     * @param config The spark emitter configuration.
+     * @param entity The living entity source, or null.
+     * @param origin World position where sparks spawn.
+     * @param baseDir Base eject direction vector.
+     * @param weaponColor Weapon RGB color for tinting.
+     */
+    public static void spawnSparks(TrailSparkConfig config, LivingEntity entity, Vector3f origin, Vector3f baseDir, int weaponColor) {
+        if (config == null || config.count <= 0) return;
+        RandomSource rnd = entity != null ? entity.getRandom() : RandomSource.create();
+        long now = Util.getMillis();
+
+        for (int i = 0; i < config.count; i++) {
+            Vector3f dir;
+            if (baseDir != null && baseDir.lengthSquared() > 0.0001f) {
+                dir = new Vector3f(baseDir).normalize();
+                float rx = (rnd.nextFloat() - 0.5f) * config.spread * 2.0f;
+                float ry = (rnd.nextFloat() - 0.5f) * config.spread * 2.0f;
+                float rz = (rnd.nextFloat() - 0.5f) * config.spread * 2.0f;
+                dir.add(rx, ry, rz);
+                if (dir.lengthSquared() < 0.0001f) {
+                    dir.set(0, 1, 0);
+                } else {
+                    dir.normalize();
+                }
+            } else {
+                float rx = rnd.nextFloat() - 0.5f;
+                float ry = rnd.nextFloat() - 0.5f;
+                float rz = rnd.nextFloat() - 0.5f;
+                dir = new Vector3f(rx, ry, rz);
+                if (dir.lengthSquared() < 0.0001f) {
+                    dir.set(0, 1, 0);
+                } else {
+                    dir.normalize();
+                }
+            }
+
+            float speed = config.speed * (0.7f + rnd.nextFloat() * 0.6f);
+            Vector3f vel = new Vector3f(dir).mul(speed);
+
+            float len = config.minLength + rnd.nextFloat() * Math.max(0.001f, config.maxLength - config.minLength);
+            float wid = config.minWidth + rnd.nextFloat() * Math.max(0.001f, config.maxWidth - config.minWidth);
+            long life = config.minLifetimeMs + (long) (rnd.nextFloat() * Math.max(1, config.maxLifetimeMs - config.minLifetimeMs));
+
+            float baseSkew = (rnd.nextFloat() - 0.5f) * 0.5f;
+            float topSkew = (rnd.nextFloat() - 0.5f) * 0.5f;
+
+            sparkInstances.add(new SparkInstance(
+                    new Vector3f(origin),
+                    vel,
+                    len,
+                    wid,
+                    baseSkew,
+                    topSkew,
+                    now,
+                    life,
+                    config.gravity,
+                    config.damping,
+                    config.texture,
+                    config.blendMode,
+                    config.color,
+                    weaponColor,
+                    config.easeMode
+            ));
         }
     }
 
@@ -1801,6 +1941,91 @@ public class TrailSystem {
                         .setColor(r3, g3, b3, alpha).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
                 consumer.addVertex(poseStack.last().pose(), p4.x - (float)cameraPos.x, p4.y - (float)cameraPos.y, p4.z - (float)cameraPos.z)
                         .setColor(r4, g4, b4, alpha).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+            }
+        }
+
+        // --- Sparks ---
+        sparkInstances.removeIf(s -> (now - s.startTime) > s.lifetime);
+
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Quaternionf billboardRotation = new Quaternionf(camera.rotation());
+
+        for (SparkInstance spark : sparkInstances) {
+            float dt = Math.clamp((now - spark.lastTime) / 50.0f, 0.0f, 2.0f);
+            spark.lastTime = now;
+
+            spark.pos.add(new Vector3f(spark.vel).mul(dt));
+            spark.vel.y -= spark.gravity * dt;
+            spark.vel.mul((float) Math.pow(spark.damping, dt));
+
+            float progress = Math.clamp((now - spark.startTime) / (float) spark.lifetime, 0.0f, 1.0f);
+
+            float lengthScale;
+            if ("linear".equals(spark.easeMode)) {
+                lengthScale = 1.0f - progress;
+            } else if ("fadeAndGrow".equals(spark.easeMode)) {
+                lengthScale = 0.5f + progress * 1.5f;
+            } else {
+                lengthScale = 1.0f - (progress * progress);
+            }
+
+            float currentLength = spark.initialLength * lengthScale;
+            float currentWidth = spark.width;
+
+            float halfWidth = currentWidth / 2.0f;
+            float halfLength = currentLength / 2.0f;
+
+            Quaternionf rot = new Quaternionf(billboardRotation);
+            Vector3f velDir = new Vector3f(spark.vel);
+            if (velDir.lengthSquared() > 0.00001f) {
+                Quaternionf inverseCamRotation = new Quaternionf(rot).invert();
+                velDir.rotate(inverseCamRotation);
+                float angle = (float) Mth.atan2(velDir.y, velDir.x);
+                rot.rotateZ(angle - (float) (Math.PI / 2.0));
+            }
+
+            Vector3f[] vertices = new Vector3f[]{
+                    new Vector3f(-halfWidth + (halfWidth * spark.baseSkew), -halfLength, 0.0f),
+                    new Vector3f( halfWidth + (halfWidth * spark.baseSkew), -halfLength, 0.0f),
+                    new Vector3f( halfWidth + (halfWidth * spark.topSkew),   halfLength, 0.0f),
+                    new Vector3f(-halfWidth + (halfWidth * spark.topSkew),   halfLength, 0.0f)
+            };
+
+            for (Vector3f vertex : vertices) {
+                vertex.rotate(rot);
+            }
+
+            float alpha;
+            if ("linear".equals(spark.easeMode)) {
+                alpha = 1.0f - progress;
+            } else {
+                alpha = 1.0f - (progress * progress);
+            }
+            if (alpha <= 0.001f) continue;
+
+            int sampledColor = sampleAnimatedColor(spark.color, progress, 0.5f, spark.weaponColor);
+            float r = ((sampledColor >> 16) & 0xFF) / 255.0f;
+            float g = ((sampledColor >> 8) & 0xFF) / 255.0f;
+            float b = (sampledColor & 0xFF) / 255.0f;
+
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(spark.texture, spark.blendMode, 1.0f);
+            for (RenderType renderType : renderTypes) {
+                VertexConsumer consumer;
+                if (shadersActive && ModRenderTypes.isDistortionBlendMode(spark.blendMode)) {
+                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(spark.texture, 1.0f);
+                } else {
+                    usedRenderTypes.add(renderType);
+                    consumer = bufferSource.getBuffer(renderType);
+                }
+
+                consumer.addVertex(poseStack.last().pose(), spark.pos.x + vertices[0].x - (float)cameraPos.x, spark.pos.y + vertices[0].y - (float)cameraPos.y, spark.pos.z + vertices[0].z - (float)cameraPos.z)
+                        .setColor(r, g, b, alpha).setUv(0.0f, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                consumer.addVertex(poseStack.last().pose(), spark.pos.x + vertices[1].x - (float)cameraPos.x, spark.pos.y + vertices[1].y - (float)cameraPos.y, spark.pos.z + vertices[1].z - (float)cameraPos.z)
+                        .setColor(r, g, b, alpha).setUv(1.0f, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                consumer.addVertex(poseStack.last().pose(), spark.pos.x + vertices[2].x - (float)cameraPos.x, spark.pos.y + vertices[2].y - (float)cameraPos.y, spark.pos.z + vertices[2].z - (float)cameraPos.z)
+                        .setColor(r, g, b, alpha).setUv(1.0f, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                consumer.addVertex(poseStack.last().pose(), spark.pos.x + vertices[3].x - (float)cameraPos.x, spark.pos.y + vertices[3].y - (float)cameraPos.y, spark.pos.z + vertices[3].z - (float)cameraPos.z)
+                        .setColor(r, g, b, alpha).setUv(0.0f, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
             }
         }
 

@@ -1,99 +1,26 @@
 {
   "layers": [
     {
-      "id": "fire_aspect",
-      "textures": [
-        "hackersandslashers:textures/vfx/trail_fire.png"
-      ],
-      "blendMode": "additive",
-      "easeMode": "fade",
-      "durationMultiplier": 5,
-      "color": {
-        "time": 0.0,
-        "colors": [
-          "#ffffff",
-          "#ffdfa8",
-          "#ff9a36"
-        ],
-        "gradientRotation": 0.0,
-        "next": {
-          "time": 0.5,
-          "colors": [
-            "#ffdfa8",
-            "#ff9a36",
-            "#bd0000"
-          ],
-          "next": {
-            "time": 0.8,
-            "colors": [
-              "#cc7a00",
-              "#802b00",
-              "#4d0000"
-            ]
-          }
-        }
-      },
-      "condition": "minecraft:fire_aspect"
-    },
-    {
-      "id": "fire_aspect_motion",
-      "condition": "minecraft:fire_aspect",
-      "textures": [
-        "hackersandslashers:textures/vfx/trail_motion1.png",
-        "hackersandslashers:textures/vfx/trail_motion2.png",
-        "hackersandslashers:textures/vfx/trail_motion3.png"
-      ],
-      "blendMode": "additive",
-      "easeMode": "fade",
-      "durationMultiplier": 1.0,
-      "opacity": 1.0,
-      "color": {
-        "time": 0.0,
-        "colors": [
-          "#ff9a36",
-          "#ffdfa8",
-          "#ffffff"
-        ],
-        "gradientRotation": 0.0,
-        "next": {
-          "time": 0.5,
-          "colors": [
-            "#bd0000",
-            "#ff9a36",
-            "#ffdfa8"
-          ],
-          "next": {
-            "time": 0.8,
-            "colors": [
-              "#4d0000",
-              "#802b00",
-              "#cc7a00"
-            ]
-          }
-        }
-      }
-    },
-    {
-      "id": "motion",
-      "textures": [
-        "hackersandslashers:textures/vfx/trail_motion1.png",
-        "hackersandslashers:textures/vfx/trail_motion2.png",
-        "hackersandslashers:textures/vfx/trail_motion3.png"
-      ],
-      "blendMode": "additive",
-      "easeMode": "fade",
-      "durationMultiplier": 0.25,
-      "opacity": 1
-    },
-    {
       "id": "base_distortion",
       "textures": [
-        "hackersandslashers:textures/vfx/trail_smash_base.png"
+        "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
       ],
       "easeMode": "fade",
-      "durationMultiplier": 1,
+      "durationMultiplier": 1.0,
       "blendMode": "distortion",
-      "opacity": 0.5
+      "opacity": 0.1,
+      "color": {
+        "colorModifier": {
+          "type": "HSL",
+          "modifiers": [
+            [
+              1.0,
+              1.0,
+              0.40
+            ]
+          ]
+        }
+      }
     },
     {
       "id": "base",
@@ -101,9 +28,32 @@
         "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
       ],
       "easeMode": "fade",
-      "durationMultiplier": 0.35,
-      "blendMode": "additive",
-      "opacity": 1
+      "durationMultiplier": 0.5,
+      "blendMode": "core_glow",
+      "opacity": 1,
+      "color": {
+        "gradientRotation": 0.0,
+        "colorModifier": {
+          "type": "HSL",
+          "modifiers": [
+            [
+              1.0,
+              1.8,
+              0.4
+            ],
+            [
+              1.0,
+              2.0,
+              0.9
+            ],
+            [
+              1.0,
+              1.5,
+              1.25
+            ]
+          ]
+        }
+      }
     }
   ],
   "terrainSliceParticle": {
@@ -119,6 +69,35 @@
   },
   "impactParticle": [
     {
+      "id": "impact2",
+      "blendMode": "additive",
+      "opacity": 1,
+      "textures": [
+        "hackersandslashers:textures/vfx/slash_impact1_inner.png"
+      ],
+      "color": {
+        "colorModifier": {
+          "type": "HSL",
+          "modifiers": [
+            [
+              1.0,
+              1.15,
+              0.5
+            ]
+          ]
+        }
+      },
+      "durationMultiplier": 0.25,
+      "easeMode": "fade",
+      "scaleMultiplier": 0.75,
+      "animation": {
+        "columns": 3,
+        "rows": 2,
+        "totalFrames": 6,
+        "interpolate": true
+      }
+    },
+    {
       "id": "impact1",
       "blendMode": "additive",
       "opacity": 1,
@@ -128,24 +107,6 @@
       "durationMultiplier": 0.35,
       "easeMode": "fade",
       "scaleMultiplier": 1.5,
-      "animation": {
-        "columns": 3,
-        "rows": 2,
-        "totalFrames": 6,
-        "interpolate": true
-      }
-    },
-    {
-      "id": "impact2",
-      "blendMode": "additive",
-      "opacity": 1,
-      "textures": [
-        "hackersandslashers:textures/vfx/slash_impact1.png"
-      ],
-      "durationMultiplier": 0.25,
-      "color": "#fff45c",
-      "easeMode": "fade",
-      "scaleMultiplier": 0.75,
       "animation": {
         "columns": 3,
         "rows": 2,
@@ -166,6 +127,39 @@
     "scaleMultiplier": [
       3,
       0.5
-    ]
+    ],
+    "sparks": {
+      "texture": "hackersandslashers:textures/particle/attack_spark.png",
+      "blendMode": "additive",
+      "count": 16,
+      "speed": 0.8,
+      "spread": 0.75,
+      "gravity": 0.05,
+      "damping": 0.86,
+      "length": [
+        0.8,
+        1.6
+      ],
+      "width": [
+        0.06,
+        0.09
+      ],
+      "lifetime": [
+        8,
+        14
+      ],
+      "color": {
+        "colorModifier": {
+          "type": "HSL",
+          "modifiers": [
+            [
+              1.0,
+              1.25,
+              0.8
+            ]
+          ]
+        }
+      }
+    }
   }
 }

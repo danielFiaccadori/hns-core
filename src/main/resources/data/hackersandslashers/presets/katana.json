@@ -219,24 +219,26 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
+                        "haste": "1",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_thrust",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
-                            "onAttackHit": {
-                                "applySuspendedGravity": {
-                                    "target": "BOTH",
-                                    "ticks": 15
-                                },
-                                "applyCollisionModifier": {
-                                    "type": "SOLID"
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.3
+                                    ],
+                                    "followCursorDirection": true
                                 }
                             }
                         }
@@ -263,24 +265,26 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
+                        "haste": "1",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_thrust",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
-                            "onAttackHit": {
-                                "applySuspendedGravity": {
-                                    "target": "BOTH",
-                                    "ticks": 15
-                                },
-                                "applyCollisionModifier": {
-                                    "type": "SOLID"
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.3
+                                    ],
+                                    "followCursorDirection": true
                                 }
                             }
                         }
@@ -307,7 +311,8 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
+                        "haste": "1",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
@@ -316,15 +321,16 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_thrust",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
-                            "onAttackHit": {
-                                "applySuspendedGravity": {
-                                    "target": "BOTH",
-                                    "ticks": 15
-                                },
-                                "applyCollisionModifier": {
-                                    "type": "SOLID"
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.3
+                                    ],
+                                    "followCursorDirection": true
                                 }
                             }
                         }
@@ -351,7 +357,8 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
+                        "haste": "1",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
@@ -360,15 +367,16 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_thrust",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
-                            "onAttackHit": {
-                                "applySuspendedGravity": {
-                                    "target": "BOTH",
-                                    "ticks": 15
-                                },
-                                "applyCollisionModifier": {
-                                    "type": "SOLID"
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.3
+                                    ],
+                                    "followCursorDirection": true
                                 }
                             }
                         }
@@ -398,7 +406,8 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
+                        "haste": "1",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "LEFT",
@@ -407,15 +416,16 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_thrust",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
-                            "onAttackHit": {
-                                "applySuspendedGravity": {
-                                    "target": "BOTH",
-                                    "ticks": 15
-                                },
-                                "applyCollisionModifier": {
-                                    "type": "SOLID"
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.3
+                                    ],
+                                    "followCursorDirection": true
                                 }
                             }
                         }
@@ -443,24 +453,26 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
+                        "haste": "1",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
-                        "used_hand": "LEFT",
+                        "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_thrust",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
-                            "onAttackHit": {
-                                "applySuspendedGravity": {
-                                    "target": "BOTH",
-                                    "ticks": 15
-                                },
-                                "applyCollisionModifier": {
-                                    "type": "SOLID"
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.3
+                                    ],
+                                    "followCursorDirection": true
                                 }
                             }
                         }
@@ -488,24 +500,26 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
+                        "haste": "1",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
-                        "used_hand": "RIGHT",
+                        "used_hand": "LEFT",
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_thrust",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
-                            "onAttackHit": {
-                                "applySuspendedGravity": {
-                                    "target": "BOTH",
-                                    "ticks": 15
-                                },
-                                "applyCollisionModifier": {
-                                    "type": "SOLID"
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.3
+                                    ],
+                                    "followCursorDirection": true
                                 }
                             }
                         }
@@ -533,7 +547,8 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_katana_thrust",
+                        "haste": "1",
+                        "attack": "hackersandslashers:hnsattack_one_handed_katana_power_attack",
                         "charge_animation": "hackersandslashers:charge_slicer",
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
@@ -542,15 +557,16 @@
                             "duringAttack": 0.0,
                             "postAttack": 0.0
                         },
-                        "trailParticle": "hackersandslashers:trail_thrust",
+                        "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
-                            "onAttackHit": {
-                                "applySuspendedGravity": {
-                                    "target": "BOTH",
-                                    "ticks": 15
-                                },
-                                "applyCollisionModifier": {
-                                    "type": "SOLID"
+                            "onAttackRelease": {
+                                "applyImpulse": {
+                                    "xyz": [
+                                        0.0,
+                                        0.0,
+                                        1.3
+                                    ],
+                                    "followCursorDirection": true
                                 }
                             }
                         }

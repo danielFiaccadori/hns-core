@@ -191,7 +191,7 @@ public class TrailRenderingHelper {
             Vector3f currentTip,
             boolean isLeftHand
     ) {
-        if (!(candidate instanceof LivingEntity livingCandidate) || livingCandidate.invulnerableTime > 10) {
+        if (!(candidate instanceof LivingEntity livingCandidate) || !livingCandidate.isAlive()) {
             return;
         }
 

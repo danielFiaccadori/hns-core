@@ -43,16 +43,7 @@ public class ModShaders {
         return shockwaveDistortionShader;
     }
 
-    private static ShaderInstance critDistortionShader;
 
-    public static void setCritDistortionShader(ShaderInstance shader) {
-        critDistortionShader = shader;
-    }
-
-    @Nullable
-    public static ShaderInstance getCritDistortionShader() {
-        return critDistortionShader;
-    }
 
     private static ShaderInstance critGlowShader;
 

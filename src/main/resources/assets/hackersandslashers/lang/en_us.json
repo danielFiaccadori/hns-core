@@ -19,8 +19,6 @@
   "attribute.hackersandslashers.critical_multiplier": "Critical Multiplier",
 
   "text.autoconfig.hackersandslashers.title": "Hackers 'n Slashers",
-  "text.autoconfig.hackersandslashers.option.clientConfig.enable_attack_particles.@Tooltip": "Enables attack sparks while attacking targets",
-  "text.autoconfig.hackersandslashers.option.clientConfig.enable_attack_particles": "Enable attack particles",
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_custom_damage_flash.@Tooltip": "Enables custom hurt flashing",
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_custom_damage_flash": "Enable customized damage flash",
   "text.autoconfig.hackersandslashers.option.clientConfig.stealtho_meter_style.@Tooltip": "Changes the default Stealth'o meter style.\n(change this if necessary to avoid crosshair compatibility issues)",
