@@ -9,18 +9,19 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class CrouchSprint {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Pre event) {
-        Player player = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
+        Player player = ClientUtils.getClientPlayer();
 
         if (player == null) return;
 
-        boolean isSprinting = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keySprint.isDown();
-        boolean isCrouching = net.dndats.hackersandslashers.client.utils.ClientUtils.getOptions().keyShift.isDown();
+        boolean isSprinting = ClientUtils.getOptions().keySprint.isDown();
+        boolean isCrouching = ClientUtils.getOptions().keyShift.isDown();
 
         boolean isFlying = player.getAbilities().flying;
         boolean isUsingElytra = player.isFallFlying();

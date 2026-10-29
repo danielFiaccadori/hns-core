@@ -446,4 +446,34 @@ public class ModRenderTypes extends RenderType {
         return create("entity_additive_emissive", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
     }
 
+    public static RenderType envelopmentAdditive(ResourceLocation texture) {
+        CompositeState compositeState = CompositeState.builder()
+                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                .setTextureState(new TextureStateShard(texture, false, false))
+                .setCullState(NO_CULL)
+                .setLightmapState(LIGHTMAP)
+                .setOverlayState(OVERLAY)
+                .setWriteMaskState(COLOR_WRITE)
+                .setDepthTestState(EQUAL_DEPTH_TEST)
+                .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                .createCompositeState(true);
+
+        return create("weapon_envelopment_additive", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, compositeState);
+    }
+
+    public static RenderType envelopmentTranslucent(ResourceLocation texture) {
+        CompositeState compositeState = CompositeState.builder()
+                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
+                .setTextureState(new TextureStateShard(texture, false, false))
+                .setCullState(NO_CULL)
+                .setLightmapState(LIGHTMAP)
+                .setOverlayState(OVERLAY)
+                .setWriteMaskState(COLOR_WRITE)
+                .setDepthTestState(EQUAL_DEPTH_TEST)
+                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                .createCompositeState(true);
+
+        return create("weapon_envelopment_translucent", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, compositeState);
+    }
+
 }

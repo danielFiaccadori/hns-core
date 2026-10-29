@@ -13,8 +13,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import java.util.ArrayList;
+import java.util.List;
+import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
 
-public record C2S_PacketSpawnShockwave(double x, double y, double z, float radius, java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> impactSounds) implements CustomPacketPayload {
+public record C2S_PacketSpawnShockwave(double x, double y, double z, float radius, List<SoundLayer> impactSounds) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketSpawnShockwave> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "spawn_shockwave"));
@@ -28,7 +31,7 @@ public record C2S_PacketSpawnShockwave(double x, double y, double z, float radiu
                         buf.writeFloat(msg.radius());
                         if (msg.impactSounds != null) {
                             buf.writeInt(msg.impactSounds.size());
-                            for (net.dndats.hackersandslashers.datapacks.models.SoundLayer layer : msg.impactSounds) {
+                            for (SoundLayer layer : msg.impactSounds) {
                                 layer.write(buf);
                             }
                         } else {
@@ -41,11 +44,11 @@ public record C2S_PacketSpawnShockwave(double x, double y, double z, float radiu
                         double z = buf.readDouble();
                         float radius = buf.readFloat();
                         int soundsCount = buf.readInt();
-                        java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> impactSounds = null;
+                        List<SoundLayer> impactSounds = null;
                         if (soundsCount > 0) {
-                            impactSounds = new java.util.ArrayList<>(soundsCount);
+                            impactSounds = new ArrayList<>(soundsCount);
                             for (int i = 0; i < soundsCount; i++) {
-                                impactSounds.add(net.dndats.hackersandslashers.datapacks.models.SoundLayer.read(buf));
+                                impactSounds.add(SoundLayer.read(buf));
                             }
                         }
                         return new C2S_PacketSpawnShockwave(x, y, z, radius, impactSounds);

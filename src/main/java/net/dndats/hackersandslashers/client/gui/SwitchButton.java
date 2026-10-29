@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.function.Consumer;
 
 public class SwitchButton extends AbstractButton {
 
@@ -18,9 +19,9 @@ public class SwitchButton extends AbstractButton {
 
     private boolean isSwitchedOn;
     private final String title;
-    private final java.util.function.Consumer<Boolean> onToggle;
+    private final Consumer<Boolean> onToggle;
 
-    public SwitchButton(int x, int y, int width, int height, String title, boolean initialState, java.util.function.Consumer<Boolean> onToggle) {
+    public SwitchButton(int x, int y, int width, int height, String title, boolean initialState, Consumer<Boolean> onToggle) {
         super(x, y, width, height, Component.literal(title));
         this.title = title;
         this.isSwitchedOn = initialState;

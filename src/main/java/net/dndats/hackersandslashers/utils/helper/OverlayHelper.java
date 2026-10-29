@@ -24,6 +24,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.minecraft.tags.FluidTags;
+import java.util.Random;
 
 
 @OnlyIn(Dist.CLIENT)
@@ -145,7 +146,7 @@ public class OverlayHelper {
 
             if (timeSinceStart < shakeDuration) {
                 long seed = now / 50;
-                java.util.Random random = new java.util.Random(seed);
+                Random random = new Random(seed);
                 int intensity = 2;
 
                 shakeX = random.nextInt((intensity * 2) + 1) - intensity;

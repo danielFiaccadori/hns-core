@@ -10,6 +10,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.world.item.ItemStack;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ProjectileTrailManager;
+import org.spongepowered.asm.mixin.Shadow;
 
 
 @Mixin(AbstractArrow.class)
@@ -23,19 +25,19 @@ public abstract class AbstractArrowMixin {
             )
     )
     private void hns$disableVanillaCritParticle(Level instance, ParticleOptions particleData, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-        // Ignora a renderização da partícula vanilla de CRIT
+        // Suppress vanilla CRIT particle rendering
         if (particleData.getType() == ParticleTypes.CRIT) {
             return;
         }
         instance.addParticle(particleData, x, y, z, xSpeed, ySpeed, zSpeed);
     }
 
-    @org.spongepowered.asm.mixin.Shadow
+    @Shadow
     protected abstract ItemStack getPickupItem();
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void hns$tickProjectileTrail(CallbackInfo ci) {
         ItemStack stack = this.getPickupItem();
-        net.dndats.hackersandslashers.impl.combat.mechanics.combo.ProjectileTrailManager.tickProjectile((AbstractArrow) (Object) this, stack);
+        ProjectileTrailManager.tickProjectile((AbstractArrow) (Object) this, stack);
     }
 }

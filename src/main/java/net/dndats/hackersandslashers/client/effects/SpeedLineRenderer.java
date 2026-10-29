@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 
 @OnlyIn(Dist.CLIENT)
@@ -106,7 +107,7 @@ public class SpeedLineRenderer {
     }
 
     public static void tick() {
-        if (!net.dndats.hackersandslashers.config.ClientConfig.ENABLE_SPEEDLINES.get()) {
+        if (!ClientConfig.ENABLE_SPEEDLINES.get()) {
             activeLines.clear();
             activeSpeedLineTicks = 0;
             return;
@@ -120,7 +121,7 @@ public class SpeedLineRenderer {
         while (it.hasNext()) {
             SpeedLine line = it.next();
             line.age++;
-            // Apenas a ponta (innerRadius) avança para o centro, esticando a linha.
+            // Only the tip (innerRadius) advances towards center, stretching the line.
             // O outerRadius fica fixo (ancorado) na borda, escondendo a reta de nascimento.
             line.innerRadius -= RADIAL_SPEED;
             if (line.isDead()) {
@@ -133,7 +134,7 @@ public class SpeedLineRenderer {
         Vec3 delta = player.getDeltaMovement();
         double actualSpeed = delta.length();
         
-        // Suaviza a velocidade para manter as linhas vivas mesmo após o pico inicial do dash
+        // Smooths speed to keep lines active even after the initial dash peak
         smoothedSpeed = Mth.lerp(0.15, smoothedSpeed, actualSpeed);
         
         boolean isSprinting = player.isSprinting();
@@ -141,8 +142,8 @@ public class SpeedLineRenderer {
         if (activeSpeedLineTicks > 0 || isSprinting) {
             if (activeSpeedLineTicks > 0) activeSpeedLineTicks--;
 
-            // O "Burst" é a diferença entre a velocidade atual e a suavizada.
-            // Quando a habilidade joga a velocidade lá no alto de uma vez, burst é grande.
+            // "Burst" is the difference between current and smoothed speed.
+            // When ability spikes speed instantly, burst is high.
             double burst = Math.max(0, actualSpeed - smoothedSpeed);
             double visualSpeed = smoothedSpeed + burst;
 
@@ -187,10 +188,10 @@ public class SpeedLineRenderer {
                     
                     float speedFactor = (float) (actualSpeed / 0.28); // 0.28 is roughly vanilla sprint speed
                     
-                    // O bônus de burst faz a linha ser MUITO mais comprida no momento inicial (aumento de velocidade)
+                    // Burst bonus makes line much longer at the start of acceleration
                     float dynamicLength = LINE_LENGTH_FRACTION * speedFactor * (1.0f + (float) (burst * 1.5f));
                     
-                    // Limita a linha para ocupar no máximo 40% da tela (0.4f do raio)
+                    // Caps line length to at most 40% of screen radius
                     dynamicLength = Math.min(dynamicLength, 0.40f);
                     
                     // Encurta nas verticais
@@ -204,7 +205,7 @@ public class SpeedLineRenderer {
                 }
             }
         } else {
-            // Decai a velocidade quando não está spawnando
+            // Decays speed when not spawning
             smoothedSpeed = Mth.lerp(0.1, smoothedSpeed, 0);
         }
     }

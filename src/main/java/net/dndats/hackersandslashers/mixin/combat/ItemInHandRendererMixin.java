@@ -30,16 +30,25 @@ import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.resources.ResourceLocation;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
+import net.dndats.hackersandslashers.client.rendering.EnvelopmentRenderHelper;
 import net.dndats.hackersandslashers.client.rendering.WeaponRenderTransformHelper;
 import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.dndats.hackersandslashers.client.utils.ShaderHelper;
+import java.util.List;
+import net.minecraft.world.entity.Mob;
 
 
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
+
+    @ModifyVariable(method = "renderItem", at = @At("HEAD"), argsOnly = true)
+    private MultiBufferSource HnS$wrapEnvelopmentBuffer(MultiBufferSource buffer, LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, boolean isLeftHand) {
+        return EnvelopmentRenderHelper.wrapBufferIfNeeded(entity, stack, isLeftHand, buffer);
+    }
 
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void HnS$captureWeaponPosition(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, boolean isLeftHand, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
@@ -124,7 +133,7 @@ public class ItemInHandRendererMixin {
         boolean isAttacking = false;
         boolean isAttackOffhand = false;
         BladeTracker.SwingDirection swingDirection = BladeTracker.SwingDirection.ANY;
-        net.dndats.hackersandslashers.datapacks.enums.HitType attackShape = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
+        HitType attackShape = HitType.NONE;
 
         if (entity instanceof Player player) {
             if (player == Minecraft.getInstance().player) {
@@ -142,7 +151,7 @@ public class ItemInHandRendererMixin {
                     attackShape = info.shape;
                 }
             }
-        } else if (entity instanceof net.minecraft.world.entity.Mob mob) {
+        } else if (entity instanceof Mob mob) {
             ClientMobAnimationManager.MobAnimationInfo attackInfo = ClientMobAnimationManager.getAttackInfo(mob);
             if (attackInfo.animationId != null && attackInfo.state.isStarted()) {
                 MoveDefinition currentMove = MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
@@ -290,7 +299,7 @@ public class ItemInHandRendererMixin {
                             if (attackAction != null) {
                                 int comboIndex = PlayerHelper.getComboIndex(playerLocal);
                                 boolean sameStyle = ItemHelper.isSameStyle(playerLocal.getMainHandItem(), playerLocal.getOffhandItem());
-                                java.util.List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
+                                List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                                 if (!attackList.isEmpty()) {
                                     WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
                                     if (currentStep != null && currentStep.onPowerAttack != null) {
@@ -307,7 +316,7 @@ public class ItemInHandRendererMixin {
                             trailOverride = currentStep.trailParticle;
                         }
                     }
-                } else if (entity instanceof net.minecraft.world.entity.Mob mob) {
+                } else if (entity instanceof Mob mob) {
                     ClientMobAnimationManager.MobAnimationInfo attackInfo = ClientMobAnimationManager.getAttackInfo(mob);
                     if (attackInfo.animationId != null) {
                         MoveDefinition currentMove = MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);

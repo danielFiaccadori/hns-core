@@ -1,13 +1,14 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.ultimate;
 
 import net.minecraft.world.entity.player.Player;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
 public class UltimateHelper {
 
     public static void addStylePoints(Player player, byte amount) {
         if (player.level().isClientSide()) return;
         if (UltimateManager.isUltimateActive(player)) return;
-        if (net.dndats.hackersandslashers.utils.helper.PlayerHelper.isMounted(player)) return;
+        if (PlayerHelper.isMounted(player)) return;
 
         UltimateManager.onCombatEngaged(player);
 

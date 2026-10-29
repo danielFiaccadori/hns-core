@@ -8,6 +8,10 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.function.Supplier;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.sounds.SoundEvent;
 
 public class ConfigButton extends Button {
 
@@ -15,17 +19,17 @@ public class ConfigButton extends Button {
     private static final ResourceLocation HOVER_TEXTURE = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/screens/config/ui_config_button_green_hover.png");
     private static final ResourceLocation QUINQUEFIVE_FONT = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "quinquefive");
 
-    private final java.util.function.Supplier<net.minecraft.sounds.SoundEvent> clickSound;
+    private final Supplier<SoundEvent> clickSound;
 
-    public ConfigButton(int x, int y, int width, int height, Component message, java.util.function.Supplier<net.minecraft.sounds.SoundEvent> clickSound, OnPress onPress) {
+    public ConfigButton(int x, int y, int width, int height, Component message, Supplier<SoundEvent> clickSound, OnPress onPress) {
         super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
         this.clickSound = clickSound;
     }
 
     @Override
-    public void playDownSound(net.minecraft.client.sounds.SoundManager handler) {
+    public void playDownSound(SoundManager handler) {
         if (this.clickSound != null) {
-            handler.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(this.clickSound.get(), 1.0F, 1.0F));
+            handler.play(SimpleSoundInstance.forUI(this.clickSound.get(), 1.0F, 1.0F));
         } else {
             super.playDownSound(handler);
         }

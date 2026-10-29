@@ -15,6 +15,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 public record S2C_PacketClientCancelAnimation(int entityId, @Nullable ResourceLocation animationId) implements CustomPacketPayload {
 
@@ -48,7 +49,7 @@ public record S2C_PacketClientCancelAnimation(int entityId, @Nullable ResourceLo
 
     public static void handleData(final S2C_PacketClientCancelAnimation message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
+            context.enqueueWork(() -> ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 HackersAndSlashers.LOGGER.error("Error handling cancel ohAttack packet: {}", e.getMessage());
                 return null;
             });

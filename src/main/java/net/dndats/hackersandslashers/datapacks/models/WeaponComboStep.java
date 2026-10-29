@@ -3,6 +3,11 @@ package net.dndats.hackersandslashers.datapacks.models;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
+import com.google.gson.JsonArray;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Represents a single combo step (an attack) in a weapon's combo sequence.
@@ -30,7 +35,7 @@ public class WeaponComboStep {
     public Integer requiredLevel = 0;
     public String moveId;
     public String moveCritId;
-    public java.util.Map<String, java.util.List<SoundLayer>> sounds = new java.util.HashMap<>();
+    public Map<String, List<SoundLayer>> sounds = new HashMap<>();
     public Float damageMultiplier;
     public Float knockbackMultiplier;
     public Float haste;
@@ -68,7 +73,7 @@ public class WeaponComboStep {
             return data;
         }
 
-        public static MovespeedReductionData fromJson(com.google.gson.JsonElement el) {
+        public static MovespeedReductionData fromJson(JsonElement el) {
             MovespeedReductionData data = new MovespeedReductionData();
             if (el.isJsonPrimitive()) {
                 data.duringAttack = el.getAsFloat();
@@ -85,7 +90,7 @@ public class WeaponComboStep {
     public MovespeedReductionData attackMovespeedReduction;
     public Boolean autoKickoff;
     public Float energyCost;
-    public java.util.Map<String, java.util.Map<String, JsonObject>> attackEvents = new java.util.HashMap<>();
+    public Map<String, Map<String, JsonObject>> attackEvents = new HashMap<>();
     
     public WeaponComboStep onPowerAttack;
 
@@ -95,30 +100,30 @@ public class WeaponComboStep {
         if (obj.has("attack")) step.moveId = obj.get("attack").getAsString();
         if (obj.has("attack_crit")) step.moveCritId = obj.get("attack_crit").getAsString();
         if (obj.has("attack_sound")) {
-            java.util.List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new java.util.ArrayList<>());
+            List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new ArrayList<>());
             swingSounds.add(new SoundLayer(obj.get("attack_sound").getAsString(), 1.0f, 1.0f));
         }
         
         if (obj.has("impact_sound")) {
-            java.util.List<SoundLayer> impactSounds = step.sounds.computeIfAbsent("impact", k -> new java.util.ArrayList<>());
+            List<SoundLayer> impactSounds = step.sounds.computeIfAbsent("impact", k -> new ArrayList<>());
             impactSounds.add(new SoundLayer(obj.get("impact_sound").getAsString(), 1.0f, 1.0f));
         }
 
         if (obj.has("sounds")) {
-            com.google.gson.JsonElement soundsEl = obj.get("sounds");
+            JsonElement soundsEl = obj.get("sounds");
             if (soundsEl.isJsonArray()) {
                 // Fallback for old swing sounds array
-                java.util.List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new java.util.ArrayList<>());
-                for (com.google.gson.JsonElement el : soundsEl.getAsJsonArray()) {
+                List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new ArrayList<>());
+                for (JsonElement el : soundsEl.getAsJsonArray()) {
                     swingSounds.add(SoundLayer.fromJson(el.getAsJsonObject()));
                 }
             } else if (soundsEl.isJsonObject()) {
                 // New format: "sounds": { "swing": [...], "impact": [...] }
                 JsonObject soundsObj = soundsEl.getAsJsonObject();
                 for (String key : soundsObj.keySet()) {
-                    java.util.List<SoundLayer> layerList = step.sounds.computeIfAbsent(key, k -> new java.util.ArrayList<>());
-                    com.google.gson.JsonArray arr = soundsObj.getAsJsonArray(key);
-                    for (com.google.gson.JsonElement el : arr) {
+                    List<SoundLayer> layerList = step.sounds.computeIfAbsent(key, k -> new ArrayList<>());
+                    JsonArray arr = soundsObj.getAsJsonArray(key);
+                    for (JsonElement el : arr) {
                         layerList.add(SoundLayer.fromJson(el.getAsJsonObject()));
                     }
                 }
@@ -147,11 +152,11 @@ public class WeaponComboStep {
         }
         
         if (obj.has("chargeSound")) {
-            java.util.List<SoundLayer> chargeSounds = step.sounds.computeIfAbsent("charge", k -> new java.util.ArrayList<>());
+            List<SoundLayer> chargeSounds = step.sounds.computeIfAbsent("charge", k -> new ArrayList<>());
             chargeSounds.add(new SoundLayer(obj.get("chargeSound").getAsString(), 1.0f, 1.0f));
         }
         if (obj.has("releaseSound")) {
-            java.util.List<SoundLayer> releaseSounds = step.sounds.computeIfAbsent("release", k -> new java.util.ArrayList<>());
+            List<SoundLayer> releaseSounds = step.sounds.computeIfAbsent("release", k -> new ArrayList<>());
             releaseSounds.add(new SoundLayer(obj.get("releaseSound").getAsString(), 1.0f, 1.0f));
         }
         if (obj.has("dashImpulseStrength")) step.dashImpulseStrength = obj.get("dashImpulseStrength").getAsFloat();
@@ -164,7 +169,7 @@ public class WeaponComboStep {
             JsonObject eventsObj = obj.getAsJsonObject("attackEvents");
             for (String eventName : eventsObj.keySet()) {
                 JsonObject eventActionsObj = eventsObj.getAsJsonObject(eventName);
-                java.util.Map<String, JsonObject> actions = new java.util.HashMap<>();
+                Map<String, JsonObject> actions = new HashMap<>();
                 for (String actionName : eventActionsObj.keySet()) {
                     actions.put(actionName, eventActionsObj.getAsJsonObject(actionName));
                 }

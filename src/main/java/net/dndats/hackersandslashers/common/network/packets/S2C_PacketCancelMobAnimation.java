@@ -7,6 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 public record S2C_PacketCancelMobAnimation(int entityId) implements CustomPacketPayload {
 
@@ -21,7 +22,7 @@ public record S2C_PacketCancelMobAnimation(int entityId) implements CustomPacket
 
     public static void handleData(final S2C_PacketCancelMobAnimation message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handleMobAnimationCancel(message)).exceptionally(e -> {
+            context.enqueueWork(() -> ClientPayloadHandler.handleMobAnimationCancel(message)).exceptionally(e -> {
                 HackersAndSlashers.LOGGER.error("Error handling mob cancel packet: {}", e.getMessage());
                 return null;
             });

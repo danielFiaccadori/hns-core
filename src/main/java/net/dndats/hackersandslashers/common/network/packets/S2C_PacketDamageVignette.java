@@ -8,6 +8,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 public record S2C_PacketDamageVignette(float damage, float maxHealth) implements CustomPacketPayload {
 
@@ -25,7 +26,7 @@ public record S2C_PacketDamageVignette(float damage, float maxHealth) implements
 
     public static void handleData(final S2C_PacketDamageVignette message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
+            context.enqueueWork(() -> ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal("Error processing S2C_PacketDamageVignette: " + e.getMessage()));
                 return null;
             });

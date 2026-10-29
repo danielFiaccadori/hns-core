@@ -14,6 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 public record S2C_PacketUpdateClientTargetData(int mobId, List<Integer> targetIds) implements CustomPacketPayload {
 
@@ -35,7 +36,7 @@ public record S2C_PacketUpdateClientTargetData(int mobId, List<Integer> targetId
 
     public static void handleData(final S2C_PacketUpdateClientTargetData message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
+            context.enqueueWork(() -> ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
                 return null;
             });

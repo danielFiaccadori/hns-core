@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import net.dndats.hackersandslashers.common.setup.ModTags;
 
 @Mixin(ItemInHandRenderer.class)
 public class TranslucentFirstPersonMixin {
@@ -21,7 +22,7 @@ public class TranslucentFirstPersonMixin {
     private MultiBufferSource HnS$wrapBufferForItem(MultiBufferSource original, LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext) {
         if (entity == Minecraft.getInstance().player) {
             if (displayContext == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || displayContext == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
-                boolean hasAbsolute = entity.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH));
+                boolean hasAbsolute = entity.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH));
                 if (!hasAbsolute) return original; // Vanilla invisibility shouldn't hide the item
 
                 float alpha = StealthClientManager.getShadowFormIntensity(entity.getUUID());

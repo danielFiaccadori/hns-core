@@ -4,6 +4,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record S2C_PacketPlayMobAnimation(int entityId, ResourceLocation animationId, float haste) implements CustomPacketPayload {
 
@@ -28,9 +30,9 @@ public record S2C_PacketPlayMobAnimation(int entityId, ResourceLocation animatio
         return TYPE;
     }
 
-    public void handleData(net.neoforged.neoforge.network.handling.IPayloadContext context) {
+    public void handleData(IPayloadContext context) {
         context.enqueueWork(() -> {
-            net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handlePlayMobAnimation(this);
+            ClientPayloadHandler.handlePlayMobAnimation(this);
         });
     }
 }

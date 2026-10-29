@@ -11,6 +11,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 public record S2C_PacketSpawnShockwaveParticle(double x, double y, double z, float radius) implements CustomPacketPayload {
 
@@ -31,7 +32,7 @@ public record S2C_PacketSpawnShockwaveParticle(double x, double y, double z, flo
 
     public static void handleData(final S2C_PacketSpawnShockwaveParticle message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
+            context.enqueueWork(() -> ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal("Error while trying to process S2C_PacketSpawnShockwaveParticle: " + e.getMessage()));
                 return null;
             });

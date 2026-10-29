@@ -5,11 +5,12 @@ import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.resources.ResourceLocation;
 public class ClientMobAnimationManager {
 
     public static class MobAnimationInfo {
         public final AnimationState state = new AnimationState();
-        public net.minecraft.resources.ResourceLocation animationId;
+        public ResourceLocation animationId;
         public float speed = 1.0f;
         public boolean hasSpawnedImpact = false;
     }
@@ -24,7 +25,7 @@ public class ClientMobAnimationManager {
         return getAttackInfo(entity).state;
     }
 
-    public static void startAttackAnimation(LivingEntity entity, net.minecraft.resources.ResourceLocation animationId, float speed) {
+    public static void startAttackAnimation(LivingEntity entity, ResourceLocation animationId, float speed) {
         MobAnimationInfo info = getAttackInfo(entity);
         info.state.stop();
         info.animationId = animationId;

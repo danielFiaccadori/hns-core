@@ -9,22 +9,29 @@ import org.joml.Vector3f;
 
 import java.io.Reader;
 import java.util.*;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializationContext;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import java.lang.reflect.Type;
 
 public class VanillaAnimationParser {
 
-    private static class GeckoKeyframeDeserializer implements com.google.gson.JsonDeserializer<GeckoKeyframe> {
+    private static class GeckoKeyframeDeserializer implements JsonDeserializer<GeckoKeyframe> {
         @Override
-        public GeckoKeyframe deserialize(com.google.gson.JsonElement json, java.lang.reflect.Type typeOfT, com.google.gson.JsonDeserializationContext context) throws com.google.gson.JsonParseException {
+        public GeckoKeyframe deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
             GeckoKeyframe kf = new GeckoKeyframe();
             if (json.isJsonArray()) {
                 kf.vector = context.deserialize(json, float[].class);
             } else if (json.isJsonObject()) {
-                com.google.gson.JsonObject obj = json.getAsJsonObject();
+                JsonObject obj = json.getAsJsonObject();
                 if (obj.has("vector")) {
                     kf.vector = context.deserialize(obj.get("vector"), float[].class);
                 } else if (obj.has("post")) {
                     // Blockbench sometimes outputs 'post' and 'pre' arrays directly, or objects
-                    com.google.gson.JsonElement post = obj.get("post");
+                    JsonElement post = obj.get("post");
                     if (post.isJsonArray()) {
                         kf.vector = context.deserialize(post, float[].class);
                     } else if (post.isJsonObject() && post.getAsJsonObject().has("vector")) {
@@ -40,7 +47,7 @@ public class VanillaAnimationParser {
         }
     }
 
-    private static final Gson GSON = new com.google.gson.GsonBuilder()
+    private static final Gson GSON = new GsonBuilder()
             .registerTypeAdapter(GeckoKeyframe.class, new GeckoKeyframeDeserializer())
             .create();
 
@@ -119,7 +126,7 @@ public class VanillaAnimationParser {
         return new AnimationChannel(target, frameList.toArray(new Keyframe[0]));
     }
 
-    // --- POJOs (Plain Old Java Objects) para mapear o formato do JSON GeckoLib / Bedrock ---
+    // --- POJOs to map GeckoLib / Bedrock JSON format ---
 
     private static class GeckoAnimationFile {
         public String format_version;

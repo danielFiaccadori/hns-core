@@ -13,6 +13,8 @@ import java.io.InputStreamReader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 
 @OnlyIn(Dist.CLIENT)
 public class AnimationTimelineCache {
@@ -140,7 +142,7 @@ public class AnimationTimelineCache {
                         if (anim.has("bones")) {
                             JsonObject bones = anim.getAsJsonObject("bones");
                             
-                            // 1. Extração de Root/Torso (Y Translation e Root Yaw)
+                            // 1. Root/Torso extraction (Y Translation and Root Yaw)
                             JsonObject targetBone = null;
                             if (bones.has("root")) {
                                 targetBone = bones.getAsJsonObject("root");
@@ -154,8 +156,8 @@ public class AnimationTimelineCache {
                                     for (String key : pos.keySet()) {
                                         try {
                                             int tick = Math.round(Float.parseFloat(key) * 20.0f);
-                                            com.google.gson.JsonElement el = pos.get(key);
-                                            com.google.gson.JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
+                                            JsonElement el = pos.get(key);
+                                            JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
                                             if (arr != null && arr.size() >= 2) {
                                                 rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).yTranslation = arr.get(1).getAsFloat() / 16.0f;
                                             }
@@ -167,8 +169,8 @@ public class AnimationTimelineCache {
                                     for (String key : rot.keySet()) {
                                         try {
                                             int tick = Math.round(Float.parseFloat(key) * 20.0f);
-                                            com.google.gson.JsonElement el = rot.get(key);
-                                            com.google.gson.JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
+                                            JsonElement el = rot.get(key);
+                                            JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
                                             if (arr != null && arr.size() >= 3) {
                                                 // Blockbench rotation is [X (Pitch), Y (Yaw), Z (Roll)]
                                                 rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).rootYaw = arr.get(1).getAsFloat();
@@ -178,7 +180,7 @@ public class AnimationTimelineCache {
                                 }
                             }
                             
-                            // 2. Extração da Cabeça (Head Yaw e Head Pitch)
+                            // 2. Head extraction (Head Yaw and Head Pitch)
                             if (bones.has("head")) {
                                 JsonObject headBone = bones.getAsJsonObject("head");
                                 if (headBone.has("rotation") && headBone.get("rotation").isJsonObject()) {
@@ -186,8 +188,8 @@ public class AnimationTimelineCache {
                                     for (String key : rot.keySet()) {
                                         try {
                                             int tick = Math.round(Float.parseFloat(key) * 20.0f);
-                                            com.google.gson.JsonElement el = rot.get(key);
-                                            com.google.gson.JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
+                                            JsonElement el = rot.get(key);
+                                            JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
                                             if (arr != null && arr.size() >= 3) {
                                                 RootMotionData data = rootMotion.computeIfAbsent(tick, k -> new RootMotionData());
                                                 data.headPitch = arr.get(0).getAsFloat();
@@ -213,8 +215,8 @@ public class AnimationTimelineCache {
                         length = emote.get("endTick").getAsInt() / 20.0f;
                     }
                     if (emote.has("moves")) {
-                        com.google.gson.JsonArray moves = emote.getAsJsonArray("moves");
-                        for (com.google.gson.JsonElement elem : moves) {
+                        JsonArray moves = emote.getAsJsonArray("moves");
+                        for (JsonElement elem : moves) {
                             if (elem.isJsonObject()) {
                                 JsonObject move = elem.getAsJsonObject();
                                 if (move.has("tick") && move.has("torso")) {

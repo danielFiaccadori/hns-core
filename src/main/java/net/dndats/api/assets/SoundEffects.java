@@ -17,6 +17,10 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.resources.ResourceLocation;
+import java.util.List;
+import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 
 public class SoundEffects {
@@ -54,7 +58,7 @@ public class SoundEffects {
         }
     }
 
-    public static void playGroundImpactSound(LivingEntity entity, BlockPos pos, java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> impactSounds) {
+    public static void playGroundImpactSound(LivingEntity entity, BlockPos pos, List<SoundLayer> impactSounds) {
         SoundEvent defaultSound = ModSounds.GROUND_IMPACT.get();
         entity.level().playSound(null,
                 pos,
@@ -64,10 +68,10 @@ public class SoundEffects {
 
         if (impactSounds != null) {
             float basePitch = 1.0f + (ThreadLocalRandom.current().nextFloat() - 0.5f) * 0.2f;
-            for (net.dndats.hackersandslashers.datapacks.models.SoundLayer layer : impactSounds) {
+            for (SoundLayer layer : impactSounds) {
                 if (layer.sound != null && !layer.sound.isEmpty()) {
                     ResourceLocation id = ResourceLocation.parse(layer.sound);
-                    SoundEvent soundEvent = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id));
+                    SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id));
                     entity.level().playSound(null,
                             pos,
                             soundEvent,
@@ -79,14 +83,14 @@ public class SoundEffects {
     }
 
     public static void playDamageImpactSound(LivingEntity entity) {
-        java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> impactSounds = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext.getCurrentImpactSounds();
+        List<SoundLayer> impactSounds = AttackContext.getCurrentImpactSounds();
         
         if (impactSounds != null) {
             float basePitch = 1.0f + (ThreadLocalRandom.current().nextFloat() - 0.5f) * 0.2f;
-            for (net.dndats.hackersandslashers.datapacks.models.SoundLayer layer : impactSounds) {
+            for (SoundLayer layer : impactSounds) {
                 if (layer.sound != null && !layer.sound.isEmpty()) {
                     ResourceLocation id = ResourceLocation.parse(layer.sound);
-                    SoundEvent soundEvent = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id));
+                    SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id));
                     
                     entity.level().playSound(null,
                             entity.blockPosition(),

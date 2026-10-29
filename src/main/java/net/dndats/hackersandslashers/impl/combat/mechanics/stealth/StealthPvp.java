@@ -17,6 +17,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.world.effect.MobEffects;
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
+import net.dndats.hackersandslashers.common.setup.ModTags;
 
 
 @OnlyIn(Dist.CLIENT)
@@ -35,10 +37,10 @@ public class StealthPvp {
         if (isRenderingShadowForm) return;
 
         Player player = event.getEntity();
-        boolean isLocalPlayer = player == net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
+        boolean isLocalPlayer = player == ClientUtils.getClientPlayer();
 
         if (isLocalPlayer) {
-            boolean hasAbsolute = player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH));
+            boolean hasAbsolute = player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH));
             if (!hasAbsolute) {
                 // Vanilla invisibility local player shouldn't use the full-body shadow form replacement
                 return;
@@ -60,7 +62,7 @@ public class StealthPvp {
 
             try {
                 isRenderingShadowForm = true;
-                net.dndats.hackersandslashers.client.utils.ClientUtils.renderPlayer(renderer, player, player.getYRot(), partialTick, poseStack, shadowBuffer, packedLight);
+                ClientUtils.renderPlayer(renderer, player, player.getYRot(), partialTick, poseStack, shadowBuffer, packedLight);
             } finally {
                 isRenderingShadowForm = false;
             }
@@ -68,7 +70,7 @@ public class StealthPvp {
     }
 
     public static void updateShadowFormStatus(ClientTickEvent.Pre event) {
-        Player observerPlayer = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
+        Player observerPlayer = ClientUtils.getClientPlayer();
         if (observerPlayer == null) {
             return;
         } else {
@@ -80,7 +82,7 @@ public class StealthPvp {
             boolean shouldBeInStealth;
 
             if (isLocalPlayer) {
-                shouldBeInStealth = player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH)) || player.hasEffect(MobEffects.INVISIBILITY);
+                shouldBeInStealth = player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH)) || player.hasEffect(MobEffects.INVISIBILITY);
             } else {
                 shouldBeInStealth = isPvpStealth(player, observerPlayer);
             }
@@ -139,7 +141,7 @@ public class StealthPvp {
     // Calculates the binary alert levels
 
     public static void updatePvpAlertLevel() {
-        Player observerPlayer = net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer();
+        Player observerPlayer = ClientUtils.getClientPlayer();
         if (observerPlayer == null) return;
 
         for (Player hidingPlayer : observerPlayer.level().players()) {

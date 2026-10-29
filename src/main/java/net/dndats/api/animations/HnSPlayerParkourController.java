@@ -5,6 +5,7 @@ import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
+import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 
 public class HnSPlayerParkourController extends PlayerAnimationController {
 
@@ -28,7 +29,7 @@ public class HnSPlayerParkourController extends PlayerAnimationController {
 
     @Override
     public boolean replaceAnimationWithFade(
-            com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
+            AbstractFadeModifier fadeModifier,
             ResourceLocation resourceLocation) {
         // Only track real animations, not the idle.json cancel placeholder
         if (resourceLocation != null && !resourceLocation.getPath().equals("idle")) {

@@ -18,16 +18,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import java.lang.reflect.Method;
+import java.util.HashMap;
 
 public class ClientModelHelper {
 
     private static final Map<Class<?>, List<Field>> MODEL_PART_FIELDS = new ConcurrentHashMap<>();
-    private static java.lang.reflect.Method SETUP_ROTATIONS_METHOD;
+    private static Method SETUP_ROTATIONS_METHOD;
 
     static {
         try {
-            for (java.lang.reflect.Method m : net.minecraft.client.renderer.entity.LivingEntityRenderer.class.getDeclaredMethods()) {
-                if (m.getParameterCount() == 5 && m.getParameterTypes()[1] == com.mojang.blaze3d.vertex.PoseStack.class) {
+            for (Method m : LivingEntityRenderer.class.getDeclaredMethods()) {
+                if (m.getParameterCount() == 5 && m.getParameterTypes()[1] == PoseStack.class) {
                     m.setAccessible(true);
                     SETUP_ROTATIONS_METHOD = m;
                     break;
@@ -75,10 +79,10 @@ public class ClientModelHelper {
         double maxDist = -1;
 
         for (CubeInfo info : geometry.cubes) {
-            org.joml.Matrix4f inv = new org.joml.Matrix4f(info.matrix).invert();
+            Matrix4f inv = new Matrix4f(info.matrix).invert();
             
-            org.joml.Vector4f localOriginVec = new org.joml.Vector4f((float)(origin.x / visualScale), (float)(origin.y / visualScale), (float)(origin.z / visualScale), 1.0f);
-            org.joml.Vector4f localFarVec = new org.joml.Vector4f((float)(farPoint.x / visualScale), (float)(farPoint.y / visualScale), (float)(farPoint.z / visualScale), 1.0f);
+            Vector4f localOriginVec = new Vector4f((float)(origin.x / visualScale), (float)(origin.y / visualScale), (float)(origin.z / visualScale), 1.0f);
+            Vector4f localFarVec = new Vector4f((float)(farPoint.x / visualScale), (float)(farPoint.y / visualScale), (float)(farPoint.z / visualScale), 1.0f);
             
             inv.transform(localOriginVec);
             inv.transform(localFarVec);
@@ -91,11 +95,11 @@ public class ClientModelHelper {
                 Vec3 localHit = hitOpt.get();
                 Vec3 localNormal = getNormal(info.localBox, localHit);
                 
-                org.joml.Vector4f worldHitVec = new org.joml.Vector4f((float)localHit.x, (float)localHit.y, (float)localHit.z, 1.0f);
+                Vector4f worldHitVec = new Vector4f((float)localHit.x, (float)localHit.y, (float)localHit.z, 1.0f);
                 info.matrix.transform(worldHitVec);
                 Vec3 worldHit = new Vec3(worldHitVec.x() * visualScale, worldHitVec.y() * visualScale, worldHitVec.z() * visualScale);
                 
-                org.joml.Vector4f worldNormalVec = new org.joml.Vector4f((float)localNormal.x, (float)localNormal.y, (float)localNormal.z, 0.0f);
+                Vector4f worldNormalVec = new Vector4f((float)localNormal.x, (float)localNormal.y, (float)localNormal.z, 0.0f);
                 info.matrix.transform(worldNormalVec);
                 Vec3 worldNormal = new Vec3(worldNormalVec.x(), worldNormalVec.y(), worldNormalVec.z()).normalize();
                 
@@ -143,7 +147,7 @@ public class ClientModelHelper {
 
     public static class ModelGeometry {
         public final List<CubeInfo> cubes = new ArrayList<>();
-        public final Map<String, Matrix4f> boneTransforms = new java.util.HashMap<>();
+        public final Map<String, Matrix4f> boneTransforms = new HashMap<>();
         public float visualScale = 1.0f;
     }
 
@@ -159,7 +163,7 @@ public class ClientModelHelper {
         ModelGeometry geometry = new ModelGeometry();
         Matrix4f baseMatrix = new Matrix4f();
         
-        com.mojang.blaze3d.vertex.PoseStack poseStack = new com.mojang.blaze3d.vertex.PoseStack();
+        PoseStack poseStack = new PoseStack();
         try {
             if (SETUP_ROTATIONS_METHOD != null) {
                 float partialTick = 1.0f;
@@ -167,10 +171,10 @@ public class ClientModelHelper {
                 // SetupRotations args: entity, poseStack, ageInTicks, bodyRot, partialTick
                 SETUP_ROTATIONS_METHOD.invoke(livingRenderer, target, poseStack, ageInTicks, 0.0f, partialTick);
             } else {
-                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0f));
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
             }
         } catch (Exception e) {
-            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
         }
 
         // Minecraft standard entity transform post setupRotations
@@ -195,7 +199,7 @@ public class ClientModelHelper {
     }
 
     private static Map<String, ModelPart> extractModelParts(EntityModel<?> model) {
-        Map<String, ModelPart> parts = new java.util.HashMap<>();
+        Map<String, ModelPart> parts = new HashMap<>();
         if (model instanceof HierarchicalModel<?> hm) {
             parts.put("root", hm.root());
         } else {

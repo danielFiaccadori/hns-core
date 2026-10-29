@@ -31,6 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import net.dndats.hackersandslashers.client.animations.ModelPartCache;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extends EntityModel<T>> {
@@ -104,7 +105,7 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                     float timeInFadeOut = currentMs - (totalDurationMs - fadeOutMs);
                     fadeWeight = 1.0F - (timeInFadeOut / (float) fadeOutMs);
                 }
-                fadeWeight = net.minecraft.util.Mth.clamp(fadeWeight, 0.0F, 1.0F);
+                fadeWeight = Mth.clamp(fadeWeight, 0.0F, 1.0F);
                 final float finalFadeWeight = fadeWeight;
 
                 ModelPart proxyRoot;
@@ -124,7 +125,7 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                         }
 
                         @Override
-                        public void setupAnim(net.minecraft.world.entity.Entity e, float f1, float f2, float f3, float f4, float f5) {
+                        public void setupAnim(Entity e, float f1, float f2, float f3, float f4, float f5) {
                         }
                     };
 
@@ -136,17 +137,17 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
 
                             part.resetPose();
 
-                            part.xRot = net.minecraft.util.Mth.lerp(finalFadeWeight, curXRot, part.xRot);
-                            part.yRot = net.minecraft.util.Mth.lerp(finalFadeWeight, curYRot, part.yRot);
-                            part.zRot = net.minecraft.util.Mth.lerp(finalFadeWeight, curZRot, part.zRot);
-                            part.x = net.minecraft.util.Mth.lerp(finalFadeWeight, curX, part.x);
-                            part.y = net.minecraft.util.Mth.lerp(finalFadeWeight, curY, part.y);
-                            part.z = net.minecraft.util.Mth.lerp(finalFadeWeight, curZ, part.z);
+                            part.xRot = Mth.lerp(finalFadeWeight, curXRot, part.xRot);
+                            part.yRot = Mth.lerp(finalFadeWeight, curYRot, part.yRot);
+                            part.zRot = Mth.lerp(finalFadeWeight, curZRot, part.zRot);
+                            part.x = Mth.lerp(finalFadeWeight, curX, part.x);
+                            part.y = Mth.lerp(finalFadeWeight, curY, part.y);
+                            part.z = Mth.lerp(finalFadeWeight, curZ, part.z);
                         });
                     }
                 } else {
                     Map<String, ModelPart> proxyParts = new HashMap<>();
-                    for (var entry : net.dndats.hackersandslashers.client.animations.ModelPartCache.getModelFields(model.getClass()).entrySet()) {
+                    for (var entry : ModelPartCache.getModelFields(model.getClass()).entrySet()) {
                         try {
                             ModelPart part = (ModelPart) entry.getValue().get(model);
                             if (part != null) {

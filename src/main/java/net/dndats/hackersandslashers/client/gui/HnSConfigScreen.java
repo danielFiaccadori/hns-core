@@ -8,6 +8,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.dndats.hackersandslashers.common.setup.ModSounds;
+import net.minecraft.client.gui.components.AbstractWidget;
 
 public class HnSConfigScreen extends Screen {
 
@@ -50,10 +55,10 @@ public class HnSConfigScreen extends Screen {
 
     private Category currentCategory = Category.VISUALS;
     
-    private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> visualsWidgets = new java.util.ArrayList<>();
-    private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> stealthWidgets = new java.util.ArrayList<>();
-    private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> debugWidgets = new java.util.ArrayList<>();
-    private final java.util.List<SidebarButton> sidebarButtons = new java.util.ArrayList<>();
+    private final List<AbstractWidget> visualsWidgets = new ArrayList<>();
+    private final List<AbstractWidget> stealthWidgets = new ArrayList<>();
+    private final List<AbstractWidget> debugWidgets = new ArrayList<>();
+    private final List<SidebarButton> sidebarButtons = new ArrayList<>();
 
     public HnSConfigScreen(Screen parent) {
         super(Component.literal("Hackers & Slashers Configuration"));
@@ -148,7 +153,7 @@ public class HnSConfigScreen extends Screen {
         visualsWidgets.add(this.addRenderableWidget(defaultColorBox));
 
         fpFovBox = new EditBox(this.font, col2 + 65, contentStartY + ySpacing * 4, 85, 20, Component.empty());
-        fpFovBox.setValue(String.format(java.util.Locale.US, "%.1f", firstPersonAnimationFov));
+        fpFovBox.setValue(String.format(Locale.US, "%.1f", firstPersonAnimationFov));
         fpFovBox.setFilter(s -> s.isEmpty() || s.matches("\\d*\\.?\\d*"));
         visualsWidgets.add(this.addRenderableWidget(fpFovBox));
 
@@ -175,10 +180,10 @@ public class HnSConfigScreen extends Screen {
         // --- BOTTOM RIGHT BUTTONS ---
         int bottomY = this.height - 35;
         this.addRenderableWidget(new ConfigButton(this.width - 150, bottomY, 61, 21, 
-            Component.literal("Save"), net.dndats.hackersandslashers.common.setup.ModSounds.UI_CONFIG_BUTTON_SAVE, btn -> saveAndClose()));
+            Component.literal("Save"), ModSounds.UI_CONFIG_BUTTON_SAVE, btn -> saveAndClose()));
             
         this.addRenderableWidget(new ConfigButton(this.width - 80, bottomY, 61, 21, 
-            Component.literal("Cancel"), net.dndats.hackersandslashers.common.setup.ModSounds.UI_CONFIG_BUTTON_CANCEL, btn -> this.minecraft.setScreen(this.parent)));
+            Component.literal("Cancel"), ModSounds.UI_CONFIG_BUTTON_CANCEL, btn -> this.minecraft.setScreen(this.parent)));
 
         // Apply initial visibility
         setCategory(currentCategory);
@@ -227,7 +232,7 @@ public class HnSConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Chamamos os fundos padrões manualmente sem o blur
+        // Render default backgrounds manually without blur
         if (this.minecraft.level != null) {
             graphics.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680); // Fundo escuro padrão
         } else {

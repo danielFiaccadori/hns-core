@@ -27,11 +27,17 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.mojang.math.Axis;
+import java.util.Collections;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.item.ItemStack;
 
 @Mixin(ModelPart.class)
 public class ModelPartTrailMixin {
 
-    private static final java.util.Set<Integer> DEBUG_LOGGED = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    private static final Set<Integer> DEBUG_LOGGED = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V", at = @At("HEAD"))
     private void hns$captureMobTrail(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color, CallbackInfo ci) {
@@ -45,7 +51,7 @@ public class ModelPartTrailMixin {
         float currentSec = 0.0f;
         
         if (isPlayer) {
-            Player player = (net.minecraft.world.entity.player.Player) entity;
+            Player player = (Player) entity;
             ClientCombatState state = ComboManager.getState(player);
             if (state.currentMoveId == null || state.currentAnimationTimeSeconds <= 0) return;
             currentMove = MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
@@ -112,12 +118,12 @@ public class ModelPartTrailMixin {
                 ((ModelPart) (Object) this).translateAndRotate(poseStack);
                 
                 Vector3f rot = currentMove.visuals.getTrailRotation();
-                if (rot.x != 0.0f) poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(rot.x));
-                if (rot.y != 0.0f) poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(rot.y));
-                if (rot.z != 0.0f) poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(rot.z));
+                if (rot.x != 0.0f) poseStack.mulPose(Axis.XP.rotationDegrees(rot.x));
+                if (rot.y != 0.0f) poseStack.mulPose(Axis.YP.rotationDegrees(rot.y));
+                if (rot.z != 0.0f) poseStack.mulPose(Axis.ZP.rotationDegrees(rot.z));
 
                 Matrix4f matrix = poseStack.last().pose();
-                net.minecraft.world.phys.Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+                Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 
                 Vector3f localStart = currentMove.visuals.getTrailStart();
                 Vector3f localEnd = currentMove.visuals.getTrailEnd();
@@ -165,7 +171,7 @@ public class ModelPartTrailMixin {
                         } else if (playerBox.contains(segStart)) {
                             hitPos = segStart;
                         } else {
-                            java.util.Optional<net.minecraft.world.phys.Vec3> clip = playerBox.clip(segStart, segEnd);
+                            Optional<Vec3> clip = playerBox.clip(segStart, segEnd);
                             if (clip.isPresent()) hitPos = clip.get();
                         }
 
@@ -176,9 +182,9 @@ public class ModelPartTrailMixin {
                             double t = 0;
                             if (lenSqr > 0) {
                                 t = center.subtract(segStart).dot(line) / lenSqr;
-                                t = net.minecraft.util.Mth.clamp(t, 0.0, 1.0);
+                                t = Mth.clamp(t, 0.0, 1.0);
                             }
-                            net.minecraft.world.phys.Vec3 closestOnLine = segStart.add(line.scale(t));
+                            Vec3 closestOnLine = segStart.add(line.scale(t));
                             
                             // Only apply fallback if the trail is reasonably close to the player
                             if (closestOnLine.distanceTo(center) <= 4.0) {
@@ -195,7 +201,7 @@ public class ModelPartTrailMixin {
                             float trailLength = worldStart.distance(worldEnd);
                             TrailSystem.spawnImpactParticle(
                                 entity,
-                                net.minecraft.world.item.ItemStack.EMPTY,
+                                ItemStack.EMPTY,
                                 new Vector3f((float)hitPos.x, (float)hitPos.y, (float)hitPos.z),
                                 moveDir,
                                 trailLength,

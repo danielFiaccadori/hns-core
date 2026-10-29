@@ -76,7 +76,7 @@ public class CombatParkourHandler {
                         if (attackAction != null) {
                             int comboIndex = PlayerHelper.getComboIndex(player);
                             boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                            java.util.List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
+                            List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                         if (!attackList.isEmpty()) {
                             WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
                             if (currentStep != null && currentStep.onPowerAttack != null) {

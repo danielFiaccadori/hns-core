@@ -47,6 +47,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 public class PlayerHelper {
@@ -54,8 +55,8 @@ public class PlayerHelper {
     private static final double HEAVY_ATTACK_SPEED = 1.4;
     private static final double LIGHT_ATTACK_SPEED = 1.9;
 
-    private static final java.util.Map<Class<?>, Boolean> INTERACTABLE_BLOCK_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<Class<?>, Boolean> INTERACTABLE_ENTITY_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Class<?>, Boolean> INTERACTABLE_BLOCK_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Boolean> INTERACTABLE_ENTITY_CACHE = new ConcurrentHashMap<>();
 
     private static final Map<String, AttributeModifier> PARRY_MODIFIERS = Map.of(
             "heavy", new AttributeModifier(
@@ -312,12 +313,12 @@ public class PlayerHelper {
 
     @OnlyIn(Dist.CLIENT)
     public static boolean isClientPlayerInCombatAction(Player player) {
-        net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+        ClientCombatState state = ComboManager.getState(player);
         if (state == null) return false;
         
         return state.currentMoveId != null 
             || state.isPowerAttackCharging 
-            || net.dndats.hackersandslashers.utils.helper.PlayerHelper.isParrying(player);
+            || PlayerHelper.isParrying(player);
     }
 
     public static boolean isPointingAtInteractable(Player player) {

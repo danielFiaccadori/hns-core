@@ -1,6 +1,9 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.minecraft.world.item.ItemStack;
+import java.util.List;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
 
 public class AttackContext {
 
@@ -12,8 +15,8 @@ public class AttackContext {
     private static boolean isSweepAttack = false;
     private static final ThreadLocal<ItemStack> OVERRIDE_ITEM = new ThreadLocal<>();
 
-    private static net.dndats.hackersandslashers.datapacks.enums.HitType currentHitType = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
-    private static java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> currentImpactSounds = null;
+    private static HitType currentHitType = HitType.NONE;
+    private static List<SoundLayer> currentImpactSounds = null;
     private static double moveDirX = 0;
     private static double moveDirY = 0;
     private static double moveDirZ = 0;
@@ -42,7 +45,7 @@ public class AttackContext {
         powerAttackMultiplier = 1.0f;
         hasExactHitPos = false;
         hitX = 0; hitY = 0; hitZ = 0;
-        currentHitType = net.dndats.hackersandslashers.datapacks.enums.HitType.NONE;
+        currentHitType = HitType.NONE;
         currentImpactSounds = null;
         moveDirX = 0; moveDirY = 0; moveDirZ = 0;
     }
@@ -89,11 +92,11 @@ public class AttackContext {
     public static double getHitZ() { return hitZ; }
     public static void setHitZ(double value) { hitZ = value; }
 
-    public static net.dndats.hackersandslashers.datapacks.enums.HitType getCurrentHitType() { return currentHitType; }
-    public static void setCurrentHitType(net.dndats.hackersandslashers.datapacks.enums.HitType type) { currentHitType = type; }
+    public static HitType getCurrentHitType() { return currentHitType; }
+    public static void setCurrentHitType(HitType type) { currentHitType = type; }
 
-    public static java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> getCurrentImpactSounds() { return currentImpactSounds; }
-    public static void setCurrentImpactSounds(java.util.List<net.dndats.hackersandslashers.datapacks.models.SoundLayer> sounds) { currentImpactSounds = sounds; }
+    public static List<SoundLayer> getCurrentImpactSounds() { return currentImpactSounds; }
+    public static void setCurrentImpactSounds(List<SoundLayer> sounds) { currentImpactSounds = sounds; }
 
     public static double getMoveDirX() { return moveDirX; }
     public static void setMoveDirX(double value) { moveDirX = value; }

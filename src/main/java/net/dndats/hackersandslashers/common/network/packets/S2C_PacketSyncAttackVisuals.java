@@ -15,8 +15,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
 
-public record S2C_PacketSyncAttackVisuals(int attackerId, boolean isActive, boolean isOffhand, BladeTracker.SwingDirection swingDirection, net.dndats.hackersandslashers.datapacks.enums.HitType attackShape) implements CustomPacketPayload {
+public record S2C_PacketSyncAttackVisuals(int attackerId, boolean isActive, boolean isOffhand, BladeTracker.SwingDirection swingDirection, HitType attackShape) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncAttackVisuals> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_attack_visuals"));
@@ -35,13 +37,13 @@ public record S2C_PacketSyncAttackVisuals(int attackerId, boolean isActive, bool
                             buffer.readBoolean(),
                             buffer.readBoolean(),
                             buffer.readEnum(BladeTracker.SwingDirection.class),
-                            buffer.readEnum(net.dndats.hackersandslashers.datapacks.enums.HitType.class)
+                            buffer.readEnum(HitType.class)
                     )
             );
 
     public static void handleData(final S2C_PacketSyncAttackVisuals message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
+            context.enqueueWork(() -> ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal("Error while trying to process S2C_PacketSyncAttackVisuals: " + e.getMessage()));
                 return null;
             });

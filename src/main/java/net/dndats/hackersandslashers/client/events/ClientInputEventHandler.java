@@ -13,6 +13,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientInputEventHandler {
@@ -34,7 +36,7 @@ public class ClientInputEventHandler {
             if (mc.player == null) return;
 
             if (mc.options.keySwapOffhand.matches(event.getKey(), event.getScanCode())) {
-                boolean isTwoHanded = net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(mc.player.getMainHandItem()) == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED;
+                boolean isTwoHanded = ItemHelper.getHandedness(mc.player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
                 if (BladeTracker.isHitboxActive || isTwoHanded) {
                     while (mc.options.keySwapOffhand.consumeClick()) {}
                     if (BladeTracker.isHitboxActive) playWeaponLockSound();

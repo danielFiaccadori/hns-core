@@ -21,6 +21,8 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 import net.minecraft.server.level.ServerLevel;
+import net.dndats.hackersandslashers.common.setup.ModParticles;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 
 
 public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, double forceX, double forceY, double forceZ) implements CustomPacketPayload {
@@ -58,7 +60,7 @@ public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, dou
                 player.hasImpulse = true;
 
                 if (message.data.getIsDodging()) {
-                    float cost = message.duration() > 0 ? net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.ROLL : net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.DASH;
+                    float cost = message.duration() > 0 ? EnergyCosts.ROLL : EnergyCosts.DASH;
                     if (EnergyHelper.tryConsume(player, cost)) {
                         SoundEffects.playPlayerRollSound(context.player());
 
@@ -68,7 +70,7 @@ public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, dou
                                 double offsetY = (serverLevel.random.nextDouble() - 0.5) * 0.4;
                                 double offsetZ = (serverLevel.random.nextDouble() - 0.5) * 0.4;
                                 serverLevel.sendParticles(
-                                        net.dndats.hackersandslashers.common.setup.ModParticles.ACTION_SMOKE.get(),
+                                        ModParticles.ACTION_SMOKE.get(),
                                         player.getX() + offsetX, player.getY() + 0.1 + offsetY, player.getZ() + offsetZ,
                                         0,
                                         message.forceX * 0.025,

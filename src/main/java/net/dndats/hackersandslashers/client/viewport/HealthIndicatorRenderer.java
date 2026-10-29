@@ -31,12 +31,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Items;
+import net.dndats.hackersandslashers.config.ClientConfig;
 
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class HealthIndicatorRenderer {
 
-    // Texturas para o sistema de camadas
+    // Textures for layer system
     private static final ResourceLocation BAR_BG = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/health_bar_bg.png");
     private static final ResourceLocation BAR_FILL = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/health_bar_fill.png");
     private static final ResourceLocation BAR_OVERLAY = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/health_bar_overlay.png");
@@ -44,7 +45,7 @@ public class HealthIndicatorRenderer {
     private static final ResourceLocation BAR_OVERLAY_TOTEM = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/health_bar_overlay_totem.png");
     private static final ResourceLocation BAR_OVERLAY_INVULN = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/health_bar_overlay_invuln.png");
 
-    // Adorno/Feature do Totem (Com folga de 3px)
+    // Totem adornment/feature (with 3px offset)
     private static final ResourceLocation FEATURE_TOTEM = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/health_bar_feature_totem.png");
 
     private static final Map<Integer, BarData> barDataMap = new ConcurrentHashMap<>();
@@ -76,7 +77,7 @@ public class HealthIndicatorRenderer {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!net.dndats.hackersandslashers.config.ClientConfig.ENABLE_HEALTH_BAR.get()) return;
+        if (!ClientConfig.ENABLE_HEALTH_BAR.get()) return;
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
 
         Minecraft mc = Minecraft.getInstance();
@@ -107,7 +108,7 @@ public class HealthIndicatorRenderer {
         float health = entity.getHealth();
         float absorption = entity.getAbsorptionAmount();
 
-        // Se perdeu o escudo todo, reseta a memória. Se ganhou escudo, lembra o maior valor.
+        // If all shield lost, reset memory. If gained shield, track highest value.
         if (absorption <= 0) {
             data.maxAbsorptionSeen = 0;
         } else {
@@ -116,7 +117,7 @@ public class HealthIndicatorRenderer {
 
         float totalHealth = health + absorption;
 
-        // A REGRA DE OURO: O tamanho da barra agora é fixo (Vida Máxima + Maior Escudo Recebido)
+        // Golden rule: Bar size is fixed (Max Health + Highest Shield Received)
         float effectiveMax = Math.max(1f, entity.getMaxHealth() + data.maxAbsorptionSeen);
 
         if (mc.crosshairPickEntity == entity) data.lastSeenTime = System.currentTimeMillis();
@@ -179,7 +180,7 @@ public class HealthIndicatorRenderer {
         float effectiveMax = Math.max(1f, entity.getMaxHealth() + data.maxAbsorptionSeen);
 
         // ==========================================
-        // LÓGICA DE CORES (Aliado vs Inimigo)
+        // Color logic (Ally vs Enemy)
         // ==========================================
         float hpR = 0.8f, hpG = 0.1f, hpB = 0.1f; // Vermelho Padrão (Inimigo)
 
@@ -191,7 +192,7 @@ public class HealthIndicatorRenderer {
         }
 
         // ==========================================
-        // MÁQUINA DE ESTADOS (Fundo da Barra)
+        // State machine (Bar background)
         // ==========================================
         ResourceLocation currentOverlay = BAR_OVERLAY;
 
@@ -227,13 +228,13 @@ public class HealthIndicatorRenderer {
             drawLayer(buffer, matrix, BAR_FILL, marginX, marginY, healthW, innerHeight, 0.02f, hpR, hpG, hpB, alpha);
         }
 
-        // Z = 0.03f: Absorção (Escudo Amarelo)
+        // Z = 0.03f: Absorption (Yellow Shield)
         if (absPct > 0) {
             float absW = innerWidth * absPct;
             drawLayer(buffer, matrix, BAR_FILL, marginX + healthW, marginY, absW, innerHeight, 0.03f, 1.0f, 0.8f, 0.1f, alpha);
         }
 
-        // Z = 0.035f: Células / Gominhos
+        // Z = 0.035f: Cells / Health segments
         float pixelsPerHP = innerWidth / effectiveMax;
         float stepSmall = 2f;
         float stepLarge = 20f;
@@ -289,11 +290,11 @@ public class HealthIndicatorRenderer {
                 drawLayer(buffer, matrix, featureTex, 0 - featurePadding, 0 - featurePadding, BAR_WIDTH + (featurePadding * 2), BAR_HEIGHT + (featurePadding * 2), 0.05f, 1, 1, 1, alpha);
             }
 
-            // --- CHECA OS ÍCONES ---
+            // --- Check icons ---
             ResourceLocation iconTex = HealthbarConfigLoader.INSTANCE.getEffectIcon(effectId);
 
             if (iconTex != null) {
-                // Recupera a instância do Efeito para checar se é Buff ou Debuff!
+                // Retrieve effect instance to check if Buff or Debuff
                 MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(effectId);
                 boolean isBuff = effect != null && effect.getCategory() == MobEffectCategory.BENEFICIAL;
 
@@ -311,9 +312,9 @@ public class HealthIndicatorRenderer {
         */
 
         // ==========================================
-        // Z = 0.07f: ÍCONE DE AGGRO (Sempre no Topo)
+        // Z = 0.07f: Aggro icon (always on top)
         // ==========================================
-        java.util.List<Integer> targetIds = DebugManager.getTargetsForMob(entity.getId());
+        List<Integer> targetIds = DebugManager.getTargetsForMob(entity.getId());
         if (!targetIds.isEmpty() && targetIds.get(0) == localPlayer.getId()) {
             float size = 8f;
             drawLayer(buffer, matrix, AGGRO_ICON, (BAR_WIDTH / 2) - (size / 2), -10f, size, size, 0.07f, 1, 1, 1, alpha);

@@ -17,6 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
+import java.util.HashMap;
+import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
 
 
 /**
@@ -236,7 +238,7 @@ public class WeaponStatOverride {
         }
 
         public String experienceCurve = "linear";
-        public java.util.Map<String, AttributeScalingConfig> attributes = new java.util.HashMap<>();
+        public Map<String, AttributeScalingConfig> attributes = new HashMap<>();
 
         public static ProgressionScalingData fromJson(JsonObject json) {
             ProgressionScalingData data = new ProgressionScalingData();
@@ -310,7 +312,7 @@ public class WeaponStatOverride {
      * Category of the item: {@code WEAPON}, {@code WEAPON_TOOL}, or {@code TOOL}.
      * <p><b>Example:</b> {@code "itemCategory": "WEAPON_TOOL"}</p>
      */
-    public net.dndats.hackersandslashers.datapacks.enums.ItemCategory itemCategory = null;
+    public ItemCategory itemCategory = null;
 
     /**
      * Weapon combat style / archetype (e.g., {@code DAGGER}, {@code SWORD}, {@code KATANA}, {@code GREATSWORD}, etc.).
@@ -741,7 +743,7 @@ public class WeaponStatOverride {
         if (json.has("itemCategory")) {
             String categoryName = json.get("itemCategory").getAsString().toUpperCase();
             try {
-                override.itemCategory = net.dndats.hackersandslashers.datapacks.enums.ItemCategory.valueOf(categoryName);
+                override.itemCategory = ItemCategory.valueOf(categoryName);
             } catch (IllegalArgumentException e) {
                 HackersAndSlashers.LOGGER.warn("Invalid item category found in datapack: {}", categoryName);
             }

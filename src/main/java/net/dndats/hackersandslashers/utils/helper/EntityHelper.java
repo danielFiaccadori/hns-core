@@ -40,6 +40,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 
 import java.util.*;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncMobSightLevel;
+import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.models.MobModifiersOverride;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public class EntityHelper {
 
@@ -204,7 +209,7 @@ public class EntityHelper {
             byte currentLevelByte = (byte) data.getAlertForPlayer(player);
             if (data.shouldSyncSightLevel(player, currentLevelByte)) {
                 PacketDistributor.sendToPlayersTrackingEntity(mob, 
-                    new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncMobSightLevel(mob.getId(), player.getUUID(), currentLevelByte));
+                    new S2C_PacketSyncMobSightLevel(mob.getId(), player.getUUID(), currentLevelByte));
             }
         }
     }
@@ -253,13 +258,13 @@ public class EntityHelper {
         entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false));
         
         if (entity instanceof Mob mob && !mob.level().isClientSide) {
-            net.minecraft.resources.ResourceLocation mobId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-            net.dndats.hackersandslashers.datapacks.models.MobModifiersOverride override = net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+            ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+            MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
             if (override != null && override.stances.containsKey("onStaggered")) {
-                net.minecraft.resources.ResourceLocation animId = net.minecraft.resources.ResourceLocation.parse(override.stances.get("onStaggered"));
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(
+                ResourceLocation animId = ResourceLocation.parse(override.stances.get("onStaggered"));
+                PacketDistributor.sendToPlayersTrackingEntity(
                     mob, 
-                    new net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation(mob.getId(), animId, 1.0f)
+                    new S2C_PacketPlayMobAnimation(mob.getId(), animId, 1.0f)
                 );
             }
         }

@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
+import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 
 /**
  * Renders the RewardOrb as a billboard quad facing the camera.
@@ -71,7 +72,7 @@ public class RewardOrbRenderer extends EntityRenderer<RewardOrbEntity> {
         float alpha = 0.9f;
 
         // Render the billboard quad
-        VertexConsumer consumer = buffer.getBuffer(net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes.entityAdditiveEmissive(TEXTURE));
+        VertexConsumer consumer = buffer.getBuffer(ModRenderTypes.entityAdditiveEmissive(TEXTURE));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f matrix = pose.pose();
 

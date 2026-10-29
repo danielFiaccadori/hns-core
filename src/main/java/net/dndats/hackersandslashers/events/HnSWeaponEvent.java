@@ -6,7 +6,7 @@ import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
- * Base event for all Hackers and Slashers weapon actions.
+ * Base event for all Hackers and Slashers weapon actions
  */
 public abstract class HnSWeaponEvent extends PlayerEvent implements ICancellableEvent {
     private final ItemStack weapon;

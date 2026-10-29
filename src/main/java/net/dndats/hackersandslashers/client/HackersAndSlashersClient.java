@@ -39,6 +39,7 @@ import java.io.IOException;
 
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
+import net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry;
 
 @SuppressWarnings("removal")
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -53,7 +54,7 @@ public class HackersAndSlashersClient {
     @SubscribeEvent
     public static void onClientReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
-        event.registerReloadListener(net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE);
+        event.registerReloadListener(ClientMobAnimationRegistry.INSTANCE);
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
             AnimationTimelineCache.clearCache();
             WeaponAnalyzerCache.clearCache();

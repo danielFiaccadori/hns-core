@@ -14,6 +14,8 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 
 
 public class HnSPlayerActionController extends PlayerAnimationController {
@@ -32,9 +34,9 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
             if (this.isCancelling) return Optional.of(new AdjustmentModifier.PartModifier(
-                    new com.zigythebird.playeranimcore.math.Vec3f(0, 0, 0),
-                    com.zigythebird.playeranimcore.math.Vec3f.ZERO,
-                    com.zigythebird.playeranimcore.math.Vec3f.ZERO
+                    new Vec3f(0, 0, 0),
+                    Vec3f.ZERO,
+                    Vec3f.ZERO
             ));
 
             float rotX = 0;
@@ -49,7 +51,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
             float spineTotalRotation = (pitchRad * bodyBend) + (pitchRad * torsoBend);
 
-            net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager
+            ClientCombatState state = ComboManager
                     .getState(player);
             float targetCharge = state.isPowerAttackCharging ? 1.0f : 0.0f;
 

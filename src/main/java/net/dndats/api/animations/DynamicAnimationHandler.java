@@ -167,7 +167,7 @@ public class DynamicAnimationHandler {
             boolean isGrappling = state != null && state.grappledEntity != null;
             boolean isVaulting = state != null && state.vaultAnimStartTick != -1;
             boolean isDodging = PlayerHelper.isDodging(player);
-            boolean isCharging = CombatHelper.isChargingAttack(player) && (state == null || state.attackSlowdownTicks == 0);
+            boolean isCharging = state != null && state.isPowerAttackCharging && state.attackSlowdownTicks == 0;
             
             if (isGrappling) {
                 boolean canClimbVertically = state.grappledEntity.getBbHeight() >= player.getBbHeight() + 1.0;

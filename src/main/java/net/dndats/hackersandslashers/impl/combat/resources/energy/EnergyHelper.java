@@ -9,6 +9,8 @@ import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 
 public class EnergyHelper {
 
@@ -42,7 +44,7 @@ public class EnergyHelper {
                     if (player.level().isClientSide()) {
                         handleClientSide(player, toConsume);
                         // Track how much was consumed during this charge (useful for power attack scaling)
-                        net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState state = net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.getState(player);
+                        ClientCombatState state = ComboManager.getState(player);
                         if (state != null) {
                             state.energyConsumedDuringCharge += toConsume;
                         }

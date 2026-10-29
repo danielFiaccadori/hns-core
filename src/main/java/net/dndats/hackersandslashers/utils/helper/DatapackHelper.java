@@ -28,6 +28,12 @@ import net.minecraft.world.entity.monster.warden.Warden;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Collections;
+import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public class DatapackHelper {
 
@@ -312,13 +318,13 @@ public class DatapackHelper {
         return modifiers;
     }
 
-    public static List<net.dndats.hackersandslashers.datapacks.models.WeaponComboStep> getMobMoveset(Mob mob) {
+    public static List<WeaponComboStep> getMobMoveset(Mob mob) {
         ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-        if (override == null || override.combat == null) return java.util.Collections.emptyList();
+        if (override == null || override.combat == null) return Collections.emptyList();
 
-        net.minecraft.world.item.ItemStack mainHand = mob.getMainHandItem();
-        net.minecraft.world.item.ItemStack offHand = mob.getOffhandItem();
+        ItemStack mainHand = mob.getMainHandItem();
+        ItemStack offHand = mob.getOffhandItem();
         MobModifiersOverride.CombatConfig combat = override.combat;
 
         if (!mainHand.isEmpty()) {
@@ -327,15 +333,15 @@ public class DatapackHelper {
                 return combat.overrides.get(itemId);
             }
 
-            for (net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag : mainHand.getTags().toList()) {
+            for (TagKey<Item> tag : mainHand.getTags().toList()) {
                 String tagStr = "#" + tag.location().toString();
                 if (combat.overrides.containsKey(tagStr) && !combat.overrides.get(tagStr).isEmpty()) {
                     return combat.overrides.get(tagStr);
                 }
             }
 
-            net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness handedness = ItemHelper.getHandedness(mainHand);
-            if (handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED) {
+            WeaponHandedness handedness = ItemHelper.getHandedness(mainHand);
+            if (handedness == WeaponHandedness.TWO_HANDED) {
                 if (!combat.twoHanded.isEmpty()) return combat.twoHanded;
             } else {
                 boolean isOffhandWeaponOrShield = !offHand.isEmpty() && (ItemHelper.isMeleeWeapon(offHand) || ItemHelper.isShield(offHand) || ItemHelper.isRangedWeapon(offHand));

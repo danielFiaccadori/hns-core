@@ -13,6 +13,11 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
 
 
 /**
@@ -84,11 +89,11 @@ public class AnimationSoundModifier extends AbstractModifier {
                 firedSounds.add(value);
                 
                 if (currentAnim.getPath().endsWith("_fp")) {
-                    net.minecraft.client.player.LocalPlayer clientPlayer = net.minecraft.client.Minecraft.getInstance().player;
+                    LocalPlayer clientPlayer = Minecraft.getInstance().player;
                     if (clientPlayer != null) {
                         try {
-                            net.minecraft.resources.ResourceLocation loc = net.minecraft.resources.ResourceLocation.parse(value);
-                            net.minecraft.sounds.SoundEvent soundEvent = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(loc);
+                            ResourceLocation loc = ResourceLocation.parse(value);
+                            SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.get(loc);
                             if (soundEvent != null) {
                                 clientPlayer.playSound(soundEvent, 1.0f, 1.0f);
                             }
@@ -98,7 +103,7 @@ public class AnimationSoundModifier extends AbstractModifier {
                     }
                 } else {
                     PacketDistributor.sendToServer(
-                            new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(value)
+                            new C2S_PacketPlayAnimationSound(value)
                     );
                 }
             }

@@ -12,6 +12,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 public record S2C_PacketUltimateStateSync(boolean isActive) implements CustomPacketPayload {
 
@@ -26,7 +27,7 @@ public record S2C_PacketUltimateStateSync(boolean isActive) implements CustomPac
     public static void handleData(final S2C_PacketUltimateStateSync message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
             context.enqueueWork(() -> {
-                net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message);
+                ClientPayloadHandler.handle(message);
             });
         }
     }

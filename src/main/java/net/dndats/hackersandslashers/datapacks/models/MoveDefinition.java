@@ -2,6 +2,12 @@ package net.dndats.hackersandslashers.datapacks.models;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Represents a predefined movement/attack that dictates its animation and audio effects.
@@ -28,40 +34,40 @@ import net.dndats.hackersandslashers.datapacks.enums.HitType;
  */
 public class MoveDefinition {
     public String animation;
-    public java.util.Map<String, java.util.List<SoundLayer>> sounds = new java.util.HashMap<>();
+    public Map<String, List<SoundLayer>> sounds = new HashMap<>();
     public Float durationSeconds;
     public Float attackWindowStart;
     public Float attackWindowEnd;
     public HitType hitType = HitType.SLASH;
     public boolean isRootMotion = false;
     public WeaponTrailOverride trailParticle;
-    public java.util.List<String> trailBones = new java.util.ArrayList<>();
+    public List<String> trailBones = new ArrayList<>();
     public WeaponHitboxData visuals;
 
     public static MoveDefinition fromJson(JsonObject json) {
         MoveDefinition move = new MoveDefinition();
         if (json.has("animation")) move.animation = json.get("animation").getAsString();
         if (json.has("impact_sound")) {
-            java.util.List<SoundLayer> impactSounds = move.sounds.computeIfAbsent("impact", k -> new java.util.ArrayList<>());
+            List<SoundLayer> impactSounds = move.sounds.computeIfAbsent("impact", k -> new ArrayList<>());
             impactSounds.add(new SoundLayer(json.get("impact_sound").getAsString(), 1.0f, 1.0f));
         }
         if (json.has("attack_sound")) {
-            java.util.List<SoundLayer> swingSounds = move.sounds.computeIfAbsent("swing", k -> new java.util.ArrayList<>());
+            List<SoundLayer> swingSounds = move.sounds.computeIfAbsent("swing", k -> new ArrayList<>());
             swingSounds.add(new SoundLayer(json.get("attack_sound").getAsString(), 1.0f, 1.0f));
         }
         if (json.has("sounds")) {
-            com.google.gson.JsonElement soundsEl = json.get("sounds");
+            JsonElement soundsEl = json.get("sounds");
             if (soundsEl.isJsonArray()) {
-                java.util.List<SoundLayer> swingSounds = move.sounds.computeIfAbsent("swing", k -> new java.util.ArrayList<>());
-                for (com.google.gson.JsonElement el : soundsEl.getAsJsonArray()) {
+                List<SoundLayer> swingSounds = move.sounds.computeIfAbsent("swing", k -> new ArrayList<>());
+                for (JsonElement el : soundsEl.getAsJsonArray()) {
                     swingSounds.add(SoundLayer.fromJson(el.getAsJsonObject()));
                 }
             } else if (soundsEl.isJsonObject()) {
                 JsonObject soundsObj = soundsEl.getAsJsonObject();
                 for (String key : soundsObj.keySet()) {
-                    java.util.List<SoundLayer> layerList = move.sounds.computeIfAbsent(key, k -> new java.util.ArrayList<>());
-                    com.google.gson.JsonArray arr = soundsObj.getAsJsonArray(key);
-                    for (com.google.gson.JsonElement el : arr) {
+                    List<SoundLayer> layerList = move.sounds.computeIfAbsent(key, k -> new ArrayList<>());
+                    JsonArray arr = soundsObj.getAsJsonArray(key);
+                    for (JsonElement el : arr) {
                         layerList.add(SoundLayer.fromJson(el.getAsJsonObject()));
                     }
                 }
@@ -85,9 +91,9 @@ public class MoveDefinition {
             move.trailBones.add(json.get("trailBone").getAsString());
         }
         if (json.has("trailBones")) {
-            com.google.gson.JsonElement bonesElement = json.get("trailBones");
+            JsonElement bonesElement = json.get("trailBones");
             if (bonesElement.isJsonArray()) {
-                for (com.google.gson.JsonElement el : bonesElement.getAsJsonArray()) {
+                for (JsonElement el : bonesElement.getAsJsonArray()) {
                     move.trailBones.add(el.getAsString());
                 }
             } else {

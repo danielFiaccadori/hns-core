@@ -15,6 +15,7 @@ import net.minecraft.world.level.pathfinder.Path;
 
 import java.util.EnumSet;
 import java.util.UUID;
+import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 
 public class InvestigateSuspiciousActionGoal extends Goal {
 
@@ -36,7 +37,7 @@ public class InvestigateSuspiciousActionGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (net.dndats.hackersandslashers.utils.helper.StealthHelper.isAbsoluteStealthPlayerNearby(mob, 5.0)) return false;
+        if (StealthHelper.isAbsoluteStealthPlayerNearby(mob, 5.0)) return false;
 
         return EntityHelper.hasSuspicionEntries(mob)
                 && ServerConfig.ENABLE_STEALTH_SYSTEM.get()
@@ -105,7 +106,7 @@ public class InvestigateSuspiciousActionGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (net.dndats.hackersandslashers.utils.helper.StealthHelper.isAbsoluteStealthPlayerNearby(mob, 5.0)) return false;
+        if (StealthHelper.isAbsoluteStealthPlayerNearby(mob, 5.0)) return false;
 
         if (this.mob.getTarget() != null || this.currentInvestigatingEntry == null) {
             return false;

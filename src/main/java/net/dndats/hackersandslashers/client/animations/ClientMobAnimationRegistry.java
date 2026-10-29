@@ -12,6 +12,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.HashMap;
 import java.util.Map;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.server.packs.resources.Resource;
 
 public class ClientMobAnimationRegistry implements ResourceManagerReloadListener {
 
@@ -20,7 +23,7 @@ public class ClientMobAnimationRegistry implements ResourceManagerReloadListener
     // Map global de nome_da_animacao -> AnimationDefinition
     private final Map<String, AnimationDefinition> parsedAnimations = new HashMap<>();
     
-    // Fallback (para mods/mobs antigos se precisarem, mas agora tudo pode ser pelo nome da animacao)
+    // Fallback (for older mods/mobs if needed, though now animation name is preferred)
     private final Map<ResourceLocation, MobAnimationConfig> configs = new HashMap<>();
 
     public ClientMobAnimationRegistry() {}
@@ -36,7 +39,7 @@ public class ClientMobAnimationRegistry implements ResourceManagerReloadListener
         return parsedAnimations.get(cleanName);
     }
     
-    // Método de fallback pra caso a pessoa passe o ResourceLocation do arquivo inteiro (que pega a primeira)
+    // Fallback method in case the full file ResourceLocation is passed (takes the first)
     public AnimationDefinition getFirstAnimation(ResourceLocation fileLoc) {
         return getAnimation(fileLoc.getPath().replace("mob_animations/", ""));
     }
@@ -46,16 +49,16 @@ public class ClientMobAnimationRegistry implements ResourceManagerReloadListener
         this.configs.clear();
         this.parsedAnimations.clear();
 
-        // 1. Carregar as animações de mob_animations/
-        Map<ResourceLocation, net.minecraft.server.packs.resources.Resource> resources = resourceManager.listResources("mob_animations", path -> path.getPath().endsWith(".json"));
+        // 1. Load animations from mob_animations/
+        Map<ResourceLocation, Resource> resources = resourceManager.listResources("mob_animations", path -> path.getPath().endsWith(".json"));
 
-        for (Map.Entry<ResourceLocation, net.minecraft.server.packs.resources.Resource> entry : resources.entrySet()) {
+        for (Map.Entry<ResourceLocation, Resource> entry : resources.entrySet()) {
             ResourceLocation fileLoc = entry.getKey();
             try (InputStream is = entry.getValue().open()) {
                 Map<String, AnimationDefinition> anims = VanillaAnimationParser.parse(new InputStreamReader(is));
                 if (anims != null) {
                     for (Map.Entry<String, AnimationDefinition> animEntry : anims.entrySet()) {
-                        // Salva o nome da animação (ex: "zombie_attack1")
+                        // Save animation name (e.g. "zombie_attack1")
                         parsedAnimations.put(animEntry.getKey(), animEntry.getValue());
                     }
                 }
@@ -67,10 +70,10 @@ public class ClientMobAnimationRegistry implements ResourceManagerReloadListener
         HackersAndSlashers.LOGGER.info("Loaded {} mob animations.", this.parsedAnimations.size());
         
         // 2. Carregar configs de moves/mobs se ainda existirem (fallback)
-        Map<ResourceLocation, net.minecraft.server.packs.resources.Resource> configResources = resourceManager.listResources("moves/mobs", path -> path.getPath().endsWith(".json"));
-        for (Map.Entry<ResourceLocation, net.minecraft.server.packs.resources.Resource> entry : configResources.entrySet()) {
+        Map<ResourceLocation, Resource> configResources = resourceManager.listResources("moves/mobs", path -> path.getPath().endsWith(".json"));
+        for (Map.Entry<ResourceLocation, Resource> entry : configResources.entrySet()) {
              try (InputStream is = entry.getValue().open()) {
-                 com.google.gson.JsonObject json = com.google.gson.JsonParser.parseReader(new InputStreamReader(is)).getAsJsonObject();
+                 JsonObject json = JsonParser.parseReader(new InputStreamReader(is)).getAsJsonObject();
                  MobAnimationConfig config = MobAnimationConfig.fromJson(json);
                  configs.put(entry.getKey(), config);
              } catch (Exception e) {

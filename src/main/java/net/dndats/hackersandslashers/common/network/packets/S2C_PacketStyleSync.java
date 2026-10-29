@@ -15,6 +15,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.sounds.SoundEvents;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 
 public record S2C_PacketStyleSync(byte stylePoints) implements CustomPacketPayload {
@@ -30,7 +31,7 @@ public record S2C_PacketStyleSync(byte stylePoints) implements CustomPacketPaylo
 
     public static void handleData(final S2C_PacketStyleSync message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message))
+            context.enqueueWork(() -> ClientPayloadHandler.handle(message))
                     .exceptionally(e -> {
                         context.connection().disconnect(Component.literal(e.getMessage()));
                         return null;

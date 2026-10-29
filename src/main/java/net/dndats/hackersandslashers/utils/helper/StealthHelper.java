@@ -27,12 +27,13 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.List;
 import java.util.Optional;
+import net.dndats.hackersandslashers.common.setup.ModTags;
 
 public class StealthHelper {
 
     public static boolean isAbsoluteStealthPlayerNearby(Mob mob, double radius) {
         return mob.level().getEntitiesOfClass(Player.class, mob.getBoundingBox().inflate(radius)).stream()
-                .anyMatch(p -> p.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH)));
+                .anyMatch(p -> p.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH)));
     }
 
     public static double getSneakiness(Player player) {

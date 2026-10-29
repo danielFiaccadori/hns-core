@@ -1,0 +1,33 @@
+{
+  "id": "hackersandslashers:sharpness",
+  "layers": [
+    {
+      "id": "sharpness_overlay",
+      "condition": "minecraft:sharpness",
+      "textures": [
+        "hackersandslashers:textures/vfx/sharpness_envelopment.png"
+      ],
+      "blendMode": "additive",
+      "durationMultiplier": 1.0,
+      "opacity": 1.0,
+      "animation": {
+        "columns": 3,
+        "rows": 3,
+        "totalFrames": 7,
+        "interpolate": false
+      },
+      "color": {
+        "colorModifier": {
+          "type": "HSL",
+          "modifiers": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

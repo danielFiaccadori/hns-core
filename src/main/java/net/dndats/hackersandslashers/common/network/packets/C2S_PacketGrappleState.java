@@ -9,6 +9,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 
 
 public record C2S_PacketGrappleState(int targetId, boolean isGrappling, boolean isGrappledToBack) implements CustomPacketPayload {
@@ -35,7 +36,7 @@ public record C2S_PacketGrappleState(int targetId, boolean isGrappling, boolean 
             if (player != null) {
                 // If grappling, we set no gravity to prevent the server pulling the player down
                 player.setNoGravity(isGrappling);
-                var data = player.getData(net.dndats.hackersandslashers.common.setup.ModDataAttachments.PLAYER_COMBO_DATA);
+                var data = player.getData(ModDataAttachments.PLAYER_COMBO_DATA);
                 data.setGrappling(isGrappling);
                 data.setGrappledTargetId(targetId);
                 data.setGrappledToBack(isGrappledToBack);

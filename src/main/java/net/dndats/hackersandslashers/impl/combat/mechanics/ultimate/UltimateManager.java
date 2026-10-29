@@ -7,6 +7,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketUltimateStateSync;
+import net.dndats.hackersandslashers.datapacks.models.StancesData;
+import net.dndats.hackersandslashers.utils.helper.Animator;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
 public class UltimateManager {
 
@@ -94,23 +99,23 @@ public class UltimateManager {
         player.setData(ModDataAttachments.IS_ULTIMATE_ACTIVE, active);
         
         if (active && !wasActive) {
-            net.dndats.hackersandslashers.utils.helper.PlayerHelper.setComboIndex(player, 0);
+            PlayerHelper.setComboIndex(player, 0);
         }
         
 
         if (player.level().isClientSide() && wasActive != active) {
-            net.dndats.hackersandslashers.datapacks.models.StancesData stances = net.dndats.hackersandslashers.utils.helper.ItemHelper.getStances(player.getMainHandItem());
+            StancesData stances = ItemHelper.getStances(player.getMainHandItem());
             if (stances != null && !stances.onUltimateStance.isEmpty()) {
                 if (active && stances.onUltimateStance.containsKey("onUltimateStanceActivate")) {
-                    net.dndats.hackersandslashers.utils.helper.Animator.playAnimation(player, stances.onUltimateStance.get("onUltimateStanceActivate").get(false), 1.0f, false);
+                    Animator.playAnimation(player, stances.onUltimateStance.get("onUltimateStanceActivate").get(false), 1.0f, false);
                 } else if (!active && stances.onUltimateStance.containsKey("onUltimateStanceDeactivate")) {
-                    net.dndats.hackersandslashers.utils.helper.Animator.playAnimation(player, stances.onUltimateStance.get("onUltimateStanceDeactivate").get(false), 1.0f, false);
+                    Animator.playAnimation(player, stances.onUltimateStance.get("onUltimateStanceDeactivate").get(false), 1.0f, false);
                 }
             }
         }
 
         if (!player.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
-            PacketDistributor.sendToPlayer(serverPlayer, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketUltimateStateSync(active));
+            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketUltimateStateSync(active));
         }
     }
 

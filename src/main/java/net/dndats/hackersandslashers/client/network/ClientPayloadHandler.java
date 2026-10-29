@@ -62,6 +62,9 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerC
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
+import net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 
 /**
  * Client-side network packet handler responsible for intercepting server packets,
@@ -91,17 +94,17 @@ public class ClientPayloadHandler {
 
         Entity entity = level.getEntity(message.entityId());
         if (entity instanceof LivingEntity living) {
-            net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager.getAttackState(living).stop();
+            ClientMobAnimationManager.getAttackState(living).stop();
         }
     }
 
-    public static void handlePlayMobAnimation(net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation message) {
+    public static void handlePlayMobAnimation(S2C_PacketPlayMobAnimation message) {
         Level level = Minecraft.getInstance().level;
         if (level == null) return;
 
         Entity entity = level.getEntity(message.entityId());
         if (entity instanceof LivingEntity living) {
-            net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager.startAttackAnimation(living, message.animationId(), message.haste());
+            ClientMobAnimationManager.startAttackAnimation(living, message.animationId(), message.haste());
         }
     }
 
@@ -227,7 +230,7 @@ public class ClientPayloadHandler {
 
         Entity entity = level.getEntity(message.entityId());
         if (entity instanceof LivingEntity livingEntity) {
-            livingEntity.addEffect(new MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER, message.duration(), 0, false, false));
+            livingEntity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, message.duration(), 0, false, false));
             VisualEffects.spawnParticles(
                     entity,
                     (thisLevel, ent) -> new StaggerIndicator(
@@ -352,7 +355,7 @@ public class ClientPayloadHandler {
     public static void handle(S2C_PacketUltimateStateSync message) {
         Player player = Minecraft.getInstance().player;
         if (player != null) {
-            net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager.setUltimateState(player, message.isActive());
+            UltimateManager.setUltimateState(player, message.isActive());
         }
     }
 

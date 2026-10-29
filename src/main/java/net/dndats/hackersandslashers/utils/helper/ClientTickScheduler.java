@@ -11,6 +11,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import java.util.Iterator;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.BooleanSupplier;
 
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
@@ -27,7 +28,7 @@ public class ClientTickScheduler {
         workQueue.add(new ScheduledTask(action, ticks));
     }
 
-    public static void scheduleIf(Runnable action, int ticks, java.util.function.BooleanSupplier condition) {
+    public static void scheduleIf(Runnable action, int ticks, BooleanSupplier condition) {
         if (Minecraft.getInstance().level == null) return;
         workQueue.add(new ScheduledTask(() -> {
             if (condition.getAsBoolean()) action.run();

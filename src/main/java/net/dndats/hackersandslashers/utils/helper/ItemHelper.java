@@ -49,6 +49,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.fml.loading.FMLEnvironment;
 
 import java.util.Objects;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 public class ItemHelper {
@@ -116,7 +118,7 @@ public class ItemHelper {
 
         // Check if offhand is MULTI_HANDED with a moveset
         WeaponStatOverride offOverride = resolvePresetStats(player.getOffhandItem());
-        if (offOverride != null && offOverride.handedness == net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.MULTI_HANDED
+        if (offOverride != null && offOverride.handedness == WeaponHandedness.MULTI_HANDED
                 && offOverride.moveset != null && !offOverride.moveset.actions.isEmpty()) return true;
 
         return false;
@@ -124,7 +126,7 @@ public class ItemHelper {
 
     // HANDLES DATA-DRIVEN WEAPON TYPE
 
-    private static final java.util.Map<Item, WeaponStatOverride> RESOLVED_PRESETS_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Item, WeaponStatOverride> RESOLVED_PRESETS_CACHE = new ConcurrentHashMap<>();
 
     public static void clearPresetCache() {
         RESOLVED_PRESETS_CACHE.clear();

@@ -2,15 +2,16 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
 
 public class RemoteAttackManager {
 
     public static class RemoteTrail {
         public boolean isOffhand;
-        public net.dndats.hackersandslashers.datapacks.enums.HitType shape;
+        public HitType shape;
         public BladeTracker.SwingDirection direction;
 
-        public RemoteTrail(boolean isOffhand, net.dndats.hackersandslashers.datapacks.enums.HitType shape, BladeTracker.SwingDirection direction) {
+        public RemoteTrail(boolean isOffhand, HitType shape, BladeTracker.SwingDirection direction) {
             this.isOffhand = isOffhand;
             this.shape = shape;
             this.direction = direction;
@@ -19,7 +20,7 @@ public class RemoteAttackManager {
 
     private static final Map<Integer, RemoteTrail> activeAttacks = new ConcurrentHashMap<>();
 
-    public static void startAttack(int entityId, boolean isOffhand, net.dndats.hackersandslashers.datapacks.enums.HitType shape, BladeTracker.SwingDirection direction) {
+    public static void startAttack(int entityId, boolean isOffhand, HitType shape, BladeTracker.SwingDirection direction) {
         activeAttacks.put(entityId, new RemoteTrail(isOffhand, shape, direction));
     }
 
@@ -30,6 +31,7 @@ public class RemoteAttackManager {
         TrailSystem.detachThrustTrails(entityId);
     }
 
+    @Deprecated(since = "2.0 Beta 2")
     public static void tick() {
         // Ticks are no longer required for cleanup as stops are explicit.
     }

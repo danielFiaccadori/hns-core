@@ -7,6 +7,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.dndats.hackersandslashers.assets.effects.instance.Flinch;
 
 public class ModMobEffects {
 
@@ -15,7 +16,7 @@ public class ModMobEffects {
     public static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, HackersAndSlashers.MODID);
 
     public static final DeferredHolder<MobEffect, MobEffect> STAGGER = MOB_EFFECTS.register("stagger", Stagger::new);
-    public static final DeferredHolder<MobEffect, MobEffect> FLINCH = MOB_EFFECTS.register("flinch", net.dndats.hackersandslashers.assets.effects.instance.Flinch::new);
+    public static final DeferredHolder<MobEffect, MobEffect> FLINCH = MOB_EFFECTS.register("flinch", Flinch::new);
 
     public static void register(IEventBus eventBus) {
         MOB_EFFECTS.register(eventBus);

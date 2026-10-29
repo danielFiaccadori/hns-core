@@ -22,6 +22,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.*;
+import net.dndats.hackersandslashers.common.setup.ModTags;
 
 // ░█▀▀░▀█▀░█▀▀░█▀█░█░░░▀█▀░█░█░░░█▄█░█▀█░█▀█░█▀█░█▀▀░█▀▀░█▀▄
 // ░▀▀█░░█░░█▀▀░█▀█░█░░░░█░░█▀█░░░█░█░█▀█░█░█░█▀█░█░█░█▀▀░█▀▄
@@ -317,7 +318,7 @@ public class StealthManager {
 
             Player player = playersNearSound.getFirst();
 
-            if (player.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH))) {
+            if (player.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH))) {
                 return;
             }
 
@@ -345,7 +346,7 @@ public class StealthManager {
             if (playersNearSound.isEmpty()) return;
             Player closestPlayer = playersNearSound.getFirst();
 
-            if (closestPlayer.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH))) {
+            if (closestPlayer.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH))) {
                 return;
             }
 
@@ -388,7 +389,7 @@ public class StealthManager {
                             EntityHelper.addSuspicionEntry(monster, projectile, CauseType.Sound.SOUND_PROJECTILE);
                         }
                         
-                        // Garante que o jogador receba o feedback visual de que o mob está investigando o projétil
+                        // Ensures player receives visual feedback that mob is investigating projectile
                         if (EntityHelper.getSightLevel(player, mob) < 40) {
                             EntityHelper.setSightLevel(player, mob, 40.0);
                         }

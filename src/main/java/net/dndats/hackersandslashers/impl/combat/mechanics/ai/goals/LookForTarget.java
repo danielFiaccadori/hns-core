@@ -13,6 +13,14 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.EnumSet;
+import java.util.TreeMap;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation;
+import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.models.MobModifiersOverride;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
+import net.dndats.hackersandslashers.utils.helper.StealthHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public class LookForTarget extends Goal {
 
@@ -23,7 +31,7 @@ public class LookForTarget extends Goal {
     private int searchAngle;
 
     private boolean hasAnimation = false;
-    private java.util.TreeMap<Integer, net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache.RootMotionData> rootMotion;
+    private TreeMap<Integer, AnimationTimelineCache.RootMotionData> rootMotion;
     private float rootMotionStartYaw;
     private float rootMotionStartHeadYaw;
     private float rootMotionStartHeadPitch;
@@ -44,18 +52,18 @@ public class LookForTarget extends Goal {
         this.ticksPassed = 0;
         this.hasAnimation = false;
 
-        ResourceLocation mobId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        net.dndats.hackersandslashers.datapacks.models.MobModifiersOverride override = net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
+        ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
 
         if (override != null && override.stances.containsKey("onLookAround")) {
             String animId = override.stances.get("onLookAround");
-            float animLen = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache.getAnimationLength(animId);
+            float animLen = AnimationTimelineCache.getAnimationLength(animId);
             if (animLen > 0) {
                 this.duration = (int) (animLen * 20);
                 this.hasAnimation = true;
                 
                 String animFileName = animId.replace("hackersandslashers:", "");
-                this.rootMotion = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache.getRootMotion(animFileName);
+                this.rootMotion = AnimationTimelineCache.getRootMotion(animFileName);
                 
                 this.rootMotionStartYaw = mob.getYRot();
                 this.rootMotionStartHeadYaw = mob.getYHeadRot();
@@ -63,9 +71,9 @@ public class LookForTarget extends Goal {
                 
                 mob.getPersistentData().putBoolean("HnS_RootRotating", true);
 
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(
+                PacketDistributor.sendToPlayersTrackingEntity(
                         mob,
-                        new net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation(mob.getId(), ResourceLocation.parse(animId), 1.0f)
+                        new S2C_PacketPlayMobAnimation(mob.getId(), ResourceLocation.parse(animId), 1.0f)
                 );
             }
         }
@@ -73,7 +81,7 @@ public class LookForTarget extends Goal {
         if (!hasAnimation) {
             this.duration = mob.getRandom().nextInt(100);
             
-            if (net.dndats.hackersandslashers.utils.helper.StealthHelper.isAbsoluteStealthPlayerNearby(mob, 5.0)) {
+            if (StealthHelper.isAbsoluteStealthPlayerNearby(mob, 5.0)) {
                 this.searchAngle = mob.getRandom().nextInt(20, 50); // Confused: narrow look angle, won't turn around
             } else {
                 this.searchAngle = mob.getRandom().nextInt(0, 180);

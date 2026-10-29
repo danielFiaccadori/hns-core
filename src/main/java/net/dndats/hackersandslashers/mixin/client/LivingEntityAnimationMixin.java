@@ -7,16 +7,21 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry;
+import net.dndats.hackersandslashers.client.animations.MobAnimationConfig;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityAnimationMixin {
 
     @Inject(method = "swing(Lnet/minecraft/world/InteractionHand;Z)V", at = @At("HEAD"))
-    private void hns$onSwing(net.minecraft.world.InteractionHand pHand, boolean pUpdateSelf, CallbackInfo ci) {
+    private void hns$onSwing(InteractionHand pHand, boolean pUpdateSelf, CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
         if (entity.level().isClientSide()) {
-            net.minecraft.resources.ResourceLocation entityId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-            net.dndats.hackersandslashers.client.animations.MobAnimationConfig config = net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry.INSTANCE.getConfig(entityId);
+            ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+            MobAnimationConfig config = ClientMobAnimationRegistry.INSTANCE.getConfig(entityId);
             
             if (config != null && config.animations.containsKey("attack")) {
                 ClientMobAnimationManager.startAttackAnimation(entity);

@@ -30,6 +30,7 @@ import net.dndats.api.animations.modifiers.WeaponReachModifier;
 import net.dndats.api.animations.modifiers.CrosshairAimModifier;
 import net.dndats.api.animations.modifiers.CameraHeightSyncModifier;
 import net.dndats.api.animations.modifiers.CrouchPostureModifier;
+import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 
 public class HnSPlayerAttackController extends PlayerAnimationController {
 
@@ -113,9 +114,9 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
             if (this.isCancelling)
                 return Optional.of(new AdjustmentModifier.PartModifier(
-                        new com.zigythebird.playeranimcore.math.Vec3f(0, 0, 0),
-                        com.zigythebird.playeranimcore.math.Vec3f.ZERO,
-                        com.zigythebird.playeranimcore.math.Vec3f.ZERO));
+                        new Vec3f(0, 0, 0),
+                        Vec3f.ZERO,
+                        Vec3f.ZERO));
 
             float rotX = 0;
             float rotY = 0;
@@ -216,7 +217,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
     @Override
     public boolean replaceAnimationWithFade(
-            com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier fadeModifier,
+            AbstractFadeModifier fadeModifier,
             ResourceLocation resourceLocation) {
         if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
             this.isCancelling = true;

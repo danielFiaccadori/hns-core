@@ -41,6 +41,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class DebugManager {
@@ -379,7 +380,7 @@ public class DebugManager {
                         }
 
                         if (fieldOfView > 0) {
-                            double alertLevel = !targetIds.isEmpty() ? 100.0 : net.dndats.hackersandslashers.utils.helper.EntityHelper.getSightLevel(player, mob);
+                            double alertLevel = !targetIds.isEmpty() ? 100.0 : EntityHelper.getSightLevel(player, mob);
                             drawVisionCone(poseStack, bufferSource, mob, visionRange, fieldOfView, alertLevel);
                         }
                     }

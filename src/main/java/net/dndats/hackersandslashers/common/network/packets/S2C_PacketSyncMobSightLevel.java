@@ -14,6 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 public record S2C_PacketSyncMobSightLevel(int entityId, UUID playerUUID, byte sightLevel) implements CustomPacketPayload {
 
@@ -29,7 +30,7 @@ public record S2C_PacketSyncMobSightLevel(int entityId, UUID playerUUID, byte si
 
     public static void handleData(final S2C_PacketSyncMobSightLevel message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
+            context.enqueueWork(() -> ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 HackersAndSlashers.LOGGER.error("Error handling sight level sync packet: {}", e.getMessage());
                 return null;
             });

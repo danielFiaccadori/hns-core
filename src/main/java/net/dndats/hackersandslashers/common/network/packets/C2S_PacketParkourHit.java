@@ -12,6 +12,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 
 
 public record C2S_PacketParkourHit(int entityId, double pushX, double pushY, double pushZ, float cost) implements CustomPacketPayload {
@@ -50,15 +53,15 @@ public record C2S_PacketParkourHit(int entityId, double pushX, double pushY, dou
                             livingTarget.hasImpulse = true;
                             livingTarget.hurtMarked = true;
                             
-                            if (message.cost() == net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.KICK_OFF) {
-                                livingTarget.addEffect(new MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH, 20, 0, false, false));
+                            if (message.cost() == EnergyCosts.KICK_OFF) {
+                                livingTarget.addEffect(new MobEffectInstance(ModMobEffects.FLINCH, 20, 0, false, false));
                                 livingTarget.stopUsingItem();
                             }
                             // Optionally play a sound or particle
                         }
                     }
                     if (message.cost() > 0) {
-                        net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper.consumeAdditionalEnergy((ServerPlayer) player, message.cost());
+                        EnergyHelper.consumeAdditionalEnergy((ServerPlayer) player, message.cost());
                     }
                 }
             }).exceptionally(e -> {

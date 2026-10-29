@@ -18,6 +18,7 @@ import org.joml.Vector3f;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.world.entity.Entity;
+import java.util.ArrayList;
 
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
@@ -110,7 +111,7 @@ public class ProjectileTrailSystem {
                 continue;
             }
 
-            var rawPoints = new java.util.ArrayList<>(points);
+            var rawPoints = new ArrayList<>(points);
 
             Entity entity = mc.level.getEntity(entry.getKey());
             if (entity != null) {
@@ -125,7 +126,7 @@ public class ProjectileTrailSystem {
 
             if (rawPoints.size() < 2) continue;
 
-            var pointList = new java.util.ArrayList<ProjectileTrailPoint>();
+            var pointList = new ArrayList<ProjectileTrailPoint>();
 
             Vector3f vFirst = new Vector3f(rawPoints.get(0).position()).add(
                     new Vector3f(rawPoints.get(0).position()).sub(rawPoints.get(1).position())
@@ -161,7 +162,7 @@ public class ProjectileTrailSystem {
                     Vector3f pos1 = catmullRom(p0.position(), p1.position(), p2.position(), p3.position(), t);
                     Vector3f pos2 = catmullRom(p0.position(), p1.position(), p2.position(), p3.position(), tNext);
 
-                    // Central difference para tangente perfeita, funciona em t=0 e t=1 cruzando perfeitamente os segmentos
+                    // Central difference for smooth tangents, works at t=0 and t=1 smoothly connecting segments
                     Vector3f t1_prev = catmullRom(p0.position(), p1.position(), p2.position(), p3.position(), t - 0.01f);
                     Vector3f t1_next = catmullRom(p0.position(), p1.position(), p2.position(), p3.position(), t + 0.01f);
                     Vector3f tangent1 = new Vector3f(t1_next).sub(t1_prev);

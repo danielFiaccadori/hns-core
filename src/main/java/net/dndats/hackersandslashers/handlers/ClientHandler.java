@@ -26,6 +26,7 @@ import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.Tooltip
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.EnvelopmentManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
@@ -428,6 +429,7 @@ public class ClientHandler {
         ComboManager.handleComboReset(event);
         EnergyManager.updateStaggerTimer();
         ParryHitManager.tick();
+        EnvelopmentManager.tickClient();
     }
 
     private static boolean wasOnGround = true;

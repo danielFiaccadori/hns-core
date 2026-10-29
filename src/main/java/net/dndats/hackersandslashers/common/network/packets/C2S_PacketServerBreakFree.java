@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.network.chat.Component;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 
 
 public record C2S_PacketServerBreakFree() implements CustomPacketPayload {
@@ -27,7 +28,7 @@ public record C2S_PacketServerBreakFree() implements CustomPacketPayload {
     public static void handleData(final C2S_PacketServerBreakFree message, final IPayloadContext context) {
         if (context.flow().isServerbound()) {
             context.enqueueWork(() -> {
-                float cost = net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts.BREAK_FREE;
+                float cost = EnergyCosts.BREAK_FREE;
 
                 if (EnergyHelper.tryConsume(context.player(), cost)) {
                     Player player = context.player();

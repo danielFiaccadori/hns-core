@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.datapacks.models;
 
 import com.google.gson.JsonObject;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 
 /**
  * Represents a single sound layer inside a "sounds" array in JSON.
@@ -33,13 +34,13 @@ public class SoundLayer {
         return new SoundLayer(sound, pitch, volume);
     }
 
-    public void write(net.minecraft.network.RegistryFriendlyByteBuf buf) {
+    public void write(RegistryFriendlyByteBuf buf) {
         buf.writeUtf(this.sound != null ? this.sound : "");
         buf.writeFloat(this.pitch);
         buf.writeFloat(this.volume);
     }
 
-    public static SoundLayer read(net.minecraft.network.RegistryFriendlyByteBuf buf) {
+    public static SoundLayer read(RegistryFriendlyByteBuf buf) {
         String sound = buf.readUtf();
         if (sound.isEmpty()) sound = null;
         float pitch = buf.readFloat();

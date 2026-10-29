@@ -9,6 +9,13 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
+import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
+import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
 public class WeaponReachModifier extends AbstractModifier {
     private final AbstractClientPlayer player;
@@ -23,7 +30,7 @@ public class WeaponReachModifier extends AbstractModifier {
 
         ClientCombatState state = ComboManager.getState(player);
 
-        // Se não estamos atacando, ou se a janela já passou/não começou, encolhemos
+        // If not attacking, or if window has passed/not started, shrink back
         // suavemente
         if (state.currentMoveId == null || !state.firedInstructions.contains("attack_window_start")
                 || state.firedInstructions.contains("attack_window_end")) {
@@ -34,7 +41,7 @@ public class WeaponReachModifier extends AbstractModifier {
         float start = -1;
         float end = -1;
 
-        net.dndats.hackersandslashers.datapacks.models.MoveDefinition move = net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader
+        MoveDefinition move = MoveDefinitionLoader
                 .getMove(state.currentMoveId);
         if (move != null) {
             if (move.attackWindowStart != null && move.attackWindowEnd != null) {
@@ -42,7 +49,7 @@ public class WeaponReachModifier extends AbstractModifier {
                 end = move.attackWindowEnd;
             } else if (move.animation != null) {
                 String animId = move.animation.replace("hackersandslashers:", "");
-                var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache
+                var timeline = AnimationTimelineCache
                         .getTimeline(animId);
                 if (timeline != null) {
                     for (var entry : timeline.entrySet()) {
@@ -55,7 +62,7 @@ public class WeaponReachModifier extends AbstractModifier {
             }
         } else {
             String animId = state.currentMoveId.replace("hackersandslashers:", "");
-            var timeline = net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache
+            var timeline = AnimationTimelineCache
                     .getTimeline(animId);
             if (timeline != null) {
                 for (var entry : timeline.entrySet()) {
@@ -76,13 +83,13 @@ public class WeaponReachModifier extends AbstractModifier {
             float curve = (float) Math.sin(progress * Math.PI);
 
             double reachAttribute = player
-                    .getAttributeValue(net.dndats.hackersandslashers.common.setup.ModAttributes.ATTACK_REACH);
-            ItemStack weapon = net.dndats.hackersandslashers.utils.helper.PlayerHelper.getLastAttackItem(player);
+                    .getAttributeValue(ModAttributes.ATTACK_REACH);
+            ItemStack weapon = PlayerHelper.getLastAttackItem(player);
             if (weapon == null || weapon.isEmpty()) {
                 weapon = player.getMainHandItem();
             }
 
-            float weaponLength = net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache
+            float weaponLength = WeaponAnalyzerCache
                     .getAnalysis(weapon).modelLength;
             float maxScaleAddition = 0.0f;
             if (weaponLength > 0.01f) {
@@ -91,7 +98,7 @@ public class WeaponReachModifier extends AbstractModifier {
 
             state.currentWeaponReachScale = maxScaleAddition * curve;
         } else {
-            // Fallback (se por acaso a timeline não for lida)
+            // Fallback (if timeline could not be read)
             state.currentWeaponReachScale = Mth.lerp(0.3f, state.currentWeaponReachScale, 0.5f);
         }
     }
@@ -107,17 +114,17 @@ public class WeaponReachModifier extends AbstractModifier {
                 boolean isLeftHand = name.equals("left_item");
                 boolean shouldScale = true;
 
-                var currentStep = net.dndats.hackersandslashers.utils.helper.PlayerHelper.lastComboStep(player);
+                var currentStep = PlayerHelper.lastComboStep(player);
                 if (currentStep != null && currentStep.usedHand != null) {
-                    if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.RIGHT
+                    if (currentStep.usedHand == UsedHand.RIGHT
                             && isLeftHand) {
                         shouldScale = false;
-                    } else if (currentStep.usedHand == net.dndats.hackersandslashers.datapacks.enums.UsedHand.LEFT
+                    } else if (currentStep.usedHand == UsedHand.LEFT
                             && !isLeftHand) {
                         shouldScale = false;
                     }
                 } else {
-                    boolean lastAttackLeft = net.dndats.hackersandslashers.utils.helper.PlayerHelper
+                    boolean lastAttackLeft = PlayerHelper
                             .wasLastAttackLeftHanded(player);
                     if (lastAttackLeft && !isLeftHand)
                         shouldScale = false;
@@ -126,7 +133,7 @@ public class WeaponReachModifier extends AbstractModifier {
                 }
 
                 if (shouldScale) {
-                    // Estica a arma no eixo Y, que é o padrão de comprimento no Minecraft
+                    // Stretch weapon along Y axis, which is Minecraft's default length axis
                     bone.setScaleY(bone.getScaleY() + state.currentWeaponReachScale);
                 }
             }

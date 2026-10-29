@@ -5,19 +5,22 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
+import java.util.HashSet;
+import java.util.Set;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 
 @OnlyIn(Dist.CLIENT)
 public class SpamTracker {
     private static int spamCount = 0;
     private static long spamStartTick = 0;
     private static long lastActionTick = 0;
-    private static final java.util.Set<String> uniqueActions = new java.util.HashSet<>();
+    private static final Set<String> uniqueActions = new HashSet<>();
 
     public static void trackAction(String action) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         
-        if (!net.dndats.hackersandslashers.utils.helper.ItemHelper.isMeleeWeapon(mc.player.getMainHandItem())) {
+        if (!ItemHelper.isMeleeWeapon(mc.player.getMainHandItem())) {
             return;
         }
 
@@ -33,12 +36,12 @@ public class SpamTracker {
             spamCount++;
             uniqueActions.add(action);
             
-            // 15 cliques num intervalo máximo de 2 segundos (40 ticks) E pelo menos 2 mecânicas diferentes
+            // 15 clicks within 2 seconds (40 ticks) AND at least 2 distinct mechanics
             if (spamCount >= 15 && (currentTick - spamStartTick) <= 40) {
                 if (uniqueActions.size() >= 2) {
                     PacketDistributor.sendToServer(new C2S_PacketAwardGlitchAchievement());
                 }
-                // Reseta a contagem após atingir 15, independente de ter ganhado ou não
+                // Resets count after reaching 15, regardless of outcome
                 spamCount = 0;
                 uniqueActions.clear();
             }

@@ -7,6 +7,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.entity.HumanoidArm;
 
 public class ArmSwingModifier extends AbstractModifier {
     private final AbstractClientPlayer player;
@@ -32,7 +33,7 @@ public class ArmSwingModifier extends AbstractModifier {
 
         if (attackTime > 0.0F) {
             boolean swingingMainHand = player.swingingArm == InteractionHand.MAIN_HAND;
-            boolean isMainHandRight = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+            boolean isMainHandRight = player.getMainArm() == HumanoidArm.RIGHT;
             boolean swingingRightArm = swingingMainHand ? isMainHandRight : !isMainHandRight;
 
             if ((isRightArm && swingingRightArm) || (isLeftArm && !swingingRightArm)) {

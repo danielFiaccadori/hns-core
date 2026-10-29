@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 
 import java.util.Map;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 
 /**
  * Core logic for the weapon bonding system.
@@ -36,7 +37,7 @@ public class BondingManager {
         if (weapon.isEmpty()) return;
         if (amount <= 0) return;
 
-        WeaponStatOverride override = net.dndats.hackersandslashers.utils.helper.ItemHelper.resolvePresetStats(weapon);
+        WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon);
         if (override == null || !override.hasProgressionRequirements()) return;
 
         WeaponBondingData currentData = weapon.get(ModDataComponents.WEAPON_BONDING.get());

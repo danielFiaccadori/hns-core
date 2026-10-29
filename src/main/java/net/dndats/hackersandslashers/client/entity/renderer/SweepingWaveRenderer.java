@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.player.Player;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
 
 public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
@@ -36,7 +37,7 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
         if (entity.getOwner() == null) return;
 
         if (!cachedTrails.containsKey(entity.getId())) {
-            boolean isLeft = net.dndats.hackersandslashers.utils.helper.PlayerHelper.wasLastAttackLeftHanded((Player)entity.getOwner());
+            boolean isLeft = PlayerHelper.wasLastAttackLeftHanded((Player)entity.getOwner());
             TrailSystem.TrailInstance trail = TrailSystem.cloneLastTrail(entity.getOwner().getId(), isLeft);
             if (trail != null && !trail.points.isEmpty()) {
                 cachedTrails.put(entity.getId(), trail);

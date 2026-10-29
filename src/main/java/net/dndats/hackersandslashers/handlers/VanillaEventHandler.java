@@ -18,6 +18,14 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
@@ -60,24 +68,24 @@ public class VanillaEventHandler {
     @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof LivingEntity entity) {
-            if (!entity.level().isClientSide && entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH) && entity.horizontalCollision) {
-                entity.removeEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH);
-                entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER, 30, 0, false, false));
+            if (!entity.level().isClientSide && entity.hasEffect(ModMobEffects.FLINCH) && entity.horizontalCollision) {
+                entity.removeEffect(ModMobEffects.FLINCH);
+                entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, 30, 0, false, false));
                 
-                if (entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayersInDimension(serverLevel, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle(entity.getId(), 30));
+                if (entity.level() instanceof ServerLevel serverLevel) {
+                    PacketDistributor.sendToPlayersInDimension(serverLevel, new S2C_PacketSpawnStaggerParticle(entity.getId(), 30));
                 }
-                entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+                entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.0f, 1.0f);
             }
 
-            if (entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.STAGGER) || entity.hasEffect(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH)) {
+            if (entity.hasEffect(ModMobEffects.STAGGER) || entity.hasEffect(ModMobEffects.FLINCH)) {
                 if (entity.isUsingItem()) {
                     entity.stopUsingItem();
                 }
             }
             
             if (entity.level().isClientSide() && entity instanceof Player player) {
-                if (player.isSwimming() && net.dndats.hackersandslashers.utils.helper.PlayerHelper.isClientPlayerInCombatAction(player)) {
+                if (player.isSwimming() && PlayerHelper.isClientPlayerInCombatAction(player)) {
                     player.setPose(Pose.STANDING);
                 }
             }

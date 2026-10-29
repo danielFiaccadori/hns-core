@@ -16,6 +16,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.effect.MobEffects;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
+import net.dndats.hackersandslashers.client.effects.FlashInfo;
+import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
+import net.dndats.hackersandslashers.common.setup.ModTags;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 
 @Mixin(LivingEntityRenderer.class)
@@ -26,9 +34,9 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     @Inject(method = "getRenderType", at = @At("RETURN"), cancellable = true)
     private void HnS$forceTranslucentRenderType(T entity, boolean bodyVisible, boolean translucent, boolean glowing, CallbackInfoReturnable<RenderType> cir) {
         if (entity == Minecraft.getInstance().player) {
-            boolean hasAbsolute = entity.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH));
+            boolean hasAbsolute = entity.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH));
             if (!hasAbsolute && entity.hasEffect(MobEffects.INVISIBILITY)) {
-                float alpha = net.dndats.hackersandslashers.client.viewport.StealthClientManager.getShadowFormIntensity(entity.getUUID());
+                float alpha = StealthClientManager.getShadowFormIntensity(entity.getUUID());
                 if (alpha < 1.0f) {
                     LivingEntityRenderer<T, M> renderer = (LivingEntityRenderer<T, M>) (Object) this;
                     cir.setReturnValue(RenderType.entityTranslucent(renderer.getTextureLocation(entity)));
@@ -54,13 +62,13 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
                     target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"
             )
     )
-    private void HnS$modifyRenderOverlay(Args args, T entity, float entityYaw, float partialTicks, com.mojang.blaze3d.vertex.PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+    private void HnS$modifyRenderOverlay(Args args, T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         int color = -1;
 
         if (entity == Minecraft.getInstance().player) {
-            boolean hasAbsolute = entity.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH));
+            boolean hasAbsolute = entity.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH));
             if (!hasAbsolute && entity.hasEffect(MobEffects.INVISIBILITY)) {
-                float alpha = net.dndats.hackersandslashers.client.viewport.StealthClientManager.getShadowFormIntensity(entity.getUUID());
+                float alpha = StealthClientManager.getShadowFormIntensity(entity.getUUID());
                 if (alpha < 1.0f) {
                     int alphaInt = (int) (alpha * 255.0f);
                     color = (0x00FFFFFF) | (alphaInt << 24);
@@ -80,9 +88,9 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     }
 
     @Inject(method = "setupRotations", at = @At("TAIL"))
-    private void HnS$applySmashSquash(T entity, com.mojang.blaze3d.vertex.PoseStack poseStack, float p_115319_, float p_115320_, float p_115321_, float p_115322_, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-        net.dndats.hackersandslashers.client.effects.FlashInfo info = net.dndats.hackersandslashers.client.effects.DamageFlashManager.getFlashInfo(entity);
-        if (info != null && (info.hitType() == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH || info.hitType() == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM) && info.squashRatio() > 0) {
+    private void HnS$applySmashSquash(T entity, PoseStack poseStack, float p_115319_, float p_115320_, float p_115321_, float p_115322_, CallbackInfo ci) {
+        FlashInfo info = DamageFlashManager.getFlashInfo(entity);
+        if (info != null && (info.hitType() == HitType.SMASH || info.hitType() == HitType.SLAM) && info.squashRatio() > 0) {
             float ratio = info.squashRatio();
             
             if (Math.abs(info.moveDirY()) > Math.max(Math.abs(info.moveDirX()), Math.abs(info.moveDirZ()))) {
@@ -93,12 +101,12 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
         }
     }
 
-    @org.spongepowered.asm.mixin.injection.Redirect(method = "setupRotations", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/LivingEntity;deathTime:I"))
+    @Redirect(method = "setupRotations", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/LivingEntity;deathTime:I"))
     private int HnS$preventDeathRotation(LivingEntity instance) {
         int deathTime = instance.deathTime;
         if (deathTime > 0) {
-            net.dndats.hackersandslashers.client.effects.FlashInfo info = net.dndats.hackersandslashers.client.effects.DamageFlashManager.getFlashInfo(instance);
-            if (info != null && (info.hitType() == net.dndats.hackersandslashers.datapacks.enums.HitType.SMASH || info.hitType() == net.dndats.hackersandslashers.datapacks.enums.HitType.SLAM) && info.isLethal()) {
+            FlashInfo info = DamageFlashManager.getFlashInfo(instance);
+            if (info != null && (info.hitType() == HitType.SMASH || info.hitType() == HitType.SLAM) && info.isLethal()) {
                 boolean isVertical = Math.abs(info.moveDirY()) > Math.max(Math.abs(info.moveDirX()), Math.abs(info.moveDirZ()));
                 if (isVertical && instance.getBbHeight() < 1.5f && instance.getBbWidth() < 1.0f) {
                     return 0; 

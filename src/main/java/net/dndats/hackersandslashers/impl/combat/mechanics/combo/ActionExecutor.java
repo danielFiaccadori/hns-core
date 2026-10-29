@@ -12,6 +12,15 @@ import java.util.Map;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.monster.Creeper;
 
 
 public class ActionExecutor {
@@ -32,8 +41,8 @@ public class ActionExecutor {
             
             boolean triggerOnMovement = params.has("triggerOnMovement") && params.get("triggerOnMovement").getAsBoolean();
             if (triggerOnMovement) {
-                if (player == net.dndats.hackersandslashers.client.utils.ClientUtils.getClientPlayer()) {
-                    if (net.dndats.hackersandslashers.client.utils.ClientUtils.getForwardImpulse() == 0 && net.dndats.hackersandslashers.client.utils.ClientUtils.getLeftImpulse() == 0) {
+                if (player == ClientUtils.getClientPlayer()) {
+                    if (ClientUtils.getForwardImpulse() == 0 && ClientUtils.getLeftImpulse() == 0) {
                         return;
                     }
                 } else if (player.getDeltaMovement().horizontalDistanceSqr() < 0.0001) {
@@ -68,7 +77,7 @@ public class ActionExecutor {
             
             if (dashVec.lengthSqr() > 0.0001) {
                 if (player instanceof Player localPlayer) {
-                    net.dndats.hackersandslashers.client.utils.ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVec), true, 15, true);
+                    ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVec), true, 15, true);
                 } else {
                     player.setDeltaMovement(player.getDeltaMovement().add(dashVec));
                     player.hasImpulse = true;
@@ -101,25 +110,31 @@ public class ActionExecutor {
                 OnHitEffectManager.applyCollisionModifier(player, modifier, ticks);
                 
                 if (player instanceof ServerPlayer serverPlayer) {
-                    PacketDistributor.sendToPlayer(serverPlayer, new net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier(player.getId(), typeStr, ticks));
+                    PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketSyncCollisionModifier(player.getId(), typeStr, ticks));
                 } else if (player instanceof Player) {
-                    PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier(typeStr, ticks));
+                    PacketDistributor.sendToServer(new C2S_PacketSyncCollisionModifier(typeStr, ticks));
                 }
             } catch (IllegalArgumentException e) {
-                net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.error("Invalid CollisionModifierType: {}", typeStr);
+                HackersAndSlashers.LOGGER.error("Invalid CollisionModifierType: {}", typeStr);
             }
         });
 
         REGISTRY.put("applyFlinch", (player, target, params) -> {
             if (target instanceof LivingEntity living) {
                 int duration = params.has("duration") ? params.get("duration").getAsInt() : 20;
-                living.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.dndats.hackersandslashers.common.setup.ModMobEffects.FLINCH, duration, 0, false, false));
+                living.addEffect(new MobEffectInstance(ModMobEffects.FLINCH, duration, 0, false, false));
                 living.stopUsingItem();
                 
-                if (living instanceof net.minecraft.world.entity.monster.Creeper creeper) {
+                if (living instanceof Creeper creeper) {
                     creeper.setSwellDir(-1);
-                    ((net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor) creeper).setSwell(0);
+                    ((CreeperAccessor) creeper).setSwell(0);
                 }
+            }
+        });
+
+        REGISTRY.put("applyEnvelopment", (player, target, params) -> {
+            if (player != null && player.level().isClientSide()) {
+                EnvelopmentManager.triggerEnvelopment(player, params);
             }
         });
     }
@@ -135,7 +150,7 @@ public class ActionExecutor {
                     try {
                         callback.execute(player, target, entry.getValue());
                     } catch (Exception e) {
-                        net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.error("Failed to execute action {} on event {}: {}", entry.getKey(), eventName, e.getMessage());
+                        HackersAndSlashers.LOGGER.error("Failed to execute action {} on event {}: {}", entry.getKey(), eventName, e.getMessage());
                     }
                 }
             }

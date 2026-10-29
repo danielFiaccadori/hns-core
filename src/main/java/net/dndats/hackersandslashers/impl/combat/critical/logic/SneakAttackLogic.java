@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.dndats.hackersandslashers.common.setup.ModTags;
 
 // CRITICAL ATTACK OF TYPE BACKSTAB
 public class SneakAttackLogic extends AbstractCriticalHit {
@@ -36,7 +37,7 @@ public class SneakAttackLogic extends AbstractCriticalHit {
     public boolean canBeApplied(Entity source, LivingEntity target) {
         if (!(source instanceof Player player)) return false;
 
-        if (player.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().is(net.dndats.hackersandslashers.common.setup.ModTags.Effects.ABSOLUTE_STEALTH))) {
+        if (player.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH))) {
             return true;
         }
         if (target instanceof Player) {

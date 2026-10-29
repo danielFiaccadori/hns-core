@@ -5,6 +5,9 @@ import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.google.gson.JsonElement;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Represents the root data structure of a mob behavior override JSON file.
@@ -34,7 +37,7 @@ public class MobModifiersOverride {
 
     public Integer priority;
     
-    public java.util.Map<String, String> stances = new java.util.HashMap<>();
+    public Map<String, String> stances = new HashMap<>();
 
     public List<String> modifiers = new ArrayList<>();
 
@@ -47,7 +50,7 @@ public class MobModifiersOverride {
         public List<WeaponComboStep> oneHandedSingle = new ArrayList<>();
         public List<WeaponComboStep> oneHandedDual = new ArrayList<>();
         public List<WeaponComboStep> twoHanded = new ArrayList<>();
-        public java.util.Map<String, List<WeaponComboStep>> overrides = new java.util.HashMap<>();
+        public Map<String, List<WeaponComboStep>> overrides = new HashMap<>();
 
         @Deprecated
         public List<WeaponComboStep> moveset = new ArrayList<>();
@@ -57,7 +60,7 @@ public class MobModifiersOverride {
 
         private static List<WeaponComboStep> parseMovesetArray(JsonArray arr) {
             List<WeaponComboStep> list = new ArrayList<>();
-            for (com.google.gson.JsonElement el : arr) {
+            for (JsonElement el : arr) {
                 if (el.isJsonObject()) {
                     list.add(WeaponComboStep.fromJson(el.getAsJsonObject()));
                 }
@@ -80,14 +83,14 @@ public class MobModifiersOverride {
                 if (parry.has("end_tick")) config.parryEndTick = parry.get("end_tick").getAsInt();
             }
             if (json.has("moveset")) {
-                com.google.gson.JsonElement movesetEl = json.get("moveset");
+                JsonElement movesetEl = json.get("moveset");
                 if (movesetEl.isJsonArray()) {
                     config.unarmedMoveset = parseMovesetArray(movesetEl.getAsJsonArray());
                     config.moveset = config.unarmedMoveset;
                 } else if (movesetEl.isJsonObject()) {
                     JsonObject movesetObj = movesetEl.getAsJsonObject();
                     for (String key : movesetObj.keySet()) {
-                        com.google.gson.JsonElement val = movesetObj.get(key);
+                        JsonElement val = movesetObj.get(key);
                         if (key.equals("unarmed") && val.isJsonArray()) {
                             config.unarmedMoveset = parseMovesetArray(val.getAsJsonArray());
                             config.moveset = config.unarmedMoveset; // fallback default

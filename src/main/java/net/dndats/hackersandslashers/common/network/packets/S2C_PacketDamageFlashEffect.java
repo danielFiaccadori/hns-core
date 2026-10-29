@@ -17,6 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, boolean isCritical, HitType hitType, float squashRatio, boolean isLethal, float moveDirX, float moveDirY, float moveDirZ) implements CustomPacketPayload {
 
@@ -38,7 +39,7 @@ public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, 
 
     public static void handleData(final S2C_PacketDamageFlashEffect message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {
-            context.enqueueWork(() -> net.dndats.hackersandslashers.client.network.ClientPayloadHandler.handle(message)).exceptionally(e -> {
+            context.enqueueWork(() -> ClientPayloadHandler.handle(message)).exceptionally(e -> {
                 context.connection().disconnect(Component.literal("Error handling S2C_PacketDamageFlashEffect: " + e.getMessage()));
                 return null;
             });

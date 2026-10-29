@@ -11,12 +11,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
 
 public record C2S_PacketBroadcastAttackTrail(
         boolean isActive,
         boolean isOffhand,
         BladeTracker.SwingDirection swingDirection,
-        net.dndats.hackersandslashers.datapacks.enums.HitType attackShape
+        HitType attackShape
 ) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketBroadcastAttackTrail> TYPE =
@@ -32,7 +33,7 @@ public record C2S_PacketBroadcastAttackTrail(
                     buffer.readBoolean(),
                     buffer.readBoolean(),
                     buffer.readEnum(BladeTracker.SwingDirection.class),
-                    buffer.readEnum(net.dndats.hackersandslashers.datapacks.enums.HitType.class)
+                    buffer.readEnum(HitType.class)
             ));
 
     public static void handleData(final C2S_PacketBroadcastAttackTrail message, final IPayloadContext context) {

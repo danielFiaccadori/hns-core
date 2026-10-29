@@ -29,6 +29,10 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 
 /**
@@ -74,18 +78,18 @@ public class PlayerAnimator {
                     }
 
                     if (isFp) {
-                        net.minecraft.client.player.LocalPlayer clientPlayer = net.minecraft.client.Minecraft.getInstance().player;
+                        LocalPlayer clientPlayer = Minecraft.getInstance().player;
                         if (clientPlayer != null && player.getUUID().equals(clientPlayer.getUUID())) {
                             try {
-                                net.minecraft.resources.ResourceLocation loc = net.minecraft.resources.ResourceLocation.parse(soundId);
-                                net.minecraft.sounds.SoundEvent soundEvent = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(loc);
+                                ResourceLocation loc = ResourceLocation.parse(soundId);
+                                SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.get(loc);
                                 if (soundEvent != null) {
                                     clientPlayer.playSound(soundEvent, 1.0f, 1.0f);
                                 }
                             } catch (Exception e) {}
                         }
                     } else {
-                        PacketDistributor.sendToServer(new net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound(soundId));
+                        PacketDistributor.sendToServer(new C2S_PacketPlayAnimationSound(soundId));
                     }
                 }
                 return EventResult.PASS;
@@ -318,11 +322,11 @@ public class PlayerAnimator {
         if (isParkour) {
             return FirstPersonMode.DISABLED;
         }
+        if (isCharge) {
+            return FirstPersonMode.NONE;
+        }
         if (!isAction && !isDefense) {
             return HAS_FIRSTPERSON_MOD ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL;
-        }
-        if (isCharge) {
-            return FirstPersonMode.DISABLED;
         }
         return isAction ? FirstPersonMode.DISABLED : (HAS_FIRSTPERSON_MOD ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL);
     }

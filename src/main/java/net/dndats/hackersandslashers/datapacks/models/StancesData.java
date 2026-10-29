@@ -34,12 +34,12 @@ public class StancesData {
                 return thirdPerson;
             }
 
-            public static StanceAnimation fromJson(com.google.gson.JsonElement json) {
+            public static StanceAnimation fromJson(JsonElement json) {
                 if (json == null) return null;
                 if (json.isJsonPrimitive()) {
                     return new StanceAnimation(json.getAsString());
                 } else if (json.isJsonObject()) {
-                    com.google.gson.JsonObject obj = json.getAsJsonObject();
+                    JsonObject obj = json.getAsJsonObject();
                     String tp = obj.has("third_person") ? obj.get("third_person").getAsString() : null;
                     String fp = obj.has("first_person") ? obj.get("first_person").getAsString() : null;
                     return new StanceAnimation(tp, fp);
@@ -94,13 +94,13 @@ public class StancesData {
         public StanceAnimation onItemRelease;
         public StanceAnimation onRightClickItem;
 
-        public java.util.Map<String, StanceAnimation> onUltimateStance = new java.util.HashMap<>();
+        public Map<String, StanceAnimation> onUltimateStance = new HashMap<>();
         
-        public java.util.Map<String, StanceAnimation> mounted = new java.util.HashMap<>();
+        public Map<String, StanceAnimation> mounted = new HashMap<>();
 
-        public java.util.Map<String, StanceAnimation> oneHanded = new java.util.HashMap<>();
-        public java.util.Map<String, StanceAnimation> dualHanded = new java.util.HashMap<>();
-        public java.util.Map<String, StanceAnimation> twoHanded = new java.util.HashMap<>();
+        public Map<String, StanceAnimation> oneHanded = new HashMap<>();
+        public Map<String, StanceAnimation> dualHanded = new HashMap<>();
+        public Map<String, StanceAnimation> twoHanded = new HashMap<>();
 
         private String getContextualAnim(Player player, boolean isFirstPerson, String key, StanceAnimation fallback) {
             if (isMounted(player) && mounted.containsKey(key)) return mounted.get(key).get(isFirstPerson);
@@ -379,7 +379,7 @@ public class StancesData {
             
             if (json.has("onUltimateStance")) {
                 JsonObject stanceJson = json.getAsJsonObject("onUltimateStance");
-                for (java.util.Map.Entry<String, JsonElement> entry : stanceJson.entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : stanceJson.entrySet()) {
                     stances.onUltimateStance.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
                 }
             }
@@ -387,26 +387,26 @@ public class StancesData {
             
             if (json.has("oneHanded")) {
                 JsonObject obj = json.getAsJsonObject("oneHanded");
-                for (java.util.Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
                     stances.oneHanded.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
                 }
             }
             if (json.has("dualHanded")) {
                 JsonObject obj = json.getAsJsonObject("dualHanded");
-                for (java.util.Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
                     stances.dualHanded.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
                 }
             }
             if (json.has("twoHanded")) {
                 JsonObject obj = json.getAsJsonObject("twoHanded");
-                for (java.util.Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
                     stances.twoHanded.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
                 }
             }
 
             if (json.has("mounted")) {
                 JsonObject mountedJson = json.getAsJsonObject("mounted");
-                for (java.util.Map.Entry<String, JsonElement> entry : mountedJson.entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : mountedJson.entrySet()) {
                     stances.mounted.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
                 }
             }
@@ -450,28 +450,28 @@ public class StancesData {
             merged.onRightClickItem = this.onRightClickItem != null ? this.onRightClickItem.mergeWith(fallback.onRightClickItem) : fallback.onRightClickItem;
             merged.mounted.putAll(this.mounted);
             if (fallback.mounted != null) {
-                for (java.util.Map.Entry<String, StanceAnimation> entry : fallback.mounted.entrySet()) {
+                for (Map.Entry<String, StanceAnimation> entry : fallback.mounted.entrySet()) {
                     merged.mounted.putIfAbsent(entry.getKey(), entry.getValue());
                 }
             }
 
             merged.oneHanded.putAll(this.oneHanded);
             if (fallback.oneHanded != null) {
-                for (java.util.Map.Entry<String, StanceAnimation> entry : fallback.oneHanded.entrySet()) {
+                for (Map.Entry<String, StanceAnimation> entry : fallback.oneHanded.entrySet()) {
                     merged.oneHanded.putIfAbsent(entry.getKey(), entry.getValue());
                 }
             }
 
             merged.dualHanded.putAll(this.dualHanded);
             if (fallback.dualHanded != null) {
-                for (java.util.Map.Entry<String, StanceAnimation> entry : fallback.dualHanded.entrySet()) {
+                for (Map.Entry<String, StanceAnimation> entry : fallback.dualHanded.entrySet()) {
                     merged.dualHanded.putIfAbsent(entry.getKey(), entry.getValue());
                 }
             }
 
             merged.twoHanded.putAll(this.twoHanded);
             if (fallback.twoHanded != null) {
-                for (java.util.Map.Entry<String, StanceAnimation> entry : fallback.twoHanded.entrySet()) {
+                for (Map.Entry<String, StanceAnimation> entry : fallback.twoHanded.entrySet()) {
                     merged.twoHanded.putIfAbsent(entry.getKey(), entry.getValue());
                 }
             }

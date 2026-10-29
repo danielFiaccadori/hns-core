@@ -26,6 +26,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import com.mojang.math.Axis;
+import java.util.List;
+import net.dndats.hackersandslashers.debug.DebugManager;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.monster.Enemy;
 
 @OnlyIn(Dist.CLIENT)
 public class StealthClientManager {
@@ -177,7 +182,7 @@ public class StealthClientManager {
                         int grayBolts = 0;
                         int redBolts = 0;
 
-                        java.util.List<Integer> targetIds = net.dndats.hackersandslashers.debug.DebugManager.getTargetsForMob(mob.getId());
+                        List<Integer> targetIds = DebugManager.getTargetsForMob(mob.getId());
                         boolean isTargetingMe = !targetIds.isEmpty() && targetIds.contains(localPlayer.getId());
 
                         if (isTargetingMe) {
@@ -220,7 +225,7 @@ public class StealthClientManager {
                         double maxRange = Math.max(visionRange, hearingRange) + 2.0;
                         boolean inRange = localPlayer.distanceToSqr(mob) <= (maxRange * maxRange);
 
-                        boolean isHostile = mob instanceof net.minecraft.world.entity.monster.Enemy;
+                        boolean isHostile = mob instanceof Enemy;
 
                         if (mc.crosshairPickEntity == mob) {
                             state.lastSeenTime = currentTime;
@@ -263,7 +268,7 @@ public class StealthClientManager {
                             }
                         }
 
-                        state.currentAlpha = net.minecraft.util.Mth.lerp(0.1f, state.currentAlpha, targetAlpha);
+                        state.currentAlpha = Mth.lerp(0.1f, state.currentAlpha, targetAlpha);
 
                         if (state.currentAlpha < 0.01f) {
                             if (!state.combatFadeOut) {
@@ -279,9 +284,9 @@ public class StealthClientManager {
                         poseStack.pushPose();
 
                         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-                        double lerpX = net.minecraft.util.Mth.lerp(pt, mob.xo, mob.getX());
-                        double lerpY = net.minecraft.util.Mth.lerp(pt, mob.yo, mob.getY());
-                        double lerpZ = net.minecraft.util.Mth.lerp(pt, mob.zo, mob.getZ());
+                        double lerpX = Mth.lerp(pt, mob.xo, mob.getX());
+                        double lerpY = Mth.lerp(pt, mob.yo, mob.getY());
+                        double lerpZ = Mth.lerp(pt, mob.zo, mob.getZ());
 
                         poseStack.translate(lerpX, lerpY + mob.getBbHeight() - 0.2, lerpZ);
                         poseStack.mulPose(mc.gameRenderer.getMainCamera().rotation());
@@ -291,7 +296,7 @@ public class StealthClientManager {
                         // Update sting scaling for active/inactive transitions
                         for (int i = 0; i < 3; i++) {
                             boolean isGray = i >= redBolts + whiteBolts;
-                            state.stingScale[i] = net.minecraft.util.Mth.lerp(0.15f, state.stingScale[i], isGray ? 0.7f : 1.0f);
+                            state.stingScale[i] = Mth.lerp(0.15f, state.stingScale[i], isGray ? 0.7f : 1.0f);
                         }
 
                         // Draw right side
@@ -330,7 +335,7 @@ public class StealthClientManager {
                                     // Fade in
                                     stingAlpha = progress;
 
-                                    // Slide de fora para dentro (começa mais longe e vai até 0.8)
+                                    // Outside-in slide (starts farther and moves to 0.8)
                                     rDist = 0.8f + (0.5f * (1.0f - progress));
 
                                     // Pop scale (levemente reduzido)
@@ -343,13 +348,13 @@ public class StealthClientManager {
 
                                 poseStack.pushPose();
                                 poseStack.translate(posX, posY, 0);
-                                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-angleDeg));
+                                poseStack.mulPose(Axis.ZP.rotationDegrees(-angleDeg));
 
                                 boolean mirrorX = (i == 0);
                                 boolean isGray = i >= redBolts + whiteBolts;
                                 ResourceLocation tex = isGray ? stingEmptyTexture : stingTexture;
 
-                                // Efeito de Ripple (Echo Pulse) para stings vermelhas
+                                // Ripple effect (Echo Pulse) for red stings
                                 long timeSinceRipple = currentTime - state.rippleStart[i];
                                 if (i < redBolts && timeSinceRipple < 1500) {
                                     float rippleDuration = 500.0f;
@@ -405,7 +410,7 @@ public class StealthClientManager {
                                     // Fade in
                                     stingAlpha = progress;
 
-                                    // Slide de fora para dentro (começa mais longe e vai até 0.8)
+                                    // Outside-in slide (starts farther and moves to 0.8)
                                     rDist = 0.8f + (0.5f * (1.0f - progress));
 
                                     // Pop scale (levemente reduzido)
@@ -418,14 +423,14 @@ public class StealthClientManager {
 
                                 poseStack.pushPose();
                                 poseStack.translate(-posX, posY, 0);
-                                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angleDeg));
+                                poseStack.mulPose(Axis.ZP.rotationDegrees(angleDeg));
 
-                                // Inverte a orientação horizontal se for o raio inferior (i == 0). O padrão aqui é true.
+                                // Invert horizontal orientation for lower ray (i == 0). Default is true.
                                 boolean mirrorX = (i != 0);
                                 boolean isGray = i >= redBolts + whiteBolts;
                                 ResourceLocation tex = isGray ? stingEmptyTexture : stingTexture;
 
-                                // Efeito de Ripple (Echo Pulse) para stings vermelhas
+                                // Ripple effect (Echo Pulse) for red stings
                                 long timeSinceRipple = currentTime - state.rippleStart[i];
                                 if (i < redBolts && timeSinceRipple < 1500) {
                                     float rippleDuration = 500.0f;
