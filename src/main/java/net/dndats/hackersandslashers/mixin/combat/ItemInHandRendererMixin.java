@@ -210,7 +210,8 @@ public class ItemInHandRendererMixin {
             if (attackShape == HitType.SLASH
                     || attackShape == HitType.SMASH
                     || attackShape == HitType.SLAM
-                    || attackShape == HitType.BLUNT) {
+                    || attackShape == HitType.BLUNT
+                    || attackShape == HitType.ON_HIT) {
 
                 boolean isTrailMirrored = false;
                 if (attackShape != HitType.SLAM) {

@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour;
 
 import net.dndats.api.animations.HnSPlayerParkourController;
 import net.dndats.api.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketParkourHit;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable;
@@ -134,10 +135,12 @@ public class CombatParkourManager {
         }
 
         if (state != null && state.isRolling) {
+            RollVfxManager.tickRoll(player);
             int elapsed = player.tickCount - state.rollStartTick;
             if (state.rollStartTick != -1 && (elapsed >= 10 || (elapsed >= 8 && player.onGround()))) {
                 state.isRolling = false;
                 state.rollStartTick = -1;
+                RollVfxManager.endRoll();
                 var playerData = player.getData(ModDataAttachments.IS_DODGING);
                 if (playerData.getIsDodging()) {
                     playerData.setDodging(false);
@@ -157,6 +160,9 @@ public class CombatParkourManager {
             }
         } else if (!PlayerHelper.isDodging(player) && state != null) {
             state.isDashing = false;
+            if (state.isRolling) {
+                RollVfxManager.endRoll();
+            }
             state.isRolling = false;
         }
     }
@@ -521,6 +527,8 @@ public class CombatParkourManager {
             var playerData = localPlayer.getData(ModDataAttachments.IS_DODGING);
             playerData.setDodging(true);
             PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 10, impulse.x, impulse.y, impulse.z));
+
+            RollVfxManager.startRoll(localPlayer, impulse);
         }
     }
 
@@ -545,6 +553,9 @@ public class CombatParkourManager {
         ClientCombatState state = ComboManager.getState(player);
         if (state != null) {
             state.isDashing = false;
+            if (state.isRolling) {
+                RollVfxManager.endRoll();
+            }
             state.isRolling = false;
             state.dashStartTick = -1;
             state.rollStartTick = -1;

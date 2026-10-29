@@ -361,6 +361,60 @@
 					}
 				}
 			}
+		},
+		"hns_sword_power_attack_charge_fp": {
+			"loop": "hold_on_last_frame",
+			"animation_length": 1,
+			"bones": {
+				"right_arm": {
+					"rotation": {
+						"0.0": {
+							"vector": [-95.0494, 5.29, 36.79]
+						},
+						"1.0": {
+							"vector": [-74.8337, 20.1941, 37.2471],
+							"easing": "easeInOutBack"
+						}
+					},
+					"position": {
+						"vector": [-1, 0, -3.91]
+					}
+				},
+				"left_arm": {
+					"rotation": {
+						"0.0": {
+							"vector": [0, 0, 0]
+						},
+						"1.0": {
+							"vector": [12.5, 0, -20],
+							"easing": "easeOutBack"
+						}
+					},
+					"position": {
+						"0.0": {
+							"vector": [0, 0, 0]
+						},
+						"1.0": {
+							"vector": [0, 0, -1],
+							"easing": "easeOutBack"
+						}
+					}
+				},
+				"right_item": {
+					"rotation": {
+						"0.0": {
+							"vector": [-5, 0, 0]
+						},
+						"1.0": {
+							"vector": [22.5, 0, 0],
+							"easing": "easeInOutBack"
+						}
+					},
+					"position": {
+						"vector": [0, 0, 2]
+					}
+				}
+			}
 		}
 	}
 }

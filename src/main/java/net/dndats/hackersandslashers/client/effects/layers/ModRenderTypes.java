@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
 import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
@@ -326,6 +327,8 @@ public class ModRenderTypes extends RenderType {
     }
 
     public static final RenderType TRAIL_TRANSLUCENT = getTrailRenderType(TrailSystem.TRAIL_TEXTURE, "translucent");
+    public static final ResourceLocation ROLL_SPIKES_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/roll_spikes.png");
+    public static final RenderType ROLL_SPIKES = getTrailRenderType(ROLL_SPIKES_TEXTURE, "translucent");
 
     public static final RenderType PROJECTILE_TRAIL = RenderType.create(
             "projectile_trail",

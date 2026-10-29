@@ -1,12 +1,8 @@
 package net.dndats.hackersandslashers.handlers;
 
-import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
-import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -18,9 +14,17 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
+/**
+ * Event handler responsible for intercepting client-side combat and combo input events.
+ */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ComboHandler {
 
+    /**
+     * Updates movement input impulses during combat actions and attacks.
+     *
+     * @param event The movement input update event.
+     */
     @SubscribeEvent
     public static void onInputUpdate(MovementInputUpdateEvent event) {
         Player player = event.getEntity();
@@ -31,7 +35,6 @@ public class ComboHandler {
             var input = event.getInput();
 
             if (player.isUsingItem() && ItemHelper.isShield(player.getUseItem()) && ComboManager.getState(player).currentMoveId != null) {
-                // Remove the 0.2F slowdown that vanilla applies when blocking during an attack
                 multiplier *= 5.0f;
             }
 
@@ -40,20 +43,26 @@ public class ComboHandler {
         }
     }
 
+    /**
+     * Updates remote attack managers on client post tick.
+     *
+     * @param event The client tick post event.
+     */
     @SubscribeEvent
     public static void updateRemoteAttackManager(ClientTickEvent.Post event) {
         RemoteAttackManager.tick();
     }
 
+    /**
+     * Intercepts left-click block interactions to prevent block breaking during combat or grappling.
+     *
+     * @param event The left-click block interaction event.
+     */
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (event.getLevel().isClientSide() && event.getEntity() instanceof LocalPlayer player) {
-            ClientCombatState state = ComboManager.getState(player);
-            if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
-                Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
-                BladeTracker.forceStopAttack();
-                state.currentMoveId = null;
-                state.attackSlowdownTicks = 0;
+            if (ComboManager.handleLeftClickBlock(player)) {
+                event.setCanceled(true);
             }
         }
     }

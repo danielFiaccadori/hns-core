@@ -167,6 +167,7 @@ public class DynamicAnimationHandler {
             boolean isGrappling = state != null && state.grappledEntity != null;
             boolean isVaulting = state != null && state.vaultAnimStartTick != -1;
             boolean isDodging = PlayerHelper.isDodging(player);
+            boolean isCharging = CombatHelper.isChargingAttack(player) && (state == null || state.attackSlowdownTicks == 0);
             
             if (isGrappling) {
                 boolean canClimbVertically = state.grappledEntity.getBbHeight() >= player.getBbHeight() + 1.0;
@@ -197,6 +198,10 @@ public class DynamicAnimationHandler {
                     animPathTp = inAir ? stances.getOnAirRoll(player, false) : stances.getOnRoll(player, false);
                     animPathFp = inAir ? stances.getOnAirRoll(player, true) : stances.getOnRoll(player, true);
                 }
+            } else if (isCharging) {
+                String chargeFp = ComboManager.resolveChargeAnimation(player, customIdle, true);
+                animPathTp = stances.getOnIdle(player, false);
+                animPathFp = chargeFp != null ? chargeFp : stances.getOnIdle(player, true);
             } else if (isUsingItem) {
                 animPathTp = stances.getOnItemUse(player, false) != null ? stances.getOnItemUse(player, false) : "idle";
                 animPathFp = stances.getOnItemUse(player, true) != null ? stances.getOnItemUse(player, true) : stances.getOnIdle(player, true);

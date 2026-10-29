@@ -121,8 +121,8 @@ public class ComboManager {
                 HitResult hit = Minecraft.getInstance().hitResult;
                 boolean aimingAtBlock = hit != null && hit.getType() == HitResult.Type.BLOCK;
                 
-                if (aimingAtBlock && !isStrictlyWeapon) {
-                    return; // Do not cancel event, let Vanilla handle block mining
+                if (aimingAtBlock && !isStrictlyWeapon && !PlayerHelper.isGrappling(ClientUtils.getClientPlayer())) {
+                    return;
                 }
 
                 if (PlayerHelper.isParrying(ClientUtils.getClientPlayer())) {
@@ -179,6 +179,30 @@ public class ComboManager {
             Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
             state.resetCharge();
         }
+    }
+
+    /**
+     * Handles block click interactions for players holding combat items or grappling.
+     *
+     * @param player The local player interacting with a block.
+     * @return True if the block interaction should be canceled, false otherwise.
+     */
+    @OnlyIn(Dist.CLIENT)
+    public static boolean handleLeftClickBlock(Player player) {
+        if (player == null) return false;
+
+        if (PlayerHelper.isGrappling(player) && ItemHelper.isHoldingCombatItem(player)) {
+            return true;
+        }
+
+        ClientCombatState state = getState(player);
+        if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
+            Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
+            BladeTracker.forceStopAttack();
+            state.currentMoveId = null;
+            state.attackSlowdownTicks = 0;
+        }
+        return false;
     }
 
     @OnlyIn(Dist.CLIENT)
@@ -878,7 +902,7 @@ public class ComboManager {
                     
                     if (state.isPowerAttackCharging) {
                         var override = ItemHelper.resolvePresetStats(player.getMainHandItem(), player);
-                        String animId = resolveChargeAnimation(player, override);
+                        String animId = resolveChargeAnimation(player, override, false);
                         if (animId != null) {
                             boolean useLeft = false;
                             if (override != null && override.moveset != null) {
@@ -992,7 +1016,7 @@ public class ComboManager {
 
                     if (canCharge) {
                         state.isPowerAttackCharging = true;
-                        String animId = resolveChargeAnimation(player, override);
+                        String animId = resolveChargeAnimation(player, override, false);
                         if (animId != null && state.attackSlowdownTicks == 0) {
                             boolean useLeft = false;
                             if (override != null && override.moveset != null) {
@@ -1286,7 +1310,13 @@ public class ComboManager {
         return getState(player).pressStartTick != -1;
     }
     @OnlyIn(Dist.CLIENT)
-    private static String resolveChargeAnimation(Player player, WeaponStatOverride override) {
+    public static String resolveChargeAnimation(Player player, WeaponStatOverride override) {
+        boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        return resolveChargeAnimation(player, override, isFirstPerson);
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    public static String resolveChargeAnimation(Player player, WeaponStatOverride override, boolean isFirstPerson) {
         if (override != null && override.moveset != null) {
             var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
             if (attackAction != null) {
@@ -1295,14 +1325,17 @@ public class ComboManager {
                 List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
                 if (!attackList.isEmpty()) {
                     WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
-                    if (currentStep != null && currentStep.onPowerAttack != null && currentStep.onPowerAttack.chargeAnimation != null) {
-                        return currentStep.onPowerAttack.chargeAnimation;
+                    if (currentStep != null && currentStep.onPowerAttack != null) {
+                        String anim = currentStep.onPowerAttack.getChargeAnimation(isFirstPerson);
+                        if (anim != null) {
+                            return anim;
+                        }
                     }
                 }
             }
         }
         if (override != null && override.stances != null) {
-            return override.stances.getOnPowerCharge(player, false);
+            return override.stances.getOnPowerCharge(player, isFirstPerson);
         }
         return null;
     }

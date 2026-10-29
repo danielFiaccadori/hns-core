@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.mixin;
 
+import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import org.spongepowered.asm.mixin.Final;
@@ -16,9 +17,12 @@ public abstract class BodyRotationControlMixin {
     @Shadow
     private Mob mob;
 
+    /**
+     * Prevents client-side body rotation updates while the mob is locked by root rotation or active animation timelines.
+     */
     @Inject(method = "clientTick()V", at = @At("HEAD"), cancellable = true)
     private void HnS$onClientTick(CallbackInfo ci) {
-        if (net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.isMobUsingRootRotation(mob)) {
+        if (ServerMobCombatManager.isMobUsingRootRotation(mob)) {
             ci.cancel();
         } else if (mob.getPersistentData().getBoolean("HnS_RootRotating")) {
             ci.cancel();

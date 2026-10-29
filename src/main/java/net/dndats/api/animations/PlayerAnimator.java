@@ -182,7 +182,9 @@ public class PlayerAnimator {
         } else if (isActionAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
-            cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
+            if (!animationId.contains("charge")) {
+                cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
+            }
             cancelLayerSafe(clientPlayer, POSE_LAYER);
             cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
             if (!isBash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
@@ -320,7 +322,7 @@ public class PlayerAnimator {
             return HAS_FIRSTPERSON_MOD ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL;
         }
         if (isCharge) {
-            return isAction ? FirstPersonMode.THIRD_PERSON_MODEL : (HAS_FIRSTPERSON_MOD ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL);
+            return FirstPersonMode.DISABLED;
         }
         return isAction ? FirstPersonMode.DISABLED : (HAS_FIRSTPERSON_MOD ? FirstPersonMode.DISABLED : FirstPersonMode.THIRD_PERSON_MODEL);
     }

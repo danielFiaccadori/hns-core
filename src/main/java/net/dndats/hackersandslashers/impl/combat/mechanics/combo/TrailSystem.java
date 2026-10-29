@@ -159,7 +159,30 @@ public class TrailSystem {
         }
     }
 
+    /**
+     * Samples a color from a gradient list at the specified coordinate g (0.0 to 1.0) with uniform distribution.
+     *
+     * @param colors The evaluated color list.
+     * @param g The gradient coordinate along the rotation angle (clamped 0.0 to 1.0).
+     * @param weaponColor Fallback color.
+     * @return The interpolated ARGB color integer.
+     */
     public static int sampleColor(List<Integer> colors, float g, int weaponColor) {
+        return sampleColor(colors, g, weaponColor, null);
+    }
+
+    /**
+     * Samples a color from a gradient list at the specified coordinate g (0.0 to 1.0).
+     * If positions/stops are provided, interpolates according to their distribution;
+     * otherwise distributes the colors uniformly across [0.0, 1.0].
+     *
+     * @param colors The evaluated color list.
+     * @param g The gradient coordinate along the rotation angle (clamped 0.0 to 1.0).
+     * @param weaponColor Fallback color.
+     * @param positions Optional explicit stops for each color, matching colors.size().
+     * @return The interpolated ARGB color integer.
+     */
+    public static int sampleColor(List<Integer> colors, float g, int weaponColor, List<Float> positions) {
         if (colors == null || colors.isEmpty()) {
             return weaponColor;
         }
@@ -169,6 +192,32 @@ public class TrailSystem {
         }
 
         float clampedG = Mth.clamp(g, 0.0f, 1.0f);
+
+        if (positions != null && positions.size() == colors.size()) {
+            if (clampedG <= positions.get(0)) {
+                int c = colors.get(0);
+                return c == -1 ? weaponColor : c;
+            }
+            if (clampedG >= positions.get(positions.size() - 1)) {
+                int c = colors.get(colors.size() - 1);
+                return c == -1 ? weaponColor : c;
+            }
+
+            for (int i = 0; i < positions.size() - 1; i++) {
+                float p1 = positions.get(i);
+                float p2 = positions.get(i + 1);
+                if (clampedG >= p1 && clampedG <= p2) {
+                    float range = p2 - p1;
+                    float t = range > 0.00001f ? (clampedG - p1) / range : 0.0f;
+                    int c1 = colors.get(i);
+                    if (c1 == -1) c1 = weaponColor;
+                    int c2 = colors.get(i + 1);
+                    if (c2 == -1) c2 = weaponColor;
+                    return interpolateColor(c1, c2, t);
+                }
+            }
+        }
+
         int numSegments = colors.size() - 1;
         float scaledG = clampedG * numSegments;
         int idx1 = (int) scaledG;
@@ -183,10 +232,19 @@ public class TrailSystem {
         return interpolateColor(c1, c2, t);
     }
 
+    /**
+     * Samples an animated gradient color with support for multi-stop gradients and keyframe transitions.
+     *
+     * @param root The root gradient definition.
+     * @param agePercent Normalized age progression from 0.0 to 1.0.
+     * @param gradientCoord Gradient coordinate along rotation vector from 0.0 to 1.0.
+     * @param weaponColor Weapon tint color fallback.
+     * @return The interpolated ARGB color integer.
+     */
     public static int sampleAnimatedColor(TrailColor root, float agePercent, float gradientCoord, int weaponColor) {
         if (root == null) return weaponColor;
         if (root.getNext() == null) {
-            return sampleColor(root.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
+            return sampleColor(root.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, root.getPositions());
         }
 
         TrailColor prev = root;
@@ -198,18 +256,18 @@ public class TrailSystem {
         }
 
         if (next == null || prev.getTime() == null || next.getTime() == null) {
-            return sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
+            return sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, prev.getPositions());
         }
 
         if (agePercent <= prev.getTime()) {
-            return sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
+            return sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, prev.getPositions());
         }
 
         float range = next.getTime() - prev.getTime();
         float t = (range > 0) ? (agePercent - prev.getTime()) / range : 1.0f;
 
-        int colorPrev = sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
-        int colorNext = sampleColor(next.getEvaluatedColors(weaponColor), gradientCoord, weaponColor);
+        int colorPrev = sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, prev.getPositions());
+        int colorNext = sampleColor(next.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, next.getPositions());
 
         return interpolateColor(colorPrev, colorNext, t);
     }

@@ -1,4 +1,4 @@
 {
     "animation": "hackersandslashers:hnsattack_double_handed_stab",
-    "hitType": "ON_HIT"
+    "hitType": "SLASH"
 }

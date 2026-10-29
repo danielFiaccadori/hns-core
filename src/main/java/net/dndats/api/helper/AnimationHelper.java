@@ -20,8 +20,18 @@ public class AnimationHelper {
     }
 
     public static void playAnimation(Player player, String animationKey, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
-        PlayerAnimator.playAnimation(player.level(), player, animationKey, speed, shouldMirror, explicitLayer);
-        PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(animationKey, speed, shouldMirror));
+        playAnimation(player, animationKey, animationKey, speed, shouldMirror, explicitLayer);
+    }
+
+    public static void playAnimation(Player player, String clientAnimationKey, String serverAnimationKey, float speed, boolean shouldMirror) {
+        playAnimation(player, clientAnimationKey, serverAnimationKey, speed, shouldMirror, null);
+    }
+
+    public static void playAnimation(Player player, String clientAnimationKey, String serverAnimationKey, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
+        PlayerAnimator.playAnimation(player.level(), player, clientAnimationKey, speed, shouldMirror, explicitLayer);
+        if (serverAnimationKey != null) {
+            PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(serverAnimationKey, speed, shouldMirror));
+        }
         PlayerHelper.alignPlayerAxis(player);
     }
 

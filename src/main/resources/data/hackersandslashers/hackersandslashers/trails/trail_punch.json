@@ -3,11 +3,11 @@
     {
       "id": "motion",
       "textures": [
-        "hackersandslashers:textures/vfx/trail_smash.png"
+        "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
       ],
       "blendMode": "distortion",
       "easeMode": "fade",
-      "durationMultiplier": 1,
+      "durationMultiplier": 0.5,
       "opacity": 0.125,
       "color": "#ffffff"
     },
@@ -18,7 +18,7 @@
       ],
       "blendMode": "distortion",
       "easeMode": "fade",
-      "durationMultiplier": 1,
+      "durationMultiplier": 0.5,
       "opacity": 0.125,
       "color": "#ffffff"
     }

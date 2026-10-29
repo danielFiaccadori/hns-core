@@ -16,6 +16,7 @@ public class ServerConfig {
     public static final ModConfigSpec.BooleanValue ENABLE_STEALTH_SYSTEM;
     public static final ModConfigSpec.BooleanValue ENABLE_PARRY_SYSTEM;
     public static final ModConfigSpec.BooleanValue ENABLE_BASH_SYSTEM;
+    public static final ModConfigSpec.BooleanValue ENABLE_EXPERIMENTAL_MOB_COMBAT;
 
     // Critical Hit Settings
     public static final ModConfigSpec.BooleanValue DISABLE_DEFAULT_CRITICAL;
@@ -70,6 +71,7 @@ public class ServerConfig {
         ENABLE_STEALTH_SYSTEM = BUILDER.define("enable_stealth_system", true);
         ENABLE_PARRY_SYSTEM = BUILDER.define("enable_parry_system", true);
         ENABLE_BASH_SYSTEM = BUILDER.define("enable_bash_system", true);
+        ENABLE_EXPERIMENTAL_MOB_COMBAT = BUILDER.define("enable_experimental_mob_combat", false);
         BUILDER.pop();
 
         BUILDER.comment("────────────────────────────────────────────────────────────────\n\n" +

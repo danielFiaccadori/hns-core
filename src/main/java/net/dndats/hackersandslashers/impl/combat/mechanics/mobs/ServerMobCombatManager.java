@@ -51,8 +51,14 @@ public class ServerMobCombatManager {
     public static final ThreadLocal<Boolean> ALLOW_VANILLA_ATTACK_SOUND = ThreadLocal.withInitial(() -> false);
     public static final ThreadLocal<Float> CURRENT_MOB_KNOCKBACK_MULTIPLIER = ThreadLocal.withInitial(() -> null);
     
+    /**
+     * Suppresses vanilla mob attack and hurt sounds when custom combat audio is active.
+     */
     @SubscribeEvent
     public static void onPlaySoundAtPosition(PlayLevelSoundEvent.AtPosition event) {
+        if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
+            return;
+        }
         if (SUPPRESS_VANILLA_SOUNDS.get() && (event.getSource() == SoundSource.HOSTILE || event.getSource() == SoundSource.NEUTRAL || event.getSource() == SoundSource.PLAYERS)) {
             if (event.getSound() != null && event.getSound().value() != null) {
                 ResourceLocation loc = event.getSound().value().getLocation();
@@ -69,8 +75,14 @@ public class ServerMobCombatManager {
         }
     }
 
+    /**
+     * Suppresses vanilla entity attack and hurt sounds when custom combat audio is active.
+     */
     @SubscribeEvent
     public static void onPlaySoundAtEntity(PlayLevelSoundEvent.AtEntity event) {
+        if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
+            return;
+        }
         if (SUPPRESS_VANILLA_SOUNDS.get() && (event.getSource() == SoundSource.HOSTILE || event.getSource() == SoundSource.NEUTRAL || event.getSource() == SoundSource.PLAYERS)) {
             if (event.getSound() != null && event.getSound().value() != null) {
                 ResourceLocation loc = event.getSound().value().getLocation();
@@ -91,11 +103,25 @@ public class ServerMobCombatManager {
     private static final Map<Mob, Long> MOB_LAST_ATTACK_TIME = new WeakHashMap<>();
     private static final Map<Mob, Long> MOB_COOLDOWN_EXPIRY = new WeakHashMap<>();
 
+    /**
+     * Evaluates if a mob is actively performing an attack sequence or locked in recovery cooldown.
+     * Returns false if experimental mob combat is disabled in server config.
+     */
     public static boolean isBusy(Mob attacker) {
+        if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
+            return false;
+        }
         return attacker.level().getGameTime() < MOB_COOLDOWN_EXPIRY.getOrDefault(attacker, 0L);
     }
 
+    /**
+     * Schedules a moveset combo attack step for a mob entity.
+     * Bypassed if experimental mob combat is disabled in server config.
+     */
     public static void scheduleAttack(Mob attacker, Entity target, WeaponComboStep step, float defaultAttackRange) {
+        if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
+            return;
+        }
         
         long currentTime = attacker.level().getGameTime();
         int currentStepIndex = MOB_COMBO_STEPS.getOrDefault(attacker, 0);
@@ -181,7 +207,14 @@ public class ServerMobCombatManager {
     
     private static final ResourceLocation MOB_SLOWDOWN_UUID = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "mob_attack_slowdown");
 
+    /**
+     * Schedules a legacy windup ticks attack for a mob entity.
+     * Bypassed if experimental mob combat is disabled in server config.
+     */
     public static void scheduleAttack(Mob attacker, Entity target, int windupTicks, float attackRange) {
+        if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
+            return;
+        }
         DELAYED_ATTACKS.add(new DelayedAttack(attacker, target, windupTicks, windupTicks + 1, windupTicks + 2, attackRange, 1.0f, null, null, null, (float)attacker.getY(), attacker.getYRot(), attacker.getYHeadRot(), attacker.getXRot()));
         long currentTime = attacker.level().getGameTime();
         MOB_LAST_ATTACK_TIME.put(attacker, currentTime);
@@ -229,8 +262,18 @@ public class ServerMobCombatManager {
         return IS_EXECUTING_DELAYED.get();
     }
 
+    /**
+     * Updates active attack timelines, root motion, and mob cooldown expirations each tick.
+     */
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
+            if (!DELAYED_ATTACKS.isEmpty() || !MOB_COOLDOWN_EXPIRY.isEmpty()) {
+                clearMobCombatState();
+            }
+            return;
+        }
+
         if (!MOB_COOLDOWN_EXPIRY.isEmpty()) {
             Iterator<Map.Entry<Mob, Long>> iter = MOB_COOLDOWN_EXPIRY.entrySet().iterator();
             while (iter.hasNext()) {
@@ -651,7 +694,41 @@ public class ServerMobCombatManager {
         }
     }
 
+    /**
+     * Cleans up all pending mob attacks and modifiers when the combat system is disabled.
+     */
+    private static void clearMobCombatState() {
+        for (DelayedAttack attack : DELAYED_ATTACKS) {
+            if (attack.attacker != null && attack.attacker.isAlive()) {
+                AttributeInstance attr = attack.attacker.getAttribute(Attributes.MOVEMENT_SPEED);
+                if (attr != null) {
+                    attr.removeModifier(MOB_SLOWDOWN_UUID);
+                }
+            }
+        }
+        DELAYED_ATTACKS.clear();
+
+        for (Mob mob : MOB_COOLDOWN_EXPIRY.keySet()) {
+            if (mob != null && mob.isAlive()) {
+                AttributeInstance attr = mob.getAttribute(Attributes.MOVEMENT_SPEED);
+                if (attr != null) {
+                    attr.removeModifier(MOB_SLOWDOWN_UUID);
+                }
+            }
+        }
+        MOB_COOLDOWN_EXPIRY.clear();
+        MOB_COMBO_STEPS.clear();
+        MOB_LAST_ATTACK_TIME.clear();
+    }
+
+    /**
+     * Checks if a mob is currently constrained by active root motion rotations.
+     * Returns false if experimental mob combat is disabled in server config.
+     */
     public static boolean isMobUsingRootRotation(Mob mob) {
+        if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
+            return false;
+        }
         for (DelayedAttack attack : DELAYED_ATTACKS) {
             if (attack.attacker == mob && attack.rootMotion != null) {
                 for (AnimationTimelineCache.RootMotionData data : attack.rootMotion.values()) {

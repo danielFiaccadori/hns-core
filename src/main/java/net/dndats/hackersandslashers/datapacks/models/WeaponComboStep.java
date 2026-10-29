@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.datapacks.models;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
 
@@ -37,6 +38,20 @@ public class WeaponComboStep {
     public WeaponTrailOverride trailParticle;
     public Float mobAttackRange;
     public String chargeAnimation;
+    public String chargeAnimationFp;
+
+    /**
+     * Resolves the charge animation based on camera perspective.
+     *
+     * @param isFirstPerson Whether the camera is currently in first-person view.
+     * @return The animation ID to play, falling back to third-person if first-person is not defined.
+     */
+    public String getChargeAnimation(boolean isFirstPerson) {
+        if (isFirstPerson) {
+            return chargeAnimationFp;
+        }
+        return chargeAnimation;
+    }
 
     // Power Attack / Grapple Attack specific attributes
     // chargeSound, releaseSound are now migrated to sounds map
@@ -117,7 +132,19 @@ public class WeaponComboStep {
         if (obj.has("attack_range")) step.mobAttackRange = obj.get("attack_range").getAsFloat();
         else if (obj.has("mobAttackRange")) step.mobAttackRange = obj.get("mobAttackRange").getAsFloat();
         
-        if (obj.has("charge_animation")) step.chargeAnimation = obj.get("charge_animation").getAsString();
+        if (obj.has("charge_animation")) {
+            JsonElement chargeElem = obj.get("charge_animation");
+            if (chargeElem.isJsonPrimitive()) {
+                step.chargeAnimation = chargeElem.getAsString();
+            } else if (chargeElem.isJsonObject()) {
+                JsonObject chargeObj = chargeElem.getAsJsonObject();
+                if (chargeObj.has("third_person")) step.chargeAnimation = chargeObj.get("third_person").getAsString();
+                if (chargeObj.has("first_person")) step.chargeAnimationFp = chargeObj.get("first_person").getAsString();
+            }
+        }
+        if (obj.has("charge_animation_fp")) {
+            step.chargeAnimationFp = obj.get("charge_animation_fp").getAsString();
+        }
         
         if (obj.has("chargeSound")) {
             java.util.List<SoundLayer> chargeSounds = step.sounds.computeIfAbsent("charge", k -> new java.util.ArrayList<>());

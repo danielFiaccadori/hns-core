@@ -17,13 +17,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
 import java.util.List;
 
 @Mixin(LookControl.class)
 public abstract class LookControlMixin {
+
+    /**
+     * Prevents default look control tick updates when the mob is locked by root rotation or active animation timelines.
+     */
     @Inject(method = "tick()V", at = @At("HEAD"), cancellable = true)
     private void HnS$onTick(CallbackInfo ci) {
-        if (net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager.isMobUsingRootRotation(mob)) {
+        if (ServerMobCombatManager.isMobUsingRootRotation(mob)) {
             ci.cancel();
         } else if (mob.getPersistentData().getBoolean("HnS_RootRotating")) {
             ci.cancel();

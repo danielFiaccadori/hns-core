@@ -194,30 +194,57 @@ public class TrailColor {
         return p;
     }
 
+    /**
+     * @return Gradient rotation angle in degrees.
+     */
     public float getGradientRotation() {
         return gradientRotation;
     }
 
+    /**
+     * @return Normalized time keyframe.
+     */
     public Float getTime() {
         return time;
     }
 
+    /**
+     * @param time The keyframe timestamp.
+     */
     public void setTime(Float time) {
         this.time = time;
     }
 
+    /**
+     * @return The next color keyframe.
+     */
     public TrailColor getNext() {
         return next;
     }
 
+    /**
+     * @param next The next color keyframe.
+     */
     public void setNext(TrailColor next) {
         this.next = next;
     }
 
+    /**
+     * @return The explicit stop positions between 0.0 and 1.0.
+     */
+    public List<Float> getPositions() {
+        return positions;
+    }
+
+    /**
+     * Deserializes a TrailColor tree from JSON.
+     *
+     * @param element The source JSON element.
+     * @return The parsed root TrailColor.
+     */
     public static TrailColor fromJson(JsonElement element) {
         TrailColor root = parseNode(element);
 
-        // Post-process to assign missing times linearly
         int totalNodes = 0;
         TrailColor current = root;
         while (current != null) {
@@ -242,8 +269,15 @@ public class TrailColor {
         return root;
     }
 
+    /**
+     * Parses a single color node in the keyframe chain.
+     *
+     * @param element Source JSON element.
+     * @return The parsed TrailColor node.
+     */
     private static TrailColor parseNode(JsonElement element) {
         List<Integer> parsedColors = new ArrayList<>();
+        List<Float> positions = new ArrayList<>();
         float rotation = 0f;
         Float time = null;
         TrailColor next = null;
@@ -263,16 +297,49 @@ public class TrailColor {
                 if (colorsElement.isJsonArray()) {
                     JsonArray array = colorsElement.getAsJsonArray();
                     for (JsonElement e : array) {
-                        parsedColors.add(parseColor(e.getAsString()));
+                        if (e.isJsonArray()) {
+                            JsonArray pair = e.getAsJsonArray();
+                            parsedColors.add(parseColor(pair.get(0).getAsString()));
+                            if (pair.size() > 1) {
+                                float val = pair.get(1).getAsFloat();
+                                if (val > 1.0f) val /= 100.0f;
+                                positions.add(val);
+                            }
+                        } else {
+                            String str = e.getAsString();
+                            if (str.contains(" ")) {
+                                String[] parts = str.trim().split("\\s+");
+                                parsedColors.add(parseColor(parts[0]));
+                                if (parts.length > 1) {
+                                    String stopStr = parts[1].replace("%", "");
+                                    try {
+                                        float val = Float.parseFloat(stopStr);
+                                        if (val > 1.0f || parts[1].contains("%")) val /= 100.0f;
+                                        positions.add(val);
+                                    } catch (NumberFormatException ignored) {}
+                                }
+                            } else {
+                                parsedColors.add(parseColor(str));
+                            }
+                        }
                     }
                 } else if (colorsElement.isJsonPrimitive()) {
                     parsedColors.add(parseColor(colorsElement.getAsString()));
+                }
+            }
+            if (obj.has("positions") && obj.get("positions").isJsonArray()) {
+                positions.clear();
+                for (JsonElement p : obj.getAsJsonArray("positions")) {
+                    float val = p.getAsFloat();
+                    if (val > 1.0f) val /= 100.0f;
+                    positions.add(val);
                 }
             }
             if (obj.has("colorModifier")) {
                 JsonObject modObj = obj.getAsJsonObject("colorModifier");
                 String type = modObj.has("type") ? modObj.get("type").getAsString().toUpperCase() : "HSL";
                 List<float[]> mods = new ArrayList<>();
+                boolean hasModifierStops = false;
                 if (modObj.has("modifiers") && modObj.get("modifiers").isJsonArray()) {
                     JsonArray modsArr = modObj.getAsJsonArray("modifiers");
                     for (JsonElement e : modsArr) {
@@ -281,7 +348,24 @@ public class TrailColor {
                             float p1 = comp.size() > 0 ? comp.get(0).getAsFloat() : 1.0f;
                             float p2 = comp.size() > 1 ? comp.get(1).getAsFloat() : 1.0f;
                             float p3 = comp.size() > 2 ? comp.get(2).getAsFloat() : 1.0f;
-                            mods.add(new float[]{p1, p2, p3});
+                            if (comp.size() > 3) {
+                                float p4 = comp.get(3).getAsFloat();
+                                if (p4 > 1.0f) p4 /= 100.0f;
+                                mods.add(new float[]{p1, p2, p3, p4});
+                                hasModifierStops = true;
+                            } else {
+                                mods.add(new float[]{p1, p2, p3});
+                            }
+                        }
+                    }
+                }
+                if (hasModifierStops && positions.isEmpty()) {
+                    for (int i = 0; i < mods.size(); i++) {
+                        float[] m = mods.get(i);
+                        if (m.length > 3) {
+                            positions.add(m[3]);
+                        } else {
+                            positions.add(mods.size() <= 1 ? 0.0f : (float) i / (mods.size() - 1));
                         }
                     }
                 }
@@ -302,19 +386,24 @@ public class TrailColor {
         }
 
         if (parsedColors.isEmpty() && colorModifier == null) {
-            parsedColors.add(-1); // Default indicator to use weapon base color
+            parsedColors.add(-1);
         }
         
-        // Limit to 5 colors max as requested
         if (parsedColors.size() > 5) {
             parsedColors = parsedColors.subList(0, 5);
         }
         
-        return new TrailColor(parsedColors, rotation, time, next, colorModifier);
+        return new TrailColor(parsedColors, rotation, time, next, colorModifier, positions);
     }
 
+    /**
+     * Parses a hex color string or "base" indicator.
+     *
+     * @param hex The hex string (e.g. "#FF0000", "FF0000", or "base").
+     * @return The parsed RGB integer, or -1 for weapon base color.
+     */
     private static int parseColor(String hex) {
-        if (hex == null) return -1;
+        if (hex == null || "base".equalsIgnoreCase(hex)) return -1;
         if (hex.startsWith("#")) hex = hex.substring(1);
         try {
             return Integer.parseInt(hex, 16);

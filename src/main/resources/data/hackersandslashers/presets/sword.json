@@ -244,7 +244,10 @@
                     "onPowerAttack": {
                         "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_sword_thrust",
-                        "charge_animation": "hackersandslashers:hns_sword_power_attack_charge",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_sword_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_sword_power_attack_charge_fp"
+                        },
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -285,7 +288,10 @@
                     "onPowerAttack": {
                         "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_sword_thrust",
-                        "charge_animation": "hackersandslashers:hns_sword_power_attack_charge",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_sword_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_sword_power_attack_charge_fp"
+                        },
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -328,7 +334,10 @@
                     "onPowerAttack": {
                         "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_sword_thrust",
-                        "charge_animation": "hackersandslashers:hns_sword_power_attack_charge",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_sword_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_sword_power_attack_charge_fp"
+                        },
                         "damage_multiplier": "2.0",
                         "used_hand": "RIGHT",
                         "attackMovespeedReduction": {
@@ -369,7 +378,10 @@
                     "onPowerAttack": {
                         "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
-                        "charge_animation": "hackersandslashers:hns_sword_power_attack_charge",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_sword_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_sword_power_attack_charge_fp"
+                        },
                         "damage_multiplier": "2.0",
                         "used_hand": "LEFT",
                         "attackMovespeedReduction": {

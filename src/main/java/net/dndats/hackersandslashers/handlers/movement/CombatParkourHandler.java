@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.handlers.movement;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.client.utils.SpamTracker;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState;
@@ -27,6 +28,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 import java.util.List;
@@ -250,6 +252,21 @@ public class CombatParkourHandler {
                     CombatParkourManager.triggerDash(player);
                 }
             }
+        }
+
+        @SubscribeEvent
+        public static void onRenderLevel(RenderLevelStageEvent event) {
+            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null) return;
+
+            RollVfxManager.render(
+                    event.getPoseStack(),
+                    mc.renderBuffers().bufferSource(),
+                    event.getCamera(),
+                    event.getPartialTick().getGameTimeDeltaPartialTick(true)
+            );
         }
     }
 }
