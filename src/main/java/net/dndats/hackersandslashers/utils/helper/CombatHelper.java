@@ -132,7 +132,7 @@ public class CombatHelper {
         if (state.isRolling) {
             if (state.rollStartTick == -1) return false;
             int elapsed = player.tickCount - state.rollStartTick;
-            return elapsed >= 6;
+            return elapsed >= 5;
         }
         if (state.isDashing) {
             if (state.dashStartTick == -1) return false;

@@ -43,6 +43,10 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 
+/**
+ * Client debug rendering manager providing visual wireframe overlays for weapon collision capsules,
+ * oriented bounding boxes (OBBs), lines, mob vision radii, and threat targeting lines.
+ */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class DebugManager {
 
@@ -50,7 +54,8 @@ public class DebugManager {
     private static final List<DebugQuad> ACTIVE_QUADS = new ArrayList<>();
     private static final List<DebugOBB> ACTIVE_OBBS = new ArrayList<>();
     private static final List<DebugLine> ACTIVE_LINES = new ArrayList<>();
-    private static DebugCapsule currentCapsule = null;
+    private static DebugCapsule currentMainCapsule = null;
+    private static DebugCapsule currentOffCapsule = null;
 
     private static class DebugQuad {
         Vector3f p1, p2, p3, p4;
@@ -95,11 +100,28 @@ public class DebugManager {
     }
     
     public static void setCurrentCapsule(Vector3f p1, Vector3f p2, float radius) {
-        currentCapsule = new DebugCapsule(p1, p2, radius, 0);
+        setCurrentCapsule(p1, p2, radius, false);
+    }
+
+    public static void setCurrentCapsule(Vector3f p1, Vector3f p2, float radius, boolean isLeftHand) {
+        if (isLeftHand) {
+            currentOffCapsule = new DebugCapsule(p1, p2, radius, 0);
+        } else {
+            currentMainCapsule = new DebugCapsule(p1, p2, radius, 0);
+        }
     }
     
     public static void clearCurrentCapsule() {
-        currentCapsule = null;
+        currentMainCapsule = null;
+        currentOffCapsule = null;
+    }
+
+    public static void clearCurrentCapsule(boolean isLeftHand) {
+        if (isLeftHand) {
+            currentOffCapsule = null;
+        } else {
+            currentMainCapsule = null;
+        }
     }
 
     /**
@@ -398,8 +420,11 @@ public class DebugManager {
                     drawLine(poseStack, bufferSource, line);
                 }
                 
-                if (currentCapsule != null) {
-                    drawCapsule(poseStack, bufferSource, currentCapsule);
+                if (currentMainCapsule != null) {
+                    drawCapsule(poseStack, bufferSource, currentMainCapsule);
+                }
+                if (currentOffCapsule != null) {
+                    drawCapsule(poseStack, bufferSource, currentOffCapsule);
                 }
 
                 poseStack.popPose();

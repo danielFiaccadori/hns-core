@@ -133,7 +133,7 @@ public class PlayerAttackMixin {
     private void hns$chooseAttackHand(Entity target, CallbackInfo ci) {
         Player player = (Player)(Object)this;
 
-        boolean useOffhand = PlayerHelper.wasLastAttackLeftHanded(player);
+        boolean useOffhand = AttackContext.isHitboxAttack() ? AttackContext.isOffhand() : PlayerHelper.wasLastAttackLeftHanded(player);
 
         ItemStack usedItem = useOffhand ? player.getOffhandItem() : player.getMainHandItem();
 

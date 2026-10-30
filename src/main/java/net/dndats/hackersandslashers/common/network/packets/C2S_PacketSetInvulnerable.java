@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.effects.afterimage.AfterimageManager;
 import net.dndats.hackersandslashers.common.data.IsInvulnerableData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.utils.TickScheduler;
@@ -72,6 +73,9 @@ public record C2S_PacketSetInvulnerable(IsInvulnerableData data, int duration) i
             var invulnerableData = player.getData(ModDataAttachments.IS_INVULNERABLE);
             invulnerableData.deserializeNBT(player.registryAccess(), message.data().serializeNBT(player.registryAccess()));
             player.setData(ModDataAttachments.IS_INVULNERABLE, invulnerableData);
+            if (!message.data().getIsInvulnerable()) {
+                AfterimageManager.stopTracking(player);
+            }
         }
     }
 

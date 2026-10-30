@@ -42,8 +42,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -129,7 +132,16 @@ public class BladeTracker {
         return TrailRenderingHelper.getCachedTrailParticle();
     }
 
-    private static final Set<Integer> hitEntities = new HashSet<>();
+    private static final Set<Integer> hitEntitiesMain = new HashSet<>();
+    private static final Set<Integer> hitEntitiesOff = new HashSet<>();
+
+    private record BladeHitContact(
+            Entity entity,
+            Vec3 hitPos,
+            Vector3f lastTip,
+            Vector3f currentBase,
+            Vector3f currentTip
+    ) {}
 
     private static void captureRotation(Player player) {
         if (player == null) return;
@@ -244,7 +256,8 @@ public class BladeTracker {
 
         PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(true, PlayerHelper.wasLastAttackLeftHanded(player), currentDirection, currentShape));
 
-        hitEntities.clear();
+        hitEntitiesMain.clear();
+        hitEntitiesOff.clear();
         hasHitGround = false;
         soundedBlocks.clear();
         cutCobwebs.clear();
@@ -308,13 +321,15 @@ public class BladeTracker {
         currentTipOff = null;
         lockedDirection = SwingDirection.ANY;
         soundedBlocks.clear();
+        hitEntitiesMain.clear();
+        hitEntitiesOff.clear();
         TrailSystem.sealSurfaceTrail();
         DebugManager.clearCurrentCapsule();
         PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(false, false, currentDirection, currentShape));
     }
 
     /**
-     * Forces the attack to stop immediately, (use for when the player gets staggered or cancelled, needded to create an special method for forcing)
+     * Forces the attack to stop immediately (used when the player gets staggered or cancelled).
      */
     public static void forceStopAttack() {
         stopAttackWindow();
@@ -335,22 +350,51 @@ public class BladeTracker {
         ANY
     }
 
+    /**
+     * Updates swept blade collision for all active hands during the current render frame.
+     *
+     * @param player The local attacking player.
+     * @param partialTick Frame delta partial tick.
+     */
     public static void update(Player player, float partialTick) {
         if (!isHitboxActive) return;
 
+        Map<Integer, BladeHitContact> mainHits = null;
         if (lastBaseMain != null && lastTipMain != null && currentBaseMain != null && currentTipMain != null) {
-            processBladeCollision(player, lastBaseMain, lastTipMain, currentBaseMain, currentTipMain, false);
+            mainHits = processBladeCollision(player, lastBaseMain, lastTipMain, currentBaseMain, currentTipMain, false);
         }
 
+        Map<Integer, BladeHitContact> offHits = null;
         if (lastBaseOff != null && lastTipOff != null && currentBaseOff != null && currentTipOff != null) {
-            processBladeCollision(player, lastBaseOff, lastTipOff, currentBaseOff, currentTipOff, true);
+            offHits = processBladeCollision(player, lastBaseOff, lastTipOff, currentBaseOff, currentTipOff, true);
         }
+
+        processFrameHits(player, mainHits, offHits);
     }
 
-    private static void processBladeCollision(Player player, Vector3f lastBase, Vector3f lastTip, Vector3f currentBase, Vector3f currentTip, boolean isLeftHand) {
-        if (currentShape == HitType.ON_HIT) return;
+    /**
+     * Detects blade capsule collisions for a specific hand against blocks and living entities.
+     *
+     * @param player The local attacking player.
+     * @param lastBase Weapon base in the previous frame.
+     * @param lastTip Weapon tip in the previous frame.
+     * @param currentBase Weapon base in the current frame.
+     * @param currentTip Weapon tip in the current frame.
+     * @param isLeftHand Whether the offhand weapon is being evaluated.
+     * @return Map of target entity IDs to their contact information.
+     */
+    private static Map<Integer, BladeHitContact> processBladeCollision(
+            Player player,
+            Vector3f lastBase,
+            Vector3f lastTip,
+            Vector3f currentBase,
+            Vector3f currentTip,
+            boolean isLeftHand
+    ) {
+        if (currentShape == HitType.ON_HIT) return Collections.emptyMap();
 
-        AABB attackBox = CollisionCapsuleMathHelper.calculateSweptBoundingBox(lastBase, lastTip, currentBase, currentTip);
+        Vector3f pivot = new Vector3f((float) player.getX(), (float) player.getY() + player.getEyeHeight() - 0.2f, (float) player.getZ());
+        AABB attackBox = CollisionCapsuleMathHelper.calculateSweptBoundingBox(lastBase, lastTip, currentBase, currentTip, pivot, isDetached);
         checkBlockCollisions(player, isLeftHand, attackBox, currentShape, lastBase, lastTip, currentBase, currentTip);
 
         float capsuleRadius = 0.3f;
@@ -366,10 +410,9 @@ public class BladeTracker {
         );
 
         if (ClientConfig.DEBUG_MOB_DETECTION.get()) {
-            DebugManager.setCurrentCapsule(currentBase, currentTip, capsuleRadius);
+            DebugManager.setCurrentCapsule(currentBase, currentTip, capsuleRadius, isLeftHand);
         }
 
-        Vector3f pivot = new Vector3f((float) player.getX(), (float) player.getY() + player.getEyeHeight() - 0.2f, (float) player.getZ());
         Predicate<Vector3f> losValidator = sphereCenter -> {
             BlockHitResult blockHit = player.level().clip(
                 new ClipContext(
@@ -383,8 +426,11 @@ public class BladeTracker {
             return blockHit.getType() != HitResult.Type.BLOCK;
         };
 
+        Set<Integer> alreadyHit = isLeftHand ? hitEntitiesOff : hitEntitiesMain;
+        Map<Integer, BladeHitContact> hits = new HashMap<>();
+
         for (Entity candidate : candidates) {
-            if (hitEntities.contains(candidate.getId())) continue;
+            if (alreadyHit.contains(candidate.getId())) continue;
 
             AABB targetBox = candidate.getBoundingBox();
             Optional<Vec3> hitResult = CollisionCapsuleMathHelper.sweepCapsuleAgainstAABB(
@@ -392,18 +438,113 @@ public class BladeTracker {
             );
 
             if (hitResult.isPresent()) {
-                Vec3 exactHitPos = hitResult.get();
-                hitEntities.add(candidate.getId());
-                candidate.invulnerableTime = 0;
-                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(candidate.getId(), isCurrentAttackPower, currentPowerAttackMultiplier, true, exactHitPos.x, exactHitPos.y, exactHitPos.z, currentShape, 0, 0, 0, currentImpactSounds));
+                hits.put(candidate.getId(), new BladeHitContact(candidate, hitResult.get(), lastTip, currentBase, currentTip));
+            }
+        }
 
-                TrailRenderingHelper.renderImpactTrail(player, candidate, exactHitPos, lastTip, currentBase, currentTip, isLeftHand);
+        return hits;
+    }
 
-                if (OnHitEffectManager.getCollisionModifier(player) == OnHitEffectManager.CollisionModifierType.SOLID) {
-                    player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
-                    player.hasImpulse = true;
-                    OnHitEffectManager.clearCollisionModifier(player);
-                }
+    /**
+     * Resolves detected hits across both hands, merging simultaneous dual contacts into a single packet
+     * and dispatching independent packets for sequential or single-handed contacts.
+     *
+     * @param player The local attacking player.
+     * @param mainHits Contacts detected by the main-hand weapon in this frame.
+     * @param offHits Contacts detected by the offhand weapon in this frame.
+     */
+    private static void processFrameHits(
+            Player player,
+            Map<Integer, BladeHitContact> mainHits,
+            Map<Integer, BladeHitContact> offHits
+    ) {
+        if ((mainHits == null || mainHits.isEmpty()) && (offHits == null || offHits.isEmpty())) {
+            return;
+        }
+
+        Set<Integer> allTargetIds = new HashSet<>();
+        if (mainHits != null) allTargetIds.addAll(mainHits.keySet());
+        if (offHits != null) allTargetIds.addAll(offHits.keySet());
+
+        for (int targetId : allTargetIds) {
+            BladeHitContact mainContact = mainHits != null ? mainHits.get(targetId) : null;
+            BladeHitContact offContact = offHits != null ? offHits.get(targetId) : null;
+
+            if (mainContact != null && offContact != null) {
+                hitEntitiesMain.add(targetId);
+                hitEntitiesOff.add(targetId);
+
+                Entity victim = mainContact.entity();
+                victim.invulnerableTime = 0;
+                Vec3 hitPos = mainContact.hitPos();
+
+                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
+                        victim.getId(),
+                        isCurrentAttackPower,
+                        currentPowerAttackMultiplier,
+                        true,
+                        hitPos.x,
+                        hitPos.y,
+                        hitPos.z,
+                        currentShape,
+                        0, 0, 0,
+                        currentImpactSounds,
+                        true,
+                        false
+                ));
+
+                TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false);
+                TrailRenderingHelper.renderImpactTrail(player, victim, offContact.hitPos(), offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), true);
+            } else if (mainContact != null) {
+                hitEntitiesMain.add(targetId);
+                Entity victim = mainContact.entity();
+                victim.invulnerableTime = 0;
+                Vec3 hitPos = mainContact.hitPos();
+
+                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
+                        victim.getId(),
+                        isCurrentAttackPower,
+                        currentPowerAttackMultiplier,
+                        true,
+                        hitPos.x,
+                        hitPos.y,
+                        hitPos.z,
+                        currentShape,
+                        0, 0, 0,
+                        currentImpactSounds,
+                        false,
+                        false
+                ));
+
+                TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false);
+            } else if (offContact != null) {
+                hitEntitiesOff.add(targetId);
+                Entity victim = offContact.entity();
+                victim.invulnerableTime = 0;
+                Vec3 hitPos = offContact.hitPos();
+
+                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
+                        victim.getId(),
+                        isCurrentAttackPower,
+                        currentPowerAttackMultiplier,
+                        true,
+                        hitPos.x,
+                        hitPos.y,
+                        hitPos.z,
+                        currentShape,
+                        0, 0, 0,
+                        currentImpactSounds,
+                        false,
+                        true
+                ));
+
+                TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), true);
+            }
+
+            if (OnHitEffectManager.getCollisionModifier(player) == OnHitEffectManager.CollisionModifierType.SOLID) {
+                player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
+                player.hasImpulse = true;
+                OnHitEffectManager.clearCollisionModifier(player);
             }
         }
     }

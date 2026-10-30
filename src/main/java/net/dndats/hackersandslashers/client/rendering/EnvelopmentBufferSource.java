@@ -1,15 +1,19 @@
 package net.dndats.hackersandslashers.client.rendering;
 
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.LinkedHashMap;
+import java.util.SequencedMap;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
+import net.dndats.hackersandslashers.mixin.accessor.BufferSourceAccessor;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * MultiBufferSource wrapper that intercepts item model buffer requests and returns
- * an {@link EnvelopmentVertexConsumer} to render the envelopment overlay concurrently.
+ * an EnvelopmentVertexConsumer to record the envelopment overlay into the primary buffer source.
  */
 public class EnvelopmentBufferSource implements MultiBufferSource {
 
@@ -40,13 +44,40 @@ public class EnvelopmentBufferSource implements MultiBufferSource {
         this.g = g;
         this.b = b;
         this.a = a;
+
+        ensureFixedBuffer(delegate, envelopmentRenderType);
+    }
+
+    private static void ensureFixedBuffer(MultiBufferSource bufferSource, RenderType renderType) {
+        MultiBufferSource current = bufferSource;
+        while (current instanceof EnvelopmentBufferSource env) {
+            current = env.delegate;
+        }
+        if (current instanceof MultiBufferSource.BufferSource bs) {
+            try {
+                SequencedMap<RenderType, ByteBufferBuilder> fixed = ((BufferSourceAccessor) bs).getFixedBuffers();
+                if (!fixed.containsKey(renderType)) {
+                    SequencedMap<RenderType, ByteBufferBuilder> copy = new LinkedHashMap<>(fixed);
+                    copy.put(renderType, new ByteBufferBuilder(256 * 1024));
+                    ((BufferSourceAccessor) bs).setFixedBuffers(copy);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    public MultiBufferSource getDelegate() {
+        return delegate;
+    }
+
+    public RenderType getEnvelopmentRenderType() {
+        return envelopmentRenderType;
     }
 
     @Override
     public @NotNull VertexConsumer getBuffer(@NotNull RenderType type) {
         VertexConsumer base = delegate.getBuffer(type);
 
-        // Only wrap quad consumers matching standard item/entity models, avoiding duplicate glints/crumblings
         if (type.format() == DefaultVertexFormat.NEW_ENTITY) {
             String name = type.toString().toLowerCase();
             if (!name.contains("glint") && !name.contains("envelopment") && !name.contains("crumbling")) {
@@ -56,5 +87,8 @@ public class EnvelopmentBufferSource implements MultiBufferSource {
         }
 
         return base;
+    }
+
+    public void drawAndClose() {
     }
 }

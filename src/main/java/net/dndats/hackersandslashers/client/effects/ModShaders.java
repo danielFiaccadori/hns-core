@@ -55,4 +55,15 @@ public class ModShaders {
     public static ShaderInstance getCritGlowShader() {
         return critGlowShader;
     }
+
+    private static ShaderInstance afterimageGlowShader;
+
+    public static void setAfterimageGlowShader(ShaderInstance shader) {
+        afterimageGlowShader = shader;
+    }
+
+    @Nullable
+    public static ShaderInstance getAfterimageGlowShader() {
+        return afterimageGlowShader;
+    }
 }

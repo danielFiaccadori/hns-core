@@ -1,9 +1,7 @@
 {
-  "id": "hackersandslashers:sharpness",
   "layers": [
     {
-      "id": "sharpness_overlay",
-      "condition": "minecraft:sharpness",
+      "id": "glint_overlay",
       "textures": [
         "hackersandslashers:textures/vfx/sharpness_envelopment.png"
       ],
@@ -11,9 +9,9 @@
       "durationMultiplier": 1.0,
       "opacity": 1.0,
       "animation": {
-        "columns": 3,
-        "rows": 3,
-        "totalFrames": 7,
+        "columns": 5,
+        "rows": 4,
+        "totalFrames": 19,
         "interpolate": false
       },
       "color": {

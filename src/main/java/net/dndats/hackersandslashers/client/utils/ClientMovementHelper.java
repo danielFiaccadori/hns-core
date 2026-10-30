@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.client.utils;
 
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.player.Player;
+import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable;
-import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,6 +14,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 
 @OnlyIn(Dist.CLIENT)
 public class ClientMovementHelper {
@@ -48,24 +50,31 @@ public class ClientMovementHelper {
     }
 
     /**
-     * Aplica um impulso ao jogador e aciona todos os efeitos visuais associados a dashes rápidos
-     * (Dash Tilt da câmera, partículas POOF, SpeedLines).
+     * Applies an impulse to the player and triggers all associated dash visual effects
+     * (camera dash tilt, action smoke particles, speed lines, and procedural animation timers).
      *
-     * @param player O jogador local.
-     * @param impulse O vetor de impulso.
-     * @param isInvulnerable Se deve aplicar invulnerabilidade (em ticks).
-     * @param invulnDuration Duração da invulnerabilidade em ticks.
-     * @param spawnSpeedLines Se deve spawnar speedlines na tela (apenas em primeira pessoa).
+     * @param player The local player.
+     * @param impulse The impulse vector.
+     * @param isInvulnerable Whether to grant invulnerability (in ticks).
+     * @param invulnDuration Invulnerability duration in ticks.
+     * @param spawnSpeedLines Whether to spawn speedlines on screen (first-person only).
      */
     public static void applyDashEffects(Player player, Vec3 impulse, boolean isInvulnerable, int invulnDuration, boolean spawnSpeedLines) {
         if (player == null) return;
         Minecraft mc = Minecraft.getInstance();
 
-        // 1. Aplica o Impulso
+        // 1. Apply Impulse
         player.setDeltaMovement(impulse);
         player.hasImpulse = true;
 
-        // 2. Partícula POOF (Explosão de fumaça simulando força/velocidade)
+        // 2. Trigger Procedural Dash Leg Timer
+        ClientCombatState state = ComboManager.getState(player);
+        if (state != null) {
+            state.proceduralDashLegTicks = 8;
+            state.proceduralDashLegMaxTicks = 8;
+        }
+
+        // 3. Smoke Particles (Explosion simulating momentum/speed)
         for (int i = 0; i < 5; i++) {
             double offsetX = (mc.level.random.nextDouble() - 0.5) * 0.4;
             double offsetY = (mc.level.random.nextDouble() - 0.5) * 0.4;
@@ -79,12 +88,12 @@ public class ClientMovementHelper {
             );
         }
 
-        // 3. Speed Lines (Se em primeira pessoa e habilitado via parâmetro)
+        // 4. Speed Lines (If first-person and enabled via parameter)
         if (spawnSpeedLines && mc.options.getCameraType().isFirstPerson()) {
             SpeedLineRenderer.triggerSpeedLines(15);
         }
 
-        // 4. Dash Tilt (Calcula roll e pitch baseado na direção do input do jogador)
+        // 5. Dash Tilt (Calculate roll and pitch based on player input direction)
         boolean up = mc.options.keyUp.isDown();
         boolean down = mc.options.keyDown.isDown();
         boolean left = mc.options.keyLeft.isDown();
@@ -96,18 +105,21 @@ public class ClientMovementHelper {
         float rollDir = -strafe;
         float pitchDir = forward;
         
-        // Se o jogador não estiver apertando nada (ex: Bash estacionário ou pulo), força um pitch dip pra frente
+        // If the player is not pressing directional keys, default to a forward pitch dip
         if (Math.abs(rollDir) < 0.01f && Math.abs(pitchDir) < 0.01f) {
             pitchDir = 1f;
         }
         
         CameraEffects.triggerDashTilt(rollDir, pitchDir);
 
-        // 5. Invulnerabilidade
+        // 6. Invulnerability
         if (isInvulnerable && invulnDuration > 0) {
-            var invData = player.getData(ModDataAttachments.IS_INVULNERABLE);
-            invData.setInvulnerable(true);
-            PacketDistributor.sendToServer(new C2S_PacketSetInvulnerable(invData, invulnDuration));
+            PlayerHelper.setInvulnerable(player, invulnDuration);
+        }
+
+        // 7. Sprint VFX (Spawns ground spikes/dust trail when sprinting)
+        if (player.isSprinting()) {
+            RollVfxManager.startRoll(player, impulse);
         }
     }
 }

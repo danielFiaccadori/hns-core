@@ -36,6 +36,7 @@
   "client": [
     "CancelVanillaAttackMixin",
     "LivingEntityRendererMixin",
+    "accessor.BufferSourceAccessor",
     "accessor.CompositeRenderTypeAccessor",
     "accessor.CompositeStateAccessor",
     "accessor.PostChainAccessor",

@@ -50,6 +50,11 @@ public class ItemInHandRendererMixin {
         return EnvelopmentRenderHelper.wrapBufferIfNeeded(entity, stack, isLeftHand, buffer);
     }
 
+    @Inject(method = "renderItem", at = @At("RETURN"))
+    private void HnS$finishEnvelopmentBuffer(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, boolean isLeftHand, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+        EnvelopmentRenderHelper.finishRender();
+    }
+
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void HnS$captureWeaponPosition(LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, boolean isLeftHand, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
         

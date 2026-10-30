@@ -372,8 +372,8 @@
 							"vector": [-95.0494, 5.29, 36.79]
 						},
 						"1.0": {
-							"vector": [-74.8337, 20.1941, 37.2471],
-							"easing": "easeInOutBack"
+							"vector": [-49.8337, 10.1941, 74.7471],
+							"easing": "easeOutQuart"
 						}
 					},
 					"position": {
@@ -406,8 +406,8 @@
 							"vector": [-5, 0, 0]
 						},
 						"1.0": {
-							"vector": [22.5, 0, 0],
-							"easing": "easeInOutBack"
+							"vector": [21.2677, -7.5207, 18.5859],
+							"easing": "easeOutQuart"
 						}
 					},
 					"position": {

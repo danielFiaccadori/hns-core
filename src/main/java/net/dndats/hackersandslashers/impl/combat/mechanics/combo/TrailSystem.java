@@ -1350,6 +1350,8 @@ public class TrailSystem {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             currentRenderFrame++;
             if (currentRenderFrame % 2000 == 0) lastRecordFrame.clear();
+            DistortionDirectMeshHelper.clear();
+            DistortionDirectMeshHelper.setFrameModelView(event.getModelViewMatrix());
         }
 
         boolean shadersActive = DistortionFrameBufferHelper.isExternalShaderPackActive();
@@ -1363,7 +1365,6 @@ public class TrailSystem {
 
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
 
-        DistortionDirectMeshHelper.clear();
         DistortionDirectMeshHelper.setFrameModelView(event.getModelViewMatrix());
 
         Minecraft mc = Minecraft.getInstance();

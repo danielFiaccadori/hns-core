@@ -278,6 +278,13 @@
                         },
                         "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
                             "onAttackRelease": {
                                 "applyImpulse": {
                                     "xyz": [
@@ -318,6 +325,13 @@
                         },
                         "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
                             "onAttackRelease": {
                                 "applyImpulse": {
                                     "xyz": [
@@ -351,7 +365,10 @@
                     "onPowerAttack": {
                         "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
-                        "charge_animation": "hackersandslashers:charge_double_handed_backwards",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_dagger_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_dagger_power_attack_charge_fp"
+                        },
                         "used_hand": "BOTH",
                         "damage_multiplier": 3,
                         "attackMovespeedReduction": {
@@ -361,6 +378,13 @@
                         },
                         "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
                             "onAttackRelease": {
                                 "applyImpulse": {
                                     "xyz": [
@@ -392,7 +416,10 @@
                     "onPowerAttack": {
                         "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
-                        "charge_animation": "hackersandslashers:charge_double_handed_backwards",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_dagger_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_dagger_power_attack_charge_fp"
+                        },
                         "used_hand": "BOTH",
                         "damage_multiplier": 3,
                         "attackMovespeedReduction": {
@@ -402,6 +429,13 @@
                         },
                         "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
                             "onAttackRelease": {
                                 "applyImpulse": {
                                     "xyz": [
@@ -433,7 +467,10 @@
                     "onPowerAttack": {
                         "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
-                        "charge_animation": "hackersandslashers:charge_double_handed_backwards",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_dagger_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_dagger_power_attack_charge_fp"
+                        },
                         "used_hand": "BOTH",
                         "damage_multiplier": 3,
                         "attackMovespeedReduction": {
@@ -443,6 +480,13 @@
                         },
                         "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
                             "onAttackRelease": {
                                 "applyImpulse": {
                                     "xyz": [
@@ -474,7 +518,10 @@
                     "onPowerAttack": {
                         "energyCost": 2.0,
                         "attack": "hackersandslashers:hnsattack_double_handed_stab",
-                        "charge_animation": "hackersandslashers:charge_double_handed_backwards",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_dagger_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_dagger_power_attack_charge_fp"
+                        },
                         "used_hand": "BOTH",
                         "damage_multiplier": 3,
                         "attackMovespeedReduction": {
@@ -484,6 +531,13 @@
                         },
                         "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
                             "onAttackRelease": {
                                 "applyImpulse": {
                                     "xyz": [

@@ -41,6 +41,8 @@ import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.ParryHitManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
+import net.dndats.hackersandslashers.client.effects.afterimage.AfterimageManager;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.client.viewport.DamageIndicatorRenderer;
 import net.dndats.hackersandslashers.client.viewport.HealthIndicatorRenderer;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
@@ -114,9 +116,15 @@ public class ClientPayloadHandler {
 
         Entity targetEntity = mc.level.getEntity(message.targetEntityId());
         if (targetEntity != null) {
+            boolean isEvaded = message.damageTag().toLowerCase().startsWith("evaded");
+            boolean isZeroDamage = "zero_damage".equalsIgnoreCase(message.damageTag());
             int finalColor;
+            long durationMs = 50L;
 
-            if (message.isCritical()) {
+            if (isZeroDamage || isEvaded) {
+                finalColor = 0xFFFFFF;
+                durationMs = 250L;
+            } else if (message.isCritical()) {
                 finalColor = ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get();
 
                 // Reuses the packet to start the hit-stop feature
@@ -130,7 +138,11 @@ public class ClientPayloadHandler {
                 finalColor = ClientConfig.DAMAGE_FLASH_DEFAULT.get();
             }
 
-            DamageFlashManager.setFlash(targetEntity, finalColor, message.hitType(), message.squashRatio(), message.isLethal(), message.moveDirX(), message.moveDirY(), message.moveDirZ());
+            DamageFlashManager.setFlash(targetEntity, finalColor, durationMs, message.hitType(), message.squashRatio(), message.isLethal(), message.moveDirX(), message.moveDirY(), message.moveDirZ());
+
+            if (isEvaded && targetEntity instanceof Player player) {
+                AfterimageManager.trigger(player, 10, finalColor);
+            }
         }
     }
 

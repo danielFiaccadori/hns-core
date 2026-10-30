@@ -141,6 +141,22 @@ public class HackersAndSlashersClient {
         } catch (IOException e) {
             HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register crit_glow shader", e);
         }
+
+        try {
+            event.registerShader(
+                    new ShaderInstance(
+                            event.getResourceProvider(),
+                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "afterimage_glow"),
+                            DefaultVertexFormat.NEW_ENTITY
+                    ),
+                    (shader) -> {
+                        ModShaders.setAfterimageGlowShader(shader);
+                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered afterimage_glow shader: {}", shader.getName());
+                    }
+            );
+        } catch (IOException e) {
+            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register afterimage_glow shader", e);
+        }
     }
 
 }

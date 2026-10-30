@@ -51,7 +51,7 @@ public class DistortionDirectMeshHelper {
      * layer are not warped by it.
      */
     public enum Pass {
-        DISTORTION, SHOCKWAVE_DISTORTION, CRIT_ABERRATION, TRANSLUCENT, ADDITIVE, CORE_GLOW;
+        DISTORTION, SHOCKWAVE_DISTORTION, CRIT_ABERRATION, TRANSLUCENT, ADDITIVE, CORE_GLOW, AFTERIMAGE_GLOW;
 
         public static Pass fromBlendMode(String blendMode) {
             if ("crit_aberration".equalsIgnoreCase(blendMode)) return CRIT_ABERRATION;
@@ -130,6 +130,13 @@ public class DistortionDirectMeshHelper {
     }
 
     /**
+     * Creates a recorder specifically using the afterimage incandescent glow Core Shader.
+     */
+    public static VertexConsumer createAfterimageRecordingConsumer(ResourceLocation texture, float opacity) {
+        return new RecordingConsumer(Pass.AFTERIMAGE_GLOW, texture, opacity, snapshotProjection());
+    }
+
+    /**
      * Creates a recorder whose pass is resolved from the layer blend mode. Non-distortion layers
      * recorded here are drawn on top of the distortion pass at AFTER_LEVEL.
      */
@@ -166,7 +173,7 @@ public class DistortionDirectMeshHelper {
         for (QuadRecord q : QUEUED_QUADS) {
             boolean isDistort = (q.pass() == Pass.DISTORTION || q.pass() == Pass.SHOCKWAVE_DISTORTION);
             Map<GroupKey, List<QuadRecord>> target = isDistort ? distortionGroups : overlayGroups;
-            float keyOpacity = (isDistort || q.pass() == Pass.CORE_GLOW || q.pass() == Pass.ADDITIVE) ? q.opacity() : 1.0f;
+            float keyOpacity = (isDistort || q.pass() == Pass.CORE_GLOW || q.pass() == Pass.ADDITIVE || q.pass() == Pass.AFTERIMAGE_GLOW) ? q.opacity() : 1.0f;
             target.computeIfAbsent(new GroupKey(q.pass(), q.texture(), keyOpacity, q.projection()), k -> new ArrayList<>()).add(q);
         }
 
@@ -315,6 +322,33 @@ public class DistortionDirectMeshHelper {
                     mc.getTextureManager().getTexture(key.texture()).setFilter(true, false);
                     RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
                     BufferUploader.drawWithShader(mesh);
+                }
+                return;
+            }
+        }
+
+        if (key.pass() == Pass.AFTERIMAGE_GLOW) {
+            ShaderInstance afterimageGlowShader = ModShaders.getAfterimageGlowShader();
+            if (afterimageGlowShader != null) {
+                BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+                for (QuadRecord q : quads) {
+                    addEntityVertex(buffer, q.v0());
+                    addEntityVertex(buffer, q.v1());
+                    addEntityVertex(buffer, q.v2());
+                    addEntityVertex(buffer, q.v3());
+                }
+
+                MeshData mesh = buffer.build();
+                if (mesh != null) {
+                    RenderSystem.enablePolygonOffset();
+                    RenderSystem.polygonOffset(-1.0f, -10.0f);
+                    RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+                    RenderSystem.setShader(() -> afterimageGlowShader);
+                    RenderSystem.setShaderTexture(0, key.texture());
+                    mc.getTextureManager().getTexture(key.texture()).setFilter(true, false);
+                    RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+                    BufferUploader.drawWithShader(mesh);
+                    RenderSystem.disablePolygonOffset();
                 }
                 return;
             }

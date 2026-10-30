@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
+import com.google.gson.JsonObject;
 import net.dndats.api.animations.DynamicAnimationHandler;
 import net.dndats.api.animations.HnSPlayerAttackController;
 import net.dndats.api.animations.PlayerAnimator;
@@ -7,14 +8,18 @@ import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.utils.SpamTracker;
+import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.data.WeaponStatsData;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketConsumeUltimateAttack;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPerformAttack;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketStartPowerAttack;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
 import net.dndats.hackersandslashers.common.setup.ModCriticalHits;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
 import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
@@ -156,6 +161,15 @@ public class ComboManager {
                         state.isNextAttackPowerAttack = true;
                         Animator.cancelAnimation(ClientUtils.getClientPlayer(), PlayerAnimator.ACTION_LAYER);
                         Animator.cancelAnimation(ClientUtils.getClientPlayer(), PlayerAnimator.PARKOUR_LAYER);
+
+                        // Clear active charging envelopment so it does not linger into the attack
+                        EnvelopmentManager.clearAllEnvelopments(ClientUtils.getClientPlayer());
+
+                        // Fire onChargeRelease event
+                        if (state.currentChargingStep != null) {
+                            ActionExecutor.executeEvent(ClientUtils.getClientPlayer(), null, state.currentChargingStep, "onChargeRelease");
+                        }
+
                         ClientUtils.invokeStartAttack();
                         state.resetCharge();
                     } else if (holdDurationTicks < POWER_ATTACK_HOLD_TICKS) {
@@ -177,6 +191,7 @@ public class ComboManager {
         ClientCombatState state = getState(player);
         if (state.isPowerAttackCharging || state.pressStartTick != -1) {
             Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
+            EnvelopmentManager.clearAllEnvelopments(player);
             state.resetCharge();
         }
     }
@@ -516,7 +531,7 @@ public class ComboManager {
                 case BOTH -> {
                     useLeft = false;
                     attackItem = player.getMainHandItem();
-                    // TODO: pegar atributos de ambas as mãos
+                    // TODO: Retrieve attributes from both hands
                 }
             }
         }
@@ -697,9 +712,14 @@ public class ComboManager {
                 state.bufferDebounceTicks--;
             }
 
+            if (state.proceduralDashLegTicks > 0) {
+                state.proceduralDashLegTicks--;
+            }
+
             if (state.queuedAttackTicks > 0) {
                 state.queuedAttackTicks--;
-                if (!CombatHelper.isPerformingParkour(player) && (state.currentMoveId == null || CombatHelper.isInAttackRecovery(player))) {
+                boolean canTriggerFromRoll = state.isRolling && state.rollStartTick != -1 && (player.tickCount - state.rollStartTick >= 7);
+                if (canTriggerFromRoll || (!CombatHelper.isPerformingParkour(player) && (state.currentMoveId == null || CombatHelper.isInAttackRecovery(player)))) {
                     executeBufferedAttack(player, state);
                 }
             }
@@ -779,11 +799,14 @@ public class ComboManager {
                     if (hasOverride) {
                         if (state.currentAnimationTimeSeconds >= move.attackWindowStart && !state.firedInstructions.contains("attack_window_start")) {
                             state.firedInstructions.add("attack_window_start");
+                            state.attackWindowStartTick = player.tickCount;
                             onAttackWindowStart(player);
                         }
                         if (state.currentAnimationTimeSeconds >= move.attackWindowEnd && !state.firedInstructions.contains("attack_window_end")) {
-                            state.firedInstructions.add("attack_window_end");
-                            onAttackWindowEnd(player);
+                            if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
+                                state.firedInstructions.add("attack_window_end");
+                                onAttackWindowEnd(player);
+                            }
                         }
                     } else if (move.animation != null) {
                         String animId = move.animation.replace("hackersandslashers:", "");
@@ -792,22 +815,74 @@ public class ComboManager {
                         boolean hasStart = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_start"));
                         if (!hasStart && !state.firedInstructions.contains("attack_window_start") && state.currentAnimationTimeSeconds >= 0.05f) {
                             state.firedInstructions.add("attack_window_start");
+                            state.attackWindowStartTick = player.tickCount;
                             onAttackWindowStart(player);
                         }
                         boolean hasEnd = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_end"));
                         if (!hasEnd && !state.firedInstructions.contains("attack_window_end") && state.currentAnimationTimeSeconds >= 0.15f) {
-                            state.firedInstructions.add("attack_window_end");
-                            onAttackWindowEnd(player);
+                            if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
+                                state.firedInstructions.add("attack_window_end");
+                                onAttackWindowEnd(player);
+                            }
                         }
                         
                         if (timeline != null) {
                             for (var entry : timeline.entrySet()) {
                                 if (state.currentAnimationTimeSeconds >= entry.getKey() && !state.firedInstructions.contains(entry.getValue())) {
+                                    if (entry.getValue().startsWith("attack_window_end")) {
+                                        if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
+                                            state.firedInstructions.add(entry.getValue());
+                                            onAttackWindowEnd(player);
+                                        }
+                                    } else {
+                                        state.firedInstructions.add(entry.getValue());
+                                        if (entry.getValue().startsWith("attack_window_start")) {
+                                            state.attackWindowStartTick = player.tickCount;
+                                            onAttackWindowStart(player);
+                                        } else if (entry.getValue().startsWith("item_dettach")) {
+                                            BladeTracker.isDetached = true;
+                                        } else if (entry.getValue().startsWith("item_attach")) {
+                                            BladeTracker.isDetached = false;
+                                        } else if (entry.getValue().contains(":")) {
+                                            PacketDistributor.sendToServer(new C2S_PacketPlayAnimationSound(entry.getValue()));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Fallback: if it's only an animation ID (such as in a Power Attack), read the timeline directly!
+                    String animId = state.currentMoveId.replace("hackersandslashers:", "");
+                    var timeline = AnimationTimelineCache.getTimeline(animId);
+                    
+                    boolean hasStart = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_start"));
+                    if (!hasStart && !state.firedInstructions.contains("attack_window_start") && state.currentAnimationTimeSeconds >= 0.05f) {
+                        state.firedInstructions.add("attack_window_start");
+                        state.attackWindowStartTick = player.tickCount;
+                        onAttackWindowStart(player);
+                    }
+                    boolean hasEnd = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_end"));
+                    if (!hasEnd && !state.firedInstructions.contains("attack_window_end") && state.currentAnimationTimeSeconds >= 0.15f) {
+                        if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
+                            state.firedInstructions.add("attack_window_end");
+                            onAttackWindowEnd(player);
+                        }
+                    }
+                    
+                    if (timeline != null) {
+                        for (var entry : timeline.entrySet()) {
+                            if (state.currentAnimationTimeSeconds >= entry.getKey() && !state.firedInstructions.contains(entry.getValue())) {
+                                if (entry.getValue().startsWith("attack_window_end")) {
+                                    if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
+                                        state.firedInstructions.add(entry.getValue());
+                                        onAttackWindowEnd(player);
+                                    }
+                                } else {
                                     state.firedInstructions.add(entry.getValue());
                                     if (entry.getValue().startsWith("attack_window_start")) {
+                                        state.attackWindowStartTick = player.tickCount;
                                         onAttackWindowStart(player);
-                                    } else if (entry.getValue().startsWith("attack_window_end")) {
-                                        onAttackWindowEnd(player);
                                     } else if (entry.getValue().startsWith("item_dettach")) {
                                         BladeTracker.isDetached = true;
                                     } else if (entry.getValue().startsWith("item_attach")) {
@@ -815,40 +890,6 @@ public class ComboManager {
                                     } else if (entry.getValue().contains(":")) {
                                         PacketDistributor.sendToServer(new C2S_PacketPlayAnimationSound(entry.getValue()));
                                     }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    // Fallback: se for apenas um ID de animação (como num Power Attack), lê a timeline diretamente!
-                    String animId = state.currentMoveId.replace("hackersandslashers:", "");
-                    var timeline = AnimationTimelineCache.getTimeline(animId);
-                    
-                    boolean hasStart = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_start"));
-                    if (!hasStart && !state.firedInstructions.contains("attack_window_start") && state.currentAnimationTimeSeconds >= 0.05f) {
-                        state.firedInstructions.add("attack_window_start");
-                        onAttackWindowStart(player);
-                    }
-                    boolean hasEnd = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_end"));
-                    if (!hasEnd && !state.firedInstructions.contains("attack_window_end") && state.currentAnimationTimeSeconds >= 0.15f) {
-                        state.firedInstructions.add("attack_window_end");
-                        onAttackWindowEnd(player);
-                    }
-                    
-                    if (timeline != null) {
-                        for (var entry : timeline.entrySet()) {
-                            if (state.currentAnimationTimeSeconds >= entry.getKey() && !state.firedInstructions.contains(entry.getValue())) {
-                                state.firedInstructions.add(entry.getValue());
-                                if (entry.getValue().startsWith("attack_window_start")) {
-                                    onAttackWindowStart(player);
-                                } else if (entry.getValue().startsWith("attack_window_end")) {
-                                    onAttackWindowEnd(player);
-                                } else if (entry.getValue().startsWith("item_dettach")) {
-                                    BladeTracker.isDetached = true;
-                                } else if (entry.getValue().startsWith("item_attach")) {
-                                    BladeTracker.isDetached = false;
-                                } else if (entry.getValue().contains(":")) {
-                                    PacketDistributor.sendToServer(new C2S_PacketPlayAnimationSound(entry.getValue()));
                                 }
                             }
                         }
@@ -969,11 +1010,28 @@ public class ComboManager {
 
             if (state.pressStartTick != -1) {
                 int heldTimeTicks = player.tickCount - state.pressStartTick;
+
+                // Tick continuous onCharging actions with independent per-action interval timers
+                if (state.isPowerAttackCharging && state.currentChargingStep != null && state.currentChargingStep.attackEvents != null) {
+                    Map<String, JsonObject> chargingActions = state.currentChargingStep.attackEvents.get("onCharging");
+                    if (chargingActions != null && !chargingActions.isEmpty()) {
+                        for (Map.Entry<String, JsonObject> entry : chargingActions.entrySet()) {
+                            String actionName = entry.getKey();
+                            JsonObject params = entry.getValue();
+                            int timer = state.chargingActionTimers.getOrDefault(actionName, 0) - 1;
+                            if (timer <= 0) {
+                                ActionExecutor.executeAction(player, null, actionName, params);
+                                timer = ActionExecutor.resolveActionInterval(params);
+                            }
+                            state.chargingActionTimers.put(actionName, timer);
+                        }
+                    }
+                }
                 
                 if (heldTimeTicks >= 200) {
                     Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
                     Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
-                    
+                    EnvelopmentManager.clearAllEnvelopments(player);
                     state.resetCharge();
                 } else if (heldTimeTicks >= POWER_ATTACK_HOLD_TICKS && !state.isPowerAttackCharging && !UltimateManager.isUltimateActive(player)) {
                     boolean canCharge = true;
@@ -1016,23 +1074,47 @@ public class ComboManager {
 
                     if (canCharge) {
                         state.isPowerAttackCharging = true;
-                        String animId = resolveChargeAnimation(player, override, false);
-                        if (animId != null && state.attackSlowdownTicks == 0) {
-                            boolean useLeft = false;
-                            if (override != null && override.moveset != null) {
-                                var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-                                if (attackAction != null) {
-                                    int comboIndex = PlayerHelper.getComboIndex(player);
-                                    boolean isSameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                                    List<WeaponComboStep> attackList = isSameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
-                                    if (!attackList.isEmpty()) {
-                                        WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
-                                        if (currentStep != null && currentStep.onPowerAttack != null) {
-                                            useLeft = currentStep.onPowerAttack.usedHand == UsedHand.LEFT;
-                                        }
+                        
+                        WeaponComboStep powerStep = null;
+                        boolean useLeft = false;
+                        if (override != null && override.moveset != null) {
+                            var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+                            if (attackAction != null) {
+                                int comboIndex = PlayerHelper.getComboIndex(player);
+                                boolean isSameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
+                                List<WeaponComboStep> attackList = isSameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
+                                if (!attackList.isEmpty()) {
+                                    WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
+                                    if (currentStep != null && currentStep.onPowerAttack != null) {
+                                        powerStep = currentStep.onPowerAttack;
+                                        useLeft = powerStep.usedHand == UsedHand.LEFT;
                                     }
                                 }
                             }
+                        }
+
+                        state.currentChargingStep = powerStep;
+                        state.chargingActionTimers.clear();
+
+                        if (powerStep != null) {
+                            // Fire onChargeStart event (1x)
+                            ActionExecutor.executeEvent(player, null, powerStep, "onChargeStart");
+
+                            // Fire initial execution of onCharging actions and seed their timers
+                            if (powerStep.attackEvents != null) {
+                                Map<String, JsonObject> chargingActions = powerStep.attackEvents.get("onCharging");
+                                if (chargingActions != null && !chargingActions.isEmpty()) {
+                                    for (Map.Entry<String, JsonObject> entry : chargingActions.entrySet()) {
+                                        ActionExecutor.executeAction(player, null, entry.getKey(), entry.getValue());
+                                        int interval = ActionExecutor.resolveActionInterval(entry.getValue());
+                                        state.chargingActionTimers.put(entry.getKey(), interval);
+                                    }
+                                }
+                            }
+                        }
+
+                        String animId = resolveChargeAnimation(player, override, false);
+                        if (animId != null && state.attackSlowdownTicks == 0) {
                             Animator.playPowerAttackChargeAnimation(player, animId, useLeft);
                         }
                     }
@@ -1192,7 +1274,7 @@ public class ComboManager {
                     ? new Vec3(look.x, 0.0, look.z).normalize().scale(state.pendingDashImpulse)
                     : look.scale(state.pendingDashImpulse);
             }
-            ClientMovementHelper.applyDashEffects(localPlayer, localPlayer.getDeltaMovement().add(dashVec), true, 15, true);
+            ClientMovementHelper.applyDashEffects(localPlayer, localPlayer.getDeltaMovement().add(dashVec), false, 0, true);
         }
         if (state.pendingJumpImpulse != null && state.pendingJumpImpulse > 0.0f && !localPlayer.onGround()) {
             localPlayer.setDeltaMovement(localPlayer.getDeltaMovement().add(0, state.pendingJumpImpulse, 0));
@@ -1261,6 +1343,7 @@ public class ComboManager {
         ClientCombatState state = getState(player);
         if (state != null) {
             state.isJumpAttack = false;
+            state.attackWindowStartTick = -1;
         }
         if (player instanceof AbstractClientPlayer clientPlayer) {
             DynamicAnimationHandler.restartIdleAnimation(clientPlayer);
@@ -1388,6 +1471,36 @@ public class ComboManager {
      */
     @OnlyIn(Dist.CLIENT)
     private static void executeBufferedAttack(Player player, ClientCombatState state) {
+        if (state.isRolling) {
+            state.isRolling = false;
+            state.rollStartTick = -1;
+            RollVfxManager.endRoll();
+
+            var playerData = player.getData(ModDataAttachments.IS_DODGING);
+            if (playerData.getIsDodging()) {
+                playerData.setDodging(false);
+                PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
+            }
+
+            Animator.cancelAnimation(player, PlayerAnimator.PARKOUR_LAYER);
+
+            Vec3 look = player.getLookAngle();
+            Vec3 forwardSlide = new Vec3(look.x, 0.0, look.z).normalize().scale(0.35);
+            player.setDeltaMovement(player.getDeltaMovement().add(forwardSlide));
+
+            for (int i = 0; i < 4; i++) {
+                double offsetX = (player.getRandom().nextDouble() - 0.5) * 0.4;
+                double offsetZ = (player.getRandom().nextDouble() - 0.5) * 0.4;
+                player.level().addParticle(
+                    ModParticles.ACTION_SMOKE.get(),
+                    player.getX() + offsetX,
+                    player.getY() + 0.1,
+                    player.getZ() + offsetZ,
+                    0, 0.02, 0
+                );
+            }
+        }
+
         boolean isPower = state.queuedPowerAttack;
         state.clearAttackQueue();
         state.bufferDebounceTicks = 4;

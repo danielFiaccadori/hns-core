@@ -22,17 +22,11 @@ public class EnvelopmentRenderHelper {
     private static final ResourceLocation FALLBACK_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/sharpness_envelopment.png");
 
-    /**
-     * Checks if an active envelopment exists for the given entity and hand, wrapping the
-     * {@link MultiBufferSource} if necessary.
-     *
-     * @param entity The entity holding the weapon.
-     * @param stack The weapon ItemStack being rendered.
-     * @param isLeftHand Whether this render pass is for the left/offhand.
-     * @param originalBuffer The incoming buffer source.
-     * @return The wrapped buffer source, or the original buffer if no envelopment is active.
-     */
     public static MultiBufferSource wrapBufferIfNeeded(LivingEntity entity, ItemStack stack, boolean isLeftHand, MultiBufferSource originalBuffer) {
+        if (originalBuffer instanceof EnvelopmentBufferSource) {
+            return originalBuffer;
+        }
+
         if (entity == null || stack == null || stack.isEmpty() || originalBuffer == null) {
             return originalBuffer;
         }
@@ -42,7 +36,6 @@ public class EnvelopmentRenderHelper {
             return originalBuffer;
         }
 
-        // Validate item matches active instance
         if (!instance.weapon.isEmpty() && instance.weapon.getItem() != stack.getItem()) {
             return originalBuffer;
         }
@@ -79,7 +72,6 @@ public class EnvelopmentRenderHelper {
 
         int a = (int) (Mth.clamp(instance.layer.getOpacity(), 0.0f, 1.0f) * 255);
 
-        // Resolve item sprite UV bounds in the atlas for precise de-atlasing
         BakedModel model = mc.getItemRenderer().getModel(stack, entity.level(), entity, 0);
         TextureAtlasSprite sprite = model != null ? model.getParticleIcon() : null;
         float spriteU0 = (sprite != null) ? sprite.getU0() : 0.0f;
@@ -87,6 +79,11 @@ public class EnvelopmentRenderHelper {
         float spriteV0 = (sprite != null) ? sprite.getV0() : 0.0f;
         float spriteV1 = (sprite != null) ? sprite.getV1() : 1.0f;
 
-        return new EnvelopmentBufferSource(originalBuffer, envelopmentRenderType, uvCoords, spriteU0, spriteU1, spriteV0, spriteV1, r, g, b, a);
+        return new EnvelopmentBufferSource(
+                originalBuffer, envelopmentRenderType, uvCoords, spriteU0, spriteU1, spriteV0, spriteV1, r, g, b, a
+        );
+    }
+
+    public static void finishRender() {
     }
 }

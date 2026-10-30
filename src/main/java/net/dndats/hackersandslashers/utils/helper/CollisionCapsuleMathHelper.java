@@ -113,6 +113,61 @@ public class CollisionCapsuleMathHelper {
     }
 
     /**
+     * Computes the swept Axis-Aligned Bounding Box (AABB) taking into account rotational arc curvature.
+     * Intermediate points along the spherical arc are sampled to prevent flat chord bounding boxes during fast swings.
+     *
+     * @param lastBase Base position in previous frame.
+     * @param lastTip Tip position in previous frame.
+     * @param currentBase Base position in current frame.
+     * @param currentTip Tip position in current frame.
+     * @param pivot Pivot coordinate for rotational interpolation.
+     * @param isDetached If true, interpolates linearly without arc curvature.
+     * @return An {@link AABB} bounding the entire swept arc volume.
+     */
+    public static AABB calculateSweptBoundingBox(
+            Vector3f lastBase,
+            Vector3f lastTip,
+            Vector3f currentBase,
+            Vector3f currentTip,
+            Vector3f pivot,
+            boolean isDetached
+    ) {
+        if (isDetached) {
+            return calculateSweptBoundingBox(lastBase, lastTip, currentBase, currentTip);
+        }
+
+        double minX = Math.min(Math.min(lastBase.x, lastTip.x), Math.min(currentBase.x, currentTip.x));
+        double minY = Math.min(Math.min(lastBase.y, lastTip.y), Math.min(currentBase.y, currentTip.y));
+        double minZ = Math.min(Math.min(lastBase.z, lastTip.z), Math.min(currentBase.z, currentTip.z));
+        double maxX = Math.max(Math.max(lastBase.x, lastTip.x), Math.max(currentBase.x, currentTip.x));
+        double maxY = Math.max(Math.max(lastBase.y, lastTip.y), Math.max(currentBase.y, currentTip.y));
+        double maxZ = Math.max(Math.max(lastBase.z, lastTip.z), Math.max(currentBase.z, currentTip.z));
+
+        // Sample arc intermediate points (t=0.25, t=0.5, t=0.75) to encompass the outward bow of fast swings
+        InterpolatedSegment mid1 = interpolateBladeSegment(lastBase, lastTip, currentBase, currentTip, pivot, 0.25f, false);
+        InterpolatedSegment mid2 = interpolateBladeSegment(lastBase, lastTip, currentBase, currentTip, pivot, 0.50f, false);
+        InterpolatedSegment mid3 = interpolateBladeSegment(lastBase, lastTip, currentBase, currentTip, pivot, 0.75f, false);
+
+        Vector3f[] samples = new Vector3f[] {
+                mid1.base(), mid1.tip(),
+                mid2.base(), mid2.tip(),
+                mid3.base(), mid3.tip()
+        };
+
+        for (Vector3f pt : samples) {
+            minX = Math.min(minX, pt.x);
+            minY = Math.min(minY, pt.y);
+            minZ = Math.min(minZ, pt.z);
+            maxX = Math.max(maxX, pt.x);
+            maxY = Math.max(maxY, pt.y);
+            maxZ = Math.max(maxZ, pt.z);
+        }
+
+        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+
+    /**
      * Interpolates a line segment between its previous and current frame positions.
      *
      * @param lastBase Base position in the previous frame.

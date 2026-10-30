@@ -28,7 +28,7 @@ public enum WeaponStyle {
     SPEAR("spear", List.of("spear", "halberd", "pike", "lance"), ModTags.Items.SPEAR),
     TRIDENT("trident", List.of("trident"), ModTags.Items.TRIDENT),
     CHAKRAM("chakram", List.of("chakram"), ModTags.Items.CHAKRAM),
-    STAFF("staff", List.of("staff", "rod", "cane"), ModTags.Items.STAFF),
+    STAFF("staff", List.of("staff", "cane"), ModTags.Items.STAFF),
     GLAIVE("glaive", List.of("glaive"), ModTags.Items.GLAIVE),
     SCYTHE("scythe", List.of("scythe"), ModTags.Items.SCYTHE),
 

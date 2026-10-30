@@ -110,6 +110,13 @@
                         },
                         "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
                             "onAttackRelease": {
                                 "applyImpulse": {
                                     "xyz": [
@@ -156,6 +163,13 @@
                         },
                         "trailParticle": "hackersandslashers:trail_slash",
                         "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
                             "onAttackRelease": {
                                 "applyImpulse": {
                                     "xyz": [

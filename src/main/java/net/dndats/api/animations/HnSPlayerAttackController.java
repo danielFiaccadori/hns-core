@@ -30,6 +30,7 @@ import net.dndats.api.animations.modifiers.WeaponReachModifier;
 import net.dndats.api.animations.modifiers.CrosshairAimModifier;
 import net.dndats.api.animations.modifiers.CameraHeightSyncModifier;
 import net.dndats.api.animations.modifiers.CrouchPostureModifier;
+import net.dndats.api.animations.modifiers.ProceduralDashLegModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 
 public class HnSPlayerAttackController extends PlayerAnimationController {
@@ -211,6 +212,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         this.addModifierLast(new CrosshairAimModifier(player));
         this.addModifierLast(new CameraHeightSyncModifier(player));
         this.addModifierLast(new CrouchPostureModifier(player, false, true, -4.0f));
+        this.addModifierLast(new ProceduralDashLegModifier(player));
         this.addModifierLast(
                 new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
     }

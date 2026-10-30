@@ -7,6 +7,8 @@ import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketParkourHit;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
+import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.models.StancesData;
@@ -14,6 +16,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
@@ -146,18 +149,23 @@ public class CombatParkourManager {
                     playerData.setDodging(false);
                     PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
                 }
+                Animator.cancelAnimation(player, PlayerAnimator.PARKOUR_LAYER);
             }
         } else if (state != null && state.isDashing) {
+            RollVfxManager.tickRoll(player);
             int elapsed = player.tickCount - state.dashStartTick;
             if (state.dashStartTick != -1 && elapsed >= 6) {
                 state.isDashing = false;
                 state.dashStartTick = -1;
+                RollVfxManager.endRoll();
                 var playerData = player.getData(ModDataAttachments.IS_DODGING);
                 if (playerData.getIsDodging()) {
                     playerData.setDodging(false);
                     PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
                 }
             }
+        } else if (RollVfxManager.isActive()) {
+            RollVfxManager.tickRoll(player);
         } else if (!PlayerHelper.isDodging(player) && state != null) {
             state.isDashing = false;
             if (state.isRolling) {
@@ -452,6 +460,20 @@ public class CombatParkourManager {
         // Check for dodge / invulnerability frames
         if ((PlayerHelper.isDodging(player) || PlayerHelper.isInvulnerable(player)) && shouldDodgeDamage(event.getSource())) {
             event.setCanceled(true);
+
+            DamageSource source = event.getSource();
+            String damageTag = "evaded";
+            if (source.is(DamageTypeTags.IS_FIRE)) {
+                damageTag = "evaded_fire";
+            } else if (source.is(DamageTypes.MAGIC)) {
+                damageTag = "evaded_magic";
+            }
+
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new S2C_PacketDamageFlashEffect(
+                    player.getId(), damageTag, false,
+                    HitType.NONE, 0f, false,
+                    0f, 0f, 0f
+            ));
             return;
         }
         
@@ -510,7 +532,7 @@ public class CombatParkourManager {
             boolean isGoingBackwards = ClientUtils.getForwardImpulse() < 0;
             Animator.playDodgeAnimation(player, isGoingBackwards);
 
-            ClientMovementHelper.applyDashEffects(localPlayer, impulse, false, 0, true);
+            ClientMovementHelper.applyDashEffects(localPlayer, impulse, true, 10, true);
             ComboManager.performFeint(player);
 
             ClientCombatState state = ComboManager.getState(player);
@@ -527,8 +549,6 @@ public class CombatParkourManager {
             var playerData = localPlayer.getData(ModDataAttachments.IS_DODGING);
             playerData.setDodging(true);
             PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 10, impulse.x, impulse.y, impulse.z));
-
-            RollVfxManager.startRoll(localPlayer, impulse);
         }
     }
 
@@ -703,9 +723,7 @@ public class CombatParkourManager {
 
     public static void performKickOff(Player player, LivingEntity target) {
         // Makes player invulnerable to prevent knockback
-        var invData = player.getData(ModDataAttachments.IS_INVULNERABLE);
-        invData.setInvulnerable(true);
-        PacketDistributor.sendToServer(new C2S_PacketSetInvulnerable(invData, 5));
+        PlayerHelper.setInvulnerable(player, 5);
 
         // Uses enemy as a trampoline to jump backwards
         Vec3 toTarget = target.position().subtract(player.position()).normalize();
@@ -743,46 +761,65 @@ public class CombatParkourManager {
         }
     }
 
-    public static void performVault(Player player, LivingEntity target) {
-        // Determine direction based on WASD input
-        float left = ClientUtils.getLeftImpulse();
-        float forward = ClientUtils.getForwardImpulse();
+    /**
+     * Handles releasing from a grapple hold when the jump key is released.
+     * Executes kick-off if moving backwards (S), vault in crosshair direction if moving forward (W),
+     * or detaches cleanly with standard falling physics if neither W nor S is held.
+     *
+     * @param player the player releasing the grapple
+     * @param state the client combat state
+     */
+    public static void handleGrappleRelease(Player player, ClientCombatState state) {
+        if (player == null || state == null || state.grappledEntity == null) return;
 
-        String anim = "roll_front";
-        float tiltX = 0; // Sideways tilt (left/right)
-        float tiltZ = 0; // Forward tilt
-        
-        if (Math.abs(left) > Math.abs(forward)) {
-            if (left > 0) {
-                tiltX = 1f; // Tilted left
-            } else {
-                tiltX = -1f; // Tilted right
+        if (!PlayerHelper.isFlying(player)) {
+            var options = ClientUtils.getOptions();
+            boolean isMoveBackwardDown = options.keyDown.isDown();
+            boolean isMoveForwardDown = options.keyUp.isDown();
+
+            StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+
+            if (isMoveBackwardDown) {
+                if (stances != null && stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.KICK_OFF)) {
+                    ComboManager.performFeint(player);
+                    performKickOff(player, state.grappledEntity);
+                    setParkourCooldown(5);
+                }
+            } else if (isMoveForwardDown) {
+                if (stances != null && stances.getOnVault(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.VAULT)) {
+                    ComboManager.performFeint(player);
+                    performVault(player, state.grappledEntity);
+                    setParkourCooldown(5);
+                }
             }
-        } else {
-            tiltZ = 1f; // Tilted forward
         }
 
-        // Apply momentum based on direction relative to camera
-        float f = player.getYRot() * ((float) Math.PI / 180F);
-        float ax = (float) -Math.sin(f);
-        float az = (float) Math.cos(f);
-        float sx = (float) Math.cos(f);
-        float sz = (float) Math.sin(f);
+        endGrapple(player, state);
+    }
 
-        // If no input, default to forward
-        if (left == 0 && forward == 0) {
-            forward = 1.0f;
-            tiltZ = 1f;
+    /**
+     * Executes a parkour vault in the horizontal direction of the player's crosshair.
+     * Applies horizontal impulse, animates the vault, and pushes the target entity.
+     *
+     * @param player the player performing the vault
+     * @param target the target entity being vaulted over
+     */
+    public static void performVault(Player player, LivingEntity target) {
+        if (player == null) return;
+
+        Vec3 look = player.getLookAngle();
+        Vec3 horizontalLook = new Vec3(look.x, 0.0, look.z);
+        if (horizontalLook.lengthSqr() < 0.0001) {
+            float f = player.getYRot() * ((float) Math.PI / 180F);
+            horizontalLook = new Vec3(-Math.sin(f), 0.0, Math.cos(f));
         }
 
-        double impulseX = (forward * ax) + (left * sx);
-        double impulseZ = (forward * az) + (left * sz);
-
-        Vec3 vaultDir = new Vec3(impulseX, 0, impulseZ).normalize();
-        Vec3 vaultJump = vaultDir.scale(0.8).add(0, 0.4, 0);
+        Vec3 vaultDir = horizontalLook.normalize();
+        Vec3 vaultJump = vaultDir.scale(0.8);
         player.setNoGravity(false);
         player.setDeltaMovement(vaultJump);
 
+        String anim = "roll_front";
         StancesData stances = ItemHelper.getStances(player.getMainHandItem());
         if (stances != null && stances.getOnVault(player) != null) {
             anim = stances.getOnVault(player);
@@ -790,25 +827,29 @@ public class CombatParkourManager {
 
         Animator.playAnimation(player, anim, 1, false);
 
-        Vec3 toTarget = target.position().subtract(player.position()).normalize();
-        Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
-        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, EnergyCosts.VAULT));
+        if (target != null) {
+            Vec3 toTarget = target.position().subtract(player.position());
+            if (toTarget.lengthSqr() > 0.0001) {
+                toTarget = toTarget.normalize();
+                Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
+                PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, EnergyCosts.VAULT));
+            }
+        }
 
         if (player.isInWater()) {
             player.playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.0f, 1.5f);
         } else {
             player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.5f);
         }
-        
+
         ClientCombatState state = ComboManager.getState(player);
         if (state != null) {
             state.hasPerformedAirRoll = false;
             state.hasPerformedAirDash = false;
-            state.vaultTiltX = tiltX;
-            state.vaultTiltZ = tiltZ;
+            state.vaultTiltX = 0f;
+            state.vaultTiltZ = 1f;
             state.vaultAnimStartTick = player.tickCount;
             state.hasJumpedFromGround = true;
         }
     }
-
 }

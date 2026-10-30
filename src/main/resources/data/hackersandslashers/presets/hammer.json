@@ -105,6 +105,15 @@
                             "postAttack": 0.0
                         },
                         "trailParticle": "hackersandslashers:trail_smash",
+                        "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            }
+                        },
                         "sounds": {
                             "impact": [
                                 {
@@ -144,6 +153,15 @@
                             "postAttack": 0.0
                         },
                         "trailParticle": "hackersandslashers:trail_smash",
+                        "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            }
+                        },
                         "sounds": {
                             "impact": [
                                 {

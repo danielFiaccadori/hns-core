@@ -171,29 +171,9 @@ public class CombatParkourHandler {
                 }
             }
 
-            // Grapple Release (Vault / Kick-off)
+            // Grapple Release (Vault / Kick-off / Drop)
             if (justReleasedJump && state.grappledEntity != null) {
-                if (!PlayerHelper.isFlying(player)) {
-                    boolean isMoveBackwardDown = Minecraft.getInstance().options.keyDown.isDown();
-                    
-                    stances = ItemHelper.getStances(player.getMainHandItem());
-
-                    if (isMoveBackwardDown) {
-                        if (stances != null && stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.KICK_OFF)) {
-                            ComboManager.performFeint(player);
-                            CombatParkourManager.performKickOff(player, state.grappledEntity);
-                            CombatParkourManager.setParkourCooldown(5);
-                        }
-                    } else {
-                        if (stances != null && stances.getOnVault(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.VAULT)) {
-                            ComboManager.performFeint(player);
-                            CombatParkourManager.performVault(player, state.grappledEntity);
-                            CombatParkourManager.setParkourCooldown(5);
-                        }
-                    }
-                }
-                
-                CombatParkourManager.endGrapple(player, state);
+                CombatParkourManager.handleGrappleRelease(player, state);
             }
 
             // -- Roll Logic --

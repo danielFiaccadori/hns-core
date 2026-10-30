@@ -75,7 +75,16 @@
                         "haste": "1.75",
                         "charge_animation": "hackersandslashers:charge_generic_oh",
                         "used_hand": "RIGHT",
-                        "damage_multiplier": 2
+                        "damage_multiplier": 2,
+                        "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            }
+                        }
                     },
                     "sounds": {
                         "impact": [

@@ -37,6 +37,9 @@ public class AttackContext {
         return OVERRIDE_ITEM.get();
     }
 
+    private static boolean isDualHit = false;
+    private static boolean isOffhand = false;
+
     public static void clear() {
         OVERRIDE_ITEM.remove();
         isSweepAttack = false;
@@ -48,6 +51,8 @@ public class AttackContext {
         currentHitType = HitType.NONE;
         currentImpactSounds = null;
         moveDirX = 0; moveDirY = 0; moveDirZ = 0;
+        isDualHit = false;
+        isOffhand = false;
     }
 
     public static boolean isIsSweepAttack() {
@@ -107,4 +112,9 @@ public class AttackContext {
     public static double getMoveDirZ() { return moveDirZ; }
     public static void setMoveDirZ(double value) { moveDirZ = value; }
 
+    public static boolean isDualHit() { return isDualHit; }
+    public static void setIsDualHit(boolean value) { isDualHit = value; }
+
+    public static boolean isOffhand() { return isOffhand; }
+    public static void setIsOffhand(boolean value) { isOffhand = value; }
 }

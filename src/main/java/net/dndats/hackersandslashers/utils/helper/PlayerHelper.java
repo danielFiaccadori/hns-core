@@ -32,6 +32,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -155,6 +157,27 @@ public class PlayerHelper {
 
     public static boolean isInvulnerable(Player player) {
         return player.getData(ModDataAttachments.IS_INVULNERABLE).getIsInvulnerable();
+    }
+
+    /**
+     * Centralized method to activate invulnerability ticks for a player.
+     * Updates data attachments, syncs with server, and triggers client-side visual effects.
+     *
+     * @param player the player to make invulnerable
+     * @param durationTicks the duration in ticks
+     */
+    public static void setInvulnerable(Player player, int durationTicks) {
+        if (player == null || durationTicks <= 0) {
+            return;
+        }
+
+        var invData = player.getData(ModDataAttachments.IS_INVULNERABLE);
+        invData.setInvulnerable(true);
+        invData.setDuration(durationTicks);
+
+        if (player.level().isClientSide()) {
+            PacketDistributor.sendToServer(new C2S_PacketSetInvulnerable(invData, durationTicks));
+        }
     }
 
     public static boolean isParrying(Player player) {

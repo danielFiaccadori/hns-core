@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -127,8 +129,22 @@ public class RollVfxManager {
                 float progress = Math.clamp((float) (totalDistanceTraveled / EXPECTED_ROLL_DISTANCE), 0.0f, 1.0f);
                 spawnPair(player.level(), currentPos, rollDirection, progress);
             }
+
+            if (totalDistanceTraveled >= EXPECTED_ROLL_DISTANCE) {
+                endRoll();
+                return;
+            }
         }
         lastRollPos = currentPos;
+    }
+
+    /**
+     * Checks if a ground spike VFX sequence is actively tracking.
+     *
+     * @return true if currently active
+     */
+    public static boolean isActive() {
+        return activeRoll;
     }
 
     /**
@@ -197,6 +213,8 @@ public class RollVfxManager {
         VertexConsumer consumer = bufferSource.getBuffer(renderType);
 
         poseStack.pushPose();
+        Minecraft mc = Minecraft.getInstance();
+        Level level = mc.level;
         Matrix4f matrix = poseStack.last().pose();
 
         for (SpikeInstance spike : activeSpikes) {
@@ -246,32 +264,34 @@ public class RollVfxManager {
             float y3 = (float) (gy - cameraPos.y);
             float z3 = (float) (cz + tz - cameraPos.z);
 
+            int light = level != null ? LevelRenderer.getLightColor(level, BlockPos.containing(cx, gy + 0.2, cz)) : 15728880;
+
             consumer.addVertex(matrix, x0, y0, z0)
                     .setColor(spike.r, spike.g, spike.b, alpha)
                     .setUv(u0, v1)
                     .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(15728880)
+                    .setLight(light)
                     .setNormal(poseStack.last(), nx, 0.0f, nz);
 
             consumer.addVertex(matrix, x1, y1, z1)
                     .setColor(spike.r, spike.g, spike.b, alpha)
                     .setUv(u0, v0)
                     .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(15728880)
+                    .setLight(light)
                     .setNormal(poseStack.last(), nx, 0.0f, nz);
 
             consumer.addVertex(matrix, x2, y2, z2)
                     .setColor(spike.r, spike.g, spike.b, alpha)
                     .setUv(u1, v0)
                     .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(15728880)
+                    .setLight(light)
                     .setNormal(poseStack.last(), nx, 0.0f, nz);
 
             consumer.addVertex(matrix, x3, y3, z3)
                     .setColor(spike.r, spike.g, spike.b, alpha)
                     .setUv(u1, v1)
                     .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(15728880)
+                    .setLight(light)
                     .setNormal(poseStack.last(), nx, 0.0f, nz);
         }
 

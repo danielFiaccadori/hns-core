@@ -286,7 +286,11 @@ public class PlayerAnimator {
                 defCtrl.fadeOutTicks = 5;
             } else if (controller instanceof HnSPlayerParkourController pkCtrl) {
                 pkCtrl.currentAnim = null;
-                pkCtrl.fadeOutTicks = 5;
+                pkCtrl.fadeOutTicks = 0;
+                pkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
+                pkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                pkCtrl.stop();
+                return;
             } else if (controller instanceof HnSPlayerAttackController atkCtrl) {
                 atkCtrl.currentAnim = null;
                 atkCtrl.fadeOutTicks = 5;

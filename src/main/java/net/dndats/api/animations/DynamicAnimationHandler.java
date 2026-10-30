@@ -189,15 +189,10 @@ public class DynamicAnimationHandler {
                 animPathTp = stances.getOnVault(player, false);
                 animPathFp = stances.getOnVault(player, true);
             } else if (isDodging) {
-                boolean inAir = !player.onGround();
-                boolean isParrying = PlayerHelper.isParrying(player);
-                if (isParrying) {
-                    animPathTp = inAir ? stances.getOnAirDash(player, false) : stances.getOnDash(player, false);
-                    animPathFp = inAir ? stances.getOnAirDash(player, true) : stances.getOnDash(player, true);
-                } else {
-                    animPathTp = inAir ? stances.getOnAirRoll(player, false) : stances.getOnRoll(player, false);
-                    animPathFp = inAir ? stances.getOnAirRoll(player, true) : stances.getOnRoll(player, true);
-                }
+                // PARKOUR_LAYER handles roll and dash animations exclusively (priority 2100).
+                // POSE_LAYER maintains base stance so it does not unroll when dodge finishes.
+                animPathTp = stances.getOnIdle(player, false);
+                animPathFp = stances.getOnIdle(player, true);
             } else if (isCharging) {
                 String chargeFp = ComboManager.resolveChargeAnimation(player, customIdle, true);
                 animPathTp = stances.getOnIdle(player, false);

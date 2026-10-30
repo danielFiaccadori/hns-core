@@ -99,6 +99,34 @@ public class ModRenderTypes extends RenderType {
             )
     );
 
+    private static final Function<ResourceLocation, RenderType> AFTERIMAGE_RENDER_TYPE_GLOW = Util.memoize((texture) ->
+            RenderType.create(
+                    "afterimage_glow_" + texture.getPath().replace('/', '_').replace('.', '_'),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getAfterimageGlowShader))
+                            .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
+                            .setTransparencyState(PREMULTIPLIED_TRANSPARENCY)
+                            .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
+                            .createCompositeState(false)
+            )
+    );
+
+    public static RenderType getAfterimageGlow(ResourceLocation texture) {
+        if (ModShaders.getAfterimageGlowShader() != null) {
+            return AFTERIMAGE_RENDER_TYPE_GLOW.apply(texture);
+        }
+        return RenderType.entityTranslucent(texture);
+    }
+
     public record DistortionKey(ResourceLocation texture, float opacity) {}
 
     private static final Function<DistortionKey, RenderType> TRAIL_RENDER_TYPE_DISTORTION = Util.memoize((key) ->
@@ -366,20 +394,33 @@ public class ModRenderTypes extends RenderType {
                     .createCompositeState(false)
     );
 
+    private static final Function<ResourceLocation, RenderType> ENTITY_DAMAGE_FLASH = Util.memoize((resourceLocation) ->
+            create(
+                    "entity_damage_flash_overlay_" + resourceLocation.getPath().replace('/', '_').replace('.', '_'),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    CompositeState.builder()
+                            .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getAfterimageGlowShader))
+                            .setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false, false))
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
+                            .setLayeringState(RenderType.VIEW_OFFSET_Z_LAYERING)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                            .setTransparencyState(PREMULTIPLIED_TRANSPARENCY)
+                            .createCompositeState(false)
+            )
+    );
+
     public static RenderType entityDamageFlash(ResourceLocation resourceLocation) {
-        CompositeState.CompositeStateBuilder state = CompositeState.builder()
-                .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
-                .setTextureState(new TextureStateShard(resourceLocation, false, false))
-                .setCullState(NO_CULL)
-                .setLightmapState(NO_LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .setWriteMaskState(COLOR_WRITE)
-                .setDepthTestState(EQUAL_DEPTH_TEST)
-                .setTransparencyState(ADDITIVE_TRANSPARENCY);
-
-        CompositeState compositeState = state.createCompositeState(true);
-
-        return create("entity_damage_flash_overlay", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
+        if (ModShaders.getAfterimageGlowShader() != null) {
+            return ENTITY_DAMAGE_FLASH.apply(resourceLocation);
+        }
+        return RenderType.entityTranslucent(resourceLocation);
     }
 
     public static final RenderType inWorldUiPanel = create("in_world_ui_panel",
@@ -446,34 +487,54 @@ public class ModRenderTypes extends RenderType {
         return create("entity_additive_emissive", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, compositeState);
     }
 
-    public static RenderType envelopmentAdditive(ResourceLocation texture) {
-        CompositeState compositeState = CompositeState.builder()
-                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
-                .setTextureState(new TextureStateShard(texture, false, false))
-                .setCullState(NO_CULL)
-                .setLightmapState(LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .setWriteMaskState(COLOR_WRITE)
-                .setDepthTestState(EQUAL_DEPTH_TEST)
-                .setTransparencyState(ADDITIVE_TRANSPARENCY)
-                .createCompositeState(true);
+    private static final Function<ResourceLocation, RenderType> ENVELOPMENT_ADDITIVE = Util.memoize((texture) ->
+            create(
+                    "weapon_envelopment_additive_" + texture.getPath().replace('/', '_').replace('.', '_'),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    false,
+                    CompositeState.builder()
+                            .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                            .setTextureState(new TextureStateShard(texture, false, false))
+                            .setCullState(NO_CULL)
+                            .setLightmapState(LIGHTMAP)
+                            .setOverlayState(OVERLAY)
+                            .setWriteMaskState(COLOR_WRITE)
+                            .setDepthTestState(EQUAL_DEPTH_TEST)
+                            .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                            .createCompositeState(false)
+            )
+    );
 
-        return create("weapon_envelopment_additive", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, compositeState);
+    private static final Function<ResourceLocation, RenderType> ENVELOPMENT_TRANSLUCENT = Util.memoize((texture) ->
+            create(
+                    "weapon_envelopment_translucent_" + texture.getPath().replace('/', '_').replace('.', '_'),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    false,
+                    CompositeState.builder()
+                            .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
+                            .setTextureState(new TextureStateShard(texture, false, false))
+                            .setCullState(NO_CULL)
+                            .setLightmapState(LIGHTMAP)
+                            .setOverlayState(OVERLAY)
+                            .setWriteMaskState(COLOR_WRITE)
+                            .setDepthTestState(EQUAL_DEPTH_TEST)
+                            .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                            .createCompositeState(false)
+            )
+    );
+
+    public static RenderType envelopmentAdditive(ResourceLocation texture) {
+        return ENVELOPMENT_ADDITIVE.apply(texture);
     }
 
     public static RenderType envelopmentTranslucent(ResourceLocation texture) {
-        CompositeState compositeState = CompositeState.builder()
-                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
-                .setTextureState(new TextureStateShard(texture, false, false))
-                .setCullState(NO_CULL)
-                .setLightmapState(LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .setWriteMaskState(COLOR_WRITE)
-                .setDepthTestState(EQUAL_DEPTH_TEST)
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .createCompositeState(true);
-
-        return create("weapon_envelopment_translucent", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, compositeState);
+        return ENVELOPMENT_TRANSLUCENT.apply(texture);
     }
 
 }

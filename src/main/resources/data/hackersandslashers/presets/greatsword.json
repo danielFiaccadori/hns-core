@@ -110,6 +110,21 @@
                             "duringAttack": 0.9,
                             "postAttack": 0.0
                         },
+                        "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
+                            "onAttackRelease": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:sharpness",
+                                    "durationTicks": 7
+                                }
+                            }
+                        },
                         "trailParticle": "hackersandslashers:trail_slash"
                     },
                     "sounds": {
@@ -137,7 +152,21 @@
                         "attack": "hackersandslashers:hnsattack_one_handed_mace_slam",
                         "charge_animation": "hackersandslashers:hns_mace_power_attack_charge",
                         "damage_multiplier": "2.0",
-                        "used_hand": "RIGHT",
+                        "attackEvents": {
+                            "onCharging": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:charge_glint",
+                                    "durationTicks": 19,
+                                    "intervalTicks": 19
+                                }
+                            },
+                            "onAttackRelease": {
+                                "applyEnvelopment": {
+                                    "envelopment": "hackersandslashers:sharpness",
+                                    "durationTicks": 7
+                                }
+                            }
+                        },
                         "attackMovespeedReduction": {
                             "preAttack": 0.9,
                             "duringAttack": 0.9,

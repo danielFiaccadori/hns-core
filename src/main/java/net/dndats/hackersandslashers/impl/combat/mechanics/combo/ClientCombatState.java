@@ -1,10 +1,13 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
+import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep.MovespeedReductionData;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +25,8 @@ public class ClientCombatState {
     public int chargeAnimStartTick = -1;
     public String pendingChargeAnim = null;
     public boolean isPowerAttackCharging = false;
+    public final Map<String, Integer> chargingActionTimers = new HashMap<>();
+    public WeaponComboStep currentChargingStep = null;
 
     public int attackSlowdownTicks = 0;
     public int maxAttackSlowdownDuration = 2;
@@ -53,6 +58,7 @@ public class ClientCombatState {
     public String currentRootMotionAnim = null;
 
     public float currentAnimationTimeSeconds = 0.0f;
+    public int attackWindowStartTick = -1;
     public Set<String> firedInstructions = new HashSet<>();
     public boolean hasJumpedFromGround = false;
     public boolean isJumpAttack = false;
@@ -96,6 +102,9 @@ public class ClientCombatState {
     public boolean isLeaningRight = false;
     public float targetLeanX = 0.0f;
 
+    public int proceduralDashLegTicks = 0;
+    public int proceduralDashLegMaxTicks = 8;
+
     public HitResult pendingTarget = null;
     public int lastAttackTick = -1;
 
@@ -119,6 +128,8 @@ public class ClientCombatState {
         grappleSurfaceNormal = null;
         chargeBlendWeight = 0.0f;
         isJumpAttack = false;
+        chargingActionTimers.clear();
+        currentChargingStep = null;
     }
 
     /**

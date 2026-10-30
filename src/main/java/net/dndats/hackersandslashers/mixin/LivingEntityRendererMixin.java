@@ -45,13 +45,10 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
         }
     }
 
-    @Inject(method = "getOverlayCoords(Lnet/minecraft/world/entity/LivingEntity;F)I", at = @At("RETURN"), cancellable = true)
-    private static void HnS$disableWhiteDamageFlash(LivingEntity livingEntity, float u, CallbackInfoReturnable<Integer> cir) {
+    @Inject(method = "getOverlayCoords(Lnet/minecraft/world/entity/LivingEntity;F)I", at = @At("HEAD"), cancellable = true)
+    private static void HnS$neutralizeDamageOverlay(LivingEntity livingEntity, float u, CallbackInfoReturnable<Integer> cir) {
         if (ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.get()) {
-
-            if (livingEntity.hurtTime > 0 || livingEntity.deathTime > 0) {
-                cir.setReturnValue(OverlayTexture.pack(OverlayTexture.u(u), 10));
-            }
+            cir.setReturnValue(OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(false)));
         }
     }
 
@@ -76,10 +73,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
             }
         }
 
-        if (ClientConfig.ENABLE_CUSTOM_DAMAGE_FLASH.get()) {
-            args.set(3, OverlayTexture.NO_OVERLAY);
-            args.set(4, color);
-        } else if (color != -1) {
+        if (color != -1) {
             int originalColor = args.get(4);
             int alphaInt = (color >> 24) & 0xFF;
             int newColor = (originalColor & 0x00FFFFFF) | (alphaInt << 24);

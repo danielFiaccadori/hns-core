@@ -22,7 +22,39 @@ import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
 import net.dndats.hackersandslashers.impl.manager.BondingManager;
 
 
-public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float damageMultiplier, boolean hasExactHitPos, double hitX, double hitY, double hitZ, HitType hitType, double moveDirX, double moveDirY, double moveDirZ, List<SoundLayer> impactSounds) implements CustomPacketPayload {
+public record C2S_PacketPerformAttack(
+        int targetId,
+        boolean isPowerAttack,
+        float damageMultiplier,
+        boolean hasExactHitPos,
+        double hitX,
+        double hitY,
+        double hitZ,
+        HitType hitType,
+        double moveDirX,
+        double moveDirY,
+        double moveDirZ,
+        List<SoundLayer> impactSounds,
+        boolean isDualHit,
+        boolean isOffhand
+) implements CustomPacketPayload {
+
+    public C2S_PacketPerformAttack(
+            int targetId,
+            boolean isPowerAttack,
+            float damageMultiplier,
+            boolean hasExactHitPos,
+            double hitX,
+            double hitY,
+            double hitZ,
+            HitType hitType,
+            double moveDirX,
+            double moveDirY,
+            double moveDirZ,
+            List<SoundLayer> impactSounds
+    ) {
+        this(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSounds, false, false);
+    }
 
     public static final Type<C2S_PacketPerformAttack> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "perform_attack"));
@@ -49,6 +81,8 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                         } else {
                             buf.writeInt(0);
                         }
+                        buf.writeBoolean(msg.isDualHit);
+                        buf.writeBoolean(msg.isOffhand);
                     },
                     (buf) -> {
                         int targetId = buf.readVarInt();
@@ -70,7 +104,9 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                                 impactSounds.add(SoundLayer.read(buf));
                             }
                         }
-                        return new C2S_PacketPerformAttack(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSounds);
+                        boolean isDualHit = buf.readBoolean();
+                        boolean isOffhand = buf.readBoolean();
+                        return new C2S_PacketPerformAttack(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSounds, isDualHit, isOffhand);
                     }
             );
 
@@ -105,11 +141,21 @@ public record C2S_PacketPerformAttack(int targetId, boolean isPowerAttack, float
                 AttackContext.setMoveDirY(message.moveDirY());
                 AttackContext.setMoveDirZ(message.moveDirZ());
                 AttackContext.setCurrentImpactSounds(message.impactSounds());
+                AttackContext.setIsDualHit(message.isDualHit());
+                AttackContext.setIsOffhand(message.isOffhand());
 
                 victim.invulnerableTime = 0;
                 player.attack(target);
                 UltimateHelper.addStylePoints(player, (byte) 5);
-                BondingManager.addWeaponExp(player, player.getMainHandItem(), 1);
+
+                if (message.isDualHit()) {
+                    BondingManager.addWeaponExp(player, player.getMainHandItem(), 1);
+                    BondingManager.addWeaponExp(player, player.getOffhandItem(), 1);
+                } else if (message.isOffhand()) {
+                    BondingManager.addWeaponExp(player, player.getOffhandItem(), 1);
+                } else {
+                    BondingManager.addWeaponExp(player, player.getMainHandItem(), 1);
+                }
 
                 AttackContext.clear();
             }

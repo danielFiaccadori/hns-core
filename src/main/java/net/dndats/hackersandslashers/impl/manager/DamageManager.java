@@ -41,6 +41,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -133,7 +134,10 @@ public class DamageManager {
             }
         }
 
-        if (source.is(DamageTypeTags.IS_FIRE)) {
+        boolean isZeroDamage = event.getAmount() <= 0.0f || target.isInvulnerableTo(source) || target.isInvulnerable() || target.isBlocking();
+        if (isZeroDamage) {
+            damageCategory = "zero_damage";
+        } else if (source.is(DamageTypeTags.IS_FIRE)) {
             damageCategory = source.toString().toLowerCase();
         } else if (source.is(DamageTypes.MAGIC)) {
             damageCategory = source.toString().toLowerCase();
@@ -148,7 +152,7 @@ public class DamageManager {
             isLethal = (target.getHealth() - event.getAmount()) <= 0;
         }
 
-        PacketDistributor.sendToPlayersTrackingEntity(target, new S2C_PacketDamageFlashEffect(
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, new S2C_PacketDamageFlashEffect(
                 target.getId(), damageCategory, isCritical, 
                 hitType, squashRatio, isLethal, 
                 (float)AttackContext.getMoveDirX(), (float)AttackContext.getMoveDirY(), (float)AttackContext.getMoveDirZ()
@@ -283,10 +287,16 @@ public class DamageManager {
                     }
                     // Finish calculation of combo multipliers
 
-                    float baseDamage = AttackContext.isIsPowerAttack() ? (event.getAmount()) * AttackContext.getPowerMultiplier() : event.getAmount() * comboMultiplier;
+                    float mainScaledDamage = AttackContext.isIsPowerAttack() ? (event.getAmount()) * AttackContext.getPowerMultiplier() : event.getAmount() * comboMultiplier;
                     float totalDamageMultiplier = Math.max(1, processCriticalHitMultiplier(event, player));
+                    boolean isCritical = totalDamageMultiplier > 1;
 
-                    float desiredFinalDamage = baseDamage * totalDamageMultiplier;
+                    float desiredFinalDamage = mainScaledDamage * totalDamageMultiplier;
+
+                    if (AttackContext.isDualHit()) {
+                        float offhandDamage = calculateOffhandDamage(player, targetEntity, event, isCritical, comboMultiplier);
+                        desiredFinalDamage += offhandDamage;
+                    }
 
                     event.setAmount(desiredFinalDamage);
                     injectArmorPenetrationModifier(event, player);
@@ -296,7 +306,7 @@ public class DamageManager {
                         ActionExecutor.executeEvent(player, targetEntity, step, "onAttackHit");
                     }
 
-                    return totalDamageMultiplier > 1;
+                    return isCritical;
                 }
 
                 if (event.getEntity().hasEffect(ModMobEffects.STAGGER)) {
@@ -309,12 +319,78 @@ public class DamageManager {
         return false;
     }
 
+    /**
+     * Calculates the independent damage value for the offhand weapon during a simultaneous dual-hit attack.
+     * Evaluates base attack damage, 1.21.1 dynamic enchantments, combo and power attack multipliers,
+     * weapon-specific critical multipliers, triggers post-attack enchantment effects, and reduces durability.
+     *
+     * @param player the attacking player
+     * @param target the target entity receiving the attack
+     * @param event the incoming damage event
+     * @param isCritical whether the attack triggered a critical hit
+     * @param comboMultiplier the active combo damage multiplier
+     * @return the calculated final offhand damage amount
+     */
+    private static float calculateOffhandDamage(
+            Player player,
+            LivingEntity target,
+            LivingIncomingDamageEvent event,
+            boolean isCritical,
+            float comboMultiplier
+    ) {
+        ItemStack offhandItem = player.getOffhandItem();
+        if (offhandItem.isEmpty()) {
+            return 0.0f;
+        }
+
+        float offhandBaseDamage = ItemHelper.getBaseAttackDamage(offhandItem, player);
+        WeaponStatOverride offOverride = ItemHelper.resolvePresetStats(offhandItem, player);
+        if (offOverride != null) {
+            Double customDmg = offOverride.getAttributeAmount(BuiltInRegistries.ATTRIBUTE.getKey(Attributes.ATTACK_DAMAGE.value()));
+            if (customDmg != null && customDmg > 0) {
+                offhandBaseDamage = customDmg.floatValue();
+            }
+        }
+        if (offhandBaseDamage <= 0.0f) {
+            offhandBaseDamage = 1.0f;
+        }
+
+        if (player.level() instanceof ServerLevel serverLevel) {
+            offhandBaseDamage = EnchantmentHelper.modifyDamage(serverLevel, offhandItem, target, event.getSource(), offhandBaseDamage);
+        }
+
+        float offhandScaledDamage = AttackContext.isIsPowerAttack()
+                ? offhandBaseDamage * AttackContext.getPowerMultiplier()
+                : offhandBaseDamage * comboMultiplier;
+
+        if (isCritical) {
+            float offhandCritMult = getTotalWeaponCriticalMultiplier(offhandItem, player);
+            offhandScaledDamage *= Math.max(1.0f, offhandCritMult);
+        }
+
+        if (player.level() instanceof ServerLevel serverLevel) {
+            EnchantmentHelper.doPostAttackEffectsWithItemSource(serverLevel, target, event.getSource(), offhandItem);
+            offhandItem.hurtAndBreak(1, serverLevel, player instanceof ServerPlayer sp ? sp : null, stack -> {});
+        }
+
+        return offhandScaledDamage;
+    }
+
     public static void injectArmorPenetrationModifier(LivingIncomingDamageEvent event, Player player) {
         try {
             float armorPen = (float) player.getAttributeValue(ModAttributes.ARMOR_PENETRATION);
             float lethality = (float) player.getAttributeValue(ModAttributes.LETHALITY);
 
+            if (AttackContext.isDualHit()) {
+                PiercingStats offStats = calculatePiercingStats(player.getOffhandItem(), player);
+                armorPen = Math.max(armorPen, offStats.armorPenetration);
+                lethality = Math.max(lethality, offStats.lethality);
+            }
+
             if (armorPen <= 0f && lethality <= 0f) return;
+
+            final float finalArmorPen = armorPen;
+            final float finalLethality = lethality;
 
             event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reductionAmount) -> {
                 LivingEntity target = event.getEntity();
@@ -322,8 +398,8 @@ public class DamageManager {
                 if (baseArmor <= 0f) return 0f;
 
                 float toughness = (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
-                float reducedArmor = Math.max(0f, baseArmor - lethality);
-                float finalArmor = Math.max(0f, reducedArmor * (1f - Math.min(100f, armorPen) / 100f));
+                float reducedArmor = Math.max(0f, baseArmor - finalLethality);
+                float finalArmor = Math.max(0f, reducedArmor * (1f - Math.min(100f, finalArmorPen) / 100f));
 
                 float currentDamage = event.getAmount();
                 float damageAfterArmor = CombatRules.getDamageAfterAbsorb(target, currentDamage, event.getSource(), finalArmor, toughness);

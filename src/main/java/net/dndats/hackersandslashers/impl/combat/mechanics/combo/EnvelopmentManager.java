@@ -4,6 +4,9 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.datapacks.loaders.EnvelopmentDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.models.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.datapacks.models.TrailLayer;
+import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
+import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -79,13 +82,34 @@ public class EnvelopmentManager {
             return;
         }
 
-        boolean isLeftHand = PlayerHelper.wasLastAttackLeftHanded(player);
-        ItemStack weapon = isLeftHand ? player.getOffhandItem() : player.getMainHandItem();
-        if (weapon.isEmpty()) {
+        ClientCombatState state = ComboManager.getState(player);
+        if (state != null && state.isPowerAttackCharging && state.currentChargingStep != null) {
+            if (state.currentChargingStep.usedHand == UsedHand.BOTH) {
+                applyEnvelopmentToHand(player, params, envelopmentId, false);
+                applyEnvelopmentToHand(player, params, envelopmentId, true);
+                return;
+            }
+            applyEnvelopmentToHand(player, params, envelopmentId, state.currentChargingStep.usedHand == UsedHand.LEFT);
             return;
         }
 
-        // Non-stacking check: if an animation is still in progress, let it finish completely
+        WeaponComboStep lastStep = PlayerHelper.lastComboStep(player);
+        if (lastStep != null && lastStep.usedHand == UsedHand.BOTH) {
+            applyEnvelopmentToHand(player, params, envelopmentId, false);
+            applyEnvelopmentToHand(player, params, envelopmentId, true);
+            return;
+        }
+
+        boolean isLeftHand = PlayerHelper.wasLastAttackLeftHanded(player);
+        applyEnvelopmentToHand(player, params, envelopmentId, isLeftHand);
+    }
+
+    private static void applyEnvelopmentToHand(Player player, JsonObject params, String envelopmentId, boolean isLeftHand) {
+        ItemStack weapon = isLeftHand ? player.getOffhandItem() : player.getMainHandItem();
+        if (weapon.isEmpty() || ItemHelper.resolvePresetStats(weapon, player) == null) {
+            return;
+        }
+
         EnvelopmentInstance current = getActiveEnvelopment(player, isLeftHand);
         if (current != null && !current.isFinished()) {
             return;
@@ -96,7 +120,6 @@ public class EnvelopmentManager {
             return;
         }
 
-        // Resolve active layer based on weapon conditions (e.g., sharpness enchantment)
         TrailLayer matchedLayer = null;
         for (TrailLayer layer : def.getLayers()) {
             TrailLayer resolved = layer.resolveVariant(player, weapon);
@@ -169,7 +192,29 @@ public class EnvelopmentManager {
     }
 
     /**
-     * Clears all active envelopments.
+     * Clears the active envelopment for a specific entity and hand.
+     */
+    public static void clearEnvelopment(LivingEntity entity, boolean isLeftHand) {
+        if (entity == null) return;
+        Map<Boolean, EnvelopmentInstance> handMap = ACTIVE_ENVELOPMENTS.get(entity.getId());
+        if (handMap != null) {
+            handMap.remove(isLeftHand);
+            if (handMap.isEmpty()) {
+                ACTIVE_ENVELOPMENTS.remove(entity.getId());
+            }
+        }
+    }
+
+    /**
+     * Clears all active envelopments for a specific entity.
+     */
+    public static void clearAllEnvelopments(LivingEntity entity) {
+        if (entity == null) return;
+        ACTIVE_ENVELOPMENTS.remove(entity.getId());
+    }
+
+    /**
+     * Clears all active envelopments globally.
      */
     public static void clearAll() {
         ACTIVE_ENVELOPMENTS.clear();

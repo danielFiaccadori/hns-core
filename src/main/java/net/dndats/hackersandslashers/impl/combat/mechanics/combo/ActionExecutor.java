@@ -19,9 +19,12 @@ import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollis
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.monster.Creeper;
-
 
 public class ActionExecutor {
 
@@ -77,7 +80,7 @@ public class ActionExecutor {
             
             if (dashVec.lengthSqr() > 0.0001) {
                 if (player instanceof Player localPlayer) {
-                    ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVec), true, 15, true);
+                    ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVec), false, 0, true);
                 } else {
                     player.setDeltaMovement(player.getDeltaMovement().add(dashVec));
                     player.hasImpulse = true;
@@ -137,23 +140,70 @@ public class ActionExecutor {
                 EnvelopmentManager.triggerEnvelopment(player, params);
             }
         });
+
+        REGISTRY.put("playSound", (player, target, params) -> {
+            if (player == null || !params.has("sound")) return;
+            ResourceLocation soundLoc = ResourceLocation.parse(params.get("sound").getAsString());
+            float pitch = params.has("pitch") ? params.get("pitch").getAsFloat() : 1.0f;
+            float volume = params.has("volume") ? params.get("volume").getAsFloat() : 1.0f;
+            SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.get(soundLoc);
+            if (soundEvent != null) {
+                if (player.level().isClientSide()) {
+                    player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), soundEvent, SoundSource.PLAYERS, volume, pitch, false);
+                } else {
+                    player.level().playSound(null, player.getX(), player.getY(), player.getZ(), soundEvent, SoundSource.PLAYERS, volume, pitch);
+                }
+            }
+        });
     }
 
+    /**
+     * Executes a single registered action by name with given parameters.
+     */
+    public static void executeAction(Player player, Entity target, String actionName, JsonObject params) {
+        if (actionName == null || params == null) return;
+        ActionCallback callback = REGISTRY.get(actionName);
+        if (callback != null) {
+            try {
+                callback.execute(player, target, params);
+            } catch (Exception e) {
+                HackersAndSlashers.LOGGER.error("Failed to execute action {}: {}", actionName, e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Executes all actions configured for a specific event on a weapon combo step.
+     */
     public static void executeEvent(Player player, Entity target, WeaponComboStep step, String eventName) {
         if (step == null || step.attackEvents == null) return;
 
         Map<String, JsonObject> actions = step.attackEvents.get(eventName);
         if (actions != null) {
             for (Map.Entry<String, JsonObject> entry : actions.entrySet()) {
-                ActionCallback callback = REGISTRY.get(entry.getKey());
-                if (callback != null) {
-                    try {
-                        callback.execute(player, target, entry.getValue());
-                    } catch (Exception e) {
-                        HackersAndSlashers.LOGGER.error("Failed to execute action {} on event {}: {}", entry.getKey(), eventName, e.getMessage());
-                    }
-                }
+                executeAction(player, target, entry.getKey(), entry.getValue());
             }
         }
+    }
+
+    /**
+     * Resolves the cycle duration/interval in ticks for a charging action.
+     * Checks intervalTicks -> durationTicks -> ticks -> duration -> default 20.
+     */
+    public static int resolveActionInterval(JsonObject params) {
+        if (params == null) return 20;
+        if (params.has("intervalTicks")) {
+            return Math.max(1, params.get("intervalTicks").getAsInt());
+        }
+        if (params.has("durationTicks")) {
+            return Math.max(1, params.get("durationTicks").getAsInt());
+        }
+        if (params.has("ticks")) {
+            return Math.max(1, params.get("ticks").getAsInt());
+        }
+        if (params.has("duration")) {
+            return Math.max(1, params.get("duration").getAsInt());
+        }
+        return 20;
     }
 }
