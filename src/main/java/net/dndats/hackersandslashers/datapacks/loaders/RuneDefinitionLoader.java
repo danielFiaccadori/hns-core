@@ -4,29 +4,27 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.datapacks.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.datapacks.models.RuneDefinition;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
  * Reload listener responsible for loading and caching custom rune definitions from datapacks.
+ * Supports .hns scripts with fallback to legacy .json.
  */
-public class RuneDefinitionLoader extends SimpleJsonResourceReloadListener {
+public class RuneDefinitionLoader extends HnsScriptReloadListener {
 
     public static final Gson GSON = new GsonBuilder().create();
     public static final RuneDefinitionLoader INSTANCE = new RuneDefinitionLoader();
@@ -34,7 +32,7 @@ public class RuneDefinitionLoader extends SimpleJsonResourceReloadListener {
     public final Map<ResourceLocation, RuneDefinition> runes = new HashMap<>();
 
     public RuneDefinitionLoader() {
-        super(GSON, "augments/runes");
+        super("augments/runes");
         loadBuiltinFallbackRunes();
     }
 
@@ -43,10 +41,15 @@ public class RuneDefinitionLoader extends SimpleJsonResourceReloadListener {
      */
     private void loadBuiltinFallbackRunes() {
         for (String runeName : new String[]{"fire_rune", "water_rune", "earth_rune"}) {
-            try (InputStream stream = getClass().getResourceAsStream("/data/hackersandslashers/augments/runes/" + runeName + ".json")) {
-                if (stream != null) {
-                    try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-                        JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+            InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/runes/" + runeName + ".hns");
+            if (rawStream == null) {
+                rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/runes/" + runeName + ".json");
+            }
+
+            if (rawStream != null) {
+                try (InputStream stream = rawStream) {
+                    JsonObject json = HnsExtensionInterpreter.interpret(stream, runeName);
+                    if (json != null) {
                         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, runeName);
                         RuneDefinition def = RuneDefinition.fromJson(id, json);
 
@@ -75,9 +78,9 @@ public class RuneDefinitionLoader extends SimpleJsonResourceReloadListener {
                         def = new RuneDefinition(def.id(), def.name(), def.colorModifier(), itemTex, decorator, def.tooltipAbilities(), def.attackEvents());
                         runes.put(id, def);
                     }
+                } catch (Exception e) {
+                    HackersAndSlashers.LOGGER.debug("Could not preload built-in {}: {}", runeName, e.getMessage());
                 }
-            } catch (Exception e) {
-                HackersAndSlashers.LOGGER.debug("Could not preload built-in {}: {}", runeName, e.getMessage());
             }
         }
     }

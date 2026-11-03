@@ -1,0 +1,422 @@
+weaponStyle = "SWORD"
+
+attributes {
+    "hackersandslashers:critical_multiplier" = 1.5
+}
+
+parryParticle = "hackersandslashers:trail_parry"
+
+handling {
+    weight = 0.5
+    weapon_inertia_tilt = 2
+    hand_inertia_tilt = 0.1
+    momentum_speed = 0.5
+    sway_amplitude = 0.2
+    sway_speed = 1
+    crouch_drop = -2.0
+}
+
+scale_override = 1.2
+
+hitboxData {
+    hitboxStart = [0.0, 0.0, 0.0]
+    hitboxEnd = [0.0, 1.2, 0.0]
+    visuals {
+        trailStart = [0.0, 0.0, 0.0]
+        trailEnd = [0.0, 1.2, 0.0]
+    }
+}
+
+stances {
+    onIdle {
+        third_person = "hackersandslashers:hns_sword_idle"
+        first_person = "hackersandslashers:hns_sword_idle_fp"
+    }
+    onSprint = "hackersandslashers:one_handed_sprint"
+    onDash = "one_handed_dash"
+    onKickOff = "one_handed_kick_off"
+    onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
+    onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
+    mounted {
+        onIdle = "hackersandslashers:one_handed_mounted_idle"
+        onWalk = "hackersandslashers:one_handed_mounted_walk"
+        onSprint = "hackersandslashers:one_handed_mounted_sprint"
+    }
+    onParry = "hackersandslashers:hns_sword_parry"
+    onParryHit = "hackersandslashers:hns_one_handed_sword_parry_hit"
+    oneHanded {
+    }
+    dualHanded {
+    }
+    twoHanded {
+    }
+    onRoll = "hackersandslashers:roll_front"
+    onAirDash = "one_handed_dash"
+    onAirRoll = "hackersandslashers:roll_front"
+}
+
+moveset {
+    "hackersandslashers:hns_weapon_ultimate_attack_event" {
+        oneHanded = [
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_sword_ultimate_a"
+                haste = 1.0
+                used_hand = "RIGHT"
+                damage_multiplier = 2
+                attackMovespeedReduction {
+                    preAttack = 0.9
+                    duringAttack = 0
+                    postAttack = 0.9
+                }
+                trailParticle = "hackersandslashers:trail_slash"
+                attackEvents {
+                    onAttackRelease {
+                        applyImpulse {
+                            xyz = [0.0, 0.0, 1.3]
+                            followCursorDirection = true
+                            canPassThroughTargets = false
+                        }
+                    }
+                }
+                sounds {
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_sword_ultimate_b"
+                haste = 1.0
+                used_hand = "RIGHT"
+                damage_multiplier = 2
+                attackMovespeedReduction {
+                    preAttack = 0.9
+                    duringAttack = 0
+                    postAttack = 0.9
+                }
+                trailParticle = "hackersandslashers:trail_slash"
+                attackEvents {
+                    onAttackRelease {
+                        applyImpulse {
+                            xyz = [0.0, 0.0, 1.3]
+                            followCursorDirection = true
+                            canPassThroughTargets = false
+                        }
+                    }
+                }
+                sounds {
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_sword_ultimate_c"
+                haste = 0.8
+                used_hand = "RIGHT"
+                damage_multiplier = 4
+                attackMovespeedReduction {
+                    preAttack = 0.0
+                    duringAttack = 0
+                    postAttack = 0.9
+                }
+                trailParticle = "hackersandslashers:trail_slash"
+                attackEvents {
+                    onAttackRelease {
+                        applyImpulse {
+                            xyz = [0.0, 0.0, 1.3]
+                            followCursorDirection = true
+                            canPassThroughTargets = false
+                        }
+                    }
+                }
+                sounds {
+                    swing = [
+                        {
+                            sound = "hackersandslashers:power_attack_swing"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+    "hackersandslashers:hns_weapon_mounted_attack_event" {
+        oneHanded = [
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
+                damage_multiplier = "1.0"
+                haste = "0.8"
+                trailParticle = "hackersandslashers:trail_slash"
+                sounds {
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+    "hackersandslashers:hns_weapon_grapple_attack_event" {
+        oneHanded = []
+        dualHanded = []
+    }
+    "hackersandslashers:hns_weapon_jump_attack_event" {
+        oneHanded = [
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
+                damage_multiplier = 1.5
+                haste = 1.0
+                used_hand = "RIGHT"
+                trailParticle = "hackersandslashers:trail_slash"
+                sounds {
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+        ]
+        dualHanded = [
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
+                damage_multiplier = 1.5
+                haste = 1.0
+                used_hand = "RIGHT"
+                trailParticle = "hackersandslashers:trail_slash"
+                sounds {
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+    "hackersandslashers:hns_weapon_attack_event" {
+        oneHanded = [
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_leftswing"
+                damage_multiplier = "1.0"
+                haste = "1"
+                trailParticle = "hackersandslashers:trail_slash"
+                onPowerAttack {
+                    energyCost = 2.0
+                    attack = "hackersandslashers:hnsattack_one_handed_sword_thrust"
+                    charge_animation {
+                        third_person = "hackersandslashers:hns_sword_power_attack_charge"
+                        first_person = "hackersandslashers:hns_sword_power_attack_charge_fp"
+                    }
+                    damage_multiplier = "2.0"
+                    used_hand = "RIGHT"
+                    attackMovespeedReduction {
+                        preAttack = 0.0
+                        duringAttack = 0.9
+                        postAttack = 0.0
+                    }
+                    trailParticle = "hackersandslashers:trail_thrust"
+                    attackEvents {
+                        onCharging {
+                            applyEnvelopment {
+                                envelopment = "hackersandslashers:charge_glint"
+                                durationTicks = 19
+                                intervalTicks = 19
+                            }
+                        }
+                        onAttackRelease {
+                            applyImpulse {
+                                xyz = [0.0, 0.0, 1.05]
+                                followCursorDirection = true
+                                canPassThroughTargets = false
+                            }
+                        }
+                    }
+                }
+                sounds {
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                damage_multiplier = "1.0"
+                knockbackMultiplier = "2.0"
+                haste = "1"
+                trailParticle = "hackersandslashers:trail_slash"
+                onPowerAttack {
+                    energyCost = 2.0
+                    attack = "hackersandslashers:hnsattack_one_handed_sword_thrust"
+                    charge_animation {
+                        third_person = "hackersandslashers:hns_sword_power_attack_charge"
+                        first_person = "hackersandslashers:hns_sword_power_attack_charge_fp"
+                    }
+                    damage_multiplier = "2.0"
+                    used_hand = "RIGHT"
+                    attackMovespeedReduction {
+                        preAttack = 0.0
+                        duringAttack = 0.9
+                        postAttack = 0.0
+                    }
+                    trailParticle = "hackersandslashers:trail_thrust"
+                    attackEvents {
+                        onCharging {
+                            applyEnvelopment {
+                                envelopment = "hackersandslashers:charge_glint"
+                                durationTicks = 19
+                                intervalTicks = 19
+                            }
+                        }
+                        onAttackRelease {
+                            applyImpulse {
+                                xyz = [0.0, 0.0, 1.05]
+                                followCursorDirection = true
+                                canPassThroughTargets = false
+                            }
+                        }
+                    }
+                }
+                sounds {
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+        ]
+        dualHanded = [
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                used_hand = "RIGHT"
+                damage_multiplier = "0.75"
+                haste = "1"
+                trailParticle = "hackersandslashers:trail_slash"
+                onPowerAttack {
+                    energyCost = 2.0
+                    attack = "hackersandslashers:hnsattack_one_handed_sword_thrust"
+                    charge_animation {
+                        third_person = "hackersandslashers:hns_sword_power_attack_charge"
+                        first_person = "hackersandslashers:hns_sword_power_attack_charge_fp"
+                    }
+                    damage_multiplier = "2.0"
+                    used_hand = "RIGHT"
+                    attackMovespeedReduction {
+                        preAttack = 0.0
+                        duringAttack = 0.9
+                        postAttack = 0.0
+                    }
+                    trailParticle = "hackersandslashers:trail_thrust"
+                    attackEvents {
+                        onCharging {
+                            applyEnvelopment {
+                                envelopment = "hackersandslashers:charge_glint"
+                                durationTicks = 19
+                                intervalTicks = 19
+                            }
+                        }
+                        onAttackRelease {
+                            applyImpulse {
+                                xyz = [0.0, 0.0, 1.05]
+                                followCursorDirection = true
+                                canPassThroughTargets = false
+                            }
+                        }
+                    }
+                }
+                sounds {
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+            {
+                attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                damage_multiplier = "1"
+                used_hand = "LEFT"
+                haste = "1"
+                trailParticle = "hackersandslashers:trail_slash"
+                onPowerAttack {
+                    energyCost = 2.0
+                    attack = "hackersandslashers:hnsattack_one_handed_strong_rightswing"
+                    charge_animation {
+                        third_person = "hackersandslashers:hns_sword_power_attack_charge"
+                        first_person = "hackersandslashers:hns_sword_power_attack_charge_fp"
+                    }
+                    damage_multiplier = "2.0"
+                    used_hand = "LEFT"
+                    attackMovespeedReduction {
+                        preAttack = 0.0
+                        duringAttack = 0.9
+                        postAttack = 0.0
+                    }
+                    trailParticle = "hackersandslashers:trail_slash"
+                    attackEvents {
+                        onCharging {
+                            applyEnvelopment {
+                                envelopment = "hackersandslashers:charge_glint"
+                                durationTicks = 19
+                                intervalTicks = 19
+                            }
+                        }
+                        onAttackRelease {
+                            applyImpulse {
+                                xyz = [0.0, 0.0, 1.05]
+                                followCursorDirection = true
+                                canPassThroughTargets = false
+                            }
+                        }
+                    }
+                }
+                sounds {
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+}
+
+handedness = "ONE_HANDED"
+
+itemCategory = "WEAPON"

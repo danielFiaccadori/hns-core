@@ -1,0 +1,29 @@
+# ==========================================
+# Hackers & Slashers - Fire Rune Script
+# ==========================================
+
+name = "Fire Rune"
+color_modifier = "#FF0000"
+rune_tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
+
+tooltipItemAbilities = [
+    {
+        abilityTitle = "&cIgnition Strike"
+        abilityDescription = "&7Every 3rd attack ignites target entities for 4 seconds."
+    }
+]
+
+attackEvents {
+    // Triggered on every 3rd combo attack hit
+    on3AttackHit {
+        igniteTarget {
+            duration = 4
+        }
+        playSound {
+            sound = "minecraft:item.firecharge.use"
+            volume = 0.8
+            pitch = 1.2
+        }
+    }
+}
+

@@ -1,0 +1,164 @@
+weaponStyle = "SHIELD"
+
+attributes {
+    "hackersandslashers:critical_multiplier" = 1.1
+}
+
+handling {
+    weight = 0.5
+    weapon_inertia_tilt = 2
+    hand_inertia_tilt = 0.1
+    momentum_speed = 0.5
+    sway_amplitude = 0.2
+    sway_speed = 1
+    crouch_drop = -2.0
+}
+
+hitboxData {
+    hitboxRadius = 0.8
+    hitboxStart = [0.0, -0.25, 0.0]
+    hitboxEnd = [0.0, -0.25, 0.0]
+    visuals {
+        trailStart = [0.0, -0.75, 0.0]
+        trailEnd = [0.0, 0.75, 0.0]
+    }
+}
+
+handedness = "MULTI_HANDED"
+
+moveset {
+    "hackersandslashers:hns_weapon_bash_event" {
+        oneHanded = [
+            {
+                attack = "hackersandslashers:hnsattack_shield_attack"
+                damage_multiplier = 1.0
+                knockback_multiplier = 2.0
+                haste = 1
+                energyCost = 2.0
+                attackMovespeedReduction = 0.8
+                trailParticle = "hackersandslashers:trail_shield"
+                attackEvents {
+                    onHit {
+                        applyFlinch {
+                            duration = 20
+                        }
+                    }
+                    onAttackStart {
+                        replaceCrosshair {
+                            texture = "hackersandslashers:textures/screens/bash/bash_cd_100.png"
+                            track = "$bash_cooldown"
+                        }
+                    }
+                }
+                sounds {
+                    swing = [
+                        {
+                            sound = "minecraft:entity.player.attack.sweep"
+                            pitch = 0.8
+                            volume = 1.0
+                        }
+                    ]
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+        ]
+        dualHanded = [
+            {
+                attack = "hackersandslashers:hnsattack_shield_attack"
+                damage_multiplier = 1.0
+                knockback_multiplier = 2.0
+                haste = 1
+                used_hand = "RIGHT"
+                energyCost = 2.0
+                attackMovespeedReduction = 0.8
+                trailParticle = "hackersandslashers:trail_shield"
+                attackEvents {
+                    onHit {
+                        applyFlinch {
+                            duration = 20
+                        }
+                    }
+                    onAttackStart {
+                        replaceCrosshair {
+                            texture = "hackersandslashers:textures/screens/bash/bash_cd_100.png"
+                            track = "$bash_cooldown"
+                        }
+                    }
+                }
+                sounds {
+                    swing = [
+                        {
+                            sound = "minecraft:entity.player.attack.sweep"
+                            pitch = 0.8
+                            volume = 1.0
+                        }
+                    ]
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+            {
+                attack = "hackersandslashers:hnsattack_shield_attack"
+                damage_multiplier = 1.0
+                knockback_multiplier = 2.0
+                haste = 1
+                used_hand = "LEFT"
+                energyCost = 2.0
+                attackMovespeedReduction = 0.8
+                trailParticle = "hackersandslashers:trail_shield"
+                attackEvents {
+                    onHit {
+                        applyFlinch {
+                            duration = 20
+                        }
+                    }
+                    onAttackStart {
+                        replaceCrosshair {
+                            texture = "hackersandslashers:textures/screens/bash/bash_cd_100.png"
+                            track = "$bash_cooldown"
+                        }
+                    }
+                }
+                sounds {
+                    swing = [
+                        {
+                            sound = "minecraft:entity.player.attack.sweep"
+                            pitch = 0.8
+                            volume = 1.0
+                        }
+                    ]
+                    impact = [
+                        {
+                            sound = "hackersandslashers:impact"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+}
+
+stances {
+    onRoll = "hackersandslashers:roll_front"
+    mounted {
+        onIdle = "hackersandslashers:one_handed_mounted_idle"
+        onWalk = "hackersandslashers:one_handed_mounted_walk"
+        onSprint = "hackersandslashers:one_handed_mounted_sprint"
+    }
+    onAirRoll = "hackersandslashers:roll_front"
+}
+
+itemCategory = "TOOL"
