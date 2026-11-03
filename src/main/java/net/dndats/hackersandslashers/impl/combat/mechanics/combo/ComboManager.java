@@ -20,6 +20,8 @@ import net.dndats.hackersandslashers.common.setup.ModCriticalHits;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
+import net.dndats.hackersandslashers.datapacks.CombatEventRegistry;
+import net.dndats.hackersandslashers.datapacks.enums.EventPhase;
 import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
 import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
@@ -126,7 +128,7 @@ public class ComboManager {
                 HitResult hit = Minecraft.getInstance().hitResult;
                 boolean aimingAtBlock = hit != null && hit.getType() == HitResult.Type.BLOCK;
                 
-                if (aimingAtBlock && !isStrictlyWeapon && !PlayerHelper.isGrappling(ClientUtils.getClientPlayer())) {
+                if (aimingAtBlock && !isStrictlyWeapon && !PlayerHelper.isGrappling(ClientUtils.getClientPlayer()) && !PlayerHelper.isGuarding(ClientUtils.getClientPlayer())) {
                     return;
                 }
 
@@ -367,7 +369,7 @@ public class ComboManager {
             PlayerHelper.setLastStep(player, powerStep);
             PlayerHelper.setLastAttackItem(player, attackItem);
 
-            float finalAnimSpeed = calculateClampedSpeed(player, powerStep, move);
+            float finalAnimSpeed = calculateClampedSpeed(player, powerStep, move, false);
 
             String animToPlay = (move != null && move.animation != null) ? move.animation : powerAnim;
             AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
@@ -445,11 +447,19 @@ public class ComboManager {
         }
 
         boolean isUltimate = UltimateManager.isUltimateActive(player);
-        boolean isGuarding = player.isBlocking() || PlayerHelper.isParrying(player);
+        boolean isGuarding = PlayerHelper.isGuarding(player);
         boolean isJumping = state.hasJumpedFromGround && !player.onGround() && !PlayerHelper.isFlying(player) && !player.isInWater() && !player.onClimbable() && !player.isPassenger();
         
         String eventKey = "hackersandslashers:hns_weapon_attack_event";
-        if (isGuarding) eventKey = "hackersandslashers:hns_weapon_bash_event";
+        boolean isBash = false;
+        if (isGuarding) {
+            eventKey = "hackersandslashers:hns_weapon_bash_event";
+            isBash = true;
+            if (getBashCooldownPercent(player) < 100.0) {
+                return;
+            }
+        }
+        
         else if (isMounted) eventKey = "hackersandslashers:hns_weapon_mounted_attack_event";
         else if (isUltimate) eventKey = "hackersandslashers:hns_weapon_ultimate_attack_event";
         else if (isGrappling) eventKey = "hackersandslashers:hns_weapon_grapple_attack_event";
@@ -599,7 +609,8 @@ public class ComboManager {
         MoveDefinition move = MoveDefinitionLoader.getMove(chosenMoveId);
         WeaponTrailOverride trailOverride = step.trailParticle != null ? step.trailParticle : (move != null ? move.trailParticle : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
-        float finalAnimSpeed = calculateClampedSpeed(player, step, move);
+        float finalAnimSpeed = calculateClampedSpeed(player, step, move, isBash);
+        ActionExecutor.executeEvent(player, null, step, "onAttackStart");
 
         if (!state.isJumpAttack) {
             int next = comboIndex + 1;
@@ -929,6 +940,26 @@ public class ComboManager {
             state.currentLerpedMovespeedReduction = Mth.lerp(0.3f, state.currentLerpedMovespeedReduction, targetReduction);
             // ---------------------------------
 
+            // --- IMPULSE BRAKING & TARGET COLLISION ---
+            if (state.activeImpulseBrakeOnHit) {
+                var nearby = player.level().getEntitiesOfClass(
+                    LivingEntity.class,
+                    player.getBoundingBox().inflate(0.2),
+                    e -> e != player && e.isAlive() && !e.isAlliedTo(player) && !e.isSpectator()
+                );
+                if (!nearby.isEmpty()) {
+                    state.activeImpulseBrakeOnHit = false;
+                    ClientMovementHelper.triggerImpulseBraking(player, state);
+                }
+            }
+
+            if (state.impulseBrakingTicks > 0) {
+                Vec3 vel = player.getDeltaMovement();
+                player.setDeltaMovement(vel.x * 0.4, vel.y, vel.z * 0.4);
+                player.hasImpulse = true;
+                state.impulseBrakingTicks--;
+            }
+
             if (state.attackSlowdownTicks > 0) {
                 state.attackSlowdownTicks--;
 
@@ -1001,7 +1032,7 @@ public class ComboManager {
                     boolean isStrictlyWeapon = isStrictlyWeapon(player.getMainHandItem());
                     HitResult hit = Minecraft.getInstance().hitResult;
                     boolean aimingAtBlock = hit != null && hit.getType() == HitResult.Type.BLOCK;
-                    if (!aimingAtBlock || isStrictlyWeapon) {
+                    if (!aimingAtBlock || isStrictlyWeapon || PlayerHelper.isGuarding(player)) {
                         state.pressStartTick = player.tickCount;
                         state.isNextAttackPowerAttack = false;
                     }
@@ -1012,9 +1043,10 @@ public class ComboManager {
                 int heldTimeTicks = player.tickCount - state.pressStartTick;
 
                 // Tick continuous onCharging actions with independent per-action interval timers
-                if (state.isPowerAttackCharging && state.currentChargingStep != null && state.currentChargingStep.attackEvents != null) {
-                    Map<String, JsonObject> chargingActions = state.currentChargingStep.attackEvents.get("onCharging");
-                    if (chargingActions != null && !chargingActions.isEmpty()) {
+                if (state.isPowerAttackCharging && state.currentChargingStep != null) {
+                    Map<String, JsonObject> chargingActions = CombatEventDispatcher.resolveActions(
+                            state.currentChargingStep, player.getMainHandItem(), CombatEventRegistry.CHARGE, EventPhase.DURING);
+                    if (!chargingActions.isEmpty()) {
                         for (Map.Entry<String, JsonObject> entry : chargingActions.entrySet()) {
                             String actionName = entry.getKey();
                             JsonObject params = entry.getValue();
@@ -1101,14 +1133,13 @@ public class ComboManager {
                             ActionExecutor.executeEvent(player, null, powerStep, "onChargeStart");
 
                             // Fire initial execution of onCharging actions and seed their timers
-                            if (powerStep.attackEvents != null) {
-                                Map<String, JsonObject> chargingActions = powerStep.attackEvents.get("onCharging");
-                                if (chargingActions != null && !chargingActions.isEmpty()) {
-                                    for (Map.Entry<String, JsonObject> entry : chargingActions.entrySet()) {
-                                        ActionExecutor.executeAction(player, null, entry.getKey(), entry.getValue());
-                                        int interval = ActionExecutor.resolveActionInterval(entry.getValue());
-                                        state.chargingActionTimers.put(entry.getKey(), interval);
-                                    }
+                            Map<String, JsonObject> chargingActions = CombatEventDispatcher.resolveActions(
+                                    powerStep, player.getMainHandItem(), CombatEventRegistry.CHARGE, EventPhase.DURING);
+                            if (!chargingActions.isEmpty()) {
+                                for (Map.Entry<String, JsonObject> entry : chargingActions.entrySet()) {
+                                    ActionExecutor.executeAction(player, null, entry.getKey(), entry.getValue());
+                                    int interval = ActionExecutor.resolveActionInterval(entry.getValue());
+                                    state.chargingActionTimers.put(entry.getKey(), interval);
                                 }
                             }
                         }
@@ -1123,7 +1154,37 @@ public class ComboManager {
 
         }
     }
-    private static float calculateClampedSpeed(Player player, WeaponComboStep step, MoveDefinition move) {
+    /**
+     * Retrieves the current bash cooldown progress percentage for the player (0.0 to 100.0).
+     *
+     * @param player The acting player.
+     * @return 100.0 if not on cooldown, otherwise the percentage elapsed.
+     */
+    public static double getBashCooldownPercent(Player player) {
+        if (player == null) return 100.0;
+        ClientCombatState state = getState(player);
+        if (state.bashStartTick < 0 || state.bashDurationTicks <= 0) {
+            return 100.0;
+        }
+        int elapsed = player.tickCount - state.bashStartTick;
+        if (elapsed >= state.bashDurationTicks) {
+            return 100.0;
+        }
+        return ((double) elapsed / state.bashDurationTicks) * 100.0;
+    }
+
+    private static float calculateClampedSpeed(Player player, WeaponComboStep step, MoveDefinition move, boolean isBash) {
+        if (isBash) {
+            float hasteFactor = step != null && step.haste != null ? step.haste : 1.0f;
+            int totalDurationTicks = Math.max(5, (int) Math.round(20.0f / hasteFactor));
+            if (player != null && player.level().isClientSide()) {
+                ClientCombatState state = getState(player);
+                state.bashStartTick = player.tickCount;
+                state.bashDurationTicks = totalDurationTicks;
+            }
+            return Mth.clamp(hasteFactor, 0.1f, 10.0f);
+        }
+
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
         float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
         
@@ -1304,6 +1365,11 @@ public class ComboManager {
                         true, hitPos.x, hitPos.y, hitPos.z, hitType, 0, 0, 0, impactSounds
                     ));
 
+                    if (state.activeImpulseBrakeOnHit) {
+                        state.activeImpulseBrakeOnHit = false;
+                        ClientMovementHelper.triggerImpulseBraking(localPlayer, state);
+                    }
+
                     WeaponTrailOverride trailOverride = step != null && step.trailParticle != null
                             ? step.trailParticle
                             : (moveDef != null && moveDef.trailParticle != null ? moveDef.trailParticle : TrailRenderingHelper.getActiveTrailOverride(localPlayer));
@@ -1454,6 +1520,8 @@ public class ComboManager {
             state.currentLerpedMovespeedReduction = 0.0f;
             state.pendingDashImpulse = null;
             state.pendingJumpImpulse = null;
+            state.activeImpulseBrakeOnHit = false;
+            state.impulseBrakingTicks = 0;
             state.firedInstructions.clear();
         }
         if (state.currentRootMotionAnim != null) {

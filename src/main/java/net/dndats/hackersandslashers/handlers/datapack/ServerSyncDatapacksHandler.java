@@ -4,8 +4,10 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCombatData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
@@ -63,17 +65,23 @@ public class ServerSyncDatapacksHandler {
             }
         }
 
+        Map<String, JsonObject> stringRunes = new HashMap<>();
+        RuneDefinitionLoader.INSTANCE.runes.forEach((k, v) -> stringRunes.put(k.toString(), v.toJson()));
+
         String weaponsJsonStr = GSON.toJson(stringWeapons);
         String movesJsonStr = GSON.toJson(stringMoves);
         String trailsJsonStr = GSON.toJson(stringTrails);
+        String runesJsonStr = GSON.toJson(stringRunes);
 
-        S2C_PacketSyncCombatData packet = new S2C_PacketSyncCombatData(weaponsJsonStr, movesJsonStr, trailsJsonStr);
+        S2C_PacketSyncCombatData packet = new S2C_PacketSyncCombatData(weaponsJsonStr, movesJsonStr, trailsJsonStr, runesJsonStr);
 
         if (event.getPlayer() != null) {
             PacketDistributor.sendToPlayer((ServerPlayer) event.getPlayer(), packet);
+            event.getPlayer().getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(event.getPlayer());
         } else if (event.getPlayerList() != null) {
             for (ServerPlayer player : event.getPlayerList().getPlayers()) {
                 PacketDistributor.sendToPlayer(player, packet);
+                player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
             }
         }
     }

@@ -358,6 +358,68 @@ public class OverlayHelper {
      * Renders the Upper parry cooldown layer overlay on screen.
      */
 
+    /**
+     * Renders a dynamic crosshair with background silhouette and filled cooldown progress.
+     *
+     * @param event           The GUI render event.
+     * @param filepath        The texture resource location.
+     * @param player          The client player.
+     * @param cooldownPercent Current cooldown progress from 0.0 to 100.0.
+     */
+    public static void renderDynamicCrosshair(RenderGuiEvent.Pre event, String filepath, Player player, double cooldownPercent) {
+        if (player == null || filepath == null || filepath.isEmpty()) return;
+
+        Window window = Minecraft.getInstance().getWindow();
+        double scale = window.getGuiScale();
+        int width = (int) (window.getScreenWidth() / scale);
+        int height = (int) (window.getScreenHeight() / scale);
+
+        int textureSize = 10;
+        int halfTexture = textureSize / 2;
+        int posX = (width / 2) - halfTexture;
+        int posY = (height / 2) - halfTexture;
+
+        float[] color = player.hasEffect(ModMobEffects.STAGGER) ? new float[]{1.0f, 0.0f, 0.0f} : new float[]{1.0f, 1.0f, 1.0f};
+
+        renderOverlay(event, filepath, player, posX, posY, textureSize, 0.25f, color, () ->
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                        GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
+                        GlStateManager.SourceFactor.ONE,
+                        GlStateManager.DestFactor.ZERO
+                )
+        );
+
+        int fillHeight = (int) Math.round(textureSize * (Math.clamp(cooldownPercent, 0.0, 100.0) / 100.0));
+        if (fillHeight > 0) {
+            int yOffset = textureSize - fillHeight;
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                    GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
+                    GlStateManager.SourceFactor.ONE,
+                    GlStateManager.DestFactor.ZERO
+            );
+            RenderSystem.setShaderColor(color[0], color[1], color[2], 1.0f);
+
+            event.getGuiGraphics().blit(
+                    ResourceLocation.parse(filepath),
+                    posX, posY + yOffset, 0, yOffset,
+                    textureSize, fillHeight,
+                    textureSize, textureSize
+            );
+
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.enableDepthTest();
+            RenderSystem.disableBlend();
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+        }
+    }
+
     public static void renderUpperCooldownOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();

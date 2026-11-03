@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -41,7 +42,10 @@ public class ClientHandednessTooltipComponent implements ClientTooltipComponent 
         ResourceLocation texture = getTexture();
         // Center the 9x9 icon vertically inside the 10-pixel height
         float centeredY = y + (this.getHeight() - ICON_SIZE) / 2f;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         guiGraphics.blit(texture, renderX, (int) centeredY, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+        RenderSystem.disableBlend();
 
         Component styledText = Component.literal(getHandednessText())
                 .withStyle(style -> style.withFont(QUINQUEFIVE_FONT).withColor(getHandednessColor()));

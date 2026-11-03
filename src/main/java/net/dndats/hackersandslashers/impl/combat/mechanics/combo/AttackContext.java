@@ -39,9 +39,19 @@ public class AttackContext {
 
     private static boolean isDualHit = false;
     private static boolean isOffhand = false;
+    private static final ThreadLocal<Boolean> IS_CRITICAL = ThreadLocal.withInitial(() -> false);
+
+    public static boolean isCritical() {
+        return IS_CRITICAL.get();
+    }
+
+    public static void setIsCritical(boolean critical) {
+        IS_CRITICAL.set(critical);
+    }
 
     public static void clear() {
         OVERRIDE_ITEM.remove();
+        IS_CRITICAL.set(false);
         isSweepAttack = false;
         isHitboxAttack = false;
         isPowerAttack = false;

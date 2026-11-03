@@ -1,4 +1,6 @@
 package net.dndats.hackersandslashers.handlers;
+
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.api.events.LivingAttackCriticalEvent;
@@ -6,12 +8,12 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic;
+import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageVignette;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,7 +22,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class DamageHandler {
@@ -57,11 +58,9 @@ public class DamageHandler {
     }
 
     @SubscribeEvent
-    public static void onPlayerDamaged(LivingDamageEvent.Post event) {
+    public static void onLivingDamagePost(LivingDamageEvent.Post event) {
         try {
-            if (event.getEntity() instanceof ServerPlayer player) {
-                PacketDistributor.sendToPlayer(player, new S2C_PacketDamageVignette(event.getNewDamage(), player.getMaxHealth()));
-            }
+            DamageManager.handlePostDamage(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -107,6 +106,16 @@ public class DamageHandler {
             CompoundTag data = player.getPersistentData();
             data.remove("last_sneak_attack_time");
             data.remove("was_assassinated");
+            player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
+        } catch (Exception e) {
+            FancyLogger.log(e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        try {
+            CombatCadenceManager.clearPlayer(event.getEntity().getUUID());
         } catch (Exception e) {
             FancyLogger.log(e);
         }

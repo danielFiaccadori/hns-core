@@ -7,6 +7,7 @@ import net.dndats.api.events.LivingAttackCriticalEvent;
 import net.dndats.api.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageVignette;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnDamageNumber;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
@@ -15,9 +16,12 @@ import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.datapacks.enums.HitType;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.CombatEventRegistry;
+import net.dndats.hackersandslashers.datapacks.enums.EventPhase;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
 import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
@@ -45,6 +49,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -59,7 +64,6 @@ public class DamageManager {
         boolean isCritical = false;
         LivingEntity target = event.getEntity();
         DamageSource source = event.getSource();
-        String damageCategory = "generic";
 
         if (target instanceof Player player && source.is(DamageTypeTags.IS_FALL)) {
             var comboData = player.getData(ModDataAttachments.PLAYER_COMBO_DATA);
@@ -83,7 +87,6 @@ public class DamageManager {
                 WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon, player);
                 float mountedBonusMultiplier = 1.0f;
 
-                // Apply mounted modifiers
                 if (player.isPassenger() && player.getVehicle() != null && ItemHelper.isMeleeWeapon(weapon)) {
                     Entity vehicle = player.getVehicle();
 
@@ -112,6 +115,8 @@ public class DamageManager {
                 }
 
                 isCritical = DamageManager.applyDamageModifiers(event);
+                AttackContext.setIsCritical(isCritical);
+
                 WeaponComboStep shakeStep = PlayerHelper.lastComboStep(player);
                 float stepMult = (shakeStep != null && shakeStep.damageMultiplier != null) ? shakeStep.damageMultiplier : 1.0f;
                 float shakeIntensity = isCritical ? stepMult + 1 : stepMult;
@@ -123,18 +128,36 @@ public class DamageManager {
                 if (override != null || ItemHelper.isMeleeWeapon(weapon) || ItemHelper.isRangedWeapon(weapon)) {
                     SoundEffects.playDamageImpactSound(target);
                 }
-
-                double x = target.getX();
-                double y = target.getY() + target.getBbHeight();
-                double z = target.getZ();
-
-                if (player instanceof ServerPlayer serverPlayer) {
-                    PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketSpawnDamageNumber(event.getAmount(), isCritical, x, y, z));
-                }
             }
         }
+    }
 
-        boolean isZeroDamage = event.getAmount() <= 0.0f || target.isInvulnerableTo(source) || target.isInvulnerable() || target.isBlocking();
+    /**
+     * Handles post-mitigation damage processing, sending true floating damage numbers,
+     * player damage vignettes, and damage flash effects reflecting actual health loss after armor and mitigations.
+     *
+     * @param event the post-damage event containing the final mitigated damage amount
+     */
+    public static void handlePostDamage(LivingDamageEvent.Post event) {
+        LivingEntity target = event.getEntity();
+        DamageSource source = event.getSource();
+        float finalDamage = event.getNewDamage();
+        boolean isCritical = AttackContext.isCritical();
+
+        if (target instanceof ServerPlayer player) {
+            PacketDistributor.sendToPlayer(player, new S2C_PacketDamageVignette(finalDamage, player.getMaxHealth()));
+        }
+
+        if (source.getEntity() instanceof ServerPlayer serverPlayer) {
+            double x = target.getX();
+            double y = target.getY() + target.getBbHeight();
+            double z = target.getZ();
+
+            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketSpawnDamageNumber(finalDamage, isCritical, x, y, z));
+        }
+
+        String damageCategory = "generic";
+        boolean isZeroDamage = finalDamage <= 0.0f || target.isInvulnerableTo(source) || target.isInvulnerable() || target.isBlocking();
         if (isZeroDamage) {
             damageCategory = "zero_damage";
         } else if (source.is(DamageTypeTags.IS_FIRE)) {
@@ -145,17 +168,16 @@ public class DamageManager {
 
         HitType hitType = AttackContext.getCurrentHitType();
         float squashRatio = 0f;
-        boolean isLethal = false;
-        
+        boolean isLethal = (target.getHealth() <= 0.0f) || target.isDeadOrDying();
+
         if (hitType == HitType.SMASH || hitType == HitType.SLAM) {
-            squashRatio = Mth.clamp((float)event.getAmount() / target.getMaxHealth(), 0.1f, 0.95f);
-            isLethal = (target.getHealth() - event.getAmount()) <= 0;
+            squashRatio = Mth.clamp(finalDamage / target.getMaxHealth(), 0.1f, 0.95f);
         }
 
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, new S2C_PacketDamageFlashEffect(
-                target.getId(), damageCategory, isCritical, 
-                hitType, squashRatio, isLethal, 
-                (float)AttackContext.getMoveDirX(), (float)AttackContext.getMoveDirY(), (float)AttackContext.getMoveDirZ()
+                target.getId(), damageCategory, isCritical,
+                hitType, squashRatio, isLethal,
+                (float) AttackContext.getMoveDirX(), (float) AttackContext.getMoveDirY(), (float) AttackContext.getMoveDirZ()
         ));
     }
 
@@ -302,8 +324,18 @@ public class DamageManager {
                     injectArmorPenetrationModifier(event, player);
 
                     WeaponComboStep step = PlayerHelper.lastComboStep(player);
-                    if (step != null) {
-                        ActionExecutor.executeEvent(player, targetEntity, step, "onAttackHit");
+                    if (AttackContext.isDualHit()) {
+                        CombatEventDispatcher.dispatch(player, targetEntity, player.getMainHandItem(), step, CombatEventRegistry.ATTACK, EventPhase.HIT);
+                        CombatEventDispatcher.dispatch(player, targetEntity, player.getOffhandItem(), step, CombatEventRegistry.ATTACK, EventPhase.HIT);
+                        if (isCritical) {
+                            CombatEventDispatcher.dispatch(player, targetEntity, player.getMainHandItem(), step, CombatEventRegistry.ATTACK, EventPhase.CRIT);
+                            CombatEventDispatcher.dispatch(player, targetEntity, player.getOffhandItem(), step, CombatEventRegistry.ATTACK, EventPhase.CRIT);
+                        }
+                    } else {
+                        CombatEventDispatcher.dispatch(player, targetEntity, weapon, step, CombatEventRegistry.ATTACK, EventPhase.HIT);
+                        if (isCritical) {
+                            CombatEventDispatcher.dispatch(player, targetEntity, weapon, step, CombatEventRegistry.ATTACK, EventPhase.CRIT);
+                        }
                     }
 
                     return isCritical;

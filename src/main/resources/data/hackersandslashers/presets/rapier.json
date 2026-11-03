@@ -122,7 +122,8 @@
                                         0.0,
                                         1.3
                                     ],
-                                    "followCursorDirection": false
+                                    "followCursorDirection": false,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }
@@ -169,7 +170,8 @@
                                         0.0,
                                         1.3
                                     ],
-                                    "followCursorDirection": false
+                                    "followCursorDirection": false,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }
@@ -216,7 +218,8 @@
                                         0.0,
                                         1.3
                                     ],
-                                    "followCursorDirection": false
+                                    "followCursorDirection": false,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }
@@ -263,7 +266,8 @@
                                         0.0,
                                         1.3
                                     ],
-                                    "followCursorDirection": false
+                                    "followCursorDirection": false,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }

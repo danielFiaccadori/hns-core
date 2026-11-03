@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.client.network;
 
+import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.network.packets.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -58,6 +59,8 @@ import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.RuneDefinition;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
@@ -65,16 +68,14 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 import net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 
-/**
- * Client-side network packet handler responsible for intercepting server packets,
- * updating client combat states, triggering animations, rendering visual effects,
- * and dispatching client-side VFX (e.g., parry flashes, trails, vignettes).
- */
+
 @OnlyIn(Dist.CLIENT)
 public class ClientPayloadHandler {
+
+    // ⚠ Warning, dear code inspector
+    // This class is full of overloaded methods. I'm not proud of it, but it works, so... yeah
 
     public static void handle(S2C_PacketClientCancelAnimation message) {
         Level level = Minecraft.getInstance().level;
@@ -219,15 +220,13 @@ public class ClientPayloadHandler {
         // Spawn the main shockwave ring
         level.addParticle(ModParticles.SHOCKWAVE.get(), x, y, z, radius, 0, 0);
 
-        // Spawn heavy sparks exploding outwards in a flat ring (upside-down hat)
         for (int i = 0; i < 10; i++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0;
-            // Scale the speed based on the shockwave radius so they fly up to a maximum of 50% of the shockwave
             double lateralSpeed = (radius * 0.15) + (level.random.nextDouble() * 0.15); 
             
             double dirX = Math.cos(angle) * lateralSpeed;
             double dirZ = Math.sin(angle) * lateralSpeed;
-            double dirY = level.random.nextDouble() * 0.15 + 0.05; // Barely goes up
+            double dirY = level.random.nextDouble() * 0.15 + 0.05; 
 
             level.addParticle(ModParticles.HEAVY_ATTACK_SPARK.get(), x, y, z, dirX, dirY, dirZ);
         }
@@ -326,10 +325,27 @@ public class ClientPayloadHandler {
                 }
             }
 
-            HackersAndSlashers.LOGGER.info("Successfully Synced Combat Data! Weapons: {} | Moves: {} | Trails: {}",
+            int syncedRunesCount = 0;
+            if (message.runesJson() != null && !message.runesJson().isBlank()) {
+                RuneDefinitionLoader.INSTANCE.runes.clear();
+                JsonObject runesObj = JsonParser.parseString(message.runesJson()).getAsJsonObject();
+                for (Map.Entry<String, JsonElement> entry : runesObj.entrySet()) {
+                    try {
+                        ResourceLocation id = ResourceLocation.parse(entry.getKey());
+                        RuneDefinition def = RuneDefinition.fromJson(id, entry.getValue().getAsJsonObject());
+                        RuneDefinitionLoader.INSTANCE.runes.put(id, def);
+                        syncedRunesCount++;
+                    } catch (Exception e) {
+                        HackersAndSlashers.LOGGER.error("Failed to parse synced rune {}: {}", entry.getKey(), e.getMessage());
+                    }
+                }
+            }
+
+            HackersAndSlashers.LOGGER.info("Successfully Synced Combat Data! Weapons: {} | Moves: {} | Trails: {} | Runes: {}",
                     rawWeapons != null ? rawWeapons.size() : 0,
                     rawMoves != null ? rawMoves.size() : 0,
-                    syncedTrailsCount);
+                    syncedTrailsCount,
+                    syncedRunesCount);
 
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Failed to Sync Combat Data!", e);
@@ -345,7 +361,7 @@ public class ClientPayloadHandler {
         if (level != null) {
             Entity entity = level.getEntity(message.entityId());
             if (entity instanceof LivingEntity living) {
-                // Atualiza a vida instantaneamente, corrigindo a lerdeza do PvP Vanilla!
+
                 living.setHealth(message.health());
                 living.setAbsorptionAmount(message.absorption());
             }
@@ -429,7 +445,7 @@ public class ClientPayloadHandler {
                 isLeftHand = true;
             }
 
-            // Always spawn centered on the crosshair / eye look direction
+            // Used to spawn the particle everytime on the crosshair when the parry lands
             Vector3f hitPos = new Vector3f((float) living.getX(), (float) living.getEyeY(), (float) living.getZ())
                     .add(living.getViewVector(1.0f).toVector3f().mul(1.15f));
 
@@ -458,5 +474,15 @@ public class ClientPayloadHandler {
 
     public static void handle(S2C_PacketDamageVignette message) {
         CameraEffects.triggerDamageVignette(message.damage(), message.maxHealth());
+    }
+
+    public static void handle(S2C_PacketSyncPlayerRunes message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && message.runes() != null) {
+            PlayerRuneData runeData = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
+            for (int i = 0; i < message.runes().size(); i++) {
+                runeData.setRune(i, message.runes().get(i));
+            }
+        }
     }
 }

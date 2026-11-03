@@ -28,6 +28,9 @@ public class ModDataAttachments {
     public static final Supplier<AttachmentType<PlayerComboData>> PLAYER_COMBO_DATA = ATTACHMENT_TYPES.register("player_combo_data", () ->
             AttachmentType.serializable(PlayerComboData::new).build());
 
+    public static final Supplier<AttachmentType<PlayerRuneData>> PLAYER_RUNE_DATA = ATTACHMENT_TYPES.register("player_rune_data", () ->
+            AttachmentType.serializable(PlayerRuneData::new).copyOnDeath().build());
+
     public static final Supplier<AttachmentType<PlayerStealthinessData>> VISIBILITY_LEVEL = ATTACHMENT_TYPES.register("visibility_level", () ->
             AttachmentType.serializable(PlayerStealthinessData::new).build());
 

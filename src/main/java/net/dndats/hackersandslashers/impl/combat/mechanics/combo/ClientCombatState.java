@@ -20,6 +20,8 @@ import org.joml.Matrix4f;
 @OnlyIn(Dist.CLIENT)
 public class ClientCombatState {
     public int currentLastAttackComboTicker = 0;
+    public int bashStartTick = -1;
+    public int bashDurationTicks = 0;
 
     public int pressStartTick = -1;
     public int chargeAnimStartTick = -1;
@@ -44,6 +46,9 @@ public class ClientCombatState {
     public Float pendingDashImpulse = null;
     public Float pendingJumpImpulse = null;
     public boolean pendingImpulseRequiresForward = true;
+    public boolean canPassThroughTargets = false;
+    public boolean activeImpulseBrakeOnHit = false;
+    public int impulseBrakingTicks = 0;
 
     public float chargeBlendWeight = 0.0f;
 
@@ -130,6 +135,8 @@ public class ClientCombatState {
         isJumpAttack = false;
         chargingActionTimers.clear();
         currentChargingStep = null;
+        activeImpulseBrakeOnHit = false;
+        impulseBrakingTicks = 0;
     }
 
     /**

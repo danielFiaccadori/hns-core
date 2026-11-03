@@ -180,6 +180,17 @@ public class PlayerHelper {
         }
     }
 
+    /**
+     * Checks whether the player is currently in a defensive or guarding stance.
+     * This includes blocking with a shield, actively holding use with a shield, or parrying.
+     */
+    public static boolean isGuarding(Player player) {
+        if (player == null) return false;
+        return player.isBlocking()
+                || (player.isUsingItem() && ItemHelper.isShield(player.getUseItem()))
+                || isParrying(player);
+    }
+
     public static boolean isParrying(Player player) {
         return player.getData(ModDataAttachments.IS_PARRYING).getIsParrying();
     }

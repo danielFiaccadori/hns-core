@@ -267,8 +267,11 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
-                        "charge_animation": "hackersandslashers:charge_slicer",
+                        "attack": "hackersandslashers:hnsattack_one_handed_stab",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_one_handed_dagger_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
+                        },
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
@@ -292,7 +295,8 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": true,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }
@@ -314,8 +318,11 @@
                     "trailParticle": "hackersandslashers:trail_slash",
                     "onPowerAttack": {
                         "energyCost": 2.0,
-                        "attack": "hackersandslashers:hnsattack_one_handed_strong_rightswing",
-                        "charge_animation": "hackersandslashers:charge_slicer",
+                        "attack": "hackersandslashers:hnsattack_one_handed_stab",
+                        "charge_animation": {
+                            "third_person": "hackersandslashers:hns_one_handed_dagger_power_attack_charge",
+                            "first_person": "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
+                        },
                         "used_hand": "RIGHT",
                         "damage_multiplier": 2,
                         "attackMovespeedReduction": {
@@ -339,7 +346,8 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": true,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }
@@ -392,7 +400,8 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": true,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }
@@ -443,7 +452,8 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": true,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }
@@ -494,7 +504,8 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": true,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }
@@ -545,7 +556,8 @@
                                         0.0,
                                         1.2
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": true,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         }

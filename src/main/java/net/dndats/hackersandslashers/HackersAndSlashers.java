@@ -13,7 +13,9 @@ import net.dndats.hackersandslashers.datapacks.loaders.EnvelopmentDefinitionLoad
 import net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.world.effect.MobEffects;
@@ -51,6 +53,10 @@ public class HackersAndSlashers {
         // Register data
         ModDataAttachments.register(modEventBus);
         ModDataComponents.register(modEventBus);
+
+        // Register items
+        ModItems.register(modEventBus);
+        modEventBus.addListener(ModItems::buildCreativeTabContents);
 
         // Register assets
         ModMobEffects.register(modEventBus);
@@ -99,6 +105,8 @@ public class HackersAndSlashers {
         event.addListener(MoveDefinitionLoader.INSTANCE);
         event.addListener(FightStyleLoader.INSTANCE);
         event.addListener(EnvelopmentDefinitionLoader.INSTANCE);
+        event.addListener(RuneDefinitionLoader.INSTANCE);
+        event.addListener(AnimationTimelineCache.INSTANCE);
     }
 
     @SubscribeEvent

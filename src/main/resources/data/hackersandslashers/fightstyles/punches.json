@@ -40,7 +40,8 @@
                                         0.0,
                                         0.5
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": true,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         },
@@ -83,7 +84,8 @@
                                         0.0,
                                         0.5
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": true,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         },
@@ -124,7 +126,8 @@
                                         0.0,
                                         0.5
                                     ],
-                                    "followCursorDirection": true
+                                    "followCursorDirection": true,
+                                    "canPassThroughTargets": false
                                 }
                             }
                         },

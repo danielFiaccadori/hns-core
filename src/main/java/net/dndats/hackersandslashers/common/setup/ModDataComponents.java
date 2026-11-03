@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.data.RuneData;
 import net.dndats.hackersandslashers.common.data.SoulWeaponData;
 import net.dndats.hackersandslashers.common.data.WeaponBondingData;
 import net.dndats.hackersandslashers.common.data.WeaponStatsData;
@@ -38,6 +39,22 @@ public class ModDataComponents {
                     builder -> builder
                             .persistent(WeaponBondingData.CODEC)
                             .networkSynchronized(WeaponBondingData.STREAM_CODEC)
+            );
+
+    public static final Supplier<DataComponentType<RuneData>> RUNE_DATA =
+            REGISTRAR.registerComponentType(
+                    "rune_data",
+                    builder -> builder
+                            .persistent(RuneData.CODEC)
+                            .networkSynchronized(RuneData.STREAM_CODEC)
+            );
+
+    public static final Supplier<DataComponentType<RuneData>> ATTACHED_RUNE =
+            REGISTRAR.registerComponentType(
+                    "attached_rune",
+                    builder -> builder
+                            .persistent(RuneData.CODEC)
+                            .networkSynchronized(RuneData.STREAM_CODEC)
             );
 
     public static void register(IEventBus eventBus) {

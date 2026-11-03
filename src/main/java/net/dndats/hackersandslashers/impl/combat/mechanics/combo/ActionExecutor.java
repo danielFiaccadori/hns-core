@@ -2,46 +2,80 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-
-import java.util.HashMap;
-import java.util.Map;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
+import net.dndats.hackersandslashers.client.viewport.CrosshairClientManager;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Registry and execution coordinator for combat action callbacks.
+ */
 public class ActionExecutor {
 
     public interface ActionCallback {
         void execute(Player player, Entity target, JsonObject params);
     }
 
-    private static final Map<String, ActionCallback> REGISTRY = new HashMap<>();
+    public interface ContextActionCallback {
+        void execute(CombatContext context, JsonObject params);
+    }
+
+    private static final Map<String, ContextActionCallback> REGISTRY = new HashMap<>();
 
     static {
         registerDefaults();
     }
 
+    /**
+     * Registers a combat action using the traditional player/target signature.
+     *
+     * @param actionName The action identifier.
+     * @param callback   The action callback.
+     */
+    public static void register(String actionName, ActionCallback callback) {
+        REGISTRY.put(actionName, (ctx, params) -> callback.execute(ctx.player(), ctx.target(), params));
+    }
+
+    /**
+     * Registers a combat action receiving the full CombatContext.
+     *
+     * @param actionName The action identifier.
+     * @param callback   The context-aware callback.
+     */
+    public static void register(String actionName, ContextActionCallback callback) {
+        REGISTRY.put(actionName, callback);
+    }
+
     private static void registerDefaults() {
-        REGISTRY.put("applyImpulse", (player, target, params) -> {
-            if (player == null || player.level().isClientSide() == false) return;
-            
+        register("applyImpulse", (context, params) -> {
+            Player player = context.player();
+            if (player == null || !player.level().isClientSide()) return;
+
             boolean triggerOnMovement = params.has("triggerOnMovement") && params.get("triggerOnMovement").getAsBoolean();
             if (triggerOnMovement) {
                 if (player == ClientUtils.getClientPlayer()) {
@@ -52,7 +86,7 @@ public class ActionExecutor {
                     return;
                 }
             }
-            
+
             float ix = 0, iy = 0, iz = 0;
             if (params.has("xyz")) {
                 JsonArray arr = params.getAsJsonArray("xyz");
@@ -62,9 +96,10 @@ public class ActionExecutor {
                     iz = arr.get(2).getAsFloat();
                 }
             }
-            
+
             boolean followCursor = params.has("followCursorDirection") && params.get("followCursorDirection").getAsBoolean();
-            
+            boolean canPassThroughTargets = params.has("canPassThroughTargets") && params.get("canPassThroughTargets").getAsBoolean();
+
             Vec3 dashVec;
             if (followCursor) {
                 Vec3 look = player.getLookAngle();
@@ -74,47 +109,53 @@ public class ActionExecutor {
                     dashVec = new Vec3(look.x, 0.0, look.z).normalize().scale(Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz)));
                 }
             } else {
-                float yawRad = -player.getYRot() * ((float)Math.PI / 180F);
+                float yawRad = -player.getYRot() * ((float) Math.PI / 180F);
                 dashVec = new Vec3(ix, iy, iz).yRot(yawRad);
             }
-            
+
             if (dashVec.lengthSqr() > 0.0001) {
-                if (player instanceof Player localPlayer) {
-                    ClientMovementHelper.applyDashEffects(localPlayer, player.getDeltaMovement().add(dashVec), false, 0, true);
-                } else {
-                    player.setDeltaMovement(player.getDeltaMovement().add(dashVec));
-                    player.hasImpulse = true;
+                ClientMovementHelper.applyDashEffects(player, player.getDeltaMovement().add(dashVec), false, 0, true);
+                ClientCombatState state = ComboManager.getState(player);
+                if (state != null) {
+                    state.canPassThroughTargets = canPassThroughTargets;
+                    state.activeImpulseBrakeOnHit = !canPassThroughTargets;
+                    state.impulseBrakingTicks = 0;
                 }
             }
         });
 
-        REGISTRY.put("applySuspendedGravity", (player, target, params) -> {
+        register("applySuspendedGravity", (context, params) -> {
             if (params.has("ticks")) {
                 int ticks = params.get("ticks").getAsInt();
                 String targetType = params.has("target") ? params.get("target").getAsString().toUpperCase() : "BOTH";
-                
+
                 if (targetType.equals("PLAYER") || targetType.equals("BOTH")) {
-                    OnHitEffectManager.applySuspendedGravity(player, ticks);
+                    if (context.player() != null) {
+                        OnHitEffectManager.applySuspendedGravity(context.player(), ticks);
+                    }
                 }
                 if (targetType.equals("TARGET") || targetType.equals("BOTH")) {
-                    if (target instanceof LivingEntity living) {
+                    if (context.target() instanceof LivingEntity living) {
                         OnHitEffectManager.applySuspendedGravity(living, ticks);
                     }
                 }
             }
         });
 
-        REGISTRY.put("applyCollisionModifier", (player, target, params) -> {
+        register("applyCollisionModifier", (context, params) -> {
+            Player player = context.player();
+            if (player == null) return;
+
             String typeStr = params.has("type") ? params.get("type").getAsString().toUpperCase() : "DEFAULT";
             int ticks = params.has("duration") ? params.get("duration").getAsInt() : -1;
-            
+
             try {
                 OnHitEffectManager.CollisionModifierType modifier = OnHitEffectManager.CollisionModifierType.valueOf(typeStr);
                 OnHitEffectManager.applyCollisionModifier(player, modifier, ticks);
-                
+
                 if (player instanceof ServerPlayer serverPlayer) {
                     PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketSyncCollisionModifier(player.getId(), typeStr, ticks));
-                } else if (player instanceof Player) {
+                } else {
                     PacketDistributor.sendToServer(new C2S_PacketSyncCollisionModifier(typeStr, ticks));
                 }
             } catch (IllegalArgumentException e) {
@@ -122,12 +163,12 @@ public class ActionExecutor {
             }
         });
 
-        REGISTRY.put("applyFlinch", (player, target, params) -> {
-            if (target instanceof LivingEntity living) {
+        register("applyFlinch", (context, params) -> {
+            if (context.target() instanceof LivingEntity living) {
                 int duration = params.has("duration") ? params.get("duration").getAsInt() : 20;
                 living.addEffect(new MobEffectInstance(ModMobEffects.FLINCH, duration, 0, false, false));
                 living.stopUsingItem();
-                
+
                 if (living instanceof Creeper creeper) {
                     creeper.setSwellDir(-1);
                     ((CreeperAccessor) creeper).setSwell(0);
@@ -135,18 +176,22 @@ public class ActionExecutor {
             }
         });
 
-        REGISTRY.put("applyEnvelopment", (player, target, params) -> {
+        register("applyEnvelopment", (context, params) -> {
+            Player player = context.player();
             if (player != null && player.level().isClientSide()) {
                 EnvelopmentManager.triggerEnvelopment(player, params);
             }
         });
 
-        REGISTRY.put("playSound", (player, target, params) -> {
+        register("playSound", (context, params) -> {
+            Player player = context.player();
             if (player == null || !params.has("sound")) return;
+
             ResourceLocation soundLoc = ResourceLocation.parse(params.get("sound").getAsString());
             float pitch = params.has("pitch") ? params.get("pitch").getAsFloat() : 1.0f;
             float volume = params.has("volume") ? params.get("volume").getAsFloat() : 1.0f;
             SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.get(soundLoc);
+
             if (soundEvent != null) {
                 if (player.level().isClientSide()) {
                     player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), soundEvent, SoundSource.PLAYERS, volume, pitch, false);
@@ -155,17 +200,90 @@ public class ActionExecutor {
                 }
             }
         });
+
+        register("igniteTarget", (context, params) -> {
+            if (context.target() != null) {
+                int seconds = params.has("duration") ? params.get("duration").getAsInt() : 3;
+                context.target().igniteForSeconds(seconds);
+            }
+        });
+
+        register("healPlayer", (context, params) -> {
+            if (context.player() != null) {
+                float amount = params.has("amount") ? params.get("amount").getAsFloat() : 2.0f;
+                context.player().heal(amount);
+            }
+        });
+
+        register("applyEffect", (context, params) -> {
+            if (!params.has("effect")) return;
+
+            ResourceLocation effectLoc = ResourceLocation.parse(params.get("effect").getAsString());
+            Holder<MobEffect> effectHolder = BuiltInRegistries.MOB_EFFECT.getHolder(effectLoc).orElse(null);
+            if (effectHolder != null) {
+                int duration = params.has("duration") ? params.get("duration").getAsInt() : 60;
+                int amplifier = params.has("amplifier") ? params.get("amplifier").getAsInt() : 0;
+                String targetType = params.has("target") ? params.get("target").getAsString().toUpperCase() : "TARGET";
+
+                if ((targetType.equals("TARGET") || targetType.equals("BOTH")) && context.target() instanceof LivingEntity living) {
+                    living.addEffect(new MobEffectInstance(effectHolder, duration, amplifier));
+                }
+                if ((targetType.equals("PLAYER") || targetType.equals("BOTH")) && context.player() != null) {
+                    context.player().addEffect(new MobEffectInstance(effectHolder, duration, amplifier));
+                }
+            }
+        });
+
+        register("spawnParticle", (context, params) -> {
+            if (context.level() == null || !params.has("particle")) return;
+
+            ResourceLocation particleLoc = ResourceLocation.parse(params.get("particle").getAsString());
+            var particleType = BuiltInRegistries.PARTICLE_TYPE.get(particleLoc);
+            if (particleType instanceof ParticleOptions options) {
+                Entity anchor = context.target() != null ? context.target() : context.player();
+                if (anchor != null) {
+                    double x = anchor.getX();
+                    double y = anchor.getY() + anchor.getBbHeight() / 2.0;
+                    double z = anchor.getZ();
+                    int count = params.has("count") ? params.get("count").getAsInt() : 5;
+                    double speed = params.has("speed") ? params.get("speed").getAsDouble() : 0.1;
+
+                    if (context.level() instanceof ServerLevel serverLevel) {
+                        serverLevel.sendParticles(options, x, y, z, count, 0.2, 0.2, 0.2, speed);
+                    } else if (context.level().isClientSide()) {
+                        for (int i = 0; i < count; i++) {
+                            context.level().addParticle(options, x, y, z, 0, speed, 0);
+                        }
+                    }
+                }
+            }
+        });
+
+        register("replaceCrosshair", (context, params) -> {
+            Player player = context.player();
+            if (player == null || !player.level().isClientSide()) return;
+
+            String texture = params.has("texture") ? params.get("texture").getAsString() : null;
+            String track = params.has("track") ? params.get("track").getAsString() : null;
+            if (texture != null) {
+                CrosshairClientManager.setActiveProfile(texture, track);
+            }
+        });
     }
 
     /**
-     * Executes a single registered action by name with given parameters.
+     * Executes a single registered action with the provided combat context.
+     *
+     * @param context    The combat context.
+     * @param actionName The action identifier.
+     * @param params     Parameters for the action.
      */
-    public static void executeAction(Player player, Entity target, String actionName, JsonObject params) {
-        if (actionName == null || params == null) return;
-        ActionCallback callback = REGISTRY.get(actionName);
+    public static void executeAction(CombatContext context, String actionName, JsonObject params) {
+        if (actionName == null || params == null || context == null) return;
+        ContextActionCallback callback = REGISTRY.get(actionName);
         if (callback != null) {
             try {
-                callback.execute(player, target, params);
+                callback.execute(context, params);
             } catch (Exception e) {
                 HackersAndSlashers.LOGGER.error("Failed to execute action {}: {}", actionName, e.getMessage());
             }
@@ -173,17 +291,28 @@ public class ActionExecutor {
     }
 
     /**
-     * Executes all actions configured for a specific event on a weapon combo step.
+     * Executes a single registered action by name with given parameters.
+     *
+     * @param player     The player performing the action.
+     * @param target     The target entity.
+     * @param actionName The action identifier.
+     * @param params     The action parameters.
+     */
+    public static void executeAction(Player player, Entity target, String actionName, JsonObject params) {
+        executeAction(new CombatContext(player, target), actionName, params);
+    }
+
+    /**
+     * Executes all actions configured for a specific event on a weapon combo step and attached rune.
+     *
+     * @param player    The acting player.
+     * @param target    The target entity.
+     * @param step      The weapon combo step containing attack events.
+     * @param eventName The event identifier.
      */
     public static void executeEvent(Player player, Entity target, WeaponComboStep step, String eventName) {
-        if (step == null || step.attackEvents == null) return;
-
-        Map<String, JsonObject> actions = step.attackEvents.get(eventName);
-        if (actions != null) {
-            for (Map.Entry<String, JsonObject> entry : actions.entrySet()) {
-                executeAction(player, target, entry.getKey(), entry.getValue());
-            }
-        }
+        if (eventName == null) return;
+        CombatEventDispatcher.dispatch(player, target, step, eventName);
     }
 
     /**

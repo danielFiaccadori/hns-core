@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.common.data.SoulWeaponData;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
@@ -64,7 +65,10 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
         for (TooltipElement element : this.elements) {
             if (element instanceof TooltipElement.ImageElement img) {
                 float centeredY = y + (this.getHeight() - img.height()) / 2f;
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
                 guiGraphics.blit(img.texture(), currentX, (int)centeredY, 0, 0, img.width(), img.height(), img.width(), img.height());
+                RenderSystem.disableBlend();
                 currentX += img.width() + PADDING;
             } else if (element instanceof TooltipElement.TextElement txt) {
                 Component styledText = txt.text();

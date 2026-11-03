@@ -63,19 +63,13 @@ public class Overlay {
 
     public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {
         Player player = Minecraft.getInstance().player;
-        double parryCooldownPercent = ParryKeybindHandler.getCurrentParryCooldownPercent();
+        if (player == null || !Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
 
-        if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-            if (ItemHelper.isHoldingParryItem(player)
-                    && ServerConfig.ENABLE_PARRY_SYSTEM.get()
-                    && parryCooldownPercent < 100) {
-
-                String texturePath = getParryCooldownOverlayTexture(parryCooldownPercent);
-                OverlayHelper.renderUpperCooldownOverlay(event, texturePath, player);
-
-                String baseCdPath = "hackersandslashers:textures/screens/parry/parry_cd_100.png";
-                OverlayHelper.renderBaseCooldownOverlay(event, baseCdPath, player);
-
+        if (CrosshairClientManager.shouldRender(player)) {
+            CrosshairClientManager.CrosshairProfile profile = CrosshairClientManager.getActiveProfile();
+            if (profile != null) {
+                double percent = CrosshairClientManager.getActiveCooldownPercent(player);
+                OverlayHelper.renderDynamicCrosshair(event, profile.texture(), player, percent);
             }
         }
     }

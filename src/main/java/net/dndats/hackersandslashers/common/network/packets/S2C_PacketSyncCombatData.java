@@ -13,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
  * Server-to-client packet that synchronizes datapack combat configurations,
  * including weapon presets, moves, and trail definitions.
  */
-public record S2C_PacketSyncCombatData(String weaponsJson, String movesJson, String trailsJson) implements CustomPacketPayload {
+public record S2C_PacketSyncCombatData(String weaponsJson, String movesJson, String trailsJson, String runesJson) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncCombatData> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_combat_data"));
@@ -24,8 +24,9 @@ public record S2C_PacketSyncCombatData(String weaponsJson, String movesJson, Str
                         buf.writeUtf(packet.weaponsJson(), 2097152);
                         buf.writeUtf(packet.movesJson(), 2097152);
                         buf.writeUtf(packet.trailsJson(), 2097152);
+                        buf.writeUtf(packet.runesJson(), 2097152);
                     },
-                    buf -> new S2C_PacketSyncCombatData(buf.readUtf(2097152), buf.readUtf(2097152), buf.readUtf(2097152))
+                    buf -> new S2C_PacketSyncCombatData(buf.readUtf(2097152), buf.readUtf(2097152), buf.readUtf(2097152), buf.readUtf(2097152))
             );
 
     public static void handleData(final S2C_PacketSyncCombatData message, final IPayloadContext context) {

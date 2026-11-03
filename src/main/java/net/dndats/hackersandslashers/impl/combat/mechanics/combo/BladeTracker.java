@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
+import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.utils.ShockwaveDistortionHelper;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
@@ -297,6 +298,10 @@ public class BladeTracker {
         cutCobwebs.clear();
         if (ClientUtils.getClientPlayer() != null) {
             OnHitEffectManager.clearCollisionModifier(ClientUtils.getClientPlayer());
+            ClientCombatState combatState = ComboManager.getState(ClientUtils.getClientPlayer());
+            if (combatState != null) {
+                combatState.activeImpulseBrakeOnHit = false;
+            }
             // Seal current trails so the next attack creates a fresh, independent trail instance
             TrailSystem.sealCurrentTrails(ClientUtils.getClientPlayer().getId());
             TrailSystem.detachThrustTrails(ClientUtils.getClientPlayer().getId());
@@ -545,6 +550,14 @@ public class BladeTracker {
                 player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
                 player.hasImpulse = true;
                 OnHitEffectManager.clearCollisionModifier(player);
+            }
+        }
+
+        if (!allTargetIds.isEmpty()) {
+            ClientCombatState state = ComboManager.getState(player);
+            if (state != null && state.activeImpulseBrakeOnHit) {
+                state.activeImpulseBrakeOnHit = false;
+                ClientMovementHelper.triggerImpulseBraking(player, state);
             }
         }
     }

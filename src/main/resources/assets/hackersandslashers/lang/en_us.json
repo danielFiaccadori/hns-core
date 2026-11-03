@@ -40,5 +40,9 @@
   "text.autoconfig.hackersandslashers.option.clientConfig.damage_flash_colors.DEFAULT": "Default damage",
   "text.autoconfig.hackersandslashers.option.clientConfig.first_person_animation_fov.@Tooltip": "Field of View used when rendering the player model during first-person animations.",
   "text.autoconfig.hackersandslashers.option.clientConfig.first_person_animation_fov": "First-Person Animation FOV",
-  "key.hackersandslashers.dodge": "Dodge"
+  "key.hackersandslashers.dodge": "Dodge",
+
+  "item.hackersandslashers.rune": "Rune",
+  "gui.hackersandslashers.player_inspect": "Character Runes",
+  "gui.hackersandslashers.empty_rune_slot": "Empty Rune Slot"
 }

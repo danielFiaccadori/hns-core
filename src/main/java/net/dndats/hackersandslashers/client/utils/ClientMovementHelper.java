@@ -122,4 +122,19 @@ public class ClientMovementHelper {
             RollVfxManager.startRoll(player, impulse);
         }
     }
+
+    /**
+     * Triggers smooth impulse braking on the player when contacting a target.
+     * Cushions initial horizontal momentum immediately and starts an exponential decay timer.
+     *
+     * @param player The local player.
+     * @param state The client combat state.
+     */
+    public static void triggerImpulseBraking(Player player, ClientCombatState state) {
+        if (player == null || state == null) return;
+        Vec3 delta = player.getDeltaMovement();
+        player.setDeltaMovement(delta.x * 0.35, delta.y, delta.z * 0.35);
+        player.hasImpulse = true;
+        state.impulseBrakingTicks = 3;
+    }
 }

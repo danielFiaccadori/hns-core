@@ -27,11 +27,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -143,29 +140,19 @@ public class ServerMobCombatManager {
             if (moveDef.attackWindowStart != null) {
                 windupSeconds = moveDef.attackWindowStart;
             } else if (moveDef.animation != null) {
-                if (FMLEnvironment.dist.isClient()) {
-                    windupSeconds = ClientAnimationReader.getWindupFromAnimation(moveDef.animation, windupSeconds);
-                } else {
-                    HackersAndSlashers.LOGGER.warn("Dedicated Server cannot read animation instructions for {}. Please define 'attack_window_start' in the datapack move JSON!", moveDef.animation);
-                }
+                windupSeconds = getWindupFromAnimation(moveDef.animation, windupSeconds);
             }
 
             if (moveDef.attackWindowEnd != null) {
                 windowEndSeconds = moveDef.attackWindowEnd;
             } else if (moveDef.animation != null) {
-                if (FMLEnvironment.dist.isClient()) {
-                    windowEndSeconds = ClientAnimationReader.getWindowEndFromAnimation(moveDef.animation, windupSeconds + 0.3f);
-                }
+                windowEndSeconds = getWindowEndFromAnimation(moveDef.animation, windupSeconds + 0.3f);
             }
 
             if (moveDef.durationSeconds != null) {
                 durationSeconds = moveDef.durationSeconds;
             } else if (moveDef.animation != null) {
-                if (FMLEnvironment.dist.isClient()) {
-                    durationSeconds = ClientAnimationReader.getAnimationLength(moveDef.animation);
-                } else {
-                    HackersAndSlashers.LOGGER.warn("Dedicated Server cannot read animation length for {}. Please define 'durationSeconds' in the datapack move JSON!", moveDef.animation);
-                }
+                durationSeconds = getAnimationLength(moveDef.animation);
             }
         }
         
@@ -174,8 +161,8 @@ public class ServerMobCombatManager {
         int durationTicks = (int) Math.max(windowEndTicks + 1, (durationSeconds * 20.0f) / haste);
         
         TreeMap<Integer, AnimationTimelineCache.RootMotionData> rootMotion = null;
-        if (moveDef != null && moveDef.animation != null && FMLEnvironment.dist.isClient()) {
-            rootMotion = ClientAnimationReader.getRootMotionFromAnimation(moveDef.animation);
+        if (moveDef != null && moveDef.animation != null) {
+            rootMotion = getRootMotionFromAnimation(moveDef.animation);
         }
         
         DELAYED_ATTACKS.add(new DelayedAttack(attacker, target, windupTicks, windowEndTicks, durationTicks, attackRange, step.damageMultiplier != null ? step.damageMultiplier : 1.0f, step, moveDef, rootMotion, (float)attacker.getY(), attacker.getYRot(), attacker.getYHeadRot(), attacker.getXRot()));
@@ -366,7 +353,7 @@ public class ServerMobCombatManager {
                     
                     float desiredYaw = (float)(Math.atan2(dZ, dX) * (180F / Math.PI)) - 90.0F;
                     float diffYaw = Mth.wrapDegrees(desiredYaw - attack.rootMotionStartYaw);
-                    // Acompanha até 25 graus por tick (rápido o suficiente para seguir o jogador)
+                    // Tracks up to 25 degrees per tick (fast enough to follow the player)
                     attack.rootMotionStartYaw += Mth.clamp(diffYaw, -25.0f, 25.0f);
                     attack.rootMotionStartHeadYaw = attack.rootMotionStartYaw;
                     
@@ -375,7 +362,7 @@ public class ServerMobCombatManager {
                     float diffPitch = Mth.wrapDegrees(desiredPitch - attack.rootMotionStartHeadPitch);
                     attack.rootMotionStartHeadPitch += Mth.clamp(diffPitch, -20.0f, 20.0f);
 
-                    // Aplica a mira base antes de somar a animação
+                    // Applies base aim before adding animation offsets
                     attack.attacker.setYRot(attack.rootMotionStartYaw);
                     attack.attacker.setYBodyRot(attack.rootMotionStartYaw);
                     attack.attacker.setYHeadRot(attack.rootMotionStartHeadYaw);
@@ -496,7 +483,7 @@ public class ServerMobCombatManager {
                             double oldBaseDamage = attack.attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
                             double oldBaseKnockback = attack.attacker.getAttributeValue(Attributes.ATTACK_KNOCKBACK);
                             
-                            // Aplica multiplicadores no atributo base de dano
+                            // Applies multipliers to the base attack damage attribute
                             AttributeInstance dmgAttr = attack.attacker.getAttribute(Attributes.ATTACK_DAMAGE);
                             if (dmgAttr != null) dmgAttr.setBaseValue(oldBaseDamage * attack.damageMultiplier);
                             
@@ -540,7 +527,7 @@ public class ServerMobCombatManager {
                             }
                             
                             if (attack.step != null) {
-                                // Aplica o dashImpulseStrength
+                                // Applies dashImpulseStrength
                                 if (attack.step.dashImpulseStrength != null && attack.step.dashImpulseStrength > 0) {
                                     Vec3 look = attack.attacker.getLookAngle();
                                     attack.attacker.setDeltaMovement(attack.attacker.getDeltaMovement().add(look.x * attack.step.dashImpulseStrength, 0, look.z * attack.step.dashImpulseStrength));
@@ -548,7 +535,7 @@ public class ServerMobCombatManager {
                                 }
                             }
                             
-                            // Restaura dano
+                            // Restores base damage
                             if (dmgAttr != null) dmgAttr.setBaseValue(oldBaseDamage);
                         } finally {
                             IS_EXECUTING_DELAYED.set(false);
@@ -652,46 +639,48 @@ public class ServerMobCombatManager {
         }
     }
 
-    private static class ClientAnimationReader {
-        @OnlyIn(Dist.CLIENT)
-        public static float getWindupFromAnimation(String animationId, float defaultWindup) {
-            String animFileName = animationId.replace("hackersandslashers:", "");
-            var timeline = AnimationTimelineCache.getTimeline(animFileName);
-            if (timeline != null) {
-                for (var entry : timeline.entrySet()) {
-                    if ("attack_window_start".equals(entry.getValue())) {
-                        return entry.getKey();
-                    }
+    /**
+     * Extracts the attack window start time in seconds from an animation timeline.
+     */
+    private static float getWindupFromAnimation(String animationId, float defaultWindup) {
+        var timeline = AnimationTimelineCache.getTimeline(animationId);
+        if (timeline != null) {
+            for (var entry : timeline.entrySet()) {
+                if (entry.getValue() != null && entry.getValue().startsWith("attack_window_start")) {
+                    return entry.getKey();
                 }
             }
-            return defaultWindup;
         }
+        return defaultWindup;
+    }
 
-        @OnlyIn(Dist.CLIENT)
-        public static float getWindowEndFromAnimation(String animationId, float defaultEnd) {
-            String animFileName = animationId.replace("hackersandslashers:", "");
-            var timeline = AnimationTimelineCache.getTimeline(animFileName);
-            if (timeline != null) {
-                for (var entry : timeline.entrySet()) {
-                    if ("attack_window_end".equals(entry.getValue())) {
-                        return entry.getKey();
-                    }
+    /**
+     * Extracts the attack window end time in seconds from an animation timeline.
+     */
+    private static float getWindowEndFromAnimation(String animationId, float defaultEnd) {
+        var timeline = AnimationTimelineCache.getTimeline(animationId);
+        if (timeline != null) {
+            for (var entry : timeline.entrySet()) {
+                if (entry.getValue() != null && entry.getValue().startsWith("attack_window_end")) {
+                    return entry.getKey();
                 }
             }
-            return defaultEnd;
         }
+        return defaultEnd;
+    }
 
-        @OnlyIn(Dist.CLIENT)
-        public static float getAnimationLength(String animationId) {
-            String animFileName = animationId.replace("hackersandslashers:", "");
-            return AnimationTimelineCache.getAnimationLength(animFileName);
-        }
+    /**
+     * Retrieves the duration in seconds for a given animation identifier.
+     */
+    private static float getAnimationLength(String animationId) {
+        return AnimationTimelineCache.getAnimationLength(animationId);
+    }
 
-        @OnlyIn(Dist.CLIENT)
-        public static TreeMap<Integer, AnimationTimelineCache.RootMotionData> getRootMotionFromAnimation(String animationId) {
-            String animFileName = animationId.replace("hackersandslashers:", "");
-            return AnimationTimelineCache.getRootMotion(animFileName);
-        }
+    /**
+     * Retrieves the tick-indexed root motion keyframes for a given animation identifier.
+     */
+    private static TreeMap<Integer, AnimationTimelineCache.RootMotionData> getRootMotionFromAnimation(String animationId) {
+        return AnimationTimelineCache.getRootMotion(animationId);
     }
 
     /**

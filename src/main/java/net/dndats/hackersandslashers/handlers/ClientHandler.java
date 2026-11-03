@@ -9,9 +9,13 @@ import net.dndats.hackersandslashers.client.effects.ParryHitManager;
 import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
+import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
+import net.dndats.hackersandslashers.client.utils.PlayerPreviewTracker;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
+import net.dndats.hackersandslashers.client.viewport.CrosshairClientManager;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
+import net.dndats.hackersandslashers.common.data.RuneData;
 import net.dndats.hackersandslashers.common.data.SoulWeaponData;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
@@ -21,6 +25,8 @@ import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.RuneDefinition;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.TooltipAbility;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
@@ -29,6 +35,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.EnvelopmentManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
+import net.dndats.hackersandslashers.impl.item.RuneItem;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
@@ -36,6 +43,7 @@ import net.dndats.hackersandslashers.impl.manager.stats.WeightStats;
 import net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.CustomTextTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
+import net.dndats.hackersandslashers.impl.tooltips.RuneHeaderTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent;
@@ -47,6 +55,7 @@ import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -106,6 +115,15 @@ public class ClientHandler {
     public static void onScreenOpen(ScreenEvent.Opening event) {
         if (event.getNewScreen() != null) {
             ComboManager.cancelCharge(ClientUtils.getClientPlayer());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onScreenMouseClicked(ScreenEvent.MouseButtonPressed.Pre event) {
+        if (event.getButton() == 0) {
+            if (PlayerPreviewTracker.handleScreenClick(event.getScreen(), event.getMouseX(), event.getMouseY())) {
+                event.setCanceled(true);
+            }
         }
     }
 
@@ -356,6 +374,69 @@ public class ClientHandler {
                     }
                 }
             }
+        } else if (stack.getItem() instanceof RuneItem runeItem) {
+            var tooltipElements = event.getTooltipElements();
+
+            RuneData runeData = stack.get(ModDataComponents.RUNE_DATA.get());
+            RuneDefinition def = runeData != null ? RuneDefinitionLoader.INSTANCE.getRune(runeData.runeId()) : null;
+
+            Component itemName = stack.getHoverName();
+            ResourceLocation decoratorTexture = null;
+            if (def != null && def.runeTooltipNameDecorator() != null) {
+                decoratorTexture = DynamicTextureManager.resolveOrRegister("rune_flourish_" + def.id().getPath(), def.runeTooltipNameDecorator());
+            }
+
+            if (!tooltipElements.isEmpty()) {
+                tooltipElements.remove(0);
+            }
+
+            int insertionIndex = 0;
+
+            if (def != null && def.tooltipAbilities() != null && !def.tooltipAbilities().isEmpty()) {
+                tooltipElements.add(insertionIndex, Either.right(new CustomTextTooltipComponent(Component.empty())));
+                insertionIndex++;
+
+                for (TooltipAbility ability : def.tooltipAbilities()) {
+                    if (ability.abilityTitle != null) {
+                        for (String line : ability.abilityTitle.split("\n")) {
+                            tooltipElements.add(insertionIndex, Either.right(new CustomTextTooltipComponent(
+                                    Component.literal(line.replace('&', '§'))
+                                            .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_BOLD_FONT))
+                            )));
+                            insertionIndex++;
+                        }
+                    }
+                    if (ability.abilityDescription != null) {
+                        for (String line : ability.abilityDescription.split("\n")) {
+                            tooltipElements.add(insertionIndex, Either.right(new CustomTextTooltipComponent(
+                                    Component.literal(line.replace('&', '§'))
+                                            .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_NORMAL_FONT))
+                            )));
+                            insertionIndex++;
+                        }
+                    }
+                }
+
+                tooltipElements.add(insertionIndex, Either.right(new CustomTextTooltipComponent(Component.empty())));
+                insertionIndex++;
+            }
+
+            Font font = Minecraft.getInstance().font;
+            int maxTooltipWidth = 0;
+            if (font != null) {
+                for (Either<FormattedText, TooltipComponent> element : tooltipElements) {
+                    if (element.left().isPresent()) {
+                        maxTooltipWidth = Math.max(maxTooltipWidth, font.width(element.left().get()));
+                    } else if (element.right().isPresent() && element.right().get() instanceof CustomTextTooltipComponent customText) {
+                        if (customText.text() != null) {
+                            maxTooltipWidth = Math.max(maxTooltipWidth, font.width(customText.text()) + 8);
+                        }
+                    }
+                }
+            }
+
+            int color = def != null ? def.colorModifier() : 0xFFFFFFFF;
+            tooltipElements.add(0, Either.right(new RuneHeaderTooltipComponent(itemName, decoratorTexture, color, maxTooltipWidth)));
         }
     }
 
@@ -409,14 +490,22 @@ public class ClientHandler {
 
     @SubscribeEvent
     public static void cancelCrosshairRender(RenderGuiLayerEvent.Pre event) {
-        if (Minecraft.getInstance().player == null || !ServerConfig.ENABLE_STEALTH_SYSTEM.get()) return;
+        if (event.getName() != VanillaGuiLayers.CROSSHAIR) return;
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+
+        if (CrosshairClientManager.shouldRender(mc.player) && mc.options.getCameraType().isFirstPerson()) {
+            event.setCanceled(true);
+            return;
+        }
+
+        if (!ServerConfig.ENABLE_STEALTH_SYSTEM.get()) return;
         if (ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.DISABLED) return;
 
         if (ClientConfig.STEALTHO_METER_STYLE.get() == StealthoMeterStyle.CROSSHAIR) {
-            if (Minecraft.getInstance().player.isCrouching() && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-                if (event.getName() == VanillaGuiLayers.CROSSHAIR) {
-                    event.setCanceled(true);
-                }
+            if (mc.player.isCrouching() && mc.options.getCameraType().isFirstPerson()) {
+                event.setCanceled(true);
             }
         }
     }

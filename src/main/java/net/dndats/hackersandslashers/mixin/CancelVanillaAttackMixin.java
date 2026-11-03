@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
@@ -31,7 +32,7 @@ public abstract class CancelVanillaAttackMixin {
 
         if (player == null) return;
 
-        if (player.isBlocking() && ItemHelper.isHoldingCombatItem(player)) {
+        if (PlayerHelper.isGuarding(player) && ItemHelper.isHoldingCombatItem(player)) {
             hns$triggerCombo();
             cir.setReturnValue(false);
             cir.cancel();

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.client;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.entity.renderer.RewardOrbRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.SweepingWaveRenderer;
+import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
@@ -12,10 +13,12 @@ import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
 
 import net.dndats.hackersandslashers.impl.tooltips.ClientCustomTextTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientHandednessTooltipComponent;
+import net.dndats.hackersandslashers.impl.tooltips.ClientRuneHeaderTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientWeaponHeaderTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.CustomTextTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
+import net.dndats.hackersandslashers.impl.tooltips.RuneHeaderTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -37,9 +40,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import java.io.IOException;
 
+import net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry;
+import net.dndats.hackersandslashers.common.data.RuneData;
+import net.dndats.hackersandslashers.common.setup.ModDataComponents;
+import net.dndats.hackersandslashers.common.setup.ModItems;
+import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.RuneDefinition;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
-import net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 @SuppressWarnings("removal")
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -56,8 +65,11 @@ public class HackersAndSlashersClient {
         event.registerReloadListener(HealthbarConfigLoader.INSTANCE);
         event.registerReloadListener(ClientMobAnimationRegistry.INSTANCE);
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
-            AnimationTimelineCache.clearCache();
+            AnimationTimelineCache.onClientResourceReload(resourceManager);
             WeaponAnalyzerCache.clearCache();
+
+            // Added to load textures on real time using the base64 converter at DynamiTextureManager
+            DynamicTextureManager.clearCache();
         });
     }
 
@@ -67,6 +79,23 @@ public class HackersAndSlashersClient {
         event.register(HandednessTooltipComponent.class, ClientHandednessTooltipComponent::new);
         event.register(WeaponHeaderTooltipComponent.class, ClientWeaponHeaderTooltipComponent::new);
         event.register(CustomTextTooltipComponent.class, ClientCustomTextTooltipComponent::new);
+        event.register(RuneHeaderTooltipComponent.class, ClientRuneHeaderTooltipComponent::new);
+    }
+
+    @SubscribeEvent
+    public static void onRegisterItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tintIndex) -> {
+            if (tintIndex == 0) {
+                RuneData data = stack.get(ModDataComponents.RUNE_DATA.get());
+                if (data != null) {
+                    RuneDefinition def = RuneDefinitionLoader.INSTANCE.getRune(data.runeId());
+                    if (def != null) {
+                        return def.colorModifier();
+                    }
+                }
+            }
+            return -1;
+        }, ModItems.RUNE.get());
     }
 
     @SubscribeEvent
@@ -74,6 +103,9 @@ public class HackersAndSlashersClient {
         event.registerEntityRenderer(ModEntities.SWEEPING_WAVE.get(), SweepingWaveRenderer::new);
         event.registerEntityRenderer(ModEntities.REWARD_ORB.get(), RewardOrbRenderer::new);
     }
+
+    // the method below registers the custom shaders created for the custom HnS effects
+    // disable this later if causes problems with shaders (probably will not cause due to the compat made at out compat class)
 
     @SubscribeEvent
     public static void onRegisterShaders(RegisterShadersEvent event) {
