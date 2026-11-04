@@ -2,7 +2,7 @@ package net.dndats.api.animations.modifiers;
 
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
-import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;

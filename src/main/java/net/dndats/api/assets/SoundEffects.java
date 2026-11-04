@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.resources.ResourceLocation;
 import java.util.List;
-import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
+import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.minecraft.core.registries.BuiltInRegistries;
 

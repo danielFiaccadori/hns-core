@@ -1,13 +1,13 @@
 package net.dndats.hackersandslashers.datapacks;
 
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.datapacks.interpreter.HnsExtensionInterpreter;
-import net.dndats.hackersandslashers.datapacks.interpreter.HnsExtensionParser;
-import net.dndats.hackersandslashers.datapacks.interpreter.HnsExtensionParser.HnsParseException;
-import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.models.CombatScript;
-import net.dndats.hackersandslashers.datapacks.models.FightStyle;
-import net.dndats.hackersandslashers.datapacks.models.RuneDefinition;
+import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
+import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser.HnsParseException;
+import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;

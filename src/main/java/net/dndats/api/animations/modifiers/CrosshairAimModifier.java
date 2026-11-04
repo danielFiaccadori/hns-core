@@ -8,9 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
-import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 

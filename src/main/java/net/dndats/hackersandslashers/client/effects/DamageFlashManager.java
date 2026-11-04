@@ -5,7 +5,7 @@ import net.minecraft.world.entity.Entity;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 
 public class DamageFlashManager {
 

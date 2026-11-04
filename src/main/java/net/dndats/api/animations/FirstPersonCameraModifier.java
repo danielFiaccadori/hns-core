@@ -6,7 +6,7 @@ import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifie
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.dndats.hackersandslashers.client.utils.ShaderHelper;
-import net.dndats.hackersandslashers.datapacks.models.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;

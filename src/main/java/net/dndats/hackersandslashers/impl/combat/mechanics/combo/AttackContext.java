@@ -2,8 +2,8 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.minecraft.world.item.ItemStack;
 import java.util.List;
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
-import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 
 public class AttackContext {
 

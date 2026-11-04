@@ -12,13 +12,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import java.util.ArrayList;
 import java.util.List;
-import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
+import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.impl.manager.BondingManager;
 
 

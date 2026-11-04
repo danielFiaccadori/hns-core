@@ -5,7 +5,7 @@ import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.dndats.api.animations.HnSPlayerAttackController;
 import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
-import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
+import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -16,9 +16,9 @@ import net.minecraft.world.item.ShieldItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
-import net.dndats.hackersandslashers.datapacks.models.StancesData;
-import net.dndats.hackersandslashers.datapacks.models.CombatScript;
+import net.dndats.hackersandslashers.scripting.loaders.CombatScriptLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import javax.annotation.Nullable;

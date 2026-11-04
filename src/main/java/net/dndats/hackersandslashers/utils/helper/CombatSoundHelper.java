@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
-import net.dndats.hackersandslashers.datapacks.enums.WeaponMaterial;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.scripting.enums.WeaponMaterial;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
-import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
-import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
+import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 

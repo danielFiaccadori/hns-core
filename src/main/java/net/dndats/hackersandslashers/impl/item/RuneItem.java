@@ -2,8 +2,8 @@ package net.dndats.hackersandslashers.impl.item;
 
 import net.dndats.hackersandslashers.common.data.RuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
-import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.models.RuneDefinition;
+import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;

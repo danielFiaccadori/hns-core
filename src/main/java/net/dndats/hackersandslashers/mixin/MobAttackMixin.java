@@ -2,9 +2,9 @@ package net.dndats.hackersandslashers.mixin;
 
 import java.util.List;
 import net.dndats.hackersandslashers.config.ServerConfig;
-import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
-import net.dndats.hackersandslashers.datapacks.models.MobModifiersOverride;
-import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
+import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.minecraft.core.registries.BuiltInRegistries;

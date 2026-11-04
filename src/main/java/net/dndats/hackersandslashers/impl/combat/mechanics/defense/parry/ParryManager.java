@@ -13,7 +13,7 @@ import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
-import net.dndats.hackersandslashers.datapacks.models.StancesData;
+import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;

@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
-import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
+import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 
 public record C2S_PacketSpawnShockwave(double x, double y, double z, float radius, List<SoundLayer> impactSounds) implements CustomPacketPayload {
 

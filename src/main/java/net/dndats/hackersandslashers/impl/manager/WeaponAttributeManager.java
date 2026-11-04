@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.impl.manager;
 
 import java.util.Optional;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.models.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;

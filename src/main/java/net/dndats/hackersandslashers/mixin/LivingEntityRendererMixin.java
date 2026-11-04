@@ -21,7 +21,7 @@ import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.effects.FlashInfo;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
 import net.dndats.hackersandslashers.common.setup.ModTags;
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 

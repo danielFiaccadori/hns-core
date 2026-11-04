@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.mixin.combat;
 
-import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
 import net.dndats.hackersandslashers.mixin.accessor.AttackStrengthAccessor;

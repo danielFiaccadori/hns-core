@@ -16,7 +16,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 
 public record S2C_PacketSyncAttackVisuals(int attackerId, boolean isActive, boolean isOffhand, BladeTracker.SwingDirection swingDirection, HitType attackShape) implements CustomPacketPayload {
 

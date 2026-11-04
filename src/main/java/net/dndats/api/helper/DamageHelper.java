@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 
 public class DamageHelper {
 

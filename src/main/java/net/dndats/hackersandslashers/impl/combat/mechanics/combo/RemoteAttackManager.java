@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 
 public class RemoteAttackManager {
 

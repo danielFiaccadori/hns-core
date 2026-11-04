@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.client.effects;
 
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.dndats.hackersandslashers.datapacks.models.StancesData;
+import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;

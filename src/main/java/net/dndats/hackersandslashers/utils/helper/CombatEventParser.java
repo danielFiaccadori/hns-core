@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.CombatEventRegistry;
-import net.dndats.hackersandslashers.datapacks.enums.EventPhase;
-import net.dndats.hackersandslashers.datapacks.models.CombatEventTrigger;
-import net.dndats.hackersandslashers.datapacks.models.EventDomain;
+import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
+import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
+import net.dndats.hackersandslashers.scripting.events.EventDomain;
 
 import java.util.Locale;
 import java.util.Map;

@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.mixin;
 
 import net.dndats.api.animations.PlayerAnimator;
-import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
+import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;

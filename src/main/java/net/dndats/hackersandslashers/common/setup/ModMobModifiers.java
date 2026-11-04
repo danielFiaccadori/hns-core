@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.models.IMobModifier;
+import net.dndats.hackersandslashers.scripting.script_classes.IMobModifier;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.modifier.MobModifierInfo;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.modifier.MobModifierType;
 import net.minecraft.resources.ResourceLocation;

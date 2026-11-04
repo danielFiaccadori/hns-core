@@ -9,7 +9,7 @@ import net.dndats.hackersandslashers.client.viewport.CrosshairClientManager;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;

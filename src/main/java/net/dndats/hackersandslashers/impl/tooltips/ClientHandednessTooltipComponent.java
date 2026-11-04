@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;

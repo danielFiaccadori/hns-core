@@ -16,7 +16,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
 public record S2C_PacketDamageFlashEffect(int targetEntityId, String damageTag, boolean isCritical, HitType hitType, float squashRatio, boolean isLethal, float moveDirX, float moveDirY, float moveDirZ) implements CustomPacketPayload {

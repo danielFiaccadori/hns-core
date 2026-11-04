@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.client.rendering;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.dndats.hackersandslashers.datapacks.models.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
 import net.dndats.hackersandslashers.impl.manager.BondingManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.gui.Font;

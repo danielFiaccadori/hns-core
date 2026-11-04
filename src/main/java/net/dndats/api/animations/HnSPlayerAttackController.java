@@ -20,9 +20,9 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
-import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 
 import net.dndats.api.animations.modifiers.BodyAlignmentModifier;
 import net.dndats.api.animations.modifiers.RidingLegModifier;

@@ -1,14 +1,14 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
-import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
-import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
-import net.dndats.hackersandslashers.datapacks.models.MovesetActionData;
-import net.dndats.hackersandslashers.datapacks.models.TrailDefinition;
-import net.dndats.hackersandslashers.datapacks.models.TrailLayer;
-import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.models.CombatScript;
+import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.CombatScriptLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.MovesetActionData;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;

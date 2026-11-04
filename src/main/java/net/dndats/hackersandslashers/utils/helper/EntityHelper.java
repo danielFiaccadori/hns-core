@@ -42,8 +42,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.*;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncMobSightLevel;
-import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
-import net.dndats.hackersandslashers.datapacks.models.MobModifiersOverride;
+import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 public class EntityHelper {

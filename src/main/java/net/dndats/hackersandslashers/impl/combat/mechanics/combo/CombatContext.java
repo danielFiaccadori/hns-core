@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
-import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;

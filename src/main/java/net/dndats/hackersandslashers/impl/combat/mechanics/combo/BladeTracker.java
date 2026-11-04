@@ -12,9 +12,9 @@ import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnShock
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerGroundSlam;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerSweepAttack;
 import net.dndats.hackersandslashers.config.ClientConfig;
-import net.dndats.hackersandslashers.datapacks.enums.HitType;
-import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
-import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;

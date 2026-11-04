@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.impl.item.RuneItem;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.minecraft.resources.ResourceLocation;

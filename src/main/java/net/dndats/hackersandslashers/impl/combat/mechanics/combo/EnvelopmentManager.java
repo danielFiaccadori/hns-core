@@ -1,11 +1,11 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.datapacks.loaders.EnvelopmentDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.models.EnvelopmentDefinition;
-import net.dndats.hackersandslashers.datapacks.models.TrailLayer;
-import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.enums.UsedHand;
+import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.scripting.enums.UsedHand;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.util.Mth;

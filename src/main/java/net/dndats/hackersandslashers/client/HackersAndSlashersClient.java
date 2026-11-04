@@ -6,10 +6,10 @@ import net.dndats.hackersandslashers.client.entity.renderer.SweepingWaveRenderer
 import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.dndats.hackersandslashers.config.ClientConfig;
-import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
-import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
-import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
+import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.CombatScriptLoader;
+import net.dndats.hackersandslashers.scripting.loaders.HealthbarConfigLoader;
 
 import net.dndats.hackersandslashers.impl.tooltips.ClientCustomTextTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientHandednessTooltipComponent;
@@ -44,8 +44,8 @@ import net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistr
 import net.dndats.hackersandslashers.common.data.RuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.common.setup.ModItems;
-import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.models.RuneDefinition;
+import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
