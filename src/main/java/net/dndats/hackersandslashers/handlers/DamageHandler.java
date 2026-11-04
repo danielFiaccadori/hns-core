@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic;
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
+import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -107,6 +108,7 @@ public class DamageHandler {
             data.remove("last_sneak_attack_time");
             data.remove("was_assassinated");
             player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
+            RuneManager.refreshPlayerRuneAttributes(player);
         } catch (Exception e) {
             FancyLogger.log(e);
         }

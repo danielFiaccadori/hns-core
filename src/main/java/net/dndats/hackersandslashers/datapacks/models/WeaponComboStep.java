@@ -90,7 +90,7 @@ public class WeaponComboStep {
     public MovespeedReductionData attackMovespeedReduction;
     public Boolean autoKickoff;
     public Float energyCost;
-    public Map<String, Map<String, JsonObject>> attackEvents = new HashMap<>();
+    public Map<String, Map<String, JsonObject>> events = new HashMap<>();
     
     public WeaponComboStep onPowerAttack;
 
@@ -165,15 +165,15 @@ public class WeaponComboStep {
         if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
         if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();
         
-        if (obj.has("attackEvents")) {
-            JsonObject eventsObj = obj.getAsJsonObject("attackEvents");
+        if (obj.has("events")) {
+            JsonObject eventsObj = obj.getAsJsonObject("events");
             for (String eventName : eventsObj.keySet()) {
                 JsonObject eventActionsObj = eventsObj.getAsJsonObject(eventName);
                 Map<String, JsonObject> actions = new HashMap<>();
                 for (String actionName : eventActionsObj.keySet()) {
                     actions.put(actionName, eventActionsObj.getAsJsonObject(actionName));
                 }
-                step.attackEvents.put(eventName, actions);
+                step.events.put(eventName, actions);
             }
         }
         

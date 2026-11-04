@@ -1,29 +1,57 @@
-# ==========================================
+# =====================================
 # Hackers & Slashers - Fire Rune Script
-# ==========================================
+# =====================================
 
-name = "Fire Rune"
-color_modifier = "#FF0000"
-rune_tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
+// Aqui, eu definiria o tipo de script .hns que eu criaria, seria, nesse caso, do tipo augment
+// Eu posso criar vários tipos de script .hns, por exemplo, augments, fightstyles, combat_scripts, no futuro, ultimates e elementos para alterar a IA dos mobs, etc...
+augment {  
+    name = "&cFire Rune"
+    color_modifier = "#FF0000"
+    tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
 
-tooltipItemAbilities = [
-    {
-        abilityTitle = "&cIgnition Strike"
-        abilityDescription = "&7Every 3rd attack ignites target entities for 4 seconds."
-    }
-]
-
-attackEvents {
-    // Triggered on every 3rd combo attack hit
-    on3AttackHit {
-        igniteTarget {
-            duration = 4
+    // Método genérico para modificar a tooltip de um item
+    tooltipItemAbilities = [
+        {
+            abilityTitle = "&cIgnition Strike"
+            abilityDescription = "&7Every 3rd attack ignites target entities for 4 seconds."
         }
-        playSound {
-            sound = "minecraft:item.firecharge.use"
-            volume = 0.8
-            pitch = 1.2
+    ]
+    // Aqui, vou declarar uma variável que não é um atributo pronto dentro do código:
+    var attack1 = "minecraft:item.firecharge.use1"
+    var attack2 = "minecraft:item.firecharge.use2"
+    var attack3 = "minecraft:item.firecharge.use3"
+
+    // Seriam variáveis necessariamente declarativas, ele não detectaria o tipo automaticamente, igual em Python
+    var attack_index = 0;
+
+    events {
+    // Triggers on every 3rd attack combo hit
+    onAttackHit {
+        if attack_index < 3 {
+            attack_index = attack_index + 1;
+
+            if attack_index = 1 {
+                playSound {
+                    sound = attack1;
+                    volume = 1.0;
+                    pitch = 1.0;
+                }
+            } else if attack_index = 2 {
+                playSound {
+                    sound = attack2;
+                    volume = 1.0;
+                    pitch = 1.0;
+                }
+            } else if attack_index = 3 {
+                playSound {
+                    sound = attack3;
+                    volume = 1.0;
+                    pitch = 1.0;
+                }
+            }
+        } else {
+            attack_index = 0;
+            }
         }
     }
 }
-

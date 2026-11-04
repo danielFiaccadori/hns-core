@@ -14,7 +14,7 @@ import net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
 import net.dndats.hackersandslashers.utils.FancyLogger;
@@ -100,7 +100,7 @@ public class HackersAndSlashers {
 
     @SubscribeEvent
     public void onAddReloadListeners(AddReloadListenerEvent event) {
-        event.addListener(WeaponStatOverrideLoader.INSTANCE);
+        event.addListener(CombatScriptLoader.INSTANCE);
         event.addListener(MobBehaviorOverrideLoader.INSTANCE);
         event.addListener(MoveDefinitionLoader.INSTANCE);
         event.addListener(FightStyleLoader.INSTANCE);

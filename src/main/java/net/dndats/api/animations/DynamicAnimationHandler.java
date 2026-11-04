@@ -6,7 +6,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.datapacks.models.StancesData;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
@@ -134,7 +134,7 @@ public class DynamicAnimationHandler {
         String animPathFp = "idle";
 
         ClientCombatState state = ComboManager.getState(player);
-        WeaponStatOverride customIdle = ItemHelper.resolvePresetStats(mainHand, player);
+        CombatScript customIdle = ItemHelper.resolvePresetStats(mainHand, player);
 
         boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
         boolean isCrouching = player.isCrouching();
@@ -147,7 +147,7 @@ public class DynamicAnimationHandler {
             if (customIdle != null && customIdle.handling != null) {
                 defCtrl.cameraModifier.handlingData = customIdle.handling;
             } else {
-                defCtrl.cameraModifier.handlingData = new WeaponStatOverride.WeaponHandlingData();
+                defCtrl.cameraModifier.handlingData = new CombatScript.WeaponHandlingData();
             }
         }
         
@@ -283,7 +283,7 @@ public class DynamicAnimationHandler {
         if (customIdle != null && customIdle.handling != null) {
             fpPoseLayer.cameraModifier.handlingData = customIdle.handling;
         } else {
-            fpPoseLayer.cameraModifier.handlingData = new WeaponStatOverride.WeaponHandlingData();
+            fpPoseLayer.cameraModifier.handlingData = new CombatScript.WeaponHandlingData();
         }
 
         boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();

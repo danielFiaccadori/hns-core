@@ -1,4 +1,4 @@
-weaponStyle = "DAGGER"
+﻿weaponStyle = "DAGGER"
 
 parryParticle = "hackersandslashers:trail_parry"
 
@@ -273,7 +273,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -313,7 +313,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -356,7 +356,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -404,7 +404,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -452,7 +452,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -500,7 +500,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"

@@ -13,9 +13,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-/**
- * White-label data-driven rune item that can be socketed into the character.
- */
+
 public class RuneItem extends Item {
 
     public RuneItem(Properties properties) {
@@ -23,9 +21,10 @@ public class RuneItem extends Item {
     }
 
     /**
-     * Resolves the display name of the rune dynamically based on its loaded RuneDefinition.
+     * Resolves the display name of the augment dynamically based on its loaded RuneDefinition.
+     * Supports '&amp;' color codes identically to abilityTitle and abilityDescription.
      *
-     * @param stack The rune item stack.
+     * @param stack The augment item stack.
      * @return The formatted display name component.
      */
     @Override
@@ -34,16 +33,16 @@ public class RuneItem extends Item {
         if (data != null) {
             RuneDefinition def = RuneDefinitionLoader.INSTANCE.getRune(data.runeId());
             if (def != null && def.name() != null && !def.name().isEmpty()) {
-                return Component.literal(def.name());
+                return Component.literal(def.name().replace('&', '§'));
             }
         }
         return super.getName(stack);
     }
 
     /**
-     * Appends contextual tooltip lines instructing how to socket the rune onto the character.
+     * Appends contextual tooltip lines instructing how to socket the augment onto the character.
      *
-     * @param stack             The rune item stack.
+     * @param stack             The augment item stack.
      * @param context           The tooltip context.
      * @param tooltipComponents The component list to append into.
      * @param tooltipFlag       Flags describing tooltip verbosity.
@@ -52,4 +51,5 @@ public class RuneItem extends Item {
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context, @NotNull List<Component> tooltipComponents, @NotNull TooltipFlag tooltipFlag) {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
+    
 }

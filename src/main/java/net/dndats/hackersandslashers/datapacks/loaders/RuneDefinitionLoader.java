@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.datapacks.enums.AugmentType;
 import net.dndats.hackersandslashers.datapacks.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.datapacks.models.RuneDefinition;
 import net.dndats.hackersandslashers.utils.FancyLogger;
@@ -21,8 +22,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Reload listener responsible for loading and caching custom rune definitions from datapacks.
- * Supports .hns scripts with fallback to legacy .json.
+ * Reload listener responsible for loading and caching custom augment (rune and fragment) definitions from datapacks.
+ * Supports .hns scripts with fallback to legacy .json inside data/&lt;namespace&gt;/augments/runes and augments/fragments.
  */
 public class RuneDefinitionLoader extends HnsScriptReloadListener {
 
@@ -32,63 +33,79 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, RuneDefinition> runes = new HashMap<>();
 
     public RuneDefinitionLoader() {
-        super("augments/runes");
+        super("augments");
         loadBuiltinFallbackRunes();
     }
 
     /**
-     * Attempts to preload built-in runes from mod resources to ensure availability prior to world load.
+     * Attempts to preload built-in runes and fragments from mod resources to ensure availability prior to world load.
      */
     private void loadBuiltinFallbackRunes() {
-        for (String runeName : new String[]{"fire_rune", "water_rune", "earth_rune"}) {
-            InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/runes/" + runeName + ".hns");
-            if (rawStream == null) {
-                rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/runes/" + runeName + ".json");
-            }
+        preloadBuiltinEntry("runes/fire_rune", "fire_rune", AugmentType.RUNE);
+        preloadBuiltinEntry("fragments/fury_fragment", "fury_fragment", AugmentType.FRAGMENT);
+    }
 
-            if (rawStream != null) {
-                try (InputStream stream = rawStream) {
-                    JsonObject json = HnsExtensionInterpreter.interpret(stream, runeName);
-                    if (json != null) {
-                        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, runeName);
-                        RuneDefinition def = RuneDefinition.fromJson(id, json);
+    private void preloadBuiltinEntry(String subPath, String idName, AugmentType defaultType) {
+        InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/" + subPath + ".hns");
+        if (rawStream == null) {
+            rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/" + subPath + ".json");
+        }
 
-                        String itemTex = def.itemTexture();
-                        if (itemTex != null && !ResourceHelper.isBase64Image(itemTex)) {
-                            ResourceLocation resolvedLocation = ResourceHelper.resolvePath(id, itemTex);
-                            if (resolvedLocation != null) {
-                                String base64 = ResourceHelper.readAsBase64(null, resolvedLocation);
-                                if (base64 != null) {
-                                    itemTex = base64;
-                                }
-                            }
-                        }
-
-                        String decorator = def.runeTooltipNameDecorator();
-                        if (decorator != null && !ResourceHelper.isBase64Image(decorator)) {
-                            ResourceLocation resolvedLocation = ResourceHelper.resolvePath(id, decorator);
-                            if (resolvedLocation != null) {
-                                String base64 = ResourceHelper.readAsBase64(null, resolvedLocation);
-                                if (base64 != null) {
-                                    decorator = base64;
-                                }
-                            }
-                        }
-
-                        def = new RuneDefinition(def.id(), def.name(), def.colorModifier(), itemTex, decorator, def.tooltipAbilities(), def.attackEvents());
-                        runes.put(id, def);
+        if (rawStream != null) {
+            try (InputStream stream = rawStream) {
+                JsonObject json = HnsExtensionInterpreter.interpret(stream, idName);
+                if (json != null) {
+                    if (!json.has("type")) {
+                        json.addProperty("type", defaultType.name());
                     }
-                } catch (Exception e) {
-                    HackersAndSlashers.LOGGER.debug("Could not preload built-in {}: {}", runeName, e.getMessage());
+                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idName);
+                    RuneDefinition def = RuneDefinition.fromJson(id, json);
+
+                    String itemTex = def.itemTexture();
+                    if (itemTex != null && !ResourceHelper.isBase64Image(itemTex)) {
+                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(id, itemTex);
+                        if (resolvedLocation != null) {
+                            String base64 = ResourceHelper.readAsBase64(null, resolvedLocation);
+                            if (base64 != null) {
+                                itemTex = base64;
+                            }
+                        }
+                    }
+
+                    String decorator = def.runeTooltipNameDecorator();
+                    if (decorator != null && !ResourceHelper.isBase64Image(decorator)) {
+                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(id, decorator);
+                        if (resolvedLocation != null) {
+                            String base64 = ResourceHelper.readAsBase64(null, resolvedLocation);
+                            if (base64 != null) {
+                                decorator = base64;
+                            }
+                        }
+                    }
+
+                    def = new RuneDefinition(
+                            def.id(),
+                            def.augmentType(),
+                            def.name(),
+                            def.colorModifier(),
+                            itemTex,
+                            decorator,
+                            def.tooltipAbilities(),
+                            def.attributes(),
+                            def.events()
+                    );
+                    runes.put(id, def);
                 }
+            } catch (Exception e) {
+                HackersAndSlashers.LOGGER.debug("Could not preload built-in {}: {}", idName, e.getMessage());
             }
         }
     }
 
     /**
-     * Resolves a rune definition by its identifier.
+     * Resolves an augment definition by its identifier.
      *
-     * @param id The ResourceLocation identifier of the rune.
+     * @param id The ResourceLocation identifier of the augment.
      * @return The resolved definition or null if not found.
      */
     public RuneDefinition getRune(ResourceLocation id) {
@@ -97,7 +114,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     }
 
     /**
-     * Resolves a rune definition by string ID.
+     * Resolves an augment definition by string ID.
      *
      * @param idString The identifier string.
      * @return The resolved definition or null if not found.
@@ -111,9 +128,9 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     }
 
     /**
-     * Checks if a rune with the given ID exists.
+     * Checks if an augment with the given ID exists.
      *
-     * @param id The ResourceLocation of the rune.
+     * @param id The ResourceLocation of the augment.
      * @return True if registered, false otherwise.
      */
     public boolean hasRune(ResourceLocation id) {
@@ -121,9 +138,9 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     }
 
     /**
-     * Returns an unmodifiable view of all registered runes.
+     * Returns an unmodifiable view of all registered augments.
      *
-     * @return Map of registered runes.
+     * @return Map of registered augments.
      */
     public Map<ResourceLocation, RuneDefinition> getAllRunes() {
         return Collections.unmodifiableMap(runes);
@@ -136,14 +153,34 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
         CombatEventParser.clearCache();
         runes.clear();
 
-        map.forEach((id, json) -> {
+        map.forEach((rawId, json) -> {
             try {
                 if (json.isJsonObject()) {
-                    RuneDefinition def = RuneDefinition.fromJson(id, json.getAsJsonObject());
+                    JsonObject jsonObj = json.getAsJsonObject();
+                    String path = rawId.getPath();
+                    AugmentType inferredType = AugmentType.RUNE;
+
+                    if (path.startsWith("fragments/")) {
+                        inferredType = AugmentType.FRAGMENT;
+                        path = path.substring("fragments/".length());
+                    } else if (path.startsWith("shards/")) {
+                        inferredType = AugmentType.FRAGMENT;
+                        path = path.substring("shards/".length());
+                    } else if (path.startsWith("runes/")) {
+                        inferredType = AugmentType.RUNE;
+                        path = path.substring("runes/".length());
+                    }
+
+                    if (!jsonObj.has("type")) {
+                        jsonObj.addProperty("type", inferredType.name());
+                    }
+
+                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(rawId.getNamespace(), path);
+                    RuneDefinition def = RuneDefinition.fromJson(id, jsonObj);
 
                     String itemTex = def.itemTexture();
                     if (itemTex != null && !ResourceHelper.isBase64Image(itemTex)) {
-                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(id, itemTex);
+                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(rawId, itemTex);
                         if (resolvedLocation != null) {
                             String base64 = ResourceHelper.readAsBase64(resourceManager, resolvedLocation);
                             if (base64 != null) {
@@ -156,7 +193,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
 
                     String decorator = def.runeTooltipNameDecorator();
                     if (decorator != null && !ResourceHelper.isBase64Image(decorator)) {
-                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(id, decorator);
+                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(rawId, decorator);
                         if (resolvedLocation != null) {
                             String base64 = ResourceHelper.readAsBase64(resourceManager, resolvedLocation);
                             if (base64 != null) {
@@ -167,15 +204,25 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                         }
                     }
 
-                    def = new RuneDefinition(def.id(), def.name(), def.colorModifier(), itemTex, decorator, def.tooltipAbilities(), def.attackEvents());
+                    def = new RuneDefinition(
+                            def.id(),
+                            def.augmentType(),
+                            def.name(),
+                            def.colorModifier(),
+                            itemTex,
+                            decorator,
+                            def.tooltipAbilities(),
+                            def.attributes(),
+                            def.events()
+                    );
                     runes.put(id, def);
                 }
             } catch (Exception e) {
-                FancyLogger.recordDatapackError("RUNE_PARSE", id.toString(),
+                FancyLogger.recordDatapackError("RUNE_PARSE", rawId.toString(),
                         "JSON parsing error: " + e.getMessage(), "Check JSON syntax and field types.");
             }
         });
 
-        HackersAndSlashers.LOGGER.info("Loaded {} rune definitions from datapacks", runes.size());
+        HackersAndSlashers.LOGGER.info("Loaded {} augment definitions from datapacks", runes.size());
     }
 }

@@ -13,7 +13,6 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 
-// Interprets .hns files (using HCON format pattern)
 public final class HnsExtensionInterpreter {
 
     private HnsExtensionInterpreter() {

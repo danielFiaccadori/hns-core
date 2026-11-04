@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.impl.manager;
 
 import java.util.Optional;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,12 +38,12 @@ public class WeaponAttributeManager {
                 return;
             }
 
-            WeaponStatOverride override = ItemHelper.resolvePresetStats(stack);
+            CombatScript override = ItemHelper.resolvePresetStats(stack);
             if (override == null || override.attributes == null || override.attributes.isEmpty()) {
                 return;
             }
 
-            for (WeaponStatOverride.PresetAttributeModifier config : override.attributes) {
+            for (CombatScript.PresetAttributeModifier config : override.attributes) {
                 Optional<Holder.Reference<Attribute>> holderOpt = BuiltInRegistries.ATTRIBUTE.getHolder(config.attribute);
                 if (holderOpt.isPresent()) {
                     String sanitizedPath = config.attribute.getPath().replace('.', '_');

@@ -30,13 +30,17 @@ public class FightStyle {
         return style;
     }
 
-    public WeaponStatOverride toOverride() {
-        WeaponStatOverride override = new WeaponStatOverride();
-        override.stances = this.stances;
-        override.moveset = this.moveset;
-        override.weaponCategory = WeaponCategory.MELEE;
-        override.weaponStyle = WeaponStyle.UNKNOWN;
-        override.handedness = WeaponHandedness.ONE_HANDED;
-        return override;
+    public CombatScript toCombatScript() {
+        CombatScript script = new CombatScript();
+        script.stances = this.stances;
+        script.moveset = this.moveset;
+        script.weaponCategory = WeaponCategory.MELEE;
+        script.weaponStyle = WeaponStyle.UNKNOWN;
+        script.handedness = WeaponHandedness.ONE_HANDED;
+        return script;
+    }
+
+    public CombatScript toOverride() {
+        return toCombatScript();
     }
 }

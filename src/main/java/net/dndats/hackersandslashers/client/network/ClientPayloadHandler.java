@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.client.network;
 
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
+import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.common.network.packets.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -54,9 +55,9 @@ import net.dndats.hackersandslashers.assets.particles.critical.type.instance.Cri
 import net.dndats.hackersandslashers.assets.particles.critical.type.providers.CritGenericProvider;
 import net.dndats.hackersandslashers.assets.particles.effects.stun.instance.StaggerIndicator;
 import net.dndats.hackersandslashers.assets.particles.effects.stun.providers.StaggerIndicatorProvider;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
-import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
@@ -293,12 +294,12 @@ public class ClientPayloadHandler {
         try {
             Gson gson = new Gson();
 
-            Type weaponMapType = new TypeToken<Map<String, WeaponStatOverride>>(){}.getType();
-            Map<String, WeaponStatOverride> rawWeapons = gson.fromJson(message.weaponsJson(), weaponMapType);
+            Type weaponMapType = new TypeToken<Map<String, CombatScript>>(){}.getType();
+            Map<String, CombatScript> rawWeapons = gson.fromJson(message.weaponsJson(), weaponMapType);
 
-            WeaponStatOverrideLoader.INSTANCE.overrides.clear();
+            CombatScriptLoader.INSTANCE.overrides.clear();
             if (rawWeapons != null) {
-                rawWeapons.forEach((k, v) -> WeaponStatOverrideLoader.INSTANCE.overrides.put(ResourceLocation.parse(k), v));
+                rawWeapons.forEach((k, v) -> CombatScriptLoader.INSTANCE.overrides.put(ResourceLocation.parse(k), v));
             }
 
             Type moveMapType = new TypeToken<Map<String, MoveDefinition>>(){}.getType();
@@ -346,6 +347,10 @@ public class ClientPayloadHandler {
                     rawMoves != null ? rawMoves.size() : 0,
                     syncedTrailsCount,
                     syncedRunesCount);
+
+            if (Minecraft.getInstance().player != null) {
+                RuneManager.refreshPlayerRuneAttributes(Minecraft.getInstance().player);
+            }
 
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Failed to Sync Combat Data!", e);
@@ -457,7 +462,7 @@ public class ClientPayloadHandler {
             }
 
             WeaponTrailOverride trailOverride = null;
-            WeaponStatOverride preset = ItemHelper.resolvePresetStats(weapon);
+            CombatScript preset = ItemHelper.resolvePresetStats(weapon);
             if (preset != null && preset.parryParticle != null) {
                 trailOverride = preset.parryParticle;
             }
@@ -482,6 +487,9 @@ public class ClientPayloadHandler {
             PlayerRuneData runeData = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
             for (int i = 0; i < message.runes().size(); i++) {
                 runeData.setRune(i, message.runes().get(i));
+            }
+            RuneManager.refreshPlayerRuneAttributes(player);
+            if (true) {
             }
         }
     }

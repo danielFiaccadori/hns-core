@@ -16,9 +16,9 @@ import net.minecraft.world.item.ShieldItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
 import net.dndats.hackersandslashers.datapacks.models.StancesData;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import javax.annotation.Nullable;
@@ -82,7 +82,7 @@ public class Animator {
     }
 
     public static String getParryAnimationString(Player player) {
-        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()));
+        CombatScript override = CombatScriptLoader.INSTANCE.getOverride(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()));
         if (override == null) override = ItemHelper.resolvePresetStats(player.getMainHandItem());
         if (override != null && override.stances != null) {
             boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();

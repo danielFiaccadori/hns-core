@@ -9,8 +9,9 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Client-side tooltip component that renders a rune header with centered title using the
+ * Client-side tooltip component that renders an augment header with centered title using the
  * quinquefive font, flanked by symmetrical decorator flourishes (the right one mirrored horizontally).
+ * Title color is controlled strictly by '&amp;' formatting codes inside the name string.
  */
 public class ClientRuneHeaderTooltipComponent implements ClientTooltipComponent {
 
@@ -20,13 +21,11 @@ public class ClientRuneHeaderTooltipComponent implements ClientTooltipComponent 
 
     private final Component title;
     private final ResourceLocation decoratorTexture;
-    private final int color;
     private final int minTooltipWidth;
 
     public ClientRuneHeaderTooltipComponent(RuneHeaderTooltipComponent data) {
         this.title = data.title();
         this.decoratorTexture = data.decoratorTexture();
-        this.color = data.color();
         this.minTooltipWidth = data.minTooltipWidth();
     }
 
@@ -35,8 +34,14 @@ public class ClientRuneHeaderTooltipComponent implements ClientTooltipComponent 
         return 18;
     }
 
+    private Component buildStyledTitle() {
+        String rawText = this.title.getString().replace('&', '§');
+        return Component.literal(rawText)
+                .withStyle(style -> style.withFont(ClientHandednessTooltipComponent.QUINQUEFIVE_FONT));
+    }
+
     private int getHeaderContentWidth(@NotNull Font font) {
-        Component styledTitle = this.title.copy().withStyle(style -> style.withFont(ClientHandednessTooltipComponent.QUINQUEFIVE_FONT));
+        Component styledTitle = buildStyledTitle();
         int titleWidth = font.width(styledTitle);
 
         if (this.decoratorTexture != null) {
@@ -53,7 +58,7 @@ public class ClientRuneHeaderTooltipComponent implements ClientTooltipComponent 
 
     @Override
     public void renderImage(@NotNull Font font, int x, int y, @NotNull GuiGraphics guiGraphics) {
-        Component styledTitle = this.title.copy().withStyle(style -> style.withFont(ClientHandednessTooltipComponent.QUINQUEFIVE_FONT));
+        Component styledTitle = buildStyledTitle();
         int titleWidth = font.width(styledTitle);
         int componentHeight = getHeight();
         int totalWidth = getWidth(font);
@@ -61,7 +66,6 @@ public class ClientRuneHeaderTooltipComponent implements ClientTooltipComponent 
 
         int startX = x + (totalWidth - contentWidth) / 2;
         int titleY = y + (componentHeight - font.lineHeight) / 2;
-        int textColor = this.color != 0 ? this.color : 0xFFFFFFFF;
 
         if (this.decoratorTexture != null) {
             int leftX = startX;
@@ -80,10 +84,10 @@ public class ClientRuneHeaderTooltipComponent implements ClientTooltipComponent 
 
             RenderSystem.disableBlend();
 
-            // 3. Render centered title
-            guiGraphics.drawString(font, styledTitle, titleX, titleY, textColor, true);
+            // 3. Render centered title (colored strictly via '&' / '§' formatting codes)
+            guiGraphics.drawString(font, styledTitle, titleX, titleY, 0xFFFFFFFF, true);
         } else {
-            guiGraphics.drawString(font, styledTitle, startX, titleY, textColor, true);
+            guiGraphics.drawString(font, styledTitle, startX, titleY, 0xFFFFFFFF, true);
         }
     }
 }

@@ -3,7 +3,9 @@ package net.dndats.hackersandslashers.client.utils;
 import net.dndats.hackersandslashers.client.gui.PlayerInspectScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Utility helper tracking the dynamic bounding box of the 3D player entity preview
@@ -72,6 +74,13 @@ public class PlayerPreviewTracker {
         if (isHovered(screen, mouseX, mouseY)) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
+                if (screen instanceof AbstractContainerScreen<?> containerScreen && containerScreen.getMenu() != mc.player.inventoryMenu) {
+                    ItemStack carried = containerScreen.getMenu().getCarried();
+                    if (!carried.isEmpty()) {
+                        containerScreen.getMenu().setCarried(ItemStack.EMPTY);
+                        mc.player.inventoryMenu.setCarried(carried);
+                    }
+                }
                 mc.setScreen(new PlayerInspectScreen(mc.player.inventoryMenu, mc.player.getInventory(), Component.translatable("gui.hackersandslashers.player_inspect"), screen));
                 return true;
             }

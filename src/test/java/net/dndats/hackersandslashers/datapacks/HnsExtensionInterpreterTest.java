@@ -5,9 +5,9 @@ import net.dndats.hackersandslashers.datapacks.interpreter.HnsExtensionInterpret
 import net.dndats.hackersandslashers.datapacks.interpreter.HnsExtensionParser;
 import net.dndats.hackersandslashers.datapacks.interpreter.HnsExtensionParser.HnsParseException;
 import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.datapacks.models.FightStyle;
 import net.dndats.hackersandslashers.datapacks.models.RuneDefinition;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +23,7 @@ import java.util.stream.Stream;
 public class HnsExtensionInterpreterTest {
 
     @Test
-    @DisplayName("Verify that .hns HOCON script with unquoted keys, comments, and dot notation parses into valid JsonObject")
+    @DisplayName("Verify that .hns script with unquoted keys, comments, events, and dot notation parses into valid JsonObject")
     public void testInterpretHnsScript() {
         String hnsScript = """
                 # Top level comment
@@ -39,7 +39,7 @@ public class HnsExtensionInterpreterTest {
                 ]
                 
                 // Nested events without quotes on keys
-                attackEvents {
+                events {
                     on3AttackHit {
                         igniteTarget {
                             duration = 4 // inline comment
@@ -68,10 +68,10 @@ public class HnsExtensionInterpreterTest {
         JsonObject firstAbility = json.getAsJsonArray("tooltipItemAbilities").get(0).getAsJsonObject();
         Assertions.assertEquals("&cIgnition Strike", firstAbility.get("abilityTitle").getAsString());
 
-        // Validate nested attackEvents
-        JsonObject attackEvents = json.getAsJsonObject("attackEvents");
-        Assertions.assertNotNull(attackEvents);
-        JsonObject on3AttackHit = attackEvents.getAsJsonObject("on3AttackHit");
+        // Validate nested events
+        JsonObject events = json.getAsJsonObject("events");
+        Assertions.assertNotNull(events);
+        JsonObject on3AttackHit = events.getAsJsonObject("on3AttackHit");
         Assertions.assertNotNull(on3AttackHit);
 
         JsonObject igniteTarget = on3AttackHit.getAsJsonObject("igniteTarget");
@@ -94,7 +94,7 @@ public class HnsExtensionInterpreterTest {
         String standardJson = """
                 {
                     "name": "Water Rune",
-                    "attackEvents": {
+                    "events": {
                         "onHit": {
                             "damage": 5.0
                         }
@@ -106,7 +106,7 @@ public class HnsExtensionInterpreterTest {
 
         Assertions.assertNotNull(json);
         Assertions.assertEquals("Water Rune", json.get("name").getAsString());
-        Assertions.assertEquals(5.0, json.getAsJsonObject("attackEvents").getAsJsonObject("onHit").get("damage").getAsDouble(), 0.001);
+        Assertions.assertEquals(5.0, json.getAsJsonObject("events").getAsJsonObject("onHit").get("damage").getAsDouble(), 0.001);
     }
 
     @Test
@@ -120,8 +120,8 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertEquals(0xFFFF0000, fireRune.colorModifier());
         Assertions.assertEquals(1, fireRune.tooltipAbilities().size());
         Assertions.assertEquals("&cIgnition Strike", fireRune.tooltipAbilities().get(0).abilityTitle);
-        Assertions.assertNotNull(fireRune.attackEvents(), "attackEvents should be parsed");
-        Assertions.assertFalse(fireRune.attackEvents().isEmpty(), "attackEvents should not be empty");
+        Assertions.assertNotNull(fireRune.events(), "events should be parsed");
+        Assertions.assertFalse(fireRune.events().isEmpty(), "events should not be empty");
     }
 
     @Test
@@ -164,11 +164,11 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertEquals(-0.25, parsed.getAsJsonArray("xyz").get(1).getAsDouble(), 0.001);
         Assertions.assertEquals(2, parsed.getAsJsonObject("hackersandslashers:hns_weapon_attack_event").get("damage_multiplier").getAsInt());
 
-        Assertions.assertThrows(HnsParseException.class, () -> HnsExtensionParser.parse("attackEvents { onHit { duration = 4 }"));
+        Assertions.assertThrows(HnsParseException.class, () -> HnsExtensionParser.parse("events { onHit { duration = 4 }"));
     }
 
     @Test
-    @DisplayName("Verify that all converted preset and fightstyle .hns files parse successfully into domain models")
+    @DisplayName("Verify that all converted combat_scripts and fightstyles .hns files parse successfully into domain models")
     public void testAllHnsFilesParseCleanly() throws Exception {
         Path rootDir = Paths.get("src/main/resources/data");
         List<Path> hnsFiles;
@@ -183,9 +183,9 @@ public class HnsExtensionInterpreterTest {
             JsonObject json = HnsExtensionInterpreter.interpret(content, file.getFileName().toString());
             Assertions.assertNotNull(json, "Failed to parse " + file);
 
-            if (file.toString().contains("presets")) {
-                WeaponStatOverride override = WeaponStatOverride.fromJson(json);
-                Assertions.assertNotNull(override, "WeaponStatOverride should build for " + file);
+            if (file.toString().contains("combat_scripts")) {
+                CombatScript script = CombatScript.fromJson(json);
+                Assertions.assertNotNull(script, "CombatScript should build for " + file);
             } else if (file.toString().contains("fightstyles")) {
                 FightStyle style = FightStyle.fromJson(json);
                 Assertions.assertNotNull(style, "FightStyle should build for " + file);
@@ -193,4 +193,3 @@ public class HnsExtensionInterpreterTest {
         }
     }
 }
-

@@ -1,4 +1,4 @@
-stances {
+﻿stances {
     onDash = "one_handed_dash"
     onKickOff = "one_handed_kick_off"
     onVault = "roll_front"
@@ -32,7 +32,7 @@ moveset {
                     charge_animation = "hackersandslashers:hns_fist_power_jab_charge"
                     used_hand = "RIGHT"
                     attack_range = 2.5
-                    attackEvents {
+                    events {
                         onAttackRelease {
                             applyImpulse {
                                 xyz = [0.0, 0.0, 0.5]
@@ -72,7 +72,7 @@ moveset {
                     charge_animation = "hackersandslashers:hns_fist_power_jab_charge"
                     used_hand = "RIGHT"
                     attack_range = 2.5
-                    attackEvents {
+                    events {
                         onAttackRelease {
                             applyImpulse {
                                 xyz = [0.0, 0.0, 0.5]
@@ -110,7 +110,7 @@ moveset {
                     charge_animation = "hackersandslashers:hns_fist_power_jab_charge"
                     used_hand = "LEFT"
                     attack_range = 1.8
-                    attackEvents {
+                    events {
                         onAttackRelease {
                             applyImpulse {
                                 xyz = [0.0, 0.0, 0.5]

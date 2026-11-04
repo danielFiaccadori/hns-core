@@ -8,9 +8,10 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
+import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.DatapackValidatorHelper;
 import net.minecraft.server.MinecraftServer;
@@ -23,10 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Event handler responsible for intercepting datapack synchronization events,
- * triggering validation diagnostics, and broadcasting combat data to players.
- */
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class ServerSyncDatapacksHandler {
 
@@ -48,8 +46,8 @@ public class ServerSyncDatapacksHandler {
             FancyLogger.notifyOperatorIfIssues(event.getPlayer());
         }
 
-        Map<String, WeaponStatOverride> stringWeapons = new HashMap<>();
-        WeaponStatOverrideLoader.INSTANCE.overrides.forEach((k, v) -> stringWeapons.put(k.toString(), v));
+        Map<String, CombatScript> stringWeapons = new HashMap<>();
+        CombatScriptLoader.INSTANCE.overrides.forEach((k, v) -> stringWeapons.put(k.toString(), v));
 
         Map<String, MoveDefinition> stringMoves = new HashMap<>();
         MoveDefinitionLoader.INSTANCE.moves.forEach((k, v) -> stringMoves.put(k.toString(), v));
@@ -78,10 +76,12 @@ public class ServerSyncDatapacksHandler {
         if (event.getPlayer() != null) {
             PacketDistributor.sendToPlayer((ServerPlayer) event.getPlayer(), packet);
             event.getPlayer().getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(event.getPlayer());
+            RuneManager.refreshPlayerRuneAttributes(event.getPlayer());
         } else if (event.getPlayerList() != null) {
             for (ServerPlayer player : event.getPlayerList().getPlayers()) {
                 PacketDistributor.sendToPlayer(player, packet);
                 player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
+                RuneManager.refreshPlayerRuneAttributes(player);
             }
         }
     }

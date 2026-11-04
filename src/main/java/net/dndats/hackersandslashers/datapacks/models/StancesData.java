@@ -111,7 +111,7 @@ public class StancesData {
                 if (dual && dualHanded.containsKey(key)) return dualHanded.get(key).get(isFirstPerson);
                 
                 boolean offhandEmpty = player.getOffhandItem().isEmpty();
-                WeaponStatOverride mainStats = ItemHelper.resolvePresetStats(player.getMainHandItem());
+                CombatScript mainStats = ItemHelper.resolvePresetStats(player.getMainHandItem());
                 boolean isTwoHanded = mainStats != null && mainStats.handedness == WeaponHandedness.TWO_HANDED && offhandEmpty;
                 
                 if (isTwoHanded && twoHanded.containsKey(key)) return twoHanded.get(key).get(isFirstPerson);

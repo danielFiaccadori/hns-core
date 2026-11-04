@@ -3,7 +3,9 @@ package net.dndats.hackersandslashers.datapacks.models;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride.TooltipAbility;
+import net.dndats.hackersandslashers.datapacks.enums.AugmentType;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript.PresetAttributeModifier;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript.TooltipAbility;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -12,28 +14,42 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Data model representing a rune definition loaded from datapacks.
+ * Data model representing an augment (rune or fragment) definition loaded from datapacks.
  */
 public record RuneDefinition(
         ResourceLocation id,
+        AugmentType augmentType,
         String name,
         int colorModifier,
         String itemTexture,
         String runeTooltipNameDecorator,
         List<TooltipAbility> tooltipAbilities,
-        Map<String, Map<String, JsonObject>> attackEvents
+        List<PresetAttributeModifier> attributes,
+        Map<String, Map<String, JsonObject>> events
 ) {
 
-    public RuneDefinition(ResourceLocation id, String name, int colorModifier, String itemTexture, Map<String, Map<String, JsonObject>> attackEvents) {
-        this(id, name, colorModifier, itemTexture, null, new ArrayList<>(), attackEvents);
+    public RuneDefinition(
+            ResourceLocation id,
+            String name,
+            int colorModifier,
+            String itemTexture,
+            String runeTooltipNameDecorator,
+            List<TooltipAbility> tooltipAbilities,
+            Map<String, Map<String, JsonObject>> events
+    ) {
+        this(id, AugmentType.RUNE, name, colorModifier, itemTexture, runeTooltipNameDecorator, tooltipAbilities, new ArrayList<>(), events);
     }
 
-    public RuneDefinition(ResourceLocation id, String name, int colorModifier, Map<String, Map<String, JsonObject>> attackEvents) {
-        this(id, name, colorModifier, null, null, new ArrayList<>(), attackEvents);
+    public RuneDefinition(ResourceLocation id, String name, int colorModifier, String itemTexture, Map<String, Map<String, JsonObject>> events) {
+        this(id, AugmentType.RUNE, name, colorModifier, itemTexture, null, new ArrayList<>(), new ArrayList<>(), events);
+    }
+
+    public RuneDefinition(ResourceLocation id, String name, int colorModifier, Map<String, Map<String, JsonObject>> events) {
+        this(id, AugmentType.RUNE, name, colorModifier, null, null, new ArrayList<>(), new ArrayList<>(), events);
     }
 
     public RuneDefinition(ResourceLocation id, String name, int colorModifier) {
-        this(id, name, colorModifier, null, null, new ArrayList<>(), new HashMap<>());
+        this(id, AugmentType.RUNE, name, colorModifier, null, null, new ArrayList<>(), new ArrayList<>(), new HashMap<>());
     }
 
     /**
@@ -63,27 +79,21 @@ public record RuneDefinition(
     /**
      * Deserializes a RuneDefinition from a JsonObject.
      *
-     * @param id   The identifier of the rune.
-     * @param json The JsonObject containing the rune definition.
-     * @return The parsed RuneDefinition.
+     * @param id   The identifier of the augment.
+     * @param json The JsonObject containing augment properties.
+     * @return A newly constructed RuneDefinition instance.
      */
     public static RuneDefinition fromJson(ResourceLocation id, JsonObject json) {
+        AugmentType type = json.has("type") && !json.get("type").isJsonNull()
+                ? AugmentType.fromString(json.get("type").getAsString())
+                : AugmentType.RUNE;
+
         String name = json.has("name") ? json.get("name").getAsString() : id.getPath();
-        int color = 0xFFFFFFFF;
-        if (json.has("color_modifier")) {
-            color = parseColor(json.get("color_modifier").getAsString());
-        }
-
-        String itemTexture = json.has("item_texture") && !json.get("item_texture").isJsonNull()
-                ? json.get("item_texture").getAsString()
+        int color = json.has("color_modifier") ? parseColor(json.get("color_modifier").getAsString()) : 0xFFFFFFFF;
+        String itemTexture = json.has("item_texture") ? json.get("item_texture").getAsString() : null;
+        String runeTooltipNameDecorator = json.has("rune_tooltip_name_decorator")
+                ? json.get("rune_tooltip_name_decorator").getAsString()
                 : null;
-
-        String runeTooltipNameDecorator = null;
-        if (json.has("rune_tooltip_name_decorator") && !json.get("rune_tooltip_name_decorator").isJsonNull()) {
-            runeTooltipNameDecorator = json.get("rune_tooltip_name_decorator").getAsString();
-        } else if (json.has("runeTooltipNameDecorator") && !json.get("runeTooltipNameDecorator").isJsonNull()) {
-            runeTooltipNameDecorator = json.get("runeTooltipNameDecorator").getAsString();
-        }
 
         List<TooltipAbility> tooltipAbilities = new ArrayList<>();
         if (json.has("tooltipItemAbilities") && json.get("tooltipItemAbilities").isJsonArray()) {
@@ -100,9 +110,32 @@ public record RuneDefinition(
             }
         }
 
-        Map<String, Map<String, JsonObject>> attackEvents = new HashMap<>();
-        if (json.has("attackEvents") && json.get("attackEvents").isJsonObject()) {
-            JsonObject eventsObj = json.getAsJsonObject("attackEvents");
+        List<PresetAttributeModifier> attributes = new ArrayList<>();
+        if (json.has("attributes")) {
+            JsonElement attrElem = json.get("attributes");
+            if (attrElem.isJsonArray()) {
+                for (JsonElement elem : attrElem.getAsJsonArray()) {
+                    if (elem.isJsonObject()) {
+                        PresetAttributeModifier mod = PresetAttributeModifier.fromJson(elem.getAsJsonObject());
+                        if (mod != null) {
+                            attributes.add(mod);
+                        }
+                    }
+                }
+            } else if (attrElem.isJsonObject()) {
+                JsonObject attrObj = attrElem.getAsJsonObject();
+                for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
+                    PresetAttributeModifier mod = PresetAttributeModifier.fromJson(entry.getKey(), entry.getValue());
+                    if (mod != null) {
+                        attributes.add(mod);
+                    }
+                }
+            }
+        }
+
+        Map<String, Map<String, JsonObject>> events = new HashMap<>();
+        if (json.has("events") && json.get("events").isJsonObject()) {
+            JsonObject eventsObj = json.getAsJsonObject("events");
             for (String eventName : eventsObj.keySet()) {
                 if (eventsObj.get(eventName).isJsonObject()) {
                     JsonObject actionsObj = eventsObj.getAsJsonObject(eventName);
@@ -112,12 +145,12 @@ public record RuneDefinition(
                             actions.put(actionName, actionsObj.getAsJsonObject(actionName));
                         }
                     }
-                    attackEvents.put(eventName, actions);
+                    events.put(eventName, actions);
                 }
             }
         }
 
-        return new RuneDefinition(id, name, color, itemTexture, runeTooltipNameDecorator, tooltipAbilities, attackEvents);
+        return new RuneDefinition(id, type, name, color, itemTexture, runeTooltipNameDecorator, tooltipAbilities, attributes, events);
     }
 
     /**
@@ -127,6 +160,7 @@ public record RuneDefinition(
      */
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
+        json.addProperty("type", this.augmentType != null ? this.augmentType.name() : AugmentType.RUNE.name());
         json.addProperty("name", this.name);
         json.addProperty("color_modifier", String.format("#%06X", (0xFFFFFF & this.colorModifier)));
 
@@ -153,16 +187,30 @@ public record RuneDefinition(
             json.add("tooltipItemAbilities", abilitiesArr);
         }
 
-        if (!this.attackEvents.isEmpty()) {
+        if (this.attributes != null && !this.attributes.isEmpty()) {
+            JsonArray attrArr = new JsonArray();
+            for (PresetAttributeModifier mod : this.attributes) {
+                if (mod.attribute != null) {
+                    JsonObject modObj = new JsonObject();
+                    modObj.addProperty("attribute", mod.attribute.toString());
+                    modObj.addProperty("amount", mod.amount);
+                    modObj.addProperty("operation", mod.operation.getSerializedName());
+                    attrArr.add(modObj);
+                }
+            }
+            json.add("attributes", attrArr);
+        }
+
+        if (!this.events.isEmpty()) {
             JsonObject eventsObj = new JsonObject();
-            for (Map.Entry<String, Map<String, JsonObject>> eventEntry : this.attackEvents.entrySet()) {
+            for (Map.Entry<String, Map<String, JsonObject>> eventEntry : this.events.entrySet()) {
                 JsonObject actionsObj = new JsonObject();
                 for (Map.Entry<String, JsonObject> actionEntry : eventEntry.getValue().entrySet()) {
                     actionsObj.add(actionEntry.getKey(), actionEntry.getValue());
                 }
                 eventsObj.add(eventEntry.getKey(), actionsObj);
             }
-            json.add("attackEvents", eventsObj);
+            json.add("events", eventsObj);
         }
 
         return json;

@@ -1,7 +1,7 @@
-weaponStyle = "MACE"
+﻿weaponStyle = "SCYTHE"
 
 attributes {
-    "hackersandslashers:critical_multiplier" = 1.15
+    "hackersandslashers:critical_multiplier" = 1.6
 }
 
 parryParticle = "hackersandslashers:trail_parry"
@@ -16,33 +16,35 @@ handling {
     crouch_drop = -2.0
 }
 
-scale_override = 1.2
+scale_override = 1
+
+critAttack = "hackersandslashers:hnsattack_crit_rh"
 
 hitboxData {
     hitboxStart = [0.0, 0.0, 0.0]
-    hitboxEnd = [0.0, 1.7, 0.0]
+    hitboxEnd = [0.0, 2, 0.0]
     visuals {
         trailStart = [0.0, 0.0, 0.0]
-        trailEnd = [0.0, 1.25, 0.0]
-        trailThickness = 0.35
+        trailEnd = [0.0, 2, 0.0]
     }
 }
 
 stances {
     onIdle {
-        third_person = "hackersandslashers:hns_mace_idle"
-        first_person = "hackersandslashers:hns_mace_idle_fp"
+        third_person = "hackersandslashers:hns_scythe_idle"
+        first_person = "hackersandslashers:hns_scythe_idle_fp"
     }
-    onWalk = "hackersandslashers:hns_mace_walk"
-    onSprint = "hackersandslashers:hns_mace_sprint"
+    onWalk = "hackersandslashers:dual_handed_walk"
+    onSprint = "hackersandslashers:dual_handed_sprint"
+    onBash = "hackersandslashers:bash"
     onParry = "hackersandslashers:parry_heavy"
     oneHanded {
     }
     dualHanded {
     }
+    onRoll = "hackersandslashers:roll_front"
     twoHanded {
     }
-    onRoll = "hackersandslashers:roll_front"
     mounted {
         onIdle = "hackersandslashers:two_handed_mounted_idle"
         onWalk = "hackersandslashers:two_handed_mounted_walk"
@@ -61,13 +63,13 @@ moveset {
             {
                 attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
                 damage_multiplier = 1.5
-                haste = 1.5
-                used_hand = "RIGHT"
-                trailParticle = "hackersandslashers:trail_smash"
+                haste = 1.0
+                used_hand = "BOTH"
+                trailParticle = "hackersandslashers:trail_slash"
                 sounds {
                     impact = [
                         {
-                            sound = "hackersandslashers:mace_impact"
+                            sound = "hackersandslashers:impact"
                             pitch = 1.0
                             volume = 1.0
                         }
@@ -80,47 +82,41 @@ moveset {
     "hackersandslashers:hns_weapon_attack_event" {
         oneHanded = [
             {
-                attack = "hackersandslashers:hnsattack_dual_handed_smash_rightswing"
-                attack_crit = "hackersandslashers:hnsattack_one_handed_mace_slam"
+                attack = "hackersandslashers:hnsattack_dual_handed_rightswing"
                 damage_multiplier = "1"
                 haste = "1"
-                trailParticle = "hackersandslashers:trail_smash"
+                trailParticle = "hackersandslashers:trail_slash"
+                attackMovespeedReduction {
+                    preAttack = 0.9
+                    duringAttack = 0.9
+                    postAttack = 0.0
+                }
                 onPowerAttack {
                     energyCost = 2.0
-                    attack = "hackersandslashers:hnsattack_dual_handed_smash_thrust"
-                    charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
-                    used_hand = "BOTH"
-                    damage_multiplier = 2
-                    haste = 1
+                    attack = "hackersandslashers:hnsattack_dual_handed_scythe_spin"
+                    charge_animation = "hackersandslashers:charge_slicer"
+                    damage_multiplier = "2.0"
+                    used_hand = "RIGHT"
                     attackMovespeedReduction {
-                        preAttack = 0.0
+                        preAttack = 0.9
                         duringAttack = 0.9
                         postAttack = 0.0
                     }
-                    trailParticle = "hackersandslashers:trail_thrust"
-                    attackEvents {
-                        onCharging {
-                            applyEnvelopment {
-                                envelopment = "hackersandslashers:charge_glint"
-                                durationTicks = 19
-                                intervalTicks = 19
+                    trailParticle = "hackersandslashers:trail_slash"
+                    events {
+                        onAttackRelease {
+                            applyImpulse {
+                                xyz = [0.0, 0.0, 1.2]
+                                followCursorDirection = false
+                                canPassThroughTargets = false
                             }
                         }
-                    }
-                    sounds {
-                        impact = [
-                            {
-                                sound = "hackersandslashers:mace_impact"
-                                pitch = 1.0
-                                volume = 1.0
-                            }
-                        ]
                     }
                 }
                 sounds {
                     impact = [
                         {
-                            sound = "hackersandslashers:mace_impact"
+                            sound = "hackersandslashers:impact"
                             pitch = 1.0
                             volume = 1.0
                         }
@@ -128,47 +124,42 @@ moveset {
                 }
             }
             {
-                attack = "hackersandslashers:hnsattack_dual_handed_smash_leftswing"
-                attack_crit = "hackersandslashers:hnsattack_one_handed_mace_slam"
+                attack = "hackersandslashers:hnsattack_dual_handed_leftswing"
                 damage_multiplier = "1"
                 haste = "1"
-                trailParticle = "hackersandslashers:trail_smash"
+                trailParticle = "hackersandslashers:trail_slash"
+                attackMovespeedReduction {
+                    preAttack = 0.9
+                    duringAttack = 0.9
+                    postAttack = 0.0
+                }
                 onPowerAttack {
                     energyCost = 2.0
-                    attack = "hackersandslashers:hnsattack_dual_handed_smash_thrust"
-                    charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
-                    used_hand = "BOTH"
-                    damage_multiplier = 2
-                    haste = 1
+                    attack = "hackersandslashers:hnsattack_dual_handed_scythe_spin"
+                    charge_animation = "hackersandslashers:charge_slicer"
+                    damage_multiplier = "2.0"
+                    used_hand = "RIGHT"
+                    haste = "1"
                     attackMovespeedReduction {
-                        preAttack = 0.0
+                        preAttack = 0.9
                         duringAttack = 0.9
                         postAttack = 0.0
                     }
-                    trailParticle = "hackersandslashers:trail_thrust"
-                    attackEvents {
-                        onCharging {
-                            applyEnvelopment {
-                                envelopment = "hackersandslashers:charge_glint"
-                                durationTicks = 19
-                                intervalTicks = 19
+                    trailParticle = "hackersandslashers:trail_slash"
+                    events {
+                        onAttackRelease {
+                            applyImpulse {
+                                xyz = [0.0, 0.0, 1.2]
+                                followCursorDirection = false
+                                canPassThroughTargets = false
                             }
                         }
-                    }
-                    sounds {
-                        impact = [
-                            {
-                                sound = "hackersandslashers:mace_impact"
-                                pitch = 1.0
-                                volume = 1.0
-                            }
-                        ]
                     }
                 }
                 sounds {
                     impact = [
                         {
-                            sound = "hackersandslashers:mace_impact"
+                            sound = "hackersandslashers:impact"
                             pitch = 1.0
                             volume = 1.0
                         }
@@ -183,7 +174,7 @@ moveset {
             {
                 attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
                 damage_multiplier = "1.0"
-                haste = "1"
+                haste = "0.8"
                 trailParticle = "hackersandslashers:trail_slash"
                 sounds {
                     impact = [

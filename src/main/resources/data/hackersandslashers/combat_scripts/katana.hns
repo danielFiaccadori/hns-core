@@ -1,4 +1,4 @@
-weaponStyle = "KATANA"
+﻿weaponStyle = "KATANA"
 
 attributes {
     "hackersandslashers:critical_multiplier" = 1.8
@@ -70,7 +70,7 @@ moveset {
                 damage_multiplier = "2.0"
                 haste = "2"
                 trailParticle = "hackersandslashers:trail_slash"
-                attackEvents {
+                events {
                     onAttackHit {
                         applySuspendedGravity {
                             target = "BOTH"
@@ -101,7 +101,7 @@ moveset {
                 damage_multiplier = "2.0"
                 haste = "1"
                 trailParticle = "hackersandslashers:trail_slash"
-                attackEvents {
+                events {
                     onAttackHit {
                         applySuspendedGravity {
                             target = "BOTH"
@@ -132,7 +132,7 @@ moveset {
                 damage_multiplier = "2.0"
                 haste = "2"
                 trailParticle = "hackersandslashers:trail_slash"
-                attackEvents {
+                events {
                     onAttackHit {
                         applySuspendedGravity {
                             target = "BOTH"
@@ -222,7 +222,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -272,7 +272,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -322,7 +322,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -372,7 +372,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -425,7 +425,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -476,7 +476,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -527,7 +527,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -578,7 +578,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"

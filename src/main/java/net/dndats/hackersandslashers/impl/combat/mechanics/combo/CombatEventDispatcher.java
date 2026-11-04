@@ -66,9 +66,9 @@ public class CombatEventDispatcher {
     public static Map<String, JsonObject> resolveActions(Player player, WeaponComboStep step, ItemStack weapon, EventDomain domain, EventPhase phase) {
         Map<String, JsonObject> result = new HashMap<>();
 
-        if (step != null && step.attackEvents != null) {
+        if (step != null && step.events != null) {
             String stepKey = "step_" + (step.moveId != null ? step.moveId : "default");
-            collectMatchingActions(player, stepKey, step.attackEvents, domain, phase, result);
+            collectMatchingActions(player, stepKey, step.events, domain, phase, result);
         }
 
         if (player != null) {
@@ -79,9 +79,9 @@ public class CombatEventDispatcher {
                     ItemStack runeStack = runes.get(i);
                     if (!runeStack.isEmpty()) {
                         RuneDefinition rune = RuneManager.getRuneDefinition(runeStack);
-                        if (rune != null && rune.attackEvents() != null) {
+                        if (rune != null && rune.events() != null) {
                             String runeId = (rune.id() != null) ? rune.id().toString() : "unknown";
-                            collectMatchingActions(player, "rune_slot_" + i + "_" + runeId, rune.attackEvents(), domain, phase, result);
+                            collectMatchingActions(player, "rune_slot_" + i + "_" + runeId, rune.events(), domain, phase, result);
                         }
                     }
                 }

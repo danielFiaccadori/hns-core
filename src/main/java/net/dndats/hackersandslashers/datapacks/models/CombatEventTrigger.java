@@ -2,10 +2,6 @@ package net.dndats.hackersandslashers.datapacks.models;
 
 import net.dndats.hackersandslashers.datapacks.enums.EventPhase;
 
-/**
- * Represents a parsed combat event trigger consisting of a domain, an execution phase,
- * and optional cadence/chance modifiers.
- */
 public record CombatEventTrigger(EventDomain domain, EventPhase phase, int everyCount, float chance) {
 
     public CombatEventTrigger(EventDomain domain, EventPhase phase) {

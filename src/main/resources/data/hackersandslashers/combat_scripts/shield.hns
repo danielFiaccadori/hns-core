@@ -1,4 +1,4 @@
-weaponStyle = "SHIELD"
+﻿weaponStyle = "SHIELD"
 
 attributes {
     "hackersandslashers:critical_multiplier" = 1.1
@@ -37,7 +37,7 @@ moveset {
                 energyCost = 2.0
                 attackMovespeedReduction = 0.8
                 trailParticle = "hackersandslashers:trail_shield"
-                attackEvents {
+                events {
                     onHit {
                         applyFlinch {
                             duration = 20
@@ -78,7 +78,7 @@ moveset {
                 energyCost = 2.0
                 attackMovespeedReduction = 0.8
                 trailParticle = "hackersandslashers:trail_shield"
-                attackEvents {
+                events {
                     onHit {
                         applyFlinch {
                             duration = 20
@@ -117,7 +117,7 @@ moveset {
                 energyCost = 2.0
                 attackMovespeedReduction = 0.8
                 trailParticle = "hackersandslashers:trail_shield"
-                attackEvents {
+                events {
                     onHit {
                         applyFlinch {
                             duration = 20

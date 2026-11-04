@@ -1,0 +1,23 @@
+# =========================================
+# Hackers & Slashers - Precision Fragment Script
+# =========================================
+
+name = "&cPrecision Fragment"
+color_modifier = "#ddff00ff"
+rune_tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
+
+tooltipItemAbilities = [
+    {
+        abilityTitle = "&cPrecise Strike"
+        abilityDescription = "&7Increases Critical Multiplier by &c+25%&7 while socketed."
+    }
+]
+
+attributes = [
+    {
+        attribute = "hackersandslashers:critical_multiplier"
+        amount = 10
+        operation = "add_multiplied_base"
+    }
+]
+

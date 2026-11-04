@@ -2,13 +2,13 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
 import net.dndats.hackersandslashers.datapacks.models.MoveDefinition;
 import net.dndats.hackersandslashers.datapacks.models.MovesetActionData;
 import net.dndats.hackersandslashers.datapacks.models.TrailDefinition;
 import net.dndats.hackersandslashers.datapacks.models.TrailLayer;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
@@ -50,9 +50,9 @@ public class DatapackValidatorHelper {
     private static void validateWeaponPresets(@Nullable MinecraftServer server) {
         Optional<Registry<TrailDefinition>> trailRegistry = getTrailRegistry(server);
 
-        for (Map.Entry<ResourceLocation, WeaponStatOverride> entry : WeaponStatOverrideLoader.INSTANCE.overrides.entrySet()) {
+        for (Map.Entry<ResourceLocation, CombatScript> entry : CombatScriptLoader.INSTANCE.overrides.entrySet()) {
             ResourceLocation presetId = entry.getKey();
-            WeaponStatOverride preset = entry.getValue();
+            CombatScript preset = entry.getValue();
 
             if (preset == null) {
                 FancyLogger.recordDatapackError("PRESET", presetId.toString(), "Preset definition is null.", "Verify file contents.");

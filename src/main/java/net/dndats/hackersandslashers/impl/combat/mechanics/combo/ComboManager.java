@@ -33,7 +33,7 @@ import net.dndats.hackersandslashers.datapacks.models.MovesetActionData;
 import net.dndats.hackersandslashers.datapacks.models.SoundLayer;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.datapacks.models.WeaponTrailOverride;
 import org.joml.Vector3f;
 import net.dndats.hackersandslashers.events.HnSWeaponAttackEvent;
@@ -98,7 +98,7 @@ public class ComboManager {
     private static boolean isStrictlyWeapon(ItemStack item) {
         if (item.isEmpty()) return false;
         
-        WeaponStatOverride override = ItemHelper.resolvePresetStats(item);
+        CombatScript override = ItemHelper.resolvePresetStats(item);
         if (override != null && override.itemCategory != null) {
             return override.itemCategory == ItemCategory.WEAPON;
         }
@@ -1459,13 +1459,13 @@ public class ComboManager {
         return getState(player).pressStartTick != -1;
     }
     @OnlyIn(Dist.CLIENT)
-    public static String resolveChargeAnimation(Player player, WeaponStatOverride override) {
+    public static String resolveChargeAnimation(Player player, CombatScript override) {
         boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
         return resolveChargeAnimation(player, override, isFirstPerson);
     }
 
     @OnlyIn(Dist.CLIENT)
-    public static String resolveChargeAnimation(Player player, WeaponStatOverride override, boolean isFirstPerson) {
+    public static String resolveChargeAnimation(Player player, CombatScript override, boolean isFirstPerson) {
         if (override != null && override.moveset != null) {
             var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
             if (attackAction != null) {

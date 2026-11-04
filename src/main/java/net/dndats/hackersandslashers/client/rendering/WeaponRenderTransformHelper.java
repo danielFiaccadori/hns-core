@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.dndats.api.animations.FirstPersonCameraModifier;
 import net.dndats.hackersandslashers.datapacks.models.WeaponHitboxData;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
@@ -24,7 +24,7 @@ public class WeaponRenderTransformHelper {
     public static void applyTransforms(LivingEntity entity, ItemStack stack, boolean isLeftHand, PoseStack poseStack, boolean isFirstPerson) {
         if (stack.isEmpty()) return;
 
-        WeaponStatOverride override = ItemHelper.resolvePresetStats(stack);
+        CombatScript override = ItemHelper.resolvePresetStats(stack);
         if (override == null) return;
 
         // 1. Positional Offsets
@@ -38,7 +38,7 @@ public class WeaponRenderTransformHelper {
 
         // 2. Weapon Inertia Tilt (First-Person, Local Player)
         if (isFirstPerson && entity == Minecraft.getInstance().player) {
-            WeaponStatOverride.WeaponHandlingData handling = override.handling != null ? override.handling : new WeaponStatOverride.WeaponHandlingData();
+            CombatScript.WeaponHandlingData handling = override.handling != null ? override.handling : new CombatScript.WeaponHandlingData();
             float wepInertia = handling.weapon_inertia_tilt > 0.0f ? handling.weapon_inertia_tilt : handling.inertia_tilt;
 
             if (wepInertia > 0.001f) {

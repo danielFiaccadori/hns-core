@@ -1,4 +1,4 @@
-weaponStyle = "CHAKRAM"
+﻿weaponStyle = "CHAKRAM"
 
 attributes {
     "hackersandslashers:critical_multiplier" = 1.9
@@ -92,7 +92,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_throw"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -145,7 +145,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_throw"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -201,7 +201,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_throw"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -255,7 +255,7 @@ moveset {
                         postAttack = 0.0
                     }
                     trailParticle = "hackersandslashers:trail_throw"
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"

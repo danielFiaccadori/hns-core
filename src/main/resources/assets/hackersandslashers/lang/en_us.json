@@ -43,6 +43,7 @@
   "key.hackersandslashers.dodge": "Dodge",
 
   "item.hackersandslashers.rune": "Rune",
+  "item.hackersandslashers.fragment": "Fragment",
   "gui.hackersandslashers.player_inspect": "Character Runes",
   "gui.hackersandslashers.empty_rune_slot": "Empty Rune Slot"
 }

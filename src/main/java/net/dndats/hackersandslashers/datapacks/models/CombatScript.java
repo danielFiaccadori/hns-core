@@ -125,7 +125,7 @@ import net.dndats.hackersandslashers.datapacks.enums.ItemCategory;
  * }
  * }</pre>
  */
-public class WeaponStatOverride {
+public class CombatScript {
 
     public static class WeaponAttributes {
         /**
@@ -487,16 +487,16 @@ public class WeaponStatOverride {
      *
      * <p><b>Example:</b></p>
      * <pre>{@code
-     * WeaponStatOverride customOverride = WeaponStatOverride.fromJson(customJson);
-     * WeaponStatOverride fallbackPreset = WeaponStatOverride.fromJson(presetJson);
-     * WeaponStatOverride effectiveStats = customOverride.mergeWith(fallbackPreset);
+     * CombatScript customOverride = CombatScript.fromJson(customJson);
+     * CombatScript fallbackPreset = CombatScript.fromJson(presetJson);
+     * CombatScript effectiveStats = customOverride.mergeWith(fallbackPreset);
      * }</pre>
      *
      * @param fallback the default or preset configuration to supply missing fields
-     * @return a new merged {@link WeaponStatOverride} instance
+     * @return a new merged {@link CombatScript} instance
      */
-    public WeaponStatOverride mergeWith(WeaponStatOverride fallback) {
-        WeaponStatOverride merged = new WeaponStatOverride();
+    public CombatScript mergeWith(CombatScript fallback) {
+        CombatScript merged = new CombatScript();
         merged.itemCategory = this.itemCategory != null ? this.itemCategory : fallback.itemCategory;
         if (this.weaponAttributes != null || fallback.weaponAttributes != null) {
             merged.weaponAttributes = new WeaponAttributes();
@@ -595,16 +595,16 @@ public class WeaponStatOverride {
     }
 
     /**
-     * Parses a {@link WeaponStatOverride} model from a JSON object with backward-compatibility support.
+     * Parses a {@link CombatScript} model from a JSON object with backward-compatibility support.
      *
      * <p><b>Example:</b></p>
      * <pre>{@code
      * JsonObject json = GsonHelper.parse(reader);
-     * WeaponStatOverride override = WeaponStatOverride.fromJson(json);
+     * CombatScript override = CombatScript.fromJson(json);
      * }</pre>
      *
      * @param json the root JSON object
-     * @return the deserialized {@link WeaponStatOverride}
+     * @return the deserialized {@link CombatScript}
      */
     public boolean hasProgressionRequirements() {
         if (this.progressionScaling != null) return true;
@@ -626,8 +626,8 @@ public class WeaponStatOverride {
         return false;
     }
 
-    public static WeaponStatOverride fromJson(JsonObject json) {
-        WeaponStatOverride override = new WeaponStatOverride();
+    public static CombatScript fromJson(JsonObject json) {
+        CombatScript override = new CombatScript();
 
         if (json.has("handling")) {
             override.handling = WeaponHandlingData.fromJson(json.getAsJsonObject("handling"));

@@ -11,10 +11,10 @@ import net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponMaterial;
 import net.dndats.hackersandslashers.datapacks.enums.WeaponStyle;
 import net.dndats.hackersandslashers.datapacks.loaders.FightStyleLoader;
-import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
 import net.dndats.hackersandslashers.datapacks.models.FightStyle;
 import net.dndats.hackersandslashers.datapacks.models.StancesData;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
@@ -34,6 +34,8 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -113,11 +115,11 @@ public class ItemHelper {
         if (isParryItem(player.getMainHandItem())) return true;
 
         // Check if mainhand has a moveset
-        WeaponStatOverride mainOverride = resolvePresetStats(player.getMainHandItem());
+        CombatScript mainOverride = resolvePresetStats(player.getMainHandItem());
         if (mainOverride != null && mainOverride.moveset != null && !mainOverride.moveset.actions.isEmpty()) return true;
 
         // Check if offhand is MULTI_HANDED with a moveset
-        WeaponStatOverride offOverride = resolvePresetStats(player.getOffhandItem());
+        CombatScript offOverride = resolvePresetStats(player.getOffhandItem());
         if (offOverride != null && offOverride.handedness == WeaponHandedness.MULTI_HANDED
                 && offOverride.moveset != null && !offOverride.moveset.actions.isEmpty()) return true;
 
@@ -126,30 +128,30 @@ public class ItemHelper {
 
     // HANDLES DATA-DRIVEN WEAPON TYPE
 
-    private static final Map<Item, WeaponStatOverride> RESOLVED_PRESETS_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Item, CombatScript> RESOLVED_PRESETS_CACHE = new ConcurrentHashMap<>();
 
     public static void clearPresetCache() {
         RESOLVED_PRESETS_CACHE.clear();
     }
 
-    public static WeaponStatOverride resolvePresetStats(ItemStack stack) {
+    public static CombatScript resolvePresetStats(ItemStack stack) {
         return resolvePresetStats(stack, null);
     }
 
-    public static WeaponStatOverride resolvePresetStats(ItemStack stack, Player player) {
+    public static CombatScript resolvePresetStats(ItemStack stack, Player player) {
         if (stack.isEmpty()) {
             return getFightStyleOverride(player);
         }
 
         Item item = stack.getItem();
-        WeaponStatOverride cached = RESOLVED_PRESETS_CACHE.get(item);
+        CombatScript cached = RESOLVED_PRESETS_CACHE.get(item);
         if (cached != null) return cached;
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-        WeaponStatOverride specific = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
+        CombatScript specific = CombatScriptLoader.INSTANCE.getOverride(id);
 
         if (specific == null) {
-            for (WeaponStatOverride override : WeaponStatOverrideLoader.INSTANCE.overrides.values()) {
+            for (CombatScript override : CombatScriptLoader.INSTANCE.overrides.values()) {
                 if (override.target != null && override.target.contains(id.toString())) {
                     specific = override;
                     break;
@@ -158,7 +160,7 @@ public class ItemHelper {
         }
 
         if (specific == null) {
-            for (WeaponStatOverride override : WeaponStatOverrideLoader.INSTANCE.overrides.values()) {
+            for (CombatScript override : CombatScriptLoader.INSTANCE.overrides.values()) {
                 if (override.target != null) {
                     for (String t : override.target) {
                         if (t.startsWith("#")) {
@@ -186,9 +188,9 @@ public class ItemHelper {
         }
 
         ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
-        WeaponStatOverride preset = WeaponStatOverrideLoader.INSTANCE.getOverride(styleId);
+        CombatScript preset = CombatScriptLoader.INSTANCE.getOverride(styleId);
 
-        WeaponStatOverride finalStats;
+        CombatScript finalStats;
         if (specific != null && preset != null) {
             finalStats = specific.mergeWith(preset);
         } else if (specific != null) {
@@ -203,7 +205,7 @@ public class ItemHelper {
         return finalStats;
     }
 
-    private static WeaponStatOverride getFightStyleOverride(Player player) {
+    private static CombatScript getFightStyleOverride(Player player) {
         if (player == null && FMLEnvironment.dist.isClient()) {
             player = ClientUtils.getClientPlayer();
         }
@@ -258,7 +260,7 @@ public class ItemHelper {
     public static WeaponHandedness getHandedness(ItemStack stack) {
         if (stack.isEmpty()) return WeaponHandedness.ONE_HANDED;
 
-        WeaponStatOverride stats = resolvePresetStats(stack);
+        CombatScript stats = resolvePresetStats(stack);
         if (stats != null && stats.handedness != null) {
             return stats.handedness;
         }
@@ -282,7 +284,7 @@ public class ItemHelper {
     public static boolean isRangedWeapon(ItemStack item) {
         if (item == null || item.isEmpty()) return false;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
+        CombatScript override = CombatScriptLoader.INSTANCE.getOverride(id);
 
         if (override != null && override.weaponCategory != null) {
             return override.weaponCategory.equals(WeaponCategory.RANGED);
@@ -299,7 +301,7 @@ public class ItemHelper {
     public static boolean isShield(ItemStack item) {
         if (item == null || item.isEmpty()) return false;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
+        CombatScript override = CombatScriptLoader.INSTANCE.getOverride(id);
 
         if (override != null && override.weaponStyle != null) {
             return override.weaponStyle.equals(WeaponStyle.SHIELD);
@@ -314,7 +316,7 @@ public class ItemHelper {
         }
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-        WeaponStatOverride override = WeaponStatOverrideLoader.INSTANCE.getOverride(id);
+        CombatScript override = CombatScriptLoader.INSTANCE.getOverride(id);
 
         if (override != null && override.weaponCategory != null) {
             return override.weaponCategory.equals(WeaponCategory.MELEE);
@@ -361,7 +363,7 @@ public class ItemHelper {
     }
 
         public static boolean isParryItem(ItemStack item) {
-        WeaponStatOverride override = resolvePresetStats(item);
+        CombatScript override = resolvePresetStats(item);
         if (override != null && override.stances != null) {
             return override.stances.onParry != null;
         }
@@ -379,7 +381,7 @@ public class ItemHelper {
             return stack.get(ModDataComponents.WEAPON_STATS.get());
         }
 
-        WeaponStatOverride override = resolvePresetStats(stack);
+        CombatScript override = resolvePresetStats(stack);
 
         float range = 1.0f;
         if (override != null) {
@@ -415,7 +417,7 @@ public class ItemHelper {
     }
 
     public static StancesData getStances(ItemStack stack) {
-        WeaponStatOverride preset = resolvePresetStats(stack);
+        CombatScript preset = resolvePresetStats(stack);
         if (preset != null && preset.stances != null) {
             return preset.stances;
         }
@@ -425,16 +427,38 @@ public class ItemHelper {
     public static float getAttackSpeed(ItemStack item, Player player) {
         if (item == null || player == null) return 0;
 
-        float speed = item.getAttributeModifiers().modifiers().stream()
-                .filter(entry -> entry.attribute() == Attributes.ATTACK_SPEED)
-                .map(entry -> {
-                    double baseAttackSpeed = Objects.requireNonNull(player.getAttribute(Attributes.ATTACK_SPEED)).getBaseValue();
-                    double additionalAttackSpeed = entry.modifier().amount();
-                    return (float) (baseAttackSpeed + additionalAttackSpeed);
-                })
-                .findFirst()
-                .orElse(1.0f);
-                
+        AttributeInstance attr = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (attr == null) return 1.0f;
+
+        float speed;
+        if (ItemStack.isSameItemSameComponents(item, player.getMainHandItem())) {
+            speed = (float) attr.getValue();
+        } else {
+            double weaponSpeedMod = item.getAttributeModifiers().modifiers().stream()
+                    .filter(entry -> entry.attribute() == Attributes.ATTACK_SPEED)
+                    .map(entry -> entry.modifier().amount())
+                    .findFirst()
+                    .orElse(0.0);
+
+            double base = attr.getBaseValue();
+            double sumAdd = base + weaponSpeedMod;
+            double sumMultBase = 0.0;
+            double multTotal = 1.0;
+
+            for (AttributeModifier mod : attr.getModifiers()) {
+                String path = mod.id().getPath();
+                if (mod.id().equals(Item.BASE_ATTACK_SPEED_ID) || path.contains("base_attack_") || path.contains("weapon") || path.contains("mainhand") || path.contains("tool") || path.startsWith("preset_") || path.startsWith("bonding_")) {
+                    continue;
+                }
+                switch (mod.operation()) {
+                    case ADD_VALUE -> sumAdd += mod.amount();
+                    case ADD_MULTIPLIED_BASE -> sumMultBase += mod.amount();
+                    case ADD_MULTIPLIED_TOTAL -> multTotal *= (1.0 + mod.amount());
+                }
+            }
+            speed = (float) (sumAdd * (1.0 + sumMultBase) * multTotal);
+        }
+
         if (player.isInWater()) {
             boolean ignorePenalty = player.hasEffect(MobEffects.CONDUIT_POWER);
             if (!ignorePenalty) {
@@ -455,22 +479,48 @@ public class ItemHelper {
         } else if (player.isInLava()) {
             speed *= 0.3f;
         }
-        
+
         return speed;
     }
 
     public static float getBaseAttackDamage(ItemStack item, Player player) {
         if (item == null || player == null) return 0;
 
-        return item.getAttributeModifiers().modifiers().stream()
-                        .filter(entry -> entry.attribute() == Attributes.ATTACK_DAMAGE)
-                        .map(entry -> {
-                            double baseAttackDamage = Objects.requireNonNull(player.getAttribute(Attributes.ATTACK_DAMAGE)).getBaseValue();
-                            double additionalAttackDamage = entry.modifier().amount();
-                            return (float) (baseAttackDamage + additionalAttackDamage);
-                        })
-                        .findFirst()
-                        .orElse(0f);
+        AttributeInstance attr = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attr == null) return 0f;
+
+        if (ItemStack.isSameItemSameComponents(item, player.getMainHandItem())) {
+            return (float) attr.getValue();
+        }
+
+        double weaponDmgMod = item.getAttributeModifiers().modifiers().stream()
+                .filter(entry -> entry.attribute() == Attributes.ATTACK_DAMAGE)
+                .map(entry -> entry.modifier().amount())
+                .findFirst()
+                .orElse(0.0);
+
+        if (weaponDmgMod <= 0.0) {
+            return 0f;
+        }
+
+        double base = attr.getBaseValue();
+        double sumAddValue = base + weaponDmgMod;
+        double sumMultiplyBase = 0.0;
+        double multTotal = 1.0;
+
+        for (AttributeModifier mod : attr.getModifiers()) {
+            String path = mod.id().getPath();
+            if (mod.id().equals(Item.BASE_ATTACK_DAMAGE_ID) || path.contains("base_attack_") || path.contains("weapon") || path.contains("mainhand") || path.contains("tool") || path.startsWith("preset_") || path.startsWith("bonding_")) {
+                continue;
+            }
+            switch (mod.operation()) {
+                case ADD_VALUE -> sumAddValue += mod.amount();
+                case ADD_MULTIPLIED_BASE -> sumMultiplyBase += mod.amount();
+                case ADD_MULTIPLIED_TOTAL -> multTotal *= (1.0 + mod.amount());
+            }
+        }
+
+        return (float) (sumAddValue * (1.0 + sumMultiplyBase) * multTotal);
     }
 
     // Utility

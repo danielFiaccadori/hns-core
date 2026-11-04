@@ -6,7 +6,7 @@ import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifie
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.dndats.hackersandslashers.client.utils.ShaderHelper;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
@@ -39,7 +39,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
     private static final float PIVOT_DISTANCE = 15f;
 
     // ─── Weapon Handling Data ───────────────────────────────────────────────
-    public WeaponStatOverride.WeaponHandlingData handlingData = new WeaponStatOverride.WeaponHandlingData();
+    public CombatScript.WeaponHandlingData handlingData = new CombatScript.WeaponHandlingData();
 
     // ─── Hardcoded configs ──────────────────────────────────────────────────
     private static final float CROUCH_SMOOTH_SPEED = 0.35f;

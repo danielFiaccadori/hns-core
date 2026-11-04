@@ -8,7 +8,7 @@ import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.datapacks.loaders.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.datapacks.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.datapacks.loaders.WeaponStatOverrideLoader;
+import net.dndats.hackersandslashers.datapacks.loaders.CombatScriptLoader;
 import net.dndats.hackersandslashers.datapacks.client.HealthbarConfigLoader;
 
 import net.dndats.hackersandslashers.impl.tooltips.ClientCustomTextTooltipComponent;
@@ -95,7 +95,7 @@ public class HackersAndSlashersClient {
                 }
             }
             return -1;
-        }, ModItems.RUNE.get());
+        }, ModItems.RUNE.get(), ModItems.FRAGMENT.get());
     }
 
     @SubscribeEvent

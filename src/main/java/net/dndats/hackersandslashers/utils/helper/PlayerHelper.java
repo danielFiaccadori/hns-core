@@ -4,7 +4,7 @@ import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlaySoundB
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.datapacks.models.WeaponComboStep;
-import net.dndats.hackersandslashers.datapacks.models.WeaponStatOverride;
+import net.dndats.hackersandslashers.datapacks.models.CombatScript;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.minecraft.core.BlockPos;
@@ -118,7 +118,7 @@ public class PlayerHelper {
 
     public static float calculateAnimSpeed(Player player) {
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-        WeaponStatOverride override = ItemHelper.resolvePresetStats(weapon, player);
+        CombatScript override = ItemHelper.resolvePresetStats(weapon, player);
 
         float haste = 1;
 
@@ -283,7 +283,7 @@ public class PlayerHelper {
         return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).isEmpty();
     }
 
-    public static List<WeaponComboStep> buildAlternatingCombo(WeaponStatOverride main, WeaponStatOverride off) {
+    public static List<WeaponComboStep> buildAlternatingCombo(CombatScript main, CombatScript off) {
 
         var mainAttack = main.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
         var offAttack = off.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");

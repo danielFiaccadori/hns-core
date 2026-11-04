@@ -1,25 +1,31 @@
 package net.dndats.hackersandslashers.client.gui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketEquipPlayerRune;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketUnequipPlayerRune;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketEquipPlayerAugment;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketUnequipPlayerAugment;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.dndats.hackersandslashers.impl.item.RuneItem;
+import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.mixin.accessor.SlotAccessor;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -33,7 +39,13 @@ import java.util.Map;
 public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> {
 
     private static final ResourceLocation BLACK_BACKGROUND =
-            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/gui/black_inspection_background.png");
+            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/screens/player_inspection/black_inspection_background.png");
+
+    private static final ResourceLocation RUNE_SLOT_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/screens/player_inspection/rune_slot.png");
+
+    private static final ResourceLocation FRAGMENT_SLOT_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/screens/player_inspection/shard_slot.png");
 
     public static final int INSPECT_WIDTH = 195;
     public static final int INSPECT_HEIGHT = 184;
@@ -42,14 +54,19 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
     public static final int DRAWER_HEIGHT = 170; // 9 rows * 18 + 8px padding (7px margin top and bottom)
 
     private static final int ANIMATION_DURATION_MS = 220;
-    private static final int DIAMOND_RADIUS = 13;
 
-    // Diamond slots relative to the inspect card center
+    private static final int RUNE_SLOT_SIZE = 32;
+    private static final int FRAGMENT_SLOT_SIZE = 24;
+
+    private static final int RUNE_DIAMOND_RADIUS = 18;
+    private static final int FRAGMENT_DIAMOND_RADIUS = 14;
+
+    // Closely packed diamond slots: 1 large rune_slot on top and 3 fragment_slots tucked directly underneath
     private static final int[][] DIAMOND_OFFSETS = new int[][]{
-            {140, 60},  // Slot 0: Top
-            {116, 92},  // Slot 1: Left
-            {164, 92},  // Slot 2: Right
-            {140, 124}  // Slot 3: Bottom
+            {140, 70},  // Slot 0: Top (rune_slot)
+            {124, 90},  // Slot 1: Left (fragment_slot)
+            {156, 90},  // Slot 2: Right (fragment_slot)
+            {140, 106}  // Slot 3: Bottom (fragment_slot)
     };
 
     private final Map<Slot, Integer> originalSlotX = new HashMap<>();
@@ -58,6 +75,7 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
 
     private long animStartTime;
     private float currentSlideProgress = 0.0f;
+    private boolean ignoreNextMouseRelease = true;
 
     public PlayerInspectScreen(InventoryMenu menu, Inventory inventory, Component title) {
         this(menu, inventory, title, null);
@@ -73,11 +91,15 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
     @Override
     protected void init() {
         super.init();
+        if (this.minecraft != null && this.minecraft.player != null) {
+            this.minecraft.player.containerMenu = this.menu;
+        }
         this.leftPos = (this.width - (INSPECT_WIDTH + DRAWER_WIDTH)) / 2;
         this.topPos = (this.height - INSPECT_HEIGHT) / 2;
 
         this.animStartTime = System.currentTimeMillis();
         this.currentSlideProgress = 0.0f;
+        this.ignoreNextMouseRelease = true;
 
         // Cache original vanilla slot positions before rearranging (preserve if resizing screen)
         if (this.originalSlotX.isEmpty()) {
@@ -101,18 +123,17 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
         this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
-        // Tooltip rendering for diamond rune slots
+        // Tooltip rendering for equipped items in diamond slots
         if (this.minecraft != null && this.minecraft.player != null) {
             PlayerRuneData runeData = this.minecraft.player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
             for (int i = 0; i < DIAMOND_OFFSETS.length; i++) {
                 int cx = this.leftPos + DIAMOND_OFFSETS[i][0];
                 int cy = this.topPos + DIAMOND_OFFSETS[i][1];
-                if (isInsideDiamond(mouseX, mouseY, cx, cy, DIAMOND_RADIUS)) {
+                int radius = (i == 0) ? RUNE_DIAMOND_RADIUS : FRAGMENT_DIAMOND_RADIUS;
+                if (isInsideDiamond(mouseX, mouseY, cx, cy, radius)) {
                     ItemStack slotRune = runeData.getRune(i);
                     if (!slotRune.isEmpty()) {
                         guiGraphics.renderTooltip(this.font, slotRune, mouseX, mouseY);
-                    } else {
-                        guiGraphics.renderTooltip(this.font, Component.translatable("gui.hackersandslashers.empty_rune_slot"), mouseX, mouseY);
                     }
                     break;
                 }
@@ -158,17 +179,17 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
                     this.minecraft.player
             );
 
-            // 4. Render 4 diamond socket slots on the right of the inspect card
+            // 4. Render 1 main rune_slot on top and 3 fragment_slots below, rotated into diamonds
             PlayerRuneData runeData = this.minecraft.player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
             for (int i = 0; i < DIAMOND_OFFSETS.length; i++) {
                 int cx = this.leftPos + DIAMOND_OFFSETS[i][0];
                 int cy = this.topPos + DIAMOND_OFFSETS[i][1];
 
-                boolean isHovered = isInsideDiamond(mouseX, mouseY, cx, cy, DIAMOND_RADIUS);
-                int fillColor = isHovered ? 0xFF2A2A38 : 0xFF181724;
-                int borderColor = isHovered ? 0xFF817EBF : 0xFF353450;
-
-                drawDiamond(guiGraphics, cx, cy, DIAMOND_RADIUS, fillColor, borderColor);
+                if (i == 0) {
+                    drawRotatedSlotTexture(guiGraphics, RUNE_SLOT_TEXTURE, cx, cy, RUNE_SLOT_SIZE);
+                } else {
+                    drawRotatedSlotTexture(guiGraphics, FRAGMENT_SLOT_TEXTURE, cx, cy, FRAGMENT_SLOT_SIZE);
+                }
 
                 ItemStack rune = runeData.getRune(i);
                 if (!rune.isEmpty()) {
@@ -179,6 +200,25 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
         }
     }
 
+    /**
+     * Renders a square slot texture rotated by -45 degrees around its center so that
+     * the top-right corner points straight up and the bottom-left corner points straight down.
+     */
+    private void drawRotatedSlotTexture(GuiGraphics guiGraphics, ResourceLocation texture, int cx, int cy, int size) {
+        PoseStack pose = guiGraphics.pose();
+        pose.pushPose();
+        pose.translate(cx, cy, 0);
+        pose.mulPose(Axis.ZP.rotationDegrees(-45.0f));
+        pose.translate(-size / 2.0f, -size / 2.0f, 0);
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        guiGraphics.blit(texture, 0, 0, 0, 0, size, size, size, size);
+        RenderSystem.disableBlend();
+
+        pose.popPose();
+    }
+
     @Override
     protected void renderSlot(@NotNull GuiGraphics guiGraphics, @NotNull Slot slot) {
         // Prevent slots still hidden behind the black inspect panel from rendering items on top
@@ -186,6 +226,15 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
             return;
         }
         super.renderSlot(guiGraphics, slot);
+    }
+
+    @Override
+    protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY) {
+        // Prevent hovering or interacting with drawer slots while they are hidden behind the inspect panel
+        if (x < INSPECT_WIDTH - 4) {
+            return false;
+        }
+        return super.isHovering(x, y, width, height, mouseX, mouseY);
     }
 
     @Override
@@ -200,25 +249,39 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
         int pX2 = this.leftPos + 86;
         int pY2 = this.topPos + 168;
         if (mouseX >= pX1 && mouseX <= pX2 && mouseY >= pY1 && mouseY <= pY2) {
+            this.ignoreNextMouseRelease = true;
             returnToVanillaInventory();
             return true;
         }
 
-        // Check clicks on the 4 diamond slots
-        if (button == 0) {
+        // Check left-click (0) and right-click (1) on the 4 diamond augment slots
+        if (button == 0 || button == 1) {
             PlayerRuneData runeData = this.minecraft.player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
             for (int i = 0; i < DIAMOND_OFFSETS.length; i++) {
                 int cx = this.leftPos + DIAMOND_OFFSETS[i][0];
                 int cy = this.topPos + DIAMOND_OFFSETS[i][1];
+                int radius = (i == 0) ? RUNE_DIAMOND_RADIUS : FRAGMENT_DIAMOND_RADIUS;
 
-                if (isInsideDiamond(mouseX, mouseY, cx, cy, DIAMOND_RADIUS)) {
+                if (isInsideDiamond(mouseX, mouseY, cx, cy, radius)) {
+                    this.ignoreNextMouseRelease = true;
                     ItemStack carried = this.menu.getCarried();
                     ItemStack slotRune = runeData.getRune(i);
 
-                    if (!carried.isEmpty() && carried.getItem() instanceof RuneItem) {
-                        PacketDistributor.sendToServer(new C2S_PacketEquipPlayerRune(i));
+                    // Shift + Click on an equipped diamond slot: quick-move back into the player's inventory
+                    if (Screen.hasShiftDown() && !slotRune.isEmpty()) {
+                        if (this.minecraft.player.getInventory().add(slotRune.copy())) {
+                            PacketDistributor.sendToServer(new C2S_PacketUnequipPlayerAugment(i, true));
+                            runeData.setRune(i, ItemStack.EMPTY);
+                            RuneManager.refreshPlayerRuneAttributes(this.minecraft.player);
+                            syncCreativeInventorySlotsIfNeeded();
+                        }
+                        return true;
+                    }
 
+                    if (RuneManager.canEquipInSlot(carried, i)) {
                         ItemStack equippedCopy = carried.copyWithCount(1);
+                        PacketDistributor.sendToServer(new C2S_PacketEquipPlayerAugment(i, equippedCopy.copy()));
+
                         carried.shrink(1);
                         if (carried.isEmpty()) {
                             this.menu.setCarried(ItemStack.EMPTY);
@@ -227,27 +290,105 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
                         if (!slotRune.isEmpty()) {
                             if (this.menu.getCarried().isEmpty()) {
                                 this.menu.setCarried(slotRune);
+                            } else if (!this.minecraft.player.getInventory().add(slotRune)) {
+                                this.minecraft.player.drop(slotRune, false);
                             }
                         }
 
                         runeData.setRune(i, equippedCopy);
+                        RuneManager.refreshPlayerRuneAttributes(this.minecraft.player);
+                        syncCreativeInventorySlotsIfNeeded();
                         return true;
                     } else if (carried.isEmpty() && !slotRune.isEmpty()) {
-                        PacketDistributor.sendToServer(new C2S_PacketUnequipPlayerRune(i));
+                        PacketDistributor.sendToServer(new C2S_PacketUnequipPlayerAugment(i, false));
                         this.menu.setCarried(slotRune);
                         runeData.setRune(i, ItemStack.EMPTY);
+                        RuneManager.refreshPlayerRuneAttributes(this.minecraft.player);
                         return true;
                     }
+                    return true;
                 }
             }
         }
 
         // Prevent clicking slots while the drawer is still sliding out
         if (this.currentSlideProgress < 0.95f) {
+            this.ignoreNextMouseRelease = true;
             return true;
         }
 
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (this.ignoreNextMouseRelease) {
+            this.ignoreNextMouseRelease = false;
+            return true;
+        }
+        if (this.currentSlideProgress < 0.95f) {
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    protected void slotClicked(@Nullable Slot slot, int slotId, int mouseButton, @NotNull ClickType type) {
+        if (this.minecraft != null && this.minecraft.player != null) {
+            // Shift + Click on an augment inside the inventory drawer: auto-equip into first compatible diamond slot
+            if (type == ClickType.QUICK_MOVE && slot != null && slot.hasItem()) {
+                ItemStack slotStack = slot.getItem();
+                if (RuneManager.getAugmentType(slotStack) != null) {
+                    PlayerRuneData runeData = this.minecraft.player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
+                    int targetDiamond = -1;
+                    for (int i = 0; i < DIAMOND_OFFSETS.length; i++) {
+                        if (RuneManager.canEquipInSlot(slotStack, i) && runeData.getRune(i).isEmpty()) {
+                            targetDiamond = i;
+                            break;
+                        }
+                    }
+
+                    if (targetDiamond != -1) {
+                        ItemStack equippedCopy = slotStack.copyWithCount(1);
+                        int invSlotIndex = slot.getSlotIndex();
+                        PacketDistributor.sendToServer(new C2S_PacketEquipPlayerAugment(targetDiamond, invSlotIndex, equippedCopy.copy()));
+
+                        slotStack.shrink(1);
+                        if (slotStack.isEmpty()) {
+                            slot.setByPlayer(ItemStack.EMPTY);
+                        } else {
+                            slot.setChanged();
+                        }
+
+                        runeData.setRune(targetDiamond, equippedCopy);
+                        RuneManager.refreshPlayerRuneAttributes(this.minecraft.player);
+                        syncCreativeInventorySlotsIfNeeded();
+                        return;
+                    }
+                }
+            }
+
+            // Creative mode drawer interaction: keep client cursor intact and sync slots via Creative packet
+            if (this.minecraft.gameMode != null && this.minecraft.gameMode.hasInfiniteItems()
+                    && this.previousScreen instanceof CreativeModeInventoryScreen) {
+                int index = slot != null ? slot.index : slotId;
+                this.menu.clicked(index, mouseButton, type, this.minecraft.player);
+                syncCreativeInventorySlotsIfNeeded();
+                return;
+            }
+        }
+        super.slotClicked(slot, slotId, mouseButton, type);
+    }
+
+    /**
+     * Synchronizes the 36 main inventory slots to the server when modifying inventory from Creative mode.
+     */
+    private void syncCreativeInventorySlotsIfNeeded() {
+        if (this.minecraft != null && this.minecraft.gameMode != null && this.minecraft.gameMode.hasInfiniteItems()) {
+            for (int i = 9; i < 45 && i < this.menu.slots.size(); i++) {
+                this.minecraft.gameMode.handleCreativeModeItemAdd(this.menu.slots.get(i).getItem(), i);
+            }
+        }
     }
 
     @Override
@@ -272,7 +413,17 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
     private void returnToVanillaInventory() {
         restoreSlotPositions();
         if (this.minecraft != null) {
-            if (this.previousScreen != null) {
+            ItemStack carried = this.menu.getCarried();
+            if (this.previousScreen instanceof AbstractContainerScreen<?> containerScreen) {
+                if (this.minecraft.player != null) {
+                    this.minecraft.player.containerMenu = containerScreen.getMenu();
+                }
+                if (containerScreen.getMenu() != this.menu && !carried.isEmpty()) {
+                    this.menu.setCarried(ItemStack.EMPTY);
+                    containerScreen.getMenu().setCarried(carried);
+                }
+                this.minecraft.setScreen(this.previousScreen);
+            } else if (this.previousScreen != null) {
                 this.minecraft.setScreen(this.previousScreen);
             } else if (this.minecraft.player != null) {
                 this.minecraft.setScreen(new InventoryScreen(this.minecraft.player));
@@ -396,18 +547,5 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
      */
     private boolean isInsideDiamond(double x, double y, int cx, int cy, int radius) {
         return Math.abs(x - cx) + Math.abs(y - cy) <= radius;
-    }
-
-    /**
-     * Renders a pixel-perfect filled diamond shape with a highlighted border.
-     */
-    private void drawDiamond(GuiGraphics guiGraphics, int cx, int cy, int radius, int fillColor, int borderColor) {
-        for (int dy = -radius; dy <= radius; dy++) {
-            int halfW = radius - Math.abs(dy);
-            guiGraphics.fill(cx - halfW, cy + dy, cx + halfW + 1, cy + dy + 1, fillColor);
-
-            guiGraphics.fill(cx - halfW, cy + dy, cx - halfW + 1, cy + dy + 1, borderColor);
-            guiGraphics.fill(cx + halfW, cy + dy, cx + halfW + 1, cy + dy + 1, borderColor);
-        }
     }
 }

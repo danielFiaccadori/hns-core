@@ -1,7 +1,7 @@
-weaponStyle = "TRIDENT"
+﻿weaponStyle = "SPEAR"
 
 attributes {
-    "hackersandslashers:critical_multiplier" = 1.45
+    "hackersandslashers:critical_multiplier" = 1.5
 }
 
 handling {
@@ -13,6 +13,8 @@ handling {
     sway_speed = 1
     crouch_drop = -2.0
 }
+
+scale_override = 2.0
 
 hitboxData {
     hitboxStart = [0.0, -0.5, 0.0]
@@ -62,10 +64,11 @@ moveset {
                     energyCost = 2.0
                     attack = "hackersandslashers:hnsattack_one_handed_trident_strong_thrust"
                     haste = "1.75"
+                    trailParticle = "hackersandslashers:trail_thrust"
                     charge_animation = "hackersandslashers:charge_generic_oh"
                     used_hand = "RIGHT"
                     damage_multiplier = 2
-                    attackEvents {
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"

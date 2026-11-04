@@ -1,7 +1,7 @@
-weaponStyle = "GLAIVE"
+﻿weaponStyle = "STAFF"
 
 attributes {
-    "hackersandslashers:critical_multiplier" = 1.25
+    "hackersandslashers:critical_multiplier" = 1.3
 }
 
 parryParticle = "hackersandslashers:trail_parry"
@@ -18,22 +18,22 @@ handling {
 
 hitboxData {
     hitboxStart = [0.0, 0.0, 0.0]
-    hitboxEnd = [0.0, 2.0, 0.0]
+    hitboxEnd = [0.0, 1.7, 0.0]
     visuals {
         trailStart = [0.0, 0.0, 0.0]
-        trailEnd = [0.0, 2.0, 0.0]
+        trailEnd = [0.0, 1.7, 0.0]
     }
 }
 
 stances {
     onIdle {
-        third_person = "hackersandslashers:hns_glaive_idle"
-        first_person = "hackersandslashers:hns_glaive_idle_fp"
+        third_person = "hackersandslashers:hns_staff_idle"
+        first_person = "hackersandslashers:hns_staff_idle_fp"
     }
-    onWalk = "hackersandslashers:dual_handed_walk"
-    onSprint = "hackersandslashers:dual_handed_sprint"
-    onDash = "hackersandslashers:hns_greatsword_dash"
-    onParry = "hackersandslashers:hns_greatsword_parry"
+    onDash = "hackersandslashers:hns_one_handed_dash"
+    onWalk = "hackersandslashers:hns_staff_walk"
+    onSprint = "hackersandslashers:hns_staff_sprint"
+    onParry = "hackersandslashers:hns_staff_parry"
     onBash = "hackersandslashers:bash"
     oneHanded {
     }
@@ -47,7 +47,7 @@ stances {
         onWalk = "hackersandslashers:two_handed_mounted_walk"
         onSprint = "hackersandslashers:two_handed_mounted_sprint"
     }
-    onAirDash = "hackersandslashers:hns_greatsword_dash"
+    onAirDash = "hackersandslashers:hns_one_handed_dash"
     onAirRoll = "hackersandslashers:roll_front"
 }
 
@@ -63,8 +63,15 @@ moveset {
                 damage_multiplier = 1.5
                 haste = 1.0
                 used_hand = "BOTH"
-                trailParticle = "hackersandslashers:trail_slash"
+                trailParticle = "hackersandslashers:trail_slash_pole"
                 sounds {
+                    swing = [
+                        {
+                            sound = "hackersandslashers:staff_swing2"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
                     impact = [
                         {
                             sound = "hackersandslashers:impact"
@@ -83,7 +90,7 @@ moveset {
                 attack = "hackersandslashers:hnsattack_one_handed_staff_leftswing"
                 damage_multiplier = "1.0"
                 haste = "1"
-                trailParticle = "hackersandslashers:trail_slash"
+                trailParticle = "hackersandslashers:trail_slash_pole"
                 onPowerAttack {
                     energyCost = 2.0
                     attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
@@ -96,8 +103,8 @@ moveset {
                         duringAttack = 0.9
                         postAttack = 0.0
                     }
-                    trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    trailParticle = "hackersandslashers:trail_slash_pole"
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -106,8 +113,24 @@ moveset {
                             }
                         }
                     }
+                    sounds {
+                        swing = [
+                            {
+                                sound = "hackersandslashers:staff_swing3"
+                                pitch = 1.0
+                                volume = 1.0
+                            }
+                        ]
+                    }
                 }
                 sounds {
+                    swing = [
+                        {
+                            sound = "hackersandslashers:staff_swing1"
+                            pitch = 1.0
+                            volume = 1.0
+                        }
+                    ]
                     impact = [
                         {
                             sound = "hackersandslashers:impact"
@@ -121,7 +144,7 @@ moveset {
                 attack = "hackersandslashers:hnsattack_one_handed_staff_rightswing"
                 damage_multiplier = "1.0"
                 haste = "1"
-                trailParticle = "hackersandslashers:trail_slash"
+                trailParticle = "hackersandslashers:trail_slash_pole"
                 onPowerAttack {
                     energyCost = 2.0
                     attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
@@ -134,8 +157,8 @@ moveset {
                         duringAttack = 0.9
                         postAttack = 0.0
                     }
-                    trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
+                    trailParticle = "hackersandslashers:trail_slash_pole"
+                    events {
                         onCharging {
                             applyEnvelopment {
                                 envelopment = "hackersandslashers:charge_glint"
@@ -144,84 +167,24 @@ moveset {
                             }
                         }
                     }
+                    sounds {
+                        swing = [
+                            {
+                                sound = "hackersandslashers:staff_swing3"
+                                pitch = 1.0
+                                volume = 1.0
+                            }
+                        ]
+                    }
                 }
                 sounds {
-                    impact = [
+                    swing = [
                         {
-                            sound = "hackersandslashers:impact"
+                            sound = "hackersandslashers:staff_swing2"
                             pitch = 1.0
                             volume = 1.0
                         }
                     ]
-                }
-            }
-            {
-                attack = "hackersandslashers:hnsattack_one_handed_staff_leftswing2"
-                damage_multiplier = "1.0"
-                haste = "1"
-                trailParticle = "hackersandslashers:trail_slash"
-                onPowerAttack {
-                    energyCost = 2.0
-                    attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
-                    charge_animation = "hackersandslashers:charge_slicer"
-                    used_hand = "RIGHT"
-                    damage_multiplier = 2
-                    haste = 1
-                    attackMovespeedReduction {
-                        preAttack = 0.0
-                        duringAttack = 0.9
-                        postAttack = 0.0
-                    }
-                    trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
-                        onCharging {
-                            applyEnvelopment {
-                                envelopment = "hackersandslashers:charge_glint"
-                                durationTicks = 19
-                                intervalTicks = 19
-                            }
-                        }
-                    }
-                }
-                sounds {
-                    impact = [
-                        {
-                            sound = "hackersandslashers:impact"
-                            pitch = 1.0
-                            volume = 1.0
-                        }
-                    ]
-                }
-            }
-            {
-                attack = "hackersandslashers:hnsattack_one_handed_staff_rightswing"
-                damage_multiplier = "1.0"
-                haste = "1"
-                trailParticle = "hackersandslashers:trail_slash"
-                onPowerAttack {
-                    energyCost = 2.0
-                    attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
-                    charge_animation = "hackersandslashers:charge_slicer"
-                    used_hand = "RIGHT"
-                    damage_multiplier = 2
-                    haste = 1
-                    attackMovespeedReduction {
-                        preAttack = 0.0
-                        duringAttack = 0.9
-                        postAttack = 0.0
-                    }
-                    trailParticle = "hackersandslashers:trail_slash"
-                    attackEvents {
-                        onCharging {
-                            applyEnvelopment {
-                                envelopment = "hackersandslashers:charge_glint"
-                                durationTicks = 19
-                                intervalTicks = 19
-                            }
-                        }
-                    }
-                }
-                sounds {
                     impact = [
                         {
                             sound = "hackersandslashers:impact"
