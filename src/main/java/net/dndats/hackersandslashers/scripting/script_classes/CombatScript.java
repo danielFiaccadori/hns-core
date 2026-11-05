@@ -125,7 +125,7 @@ import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
  * }
  * }</pre>
  */
-public class CombatScript {
+public class CombatScript extends ItemScriptableObject {
 
     public static class WeaponAttributes {
         /**
@@ -157,71 +157,6 @@ public class CombatScript {
          * <p><b>Example:</b> {@code "bashKnockbackMultiplier": 0.3}</p>
          */
         public Float bashKnockbackMultiplier = null;
-    }
-
-    /**
-     * Represents an attribute modifier entry defined in presets or item overrides.
-     * Supports flat values, percentage modifiers, and custom equipment slots.
-     */
-    public static class PresetAttributeModifier {
-        public ResourceLocation attribute;
-        public double amount;
-        public AttributeModifier.Operation operation = AttributeModifier.Operation.ADD_VALUE;
-        public EquipmentSlotGroup slot = EquipmentSlotGroup.MAINHAND;
-
-        public PresetAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
-            this.attribute = attribute;
-            this.amount = amount;
-            this.operation = operation;
-            this.slot = slot;
-        }
-
-        public static PresetAttributeModifier fromJson(String key, JsonElement element) {
-            ResourceLocation attrId = ResourceLocation.parse(key);
-            if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
-                return new PresetAttributeModifier(attrId, element.getAsDouble(), AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND);
-            } else if (element.isJsonObject()) {
-                JsonObject obj = element.getAsJsonObject();
-                double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
-                AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
-                EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
-                return new PresetAttributeModifier(attrId, amount, op, slot);
-            }
-            return null;
-        }
-
-        public static PresetAttributeModifier fromJson(JsonObject obj) {
-            if (!obj.has("attribute")) return null;
-            ResourceLocation attrId = ResourceLocation.parse(obj.get("attribute").getAsString());
-            double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
-            AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
-            EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
-            return new PresetAttributeModifier(attrId, amount, op, slot);
-        }
-
-        public static AttributeModifier.Operation parseOperation(String op) {
-            if (op == null) return AttributeModifier.Operation.ADD_VALUE;
-            return switch (op.toLowerCase()) {
-                case "add_multiplied_base", "multiply_base" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
-                case "add_multiplied_total", "multiply_total" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
-                default -> AttributeModifier.Operation.ADD_VALUE;
-            };
-        }
-
-        public static EquipmentSlotGroup parseSlot(String slot) {
-            if (slot == null) return EquipmentSlotGroup.MAINHAND;
-            return switch (slot.toLowerCase()) {
-                case "offhand" -> EquipmentSlotGroup.OFFHAND;
-                case "hand" -> EquipmentSlotGroup.HAND;
-                case "head" -> EquipmentSlotGroup.HEAD;
-                case "chest" -> EquipmentSlotGroup.CHEST;
-                case "legs" -> EquipmentSlotGroup.LEGS;
-                case "feet" -> EquipmentSlotGroup.FEET;
-                case "armor" -> EquipmentSlotGroup.ARMOR;
-                case "any" -> EquipmentSlotGroup.ANY;
-                default -> EquipmentSlotGroup.MAINHAND;
-            };
-        }
     }
 
     public static class ProgressionScalingData {
@@ -259,20 +194,6 @@ public class CombatScript {
     public WeaponAttributes weaponAttributes = null;
 
     /**
-     * Configured attribute modifiers applied to weapons using this preset or override.
-     */
-    public List<PresetAttributeModifier> attributes = new ArrayList<>();
-
-    public Double getAttributeAmount(ResourceLocation attrId) {
-        for (PresetAttributeModifier mod : attributes) {
-            if (mod.attribute.equals(attrId)) {
-                return mod.amount;
-            }
-        }
-        return null;
-    }
-
-    /**
      * Scaling configuration for attributes based on the weapon's level.
      */
     public ProgressionScalingData progressionScaling = null;
@@ -307,12 +228,6 @@ public class CombatScript {
      * <p><b>Example:</b> {@code "weaponCategory": "MELEE"}</p>
      */
     public WeaponCategory weaponCategory = null;
-
-    /**
-     * Category of the item: {@code WEAPON}, {@code WEAPON_TOOL}, or {@code TOOL}.
-     * <p><b>Example:</b> {@code "itemCategory": "WEAPON_TOOL"}</p>
-     */
-    public ItemCategory itemCategory = null;
 
     /**
      * Weapon combat style / archetype (e.g., {@code DAGGER}, {@code SWORD}, {@code KATANA}, {@code GREATSWORD}, etc.).
@@ -390,99 +305,6 @@ public class CombatScript {
     public WeaponTrailOverride parryParticle = null;
 
     /**
-     * Represents a single unique ability or passive effect displayed in the weapon tooltip.
-     *
-     * <p><b>JSON Example:</b></p>
-     * <pre>{@code
-     * {
-     *   "abilityTitle": "Shadow Flurry",
-     *   "abilityDescription": "Striking repeatedly increases attack haste by 10%."
-     * }
-     * }</pre>
-     */
-    public static class TooltipAbility {
-        /** Title or name of the ability. */
-        public String abilityTitle;
-        /** Detailed description of the ability effect. */
-        public String abilityDescription;
-        
-        /**
-         * Deserializes a {@link TooltipAbility} from a JSON object.
-         *
-         * <p><b>Example:</b></p>
-         * <pre>{@code
-         * TooltipAbility ability = TooltipAbility.fromJson(abilityJsonObject);
-         * }</pre>
-         *
-         * @param json the JSON object representing the ability
-         * @return the parsed {@link TooltipAbility}
-         */
-        public static TooltipAbility fromJson(JsonObject json) {
-            TooltipAbility ability = new TooltipAbility();
-            if (json.has("abilityTitle")) ability.abilityTitle = json.get("abilityTitle").getAsString();
-            if (json.has("abilityDescription")) ability.abilityDescription = json.get("abilityDescription").getAsString();
-            return ability;
-        }
-    }
-
-    /**
-     * Custom tooltip metadata, lore, category titles, and special abilities for item tooltips.
-     *
-     * <p><b>JSON Example:</b></p>
-     * <pre>{@code
-     * "tooltipData": {
-     *   "tooltipItemCategory": "Dagger / Light Weapon",
-     *   "tooltipItemDescription": "A swift and deadly short blade.",
-     *   "tooltipItemLore": "Forged in the shadows of the ancient citadel.",
-     *   "tooltipItemAbilities": [
-     *     {
-     *       "abilityTitle": "Shadow Flurry",
-     *       "abilityDescription": "Striking repeatedly increases attack haste by 10%."
-     *     }
-     *   ]
-     * }
-     * }</pre>
-     */
-    public static class TooltipData {
-        /** Display category shown in the tooltip header (e.g. "Dagger / Light Weapon"). */
-        public String tooltipItemCategory = null;
-        /** Short summary or flavor text of the weapon. */
-        public String tooltipItemDescription = null;
-        /** Lore description displayed in the item tooltip. */
-        public String tooltipItemLore = null;
-        /** List of unique abilities and passives displayed in the tooltip. */
-        public List<TooltipAbility> tooltipItemAbilities = new ArrayList<>();
-        
-        /**
-         * Deserializes a {@link TooltipData} instance from a JSON object.
-         *
-         * <p><b>Example:</b></p>
-         * <pre>{@code
-         * JsonObject tooltipJson = json.getAsJsonObject("tooltipData");
-         * TooltipData data = TooltipData.fromJson(tooltipJson);
-         * }</pre>
-         *
-         * @param json the JSON object containing tooltip fields
-         * @return the parsed {@link TooltipData}
-         */
-        public static TooltipData fromJson(JsonObject json) {
-            TooltipData data = new TooltipData();
-            if (json.has("tooltipItemCategory")) data.tooltipItemCategory = json.get("tooltipItemCategory").getAsString();
-            if (json.has("tooltipItemDescription")) data.tooltipItemDescription = json.get("tooltipItemDescription").getAsString();
-            if (json.has("tooltipItemLore")) data.tooltipItemLore = json.get("tooltipItemLore").getAsString();
-            if (json.has("tooltipItemAbilities")) {
-                for (JsonElement elem : json.getAsJsonArray("tooltipItemAbilities")) {
-                    data.tooltipItemAbilities.add(TooltipAbility.fromJson(elem.getAsJsonObject()));
-                }
-            }
-            return data;
-        }
-    }
-
-    /** Custom tooltip styling and lore definitions. */
-    public TooltipData tooltipData = null;
-
-    /**
      * Merges this override configuration with a base fallback preset, filling in any unset (null) properties.
      *
      * <p><b>Example:</b></p>
@@ -558,6 +380,11 @@ public class CombatScript {
                 merged.tooltipData.tooltipItemLore = fallback.tooltipData.tooltipItemLore;
                 merged.tooltipData.tooltipItemAbilities = fallback.tooltipData.tooltipItemAbilities;
             }
+        }
+
+        if (!this.events.isEmpty() || !fallback.events.isEmpty()) {
+            merged.events.putAll(fallback.events);
+            merged.events.putAll(this.events);
         }
 
         return merged;
@@ -797,6 +624,8 @@ public class CombatScript {
         } else if (json.has("parryTrail")) {
             override.parryParticle = WeaponTrailOverride.fromJson(json.get("parryTrail"));
         }
+
+        override.parseEventsFromJson(json);
 
         return override;
     }

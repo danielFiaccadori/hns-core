@@ -8,7 +8,7 @@ import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.common.setup.ModItems;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript.PresetAttributeModifier;
+import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.PresetAttributeModifier;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.impl.item.RuneItem;
 import net.minecraft.core.Holder;

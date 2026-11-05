@@ -30,7 +30,7 @@ import java.util.Map;
  * }
  * </pre>
  */
-public class MobModifiersOverride {
+public class MobModifiersOverride extends ScriptableObject {
 
     public PerceptionConfig perception = new PerceptionConfig();
     public CombatConfig combat = new CombatConfig();
@@ -208,6 +208,7 @@ public class MobModifiersOverride {
             override.combat = CombatConfig.fromJson(combatJson);
         }
 
+        override.parseEventsFromJson(json);
         return override;
     }
 }

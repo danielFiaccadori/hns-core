@@ -1,11 +1,9 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript.PresetAttributeModifier;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript.TooltipAbility;
+import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -14,19 +12,54 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Data model representing an augment (rune or fragment) definition loaded from datapacks.
+ * Data model representing an augment (rune, fragment, or soul gem) definition loaded from datapacks.
+ * Extends ItemScriptableObject to share attributes, tooltip metadata, and combat events.
  */
-public record RuneDefinition(
-        ResourceLocation id,
-        AugmentType augmentType,
-        String name,
-        int colorModifier,
-        String itemTexture,
-        String runeTooltipNameDecorator,
-        List<TooltipAbility> tooltipAbilities,
-        List<PresetAttributeModifier> attributes,
-        Map<String, Map<String, JsonObject>> events
-) {
+public class RuneDefinition extends ItemScriptableObject {
+
+    private AugmentType augmentType = AugmentType.RUNE;
+    private String name;
+    private int colorModifier = 0xFFFFFFFF;
+    private String itemTexture;
+    private String runeTooltipNameDecorator;
+
+    public RuneDefinition() {
+        super();
+        this.itemCategory = ItemCategory.TOOL;
+    }
+
+    public RuneDefinition(
+            ResourceLocation id,
+            AugmentType augmentType,
+            String name,
+            int colorModifier,
+            String itemTexture,
+            String runeTooltipNameDecorator,
+            List<TooltipAbility> tooltipAbilities,
+            List<PresetAttributeModifier> attributes,
+            Map<String, Map<String, JsonObject>> events
+    ) {
+        super(id);
+        this.itemCategory = ItemCategory.TOOL;
+        this.augmentType = augmentType != null ? augmentType : AugmentType.RUNE;
+        this.name = name;
+        this.colorModifier = colorModifier;
+        this.itemTexture = itemTexture;
+        this.runeTooltipNameDecorator = runeTooltipNameDecorator;
+
+        if (tooltipAbilities != null && !tooltipAbilities.isEmpty()) {
+            this.tooltipData = new TooltipData();
+            this.tooltipData.tooltipItemAbilities.addAll(tooltipAbilities);
+        }
+
+        if (attributes != null) {
+            this.attributes.addAll(attributes);
+        }
+
+        if (events != null) {
+            this.events.putAll(events);
+        }
+    }
 
     public RuneDefinition(
             ResourceLocation id,
@@ -50,6 +83,141 @@ public record RuneDefinition(
 
     public RuneDefinition(ResourceLocation id, String name, int colorModifier) {
         this(id, AugmentType.RUNE, name, colorModifier, null, null, new ArrayList<>(), new ArrayList<>(), new HashMap<>());
+    }
+
+    /**
+     * Gets the augment type (RUNE, FRAGMENT, SOUL_GEM).
+     *
+     * @return The augment type.
+     */
+    public AugmentType getAugmentType() {
+        return this.augmentType;
+    }
+
+    /**
+     * Record-style getter for augment type.
+     *
+     * @return The augment type.
+     */
+    public AugmentType augmentType() {
+        return this.augmentType;
+    }
+
+    /**
+     * Sets the augment type.
+     *
+     * @param augmentType The augment type.
+     */
+    public void setAugmentType(AugmentType augmentType) {
+        this.augmentType = augmentType;
+    }
+
+    /**
+     * Gets the display name of this augment.
+     *
+     * @return The name string.
+     */
+    public String getName() {
+        return this.name;
+    }
+
+    /**
+     * Record-style getter for display name.
+     *
+     * @return The name string.
+     */
+    public String name() {
+        return this.name;
+    }
+
+    /**
+     * Sets the display name.
+     *
+     * @param name The name string.
+     */
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    /**
+     * Gets the ARGB color modifier integer.
+     *
+     * @return ARGB integer color.
+     */
+    public int getColorModifier() {
+        return this.colorModifier;
+    }
+
+    /**
+     * Record-style getter for color modifier.
+     *
+     * @return ARGB integer color.
+     */
+    public int colorModifier() {
+        return this.colorModifier;
+    }
+
+    /**
+     * Sets the ARGB color modifier.
+     *
+     * @param colorModifier ARGB integer color.
+     */
+    public void setColorModifier(int colorModifier) {
+        this.colorModifier = colorModifier;
+    }
+
+    /**
+     * Gets the custom item texture path override.
+     *
+     * @return Texture resource path, or null if default.
+     */
+    public String getItemTexture() {
+        return this.itemTexture;
+    }
+
+    /**
+     * Record-style getter for item texture.
+     *
+     * @return Texture resource path, or null if default.
+     */
+    public String itemTexture() {
+        return this.itemTexture;
+    }
+
+    /**
+     * Sets the custom item texture path.
+     *
+     * @param itemTexture Texture resource path.
+     */
+    public void setItemTexture(String itemTexture) {
+        this.itemTexture = itemTexture;
+    }
+
+    /**
+     * Gets the tooltip flourish/decorator icon path.
+     *
+     * @return Decorator texture path, or null if default.
+     */
+    public String getRuneTooltipNameDecorator() {
+        return this.runeTooltipNameDecorator;
+    }
+
+    /**
+     * Record-style getter for tooltip decorator icon path.
+     *
+     * @return Decorator texture path, or null if default.
+     */
+    public String runeTooltipNameDecorator() {
+        return this.runeTooltipNameDecorator;
+    }
+
+    /**
+     * Sets the tooltip decorator icon path.
+     *
+     * @param runeTooltipNameDecorator Decorator texture path.
+     */
+    public void setRuneTooltipNameDecorator(String runeTooltipNameDecorator) {
+        this.runeTooltipNameDecorator = runeTooltipNameDecorator;
     }
 
     /**
@@ -84,73 +252,27 @@ public record RuneDefinition(
      * @return A newly constructed RuneDefinition instance.
      */
     public static RuneDefinition fromJson(ResourceLocation id, JsonObject json) {
-        AugmentType type = json.has("type") && !json.get("type").isJsonNull()
-                ? AugmentType.fromString(json.get("type").getAsString())
-                : AugmentType.RUNE;
+        RuneDefinition def = new RuneDefinition();
+        def.setId(id);
 
-        String name = json.has("name") ? json.get("name").getAsString() : id.getPath();
-        int color = json.has("color_modifier") ? parseColor(json.get("color_modifier").getAsString()) : 0xFFFFFFFF;
-        String itemTexture = json.has("item_texture") ? json.get("item_texture").getAsString() : null;
-        String runeTooltipNameDecorator = json.has("rune_tooltip_name_decorator")
+        if (json.has("type") && !json.get("type").isJsonNull()) {
+            def.augmentType = AugmentType.fromString(json.get("type").getAsString());
+        } else {
+            def.augmentType = AugmentType.RUNE;
+        }
+
+        def.name = json.has("name") ? json.get("name").getAsString() : (id != null ? id.getPath() : "augment");
+        def.colorModifier = json.has("color_modifier") ? parseColor(json.get("color_modifier").getAsString()) : 0xFFFFFFFF;
+        def.itemTexture = json.has("item_texture") ? json.get("item_texture").getAsString() : null;
+        def.runeTooltipNameDecorator = json.has("rune_tooltip_name_decorator")
                 ? json.get("rune_tooltip_name_decorator").getAsString()
                 : null;
 
-        List<TooltipAbility> tooltipAbilities = new ArrayList<>();
-        if (json.has("tooltipItemAbilities") && json.get("tooltipItemAbilities").isJsonArray()) {
-            for (JsonElement elem : json.getAsJsonArray("tooltipItemAbilities")) {
-                if (elem.isJsonObject()) {
-                    tooltipAbilities.add(TooltipAbility.fromJson(elem.getAsJsonObject()));
-                }
-            }
-        } else if (json.has("tooltipAbilities") && json.get("tooltipAbilities").isJsonArray()) {
-            for (JsonElement elem : json.getAsJsonArray("tooltipAbilities")) {
-                if (elem.isJsonObject()) {
-                    tooltipAbilities.add(TooltipAbility.fromJson(elem.getAsJsonObject()));
-                }
-            }
-        }
+        def.parseTooltipFromJson(json);
+        def.parseAttributesFromJson(json);
+        def.parseEventsFromJson(json);
 
-        List<PresetAttributeModifier> attributes = new ArrayList<>();
-        if (json.has("attributes")) {
-            JsonElement attrElem = json.get("attributes");
-            if (attrElem.isJsonArray()) {
-                for (JsonElement elem : attrElem.getAsJsonArray()) {
-                    if (elem.isJsonObject()) {
-                        PresetAttributeModifier mod = PresetAttributeModifier.fromJson(elem.getAsJsonObject());
-                        if (mod != null) {
-                            attributes.add(mod);
-                        }
-                    }
-                }
-            } else if (attrElem.isJsonObject()) {
-                JsonObject attrObj = attrElem.getAsJsonObject();
-                for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
-                    PresetAttributeModifier mod = PresetAttributeModifier.fromJson(entry.getKey(), entry.getValue());
-                    if (mod != null) {
-                        attributes.add(mod);
-                    }
-                }
-            }
-        }
-
-        Map<String, Map<String, JsonObject>> events = new HashMap<>();
-        if (json.has("events") && json.get("events").isJsonObject()) {
-            JsonObject eventsObj = json.getAsJsonObject("events");
-            for (String eventName : eventsObj.keySet()) {
-                if (eventsObj.get(eventName).isJsonObject()) {
-                    JsonObject actionsObj = eventsObj.getAsJsonObject(eventName);
-                    Map<String, JsonObject> actions = new HashMap<>();
-                    for (String actionName : actionsObj.keySet()) {
-                        if (actionsObj.get(actionName).isJsonObject()) {
-                            actions.put(actionName, actionsObj.getAsJsonObject(actionName));
-                        }
-                    }
-                    events.put(eventName, actions);
-                }
-            }
-        }
-
-        return new RuneDefinition(id, type, name, color, itemTexture, runeTooltipNameDecorator, tooltipAbilities, attributes, events);
+        return def;
     }
 
     /**
@@ -172,9 +294,10 @@ public record RuneDefinition(
             json.addProperty("rune_tooltip_name_decorator", this.runeTooltipNameDecorator);
         }
 
-        if (this.tooltipAbilities != null && !this.tooltipAbilities.isEmpty()) {
+        List<TooltipAbility> abilities = tooltipAbilities();
+        if (!abilities.isEmpty()) {
             JsonArray abilitiesArr = new JsonArray();
-            for (TooltipAbility ability : this.tooltipAbilities) {
+            for (TooltipAbility ability : abilities) {
                 JsonObject abilityObj = new JsonObject();
                 if (ability.abilityTitle != null) {
                     abilityObj.addProperty("abilityTitle", ability.abilityTitle);
@@ -187,7 +310,7 @@ public record RuneDefinition(
             json.add("tooltipItemAbilities", abilitiesArr);
         }
 
-        if (this.attributes != null && !this.attributes.isEmpty()) {
+        if (!this.attributes.isEmpty()) {
             JsonArray attrArr = new JsonArray();
             for (PresetAttributeModifier mod : this.attributes) {
                 if (mod.attribute != null) {
@@ -195,6 +318,9 @@ public record RuneDefinition(
                     modObj.addProperty("attribute", mod.attribute.toString());
                     modObj.addProperty("amount", mod.amount);
                     modObj.addProperty("operation", mod.operation.getSerializedName());
+                    if (mod.slot != null) {
+                        modObj.addProperty("slot", mod.slot.getSerializedName());
+                    }
                     attrArr.add(modObj);
                 }
             }

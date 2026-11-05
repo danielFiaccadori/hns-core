@@ -28,7 +28,8 @@ import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript.TooltipAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.PresetAttributeModifier;
+import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.TooltipAbility;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
@@ -277,7 +278,7 @@ public class ClientHandler {
                 }
 
                 if (override != null && override.attributes != null) {
-                    for (CombatScript.PresetAttributeModifier mod : override.attributes) {
+                    for (PresetAttributeModifier mod : override.attributes) {
                         if (mod.attribute.equals(ModAttributes.CRITICAL_MULTIPLIER.getId())
                                 || mod.attribute.equals(ModAttributes.ARMOR_PENETRATION.getId())
                                 || mod.attribute.equals(ModAttributes.LETHALITY.getId())

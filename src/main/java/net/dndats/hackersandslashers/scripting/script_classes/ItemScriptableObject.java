@@ -1,0 +1,272 @@
+package net.dndats.hackersandslashers.scripting.script_classes;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Abstract base class for scriptable objects that represent or augment items.
+ * Centralizes item attributes, category classification, and tooltip metadata.
+ */
+public abstract class ItemScriptableObject extends ScriptableObject {
+
+    /**
+     * Represents an attribute modifier entry defined in item scripts or augments.
+     */
+    public static class PresetAttributeModifier {
+        public ResourceLocation attribute;
+        public double amount;
+        public AttributeModifier.Operation operation = AttributeModifier.Operation.ADD_VALUE;
+        public EquipmentSlotGroup slot = EquipmentSlotGroup.MAINHAND;
+
+        public PresetAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
+            this.attribute = attribute;
+            this.amount = amount;
+            this.operation = operation;
+            this.slot = slot;
+        }
+
+        /**
+         * Deserializes a modifier from a key-value entry (where key is attribute ID).
+         *
+         * @param key     The attribute ResourceLocation string.
+         * @param element The JsonElement defining value or full object.
+         * @return The parsed PresetAttributeModifier, or null if invalid.
+         */
+        public static PresetAttributeModifier fromJson(String key, JsonElement element) {
+            ResourceLocation attrId = ResourceLocation.parse(key);
+            if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
+                return new PresetAttributeModifier(attrId, element.getAsDouble(), AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND);
+            } else if (element.isJsonObject()) {
+                JsonObject obj = element.getAsJsonObject();
+                double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
+                AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
+                EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
+                return new PresetAttributeModifier(attrId, amount, op, slot);
+            }
+            return null;
+        }
+
+        /**
+         * Deserializes a modifier from a standard JsonObject.
+         *
+         * @param obj The JsonObject containing attribute, amount, operation, and slot.
+         * @return The parsed PresetAttributeModifier, or null if invalid.
+         */
+        public static PresetAttributeModifier fromJson(JsonObject obj) {
+            if (!obj.has("attribute")) return null;
+            ResourceLocation attrId = ResourceLocation.parse(obj.get("attribute").getAsString());
+            double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
+            AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
+            EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
+            return new PresetAttributeModifier(attrId, amount, op, slot);
+        }
+
+        /**
+         * Parses an attribute modifier operation string.
+         *
+         * @param op The string name of the operation.
+         * @return The matching AttributeModifier.Operation.
+         */
+        public static AttributeModifier.Operation parseOperation(String op) {
+            if (op == null) return AttributeModifier.Operation.ADD_VALUE;
+            return switch (op.toLowerCase()) {
+                case "add_multiplied_base", "multiply_base" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+                case "add_multiplied_total", "multiply_total" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+                default -> AttributeModifier.Operation.ADD_VALUE;
+            };
+        }
+
+        /**
+         * Parses an equipment slot group from a string.
+         *
+         * @param slot The slot string identifier.
+         * @return The matching EquipmentSlotGroup.
+         */
+        public static EquipmentSlotGroup parseSlot(String slot) {
+            if (slot == null) return EquipmentSlotGroup.MAINHAND;
+            return switch (slot.toLowerCase()) {
+                case "offhand" -> EquipmentSlotGroup.OFFHAND;
+                case "hand" -> EquipmentSlotGroup.HAND;
+                case "head" -> EquipmentSlotGroup.HEAD;
+                case "chest" -> EquipmentSlotGroup.CHEST;
+                case "legs" -> EquipmentSlotGroup.LEGS;
+                case "feet" -> EquipmentSlotGroup.FEET;
+                case "armor" -> EquipmentSlotGroup.ARMOR;
+                case "any" -> EquipmentSlotGroup.ANY;
+                default -> EquipmentSlotGroup.MAINHAND;
+            };
+        }
+    }
+
+    /**
+     * Represents a single unique ability or passive effect displayed in item tooltips.
+     */
+    public static class TooltipAbility {
+        public String abilityTitle;
+        public String abilityDescription;
+
+        public TooltipAbility() {
+        }
+
+        public TooltipAbility(String abilityTitle, String abilityDescription) {
+            this.abilityTitle = abilityTitle;
+            this.abilityDescription = abilityDescription;
+        }
+
+        /**
+         * Deserializes a TooltipAbility from a JsonObject.
+         *
+         * @param json The JsonObject containing abilityTitle and abilityDescription.
+         * @return The parsed TooltipAbility instance.
+         */
+        public static TooltipAbility fromJson(JsonObject json) {
+            TooltipAbility ability = new TooltipAbility();
+            if (json.has("abilityTitle")) ability.abilityTitle = json.get("abilityTitle").getAsString();
+            if (json.has("abilityDescription")) ability.abilityDescription = json.get("abilityDescription").getAsString();
+            return ability;
+        }
+    }
+
+    /**
+     * Custom tooltip metadata, lore, category titles, and special abilities for item tooltips.
+     */
+    public static class TooltipData {
+        public String tooltipItemCategory = null;
+        public String tooltipItemDescription = null;
+        public String tooltipItemLore = null;
+        public List<TooltipAbility> tooltipItemAbilities = new ArrayList<>();
+
+        /**
+         * Deserializes a TooltipData instance from a JsonObject.
+         *
+         * @param json The JsonObject containing tooltip fields.
+         * @return The parsed TooltipData instance.
+         */
+        public static TooltipData fromJson(JsonObject json) {
+            TooltipData data = new TooltipData();
+            if (json.has("tooltipItemCategory")) data.tooltipItemCategory = json.get("tooltipItemCategory").getAsString();
+            if (json.has("tooltipItemDescription")) data.tooltipItemDescription = json.get("tooltipItemDescription").getAsString();
+            if (json.has("tooltipItemLore")) data.tooltipItemLore = json.get("tooltipItemLore").getAsString();
+            if (json.has("tooltipItemAbilities")) {
+                for (JsonElement elem : json.getAsJsonArray("tooltipItemAbilities")) {
+                    if (elem.isJsonObject()) {
+                        data.tooltipItemAbilities.add(TooltipAbility.fromJson(elem.getAsJsonObject()));
+                    }
+                }
+            }
+            return data;
+        }
+    }
+
+    public ItemCategory itemCategory = ItemCategory.WEAPON;
+    public List<PresetAttributeModifier> attributes = new ArrayList<>();
+    public TooltipData tooltipData = null;
+
+    public ItemScriptableObject() {
+        super();
+    }
+
+    public ItemScriptableObject(ResourceLocation id) {
+        super(id);
+    }
+
+    /**
+     * Gets the amount for a specific attribute if present in this item definition.
+     *
+     * @param attrId The attribute ResourceLocation.
+     * @return The attribute value amount, or null if not defined.
+     */
+    public Double getAttributeAmount(ResourceLocation attrId) {
+        if (attrId == null) {
+            return null;
+        }
+        for (PresetAttributeModifier mod : attributes) {
+            if (attrId.equals(mod.attribute)) {
+                return mod.amount;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Record-style getter for the attributes list.
+     *
+     * @return List of attribute modifiers.
+     */
+    public List<PresetAttributeModifier> attributes() {
+        return this.attributes;
+    }
+
+    /**
+     * Record-style getter for tooltip abilities.
+     *
+     * @return List of tooltip abilities.
+     */
+    public List<TooltipAbility> tooltipAbilities() {
+        return this.tooltipData != null ? this.tooltipData.tooltipItemAbilities : Collections.emptyList();
+    }
+
+    /**
+     * Helper method to parse common attributes from a JsonObject.
+     *
+     * @param json The root JsonObject.
+     */
+    protected void parseAttributesFromJson(JsonObject json) {
+        if (!json.has("attributes")) {
+            return;
+        }
+        JsonElement attrElem = json.get("attributes");
+        if (attrElem.isJsonArray()) {
+            for (JsonElement elem : attrElem.getAsJsonArray()) {
+                if (elem.isJsonObject()) {
+                    PresetAttributeModifier mod = PresetAttributeModifier.fromJson(elem.getAsJsonObject());
+                    if (mod != null) {
+                        this.attributes.add(mod);
+                    }
+                }
+            }
+        } else if (attrElem.isJsonObject()) {
+            JsonObject attrObj = attrElem.getAsJsonObject();
+            for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
+                PresetAttributeModifier mod = PresetAttributeModifier.fromJson(entry.getKey(), entry.getValue());
+                if (mod != null) {
+                    this.attributes.add(mod);
+                }
+            }
+        }
+    }
+
+    /**
+     * Helper method to parse tooltip data from a JsonObject.
+     *
+     * @param json The root JsonObject.
+     */
+    protected void parseTooltipFromJson(JsonObject json) {
+        if (json.has("tooltipData") && json.get("tooltipData").isJsonObject()) {
+            this.tooltipData = TooltipData.fromJson(json.getAsJsonObject("tooltipData"));
+        } else if (json.has("tooltipItemAbilities") || json.has("tooltipAbilities")) {
+            if (this.tooltipData == null) {
+                this.tooltipData = new TooltipData();
+            }
+            JsonArray arr = json.has("tooltipItemAbilities")
+                    ? json.getAsJsonArray("tooltipItemAbilities")
+                    : json.getAsJsonArray("tooltipAbilities");
+            for (JsonElement elem : arr) {
+                if (elem.isJsonObject()) {
+                    this.tooltipData.tooltipItemAbilities.add(TooltipAbility.fromJson(elem.getAsJsonObject()));
+                }
+            }
+        }
+    }
+}
+
