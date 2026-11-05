@@ -1,0 +1,58 @@
+package net.dndats.hackersandslashers.scripting.parser;
+
+import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
+
+import java.util.Collections;
+import java.util.Map;
+
+/**
+ * Represents the parsed output of an .hns script file.
+ * Encapsulates the root object type, the root JsonObject payload, static constants,
+ * initial local variables, persistent variable declarations, and compiled event blocks.
+ */
+public record ParsedHnsScript(
+        String rootType,
+        JsonObject rootObject,
+        String sourceName,
+        Map<String, Object> staticVariables,
+        Map<String, Object> initialLocalVariables,
+        Map<String, Object> persistentVariables,
+        Map<String, ScriptEventBlock> eventBlocks
+) {
+
+    public ParsedHnsScript(String rootType, JsonObject rootObject) {
+        this(rootType, rootObject, "", Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    public ParsedHnsScript(String rootType, JsonObject rootObject, Map<String, Object> staticVariables) {
+        this(rootType, rootObject, "", staticVariables, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    public ParsedHnsScript(String rootType, JsonObject rootObject, Map<String, Object> staticVariables,
+                           Map<String, Object> initialLocalVariables, Map<String, Object> persistentVariables,
+                           Map<String, ScriptEventBlock> eventBlocks) {
+        this(rootType, rootObject, "", staticVariables, initialLocalVariables, persistentVariables, eventBlocks);
+    }
+
+    /**
+     * Checks if this parsed script matches an expected root object type.
+     *
+     * @param expectedType The expected root type identifier.
+     * @return True if the root type matches case-insensitively, false otherwise.
+     */
+    public boolean isType(String expectedType) {
+        if (expectedType == null || this.rootType == null) {
+            return false;
+        }
+        if (this.rootType.equalsIgnoreCase(expectedType)) {
+            return true;
+        }
+        // Backward compatibility alias for combat_item <-> combat_script
+        if (("combat_item".equalsIgnoreCase(expectedType) || "combat_script".equalsIgnoreCase(expectedType))
+                && ("combat_item".equalsIgnoreCase(this.rootType) || "combat_script".equalsIgnoreCase(this.rootType))) {
+            return true;
+        }
+        return false;
+    }
+}

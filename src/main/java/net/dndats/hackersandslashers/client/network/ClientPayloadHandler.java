@@ -55,9 +55,9 @@ import net.dndats.hackersandslashers.assets.particles.critical.type.instance.Cri
 import net.dndats.hackersandslashers.assets.particles.critical.type.providers.CritGenericProvider;
 import net.dndats.hackersandslashers.assets.particles.effects.stun.instance.StaggerIndicator;
 import net.dndats.hackersandslashers.assets.particles.effects.stun.providers.StaggerIndicatorProvider;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
-import net.dndats.hackersandslashers.scripting.loaders.CombatScriptLoader;
+import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
@@ -294,12 +294,12 @@ public class ClientPayloadHandler {
         try {
             Gson gson = new Gson();
 
-            Type weaponMapType = new TypeToken<Map<String, CombatScript>>(){}.getType();
-            Map<String, CombatScript> rawWeapons = gson.fromJson(message.weaponsJson(), weaponMapType);
+            Type weaponMapType = new TypeToken<Map<String, CombatItem>>(){}.getType();
+            Map<String, CombatItem> rawWeapons = gson.fromJson(message.weaponsJson(), weaponMapType);
 
-            CombatScriptLoader.INSTANCE.overrides.clear();
+            CombatItemLoader.INSTANCE.overrides.clear();
             if (rawWeapons != null) {
-                rawWeapons.forEach((k, v) -> CombatScriptLoader.INSTANCE.overrides.put(ResourceLocation.parse(k), v));
+                rawWeapons.forEach((k, v) -> CombatItemLoader.INSTANCE.overrides.put(ResourceLocation.parse(k), v));
             }
 
             Type moveMapType = new TypeToken<Map<String, MoveDefinition>>(){}.getType();
@@ -462,7 +462,7 @@ public class ClientPayloadHandler {
             }
 
             WeaponTrailOverride trailOverride = null;
-            CombatScript preset = ItemHelper.resolvePresetStats(weapon);
+            CombatItem preset = ItemHelper.resolveScriptStats(weapon);
             if (preset != null && preset.parryParticle != null) {
                 trailOverride = preset.parryParticle;
             }

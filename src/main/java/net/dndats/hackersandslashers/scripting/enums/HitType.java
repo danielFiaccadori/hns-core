@@ -31,4 +31,32 @@ public enum HitType {
             return SLASH;
         }
     }
+
+    /**
+     * Intelligently infers an appropriate hitbox HitType from an animation/move ID string.
+     * Serves as an engine fallback when a combo step or datapack omits explicit hitType configuration.
+     *
+     * @param moveId The animation or move resource identifier.
+     * @return The inferred HitType enum value, defaulting to SLASH.
+     */
+    public static HitType inferFromMoveId(String moveId) {
+        if (moveId == null) return SLASH;
+        String lower = moveId.toLowerCase(Locale.ROOT);
+        if (lower.contains("thrust") || lower.contains("stab") || lower.contains("pierce")) {
+            return THRUST;
+        }
+        if (lower.contains("slam")) {
+            return SLAM;
+        }
+        if (lower.contains("smash")) {
+            return SMASH;
+        }
+        if (lower.contains("bash") || lower.contains("blunt")) {
+            return BLUNT;
+        }
+        if (lower.contains("fist") || lower.contains("punch") || lower.contains("shield") || lower.contains("kick") || lower.contains("jab")) {
+            return ON_HIT;
+        }
+        return SLASH;
+    }
 }

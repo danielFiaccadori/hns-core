@@ -8,7 +8,7 @@ import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.common.setup.ModItems;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.PresetAttributeModifier;
+import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.ScriptAttributeModifier;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.impl.item.RuneItem;
 import net.minecraft.core.Holder;
@@ -190,9 +190,9 @@ public class RuneManager {
                 continue;
             }
 
-            List<PresetAttributeModifier> mods = def.attributes();
+            List<ScriptAttributeModifier> mods = def.attributes();
             for (int modIdx = 0; modIdx < mods.size(); modIdx++) {
-                PresetAttributeModifier config = mods.get(modIdx);
+                ScriptAttributeModifier config = mods.get(modIdx);
                 if (config == null || config.attribute == null) {
                     continue;
                 }

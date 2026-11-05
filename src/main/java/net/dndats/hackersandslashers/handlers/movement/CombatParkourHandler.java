@@ -69,7 +69,7 @@ public class CombatParkourHandler {
 
             if (justPressedJump && !player.isPassenger() && !PlayerHelper.isFlying(player)) {
                 if (PlayerHelper.lastComboStep(player) != null && BladeTracker.isCurrentAttackPower()) {
-                    var override = ItemHelper.resolvePresetStats(player.getMainHandItem());
+                    var override = ItemHelper.resolveScriptStats(player.getMainHandItem());
                     WeaponComboStep powerStep = null;
                     if (override != null && override.moveset != null) {
                         var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");

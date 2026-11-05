@@ -1,557 +1,973 @@
-package net.dndats.hackersandslashers.utils.helper;
-
-import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.client.utils.ClientUtils;
-import net.dndats.hackersandslashers.common.data.WeaponStatsData;
-import net.dndats.hackersandslashers.common.setup.ModAttributes;
-import net.dndats.hackersandslashers.common.setup.ModDataComponents;
-import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
-import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
-import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
-import net.dndats.hackersandslashers.scripting.enums.WeaponMaterial;
-import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
-import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
-import net.dndats.hackersandslashers.scripting.loaders.CombatScriptLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
-import net.dndats.hackersandslashers.impl.manager.DamageManager;
-import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
-import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.Item;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ProjectileWeaponItem;
-import net.minecraft.world.item.ShieldItem;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.TieredItem;
-import net.minecraft.world.item.Tiers;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
-import net.neoforged.fml.loading.FMLEnvironment;
-
-import java.util.Objects;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-
-public class ItemHelper {
-
-    // Damage Methods
-
-    public static void damageBlockWeapon(LivingEntity livingEntity, int amount) {
-        if (livingEntity == null) return;
-
-        ItemStack mainHand = livingEntity.getMainHandItem();
-        ItemStack offHand = livingEntity.getOffhandItem();
-
-        if (mainHand.getItem() instanceof SwordItem && offHand.getItem() instanceof SwordItem) {
-            damageAndDistribute(livingEntity.level(), mainHand, offHand, amount);
-        } else {
-            damage(livingEntity.level(), mainHand, amount);
-        }
-    }
-
-    private static void damage(LevelAccessor world, ItemStack item, int amount) {
-        if (isNullOrInvalid(world, item)) return;
-
-        if (world instanceof ServerLevel level) {
-            SoundEvent breakSound = item.getBreakingSound();
-
-            item.hurtAndBreak(amount, level, null, stackProvider -> {});
-            level.playSound(null, BlockPos.ZERO, breakSound, SoundSource.PLAYERS, 1.0f, 1.0f);
-        }
-    }
-
-    private static void damageAndDistribute(LevelAccessor world, ItemStack item1, ItemStack item2, int amount) {
-        if (isNullOrInvalid(world, item1) || isNullOrInvalid(world, item2)) return;
-
-        if (world instanceof ServerLevel level) {
-            int halfAmount = amount / 2;
-            item1.hurtAndBreak(halfAmount, level, null, stackProvider -> {});
-            item2.hurtAndBreak(halfAmount, level, null, stackProvider -> {});
-        }
-    }
-
-    private static boolean isNullOrInvalid(LevelAccessor world, ItemStack item) {
-        return world == null || item == null || item.isEmpty();
-    }
-
-    // Item Checks
-
-    public static boolean isHoldingParryItem(Player player) {
-        if (player == null) return false;
-
-        return isParryItem(player.getMainHandItem());
-    }
-
-    /**
-     * Returns true if the player is holding any item that can participate in the combo system.
-     * This includes parry items (weapons) in the main hand, or any MULTI_HANDED item with a moveset in either hand.
-     */
-    public static boolean isHoldingCombatItem(Player player) {
-        if (player == null) return false;
-
-        if (isParryItem(player.getMainHandItem())) return true;
-
-        // Check if mainhand has a moveset
-        CombatScript mainOverride = resolvePresetStats(player.getMainHandItem());
-        if (mainOverride != null && mainOverride.moveset != null && !mainOverride.moveset.actions.isEmpty()) return true;
-
-        // Check if offhand is MULTI_HANDED with a moveset
-        CombatScript offOverride = resolvePresetStats(player.getOffhandItem());
-        if (offOverride != null && offOverride.handedness == WeaponHandedness.MULTI_HANDED
-                && offOverride.moveset != null && !offOverride.moveset.actions.isEmpty()) return true;
-
-        return false;
-    }
-
-    // HANDLES DATA-DRIVEN WEAPON TYPE
-
-    private static final Map<Item, CombatScript> RESOLVED_PRESETS_CACHE = new ConcurrentHashMap<>();
-
-    public static void clearPresetCache() {
-        RESOLVED_PRESETS_CACHE.clear();
-    }
-
-    public static CombatScript resolvePresetStats(ItemStack stack) {
-        return resolvePresetStats(stack, null);
-    }
-
-    public static CombatScript resolvePresetStats(ItemStack stack, Player player) {
-        if (stack.isEmpty()) {
-            return getFightStyleOverride(player);
-        }
-
-        Item item = stack.getItem();
-        CombatScript cached = RESOLVED_PRESETS_CACHE.get(item);
-        if (cached != null) return cached;
-
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-        CombatScript specific = CombatScriptLoader.INSTANCE.getOverride(id);
-
-        if (specific == null) {
-            for (CombatScript override : CombatScriptLoader.INSTANCE.overrides.values()) {
-                if (override.target != null && override.target.contains(id.toString())) {
-                    specific = override;
-                    break;
-                }
-            }
-        }
-
-        if (specific == null) {
-            for (CombatScript override : CombatScriptLoader.INSTANCE.overrides.values()) {
-                if (override.target != null) {
-                    for (String t : override.target) {
-                        if (t.startsWith("#")) {
-                            TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(t.substring(1)));
-                            if (stack.is(tagKey)) {
-                                specific = override;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (specific != null) break;
-            }
-        }
-
-        if (specific == null && !isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack)) {
-            return null;
-        }
-
-        WeaponStyle style = null;
-        if (specific != null && specific.weaponStyle != null) {
-            style = specific.weaponStyle;
-        } else {
-            style = WeaponStyle.identify(stack);
-        }
-
-        ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
-        CombatScript preset = CombatScriptLoader.INSTANCE.getOverride(styleId);
-
-        CombatScript finalStats;
-        if (specific != null && preset != null) {
-            finalStats = specific.mergeWith(preset);
-        } else if (specific != null) {
-            finalStats = specific;
-        } else {
-            finalStats = preset;
-        }
-
-        if (finalStats != null) {
-            RESOLVED_PRESETS_CACHE.put(item, finalStats);
-        }
-        return finalStats;
-    }
-
-    private static CombatScript getFightStyleOverride(Player player) {
-        if (player == null && FMLEnvironment.dist.isClient()) {
-            player = ClientUtils.getClientPlayer();
-        }
-
-        FightStyle activeStyle = null;
-
-        if (player != null) {
-            for (FightStyle style : FightStyleLoader.INSTANCE.fightStyles.values()) {
-                for (String trigger : style.triggerItems) {
-                    if (trigger.startsWith("#")) {
-                        TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(trigger.substring(1)));
-                        for (ItemStack armor : player.getArmorSlots()) {
-                            if (armor.is(tagKey)) {
-                                if (activeStyle == null || style.priority > activeStyle.priority) {
-                                    activeStyle = style;
-                                }
-                            }
-                        }
-                    } else {
-                        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(trigger));
-                        for (ItemStack armor : player.getArmorSlots()) {
-                            if (armor.getItem() == item) {
-                                if (activeStyle == null || style.priority > activeStyle.priority) {
-                                    activeStyle = style;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (activeStyle != null) {
-            return activeStyle.toOverride();
-        }
-
-        ResourceLocation defaultId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "punches");
-        FightStyle defaultStyle = FightStyleLoader.INSTANCE.getStyle(defaultId);
-        if (defaultStyle != null) {
-            return defaultStyle.toOverride();
-        }
-
-        return null;
-    }
-
-    public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {
-        if (stack1.isEmpty() && stack2.isEmpty()) return true;
-        if (stack1.isEmpty() || stack2.isEmpty()) return false;
-        return WeaponStyle.identify(stack1).equals(WeaponStyle.identify(stack2));
-    }
-
-    public static WeaponHandedness getHandedness(ItemStack stack) {
-        if (stack.isEmpty()) return WeaponHandedness.ONE_HANDED;
-
-        CombatScript stats = resolvePresetStats(stack);
-        if (stats != null && stats.handedness != null) {
-            return stats.handedness;
-        }
-
-        return WeaponHandedness.ONE_HANDED;
-    }
-
-    public static WeaponWeight getWeaponWeight(Player player, ItemStack itemStack) {
-        if (ItemHelper.getAttackSpeed(itemStack, player) >= 2.25) {
-            return WeaponWeight.LIGHT;
-        }
-        if (ItemHelper.getAttackSpeed(itemStack, player) >= 1.5) {
-            return WeaponWeight.MEDIUM;
-        }
-        if (ItemHelper.getAttackSpeed(itemStack, player) < 1.5) {
-            return WeaponWeight.HEAVY;
-        }
-        return WeaponWeight.MEDIUM;
-    }
-
-    public static boolean isRangedWeapon(ItemStack item) {
-        if (item == null || item.isEmpty()) return false;
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-        CombatScript override = CombatScriptLoader.INSTANCE.getOverride(id);
-
-        if (override != null && override.weaponCategory != null) {
-            return override.weaponCategory.equals(WeaponCategory.RANGED);
-        }
-
-        WeaponStyle style = WeaponStyle.identify(item);
-        if (style == WeaponStyle.BOW || style == WeaponStyle.CROSSBOW) {
-            return true;
-        }
-
-        return item.getItem() instanceof ProjectileWeaponItem;
-    }
-
-    public static boolean isShield(ItemStack item) {
-        if (item == null || item.isEmpty()) return false;
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-        CombatScript override = CombatScriptLoader.INSTANCE.getOverride(id);
-
-        if (override != null && override.weaponStyle != null) {
-            return override.weaponStyle.equals(WeaponStyle.SHIELD);
-        }
-
-        return WeaponStyle.identify(item).equals(WeaponStyle.SHIELD) || item.getItem() instanceof ShieldItem;
-    }
-
-    public static boolean isMeleeWeapon(ItemStack item) {
-        if (item == null || item.isEmpty()) {
-            return false;
-        }
-
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-        CombatScript override = CombatScriptLoader.INSTANCE.getOverride(id);
-
-        if (override != null && override.weaponCategory != null) {
-            return override.weaponCategory.equals(WeaponCategory.MELEE);
-        }
-
-        WeaponStyle style = WeaponStyle.identify(item);
-        if (style != WeaponStyle.UNKNOWN && !style.equals(WeaponStyle.BOW) && !style.equals(WeaponStyle.CROSSBOW) && !style.equals(WeaponStyle.SHIELD)) {
-            return true;
-        }
-
-        if (getItemCategory(item).equals(ItemCategory.WEAPON) || getItemCategory(item).equals(ItemCategory.WEAPON_TOOL)) {
-            return true;
-        }
-
-        ItemAttributeModifiers modifiers = item.get(DataComponents.ATTRIBUTE_MODIFIERS);
-        if (modifiers != null) {
-            return modifiers.modifiers().stream().anyMatch(entry ->
-                    entry.attribute().equals(Attributes.ATTACK_SPEED) || entry.attribute().equals(Attributes.ATTACK_DAMAGE)
-            );
-        }
-
-        return false;
-    }
-
-    public static ItemCategory getItemCategory(ItemStack itemStack) {
-        boolean isSword = itemStack.is(ItemTags.SWORD_ENCHANTABLE);
-        boolean isMace = itemStack.is(ItemTags.MACE_ENCHANTABLE);
-        boolean isTrident = itemStack.is(ItemTags.TRIDENT_ENCHANTABLE);
-        boolean isAxe = itemStack.is(ItemTags.AXES);
-        boolean isKnife = itemStack.getTags().anyMatch(tag -> tag.location().getPath().contains("knife"));
-
-//        boolean isPickaxe = itemStack.is(ItemTags.,PICKAXES);
-//        boolean isShovel = itemStack.is(ItemTags.SHOVELS);
-
-        if (isSword || isMace || isTrident) return ItemCategory.WEAPON;
-        else if (isAxe || isKnife) return ItemCategory.WEAPON_TOOL;
-        else return ItemCategory.TOOL;
-    }
-
-    public static Holder<Enchantment> getEnchantmentHolder(Level level, String enchantmentName) {
-        Registry<Enchantment> enchantmentRegistry = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        ResourceKey<Enchantment> enchantmentKey = ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse(enchantmentName));
-        return enchantmentRegistry.getHolderOrThrow(enchantmentKey);
-    }
-
-        public static boolean isParryItem(ItemStack item) {
-        CombatScript override = resolvePresetStats(item);
-        if (override != null && override.stances != null) {
-            return override.stances.onParry != null;
-        }
-        return false;
-    }
-
-
-
-    // Attribute Getters
-
-    public static WeaponStatsData getOrCalculateWeaponStats(ItemStack stack, Player player) {
-        boolean isClient = player != null && player.level().isClientSide();
-
-        if (stack.has(ModDataComponents.WEAPON_STATS.get())) {
-            return stack.get(ModDataComponents.WEAPON_STATS.get());
-        }
-
-        CombatScript override = resolvePresetStats(stack);
-
-        float range = 1.0f;
-        if (override != null) {
-            if (override.hitboxData != null && override.hitboxData.rangeMultiplier != null) {
-                range = override.hitboxData.rangeMultiplier;
-            } else if (override.weaponAttributes != null && override.weaponAttributes.attackRange != null) {
-                range = override.weaponAttributes.attackRange;
-            }
-        }
-
-        float crit = 0.0f;
-        float armPen = 0.0f;
-        float lethality = 0.0f;
-
-        if (override != null) {
-            Double c = override.getAttributeAmount(ModAttributes.CRITICAL_MULTIPLIER.getId());
-            if (c != null) crit = c.floatValue();
-
-            Double a = override.getAttributeAmount(ModAttributes.ARMOR_PENETRATION.getId());
-            if (a != null) armPen = a.floatValue();
-
-            Double l = override.getAttributeAmount(ModAttributes.LETHALITY.getId());
-            if (l != null) lethality = l.floatValue();
-        }
-
-        WeaponStatsData newData = new WeaponStatsData(range, crit, armPen, lethality);
-
-        if (!isClient) {
-            stack.set(ModDataComponents.WEAPON_STATS.get(), newData);
-        }
-
-        return newData;
-    }
-
-    public static StancesData getStances(ItemStack stack) {
-        CombatScript preset = resolvePresetStats(stack);
-        if (preset != null && preset.stances != null) {
-            return preset.stances;
-        }
-        return null;
-    }
-
-    public static float getAttackSpeed(ItemStack item, Player player) {
-        if (item == null || player == null) return 0;
-
-        AttributeInstance attr = player.getAttribute(Attributes.ATTACK_SPEED);
-        if (attr == null) return 1.0f;
-
-        float speed;
-        if (ItemStack.isSameItemSameComponents(item, player.getMainHandItem())) {
-            speed = (float) attr.getValue();
-        } else {
-            double weaponSpeedMod = item.getAttributeModifiers().modifiers().stream()
-                    .filter(entry -> entry.attribute() == Attributes.ATTACK_SPEED)
-                    .map(entry -> entry.modifier().amount())
-                    .findFirst()
-                    .orElse(0.0);
-
-            double base = attr.getBaseValue();
-            double sumAdd = base + weaponSpeedMod;
-            double sumMultBase = 0.0;
-            double multTotal = 1.0;
-
-            for (AttributeModifier mod : attr.getModifiers()) {
-                String path = mod.id().getPath();
-                if (mod.id().equals(Item.BASE_ATTACK_SPEED_ID) || path.contains("base_attack_") || path.contains("weapon") || path.contains("mainhand") || path.contains("tool") || path.startsWith("preset_") || path.startsWith("bonding_")) {
-                    continue;
-                }
-                switch (mod.operation()) {
-                    case ADD_VALUE -> sumAdd += mod.amount();
-                    case ADD_MULTIPLIED_BASE -> sumMultBase += mod.amount();
-                    case ADD_MULTIPLIED_TOTAL -> multTotal *= (1.0 + mod.amount());
-                }
-            }
-            speed = (float) (sumAdd * (1.0 + sumMultBase) * multTotal);
-        }
-
-        if (player.isInWater()) {
-            boolean ignorePenalty = player.hasEffect(MobEffects.CONDUIT_POWER);
-            if (!ignorePenalty) {
-                try {
-                    var aqua = getEnchantmentHolder(player.level(), "aqua_affinity");
-                    var depth = getEnchantmentHolder(player.level(), "depth_strider");
-                    for (ItemStack armor : player.getArmorSlots()) {
-                        if (armor.getEnchantmentLevel(aqua) > 0 || armor.getEnchantmentLevel(depth) > 0) {
-                            ignorePenalty = true;
-                            break;
-                        }
-                    }
-                } catch (Exception ignored) {}
-            }
-            if (!ignorePenalty) {
-                speed *= 0.6f;
-            }
-        } else if (player.isInLava()) {
-            speed *= 0.3f;
-        }
-
-        return speed;
-    }
-
-    public static float getBaseAttackDamage(ItemStack item, Player player) {
-        if (item == null || player == null) return 0;
-
-        AttributeInstance attr = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (attr == null) return 0f;
-
-        if (ItemStack.isSameItemSameComponents(item, player.getMainHandItem())) {
-            return (float) attr.getValue();
-        }
-
-        double weaponDmgMod = item.getAttributeModifiers().modifiers().stream()
-                .filter(entry -> entry.attribute() == Attributes.ATTACK_DAMAGE)
-                .map(entry -> entry.modifier().amount())
-                .findFirst()
-                .orElse(0.0);
-
-        if (weaponDmgMod <= 0.0) {
-            return 0f;
-        }
-
-        double base = attr.getBaseValue();
-        double sumAddValue = base + weaponDmgMod;
-        double sumMultiplyBase = 0.0;
-        double multTotal = 1.0;
-
-        for (AttributeModifier mod : attr.getModifiers()) {
-            String path = mod.id().getPath();
-            if (mod.id().equals(Item.BASE_ATTACK_DAMAGE_ID) || path.contains("base_attack_") || path.contains("weapon") || path.contains("mainhand") || path.contains("tool") || path.startsWith("preset_") || path.startsWith("bonding_")) {
-                continue;
-            }
-            switch (mod.operation()) {
-                case ADD_VALUE -> sumAddValue += mod.amount();
-                case ADD_MULTIPLIED_BASE -> sumMultiplyBase += mod.amount();
-                case ADD_MULTIPLIED_TOTAL -> multTotal *= (1.0 + mod.amount());
-            }
-        }
-
-        return (float) (sumAddValue * (1.0 + sumMultiplyBase) * multTotal);
-    }
-
-    // Utility
-
-    public static String getRegistryName(ItemStack itemStack) {
-        if (itemStack == null || itemStack.isEmpty()) return "unknown_item";
-
-        return itemStack.getItem().toString().toLowerCase();
-    }
-
-    public static WeaponMaterial getWeaponMaterial(ItemStack itemStack) {
-        if (itemStack == null || itemStack.isEmpty()) return WeaponMaterial.METAL;
-        
-        if (itemStack.is(ItemTags.PLANKS) || itemStack.is(ItemTags.LOGS) || itemStack.is(ItemTags.WOODEN_BUTTONS) || itemStack.is(ItemTags.WOODEN_DOORS) || itemStack.is(ItemTags.WOODEN_FENCES) || itemStack.is(ItemTags.WOODEN_PRESSURE_PLATES) || itemStack.is(ItemTags.WOODEN_SLABS) || itemStack.is(ItemTags.WOODEN_STAIRS) || itemStack.is(ItemTags.WOODEN_TRAPDOORS)) {
-            return WeaponMaterial.WOOD;
-        }
-
-        if (itemStack.getItem() instanceof TieredItem tieredItem) {
-            if (tieredItem.getTier() == Tiers.WOOD) {
-                return WeaponMaterial.WOOD;
-            }
-        }
-
-        if (itemStack.getTags().anyMatch(tag -> tag.location().getPath().contains("wooden") || tag.location().getPath().contains("wood"))) {
-            return WeaponMaterial.WOOD;
-        }
-
-        if (getRegistryName(itemStack).contains("wood")) {
-            return WeaponMaterial.WOOD;
-        }
-
-        return WeaponMaterial.METAL;
-    }
-}
+package net.dndats.hackersandslashers.utils.helper;
+
+import net.dndats.hackersandslashers.HackersAndSlashers;
+
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
+
+import net.dndats.hackersandslashers.common.data.WeaponStatsData;
+
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
+
+import net.dndats.hackersandslashers.common.setup.ModDataComponents;
+
+import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
+
+import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
+
+import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
+
+import net.dndats.hackersandslashers.scripting.enums.WeaponMaterial;
+
+import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
+
+import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
+
+import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
+
+import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+
+import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
+
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+
+import net.dndats.hackersandslashers.impl.manager.DamageManager;
+
+import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
+
+import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
+
+import net.minecraft.core.BlockPos;
+
+import net.minecraft.core.Holder;
+
+import net.minecraft.core.Registry;
+
+import net.minecraft.core.component.DataComponents;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+
+import net.minecraft.core.registries.Registries;
+
+import net.minecraft.resources.ResourceKey;
+
+import net.minecraft.resources.ResourceLocation;
+
+import net.minecraft.server.level.ServerLevel;
+
+import net.minecraft.world.item.Item;
+
+import net.minecraft.sounds.SoundEvent;
+
+import net.minecraft.sounds.SoundSource;
+
+import net.minecraft.tags.ItemTags;
+
+import net.minecraft.tags.TagKey;
+
+import net.minecraft.world.effect.MobEffects;
+
+import net.minecraft.world.entity.LivingEntity;
+
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+import net.minecraft.world.entity.player.Player;
+
+import net.minecraft.world.item.ItemStack;
+
+import net.minecraft.world.item.ProjectileWeaponItem;
+
+import net.minecraft.world.item.ShieldItem;
+
+import net.minecraft.world.item.SwordItem;
+
+import net.minecraft.world.item.TieredItem;
+
+import net.minecraft.world.item.Tiers;
+
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+
+import net.minecraft.world.item.enchantment.Enchantment;
+
+import net.minecraft.world.level.Level;
+
+import net.minecraft.world.level.LevelAccessor;
+
+import net.neoforged.fml.loading.FMLEnvironment;
+
+import java.util.Objects;
+
+import java.util.Map;
+
+import java.util.concurrent.ConcurrentHashMap;
+
+public class ItemHelper {
+
+    // Damage Methods
+
+    public static void damageBlockWeapon(LivingEntity livingEntity, int amount) {
+
+        if (livingEntity == null) return;
+
+        ItemStack mainHand = livingEntity.getMainHandItem();
+
+        ItemStack offHand = livingEntity.getOffhandItem();
+
+        if (mainHand.getItem() instanceof SwordItem && offHand.getItem() instanceof SwordItem) {
+
+            damageAndDistribute(livingEntity.level(), mainHand, offHand, amount);
+
+        } else {
+
+            damage(livingEntity.level(), mainHand, amount);
+
+        }
+
+    }
+
+    private static void damage(LevelAccessor world, ItemStack item, int amount) {
+
+        if (isNullOrInvalid(world, item)) return;
+
+        if (world instanceof ServerLevel level) {
+
+            SoundEvent breakSound = item.getBreakingSound();
+
+            item.hurtAndBreak(amount, level, null, stackProvider -> {});
+
+            level.playSound(null, BlockPos.ZERO, breakSound, SoundSource.PLAYERS, 1.0f, 1.0f);
+
+        }
+
+    }
+
+    private static void damageAndDistribute(LevelAccessor world, ItemStack item1, ItemStack item2, int amount) {
+
+        if (isNullOrInvalid(world, item1) || isNullOrInvalid(world, item2)) return;
+
+        if (world instanceof ServerLevel level) {
+
+            int halfAmount = amount / 2;
+
+            item1.hurtAndBreak(halfAmount, level, null, stackProvider -> {});
+
+            item2.hurtAndBreak(halfAmount, level, null, stackProvider -> {});
+
+        }
+
+    }
+
+    private static boolean isNullOrInvalid(LevelAccessor world, ItemStack item) {
+
+        return world == null || item == null || item.isEmpty();
+
+    }
+
+    // Item Checks
+
+    public static boolean isHoldingParryItem(Player player) {
+
+        if (player == null) return false;
+
+        return isParryItem(player.getMainHandItem());
+
+    }
+
+    /**
+
+     * Returns true if the player is holding any item that can participate in the combo system.
+
+     * This includes parry items (weapons) in the main hand, or any MULTI_HANDED item with a moveset in either hand.
+
+     */
+
+    public static boolean isHoldingCombatItem(Player player) {
+
+        if (player == null) return false;
+
+        if (isParryItem(player.getMainHandItem())) return true;
+
+        // Check if mainhand has a moveset
+
+        CombatItem mainOverride = resolveScriptStats(player.getMainHandItem());
+
+        if (mainOverride != null && mainOverride.moveset != null && !mainOverride.moveset.actions.isEmpty()) return true;
+
+        // Check if offhand is MULTI_HANDED with a moveset
+
+        CombatItem offOverride = resolveScriptStats(player.getOffhandItem());
+
+        if (offOverride != null && offOverride.handedness == WeaponHandedness.MULTI_HANDED
+
+                && offOverride.moveset != null && !offOverride.moveset.actions.isEmpty()) return true;
+
+        return false;
+
+    }
+
+    // HANDLES DATA-DRIVEN WEAPON TYPE
+
+    private static final Map<Item, CombatItem> RESOLVED_SCRIPTS_CACHE = new ConcurrentHashMap<>();
+
+    public static void clearScriptCache() {
+
+        RESOLVED_SCRIPTS_CACHE.clear();
+
+    }
+
+    /**
+
+     * @deprecated Use {@link #clearScriptCache()} instead.
+
+     */
+
+    @Deprecated
+
+    public static void clearPresetCache() {
+
+        clearScriptCache();
+
+    }
+
+    public static CombatItem resolveScriptStats(ItemStack stack) {
+
+        return resolveScriptStats(stack, null);
+
+    }
+
+    /**
+
+     * @deprecated Use {@link #resolveScriptStats(ItemStack)} instead.
+
+     */
+
+    @Deprecated
+
+    public static CombatItem resolvePresetStats(ItemStack stack) {
+
+        return resolveScriptStats(stack);
+
+    }
+
+    /**
+
+     * @deprecated Use {@link #resolveScriptStats(ItemStack, Player)} instead.
+
+     */
+
+    @Deprecated
+
+    public static CombatItem resolvePresetStats(ItemStack stack, Player player) {
+
+        return resolveScriptStats(stack, player);
+
+    }
+
+    public static CombatItem resolveScriptStats(ItemStack stack, Player player) {
+
+        if (stack.isEmpty()) {
+
+            return getFightStyleOverride(player);
+
+        }
+
+        Item item = stack.getItem();
+
+        CombatItem cached = RESOLVED_SCRIPTS_CACHE.get(item);
+
+        if (cached != null) return cached;
+
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+
+        CombatItem specific = CombatItemLoader.INSTANCE.getOverride(id);
+
+        if (specific == null) {
+
+            for (CombatItem override : CombatItemLoader.INSTANCE.overrides.values()) {
+
+                if (override.target != null && override.target.contains(id.toString())) {
+
+                    specific = override;
+
+                    break;
+
+                }
+
+            }
+
+        }
+
+        if (specific == null) {
+
+            for (CombatItem override : CombatItemLoader.INSTANCE.overrides.values()) {
+
+                if (override.target != null) {
+
+                    for (String t : override.target) {
+
+                        if (t.startsWith("#")) {
+
+                            TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(t.substring(1)));
+
+                            if (stack.is(tagKey)) {
+
+                                specific = override;
+
+                                break;
+
+                            }
+
+                        }
+
+                    }
+
+                }
+
+                if (specific != null) break;
+
+            }
+
+        }
+
+        if (specific == null && !isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack)) {
+
+            return null;
+
+        }
+
+        WeaponStyle style = null;
+
+        if (specific != null && specific.weaponStyle != null) {
+
+            style = specific.weaponStyle;
+
+        } else {
+
+            style = WeaponStyle.identify(stack);
+
+        }
+
+        ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
+
+        CombatItem defaultItem = CombatItemLoader.INSTANCE.getOverride(styleId);
+
+        CombatItem finalStats;
+        if (specific != null && defaultItem != null) {
+            finalStats = specific.mergeWith(defaultItem);
+        } else if (specific != null) {
+            finalStats = specific;
+        } else {
+            finalStats = defaultItem;
+        }
+
+        ResourceLocation fightStyleId = null;
+        if (finalStats != null && finalStats.fightstyle != null && !finalStats.fightstyle.isBlank()) {
+            fightStyleId = finalStats.fightstyle.contains(":")
+                    ? ResourceLocation.parse(finalStats.fightstyle)
+                    : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, finalStats.fightstyle);
+        } else if (style != null && style.getPresetJsonName() != null) {
+            fightStyleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
+        }
+
+        if (fightStyleId != null) {
+            FightStyle fightStyle = FightStyleLoader.INSTANCE.getStyle(fightStyleId);
+            if (fightStyle != null) {
+                if (finalStats == null) {
+                    finalStats = fightStyle.toCombatItem();
+                } else {
+                    if (finalStats.stances == null) {
+                        finalStats.stances = fightStyle.stances;
+                    } else if (fightStyle.stances != null) {
+                        finalStats.stances = finalStats.stances.mergeWith(fightStyle.stances);
+                    }
+
+                    if (finalStats.moveset == null || finalStats.moveset.actions.isEmpty()) {
+                        finalStats.moveset = fightStyle.moveset;
+                    } else if (fightStyle.moveset != null) {
+                        finalStats.moveset = finalStats.moveset.mergeWith(fightStyle.moveset);
+                    }
+
+                    if (finalStats.weaponCategory == null && fightStyle.weaponCategory != null) {
+                        finalStats.weaponCategory = fightStyle.weaponCategory;
+                    }
+                    if (finalStats.handedness == null && fightStyle.handedness != null) {
+                        finalStats.handedness = fightStyle.handedness;
+                    }
+                }
+            }
+        }
+
+        if (finalStats != null) {
+            RESOLVED_SCRIPTS_CACHE.put(item, finalStats);
+        }
+        return finalStats;
+
+    }
+
+    private static CombatItem getFightStyleOverride(Player player) {
+
+        if (player == null && FMLEnvironment.dist.isClient()) {
+
+            player = ClientUtils.getClientPlayer();
+
+        }
+
+        FightStyle activeStyle = null;
+
+        if (player != null) {
+
+            for (FightStyle style : FightStyleLoader.INSTANCE.fightStyles.values()) {
+
+                for (String trigger : style.triggerItems) {
+
+                    if (trigger.startsWith("#")) {
+
+                        TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(trigger.substring(1)));
+
+                        for (ItemStack armor : player.getArmorSlots()) {
+
+                            if (armor.is(tagKey)) {
+
+                                if (activeStyle == null || style.priority > activeStyle.priority) {
+
+                                    activeStyle = style;
+
+                                }
+
+                            }
+
+                        }
+
+                    } else {
+
+                        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(trigger));
+
+                        for (ItemStack armor : player.getArmorSlots()) {
+
+                            if (armor.getItem() == item) {
+
+                                if (activeStyle == null || style.priority > activeStyle.priority) {
+
+                                    activeStyle = style;
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+
+        if (activeStyle != null) {
+
+            return activeStyle.toOverride();
+
+        }
+
+        ResourceLocation defaultId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "punches");
+
+        FightStyle defaultStyle = FightStyleLoader.INSTANCE.getStyle(defaultId);
+
+        if (defaultStyle != null) {
+
+            return defaultStyle.toOverride();
+
+        }
+
+        return null;
+
+    }
+
+    public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {
+
+        if (stack1.isEmpty() && stack2.isEmpty()) return true;
+
+        if (stack1.isEmpty() || stack2.isEmpty()) return false;
+
+        return WeaponStyle.identify(stack1).equals(WeaponStyle.identify(stack2));
+
+    }
+
+    public static WeaponHandedness getHandedness(ItemStack stack) {
+
+        if (stack.isEmpty()) return WeaponHandedness.ONE_HANDED;
+
+        CombatItem stats = resolveScriptStats(stack);
+
+        if (stats != null && stats.handedness != null) {
+
+            return stats.handedness;
+
+        }
+
+        return WeaponHandedness.ONE_HANDED;
+
+    }
+
+    public static WeaponWeight getWeaponWeight(Player player, ItemStack itemStack) {
+
+        if (ItemHelper.getAttackSpeed(itemStack, player) >= 2.25) {
+
+            return WeaponWeight.LIGHT;
+
+        }
+
+        if (ItemHelper.getAttackSpeed(itemStack, player) >= 1.5) {
+
+            return WeaponWeight.MEDIUM;
+
+        }
+
+        if (ItemHelper.getAttackSpeed(itemStack, player) < 1.5) {
+
+            return WeaponWeight.HEAVY;
+
+        }
+
+        return WeaponWeight.MEDIUM;
+
+    }
+
+    public static boolean isRangedWeapon(ItemStack item) {
+
+        if (item == null || item.isEmpty()) return false;
+
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+
+        CombatItem override = CombatItemLoader.INSTANCE.getOverride(id);
+
+        if (override != null && override.weaponCategory != null) {
+
+            return override.weaponCategory.equals(WeaponCategory.RANGED);
+
+        }
+
+        WeaponStyle style = WeaponStyle.identify(item);
+
+        if (style == WeaponStyle.BOW || style == WeaponStyle.CROSSBOW) {
+
+            return true;
+
+        }
+
+        return item.getItem() instanceof ProjectileWeaponItem;
+
+    }
+
+    public static boolean isShield(ItemStack item) {
+
+        if (item == null || item.isEmpty()) return false;
+
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+
+        CombatItem override = CombatItemLoader.INSTANCE.getOverride(id);
+
+        if (override != null && override.weaponStyle != null) {
+
+            return override.weaponStyle.equals(WeaponStyle.SHIELD);
+
+        }
+
+        return WeaponStyle.identify(item).equals(WeaponStyle.SHIELD) || item.getItem() instanceof ShieldItem;
+
+    }
+
+    public static boolean isMeleeWeapon(ItemStack item) {
+
+        if (item == null || item.isEmpty()) {
+
+            return false;
+
+        }
+
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+
+        CombatItem override = CombatItemLoader.INSTANCE.getOverride(id);
+
+        if (override != null && override.weaponCategory != null) {
+
+            return override.weaponCategory.equals(WeaponCategory.MELEE);
+
+        }
+
+        WeaponStyle style = WeaponStyle.identify(item);
+
+        if (style != WeaponStyle.UNKNOWN && !style.equals(WeaponStyle.BOW) && !style.equals(WeaponStyle.CROSSBOW) && !style.equals(WeaponStyle.SHIELD)) {
+
+            return true;
+
+        }
+
+        if (getItemCategory(item).equals(ItemCategory.WEAPON) || getItemCategory(item).equals(ItemCategory.WEAPON_TOOL)) {
+
+            return true;
+
+        }
+
+        ItemAttributeModifiers modifiers = item.get(DataComponents.ATTRIBUTE_MODIFIERS);
+
+        if (modifiers != null) {
+
+            return modifiers.modifiers().stream().anyMatch(entry ->
+
+                    entry.attribute().equals(Attributes.ATTACK_SPEED) || entry.attribute().equals(Attributes.ATTACK_DAMAGE)
+
+            );
+
+        }
+
+        return false;
+
+    }
+
+    public static ItemCategory getItemCategory(ItemStack itemStack) {
+
+        boolean isSword = itemStack.is(ItemTags.SWORD_ENCHANTABLE);
+
+        boolean isMace = itemStack.is(ItemTags.MACE_ENCHANTABLE);
+
+        boolean isTrident = itemStack.is(ItemTags.TRIDENT_ENCHANTABLE);
+
+        boolean isAxe = itemStack.is(ItemTags.AXES);
+
+        boolean isKnife = itemStack.getTags().anyMatch(tag -> tag.location().getPath().contains("knife"));
+
+//        boolean isPickaxe = itemStack.is(ItemTags.,PICKAXES);
+
+//        boolean isShovel = itemStack.is(ItemTags.SHOVELS);
+
+        if (isSword || isMace || isTrident) return ItemCategory.WEAPON;
+
+        else if (isAxe || isKnife) return ItemCategory.WEAPON_TOOL;
+
+        else return ItemCategory.TOOL;
+
+    }
+
+    public static Holder<Enchantment> getEnchantmentHolder(Level level, String enchantmentName) {
+
+        Registry<Enchantment> enchantmentRegistry = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+
+        ResourceKey<Enchantment> enchantmentKey = ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse(enchantmentName));
+
+        return enchantmentRegistry.getHolderOrThrow(enchantmentKey);
+
+    }
+
+        public static boolean isParryItem(ItemStack item) {
+
+        CombatItem override = resolveScriptStats(item);
+
+        if (override != null && override.stances != null) {
+
+            return override.stances.onParry != null;
+
+        }
+
+        return false;
+
+    }
+
+    // Attribute Getters
+
+    public static WeaponStatsData getOrCalculateWeaponStats(ItemStack stack, Player player) {
+
+        boolean isClient = player != null && player.level().isClientSide();
+
+        if (stack.has(ModDataComponents.WEAPON_STATS.get())) {
+
+            return stack.get(ModDataComponents.WEAPON_STATS.get());
+
+        }
+
+        CombatItem override = resolveScriptStats(stack);
+
+        float range = 1.0f;
+
+        if (override != null) {
+
+            if (override.hitboxData != null && override.hitboxData.rangeMultiplier != null) {
+
+                range = override.hitboxData.rangeMultiplier;
+
+            } else if (override.weaponAttributes != null && override.weaponAttributes.attackRange != null) {
+
+                range = override.weaponAttributes.attackRange;
+
+            }
+
+        }
+
+        float crit = 0.0f;
+
+        float armPen = 0.0f;
+
+        float lethality = 0.0f;
+
+        if (override != null) {
+
+            Double c = override.getAttributeAmount(ModAttributes.CRITICAL_MULTIPLIER.getId());
+
+            if (c != null) crit = c.floatValue();
+
+            Double a = override.getAttributeAmount(ModAttributes.ARMOR_PENETRATION.getId());
+
+            if (a != null) armPen = a.floatValue();
+
+            Double l = override.getAttributeAmount(ModAttributes.LETHALITY.getId());
+
+            if (l != null) lethality = l.floatValue();
+
+        }
+
+        WeaponStatsData newData = new WeaponStatsData(range, crit, armPen, lethality);
+
+        if (!isClient) {
+
+            stack.set(ModDataComponents.WEAPON_STATS.get(), newData);
+
+        }
+
+        return newData;
+
+    }
+
+    public static StancesData getStances(ItemStack stack) {
+
+        CombatItem preset = resolveScriptStats(stack);
+
+        if (preset != null && preset.stances != null) {
+
+            return preset.stances;
+
+        }
+
+        return null;
+
+    }
+
+    public static float getAttackSpeed(ItemStack item, Player player) {
+
+        if (item == null || player == null) return 0;
+
+        AttributeInstance attr = player.getAttribute(Attributes.ATTACK_SPEED);
+
+        if (attr == null) return 1.0f;
+
+        float speed;
+
+        if (ItemStack.isSameItemSameComponents(item, player.getMainHandItem())) {
+
+            speed = (float) attr.getValue();
+
+        } else {
+
+            double weaponSpeedMod = item.getAttributeModifiers().modifiers().stream()
+
+                    .filter(entry -> entry.attribute() == Attributes.ATTACK_SPEED)
+
+                    .map(entry -> entry.modifier().amount())
+
+                    .findFirst()
+
+                    .orElse(0.0);
+
+            double base = attr.getBaseValue();
+
+            double sumAdd = base + weaponSpeedMod;
+
+            double sumMultBase = 0.0;
+
+            double multTotal = 1.0;
+
+            for (AttributeModifier mod : attr.getModifiers()) {
+
+                String path = mod.id().getPath();
+
+                if (mod.id().equals(Item.BASE_ATTACK_SPEED_ID) || path.contains("base_attack_") || path.contains("weapon") || path.contains("mainhand") || path.contains("tool") || path.startsWith("preset_") || path.startsWith("bonding_")) {
+
+                    continue;
+
+                }
+
+                switch (mod.operation()) {
+
+                    case ADD_VALUE -> sumAdd += mod.amount();
+
+                    case ADD_MULTIPLIED_BASE -> sumMultBase += mod.amount();
+
+                    case ADD_MULTIPLIED_TOTAL -> multTotal *= (1.0 + mod.amount());
+
+                }
+
+            }
+
+            speed = (float) (sumAdd * (1.0 + sumMultBase) * multTotal);
+
+        }
+
+        if (player.isInWater()) {
+
+            boolean ignorePenalty = player.hasEffect(MobEffects.CONDUIT_POWER);
+
+            if (!ignorePenalty) {
+
+                try {
+
+                    var aqua = getEnchantmentHolder(player.level(), "aqua_affinity");
+
+                    var depth = getEnchantmentHolder(player.level(), "depth_strider");
+
+                    for (ItemStack armor : player.getArmorSlots()) {
+
+                        if (armor.getEnchantmentLevel(aqua) > 0 || armor.getEnchantmentLevel(depth) > 0) {
+
+                            ignorePenalty = true;
+
+                            break;
+
+                        }
+
+                    }
+
+                } catch (Exception ignored) {}
+
+            }
+
+            if (!ignorePenalty) {
+
+                speed *= 0.6f;
+
+            }
+
+        } else if (player.isInLava()) {
+
+            speed *= 0.3f;
+
+        }
+
+        return speed;
+
+    }
+
+    public static float getBaseAttackDamage(ItemStack item, Player player) {
+
+        if (item == null || player == null) return 0;
+
+        AttributeInstance attr = player.getAttribute(Attributes.ATTACK_DAMAGE);
+
+        if (attr == null) return 0f;
+
+        if (ItemStack.isSameItemSameComponents(item, player.getMainHandItem())) {
+
+            return (float) attr.getValue();
+
+        }
+
+        double weaponDmgMod = item.getAttributeModifiers().modifiers().stream()
+
+                .filter(entry -> entry.attribute() == Attributes.ATTACK_DAMAGE)
+
+                .map(entry -> entry.modifier().amount())
+
+                .findFirst()
+
+                .orElse(0.0);
+
+        if (weaponDmgMod <= 0.0) {
+
+            return 0f;
+
+        }
+
+        double base = attr.getBaseValue();
+
+        double sumAddValue = base + weaponDmgMod;
+
+        double sumMultiplyBase = 0.0;
+
+        double multTotal = 1.0;
+
+        for (AttributeModifier mod : attr.getModifiers()) {
+
+            String path = mod.id().getPath();
+
+            if (mod.id().equals(Item.BASE_ATTACK_DAMAGE_ID) || path.contains("base_attack_") || path.contains("weapon") || path.contains("mainhand") || path.contains("tool") || path.startsWith("preset_") || path.startsWith("bonding_")) {
+
+                continue;
+
+            }
+
+            switch (mod.operation()) {
+
+                case ADD_VALUE -> sumAddValue += mod.amount();
+
+                case ADD_MULTIPLIED_BASE -> sumMultiplyBase += mod.amount();
+
+                case ADD_MULTIPLIED_TOTAL -> multTotal *= (1.0 + mod.amount());
+
+            }
+
+        }
+
+        return (float) (sumAddValue * (1.0 + sumMultiplyBase) * multTotal);
+
+    }
+
+    // Utility
+
+    public static String getRegistryName(ItemStack itemStack) {
+
+        if (itemStack == null || itemStack.isEmpty()) return "unknown_item";
+
+        return itemStack.getItem().toString().toLowerCase();
+
+    }
+
+    public static WeaponMaterial getWeaponMaterial(ItemStack itemStack) {
+
+        if (itemStack == null || itemStack.isEmpty()) return WeaponMaterial.METAL;
+
+        if (itemStack.is(ItemTags.PLANKS) || itemStack.is(ItemTags.LOGS) || itemStack.is(ItemTags.WOODEN_BUTTONS) || itemStack.is(ItemTags.WOODEN_DOORS) || itemStack.is(ItemTags.WOODEN_FENCES) || itemStack.is(ItemTags.WOODEN_PRESSURE_PLATES) || itemStack.is(ItemTags.WOODEN_SLABS) || itemStack.is(ItemTags.WOODEN_STAIRS) || itemStack.is(ItemTags.WOODEN_TRAPDOORS)) {
+
+            return WeaponMaterial.WOOD;
+
+        }
+
+        if (itemStack.getItem() instanceof TieredItem tieredItem) {
+
+            if (tieredItem.getTier() == Tiers.WOOD) {
+
+                return WeaponMaterial.WOOD;
+
+            }
+
+        }
+
+        if (itemStack.getTags().anyMatch(tag -> tag.location().getPath().contains("wooden") || tag.location().getPath().contains("wood"))) {
+
+            return WeaponMaterial.WOOD;
+
+        }
+
+        if (getRegistryName(itemStack).contains("wood")) {
+
+            return WeaponMaterial.WOOD;
+
+        }
+
+        return WeaponMaterial.METAL;
+
+    }
+
+}
+

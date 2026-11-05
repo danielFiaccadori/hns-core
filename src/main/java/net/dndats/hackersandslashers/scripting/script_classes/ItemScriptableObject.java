@@ -22,13 +22,13 @@ public abstract class ItemScriptableObject extends ScriptableObject {
     /**
      * Represents an attribute modifier entry defined in item scripts or augments.
      */
-    public static class PresetAttributeModifier {
+    public static class ScriptAttributeModifier {
         public ResourceLocation attribute;
         public double amount;
         public AttributeModifier.Operation operation = AttributeModifier.Operation.ADD_VALUE;
         public EquipmentSlotGroup slot = EquipmentSlotGroup.MAINHAND;
 
-        public PresetAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
+        public ScriptAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
             this.attribute = attribute;
             this.amount = amount;
             this.operation = operation;
@@ -40,18 +40,18 @@ public abstract class ItemScriptableObject extends ScriptableObject {
          *
          * @param key     The attribute ResourceLocation string.
          * @param element The JsonElement defining value or full object.
-         * @return The parsed PresetAttributeModifier, or null if invalid.
+         * @return The parsed ScriptAttributeModifier, or null if invalid.
          */
-        public static PresetAttributeModifier fromJson(String key, JsonElement element) {
+        public static ScriptAttributeModifier fromJson(String key, JsonElement element) {
             ResourceLocation attrId = ResourceLocation.parse(key);
             if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
-                return new PresetAttributeModifier(attrId, element.getAsDouble(), AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND);
+                return new ScriptAttributeModifier(attrId, element.getAsDouble(), AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND);
             } else if (element.isJsonObject()) {
                 JsonObject obj = element.getAsJsonObject();
                 double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
                 AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
                 EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
-                return new PresetAttributeModifier(attrId, amount, op, slot);
+                return new ScriptAttributeModifier(attrId, amount, op, slot);
             }
             return null;
         }
@@ -60,15 +60,15 @@ public abstract class ItemScriptableObject extends ScriptableObject {
          * Deserializes a modifier from a standard JsonObject.
          *
          * @param obj The JsonObject containing attribute, amount, operation, and slot.
-         * @return The parsed PresetAttributeModifier, or null if invalid.
+         * @return The parsed ScriptAttributeModifier, or null if invalid.
          */
-        public static PresetAttributeModifier fromJson(JsonObject obj) {
+        public static ScriptAttributeModifier fromJson(JsonObject obj) {
             if (!obj.has("attribute")) return null;
             ResourceLocation attrId = ResourceLocation.parse(obj.get("attribute").getAsString());
             double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
             AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
             EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
-            return new PresetAttributeModifier(attrId, amount, op, slot);
+            return new ScriptAttributeModifier(attrId, amount, op, slot);
         }
 
         /**
@@ -105,6 +105,26 @@ public abstract class ItemScriptableObject extends ScriptableObject {
                 case "any" -> EquipmentSlotGroup.ANY;
                 default -> EquipmentSlotGroup.MAINHAND;
             };
+        }
+    }
+
+    /**
+     * @deprecated Legacy alias for {@link ScriptAttributeModifier}.
+     */
+    @Deprecated
+    public static class PresetAttributeModifier extends ScriptAttributeModifier {
+        public PresetAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
+            super(attribute, amount, operation, slot);
+        }
+
+        public static PresetAttributeModifier fromJson(String key, JsonElement element) {
+            ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(key, element);
+            return mod != null ? new PresetAttributeModifier(mod.attribute, mod.amount, mod.operation, mod.slot) : null;
+        }
+
+        public static PresetAttributeModifier fromJson(JsonObject obj) {
+            ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(obj);
+            return mod != null ? new PresetAttributeModifier(mod.attribute, mod.amount, mod.operation, mod.slot) : null;
         }
     }
 
@@ -169,7 +189,7 @@ public abstract class ItemScriptableObject extends ScriptableObject {
     }
 
     public ItemCategory itemCategory = ItemCategory.WEAPON;
-    public List<PresetAttributeModifier> attributes = new ArrayList<>();
+    public List<ScriptAttributeModifier> attributes = new ArrayList<>();
     public TooltipData tooltipData = null;
 
     public ItemScriptableObject() {
@@ -190,7 +210,7 @@ public abstract class ItemScriptableObject extends ScriptableObject {
         if (attrId == null) {
             return null;
         }
-        for (PresetAttributeModifier mod : attributes) {
+        for (ScriptAttributeModifier mod : attributes) {
             if (attrId.equals(mod.attribute)) {
                 return mod.amount;
             }
@@ -203,7 +223,7 @@ public abstract class ItemScriptableObject extends ScriptableObject {
      *
      * @return List of attribute modifiers.
      */
-    public List<PresetAttributeModifier> attributes() {
+    public List<ScriptAttributeModifier> attributes() {
         return this.attributes;
     }
 
@@ -229,7 +249,7 @@ public abstract class ItemScriptableObject extends ScriptableObject {
         if (attrElem.isJsonArray()) {
             for (JsonElement elem : attrElem.getAsJsonArray()) {
                 if (elem.isJsonObject()) {
-                    PresetAttributeModifier mod = PresetAttributeModifier.fromJson(elem.getAsJsonObject());
+                    ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(elem.getAsJsonObject());
                     if (mod != null) {
                         this.attributes.add(mod);
                     }
@@ -238,7 +258,7 @@ public abstract class ItemScriptableObject extends ScriptableObject {
         } else if (attrElem.isJsonObject()) {
             JsonObject attrObj = attrElem.getAsJsonObject();
             for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
-                PresetAttributeModifier mod = PresetAttributeModifier.fromJson(entry.getKey(), entry.getValue());
+                ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(entry.getKey(), entry.getValue());
                 if (mod != null) {
                     this.attributes.add(mod);
                 }

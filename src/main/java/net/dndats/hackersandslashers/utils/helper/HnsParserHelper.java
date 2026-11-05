@@ -101,6 +101,25 @@ public final class HnsParserHelper {
     }
 
     /**
+     * Extracts the simple filename without extension and without leading directories.
+     * For example, "weapons/fire_sword/katana.hns" -> "katana".
+     *
+     * @param path The resource path.
+     * @return The simple filename without directories or script extension.
+     */
+    public static String extractSimpleFileName(String path) {
+        if (path == null) {
+            return "";
+        }
+        String stripped = stripScriptExtension(path);
+        int lastSlash = stripped.lastIndexOf('/');
+        if (lastSlash != -1) {
+            return stripped.substring(lastSlash + 1);
+        }
+        return stripped;
+    }
+
+    /**
      * Converts an unquoted raw token into its appropriate Gson JsonElement
      * (boolean, null, integer, floating-point number, or unquoted string).
      *

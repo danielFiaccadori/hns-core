@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
@@ -33,7 +34,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, RuneDefinition> runes = new HashMap<>();
 
     public RuneDefinitionLoader() {
-        super("augments");
+        super("augments", "augment");
         loadBuiltinFallbackRunes();
     }
 
@@ -43,6 +44,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     private void loadBuiltinFallbackRunes() {
         preloadBuiltinEntry("runes/fire_rune", "fire_rune", AugmentType.RUNE);
         preloadBuiltinEntry("fragments/fury_fragment", "fury_fragment", AugmentType.FRAGMENT);
+        preloadBuiltinEntry("fragments/precision_fragment", "precision_fragment", AugmentType.FRAGMENT);
     }
 
     private void preloadBuiltinEntry(String subPath, String idName, AugmentType defaultType) {
@@ -53,13 +55,15 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
 
         if (rawStream != null) {
             try (InputStream stream = rawStream) {
-                JsonObject json = HnsExtensionInterpreter.interpret(stream, idName);
-                if (json != null) {
+                ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(stream, idName);
+                if (parsed != null) {
+                    JsonObject json = parsed.rootObject();
                     if (!json.has("type")) {
                         json.addProperty("type", defaultType.name());
                     }
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idName);
                     RuneDefinition def = RuneDefinition.fromJson(id, json);
+                    def.populateFromParsedScript(parsed);
 
                     String itemTex = def.itemTexture();
                     if (itemTex != null && !ResourceHelper.isBase64Image(itemTex)) {
@@ -83,17 +87,8 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                         }
                     }
 
-                    def = new RuneDefinition(
-                            def.id(),
-                            def.augmentType(),
-                            def.name(),
-                            def.colorModifier(),
-                            itemTex,
-                            decorator,
-                            def.tooltipAbilities(),
-                            def.attributes(),
-                            def.events()
-                    );
+                    def.setItemTexture(itemTex);
+                    def.setRuneTooltipNameDecorator(decorator);
                     runes.put(id, def);
                 }
             } catch (Exception e) {
@@ -160,6 +155,22 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                     String path = rawId.getPath();
                     AugmentType inferredType = AugmentType.RUNE;
 
+                    // 1. Check explicit type in script/json
+                    if (jsonObj.has("type")) {
+                        inferredType = AugmentType.fromString(jsonObj.get("type").getAsString());
+                    } else if (jsonObj.has("augment_type")) {
+                        inferredType = AugmentType.fromString(jsonObj.get("augment_type").getAsString());
+                    } else {
+                        // 2. Infer from parsed script source path or ID
+                        ParsedHnsScript parsed = getParsedScript(rawId);
+                        String source = parsed != null ? parsed.sourceName().toLowerCase() : path.toLowerCase();
+                        if (source.contains("fragment") || source.contains("shard")) {
+                            inferredType = AugmentType.FRAGMENT;
+                        } else {
+                            inferredType = AugmentType.RUNE;
+                        }
+                    }
+
                     if (path.startsWith("fragments/")) {
                         inferredType = AugmentType.FRAGMENT;
                         path = path.substring("fragments/".length());
@@ -177,6 +188,13 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
 
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(rawId.getNamespace(), path);
                     RuneDefinition def = RuneDefinition.fromJson(id, jsonObj);
+                    ParsedHnsScript parsed = getParsedScript(rawId);
+                    if (parsed == null) {
+                        parsed = getParsedScript(id);
+                    }
+                    if (parsed != null) {
+                        def.populateFromParsedScript(parsed);
+                    }
 
                     String itemTex = def.itemTexture();
                     if (itemTex != null && !ResourceHelper.isBase64Image(itemTex)) {
@@ -204,17 +222,8 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                         }
                     }
 
-                    def = new RuneDefinition(
-                            def.id(),
-                            def.augmentType(),
-                            def.name(),
-                            def.colorModifier(),
-                            itemTex,
-                            decorator,
-                            def.tooltipAbilities(),
-                            def.attributes(),
-                            def.events()
-                    );
+                    def.setItemTexture(itemTex);
+                    def.setRuneTooltipNameDecorator(decorator);
                     runes.put(id, def);
                 }
             } catch (Exception e) {
@@ -222,6 +231,11 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                         "JSON parsing error: " + e.getMessage(), "Check JSON syntax and field types.");
             }
         });
+
+        if (runes.isEmpty()) {
+            HackersAndSlashers.LOGGER.warn("No augment definitions found in datapacks; reloading built-in fallbacks.");
+            loadBuiltinFallbackRunes();
+        }
 
         HackersAndSlashers.LOGGER.info("Loaded {} augment definitions from datapacks", runes.size());
     }

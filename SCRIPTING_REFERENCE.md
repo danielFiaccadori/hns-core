@@ -11,8 +11,12 @@ Welcome to the definitive reference manual for creating and modifying combat con
 ## Table of Contents
 1. [Script Architecture Overview](#1-script-architecture-overview)
 2. [HnS Syntax Quick Reference](#2-hns-syntax-quick-reference)
+   - [Variable Types & Scoping Qualifiers](#21-variable-types--scoping-qualifiers)
+   - [Hybrid Storage Architecture](#22-hybrid-storage-architecture)
+   - [Procedural Statements & Control Flow](#23-procedural-statements--control-flow)
+   - [Operators & Comparators](#24-operators--comparators)
 3. [Root Script Classes (Definitions)](#3-root-script-classes-definitions)
-   - [CombatScript (`combat_scripts/`)](#31-combatscript)
+   - [CombatItem (`combat_items/`)](#31-combatitem)
    - [RuneDefinition / Augments (`augments/`)](#32-runedefinition-augments)
    - [FightStyle (`fightstyles/`)](#33-fightstyle)
    - [MoveDefinition (`moves/`)](#34-movedefinition)
@@ -24,7 +28,7 @@ Welcome to the definitive reference manual for creating and modifying combat con
    - [StancesData & StanceAnimation](#42-stancesdata--stanceanimation)
    - [WeaponHitboxData & Visuals](#43-weaponhitboxdata--visuals)
    - [SoundLayer](#44-soundlayer)
-   - [PresetAttributeModifier](#45-presetattributemodifier)
+   - [ScriptAttributeModifier](#45-scriptattributemodifier)
    - [ProgressionScalingData](#46-progressionscalingdata)
    - [WeaponHandlingData](#47-weaponhandlingdata)
    - [TrailLayer & SparkConfig](#48-traillayer--sparkconfig)
@@ -35,6 +39,10 @@ Welcome to the definitive reference manual for creating and modifying combat con
    - [Canonical Syntax & Aliases](#54-canonical-syntax--aliases)
 6. [Built-in Action Callbacks (Functions)](#6-built-in-action-callbacks-functions)
 7. [Comprehensive `.hns` Example](#7-comprehensive-hns-example)
+8. [Script Object System & Architecture](#8-script-object-system--architecture)
+   - [Declarative Root Objects & Validation](#81-declarative-root-objects--validation)
+   - [Object Hierarchy & Generic Capabilities](#82-object-hierarchy--generic-capabilities)
+   - [File Identifier Resolution & Error Handling](#83-file-identifier-resolution--error-handling)
 
 ---
 
@@ -57,12 +65,12 @@ classDiagram
     }
     class ItemScriptableObject {
         +ItemCategory itemCategory
-        +List~PresetAttributeModifier~ attributes
+        +List~ScriptAttributeModifier~ attributes
         +TooltipData tooltipData
         +getAttributeAmount(attrId)
         +tooltipAbilities()
     }
-    class CombatScript {
+    class CombatItem {
         +WeaponCategory weaponCategory
         +WeaponStyle weaponStyle
         +WeaponHandedness handedness
@@ -96,13 +104,13 @@ classDiagram
     ScriptableObject <|-- ItemScriptableObject
     ScriptableObject <|-- FightStyle
     ScriptableObject <|-- MobModifiersOverride
-    ItemScriptableObject <|-- CombatScript
+    ItemScriptableObject <|-- CombatItem
     ItemScriptableObject <|-- RuneDefinition
 ```
 
 | Script Domain | Datapack Directory | Java Loader | Domain Model Class | Superclass |
 |---|---|---|---|---|
-| **Combat Scripts / Presets** | `data/<namespace>/combat_scripts/` | `CombatScriptLoader` | `CombatScript` | `ItemScriptableObject` |
+| **Combat Items / Weapons** | `data/<namespace>/combat_items/` | `CombatItemLoader` | `CombatItem` | `ItemScriptableObject` |
 | **Augments (Runes / Fragments)** | `data/<namespace>/augments/runes/`<br>`data/<namespace>/augments/fragments/` | `RuneDefinitionLoader` | `RuneDefinition` | `ItemScriptableObject` |
 | **Combat Fight Styles** | `data/<namespace>/fightstyles/` | `FightStyleLoader` | `FightStyle` | `ScriptableObject` |
 | **Move Definitions** | `data/<namespace>/moves/` | `MoveDefinitionLoader` | `MoveDefinition` | Standalone Model |
@@ -114,26 +122,158 @@ classDiagram
 
 ## 2. HnS Syntax Quick Reference
 
-The `.hns` syntax is a clean, human-friendly format designed for rapid modding:
-- **Unquoted Keys:** `name = "Value"` instead of `"name": "Value"`
+The `.hns` syntax is a clean, human-friendly DSL format designed for rapid modding, dynamic scripting, and robust data-driven combat:
+- **Mandatory Root Object Block:** Every `.hns` file must declare exactly **one** root object block (`combat_item`, `augment`, `fightstyle`, `move`, `mob_modifiers`, `envelopment`, `trail`).
+  Files with no root object block or multiple blocks are safely rejected with `FancyLogger` diagnostics without crashing the game.
+- **Directory-Independent Loading:** `.hns` files can be placed in any directory under `data/<namespace>/`. The engine uses the declared root object type to identify the domain model, and the simple filename (without extension) defines its ResourceLocation ID (e.g. `data/mymod/weapons/fire_sword.hns` -> `mymod:fire_sword`).
+- **Unquoted Keys:** `name = "Value"` instead of `"name": "Value"`.
 - **Assignment Operators:** `=` and `:` are interchangeable.
-- **Block Notation:** Blocks can omit `=` before braces: `stances { ... }` or `events { ... }`
+- **Block Notation:** Blocks omit `=` before braces: `stances { ... }` or `events { ... }`.
 - **Dot-Path Concatenation:** `weaponAttributes.criticalMultiplier = 1.8` automatically merges into nested objects.
 - **Flexible Arrays:** Objects inside arrays do not require trailing commas between `{}` blocks.
 - **Comments:** Supports single-line comments (`//` or `#`) and multiline comments (`/* ... */`).
 
 ---
 
+### 2.1 Variable Types & Scoping Qualifiers
+
+HnS provides 4 explicit variable qualifiers defining memory lifespan, mutability, and persistence:
+
+| Declaration | Allowed Scope | Mutability & Lifecycle | Storage Target | Primary Use Case |
+|---|---|---|---|---|
+| **`static var`** | File root or inside `ScriptObject` | **Immutable constant**. Evaluated once at parse time. | Script definition object (`ScriptableObject.staticVariables`). Shared globally across instances. | Sound IDs, particle identifiers, fixed physics coefficients. |
+| **`local var`** | Inside `ScriptObject` or event blocks | **Mutable transient**. In-memory fast state. Resets when combat cadence finishes or item is unequipped. | Fast in-memory cache on the active `LivingEntity` (Player or Mob). | Combo step counters (`attack_index`), attack state flags, cooldown tickers. |
+| **`persistent var`** | Inside `ScriptObject` | **Mutable persistent**. Saved across game sessions, world reloads, deaths, and dimension changes. | **Item scripts:** active `ItemStack` custom data.<br>**Entity scripts:** `LivingEntity` data attachment. | Lifetime kill counts (`kill_count`), weapon mastery XP, soul charge, boss phase memory. |
+| **`var`** | Anywhere | **Inferred by scope**: Outside root block = `static var`. Inside root block = `local var`. | Contextual fallback (cannot implicitly create persistent vars). | Rapid scripting without manual qualifier overhead. |
+
+```hns
+// File-scope static constant
+static var hit_sound = "minecraft:item.firecharge.use"
+
+augment {
+    name = "&cFire Rune"
+
+    // Local transient variable: in-memory only (zero ItemStack NBT thrashing)
+    local var attack_index = 0
+
+    // Persistent variable: saved to the physical ItemStack
+    persistent var total_strikes = 0
+
+    // Inferred shorthand: becomes a local var
+    var max_combo = 3
+
+    events {
+        onAttackHit {
+            if attack_index < max_combo {
+                attack_index = attack_index + 1
+                playSound { sound = hit_sound }
+            } else {
+                attack_index = 0
+                total_strikes = total_strikes + 1
+                igniteTarget { duration = 4 }
+            }
+        }
+    }
+}
+```
+
+---
+
+### 2.2 Hybrid Storage Architecture
+
+To prevent multiplayer network desynchronization, packet bloat, and animation resets, HnS separates runtime memory targets:
+
+1. **Transient State (`local var`):**
+   - Lives in an in-memory session cache on the executing `LivingEntity` (Player, Zombie, Boss).
+   - **Why NOT write `local var` to `ItemStack`?** In Minecraft 1.21+, modifying an `ItemStack`'s components on every weapon swing sends inventory sync packets to the client, causing the hand to stutter or play re-equip bobbing animations. Caching `local var` in transient entity memory provides nanosecond-level access with zero network or disk overhead.
+   - Automatically cleaned up when the weapon is switched or combat disengages.
+
+2. **Persistent State (`persistent var`):**
+   - **For Item Scripts (`combat_item`, `augment`):** Persisted directly into the `ItemStack`'s Data Components (`CustomData`). If a weapon is dropped, placed in a chest, or traded with another player, its persistent progress (e.g., kill count, awakened rune charge) remains bound to that physical item.
+   - **For Entity Scripts (`mob_modifiers`, future Mob AI scripts):** Persisted into the `LivingEntity`'s NeoForge Data Attachment, saving alongside chunk world data.
+
+---
+
+### 2.3 Procedural Statements & Control Flow
+
+Event blocks inside `events { ... }` support dynamic procedural execution:
+
+#### Conditionals (`if`, `else if`, `else`)
+```hns
+events {
+    onAttackHit {
+        if attack_index == 1 {
+            playSound { sound = attack1, volume = 1.0, pitch = 1.0 }
+        } else if attack_index == 2 {
+            playSound { sound = attack2, volume = 1.0, pitch = 1.1 }
+        } else {
+            playSound { sound = attack3, volume = 1.2, pitch = 1.2 }
+            igniteTarget { duration = 4 }
+        }
+    }
+}
+```
+
+#### Safe Repetition Structures (SRS)
+HnS prevents accidental server lockups and infinite loops by strictly requiring explicit termination conditions in all repetition structures:
+- `repeatWhile <condition> { ... }`: Loop body executed while condition is true.
+- `onEveryInteraction { ... }` *(Optional)*: Secondary step executed on every iteration loop (analogous to step increments).
+- `stopWhen <condition>` *(Mandatory)*: Explicit safety brake condition. If met, breaks execution immediately.
+- **Safety Cap:** The engine enforces a hard upper ceiling of 1,000 iterations per tick; if exceeded, the loop terminates automatically and logs a diagnostic warning via `FancyLogger`.
+
+```hns
+events {
+    onAttackHit {
+        repeatWhile energy_remaining >= 10.0 {
+            energy_remaining = energy_remaining - 10.0
+            spawnParticle { particle = "minecraft:flame", count = 3 }
+        } onEveryInteraction {
+            playSound { sound = "minecraft:entity.blaze.shoot" }
+        } stopWhen target_health <= 0.0
+    }
+}
+```
+
+---
+
+### 2.4 Operators & Comparators
+
+#### Arithmetic Operators
+| Operator | Description | Example |
+|---|---|---|
+| `+` | Addition / String concatenation | `count + 1`, `"sound_" + id` |
+| `-` | Subtraction | `health - damage` |
+| `*` | Multiplication | `base_val * 1.5` |
+| `/` | Division | `timer / 20` |
+| `%` | Modulo (remainder) | `attack_index % 3` |
+| `**` | Exponentiation (power) | `2 ** 3` (evaluates to `8.0`) |
+
+#### Comparison & Logical Operators
+| Operator | Description | Behavior |
+|---|---|---|
+| `==` | Equal to | Compares numbers, booleans, or strings |
+| `!=` | Not equal to | Negated equality |
+| `<` | Less than | Numeric comparison |
+| `<=` | Less than or equal to | Numeric comparison |
+| `>` | Greater than | Numeric comparison |
+| `>=` | Greater than or equal to | Numeric comparison |
+| `&&` | Logical AND | Short-circuit evaluation |
+| `\|\|` | Logical OR | Short-circuit evaluation |
+| `!` | Logical NOT (unary) | Negates boolean expression |
+
+---
+
 ## 3. Root Script Classes (Definitions)
 
-### 3.1 `CombatScript`
-Located at `data/<namespace>/combat_scripts/<name>.hns`. Defines the base archetype, stats, stances, movesets, and visual overrides of a weapon type or specific item.  
+### 3.1 `CombatItem`
+Located at `data/<namespace>/combat_items/<name>.hns`. Defines the base archetype, stats, stances, movesets, and visual overrides of a weapon type or specific item.  
 *Extends `ItemScriptableObject` (inheriting `attributes`, `tooltipData`, `itemCategory`, `events`, and `staticVariables`).*
 
 #### Top-Level Fields
 
 | Field | Type | Description | Default / Example |
 |---|---|---|---|
+| `fightstyle` | `String` | Identifier of the {@link FightStyle} choreography supplying stances and combo movesets. | `"hackersandslashers:sword"` |
 | `weaponCategory` | `WeaponCategory` | High-level category: `MELEE` or `RANGED`. | `MELEE` |
 | `itemCategory` | `ItemCategory` | Item gameplay type: `WEAPON`, `WEAPON_TOOL`, or `TOOL`. | `WEAPON` |
 | `weaponStyle` | `WeaponStyle` | Combat archetype: `DAGGER`, `SWORD`, `GREATSWORD`, `KATANA`, `RAPIER`, `SPEAR`, `HALBERD`, `HAMMER`, `AXE`, `SCYTHE`, `GLOVES`, `UNKNOWN`. | `SWORD` |
@@ -183,8 +323,13 @@ Located at `data/<namespace>/augments/runes/<name>.hns` or `data/<namespace>/aug
 ---
 
 ### 3.3 `FightStyle`
-Located at `data/<namespace>/fightstyles/<name>.hns`. Allows overriding the entire combat moveset and stances when specific trigger items or gear combinations are equipped.  
+Located at `data/<namespace>/fightstyles/<name>.hns`. Defines the complete martial choreography (stances + combo movesets) for weapons and unarmed combat.  
 *Extends `ScriptableObject` (inheriting `events` and `staticVariables`).*
+
+In Hackers 'n Slashers' data-driven architecture:
+- **`CombatItem`** represents the physical item hardware (attributes, scaling, reach, weight, and a pointer `fightstyle = "modid:style"`).
+- **`FightStyle`** represents the performance/software (all stance animations and the combo attack tree).
+- **Unarmed Combat:** Activated automatically when empty-handed (`punches.hns`) or via gear triggers (`trigger_items`).
 
 | Field | Type | Description | Example |
 |---|---|---|---|
@@ -195,8 +340,10 @@ Located at `data/<namespace>/fightstyles/<name>.hns`. Allows overriding the enti
 
 ---
 
-### 3.4 `MoveDefinition`
-Located at `data/<namespace>/moves/<name>.hns`. Defines a reusable attack move, specifying PAL animation, timing windows, sound layers, and blade trails.
+### 3.4 `MoveDefinition` *(Optional)*
+Located at `data/<namespace>/moves/<name>.hns`. Defines an external attack move configuration.  
+> [!NOTE]
+> Creating files in `moves/` is **strictly optional**. For 99% of attacks, you can specify the PAL animation identifier directly inside combo steps (`attack = "modid:anim"`) with optional inline `hitType = "SLASH"`. The engine synthesizes fallback move definitions automatically.
 
 | Field | Type | Description | Example |
 |---|---|---|---|
@@ -272,6 +419,7 @@ Represents an individual attack step inside a `moveset` action (`onBasicAttack`,
 |---|---|---|---|
 | `attack` | `String` | Move identifier or animation ID for this attack step. | Required |
 | `attack_crit` | `String` | Alternate animation ID played when landing a critical strike. | Optional |
+| `hitType` | `HitType` | Hitbox geometry and damage delivery: `SLASH`, `THRUST`, `SMASH`, `SLAM`, `BLUNT`, `ON_HIT`, `NONE`. Inferred from animation name if omitted. | `SLASH` (or inferred) |
 | `required_level` | `Integer` | Minimum weapon mastery level required to unlock this combo step. | `0` |
 | `damage_multiplier` | `Float` | Damage scaling applied to player attack damage (e.g. `1.2` = +20%). | `1.0` |
 | `knockback_multiplier`| `Float` | Knockback impulse scaling applied to target. | `1.0` |
@@ -361,8 +509,8 @@ sounds {
 
 ---
 
-### 4.5 `PresetAttributeModifier`
-Modifies vanilla entity attributes. Declared in `ItemScriptableObject.PresetAttributeModifier` and inherited by all item scripts:
+### 4.5 `ScriptAttributeModifier`
+Modifies vanilla entity attributes. Declared in `ItemScriptableObject.ScriptAttributeModifier` and inherited by all item scripts:
 
 ```hns
 attributes = [
@@ -748,166 +896,109 @@ tooltipData {
 
 ```
 
-##8. Proposed Scripting Engine Changes for the new scripting system (in portuguese)
+## 8. Script Object System & Architecture
 
-- Contextualização geral
+### 8.1 Declarative Root Objects & Validation
 
-Agora, ao criar um novo arquivo .hns, precisaremos também especificar o tipo de arquivo que estaremos manipulando. Nesse caso, como o escopo dos scripts .hns é fechado, esses elementos são embutidos dentro do mod (como os combat_scripts, augments, etc... No futuro outros tipos de elemento)
+Every `.hns` script file represents a self-contained definition that must explicitly declare its root object type. The engine enforces a strict **one root object per file** rule to ensure structural integrity and predictable lifecycle management across datapacks.
 
-Cada um desses elementos, possui atributos específicos deles. Além disso, é possível chamar um event, que basicamente é um eventListener que estará "escutando" as ações do jogador, enquanto ele estiver com aquele item equipado
+Supported root object types include:
+- `combat_item { ... }` - Weapon movesets, handling, attributes, stances, and combo events.
+- `augment { ... }` - Runes and fragments socketed into equipment, granting passive stats and combat hit triggers.
+- `fightstyle { ... }` - Unarmed and martial art fighting styles triggered by equipped armor sets or condition tags.
+- `move { ... }` - Custom animation, damage window, and trajectory definitions.
+- `mob_modifiers { ... }` - Data-driven mob AI goals, modifiers, and behavior overrides.
+- `envelopment { ... }` - Weapon elemental coating and visual aura effects.
+- `trail { ... }` - Slashing trail geometry, colors, textures, and spark effects.
 
-Dentro desses events, a gente poderá chamar várias ações. Existem ações de atacar, aparar, e várias variações dessas ações (isso aqui a gente vai manter). E dentro dessas ações, podemos executar os scripts
-
-Esses scripts podem ter condicionais, variáveis, estruturas de repetição seguras, etc... Que é explicado abaixo
-
-##8.1 - Object classes
-
-Agora, para criar um script, é necessário especificar para qual objeto estamos referenciando esse script. Como já foi citado, existem vários tipos de objetos que podem ter esses scripts (combat_script, augments, fightstyles, etc...), e cada um desses objetos, possui atributos que podem ser modificados ali, por exemplo:
-
-combat_script {
+#### Root Declaration Example
+```hns
+combat_item {
     weaponStyle = "SWORD"
-    handling {...}
-
-    // weaponStyle e handling são exemplos de atributos embutidos dentro do objeto combat_script
-
-    events {
-        [...]
-    }
-}
-
-Além disso, também ofereceremos métodos genéricos que são utilizáveis em quaisquer circunstâncias (precisamos transformar eles em genéricos caso eles não sejam ainda), por exemplo:
-
-combat_script {
-    weaponStyle = "SWORD"
-    attributes {
-        [...]
-    }
-    tooltipItemAbilities = [
-        [...]
-    ]
-    handling {...}
-
-    // Attributes e tooltipItemAbilities são exemplos de atributos genéricos, que podem existir em quaisquer tipos de elementos que sejam itens
-
-    events {
-        [...]
-    }
-}
-
-Os métodos genéricos precisarão ficar em classes específicas que extendem os objetos pai. Para isso, precisamos criar um sistema de heranças para todas as classes definition, onde precisaremos embutir métodos prontos (de uma forma que seja escalável, para eu poder adicionar mais manualmente depois). Por exemplo, um objeto base genérico chamado ScriptableObject, e uma que extende essa, ItemScriptableObject (que seria, por exemplo, o combat_scripts ou o augments), esses itemScriptableObject possuem o tooltipItemAbilities, attributes, etc. Já se, no futuro, por exemplo, se criarmos um mobBehaviorScriptableObject, podemos adicionar campos específicos nele sem poluir o itemScriptableObject, mantendo ele filho do ScriptableObject e herdando alguns atributos genéricos também.
-
-##8.2 - Condicionais e SRS (safe repetition structures)
-
-Os scripts .hns também poderão receber condicionais e SRSs, que basicamente, consistem em estruturas de repetições obrigatoriamente declarativas e seguras para a execução no contexto de gameplay do Minecraft (não permite loops infinitos, pois é obrigatório declarar uma condição de parada, ou explicitamente determinar quantas vezes aquela estrutura de repetição será executada)
-
-- Condicionais
-
-Scripts .hns suportam condicionais simples e já populares no contexto de lógica da programação, o if, o else if e o else:
-
-combat_script {
-    weaponStyle = "SWORD"
-    attributes {...}
-    handling {...}
-
-    // Attributes e handling são exemplos de atributos que esses objetos podem ter
-
-    events {
-        onAttackHit {
-            [...]
-            if condition {
-                // execução
-            } else if condition{
-                // execução
-            } else {
-                // execução
-            }
-        }
-    }
-}
-
-- Safe Repetition Structures
-
-As safe repetition structures, ou estruturas de repetição seguras, consistem em pseudo-loops while/for, porém puramente declarativos. Assim como o if, else if e else, as SRSs também têm um conjunto de comandos de repetição que são chamados sequencialamente, o repeatWhile, onEveryInteraction, stopWhen, onde o repeatWhile e stopWhen são obrigatórios, e onEveryInteraction, uma ferramenta para execução de ações dentro de interações (uma mistura de loop for e recursão):
-
-combat_script {
-    weaponStyle = "SWORD"
-    attributes {...}
-    handling {...}
-
-    // Attributes e handling são exemplos de atributos que esses objetos podem ter
-
-    events {
-        onAttackHit {
-            repeatWhile condition {
-                // ação que será executada enquanto a condição for verdadeira
-            } onEveryInteraction {
-                // ação que será executada a cada interação, não obrigatório
-            } 
-            stopWhen condition // condição de parada para o loop, obrigatório
-        }
-    }
-}
-
-##8.3 variáveis, operadores e comparadores
-
-- Contextualização
-
-Arquivos .hns também suportam variáveis locais e estáticas, onde a declaração delas depende puramente do escopo onde são colocadas, e são ESTRITAMENTE separadas, para não causarem problemas no servidor multiplayer, elas são declaradas usando a palavra var
-
-- Variáveis estáticas
-
-Variáveis estáticas no contexto dos arquivos .hns são dados declarados com propósito de serem imutáveis, e normalmente referenciam a valores estáticos ou namespaces:
-
-var example_static_var = "minecraft:generic.attack_damage"
-var example_static_numeric_var = 0.25
-
-augment {
-    attributes = [
-        {
-            attribute = example_static_var
-            amount = example_static_numeric_var
-            [...]
-        }
-    ]
-}
-
-- Variáveis locais
-
-Variáveis locais são locais e individuais para cada jogador via CombatContext(onde renomearemos para LocalDataContext), e consistem em uma Collection<String, Object>, onde é possível declarar e modificar esses valores:
-
-combat_script {
-    [...]
     
-    var example_value = 100.0
-    var example_condition = false
-    
-    events {
-        onAttackHit {
-            repeatWhile example_value >= 10.0 {
-                example_value = example_value - 1
-            } onEveryInteraction {
-                [...]
-            } 
-            stopWhen example_condition
-        }
+    handling {
+        drawDurationTicks = 6
+        readyStanceDelayTicks = 4
     }
 
+    events {
+        onAttackHit {
+            // Procedural actions, conditionals, and SRS statements
+        }
+    }
 }
+```
 
-Variáveis locais podem ser manipuladas com os operadores:
+---
 
-+ soma
-- subtrai
-* multiplica
-/ divide
-% resto da divisão
-** potenciação
+### 8.2 Object Hierarchy & Generic Capabilities
 
-Além disso, também temos os comparadores, que são sintaxes para a comparação de dois valores. No contexto do mod, temos:
+All domain script classes inherit from an object-oriented hierarchy rooted in `ScriptableObject`:
 
-== igual a
-!= não igual a
->= maior ou igual a 
-<= menor ou igual a
-> maior que
-< menor que
+```mermaid
+classDiagram
+    class ScriptableObject {
+        +ResourceLocation id
+        +Map~String, Object~ staticVariables
+        +Map~String, Object~ initialLocalVariables
+        +Map~String, Object~ persistentVariables
+        +Map~String, ScriptEventBlock~ eventBlocks
+        +Map~String, Map~String, JsonObject~~ events
+        +hasEvents()
+        +getEventBlock(name)
+        +populateFromParsedScript(parsed)
+    }
+
+    class CombatItem {
+        +WeaponStyle weaponStyle
+        +WeaponHandlingData handling
+        +MovesetData moveset
+        +List~String~ target
+        +mergeWith(other)
+    }
+
+    class RuneDefinition {
+        +AugmentType augmentType
+        +String name
+        +int colorModifier
+        +String itemTexture
+        +String runeTooltipNameDecorator
+        +List~TooltipAbility~ tooltipAbilities
+        +List~ScriptAttributeModifier~ attributes
+    }
+
+    class FightStyle {
+        +int priority
+        +List~String~ triggerItems
+        +MovesetData moveset
+    }
+
+    ScriptableObject <|-- CombatItem
+    ScriptableObject <|-- RuneDefinition
+    ScriptableObject <|-- FightStyle
+```
+
+#### Shared Generic Capabilities
+Every subclass inheriting from `ScriptableObject` automatically gains:
+1. **Procedural Event Engine:** Can register and compile procedural `events { ... }` containing conditions, loops, and action calls.
+2. **Variable System:** Native support for `static var`, `local var`, `persistent var`, and inferred `var`.
+3. **Scoping Isolation:** State variables are uniquely isolated by `sourceKey` (e.g. `rune_slot_0_<id>`), preventing cross-item variable collisions.
+
+---
+
+### 8.3 File Identifier Resolution & Error Handling
+
+#### Identifier Resolution (`cleanId`)
+The identifier (`ResourceLocation`) of any script is derived purely from its namespace and simple filename, stripped of folder prefixes and file extensions:
+- `data/hackersandslashers/combat_items/sword.hns` -> `hackersandslashers:sword`
+- `data/hackersandslashers/augments/runes/fire_rune.hns` -> `hackersandslashers:fire_rune`
+- `data/hackersandslashers/augments/fragments/fury_fragment.hns` -> `hackersandslashers:fury_fragment`
+- `data/irons_spellbooks/combat_items/hellrazor.hns` -> `irons_spellbooks:hellrazor`
+
+This clean identifier convention allows scripts to be organized logically in any subfolder while maintaining clean, predictable IDs across datapacks.
+
+#### Non-Fatal Error Handling via `FancyLogger`
+The scripting engine includes robust diagnostic error reporting. Syntax errors or malformed scripts are logged with contextual formatting via `FancyLogger` and gracefully ignored, ensuring the game server or client never crashes due to a datapack script error:
+- **Missing Root Object:** Scripts without a recognized root block are safely skipped with a detailed warning.
+- **Multiple Root Objects:** Scripts containing more than one root declaration block are flagged with line and column diagnostics.
+- **Identifier Collision:** If two `.hns` files resolve to the same ID within the same namespace, a duplicate warning is recorded with actionable resolution suggestions.

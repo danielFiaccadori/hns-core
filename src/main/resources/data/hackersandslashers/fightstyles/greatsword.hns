@@ -1,0 +1,182 @@
+fightstyle {
+
+    stances {
+            onIdle {
+                third_person = "hackersandslashers:hns_greatsword_idle"
+                first_person = "hackersandslashers:hns_greatsword_idle_fp"
+            }
+            onWalk = "hackersandslashers:dual_handed_walk"
+            onSprint = "hackersandslashers:dual_handed_sprint"
+            onDash = "hackersandslashers:hns_greatsword_dash"
+            onBash = "hackersandslashers:bash"
+            onParry = "hackersandslashers:hns_greatsword_parry"
+            mounted {
+                onIdle = "hackersandslashers:two_handed_mounted_idle"
+                onWalk = "hackersandslashers:two_handed_mounted_walk"
+                onSprint = "hackersandslashers:two_handed_mounted_sprint"
+            }
+            oneHanded {
+            }
+            dualHanded {
+            }
+            onRoll = "hackersandslashers:roll_front"
+            twoHanded {
+            }
+            onAirDash = "hackersandslashers:hns_greatsword_dash"
+            onAirRoll = "hackersandslashers:roll_front"
+        }
+
+    moveset {
+            "hackersandslashers:hns_weapon_grapple_attack_event" {
+                oneHanded = []
+                dualHanded = []
+            }
+            "hackersandslashers:hns_weapon_jump_attack_event" {
+                oneHanded = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
+                        hitType = "SLAM"
+                        damage_multiplier = 1.5
+                        haste = 1.0
+                        used_hand = "BOTH"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                ]
+                dualHanded = []
+            }
+            "hackersandslashers:hns_weapon_attack_event" {
+                oneHanded = [
+                    {
+                        attack = "hackersandslashers:hnsattack_dual_handed_leftswing"
+                        hitType = "SLASH"
+                        damage_multiplier = "1"
+                        haste = "1"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        attackMovespeedReduction {
+                            preAttack = 0.9
+                            duringAttack = 0.9
+                            postAttack = 0.0
+                        }
+                        onPowerAttack {
+                            energyCost = 2.0
+                            attack = "hackersandslashers:hnsattack_two_handed_greatsword_thrust"
+                            hitType = "THRUST"
+                            charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
+                            damage_multiplier = "2.0"
+                            used_hand = "RIGHT"
+                            attackMovespeedReduction {
+                                preAttack = 0.9
+                                duringAttack = 0.9
+                                postAttack = 0.0
+                            }
+                            events {
+                                onCharging {
+                                    applyEnvelopment {
+                                        envelopment = "hackersandslashers:charge_glint"
+                                        durationTicks = 19
+                                        intervalTicks = 19
+                                    }
+                                }
+                                onAttackRelease {
+                                    applyEnvelopment {
+                                        envelopment = "hackersandslashers:sharpness"
+                                        durationTicks = 7
+                                    }
+                                }
+                            }
+                            trailParticle = "hackersandslashers:trail_slash"
+                        }
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                    {
+                        attack = "hackersandslashers:hnsattack_dual_handed_rightswing"
+                        hitType = "SLASH"
+                        damage_multiplier = "1"
+                        haste = "1"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        attackMovespeedReduction {
+                            preAttack = 0.9
+                            duringAttack = 0.9
+                            postAttack = 0.0
+                        }
+                        onPowerAttack {
+                            energyCost = 2.0
+                            attack = "hackersandslashers:hnsattack_two_handed_greatsword_thrust"
+                            hitType = "THRUST"
+                            charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
+                            damage_multiplier = "2.0"
+                            events {
+                                onCharging {
+                                    applyEnvelopment {
+                                        envelopment = "hackersandslashers:charge_glint"
+                                        durationTicks = 19
+                                        intervalTicks = 19
+                                    }
+                                }
+                                onAttackRelease {
+                                    applyEnvelopment {
+                                        envelopment = "hackersandslashers:sharpness"
+                                        durationTicks = 7
+                                    }
+                                }
+                            }
+                            attackMovespeedReduction {
+                                preAttack = 0.9
+                                duringAttack = 0.9
+                                postAttack = 0.0
+                            }
+                            trailParticle = "hackersandslashers:trail_slash"
+                        }
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                ]
+                dualHanded = []
+            }
+            "hackersandslashers:hns_weapon_mounted_attack_event" {
+                oneHanded = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
+                        hitType = "SLASH"
+                        damage_multiplier = "1.0"
+                        haste = "0.8"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+
+}

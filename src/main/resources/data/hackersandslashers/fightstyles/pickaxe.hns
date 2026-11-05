@@ -1,0 +1,132 @@
+fightstyle {
+
+    stances {
+            onRoll = "hackersandslashers:roll_front"
+            mounted {
+                onIdle = "hackersandslashers:one_handed_mounted_idle"
+                onWalk = "hackersandslashers:one_handed_mounted_walk"
+                onSprint = "hackersandslashers:one_handed_mounted_sprint"
+            }
+            onAirRoll = "hackersandslashers:roll_front"
+        }
+
+    moveset {
+            "hackersandslashers:hns_weapon_grapple_attack_event" {
+                oneHanded = []
+                dualHanded = []
+            }
+            "hackersandslashers:hns_weapon_jump_attack_event" {
+                oneHanded = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
+                        hitType = "SLAM"
+                        damage_multiplier = 1.5
+                        haste = 1.0
+                        used_hand = "RIGHT"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                ]
+                dualHanded = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
+                        hitType = "SLAM"
+                        damage_multiplier = 1.5
+                        haste = 1.0
+                        used_hand = "RIGHT"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+            "hackersandslashers:hns_weapon_attack_event" {
+                oneHanded = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_leftswing"
+                        hitType = "SLASH"
+                        damage_multiplier = "1.0"
+                        haste = "2"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                        hitType = "SLASH"
+                        damage_multiplier = "1.0"
+                        haste = "1"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                ]
+                dualHanded = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_leftswing"
+                        hitType = "SLASH"
+                        used_hand = "RIGHT"
+                        damage_multiplier = "0.75"
+                        haste = "2"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                        hitType = "SLASH"
+                        damage_multiplier = "1"
+                        used_hand = "LEFT"
+                        haste = "1"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+
+}

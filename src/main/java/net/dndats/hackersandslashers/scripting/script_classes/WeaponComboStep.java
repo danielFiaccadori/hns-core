@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
 import com.google.gson.JsonArray;
 import java.util.ArrayList;
@@ -35,6 +36,7 @@ public class WeaponComboStep {
     public Integer requiredLevel = 0;
     public String moveId;
     public String moveCritId;
+    public HitType hitType = null;
     public Map<String, List<SoundLayer>> sounds = new HashMap<>();
     public Float damageMultiplier;
     public Float knockbackMultiplier;
@@ -99,6 +101,11 @@ public class WeaponComboStep {
         if (obj.has("required_level")) step.requiredLevel = obj.get("required_level").getAsInt();
         if (obj.has("attack")) step.moveId = obj.get("attack").getAsString();
         if (obj.has("attack_crit")) step.moveCritId = obj.get("attack_crit").getAsString();
+        if (obj.has("hitType")) {
+            step.hitType = HitType.fromString(obj.get("hitType").getAsString());
+        } else if (obj.has("hit_type")) {
+            step.hitType = HitType.fromString(obj.get("hit_type").getAsString());
+        }
         if (obj.has("attack_sound")) {
             List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new ArrayList<>());
             swingSounds.add(new SoundLayer(obj.get("attack_sound").getAsString(), 1.0f, 1.0f));
@@ -179,6 +186,10 @@ public class WeaponComboStep {
         
         if (obj.has("onPowerAttack") && obj.get("onPowerAttack").isJsonObject()) {
             step.onPowerAttack = WeaponComboStep.fromJson(obj.getAsJsonObject("onPowerAttack"));
+        }
+        
+        if (step.hitType == null && step.moveId != null) {
+            step.hitType = HitType.inferFromMoveId(step.moveId);
         }
         
         return step;

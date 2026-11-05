@@ -6,7 +6,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
@@ -134,7 +134,7 @@ public class DynamicAnimationHandler {
         String animPathFp = "idle";
 
         ClientCombatState state = ComboManager.getState(player);
-        CombatScript customIdle = ItemHelper.resolvePresetStats(mainHand, player);
+        CombatItem customIdle = ItemHelper.resolveScriptStats(mainHand, player);
 
         boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
         boolean isCrouching = player.isCrouching();
@@ -147,7 +147,7 @@ public class DynamicAnimationHandler {
             if (customIdle != null && customIdle.handling != null) {
                 defCtrl.cameraModifier.handlingData = customIdle.handling;
             } else {
-                defCtrl.cameraModifier.handlingData = new CombatScript.WeaponHandlingData();
+                defCtrl.cameraModifier.handlingData = new CombatItem.WeaponHandlingData();
             }
         }
         
@@ -283,7 +283,7 @@ public class DynamicAnimationHandler {
         if (customIdle != null && customIdle.handling != null) {
             fpPoseLayer.cameraModifier.handlingData = customIdle.handling;
         } else {
-            fpPoseLayer.cameraModifier.handlingData = new CombatScript.WeaponHandlingData();
+            fpPoseLayer.cameraModifier.handlingData = new CombatItem.WeaponHandlingData();
         }
 
         boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();

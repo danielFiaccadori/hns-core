@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -16,74 +17,131 @@ import org.jetbrains.annotations.NotNull;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Abstract reload listener for Hackers 'n Slashers script systems.
- * Scans for .hns script files with priority, falling back to legacy .json files.
- * Automatically delegates parsing to HnsExtensionInterpreter and provides a standard
- * Map of ResourceLocation to JsonElement for the apply phase.
+ * Scans for .hns script files across any datapack directory based on declared root object types,
+ * deriving the resource identifier purely from the simple filename.
+ * Falls back to scanning legacy directory paths for .json files.
  */
 public abstract class HnsScriptReloadListener extends SimplePreparableReloadListener<Map<ResourceLocation, JsonElement>> {
 
     private final String directory;
+    private final String expectedRootType;
+    private final List<String> alternateDirectories;
+    protected final Map<ResourceLocation, ParsedHnsScript> parsedScripts = new ConcurrentHashMap<>();
+
+    protected HnsScriptReloadListener(String directory, String expectedRootType, String... alternateDirectories) {
+        this.directory = directory;
+        this.expectedRootType = expectedRootType;
+        this.alternateDirectories = alternateDirectories != null ? List.of(alternateDirectories) : List.of();
+    }
+
+    protected HnsScriptReloadListener(String directory, String expectedRootType) {
+        this(directory, expectedRootType, new String[0]);
+    }
 
     protected HnsScriptReloadListener(String directory) {
-        this.directory = directory;
+        this(directory, null);
     }
 
     public String getDirectory() {
         return directory;
     }
 
+    public String getExpectedRootType() {
+        return expectedRootType;
+    }
+
+    public ParsedHnsScript getParsedScript(ResourceLocation id) {
+        if (id == null) return null;
+        return this.parsedScripts.get(id);
+    }
+
     @Override
     protected @NotNull Map<ResourceLocation, JsonElement> prepare(@NotNull ResourceManager resourceManager,
                                                                    @NotNull ProfilerFiller profiler) {
+        this.parsedScripts.clear();
         Map<ResourceLocation, JsonElement> result = new HashMap<>();
         Set<ResourceLocation> hnsLoadedIds = new HashSet<>();
 
-        String prefix = this.directory;
-        int prefixLength = prefix.length() + 1; // Accounts for trailing directory slash
-
-        Map<ResourceLocation, Resource> resources = resourceManager.listResources(prefix,
-                path -> HnsParserHelper.isSupportedScript(path.getPath()));
-
-        for (Map.Entry<ResourceLocation, Resource> entry : resources.entrySet()) {
-            ResourceLocation fileLocation = entry.getKey();
-            String fullPath = fileLocation.getPath();
-
-            if (fullPath.length() <= prefixLength) {
-                continue;
+        // 1. Scan for .hns files in primary directory, alternate directories, and "scripts" if an expectedRootType is declared
+        if (this.expectedRootType != null) {
+            Set<String> searchDirectories = new LinkedHashSet<>();
+            if (this.directory != null && !this.directory.isEmpty()) {
+                searchDirectories.add(this.directory);
             }
+            searchDirectories.addAll(this.alternateDirectories);
+            searchDirectories.add("scripts");
 
-            String relativePath = fullPath.substring(prefixLength);
-            String cleanPath = HnsParserHelper.stripScriptExtension(relativePath);
-            ResourceLocation cleanId = ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), cleanPath);
+            for (String dir : searchDirectories) {
+                Map<ResourceLocation, Resource> hnsResources = resourceManager.listResources(dir,
+                        path -> HnsParserHelper.isHnsFile(path.getPath()));
 
-            boolean isHns = HnsParserHelper.isHnsFile(fullPath);
+                for (Map.Entry<ResourceLocation, Resource> entry : hnsResources.entrySet()) {
+                    ResourceLocation fileLocation = entry.getKey();
+                    String simpleName = HnsParserHelper.extractSimpleFileName(fileLocation.getPath());
+                    ResourceLocation cleanId = ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), simpleName);
 
-            // Skip legacy .json if an .hns file for this identifier has already been loaded
-            if (!isHns && hnsLoadedIds.contains(cleanId)) {
-                continue;
-            }
-
-            try (InputStream stream = entry.getValue().open()) {
-                JsonObject json = HnsExtensionInterpreter.interpret(stream, fileLocation.toString());
-                if (json != null) {
-                    result.put(cleanId, json);
-                    if (isHns) {
-                        hnsLoadedIds.add(cleanId);
+                    try (InputStream stream = entry.getValue().open()) {
+                        ParsedHnsScript script = HnsExtensionInterpreter.interpretScript(stream, fileLocation.toString());
+                        if (script != null && script.isType(this.expectedRootType)) {
+                            if (hnsLoadedIds.contains(cleanId)) {
+                                FancyLogger.recordDatapackError("HNS_DUPLICATE_ID", cleanId.toString(),
+                                        "Multiple .hns files resolve to the same ID: " + fileLocation,
+                                        "Rename one of the files to avoid identifier collision.");
+                            }
+                            result.put(cleanId, script.rootObject());
+                            this.parsedScripts.put(cleanId, script);
+                            hnsLoadedIds.add(cleanId);
+                        }
+                    } catch (Exception e) {
+                        FancyLogger.recordDatapackError("HNS_RELOAD_ERROR", fileLocation.toString(),
+                                "Failed to load script: " + e.getMessage(), "Verify file accessibility and syntax.");
+                        HackersAndSlashers.LOGGER.error("Failed to read script resource {}:", fileLocation, e);
                     }
                 }
-            } catch (Exception e) {
-                FancyLogger.recordDatapackError("HNS_RELOAD_ERROR", fileLocation.toString(),
-                        "Failed to load script: " + e.getMessage(), "Verify file accessibility and syntax.");
-                HackersAndSlashers.LOGGER.error("Failed to read script resource {}:", fileLocation, e);
+            }
+        }
+
+        // 2. Scan legacy directories for .json fallback
+        Set<String> jsonDirectories = new LinkedHashSet<>();
+        if (this.directory != null && !this.directory.isEmpty()) {
+            jsonDirectories.add(this.directory);
+        }
+        jsonDirectories.addAll(this.alternateDirectories);
+
+        for (String prefix : jsonDirectories) {
+            Map<ResourceLocation, Resource> jsonResources = resourceManager.listResources(prefix,
+                    path -> HnsParserHelper.isJsonFile(path.getPath()));
+
+            for (Map.Entry<ResourceLocation, Resource> entry : jsonResources.entrySet()) {
+                ResourceLocation fileLocation = entry.getKey();
+                String simpleName = HnsParserHelper.extractSimpleFileName(fileLocation.getPath());
+                ResourceLocation cleanId = ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), simpleName);
+
+                if (hnsLoadedIds.contains(cleanId)) {
+                    continue;
+                }
+
+                try (InputStream stream = entry.getValue().open()) {
+                    JsonObject json = HnsExtensionInterpreter.interpret(stream, fileLocation.toString());
+                    if (json != null) {
+                        result.put(cleanId, json);
+                    }
+                } catch (Exception e) {
+                    FancyLogger.recordDatapackError("HNS_RELOAD_ERROR", fileLocation.toString(),
+                            "Failed to load legacy json script: " + e.getMessage(), "Verify JSON syntax.");
+                    HackersAndSlashers.LOGGER.error("Failed to read legacy script resource {}:", fileLocation, e);
+                }
             }
         }
 
         return result;
     }
 }
-

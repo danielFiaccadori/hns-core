@@ -40,7 +40,7 @@ public class PlayerAttackMixin {
             return target.hurt(source, amount);
         }
 
-        boolean isHnSWeapon = ItemHelper.resolvePresetStats(player.getMainHandItem()) != null;
+        boolean isHnSWeapon = ItemHelper.resolveScriptStats(player.getMainHandItem()) != null;
         int sweepingValue = PlayerHelper.getLastAttackItem(player).getEnchantmentLevel(ItemHelper.getEnchantmentHolder(player.level(), "sweeping_edge"));
 
         if (isHnSWeapon) {
@@ -137,7 +137,7 @@ public class PlayerAttackMixin {
 
         ItemStack usedItem = useOffhand ? player.getOffhandItem() : player.getMainHandItem();
 
-        boolean isHnSWeapon = ItemHelper.resolvePresetStats(usedItem) != null;
+        boolean isHnSWeapon = ItemHelper.resolveScriptStats(usedItem) != null;
 
         if (isHnSWeapon && !EntityHelper.isDecorativeOrNonCombatEntity(target)) {
             if (!AttackContext.isHitboxAttack() && !AttackContext.isIsSweepAttack()) {

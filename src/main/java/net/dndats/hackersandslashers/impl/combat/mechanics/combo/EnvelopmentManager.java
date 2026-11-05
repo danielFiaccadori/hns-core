@@ -106,7 +106,7 @@ public class EnvelopmentManager {
 
     private static void applyEnvelopmentToHand(Player player, JsonObject params, String envelopmentId, boolean isLeftHand) {
         ItemStack weapon = isLeftHand ? player.getOffhandItem() : player.getMainHandItem();
-        if (weapon.isEmpty() || ItemHelper.resolvePresetStats(weapon, player) == null) {
+        if (weapon.isEmpty() || ItemHelper.resolveScriptStats(weapon, player) == null) {
             return;
         }
 

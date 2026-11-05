@@ -8,6 +8,18 @@ import java.util.Map;
 public class MovesetData {
     public Map<String, MovesetActionData> actions = new HashMap<>();
 
+    public MovesetData mergeWith(MovesetData fallback) {
+        if (fallback == null) return this;
+        MovesetData merged = new MovesetData();
+        if (fallback.actions != null) {
+            merged.actions.putAll(fallback.actions);
+        }
+        if (this.actions != null) {
+            merged.actions.putAll(this.actions);
+        }
+        return merged;
+    }
+
     public static MovesetData fromJson(JsonObject obj) {
         MovesetData moveset = new MovesetData();
         

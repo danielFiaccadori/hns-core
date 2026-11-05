@@ -15,10 +15,10 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
-import net.dndats.hackersandslashers.scripting.loaders.CombatScriptLoader;
+import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
@@ -84,7 +84,7 @@ public class DamageManager {
                     weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
                 }
 
-                CombatScript override = ItemHelper.resolvePresetStats(weapon, player);
+                CombatItem override = ItemHelper.resolveScriptStats(weapon, player);
                 float mountedBonusMultiplier = 1.0f;
 
                 if (player.isPassenger() && player.getVehicle() != null && ItemHelper.isMeleeWeapon(weapon)) {
@@ -253,7 +253,7 @@ public class DamageManager {
                     weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
                 }
 
-                CombatScript override = ItemHelper.resolvePresetStats(weapon, player);
+                CombatItem override = ItemHelper.resolveScriptStats(weapon, player);
 
                 boolean isRangedOrMeleeWeapon = override != null
                         || ItemHelper.isMeleeWeapon(weapon)
@@ -376,7 +376,7 @@ public class DamageManager {
         }
 
         float offhandBaseDamage = ItemHelper.getBaseAttackDamage(offhandItem, player);
-        CombatScript offOverride = ItemHelper.resolvePresetStats(offhandItem, player);
+        CombatItem offOverride = ItemHelper.resolveScriptStats(offhandItem, player);
         if (offOverride != null) {
             Double customDmg = offOverride.getAttributeAmount(BuiltInRegistries.ATTRIBUTE.getKey(Attributes.ATTACK_DAMAGE.value()));
             if (customDmg != null && customDmg > 0) {
@@ -453,7 +453,7 @@ public class DamageManager {
         PiercingStats stats = new PiercingStats();
         if (itemStack == null || itemStack.isEmpty()) return stats;
 
-        CombatScript override = ItemHelper.resolvePresetStats(itemStack);
+        CombatItem override = ItemHelper.resolveScriptStats(itemStack);
         if (override != null) {
             Double let = override.getAttributeAmount(ModAttributes.LETHALITY.getId());
             if (let != null) stats.lethality = let.floatValue();
@@ -468,7 +468,7 @@ public class DamageManager {
         CriticalStats stats = new CriticalStats();
         if (itemStack == null || itemStack.isEmpty()) return stats;
 
-        CombatScript override = ItemHelper.resolvePresetStats(itemStack);
+        CombatItem override = ItemHelper.resolveScriptStats(itemStack);
         if (override != null) {
             Double crit = override.getAttributeAmount(ModAttributes.CRITICAL_MULTIPLIER.getId());
             if (crit != null) {

@@ -36,7 +36,7 @@ public class RuneDefinition extends ItemScriptableObject {
             String itemTexture,
             String runeTooltipNameDecorator,
             List<TooltipAbility> tooltipAbilities,
-            List<PresetAttributeModifier> attributes,
+            List<ScriptAttributeModifier> attributes,
             Map<String, Map<String, JsonObject>> events
     ) {
         super(id);
@@ -312,7 +312,7 @@ public class RuneDefinition extends ItemScriptableObject {
 
         if (!this.attributes.isEmpty()) {
             JsonArray attrArr = new JsonArray();
-            for (PresetAttributeModifier mod : this.attributes) {
+            for (ScriptAttributeModifier mod : this.attributes) {
                 if (mod.attribute != null) {
                     JsonObject modObj = new JsonObject();
                     modObj.addProperty("attribute", mod.attribute.toString());

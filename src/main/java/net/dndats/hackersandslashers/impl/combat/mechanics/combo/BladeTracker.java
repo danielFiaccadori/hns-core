@@ -210,7 +210,7 @@ public class BladeTracker {
             if (player != null) {
                 float capsuleRadius = 0.3f;
                 ItemStack weapon = isLeftHand ? player.getOffhandItem() : player.getMainHandItem();
-                var override = ItemHelper.resolvePresetStats(weapon);
+                var override = ItemHelper.resolveScriptStats(weapon);
                 if (override != null && override.hitboxData != null && override.hitboxData.hitboxRadius != null) {
                     capsuleRadius = override.hitboxData.hitboxRadius;
                 }
@@ -403,7 +403,7 @@ public class BladeTracker {
         checkBlockCollisions(player, isLeftHand, attackBox, currentShape, lastBase, lastTip, currentBase, currentTip);
 
         float capsuleRadius = 0.3f;
-        var override = ItemHelper.resolvePresetStats(isLeftHand ? player.getOffhandItem() : player.getMainHandItem());
+        var override = ItemHelper.resolveScriptStats(isLeftHand ? player.getOffhandItem() : player.getMainHandItem());
         if (override != null && override.hitboxData != null && override.hitboxData.hitboxRadius != null) {
             capsuleRadius = override.hitboxData.hitboxRadius;
         }

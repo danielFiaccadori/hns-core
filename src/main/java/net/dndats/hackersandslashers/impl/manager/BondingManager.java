@@ -4,8 +4,8 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.WeaponBondingData;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
-import net.dndats.hackersandslashers.scripting.loaders.CombatScriptLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
+import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -37,7 +37,7 @@ public class BondingManager {
         if (weapon.isEmpty()) return;
         if (amount <= 0) return;
 
-        CombatScript override = ItemHelper.resolvePresetStats(weapon);
+        CombatItem override = ItemHelper.resolveScriptStats(weapon);
         if (override == null || !override.hasProgressionRequirements()) return;
 
         WeaponBondingData currentData = weapon.get(ModDataComponents.WEAPON_BONDING.get());
@@ -83,7 +83,7 @@ public class BondingManager {
 
     /**
      * Applies dynamic weapon attribute scaling based on the weapon's progression level.
-     * Extracts values from the associated CombatScript preset JSON.
+     * Extracts values from the associated CombatItem preset JSON.
      */
     public static void applyProgressionScaling(ItemAttributeModifierEvent event) {
         ItemStack stack = event.getItemStack();
@@ -93,7 +93,7 @@ public class BondingManager {
         if (level <= 1) return; // Scale starts at level 2
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        CombatScript specific = CombatScriptLoader.INSTANCE.getOverride(id);
+        CombatItem specific = CombatItemLoader.INSTANCE.getOverride(id);
 
         WeaponStyle style = null;
         if (specific != null && specific.weaponStyle != null) {
@@ -103,9 +103,9 @@ public class BondingManager {
         }
 
         ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
-        CombatScript styleFallback = CombatScriptLoader.INSTANCE.getOverride(styleId);
+        CombatItem styleFallback = CombatItemLoader.INSTANCE.getOverride(styleId);
 
-        CombatScript override = specific;
+        CombatItem override = specific;
         if (specific == null) {
             override = styleFallback;
         } else if (styleFallback != null) {
@@ -116,12 +116,12 @@ public class BondingManager {
 
         int increments = level - 1;
 
-        for (Map.Entry<String, CombatScript.ProgressionScalingData.AttributeScalingConfig> entry : override.progressionScaling.attributes.entrySet()) {
+        for (Map.Entry<String, CombatItem.ProgressionScalingData.AttributeScalingConfig> entry : override.progressionScaling.attributes.entrySet()) {
             ResourceLocation attrId = ResourceLocation.parse(entry.getKey());
             var holderOpt = BuiltInRegistries.ATTRIBUTE.getHolder(attrId);
 
             if (holderOpt.isPresent()) {
-                CombatScript.ProgressionScalingData.AttributeScalingConfig config = entry.getValue();
+                CombatItem.ProgressionScalingData.AttributeScalingConfig config = entry.getValue();
                 double totalBonus = config.incrementPerLevel * increments;
 
                 if (config.cap > 0) {

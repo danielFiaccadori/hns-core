@@ -1,0 +1,22 @@
+fightstyle {
+
+    stances {
+            mounted {
+                onIdle = "hackersandslashers:one_handed_mounted_idle"
+                onWalk = "hackersandslashers:one_handed_mounted_walk"
+                onSprint = "hackersandslashers:one_handed_mounted_sprint"
+            }
+        }
+
+    moveset {
+            "hackersandslashers:hns_weapon_grapple_attack_event" {
+                oneHanded = []
+                dualHanded = []
+            }
+            "hackersandslashers:hns_weapon_attack_event" {
+                oneHanded = []
+                dualHanded = []
+            }
+        }
+
+}

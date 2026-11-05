@@ -33,7 +33,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.MovesetActionData;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
 import org.joml.Vector3f;
 import net.dndats.hackersandslashers.events.HnSWeaponAttackEvent;
@@ -98,7 +98,7 @@ public class ComboManager {
     private static boolean isStrictlyWeapon(ItemStack item) {
         if (item.isEmpty()) return false;
         
-        CombatScript override = ItemHelper.resolvePresetStats(item);
+        CombatItem override = ItemHelper.resolveScriptStats(item);
         if (override != null && override.itemCategory != null) {
             return override.itemCategory == ItemCategory.WEAPON;
         }
@@ -251,7 +251,7 @@ public class ComboManager {
             return;
         }
 
-        var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem(), player);
+        var mainOverride = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
         
         float finalMultiplier = 2.0f;
 
@@ -433,8 +433,8 @@ public class ComboManager {
         }
         state.pendingTarget = Minecraft.getInstance().hitResult;
 
-        var mainOverride = ItemHelper.resolvePresetStats(player.getMainHandItem());
-        var offOverride = ItemHelper.resolvePresetStats(player.getOffhandItem());
+        var mainOverride = ItemHelper.resolveScriptStats(player.getMainHandItem());
+        var offOverride = ItemHelper.resolveScriptStats(player.getOffhandItem());
 
         boolean isGrappling = state.grappledEntity != null;
         boolean isMounted = PlayerHelper.isMounted(player);
@@ -973,7 +973,7 @@ public class ComboManager {
                     }
                     
                     if (state.isPowerAttackCharging) {
-                        var override = ItemHelper.resolvePresetStats(player.getMainHandItem(), player);
+                        var override = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
                         String animId = resolveChargeAnimation(player, override, false);
                         if (animId != null) {
                             boolean useLeft = false;
@@ -1068,7 +1068,7 @@ public class ComboManager {
                 } else if (heldTimeTicks >= POWER_ATTACK_HOLD_TICKS && !state.isPowerAttackCharging && !UltimateManager.isUltimateActive(player)) {
                     boolean canCharge = true;
                     boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                    var override = ItemHelper.resolvePresetStats(player.getMainHandItem(), player);
+                    var override = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
                     
                     if (override != null && override.moveset != null) {
                         var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
@@ -1217,7 +1217,7 @@ public class ComboManager {
         int totalDurationTicks = Math.max(5, (int) (20.0f / finalAttackSpeed));
         float targetDurationSeconds = totalDurationTicks / 20.0f;
         
-        if (move != null && move.hitType == HitType.ON_HIT) {
+        if ((step != null && step.hitType == HitType.ON_HIT) || (move != null && move.hitType == HitType.ON_HIT)) {
             return Mth.clamp(finalAttackSpeed, 0.1f, 10.0f);
         }
         
@@ -1270,7 +1270,7 @@ public class ComboManager {
         state.attackSlowdownTicks = totalDuration;
         state.maxAttackSlowdownDuration = totalDuration;
         
-        // Se um novo ataque começou e a hitbox do antigo ainda estava viva, devemos forçar o encerramento!
+        // If a new attack started and the old hitbox was still active, forcefully terminate it!
         if (BladeTracker.isEffectivelyAttacking()) {
             BladeTracker.forceStopAttack();
         }
@@ -1278,7 +1278,10 @@ public class ComboManager {
         state.currentAnimationTimeSeconds = 0.0f;
         state.firedInstructions.clear();
         
-        if (move != null && move.hitType == HitType.ON_HIT) {
+        HitType currentHitType = (step != null && step.hitType != null)
+                ? step.hitType
+                : (move != null && move.hitType != null ? move.hitType : HitType.SLASH);
+        if (currentHitType == HitType.ON_HIT) {
             // Damage is deferred until onAttackWindowStart
         }
     }
@@ -1308,9 +1311,10 @@ public class ComboManager {
         CameraEffects.onAttackStart(state.currentMoveId, PlayerHelper.wasLastAttackLeftHanded(localPlayer));
 
         MoveDefinition moveDef = MoveDefinitionLoader.getMove(state.currentMoveId);
-        HitType hitType = moveDef != null ? moveDef.hitType : HitType.SLASH;
-        
         WeaponComboStep step = PlayerHelper.lastComboStep(localPlayer);
+        HitType hitType = (step != null && step.hitType != null)
+                ? step.hitType
+                : (moveDef != null && moveDef.hitType != null ? moveDef.hitType : HitType.SLASH);
         boolean isPower = state.currentPowerAttackMultiplier > 0.0f;
         List<SoundLayer> impactSounds = null;
         if (step != null && step.sounds.containsKey("impact")) {
@@ -1423,7 +1427,7 @@ public class ComboManager {
         }
 
         if (state.pressStartTick != -1 && !state.isNextAttackPowerAttack) {
-            var override = ItemHelper.resolvePresetStats(player.getMainHandItem(), player);
+            var override = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
             WeaponComboStep powerStep = null;
             if (override != null && override.moveset != null) {
                 var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
@@ -1459,13 +1463,13 @@ public class ComboManager {
         return getState(player).pressStartTick != -1;
     }
     @OnlyIn(Dist.CLIENT)
-    public static String resolveChargeAnimation(Player player, CombatScript override) {
+    public static String resolveChargeAnimation(Player player, CombatItem override) {
         boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
         return resolveChargeAnimation(player, override, isFirstPerson);
     }
 
     @OnlyIn(Dist.CLIENT)
-    public static String resolveChargeAnimation(Player player, CombatScript override, boolean isFirstPerson) {
+    public static String resolveChargeAnimation(Player player, CombatItem override, boolean isFirstPerson) {
         if (override != null && override.moveset != null) {
             var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
             if (attackAction != null) {

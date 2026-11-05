@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.client.rendering;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.impl.manager.BondingManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.gui.Font;
@@ -32,7 +32,7 @@ public class WeaponLevelOverlay implements IItemDecorator {
     public boolean render(GuiGraphics graphics, Font font, ItemStack stack, int xOffset, int yOffset) {
         if (stack.isEmpty() || !BondingManager.hasBondingData(stack)) return false;
 
-        CombatScript override = ItemHelper.resolvePresetStats(stack);
+        CombatItem override = ItemHelper.resolveScriptStats(stack);
         if (override == null || !override.hasProgressionRequirements()) return false;
 
         int level = BondingManager.getWeaponLevel(stack);

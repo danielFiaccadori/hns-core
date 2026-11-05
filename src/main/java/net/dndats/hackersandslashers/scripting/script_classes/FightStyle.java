@@ -18,6 +18,9 @@ public class FightStyle extends ScriptableObject {
     public int priority = 0;
     public StancesData stances;
     public MovesetData moveset;
+    public WeaponCategory weaponCategory = null;
+    public WeaponHandedness handedness = null;
+    public WeaponStyle weaponStyle = null;
 
     public FightStyle() {
         super();
@@ -43,33 +46,57 @@ public class FightStyle extends ScriptableObject {
         if (json.has("moveset")) {
             style.moveset = MovesetData.fromJson(json.getAsJsonObject("moveset"));
         }
+        if (json.has("weaponCategory")) {
+            try {
+                style.weaponCategory = WeaponCategory.valueOf(json.get("weaponCategory").getAsString().toUpperCase());
+            } catch (Exception ignored) {}
+        }
+        if (json.has("handedness")) {
+            try {
+                style.handedness = WeaponHandedness.valueOf(json.get("handedness").getAsString().toUpperCase());
+            } catch (Exception ignored) {}
+        }
+        if (json.has("weaponStyle")) {
+            try {
+                style.weaponStyle = WeaponStyle.valueOf(json.get("weaponStyle").getAsString().toUpperCase());
+            } catch (Exception ignored) {}
+        }
         style.parseEventsFromJson(json);
         return style;
     }
 
     /**
-     * Converts this FightStyle into an equivalent CombatScript.
+     * Converts this FightStyle into an equivalent CombatItem.
      *
-     * @return Converted CombatScript instance.
+     * @return Converted CombatItem instance.
      */
-    public CombatScript toCombatScript() {
-        CombatScript script = new CombatScript();
-        script.setId(this.id);
-        script.stances = this.stances;
-        script.moveset = this.moveset;
-        script.weaponCategory = WeaponCategory.MELEE;
-        script.weaponStyle = WeaponStyle.UNKNOWN;
-        script.handedness = WeaponHandedness.ONE_HANDED;
-        script.events.putAll(this.events);
-        return script;
+    public CombatItem toCombatItem() {
+        CombatItem item = new CombatItem();
+        item.setId(this.id);
+        item.stances = this.stances;
+        item.moveset = this.moveset;
+        item.weaponCategory = this.weaponCategory != null ? this.weaponCategory : WeaponCategory.MELEE;
+        item.weaponStyle = this.weaponStyle != null ? this.weaponStyle : WeaponStyle.UNKNOWN;
+        item.handedness = this.handedness != null ? this.handedness : WeaponHandedness.ONE_HANDED;
+        item.events.putAll(this.events);
+        return item;
+    }
+
+    /**
+     * Converts this FightStyle into an equivalent CombatItem.
+     *
+     * @return Converted CombatItem instance.
+     */
+    public CombatItem toCombatScript() {
+        return toCombatItem();
     }
 
     /**
      * Alias method for backwards compatibility.
      *
-     * @return Converted CombatScript instance.
+     * @return Converted CombatItem instance.
      */
-    public CombatScript toOverride() {
-        return toCombatScript();
+    public CombatItem toOverride() {
+        return toCombatItem();
     }
 }

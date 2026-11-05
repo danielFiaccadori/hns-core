@@ -3,13 +3,15 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.dndats.hackersandslashers.scripting.events.EventPhase;
-import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
-import net.dndats.hackersandslashers.scripting.events.EventDomain;
-import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
+import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
+import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
+import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
+import net.dndats.hackersandslashers.scripting.events.EventDomain;
+import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -18,10 +20,12 @@ import net.minecraft.world.item.ItemStack;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Central event dispatcher responsible for routing combat lifecycle events
  * to weapon presets and socketed runes.
+ * Executes both legacy JSON action configurations and compiled procedural ScriptEventBlocks.
  */
 public class CombatEventDispatcher {
 
@@ -45,15 +49,113 @@ public class CombatEventDispatcher {
                 : (player != null ? player.getMainHandItem() : ItemStack.EMPTY);
 
         CombatContext context = new CombatContext(player, target, activeWeapon, step);
-        Map<String, JsonObject> actions = resolveActions(player, step, activeWeapon, domain, phase);
 
+        // 1. Resolve and execute legacy JSON actions
+        Map<String, JsonObject> actions = resolveActions(player, step, activeWeapon, domain, phase);
         for (Map.Entry<String, JsonObject> actionEntry : actions.entrySet()) {
             ActionExecutor.executeAction(context, actionEntry.getKey(), actionEntry.getValue());
+        }
+
+        // 2. Dispatch compiled procedural ScriptEventBlocks
+        executeScriptEventBlocks(player, target, activeWeapon, step, domain, phase, context);
+    }
+
+    /**
+     * Executes procedural ScriptEventBlocks compiled from .hns script definitions.
+     */
+    private static void executeScriptEventBlocks(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            WeaponComboStep step,
+            EventDomain domain,
+            EventPhase phase,
+            CombatContext context
+    ) {
+        if (player != null) {
+            PlayerRuneData data = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
+            if (data != null) {
+                List<ItemStack> runes = data.getAllRunes();
+                for (int i = 0; i < runes.size(); i++) {
+                    ItemStack runeStack = runes.get(i);
+                    if (!runeStack.isEmpty()) {
+                        RuneDefinition rune = RuneManager.getRuneDefinition(runeStack);
+                        if (rune != null && rune.hasEventBlocks()) {
+                            String runeId = (rune.id() != null) ? rune.id().toString() : "unknown";
+                            String sourceKey = "rune_slot_" + i + "_" + runeId;
+                            executeMatchingBlocks(
+                                    player,
+                                    target,
+                                    weapon,
+                                    context,
+                                    sourceKey,
+                                    rune.eventBlocks(),
+                                    rune.staticVariables(),
+                                    rune.initialLocalVariables(),
+                                    rune.persistentVariables().keySet(),
+                                    domain,
+                                    phase
+                            );
+                        }
+                    }
+                }
+            }
         }
     }
 
     /**
-     * Resolves and aggregates all actions matching the target domain and phase
+     * Matches event triggers against active combat domain and phase, checking cadences and executing statements.
+     */
+    private static void executeMatchingBlocks(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            CombatContext combatContext,
+            String sourceKey,
+            Map<String, ScriptEventBlock> blocksMap,
+            Map<String, Object> staticVars,
+            Map<String, Object> initialVars,
+            Set<String> persistentVarNames,
+            EventDomain domain,
+            EventPhase phase
+    ) {
+        if (blocksMap == null || blocksMap.isEmpty()) {
+            return;
+        }
+
+        for (Map.Entry<String, ScriptEventBlock> entry : blocksMap.entrySet()) {
+            String eventKey = entry.getKey();
+            CombatEventTrigger trigger = CombatEventParser.parse(eventKey);
+            if (trigger != null && trigger.matches(domain, phase)) {
+                String trackerKey = sourceKey + ":" + eventKey;
+                if (CombatCadenceManager.testAndAdvance(player, trackerKey, trigger.everyCount(), trigger.chance())) {
+                    ScriptExecutionContext scriptContext = new ScriptExecutionContext(
+                            player,
+                            target,
+                            weapon,
+                            player != null ? player.level() : (target != null ? target.level() : null),
+                            combatContext,
+                            sourceKey,
+                            staticVars,
+                            persistentVarNames
+                    );
+
+                    if (initialVars != null) {
+                        for (Map.Entry<String, Object> initEntry : initialVars.entrySet()) {
+                            if (scriptContext.getVariable(initEntry.getKey()) == null) {
+                                scriptContext.setVariable(initEntry.getKey(), initEntry.getValue());
+                            }
+                        }
+                    }
+
+                    entry.getValue().execute(scriptContext);
+                }
+            }
+        }
+    }
+
+    /**
+     * Resolves and aggregates all legacy actions matching the target domain and phase
      * from the player's equipped runes, weapon step, and attached rune.
      *
      * @param player The acting player (may be null).

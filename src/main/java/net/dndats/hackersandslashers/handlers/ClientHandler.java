@@ -27,8 +27,8 @@ import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
-import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.PresetAttributeModifier;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.ScriptAttributeModifier;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.TooltipAbility;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
@@ -141,7 +141,7 @@ public class ClientHandler {
                 tooltipElements.remove(0);
             }
 
-            CombatScript override = ItemHelper.resolvePresetStats(stack);
+            CombatItem override = ItemHelper.resolveScriptStats(stack);
             String category = "";
             if (override != null) {
                 if (override.tooltipData != null && override.tooltipData.tooltipItemCategory != null) {
@@ -278,7 +278,7 @@ public class ClientHandler {
                 }
 
                 if (override != null && override.attributes != null) {
-                    for (PresetAttributeModifier mod : override.attributes) {
+                    for (ScriptAttributeModifier mod : override.attributes) {
                         if (mod.attribute.equals(ModAttributes.CRITICAL_MULTIPLIER.getId())
                                 || mod.attribute.equals(ModAttributes.ARMOR_PENETRATION.getId())
                                 || mod.attribute.equals(ModAttributes.LETHALITY.getId())

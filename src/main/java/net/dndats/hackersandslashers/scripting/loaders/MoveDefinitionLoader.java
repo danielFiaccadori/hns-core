@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
@@ -34,7 +35,13 @@ public class MoveDefinitionLoader extends SimpleJsonResourceReloadListener {
         ResourceLocation id = idString.contains(":")
                 ? ResourceLocation.parse(idString)
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idString);
-        return INSTANCE.moves.get(id);
+        MoveDefinition found = INSTANCE.moves.get(id);
+        if (found == null) {
+            found = new MoveDefinition();
+            found.animation = idString;
+            found.hitType = HitType.inferFromMoveId(idString);
+        }
+        return found;
     }
 
     public MoveDefinition getMove(ResourceLocation id) {

@@ -1,0 +1,37 @@
+combat_item {
+    fightstyle = "hackersandslashers:mace"
+
+    weaponStyle = "MACE"
+
+    attributes {
+        "hackersandslashers:critical_multiplier" = 1.15
+    }
+
+    parryParticle = "hackersandslashers:trail_parry"
+
+    handling {
+        weight = 0.5
+        weapon_inertia_tilt = 2
+        hand_inertia_tilt = 0.1
+        momentum_speed = 0.5
+        sway_amplitude = 0.2
+        sway_speed = 1
+        crouch_drop = -2.0
+    }
+
+    scale_override = 1.2
+
+    hitboxData {
+        hitboxStart = [0.0, 0.0, 0.0]
+        hitboxEnd = [0.0, 1.7, 0.0]
+        visuals {
+            trailStart = [0.0, 0.0, 0.0]
+            trailEnd = [0.0, 1.25, 0.0]
+            trailThickness = 0.35
+        }
+    }
+
+    handedness = "TWO_HANDED"
+
+    itemCategory = "WEAPON"
+}

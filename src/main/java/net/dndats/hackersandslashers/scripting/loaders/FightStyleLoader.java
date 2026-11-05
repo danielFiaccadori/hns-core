@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
 import com.google.gson.JsonElement;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -19,7 +20,7 @@ public class FightStyleLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, FightStyle> fightStyles = new HashMap<>();
 
     public FightStyleLoader() {
-        super("fightstyles");
+        super("fightstyles", "fightstyle");
     }
 
     public FightStyle getStyle(ResourceLocation id) {
@@ -30,7 +31,7 @@ public class FightStyleLoader extends HnsScriptReloadListener {
     protected void apply(@NotNull Map<ResourceLocation, JsonElement> map,
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
-        ItemHelper.clearPresetCache();
+        ItemHelper.clearScriptCache();
         fightStyles.clear();
 
         map.forEach((id, json) -> {
@@ -41,5 +42,6 @@ public class FightStyleLoader extends HnsScriptReloadListener {
                 FancyLogger.recordDatapackError("FIGHT_STYLE_PARSE", id.toString(), "Script parsing error: " + e.getMessage(), "Check fight style syntax.");
             }
         });
+        HackersAndSlashers.LOGGER.info("Loaded {} fight styles from datapacks", fightStyles.size());
     }
 }

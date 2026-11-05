@@ -88,7 +88,7 @@ public class ItemInHandRendererMixin {
                 // Center-point offset: use hitbox data (full weapon) for positioning
                 float offsetUp;
 
-                var override = ItemHelper.resolvePresetStats(stack);
+                var override = ItemHelper.resolveScriptStats(stack);
                 WeaponHitboxData hitboxData = (override != null) ? override.hitboxData : null;
 
                 Vector3f hitboxStart = resolveHitboxStart(hitboxData);
@@ -214,7 +214,7 @@ public class ItemInHandRendererMixin {
             }
 
             // Resolve override data — always proceed even without JSON override
-            var override = ItemHelper.resolvePresetStats(stack);
+            var override = ItemHelper.resolveScriptStats(stack);
             if (override == null) return;
 
             WeaponHitboxData hitboxData = override.hitboxData;

@@ -8,9 +8,9 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.loaders.CombatScriptLoader;
+import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.DatapackValidatorHelper;
@@ -46,8 +46,8 @@ public class ServerSyncDatapacksHandler {
             FancyLogger.notifyOperatorIfIssues(event.getPlayer());
         }
 
-        Map<String, CombatScript> stringWeapons = new HashMap<>();
-        CombatScriptLoader.INSTANCE.overrides.forEach((k, v) -> stringWeapons.put(k.toString(), v));
+        Map<String, CombatItem> stringWeapons = new HashMap<>();
+        CombatItemLoader.INSTANCE.overrides.forEach((k, v) -> stringWeapons.put(k.toString(), v));
 
         Map<String, MoveDefinition> stringMoves = new HashMap<>();
         MoveDefinitionLoader.INSTANCE.moves.forEach((k, v) -> stringMoves.put(k.toString(), v));

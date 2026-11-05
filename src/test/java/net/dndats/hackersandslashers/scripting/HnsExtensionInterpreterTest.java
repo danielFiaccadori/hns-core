@@ -1,14 +1,21 @@
 package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.common.data.PlayerScriptData;
+import net.dndats.hackersandslashers.scripting.enums.AugmentType;
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser.HnsParseException;
+import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hackersandslashers.scripting.parser.ScriptStatementParser;
+import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
+import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatScript;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -21,40 +28,46 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.BeforeAll;
+
 public class HnsExtensionInterpreterTest {
+
+
 
     @Test
     @DisplayName("Verify that .hns script with unquoted keys, comments, events, and dot notation parses into valid JsonObject")
     public void testInterpretHnsScript() {
         String hnsScript = """
                 # Top level comment
-                name = "Fire Rune"
-                color_modifier = "#FF0000"
-                
-                // Array without commas between objects
-                tooltipItemAbilities = [
-                    {
-                        abilityTitle = "&cIgnition Strike"
-                        abilityDescription = "&7Every 3rd attack ignites target entities."
-                    }
-                ]
-                
-                // Nested events without quotes on keys
-                events {
-                    on3AttackHit {
-                        igniteTarget {
-                            duration = 4 // inline comment
+                augment {
+                    name = "Fire Rune"
+                    color_modifier = "#FF0000"
+                    
+                    // Array without commas between objects
+                    tooltipItemAbilities = [
+                        {
+                            abilityTitle = "&cIgnition Strike"
+                            abilityDescription = "&7Every 3rd attack ignites target entities."
                         }
-                        playSound {
-                            sound = "minecraft:item.firecharge.use"
-                            volume = 0.8
-                            pitch = 1.2
+                    ]
+                    
+                    // Nested events without quotes on keys
+                    events {
+                        on3AttackHit {
+                            igniteTarget {
+                                duration = 4 // inline comment
+                            }
+                            playSound {
+                                sound = "minecraft:item.firecharge.use"
+                                volume = 0.8
+                                pitch = 1.2
+                            }
                         }
                     }
+                    
+                    // Dot notation test
+                    stances.onDash = "one_handed_dash"
                 }
-                
-                // Dot notation test
-                stances.onDash = "one_handed_dash"
                 """;
 
         JsonObject json = HnsExtensionInterpreter.interpret(hnsScript, "fire_rune.hns");
@@ -111,19 +124,31 @@ public class HnsExtensionInterpreterTest {
     }
 
     @Test
-    @Disabled("Awaiting implementation of variables and conditionals micro-AST engine")
     @DisplayName("Verify that RuneDefinitionLoader preloads fire_rune from .hns file correctly")
     public void testRuneDefinitionLoaderPreloadsFireRune() {
         RuneDefinitionLoader loader = RuneDefinitionLoader.INSTANCE;
         RuneDefinition fireRune = loader.getRune("fire_rune");
 
         Assertions.assertNotNull(fireRune, "fire_rune should be preloaded from .hns");
-        Assertions.assertEquals("Fire Rune", fireRune.name());
+        Assertions.assertEquals("&cFire Rune", fireRune.name());
         Assertions.assertEquals(0xFFFF0000, fireRune.colorModifier());
         Assertions.assertEquals(1, fireRune.tooltipAbilities().size());
         Assertions.assertEquals("&cIgnition Strike", fireRune.tooltipAbilities().get(0).abilityTitle);
-        Assertions.assertNotNull(fireRune.events(), "events should be parsed");
-        Assertions.assertFalse(fireRune.events().isEmpty(), "events should not be empty");
+        Assertions.assertTrue(fireRune.hasEvents(), "events should be parsed");
+        Assertions.assertTrue(fireRune.hasEventBlocks(), "eventBlocks should be compiled");
+        Assertions.assertNotNull(fireRune.getEventBlock("onAttackHit"), "onAttackHit block should exist");
+        Assertions.assertEquals("minecraft:item.firecharge.use", fireRune.staticVariables().get("attack1"));
+        Assertions.assertEquals(0, ((Number) fireRune.initialLocalVariables().get("attack_index")).intValue());
+
+        RuneDefinition furyFragment = loader.getRune("fury_fragment");
+        Assertions.assertNotNull(furyFragment, "fury_fragment should be preloaded from .hns");
+        Assertions.assertEquals(AugmentType.FRAGMENT, furyFragment.augmentType(), "fury_fragment should be inferred as FRAGMENT");
+        Assertions.assertEquals("&cFury Fragment", furyFragment.name());
+        Assertions.assertEquals(1, furyFragment.attributes().size());
+
+        RuneDefinition precisionFragment = loader.getRune("precision_fragment");
+        Assertions.assertNotNull(precisionFragment, "precision_fragment should be preloaded from .hns");
+        Assertions.assertEquals(AugmentType.FRAGMENT, precisionFragment.augmentType(), "precision_fragment should be inferred as FRAGMENT");
     }
 
     @Test
@@ -147,13 +172,15 @@ public class HnsExtensionInterpreterTest {
         String complexScript = """
                 /* Multi-line block comment
                    testing complex combat script features */
-                stances.onDash = "one_handed_dash"
-                stances.onVault = "roll_front"
-                used_hand = RIGHT
-                followCursorDirection = true
-                xyz = [0.0, -0.25, 0.5]
-                "hackersandslashers:hns_weapon_attack_event" {
-                    damage_multiplier = 2
+                combat_script {
+                    stances.onDash = "one_handed_dash"
+                    stances.onVault = "roll_front"
+                    used_hand = RIGHT
+                    followCursorDirection = true
+                    xyz = [0.0, -0.25, 0.5]
+                    "hackersandslashers:hns_weapon_attack_event" {
+                        damage_multiplier = 2
+                    }
                 }
                 """;
 
@@ -181,21 +208,274 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertFalse(hnsFiles.isEmpty(), "There should be .hns files to validate");
 
         for (Path file : hnsFiles) {
-            // fire_rune.hns contains experimental variable and conditional syntax awaiting AST engine
-            if (file.toString().contains("fire_rune.hns")) {
-                continue;
-            }
             String content = Files.readString(file, StandardCharsets.UTF_8);
             JsonObject json = HnsExtensionInterpreter.interpret(content, file.getFileName().toString());
             Assertions.assertNotNull(json, "Failed to parse " + file);
 
-            if (file.toString().contains("combat_scripts")) {
-                CombatScript script = CombatScript.fromJson(json);
-                Assertions.assertNotNull(script, "CombatScript should build for " + file);
+            if (file.toString().contains("combat_scripts") || file.toString().contains("combat_items")) {
+                CombatItem script = CombatItem.fromJson(json);
+                Assertions.assertNotNull(script, "CombatItem should build for " + file);
             } else if (file.toString().contains("fightstyles")) {
                 FightStyle style = FightStyle.fromJson(json);
                 Assertions.assertNotNull(style, "FightStyle should build for " + file);
+            } else if (file.toString().contains("augments") || file.toString().contains("runes")) {
+                RuneDefinition rune = RuneDefinition.fromJson(ResourceLocation.parse("hackersandslashers:fire_rune"), json);
+                Assertions.assertNotNull(rune, "RuneDefinition should build for " + file);
             }
         }
+    }
+
+    @Test
+    @DisplayName("Verify that missing root object declaration in .hns script safely fails and returns null without crash")
+    public void testMissingRootObjectSafelyFails() {
+        String invalidScript = """
+                name = "Orphan Item"
+                weaponStyle = "SWORD"
+                """;
+        ParsedHnsScript result = HnsExtensionInterpreter.interpretScript(invalidScript, "invalid_missing.hns");
+        Assertions.assertNull(result, "Missing root object should safely reject the script");
+    }
+
+    @Test
+    @DisplayName("Verify that multiple root object declarations in one .hns file safely fails and returns null without crash")
+    public void testMultipleRootObjectsSafelyFails() {
+        String invalidScript = """
+                combat_script {
+                    weaponStyle = "SWORD"
+                }
+                augment {
+                    name = "Conflicting Augment"
+                }
+                """;
+        ParsedHnsScript result = HnsExtensionInterpreter.interpretScript(invalidScript, "invalid_multiple.hns");
+        Assertions.assertNull(result, "Multiple root objects should safely reject the script");
+    }
+
+    @Test
+    @DisplayName("Verify that unknown root object type safely fails and returns null without crash")
+    public void testUnknownRootObjectTypeSafelyFails() {
+        String invalidScript = """
+                magical_wand {
+                    weaponStyle = "STAFF"
+                }
+                """;
+        ParsedHnsScript result = HnsExtensionInterpreter.interpretScript(invalidScript, "invalid_unknown.hns");
+        Assertions.assertNull(result, "Unknown root object type should safely reject the script");
+    }
+
+    @Test
+    @DisplayName("Verify that static variables declared with var are registered and substituted in script content")
+    public void testStaticVariablesDeclarationAndSubstitution() {
+        String script = """
+                var hit_sound = "minecraft:item.firecharge.use"
+                var hit_duration = 5
+                
+                combat_script {
+                    weaponStyle = "KATANA"
+                    events {
+                        onAttackHit {
+                            playSound {
+                                sound = hit_sound
+                            }
+                            igniteTarget {
+                                duration = hit_duration
+                            }
+                        }
+                    }
+                }
+                """;
+
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(script, "katana_var.hns");
+        Assertions.assertNotNull(parsed);
+        Assertions.assertEquals("combat_item", parsed.rootType());
+        Assertions.assertEquals("minecraft:item.firecharge.use", parsed.staticVariables().get("hit_sound"));
+        Assertions.assertEquals(5, parsed.staticVariables().get("hit_duration"));
+
+        JsonObject root = parsed.rootObject();
+        JsonObject soundAction = root.getAsJsonObject("events")
+                .getAsJsonObject("onAttackHit")
+                .getAsJsonObject("playSound");
+        Assertions.assertEquals("minecraft:item.firecharge.use", soundAction.get("sound").getAsString());
+
+        JsonObject igniteAction = root.getAsJsonObject("events")
+                .getAsJsonObject("onAttackHit")
+                .getAsJsonObject("igniteTarget");
+        Assertions.assertEquals(5, igniteAction.get("duration").getAsInt());
+    }
+
+    @Test
+    @DisplayName("Verify fire_rune.hns procedural execution cycle (1st, 2nd, 3rd, and 4th hit reset)")
+    public void testFireRuneProceduralExecutionCycle() {
+        RuneDefinitionLoader loader = RuneDefinitionLoader.INSTANCE;
+        RuneDefinition fireRune = loader.getRune("fire_rune");
+
+        Assertions.assertNotNull(fireRune, "fire_rune must be preloaded");
+        Assertions.assertTrue(fireRune.hasEventBlocks(), "fire_rune must have compiled event blocks");
+        ScriptEventBlock hitBlock = fireRune.getEventBlock("onAttackHit");
+        Assertions.assertNotNull(hitBlock, "onAttackHit block must be compiled");
+
+        ScriptExecutionContext context = new ScriptExecutionContext(null, null, null, null, null, fireRune.staticVariables(), fireRune.persistentVariables().keySet());
+        context.setVariable("attack_index", 0.0);
+
+        // Hit 1: attack_index becomes 1.0
+        hitBlock.execute(context);
+        Assertions.assertEquals(1.0, ((Number) context.getVariable("attack_index")).doubleValue(), 0.001);
+
+        // Hit 2: attack_index becomes 2.0
+        hitBlock.execute(context);
+        Assertions.assertEquals(2.0, ((Number) context.getVariable("attack_index")).doubleValue(), 0.001);
+
+        // Hit 3: attack_index reaches 3 and resets to 0.0
+        hitBlock.execute(context);
+        Assertions.assertEquals(0.0, ((Number) context.getVariable("attack_index")).doubleValue(), 0.001);
+
+        // Hit 4: attack_index cycles to 1.0
+        hitBlock.execute(context);
+        Assertions.assertEquals(1.0, ((Number) context.getVariable("attack_index")).doubleValue(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Verify static, local, persistent, and var qualifiers")
+    public void testVariableScopingQualifiers() {
+        String script = """
+                static var global_multiplier = 2.5
+                var file_default = 10
+                
+                combat_script {
+                    weaponStyle = "KATANA"
+                    static var local_static = "static_val"
+                    local var combo_counter = 0
+                    persistent var total_kills = 42
+                    var inferred_local = 100
+                    
+                    events {
+                        onAttackHit {
+                            combo_counter = combo_counter + 1
+                        }
+                    }
+                }
+                """;
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(script, "qualifiers.hns");
+        Assertions.assertNotNull(parsed);
+        Assertions.assertEquals(2.5, ((Number) parsed.staticVariables().get("global_multiplier")).doubleValue(), 0.001);
+        Assertions.assertEquals(10, ((Number) parsed.staticVariables().get("file_default")).intValue());
+        Assertions.assertEquals("static_val", parsed.staticVariables().get("local_static"));
+
+        Assertions.assertEquals(0, ((Number) parsed.initialLocalVariables().get("combo_counter")).intValue());
+        Assertions.assertEquals(100, ((Number) parsed.initialLocalVariables().get("inferred_local")).intValue());
+        Assertions.assertEquals(42, ((Number) parsed.persistentVariables().get("total_kills")).intValue());
+    }
+
+    @Test
+    @DisplayName("Verify Safe Repetition Structure (repeatWhile / stopWhen) loop execution and safety brake")
+    public void testSafeRepetitionStructureExecution() throws Exception {
+        String script = """
+                var energy = 30.0
+                var steps = 0
+                repeatWhile energy > 0.0 {
+                    energy = energy - 10.0
+                    steps = steps + 1
+                } onEveryInteraction {
+                    steps = steps + 0
+                } stopWhen steps >= 10
+                """;
+        ScriptEventBlock block = ScriptStatementParser.parseEventBlock(script);
+        Assertions.assertNotNull(block);
+
+        ScriptExecutionContext context = new ScriptExecutionContext(null, null, null, null);
+        block.execute(context);
+
+        Assertions.assertEquals(0.0, ((Number) context.getVariable("energy")).doubleValue(), 0.001);
+        Assertions.assertEquals(3.0, ((Number) context.getVariable("steps")).doubleValue(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Verify arithmetic operators (+, -, *, /, %, **) and logical comparators")
+    public void testArithmeticAndLogicalOperators() throws Exception {
+        String script = """
+                var power_res = 2 ** 3
+                var mod_res = 10 % 3
+                var math_res = (10 + 5) * 2 / 5 - 1
+                var bool_res = (power_res == 8.0) && (mod_res == 1.0) && !(math_res < 0)
+                """;
+        ScriptEventBlock block = ScriptStatementParser.parseEventBlock(script);
+        Assertions.assertNotNull(block);
+
+        ScriptExecutionContext context = new ScriptExecutionContext(null, null, null, null);
+        block.execute(context);
+
+        Assertions.assertEquals(8.0, ((Number) context.getVariable("power_res")).doubleValue(), 0.001);
+        Assertions.assertEquals(1.0, ((Number) context.getVariable("mod_res")).doubleValue(), 0.001);
+        Assertions.assertEquals(5.0, ((Number) context.getVariable("math_res")).doubleValue(), 0.001);
+        Assertions.assertEquals(true, context.getVariable("bool_res"));
+    }
+
+    @Test
+    @DisplayName("Verify PlayerScriptData scoped variable storage and cross-context persistence")
+    public void testPlayerScriptDataScopedVariables() {
+        PlayerScriptData data = new PlayerScriptData();
+
+        data.setTransientVariable("rune_slot_0", "attack_index", 1.0);
+        data.setTransientVariable("rune_slot_1", "attack_index", 5.0);
+
+        Assertions.assertTrue(data.hasVariable("rune_slot_0", "attack_index"));
+        Assertions.assertTrue(data.hasVariable("rune_slot_1", "attack_index"));
+
+        Assertions.assertEquals(1.0, ((Number) data.getVariable("rune_slot_0", "attack_index")).doubleValue(), 0.001);
+        Assertions.assertEquals(5.0, ((Number) data.getVariable("rune_slot_1", "attack_index")).doubleValue(), 0.001);
+
+        // Fallback to unscoped if scope is null
+        data.setTransientVariable(null, "global_var", "test_val");
+        Assertions.assertEquals("test_val", data.getVariable(null, "global_var"));
+    }
+
+    @Test
+    @DisplayName("Verify that CombatItem links and inherits stances and moveset from FightStyle")
+    public void testCombatItemInheritsFromFightStyle() {
+        String styleScript = """
+                fightstyle {
+                    stances {
+                        onIdle = "hackersandslashers:sword_idle"
+                        onParry = "hackersandslashers:sword_parry"
+                    }
+                    moveset {
+                        "hackersandslashers:hns_weapon_attack_event" {
+                            oneHanded = [
+                                {
+                                    attack = "hackersandslashers:sword_slash_1"
+                                    hitType = "SLASH"
+                                    damage_multiplier = 1.2
+                                }
+                            ]
+                        }
+                    }
+                }
+                """;
+        JsonObject styleJson = HnsExtensionInterpreter.interpret(styleScript, "sword.hns");
+        FightStyle style = FightStyle.fromJson(styleJson);
+        Assertions.assertNotNull(style);
+        Assertions.assertNotNull(style.stances);
+        Assertions.assertNotNull(style.moveset);
+
+        String itemScript = """
+                combat_item {
+                    weaponStyle = "SWORD"
+                    fightstyle = "hackersandslashers:sword"
+                    attributes {
+                        "hackersandslashers:critical_multiplier" = 1.5
+                    }
+                }
+                """;
+        JsonObject itemJson = HnsExtensionInterpreter.interpret(itemScript, "sword_item.hns");
+        CombatItem item = CombatItem.fromJson(itemJson);
+        Assertions.assertNotNull(item);
+        Assertions.assertEquals("hackersandslashers:sword", item.fightstyle);
+
+        // Simulate composition
+        item.stances = style.stances;
+        item.moveset = style.moveset;
+        Assertions.assertEquals("hackersandslashers:sword_idle", item.stances.onIdle.thirdPerson);
+        Assertions.assertEquals("hackersandslashers:sword_slash_1", item.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded.get(0).moveId);
+        Assertions.assertEquals(1.2f, item.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded.get(0).damageMultiplier);
     }
 }

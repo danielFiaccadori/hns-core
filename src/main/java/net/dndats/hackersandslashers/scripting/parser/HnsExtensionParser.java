@@ -4,13 +4,52 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
+import net.dndats.hackersandslashers.scripting.ast.ScriptExpression;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
 /**
- * Dedicated pure-Java recursive descent parser for the .hns (HOCON-like) and .json formats.
- * Zero external dependencies; converts script content directly into a Gson JsonObject.
+ * Dedicated pure-Java recursive descent parser for the .hns and .json script formats.
+ * Enforces mandatory single top-level root object declarations, variable scoping qualifiers
+ * (static, local, persistent), and procedural event blocks.
  */
 public final class HnsExtensionParser {
+
+    public static class HnsParseException extends Exception {
+        private final int line;
+        private final int column;
+
+        public HnsParseException(String message, int line, int column) {
+            super(message);
+            this.line = line;
+            this.column = column;
+        }
+
+        public int getLine() {
+            return line;
+        }
+
+        public int getColumn() {
+            return column;
+        }
+    }
+
+    private record ParsedKey(String name, boolean isQuoted) {}
+
+    private static final Set<String> COMBAT_ITEM_TYPES = Set.of("combat_item", "combat_items", "combat_script", "weapon_stat", "preset", "combat_scripts");
+    private static final Set<String> AUGMENT_TYPES = Set.of("augment", "rune", "fragment", "soul_gem", "augments");
+    private static final Set<String> FIGHTSTYLE_TYPES = Set.of("fightstyle", "fight_style", "fightstyles");
+    private static final Set<String> MOVE_TYPES = Set.of("move", "move_definition", "moves");
+    private static final Set<String> MOB_MODIFIERS_TYPES = Set.of("mob_modifiers", "mob_modifier", "mob_behavior");
+    private static final Set<String> ENVELOPMENT_TYPES = Set.of("envelopment", "envelopments");
+    private static final Set<String> TRAIL_TYPES = Set.of("trail", "trails");
 
     private final String input;
     private final int length;
@@ -18,16 +57,60 @@ public final class HnsExtensionParser {
     private int line = 1;
     private int col = 1;
 
+    private final Map<String, Object> staticVariables = new HashMap<>();
+    private final Map<String, Object> initialLocalVariables = new HashMap<>();
+    private final Map<String, Object> persistentVariables = new HashMap<>();
+    private final Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
+    private boolean inRawJson = false;
+
     private HnsExtensionParser(String input) {
         this.input = input != null ? input : "";
         this.length = this.input.length();
     }
 
     /**
-     * Parses raw .hns or .json content into a Gson JsonObject.
+     * Resolves a raw root type name into its standardized canonical type string.
+     *
+     * @param rawType The string identifier from script declaration.
+     * @return Canonical type name, or null if unrecognized.
+     */
+    public static String canonicalizeRootType(String rawType) {
+        if (rawType == null) {
+            return null;
+        }
+        String normalized = rawType.toLowerCase(Locale.ROOT);
+        if (COMBAT_ITEM_TYPES.contains(normalized)) return "combat_item";
+        if (AUGMENT_TYPES.contains(normalized)) return "augment";
+        if (FIGHTSTYLE_TYPES.contains(normalized)) return "fightstyle";
+        if (MOVE_TYPES.contains(normalized)) return "move";
+        if (MOB_MODIFIERS_TYPES.contains(normalized)) return "mob_modifiers";
+        if (ENVELOPMENT_TYPES.contains(normalized)) return "envelopment";
+        if (TRAIL_TYPES.contains(normalized)) return "trail";
+        return null;
+    }
+
+    /**
+     * Parses raw .hns or .json content into a structured ParsedHnsScript object.
+     * Enforces exactly one declared root object block and registers file-level static variables.
      *
      * @param rawContent The script string to parse.
-     * @return The parsed JsonObject.
+     * @param sourceName Descriptive file or resource identifier for diagnostics.
+     * @return The parsed script result.
+     * @throws HnsParseException If a syntax or structural violation occurs.
+     */
+    public static ParsedHnsScript parseScript(String rawContent, String sourceName) throws HnsParseException {
+        if (rawContent == null || rawContent.isBlank()) {
+            throw new HnsParseException("Script file is empty", 1, 1);
+        }
+        HnsExtensionParser parser = new HnsExtensionParser(rawContent);
+        return parser.parseScriptRoot(sourceName);
+    }
+
+    /**
+     * Backwards-compatible parser method converting directly into a JsonObject.
+     *
+     * @param rawContent The script string to parse.
+     * @return Parsed JsonObject.
      * @throws HnsParseException If a syntax error is encountered.
      */
     public static JsonObject parse(String rawContent) throws HnsParseException {
@@ -35,13 +118,13 @@ public final class HnsExtensionParser {
             return new JsonObject();
         }
         HnsExtensionParser parser = new HnsExtensionParser(rawContent);
-        return parser.parseRoot();
+        return parser.parseScriptRoot("anonymous").rootObject();
     }
 
-    private JsonObject parseRoot() throws HnsParseException {
+    private ParsedHnsScript parseScriptRoot(String sourceName) throws HnsParseException {
         skipWhitespaceAndComments(true);
         if (pos >= length) {
-            return new JsonObject();
+            throw new HnsParseException("Script file is empty", 1, 1);
         }
 
         // Skip UTF-8 BOM if present
@@ -50,16 +133,89 @@ public final class HnsExtensionParser {
             skipWhitespaceAndComments(true);
         }
 
+        // Backward compatibility: If the file begins directly with '{', it is raw standard JSON
         if (peek() == '{') {
+            this.inRawJson = true;
             JsonObject root = readObjectBlock();
             skipWhitespaceAndComments(true);
             if (pos < length) {
                 throw error("Unexpected character '" + peek() + "' after root '}'");
             }
-            return root;
+            return new ParsedHnsScript("json", root, sourceName, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap());
         }
 
-        return parseObjectEntries(false);
+        String declaredRootType = null;
+        JsonObject declaredRootObject = null;
+
+        while (pos < length) {
+            skipWhitespaceAndComments(true);
+            if (pos >= length) {
+                break;
+            }
+
+            // Check for file-scope static variable declaration: static var <name> = <val> or var <name> = <val>
+            if (isKeyword("static") && isFollowedByKeyword(6, "var")) {
+                advance(6);
+                skipWhitespaceAndComments(false);
+                advance(3);
+                parseVariableInto(this.staticVariables);
+                continue;
+            } else if (isKeyword("var")) {
+                advance(3);
+                parseVariableInto(this.staticVariables);
+                continue;
+            } else if (isKeyword("local") || isKeyword("persistent")) {
+                throw error("Cannot declare 'local var' or 'persistent var' in file root scope. Only 'static var' or 'var' are allowed outside root objects.");
+            }
+
+            // If not a var statement and we already have a root object, disallow multiple declarations
+            if (declaredRootObject != null) {
+                throw error("Script contains multiple root object blocks. Only exactly one root object block is allowed per file.");
+            }
+
+            int declLine = line;
+            int declCol = col;
+            ParsedKey typeKey = readKey();
+            String rawType = typeKey.name();
+            String canonicalType = canonicalizeRootType(rawType);
+
+            if (canonicalType == null) {
+                throw new HnsParseException("Unknown root object type '" + rawType + "'. Supported types: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail.", declLine, declCol);
+            }
+
+            skipWhitespaceAndComments(false);
+            if (pos < length && (peek() == '=' || peek() == ':')) {
+                advance(); // consume optional '=' or ':'
+                skipWhitespaceAndComments(false);
+            }
+
+            if (pos >= length || peek() != '{') {
+                throw error("Expected '{' block following root object declaration '" + rawType + "', but found '" + (pos < length ? peek() : "EOF") + "'");
+            }
+
+            declaredRootObject = readObjectBlock();
+            declaredRootType = canonicalType;
+
+            skipWhitespaceAndComments(true);
+            if (pos < length) {
+                // Peek if another block or token exists
+                throw error("Script contains multiple root object blocks or unexpected content after closing brace of '" + rawType + "'");
+            }
+        }
+
+        if (declaredRootObject == null) {
+            throw new HnsParseException("No scriptable root object block declared in script (expected one of: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail)", 1, 1);
+        }
+
+        return new ParsedHnsScript(
+                declaredRootType,
+                declaredRootObject,
+                sourceName,
+                this.staticVariables,
+                this.initialLocalVariables,
+                this.persistentVariables,
+                this.eventBlocks
+        );
     }
 
     private JsonObject readObjectBlock() throws HnsParseException {
@@ -94,8 +250,51 @@ public final class HnsExtensionParser {
                 return obj;
             }
 
+            // Check for variable declarations inside object
+            if (isKeyword("static") && isFollowedByKeyword(6, "var")) {
+                advance(6);
+                skipWhitespaceAndComments(false);
+                advance(3);
+                parseVariableInto(this.staticVariables);
+                continue;
+            }
+            if (isKeyword("local") && isFollowedByKeyword(5, "var")) {
+                advance(5);
+                skipWhitespaceAndComments(false);
+                advance(3);
+                parseVariableInto(this.initialLocalVariables);
+                continue;
+            }
+            if (isKeyword("persistent") && isFollowedByKeyword(10, "var")) {
+                advance(10);
+                skipWhitespaceAndComments(false);
+                advance(3);
+                parseVariableInto(this.persistentVariables);
+                continue;
+            }
+            if (isKeyword("var")) {
+                advance(3);
+                // Inside object scope, 'var' is inferred as local var
+                parseVariableInto(this.initialLocalVariables);
+                continue;
+            }
+
             ParsedKey key = readKey();
             skipWhitespaceAndComments(false);
+
+            if (!this.inRawJson && key.name().equalsIgnoreCase("events")) {
+                skipWhitespaceAndComments(false);
+                if (pos < length && (peek() == '=' || peek() == ':')) {
+                    advance();
+                    skipWhitespaceAndComments(false);
+                }
+                if (pos >= length || peek() != '{') {
+                    throw error("Expected '{' block following 'events'");
+                }
+                JsonObject eventsObj = parseEventsBlock();
+                obj.add("events", eventsObj);
+                continue;
+            }
 
             if (pos >= length) {
                 throw error("Unexpected end of file after key '" + key.name() + "'");
@@ -115,6 +314,12 @@ public final class HnsExtensionParser {
                 throw error("Expected '=', ':', or '{' after key '" + key.name() + "', but found '" + next + "'");
             }
 
+            // Consume optional trailing semicolon or comma
+            skipWhitespaceAndComments(false);
+            if (pos < length && (peek() == ';' || peek() == ',')) {
+                advance();
+            }
+
             HnsParserHelper.putValueWithDotPath(obj, key.name(), key.isQuoted(), value);
         }
 
@@ -123,6 +328,161 @@ public final class HnsExtensionParser {
         }
 
         return obj;
+    }
+
+    private void parseVariableInto(Map<String, Object> targetMap) throws HnsParseException {
+        skipWhitespaceAndComments(false);
+        ParsedKey varKey = readKey();
+        skipWhitespaceAndComments(false);
+        if (pos >= length || (peek() != '=' && peek() != ':')) {
+            throw error("Expected '=' after variable name '" + varKey.name() + "'");
+        }
+        advance(); // consume '=' or ':'
+        skipWhitespaceAndComments(false);
+        JsonElement varVal = readValue();
+        skipWhitespaceAndComments(false);
+        if (pos < length && (peek() == ';' || peek() == ',')) {
+            advance();
+        }
+        if (varVal.isJsonPrimitive()) {
+            JsonPrimitive p = varVal.getAsJsonPrimitive();
+            if (p.isBoolean()) targetMap.put(varKey.name(), p.getAsBoolean());
+            else if (p.isNumber()) targetMap.put(varKey.name(), p.getAsNumber());
+            else targetMap.put(varKey.name(), p.getAsString());
+        } else {
+            targetMap.put(varKey.name(), varVal.toString());
+        }
+    }
+
+    private JsonObject parseEventsBlock() throws HnsParseException {
+        int openLine = line;
+        int openCol = col;
+        advance(); // consume '{'
+        JsonObject eventsObj = new JsonObject();
+
+        while (pos < length) {
+            skipWhitespaceAndComments(true);
+            if (pos >= length) {
+                break;
+            }
+            if (peek() == '}') {
+                advance(); // consume '}'
+                return eventsObj;
+            }
+
+            ParsedKey eventKey = readKey();
+            skipWhitespaceAndComments(false);
+            if (pos < length && (peek() == '=' || peek() == ':')) {
+                advance();
+                skipWhitespaceAndComments(false);
+            }
+
+            if (pos >= length || peek() != '{') {
+                throw error("Expected '{' block after event name '" + eventKey.name() + "'");
+            }
+
+            String blockContent = extractBalancedBracesContent();
+            ScriptEventBlock scriptBlock = ScriptStatementParser.parseEventBlock(blockContent);
+            this.eventBlocks.put(eventKey.name(), scriptBlock);
+
+            // Populate legacy actions JsonObject for backwards compatibility
+            JsonObject legacyActions = new JsonObject();
+            for (ScriptStatement statement : scriptBlock.getStatements()) {
+                if (statement instanceof ScriptStatement.ActionStatement action) {
+                    JsonObject actionParams = new JsonObject();
+                    for (Map.Entry<String, ScriptExpression> entry : action.parameters().entrySet()) {
+                        if (entry.getValue() instanceof ScriptExpression.LiteralExpression lit) {
+                            Object litVal = lit.value();
+                            if (litVal instanceof Number n) actionParams.addProperty(entry.getKey(), n);
+                            else if (litVal instanceof Boolean b) actionParams.addProperty(entry.getKey(), b);
+                            else if (litVal != null) actionParams.addProperty(entry.getKey(), String.valueOf(litVal));
+                        } else if (entry.getValue() instanceof ScriptExpression.VariableExpression varExpr) {
+                            if (this.staticVariables.containsKey(varExpr.variableName())) {
+                                Object staticVal = this.staticVariables.get(varExpr.variableName());
+                                if (staticVal instanceof Number n) actionParams.addProperty(entry.getKey(), n);
+                                else if (staticVal instanceof Boolean b) actionParams.addProperty(entry.getKey(), b);
+                                else if (staticVal != null) actionParams.addProperty(entry.getKey(), String.valueOf(staticVal));
+                            }
+                        } else if (entry.getValue() instanceof ScriptExpression.ArrayExpression arrExpr) {
+                            JsonArray arr = new JsonArray();
+                            for (ScriptExpression elem : arrExpr.elements()) {
+                                if (elem instanceof ScriptExpression.LiteralExpression lit) {
+                                    Object litVal = lit.value();
+                                    if (litVal instanceof Number n) arr.add(n);
+                                    else if (litVal instanceof Boolean b) arr.add(b);
+                                    else if (litVal != null) arr.add(String.valueOf(litVal));
+                                }
+                            }
+                            actionParams.add(entry.getKey(), arr);
+                        }
+                    }
+                    legacyActions.add(action.actionName(), actionParams);
+                } else if (statement instanceof ScriptStatement.AssignmentStatement assign) {
+                    if (assign.expression() instanceof ScriptExpression.LiteralExpression lit) {
+                        Object litVal = lit.value();
+                        if (litVal instanceof Number n) legacyActions.addProperty(assign.variableName(), n);
+                        else if (litVal instanceof Boolean b) legacyActions.addProperty(assign.variableName(), b);
+                        else if (litVal != null) legacyActions.addProperty(assign.variableName(), String.valueOf(litVal));
+                    }
+                }
+            }
+            eventsObj.add(eventKey.name(), legacyActions);
+
+            skipWhitespaceAndComments(false);
+            if (pos < length && (peek() == ';' || peek() == ',')) {
+                advance();
+            }
+        }
+
+        throw new HnsParseException("Unclosed '{' in 'events' block; expected '}'", openLine, openCol);
+    }
+
+    private String extractBalancedBracesContent() throws HnsParseException {
+        skipWhitespaceAndComments(true);
+        if (pos >= length || peek() != '{') {
+            throw error("Expected '{' to start block, found '" + (pos < length ? peek() : "EOF") + "'");
+        }
+        advance(); // consume opening '{'
+        int startPos = pos;
+        int depth = 1;
+        int openLine = line;
+        int openCol = col;
+
+        while (pos < length && depth > 0) {
+            char c = peek();
+            if (c == '"' || c == '\'') {
+                char quote = advance();
+                while (pos < length && peek() != quote) {
+                    if (peek() == '\\') advance();
+                    advance();
+                }
+                if (pos < length) advance(); // consume closing quote
+            } else if (c == '/' && peek(1) == '/') {
+                skipSingleLineComment();
+            } else if (c == '#' && peek(1) != '#') {
+                skipSingleLineComment();
+            } else if (c == '/' && peek(1) == '*') {
+                skipMultiLineComment();
+            } else if (c == '{') {
+                depth++;
+                advance();
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0) {
+                    String content = input.substring(startPos, pos);
+                    advance(); // consume closing '}'
+                    return content;
+                }
+                advance();
+            } else {
+                advance();
+            }
+        }
+
+        if (depth > 0) {
+            throw new HnsParseException("Unclosed '{' block; expected '}'", openLine, openCol);
+        }
+        return "";
     }
 
     private JsonArray readArrayBlock() throws HnsParseException {
@@ -144,6 +504,11 @@ public final class HnsExtensionParser {
 
             JsonElement element = readValue();
             array.add(element);
+
+            skipWhitespaceAndComments(false);
+            if (pos < length && (peek() == ',' || peek() == ';')) {
+                advance();
+            }
         }
 
         throw new HnsParseException("Unclosed '[' array block; expected ']'", openLine, openCol);
@@ -170,6 +535,19 @@ public final class HnsExtensionParser {
         if (raw.isEmpty()) {
             throw error("Expected value but found '" + c + "'");
         }
+
+        // Static variable substitution
+        if (staticVariables.containsKey(raw)) {
+            Object val = staticVariables.get(raw);
+            if (val instanceof Number n) {
+                return new JsonPrimitive(n);
+            } else if (val instanceof Boolean b) {
+                return new JsonPrimitive(b);
+            } else {
+                return new JsonPrimitive(String.valueOf(val));
+            }
+        }
+
         return HnsParserHelper.parsePrimitiveValue(raw);
     }
 
@@ -189,7 +567,7 @@ public final class HnsExtensionParser {
         while (pos < length) {
             char ch = peek();
             if (ch == '=' || ch == ':' || ch == '{' || ch == '[' || ch == '}' || ch == ']'
-                    || ch == ',' || ch == '#' || ch == '\n' || ch == '\r'
+                    || ch == ';' || ch == ',' || ch == '#' || ch == '\n' || ch == '\r'
                     || (ch == '/' && (peek(1) == '/' || peek(1) == '*'))) {
                 break;
             }
@@ -207,7 +585,7 @@ public final class HnsExtensionParser {
         StringBuilder sb = new StringBuilder();
         while (pos < length) {
             char ch = peek();
-            if (ch == '\n' || ch == '\r' || ch == ',' || ch == '}' || ch == ']' || ch == '#'
+            if (ch == '\n' || ch == '\r' || ch == ';' || ch == ',' || ch == '}' || ch == ']' || ch == '#'
                     || (ch == '/' && (peek(1) == '/' || peek(1) == '*'))) {
                 break;
             }
@@ -219,7 +597,7 @@ public final class HnsExtensionParser {
     private String readQuotedString() throws HnsParseException {
         int startLine = line;
         int startCol = col;
-        char quoteChar = advance(); // consume opening '"' or '\''
+        char quoteChar = advance(); // consume opening quote
 
         // Check for triple-quoted multi-line string """..."""
         if (quoteChar == '"' && peek() == '"' && peek(1) == '"') {
@@ -249,31 +627,29 @@ public final class HnsExtensionParser {
             }
             if (c == '\\') {
                 if (pos >= length) {
-                    throw new HnsParseException("Unclosed string escape sequence", startLine, startCol);
+                    throw new HnsParseException("Unterminated escape sequence", line, col);
                 }
                 char esc = advance();
                 switch (esc) {
-                    case '"' -> sb.append('"');
-                    case '\'' -> sb.append('\'');
-                    case '\\' -> sb.append('\\');
-                    case '/' -> sb.append('/');
-                    case 'b' -> sb.append('\b');
-                    case 'f' -> sb.append('\f');
                     case 'n' -> sb.append('\n');
                     case 'r' -> sb.append('\r');
                     case 't' -> sb.append('\t');
+                    case 'b' -> sb.append('\b');
+                    case 'f' -> sb.append('\f');
+                    case '"' -> sb.append('"');
+                    case '\'' -> sb.append('\'');
+                    case '\\' -> sb.append('\\');
                     case 'u' -> {
                         if (pos + 4 > length) {
-                            throw error("Invalid unicode escape sequence in string");
+                            throw new HnsParseException("Incomplete unicode escape sequence", line, col);
                         }
                         String hex = input.substring(pos, pos + 4);
+                        pos += 4;
+                        col += 4;
                         try {
                             sb.append((char) Integer.parseInt(hex, 16));
                         } catch (NumberFormatException e) {
-                            throw error("Invalid hex digits in unicode escape: \\u" + hex);
-                        }
-                        for (int i = 0; i < 4; i++) {
-                            advance();
+                            throw new HnsParseException("Invalid unicode escape: \\u" + hex, line, col);
                         }
                     }
                     default -> sb.append(esc);
@@ -286,45 +662,86 @@ public final class HnsExtensionParser {
         throw new HnsParseException("Unclosed string literal", startLine, startCol);
     }
 
-    private void skipWhitespaceAndComments(boolean skipCommas) throws HnsParseException {
+    private void skipWhitespaceAndComments(boolean allowNewlines) throws HnsParseException {
         while (pos < length) {
             char c = peek();
-            if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || (skipCommas && c == ',')) {
+            if (c == ' ' || c == '\t') {
                 advance();
-            } else if (c == '#') {
-                skipLineComment();
-            } else if (c == '/' && peek(1) == '/') {
-                advance();
-                advance();
-                skipLineComment();
-            } else if (c == '/' && peek(1) == '*') {
-                int commentLine = line;
-                int commentCol = col;
-                advance();
-                advance();
-                boolean closed = false;
-                while (pos < length) {
-                    if (peek() == '*' && peek(1) == '/') {
-                        advance();
-                        advance();
-                        closed = true;
-                        break;
-                    }
+            } else if (c == '\r' || c == '\n') {
+                if (allowNewlines) {
                     advance();
+                } else {
+                    break;
                 }
-                if (!closed) {
-                    throw new HnsParseException("Unclosed '/*' block comment", commentLine, commentCol);
-                }
+            } else if (c == '#') {
+                skipSingleLineComment();
+            } else if (c == '/' && peek(1) == '/') {
+                skipSingleLineComment();
+            } else if (c == '/' && peek(1) == '*') {
+                skipMultiLineComment();
+            } else if (c == ',') {
+                advance(); // Commas are treated as whitespace separators
             } else {
                 break;
             }
         }
     }
 
-    private void skipLineComment() {
-        while (pos < length && peek() != '\n') {
+    private void skipSingleLineComment() {
+        while (pos < length) {
+            char c = advance();
+            if (c == '\n') {
+                break;
+            }
+        }
+    }
+
+    private void skipMultiLineComment() throws HnsParseException {
+        int startLine = line;
+        int startCol = col;
+        advance(); // consume '/'
+        advance(); // consume '*'
+
+        while (pos < length) {
+            if (peek() == '*' && peek(1) == '/') {
+                advance();
+                advance();
+                return;
+            }
             advance();
         }
+
+        throw new HnsParseException("Unclosed multi-line comment '/*'", startLine, startCol);
+    }
+
+    private boolean isKeyword(String kw) {
+        int kwLen = kw.length();
+        if (pos + kwLen > length) return false;
+        for (int i = 0; i < kwLen; i++) {
+            if (input.charAt(pos + i) != kw.charAt(i)) return false;
+        }
+        if (pos + kwLen < length) {
+            char next = input.charAt(pos + kwLen);
+            return Character.isWhitespace(next) || next == '/' || next == '#';
+        }
+        return true;
+    }
+
+    private boolean isFollowedByKeyword(int offset, String kw) {
+        int tempPos = pos + offset;
+        while (tempPos < length && Character.isWhitespace(input.charAt(tempPos))) {
+            tempPos++;
+        }
+        int kwLen = kw.length();
+        if (tempPos + kwLen > length) return false;
+        for (int i = 0; i < kwLen; i++) {
+            if (input.charAt(tempPos + i) != kw.charAt(i)) return false;
+        }
+        if (tempPos + kwLen < length) {
+            char next = input.charAt(tempPos + kwLen);
+            return Character.isWhitespace(next) || next == '/' || next == '#' || next == '=';
+        }
+        return true;
     }
 
     private char peek() {
@@ -332,8 +749,7 @@ public final class HnsExtensionParser {
     }
 
     private char peek(int offset) {
-        int idx = pos + offset;
-        return idx < length ? input.charAt(idx) : '\0';
+        return (pos + offset) < length ? input.charAt(pos + offset) : '\0';
     }
 
     private char advance() {
@@ -341,39 +757,19 @@ public final class HnsExtensionParser {
         if (c == '\n') {
             line++;
             col = 1;
-        } else if (c != '\r') {
+        } else {
             col++;
         }
         return c;
     }
 
+    private void advance(int count) {
+        for (int i = 0; i < count; i++) {
+            advance();
+        }
+    }
+
     private HnsParseException error(String message) {
         return new HnsParseException(message, line, col);
     }
-
-    private record ParsedKey(String name, boolean isQuoted) {
-    }
-
-    /**
-     * Exception thrown when a syntax error is detected during .hns or .json parsing.
-     */
-    public static class HnsParseException extends Exception {
-        private final int line;
-        private final int column;
-
-        public HnsParseException(String message, int line, int column) {
-            super(message);
-            this.line = line;
-            this.column = column;
-        }
-
-        public int getLine() {
-            return line;
-        }
-
-        public int getColumn() {
-            return column;
-        }
-    }
 }
-
