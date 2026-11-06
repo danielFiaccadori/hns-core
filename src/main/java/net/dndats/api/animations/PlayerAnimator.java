@@ -205,7 +205,6 @@ public class PlayerAnimator {
                 cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
             }
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
-            cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
         }
 
         var animationLayer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, targetLayer);

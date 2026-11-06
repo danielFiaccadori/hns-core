@@ -5,8 +5,7 @@ import net.dndats.api.animations.HnSPlayerActionController;
 import net.dndats.api.animations.HnSPlayerAttackController;
 import net.dndats.api.animations.HnSPlayerDefenseController;
 import net.dndats.api.animations.PlayerAnimator;
-import net.dndats.hackersandslashers.client.effects.distortion.DistortionManager;
-import net.dndats.hackersandslashers.client.effects.distortion.DistortionType;
+import net.dndats.hackersandslashers.client.effects.vfx.VisualEffectsManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.Entity;
@@ -82,7 +81,7 @@ public class HitStopManager {
         freezePlayerAnimation(mc.player, wasAlreadyActive);
 
         // Trigger directional motion blur if player was moving
-        DistortionManager.triggerHitStopBlur(mc.player, target, freezeTicks);
+        VisualEffectsManager.triggerHitStopBlur(mc.player, target, freezeTicks);
     }
 
     /**
@@ -144,7 +143,7 @@ public class HitStopManager {
      * Immediately cancels and resets the hit stop state.
      */
     public static void forceCancel() {
-        DistortionManager.clearType(DistortionType.HITSTOP_MOTION_BLUR);
+        VisualEffectsManager.clearById("motion_blur");
 
         if (freezeTicks > 0) {
             freezeTicks = 0;

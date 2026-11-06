@@ -5,7 +5,6 @@ import net.dndats.api.animations.HnSPlayerDefenseController;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
-import net.dndats.hackersandslashers.client.effects.distortion.DistortionManager;
 import net.dndats.hackersandslashers.client.effects.ParryHitManager;
 import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
@@ -86,7 +85,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -621,16 +619,6 @@ public class ClientHandler {
     @SubscribeEvent
     public static void onHitStopTick(ClientTickEvent.Pre event) {
         HitStopManager.tick();
-        DistortionManager.tick();
-    }
-
-    @SubscribeEvent
-    public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            if (DistortionManager.hasActiveDistortions()) {
-                DistortionManager.render(event);
-            }
-        }
     }
 
     // ─── Hit Stop: Freeze da Vítima ───────────────────────────────────────────

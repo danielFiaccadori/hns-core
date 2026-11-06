@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.client.effects.distortion;
+package net.dndats.hackersandslashers.client.effects.vfx.impl;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
+import net.dndats.hackersandslashers.client.effects.vfx.IScreenVfx;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -26,11 +27,13 @@ import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 /**
- * Directional screen-space motion blur effect with a focal deadzone.
- * Applied during hitstop freeze frames when the attacking player is in motion.
+ * Directional screen-space motion blur effect with an elliptical focal deadzone.
+ * Applied during hitstop freeze frames when the player connects a strike in motion.
  */
 @OnlyIn(Dist.CLIENT)
-public class HitStopMotionBlurDistortion implements IDistortionEffect {
+public class HitStopBlurVfx implements IScreenVfx {
+
+    public static final String ID = "motion_blur";
 
     private final int totalTicks;
     private int remainingTicks;
@@ -45,14 +48,24 @@ public class HitStopMotionBlurDistortion implements IDistortionEffect {
     private final float focalRadiusX;
     private final float focalRadiusY;
 
-    public HitStopMotionBlurDistortion(Player player, @Nullable Entity target, int ticks) {
+    public HitStopBlurVfx(Player player, @Nullable Entity target, int ticks) {
+        this(player, target, ticks, 1.0f);
+    }
+
+    public HitStopBlurVfx(Player player, @Nullable Entity target, int ticks, float intensityMultiplier) {
         this.totalTicks = Math.max(1, ticks);
         this.remainingTicks = totalTicks;
 
         Minecraft mc = Minecraft.getInstance();
         Camera camera = mc.gameRenderer.getMainCamera();
-        Vec3 velocity = player.getDeltaMovement();
+        Vec3 velocity = player != null ? player.getDeltaMovement() : Vec3.ZERO;
         double speed = velocity.length();
+
+        // If player has negligible velocity (e.g. test command), use camera forward vector for demonstration
+        if (speed < 0.04) {
+            velocity = new Vec3(camera.getLookVector()).scale(0.35);
+            speed = velocity.length();
+        }
 
         Vector3f look = camera.getLookVector();
         Vector3f up = camera.getUpVector();
@@ -63,33 +76,30 @@ public class HitStopMotionBlurDistortion implements IDistortionEffect {
         float vRight   = (float) (velocity.x * right.x + velocity.y * right.y + velocity.z * right.z);
         float vUp      = (float) (velocity.x * up.x + velocity.y * up.y + velocity.z * up.z);
 
-        // Subtle speed scaling curve
         float speedFactor = (float) Mth.clamp((speed - 0.04) / 0.30, 0.0, 1.0);
 
-        // Subtle displacement values calibrated for AAA punch without disorientation
-        this.motionU = -vRight * 0.015f;
-        this.motionV = -vUp * 0.015f;
-        this.forwardIntensity = vForward * 0.020f;
-        this.baseStrength = speedFactor * 0.75f;
+        this.motionU = -vRight * 0.045f * intensityMultiplier;
+        this.motionV = -vUp * 0.045f * intensityMultiplier;
+        this.forwardIntensity = vForward * 0.060f * intensityMultiplier;
+        this.baseStrength = Math.min(1.0f, Math.max(0.70f, speedFactor) * intensityMultiplier);
 
-        // Position focal deadzone based on first vs third person perspective
         boolean isFirstPerson = mc.options.getCameraType().isFirstPerson();
         if (isFirstPerson) {
             this.focalCenterX = 0.5f;
             this.focalCenterY = 0.5f;
-            this.focalRadiusX = 0.16f;
-            this.focalRadiusY = 0.24f;
+            this.focalRadiusX = 0.14f;
+            this.focalRadiusY = 0.20f;
         } else {
             this.focalCenterX = 0.5f;
             this.focalCenterY = 0.48f;
-            this.focalRadiusX = 0.18f;
-            this.focalRadiusY = 0.28f;
+            this.focalRadiusX = 0.16f;
+            this.focalRadiusY = 0.24f;
         }
     }
 
     @Override
-    public DistortionType getType() {
-        return DistortionType.HITSTOP_MOTION_BLUR;
+    public String getId() {
+        return ID;
     }
 
     @Override
@@ -105,7 +115,12 @@ public class HitStopMotionBlurDistortion implements IDistortionEffect {
     }
 
     @Override
-    public void render(RenderLevelStageEvent event, int capturedTextureId) {
+    public void cancel() {
+        remainingTicks = 0;
+    }
+
+    @Override
+    public void renderScreen(RenderLevelStageEvent event, int capturedTextureId) {
         if (isFinished()) return;
 
         ShaderInstance shader = ModShaders.getHitstopMotionBlurShader();
@@ -133,6 +148,7 @@ public class HitStopMotionBlurDistortion implements IDistortionEffect {
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 
         var window = mc.getWindow();
         if (shader.SCREEN_SIZE != null) {
@@ -186,3 +202,4 @@ public class HitStopMotionBlurDistortion implements IDistortionEffect {
         RenderSystem.defaultBlendFunc();
     }
 }
+

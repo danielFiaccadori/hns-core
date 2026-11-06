@@ -36,6 +36,14 @@ public class HnsExtensionInterpreterTest {
 
 
     @Test
+    public void printRenderTarget() throws Exception {
+        // Disassemble _blitToScreen or inspect
+        for (var c : com.mojang.blaze3d.pipeline.RenderTarget.class.getDeclaredClasses()) {
+            System.out.println("inner: " + c.getName());
+        }
+    }
+
+    @Test
     @DisplayName("Verify that .hns script with unquoted keys, comments, events, and dot notation parses into valid JsonObject")
     public void testInterpretHnsScript() {
         String hnsScript = """

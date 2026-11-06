@@ -18,7 +18,7 @@ void main() {
     vec4 baseColor = texture(Sampler0, texCoord0);
 
     if (BlurStrength <= 0.001) {
-        fragColor = baseColor;
+        fragColor = vec4(baseColor.rgb, 1.0);
         return;
     }
 
@@ -31,45 +31,45 @@ void main() {
 
     float dist = length(diff / max(radius, vec2(0.001)));
 
-    // Smoothstep focal mask: 0.0 in the center (deadzone), ramping to 1.0 towards periphery
-    float mask = smoothstep(0.7, 1.4, dist);
+    // Smoothstep focal mask: 0.0 in the center character deadzone, ramping to 1.0 in periphery
+    float mask = smoothstep(0.3, 0.9, dist);
     if (mask <= 0.001) {
-        fragColor = baseColor;
+        fragColor = vec4(baseColor.rgb, 1.0);
         return;
     }
 
     // Lateral displacement (uniform across screen)
     vec2 lateralDisp = MotionVector;
 
-    // Forward radial displacement (expands from focal center)
+    // Forward radial displacement (expands outward from focal center)
     vec2 radialDir = texCoord0 - FocalCenter;
     vec2 radialDisp = radialDir * ForwardIntensity;
 
-    // Total displacement modulated by focal mask and master strength
-    vec2 totalDisp = (lateralDisp + radialDisp) * mask * BlurStrength;
+    // Displacement scaled by focal mask so blur length eases in naturally
+    vec2 totalDisp = (lateralDisp + radialDisp) * mask;
 
-    // Clamp maximum blur offset to keep it subtle and punchy (at most ~1.8% of screen)
-    float maxOffset = 0.018;
+    // Clamp maximum blur offset (at most ~4% of screen) to prevent dizzying streaks
+    float maxOffset = 0.040;
     float len = length(totalDisp);
     if (len > maxOffset && len > 0.0001) {
         totalDisp = (totalDisp / len) * maxOffset;
     }
 
-    // Directional accumulation blur: 6 bilateral weighted samples
+    // Directional accumulation blur: 8 evenly distributed bilateral samples
     vec4 accum = vec4(0.0);
-    const int SAMPLES = 6;
-    float weights[6] = float[6](0.10, 0.20, 0.35, 0.35, 0.20, 0.10);
-    float totalWeight = 1.30;
-
+    const int SAMPLES = 8;
     for (int i = 0; i < SAMPLES; i++) {
-        float t = (float(i) / float(SAMPLES - 1)) - 0.5;
+        float t = (float(i) / float(SAMPLES - 1)) - 0.5; // -0.5 to +0.5 along motion line
         vec2 sampleUV = clamp(texCoord0 + totalDisp * t, vec2(0.001), vec2(0.999));
-        accum += texture(Sampler0, sampleUV) * weights[i];
+        accum += texture(Sampler0, sampleUV);
     }
 
-    vec4 blurredColor = accum / totalWeight;
+    vec4 blurredColor = accum / float(SAMPLES);
 
-    // Output: smoothly blend base color and blurred color
-    fragColor = mix(baseColor, blurredColor, mask * BlurStrength);
+    // Smoothly blend base scene with blurred scene based on mask and remaining lifetime strength
+    float blendAmount = clamp(mask * BlurStrength, 0.0, 1.0);
+    vec3 finalRgb = mix(baseColor.rgb, blurredColor.rgb, blendAmount);
+
+    // Always output alpha 1.0 to guarantee frame is never culled by destination blend
+    fragColor = vec4(finalRgb, 1.0);
 }
-

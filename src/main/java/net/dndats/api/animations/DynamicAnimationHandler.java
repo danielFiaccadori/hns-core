@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -89,12 +90,30 @@ public class DynamicAnimationHandler {
     }
 
 
+    /**
+     * Restarts the idle animations for the player, respecting custom timeline
+     * instructions (such as "unsheathe_end") if present, or falling back to 0.0s.
+     *
+     * @param player The client player whose idle animations should be refreshed.
+     */
     public static void restartIdleAnimation(AbstractClientPlayer player) {
-        var poseLayer = (HnSPlayerPoseController) PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER);
-        if (poseLayer != null) poseLayer.currentPoseAnim = null;
+        var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
 
-        var fpPoseLayer = (HnSPlayerFirstPersonPoseController) PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.FIRST_PERSON_POSE_LAYER);
-        if (fpPoseLayer != null) fpPoseLayer.currentPoseAnim = null;
+        var poseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER);
+        if (poseLayer instanceof IHnSPoseController poseCtrl && poseCtrl.getCurrentPoseAnim() != null) {
+            ResourceLocation anim = poseCtrl.getCurrentPoseAnim();
+            Float unsheatheEnd = AnimationTimelineCache.getUnsheatheEndTime(anim.toString());
+            float startTicks = (unsheatheEnd != null) ? (unsheatheEnd * 20.0f) : 0.0f;
+            poseCtrl.replaceAnimationWithFade(fade, anim, startTicks);
+        }
+
+        var fpPoseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.FIRST_PERSON_POSE_LAYER);
+        if (fpPoseLayer instanceof IHnSPoseController fpPoseCtrl && fpPoseCtrl.getCurrentPoseAnim() != null) {
+            ResourceLocation anim = fpPoseCtrl.getCurrentPoseAnim();
+            Float unsheatheEnd = AnimationTimelineCache.getUnsheatheEndTime(anim.toString());
+            float startTicks = (unsheatheEnd != null) ? (unsheatheEnd * 20.0f) : 0.0f;
+            fpPoseCtrl.replaceAnimationWithFade(fade, anim, startTicks);
+        }
     }
 
     public static void updatePlayerPose(AbstractClientPlayer player) {
@@ -271,12 +290,14 @@ public class DynamicAnimationHandler {
 
         poseLayer.speedModifier.setDynamicSpeed(1.0F);
 
-        boolean itemChanged = !ItemStack.isSameItem(poseLayer.lastMainHandItem, mainHand);
+        boolean itemChanged = !ItemStack.isSameItem(poseLayer.getLastMainHandItem(), mainHand);
 
-        if (itemChanged || !targetAnimTp.equals(poseLayer.currentPoseAnim)) {
-            poseLayer.lastMainHandItem = mainHand.copy();
-            poseLayer.currentPoseAnim = targetAnimTp;
-            poseLayer.replaceAnimationWithFade(fade, targetAnimTp);
+        if (itemChanged || !targetAnimTp.equals(poseLayer.getCurrentPoseAnim())) {
+            poseLayer.setLastMainHandItem(mainHand.copy());
+            poseLayer.setCurrentPoseAnim(targetAnimTp);
+            Float unsheatheStart = AnimationTimelineCache.getUnsheatheStartTime(targetAnimTp.toString());
+            float startTicks = (unsheatheStart != null) ? (unsheatheStart * 20.0f) : 0.0f;
+            poseLayer.replaceAnimationWithFade(fade, targetAnimTp, startTicks);
         }
         
         // ─── FIRST PERSON LAYER ───
@@ -294,19 +315,20 @@ public class DynamicAnimationHandler {
             fpPoseLayer.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL);
             fpPoseLayer.speedModifier.setDynamicSpeed(1.0F);
             
-            if (itemChanged || !targetAnimFp.equals(fpPoseLayer.currentPoseAnim)) {
-                // If entering first person from third person (currentPoseAnim was null), do an instant transition (0-tick fade)
-                var actualFade = (fpPoseLayer.currentPoseAnim == null) 
+            if (itemChanged || !targetAnimFp.equals(fpPoseLayer.getCurrentPoseAnim())) {
+                var actualFade = (fpPoseLayer.getCurrentPoseAnim() == null) 
                         ? AbstractFadeModifier.standardFadeIn(0, EasingType.LINEAR)
                         : fade;
 
-                fpPoseLayer.lastMainHandItem = mainHand.copy();
-                fpPoseLayer.currentPoseAnim = targetAnimFp;
-                fpPoseLayer.replaceAnimationWithFade(actualFade, targetAnimFp);
+                fpPoseLayer.setLastMainHandItem(mainHand.copy());
+                fpPoseLayer.setCurrentPoseAnim(targetAnimFp);
+                Float unsheatheStart = AnimationTimelineCache.getUnsheatheStartTime(targetAnimFp.toString());
+                float startTicks = (unsheatheStart != null) ? (unsheatheStart * 20.0f) : 0.0f;
+                fpPoseLayer.replaceAnimationWithFade(actualFade, targetAnimFp, startTicks);
             }
         } else {
-            if (fpPoseLayer.currentPoseAnim != null) {
-                fpPoseLayer.currentPoseAnim = null;
+            if (fpPoseLayer.getCurrentPoseAnim() != null) {
+                fpPoseLayer.setCurrentPoseAnim(null);
                 fpPoseLayer.setFirstPersonMode(FirstPersonMode.NONE);
                 fpPoseLayer.stop();
             }

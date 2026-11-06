@@ -82,6 +82,67 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
     }
 
     /**
+     * Searches for a timeline instruction by tag or prefix and returns its timestamp in seconds.
+     *
+     * @param animId The animation identifier (with or without namespace).
+     * @param instructionTag The instruction string or prefix to find.
+     * @return The timestamp in seconds if found, or null if the tag is not present.
+     */
+    public static Float getInstructionTime(String animId, String instructionTag) {
+        if (animId == null || instructionTag == null) return null;
+        TreeMap<Float, String> timeline = getTimeline(animId);
+        if (timeline.isEmpty()) return null;
+
+        for (Map.Entry<Float, String> entry : timeline.entrySet()) {
+            String val = entry.getValue();
+            if (val.equals(instructionTag) || val.startsWith(instructionTag + ":")) {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Retrieves the unsheathe start timestamp in seconds for a given animation.
+     *
+     * @param animId The animation identifier.
+     * @return The timestamp in seconds if defined, or null.
+     */
+    public static Float getUnsheatheStartTime(String animId) {
+        return getInstructionTime(animId, "unsheathe_start");
+    }
+
+    /**
+     * Retrieves the unsheathe end timestamp in seconds for a given animation.
+     *
+     * @param animId The animation identifier.
+     * @return The timestamp in seconds if defined, or null.
+     */
+    public static Float getUnsheatheEndTime(String animId) {
+        return getInstructionTime(animId, "unsheathe_end");
+    }
+
+    /**
+     * Retrieves the sheathe start timestamp in seconds for a given animation.
+     *
+     * @param animId The animation identifier.
+     * @return The timestamp in seconds if defined, or null.
+     */
+    public static Float getSheatheStartTime(String animId) {
+        return getInstructionTime(animId, "sheathe_start");
+    }
+
+    /**
+     * Retrieves the sheathe end timestamp in seconds for a given animation.
+     *
+     * @param animId The animation identifier.
+     * @return The timestamp in seconds if defined, or null.
+     */
+    public static Float getSheatheEndTime(String animId) {
+        return getInstructionTime(animId, "sheathe_end");
+    }
+
+    /**
      * Retrieves the duration in seconds for a given animation identifier.
      */
     public static float getAnimationLength(String animId) {
