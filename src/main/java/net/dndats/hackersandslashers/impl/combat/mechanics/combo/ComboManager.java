@@ -8,9 +8,11 @@ import net.dndats.api.helper.AnimationHelper;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.utils.SpamTracker;
+import net.dndats.hackersandslashers.client.effects.afterimage.AfterimageManager;
 import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.data.WeaponStatsData;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketConsumeAttackCharge;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketConsumeUltimateAttack;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPerformAttack;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
@@ -20,6 +22,7 @@ import net.dndats.hackersandslashers.common.setup.ModCriticalHits;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
+import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
@@ -369,7 +372,7 @@ public class ComboManager {
             PlayerHelper.setLastStep(player, powerStep);
             PlayerHelper.setLastAttackItem(player, attackItem);
 
-            float finalAnimSpeed = calculateClampedSpeed(player, powerStep, move, false);
+            float finalAnimSpeed = calculateClampedSpeed(player, powerStep, move, false, false);
 
             String animToPlay = (move != null && move.animation != null) ? move.animation : powerAnim;
             AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
@@ -410,7 +413,7 @@ public class ComboManager {
             state.currentAttackMovespeedReduction = powerStep.attackMovespeedReduction != null ? powerStep.attackMovespeedReduction : WeaponComboStep.MovespeedReductionData.defaultReduction();
             
             state.firedInstructions.clear();
-            handleAttackLogic(player, powerStep, move, finalAnimSpeed, state);
+            handleAttackLogic(player, powerStep, move, finalAnimSpeed, state, false);
         }
     }
 
@@ -546,11 +549,73 @@ public class ComboManager {
             }
         }
 
-        boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
-        if (state.currentMoveId != null && !hasEnded) {
-            queueAttack(player, false);
+        boolean isBasicAttack = !isMounted && !isGrappling && !isUltimate && !state.isJumpAttack && !isBash;
+
+        float rawSpeed;
+        if (isBasicAttack) {
+            rawSpeed = ItemHelper.getAttackSpeed(attackItem, player);
+        } else {
+            rawSpeed = ItemHelper.getBaseWeaponAttackSpeed(attackItem, player);
+        }
+        float hasteFactor = (isBasicAttack && step.haste != null) ? step.haste : 1.0f;
+        float effectiveSpeed = rawSpeed * hasteFactor;
+
+        long now = System.currentTimeMillis();
+        long minCooldownMs = (long) (1000.0f / Math.max(1.0f, effectiveSpeed));
+
+        if (now - state.lastAttackClickMs < minCooldownMs) {
             return;
         }
+
+        boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
+        if (state.currentMoveId != null && !hasEnded) {
+            if (isBasicAttack && effectiveSpeed >= 10.0f) {
+                state.lastAttackClickMs = now;
+                int ghostIdx = state.flurryClickCount++;
+
+                int nextIndex = (comboIndex + 1) % maxComboLength;
+                PlayerHelper.setComboIndex(player, nextIndex);
+                WeaponComboStep cloneStep = validSteps.get(nextIndex);
+
+                boolean cloneUseLeft = useLeft;
+                ItemStack cloneAttackItem = attackItem;
+                if (cloneStep.usedHand != null) {
+                    switch (cloneStep.usedHand) {
+                        case LEFT -> {
+                            cloneUseLeft = true;
+                            cloneAttackItem = hasOff ? player.getOffhandItem() : player.getMainHandItem();
+                        }
+                        case RIGHT -> {
+                            cloneUseLeft = false;
+                            cloneAttackItem = player.getMainHandItem();
+                        }
+                        case BOTH -> {
+                            cloneUseLeft = (ghostIdx % 2 != 0);
+                            cloneAttackItem = cloneUseLeft ? (hasOff ? player.getOffhandItem() : player.getMainHandItem()) : player.getMainHandItem();
+                        }
+                    }
+                } else if (maxComboLength > 1) {
+                    cloneUseLeft = (ghostIdx % 2 != 0) && hasOff;
+                    if (cloneUseLeft) {
+                        cloneAttackItem = player.getOffhandItem();
+                    }
+                }
+
+                float cloneCost = cloneStep.energyCost != null ? cloneStep.energyCost : 0.0f;
+                if (cloneCost > 0) {
+                    EnergyManager.consumeEnergy(cloneCost);
+                }
+
+                AfterimageManager.spawnFlurryClickGhost(player, ghostIdx, cloneStep, cloneAttackItem, cloneUseLeft, effectiveSpeed);
+                return;
+            } else {
+                queueAttack(player, false);
+                return;
+            }
+        }
+
+        state.lastAttackClickMs = now;
+        state.flurryClickCount = 0;
 
         HnSWeaponEvent attackEvent;
         if (isGrappling) {
@@ -609,7 +674,7 @@ public class ComboManager {
         MoveDefinition move = MoveDefinitionLoader.getMove(chosenMoveId);
         WeaponTrailOverride trailOverride = step.trailParticle != null ? step.trailParticle : (move != null ? move.trailParticle : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
-        float finalAnimSpeed = calculateClampedSpeed(player, step, move, isBash);
+        float finalAnimSpeed = calculateClampedSpeed(player, step, move, isBash, isBasicAttack);
         ActionExecutor.executeEvent(player, null, step, "onAttackStart");
 
         if (!state.isJumpAttack) {
@@ -669,7 +734,7 @@ public class ComboManager {
         
         state.firedInstructions.clear();
         state.powerComboOffset = 0;
-        handleAttackLogic(player, step, move, finalAnimSpeed, state);
+        handleAttackLogic(player, step, move, finalAnimSpeed, state, isBasicAttack);
     }
 
     public static void handleComboReset(ClientTickEvent.Post event) {
@@ -909,7 +974,15 @@ public class ComboManager {
                 
                 boolean isEndedNow = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
                 if (!wasEnded && isEndedNow) {
-                    if (state.queuedAttackTicks > 0) {
+                    TemporaryAttributeManager.consumeAttackCharge(player);
+                    PacketDistributor.sendToServer(new C2S_PacketConsumeAttackCharge());
+
+                    if (state.autoAttacksRemaining > 0) {
+                        state.autoAttacksRemaining--;
+                        state.clearAttackQueue();
+                        state.bufferDebounceTicks = 0;
+                        ClientUtils.invokeStartAttack();
+                    } else if (state.queuedAttackTicks > 0) {
                         executeBufferedAttack(player, state);
                     }
                 }
@@ -1173,7 +1246,7 @@ public class ComboManager {
         return ((double) elapsed / state.bashDurationTicks) * 100.0;
     }
 
-    private static float calculateClampedSpeed(Player player, WeaponComboStep step, MoveDefinition move, boolean isBash) {
+    private static float calculateClampedSpeed(Player player, WeaponComboStep step, MoveDefinition move, boolean isBash, boolean isBasicAttack) {
         if (isBash) {
             float hasteFactor = step != null && step.haste != null ? step.haste : 1.0f;
             int totalDurationTicks = Math.max(5, (int) Math.round(20.0f / hasteFactor));
@@ -1186,32 +1259,36 @@ public class ComboManager {
         }
 
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-        float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
-        
-        boolean hasAttackSpeedModifier = weapon.getAttributeModifiers().modifiers().stream()
-                .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED);
+        float attackSpeed;
+        if (isBasicAttack) {
+            attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
+            boolean hasAttackSpeedModifier = weapon.getAttributeModifiers().modifiers().stream()
+                    .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED);
 
-        if (!hasAttackSpeedModifier && player instanceof LocalPlayer localPlayer) {
-            float baseAttackSpeed = (float) player.getAttributeValue(Attributes.ATTACK_SPEED);
-            
-            ClientCombatState state = getState(player);
-            int ticksSinceLastAttack = 100;
-            if (state.lastAttackTick > 0) {
-                ticksSinceLastAttack = localPlayer.tickCount - state.lastAttackTick;
+            if (!hasAttackSpeedModifier && player instanceof LocalPlayer localPlayer) {
+                float baseAttackSpeed = (float) player.getAttributeValue(Attributes.ATTACK_SPEED);
+                
+                ClientCombatState state = getState(player);
+                int ticksSinceLastAttack = 100;
+                if (state.lastAttackTick > 0) {
+                    ticksSinceLastAttack = localPlayer.tickCount - state.lastAttackTick;
+                }
+                state.lastAttackTick = localPlayer.tickCount;
+                
+                if (ticksSinceLastAttack > 20) {
+                    attackSpeed = baseAttackSpeed;
+                } else {
+                    float clickSpeed = 20.0f / Math.max(1, ticksSinceLastAttack);
+                    attackSpeed = Math.min(clickSpeed, baseAttackSpeed);
+                }
             }
-            state.lastAttackTick = localPlayer.tickCount;
-            
-            if (ticksSinceLastAttack > 20) {
-                attackSpeed = baseAttackSpeed;
-            } else {
-                float clickSpeed = 20.0f / Math.max(1, ticksSinceLastAttack);
-                attackSpeed = Math.min(clickSpeed, baseAttackSpeed);
-            }
+        } else {
+            attackSpeed = ItemHelper.getBaseWeaponAttackSpeed(weapon, player);
         }
         
         attackSpeed = (float) Math.sqrt(attackSpeed);
 
-        float hasteFactor = step.haste != null ? step.haste : 1.0f;
+        float hasteFactor = (isBasicAttack && step.haste != null) ? step.haste : 1.0f;
         float finalAttackSpeed = attackSpeed * hasteFactor;
         
         int totalDurationTicks = Math.max(5, (int) (20.0f / finalAttackSpeed));
@@ -1257,12 +1334,17 @@ public class ComboManager {
         }
     }
 
-    public static void handleAttackLogic(Player player, WeaponComboStep step, MoveDefinition move, float animSpeed, ClientCombatState state) {
+    public static void handleAttackLogic(Player player, WeaponComboStep step, MoveDefinition move, float animSpeed, ClientCombatState state, boolean isBasicAttack) {
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-        float attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
+        float attackSpeed;
+        if (isBasicAttack) {
+            attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
+        } else {
+            attackSpeed = ItemHelper.getBaseWeaponAttackSpeed(weapon, player);
+        }
         attackSpeed = (float) Math.sqrt(attackSpeed);
 
-        float hasteFactor = step.haste != null ? step.haste : 1.0f;
+        float hasteFactor = (isBasicAttack && step.haste != null) ? step.haste : 1.0f;
         float finalAttackSpeed = attackSpeed * hasteFactor;
         
         int totalDuration = Math.max(5, (int) (20.0f / finalAttackSpeed));
@@ -1510,6 +1592,7 @@ public class ComboManager {
 
         state.resetCharge();
         state.clearAttackQueue();
+        state.autoAttacksRemaining = 0;
         state.vaultAnimStartTick = -1;
         Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
@@ -1614,5 +1697,38 @@ public class ComboManager {
             state.queuedAttack = true;
         }
         state.queuedAttackTicks = 6;
+    }
+
+    /**
+     * Triggers one or more automatic attacks in quick succession.
+     * If the player is currently idle or in recovery, initiates the first strike immediately.
+     * Subsequent strikes are buffered to execute at the end of each attack window.
+     *
+     * @param player        The local player.
+     * @param count         Total number of attacks to execute.
+     * @param isPowerAttack Whether the attacks should be power attacks.
+     */
+    @OnlyIn(Dist.CLIENT)
+    public static void triggerAutoAttack(Player player, int count, boolean isPowerAttack) {
+        if (player == null) return;
+        ClientCombatState state = getState(player);
+        if (state == null) return;
+
+        if (count <= 0) count = 1;
+
+        if (state.currentMoveId == null || CombatHelper.isInAttackRecovery(player)) {
+            state.autoAttacksRemaining = count - 1;
+            state.clearAttackQueue();
+            state.bufferDebounceTicks = 0;
+            state.isNextAttackPowerAttack = isPowerAttack;
+            ClientUtils.invokeStartAttack();
+        } else {
+            state.autoAttacksRemaining = count;
+            state.clearAttackQueue();
+            state.queuedAttack = !isPowerAttack;
+            state.queuedPowerAttack = isPowerAttack;
+            state.queuedAttackTicks = 20;
+            state.bufferDebounceTicks = 0;
+        }
     }
 }

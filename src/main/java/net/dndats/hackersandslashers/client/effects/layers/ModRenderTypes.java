@@ -127,6 +127,38 @@ public class ModRenderTypes extends RenderType {
         return RenderType.entityTranslucent(texture);
     }
 
+    private static final Function<ResourceLocation, RenderType> GHOST_RENDER_TYPE_TRANSLUCENT = Util.memoize((texture) ->
+            RenderType.create(
+                    "ghost_translucent_" + texture.getPath().replace('/', '_').replace('.', '_'),
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
+                            .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
+                            .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                            .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                            .setWriteMaskState(RenderType.COLOR_WRITE)
+                            .setCullState(RenderType.NO_CULL)
+                            .setLightmapState(RenderType.LIGHTMAP)
+                            .setOverlayState(RenderType.OVERLAY)
+                            .createCompositeState(false)
+            )
+    );
+
+    /**
+     * Retrieves the translucent render type for high-speed combat flurry ghosts.
+     * Preserves genuine player skin and armor colors while allowing dynamic alpha fading.
+     *
+     * @param texture The skin or armor texture location.
+     * @return The translucent render type.
+     */
+    public static RenderType getGhostTranslucent(ResourceLocation texture) {
+        return GHOST_RENDER_TYPE_TRANSLUCENT.apply(texture);
+    }
+
     public record DistortionKey(ResourceLocation texture, float opacity) {}
 
     private static final Function<DistortionKey, RenderType> TRAIL_RENDER_TYPE_DISTORTION = Util.memoize((key) ->

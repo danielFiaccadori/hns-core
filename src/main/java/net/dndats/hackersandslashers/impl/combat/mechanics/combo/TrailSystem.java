@@ -32,6 +32,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponHitboxData;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -976,6 +979,245 @@ public class TrailSystem {
     }
 
     /**
+     * Builds layer states for a given trail definition and override.
+     *
+     * @param def The trail definition.
+     * @param trailOverride The weapon trail override.
+     * @param living The living entity wielding the weapon.
+     * @param attackItem The weapon item stack.
+     * @param isLeftHand Whether the offhand weapon was used.
+     * @param isThickness Whether to extract thickness layers instead of main ribbon layers.
+     * @return List of constructed layer states.
+     */
+    public static List<LayerState> buildLayerStates(
+            TrailDefinition def,
+            WeaponTrailOverride trailOverride,
+            LivingEntity living,
+            ItemStack attackItem,
+            boolean isLeftHand,
+            boolean isThickness
+    ) {
+        List<LayerState> states = new ArrayList<>();
+        if (def == null || trailOverride == null) return states;
+
+        List<TrailLayer> layers = isThickness ? def.getThicknessLayers() : def.getLayers();
+        if (layers == null || layers.isEmpty()) return states;
+
+        int variantIndex = living != null ? living.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
+        for (TrailLayer baseLayer : layers) {
+            ItemStack resolvedItem = attackItem;
+            if (resolvedItem == null && living != null) {
+                boolean isMainHand = (living.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
+                resolvedItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
+            }
+
+            TrailLayer layer = baseLayer.resolveVariant(living, resolvedItem);
+            if (layer == null) continue;
+
+            ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(layer.getTextures(), variantIndex, TRAIL_TEXTURE);
+
+            TrailColor layerColor = layer.getColor();
+            if (trailOverride.color != null) layerColor = trailOverride.color;
+
+            float duration = layer.getDurationMultiplier();
+            if (trailOverride.duration != null) duration *= trailOverride.duration;
+
+            float layerScale = layer.getScaleMultiplier();
+            if (trailOverride.scale != null) layerScale = trailOverride.scale;
+
+            float opacity = layer.getOpacity();
+
+            if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(layer.getId())) {
+                var lOverride = trailOverride.layerOverrides.get(layer.getId());
+                if (lOverride.duration != null) duration *= lOverride.duration;
+                if (lOverride.color != null) layerColor = lOverride.color;
+                if (lOverride.scale != null) layerScale = lOverride.scale;
+                if (lOverride.opacity != null) opacity = lOverride.opacity;
+            }
+
+            if (opacity <= 0.01f) continue;
+
+            LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles(), layer.getAnimation(), layer.getAirResistance());
+            states.add(0, state);
+        }
+        return states;
+    }
+
+    /**
+     * Spawns a high-speed combat flurry trail arc for an afterimage ghost.
+     * Starts from the ghost's spatial state and genuine weapon geometry, applying
+     * a subtle cosmetic angular and positional variance to prevent z-fighting while
+     * perfectly tracking the natural movement of the weapon.
+     *
+     * @param player The attacking player.
+     * @param ghostPos The world-space origin of the ghost afterimage.
+     * @param ghostYaw The horizontal yaw rotation of the ghost.
+     * @param ghostPitch The vertical pitch rotation of the ghost.
+     * @param weapon The weapon item stack.
+     * @param isLeftHand Whether the attack was performed with the offhand.
+     * @param ghostIndex The sequential index of this flurry ghost (0, 1, 2) to vary angles.
+     * @param intensity The flurry intensity (0.0 to 1.0).
+     * @return The generated TrailInstance, or null if requirements are not met.
+     */
+    public static TrailInstance spawnFlurryTrailArc(
+            Player player,
+            Vec3 ghostPos,
+            float ghostYaw,
+            float ghostPitch,
+            ItemStack weapon,
+            boolean isLeftHand,
+            int ghostIndex,
+            float intensity
+    ) {
+        if (player == null || weapon == null || weapon.isEmpty()) {
+            return null;
+        }
+
+        WeaponTrailOverride trailOverride = BladeTracker.getCachedTrailParticle();
+        if (trailOverride == null) {
+            var override = ItemHelper.resolveScriptStats(weapon);
+            if (override != null && override.moveset != null) {
+                var currentStep = PlayerHelper.lastComboStep(player);
+                if (currentStep != null) {
+                    trailOverride = currentStep.trailParticle;
+                }
+            }
+        }
+        if (trailOverride == null || trailOverride.base_trail == null) {
+            return null;
+        }
+
+        TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
+        if (def == null) {
+            return null;
+        }
+
+        List<LayerState> layerStates = buildLayerStates(def, trailOverride, player, weapon, isLeftHand, false);
+        List<LayerState> thicknessLayerStates = buildLayerStates(def, trailOverride, player, weapon, isLeftHand, true);
+        if (layerStates.isEmpty()) {
+            return null;
+        }
+
+        var analysis = WeaponAnalyzerCache.getAnalysis(weapon);
+        int weaponColor = analysis.color;
+        float weaponLength = analysis.modelLength * analysis.modelScale;
+        if (weaponLength <= 0.2f) weaponLength = 1.0f;
+
+        var scriptOverride = ItemHelper.resolveScriptStats(weapon);
+        WeaponHitboxData hitboxData = (scriptOverride != null) ? scriptOverride.hitboxData : null;
+        Float thickness = hitboxData != null ? hitboxData.getTrailThickness() : null;
+
+        HitType hitType = BladeTracker.getCurrentAttackShape();
+        if (hitType == null || hitType == HitType.NONE) hitType = HitType.SLASH;
+
+        long now = Util.getMillis();
+        long lifetimeMs = (long) (320L + (intensity * 80L));
+
+        float baseDist = 0.35f;
+        float tipDist = baseDist + weaponLength;
+        TrailUvMode uvMode = def.getUvMode() != null ? def.getUvMode() : TrailUvMode.ARC_PROGRESS;
+
+        TrailInstance trailInstance = new TrailInstance(
+                weaponColor,
+                false,
+                isLeftHand,
+                now,
+                lifetimeMs,
+                layerStates,
+                thicknessLayerStates,
+                trailOverride,
+                thickness,
+                hitType,
+                uvMode,
+                3.0f
+        );
+
+        Vector3f pivot = new Vector3f((float) ghostPos.x, (float) ghostPos.y + player.getEyeHeight() * 0.70f, (float) ghostPos.z);
+        Vector3f entityOrigin = new Vector3f((float) ghostPos.x, (float) ghostPos.y, (float) ghostPos.z);
+
+        float yawRad = (float) Math.toRadians(ghostYaw);
+        float pitchRad = (float) Math.toRadians(ghostPitch);
+
+        Vector3f forward = new Vector3f(
+                -Mth.sin(yawRad) * Mth.cos(pitchRad),
+                -Mth.sin(pitchRad),
+                Mth.cos(yawRad) * Mth.cos(pitchRad)
+        ).normalize();
+
+        Vector3f right = new Vector3f(forward).cross(new Vector3f(0, 1, 0)).normalize();
+        if (right.lengthSquared() < 0.001f) {
+            right.set(1, 0, 0);
+        }
+        Vector3f localUp = new Vector3f(right).cross(forward).normalize();
+
+        BladeTracker.SwingDirection dir = BladeTracker.getCurrentSwingDirection();
+        boolean mirror = (dir == BladeTracker.SwingDirection.LEFT);
+        if (isLeftHand) {
+            mirror = !mirror;
+        }
+
+        // Natural slash diagonal slant (12 degrees) plus subtle cosmetic pattern offset to prevent z-fighting
+        float baseTilt = 12.0f;
+        float tiltOffset;
+        switch (ghostIndex % 3) {
+            case 0 -> tiltOffset = 3.5f;
+            case 1 -> tiltOffset = -3.5f;
+            default -> tiltOffset = 1.0f;
+        }
+        float tiltDeg = baseTilt + tiltOffset;
+        float tiltRad = (float) Math.toRadians(tiltDeg);
+
+        Vector3f sweepX = new Vector3f(right).mul(Mth.cos(tiltRad)).add(new Vector3f(localUp).mul(Mth.sin(tiltRad)));
+        Vector3f sweepY = new Vector3f(localUp).mul(Mth.cos(tiltRad)).sub(new Vector3f(right).mul(Mth.sin(tiltRad)));
+
+        float arcAngleRad = (float) Math.toRadians(120.0f);
+        int pointCount = 16;
+
+        Vector3f[] bases = new Vector3f[pointCount];
+        Vector3f[] tips = new Vector3f[pointCount];
+        float[] dists = new float[pointCount];
+        float totalDist = 0.0f;
+
+        for (int i = 0; i < pointCount; i++) {
+            float t = (float) i / (pointCount - 1);
+            float angle = (t - 0.5f) * arcAngleRad * (mirror ? -1.0f : 1.0f);
+
+            Vector3f rayDir = new Vector3f(forward).mul(Mth.cos(angle))
+                    .add(new Vector3f(sweepX).mul(Mth.sin(angle)))
+                    .add(new Vector3f(sweepY).mul((t - 0.5f) * 0.25f))
+                    .normalize();
+
+            bases[i] = new Vector3f(pivot).add(new Vector3f(rayDir).mul(baseDist));
+            tips[i] = new Vector3f(pivot).add(new Vector3f(rayDir).mul(tipDist));
+
+            if (i > 0) {
+                totalDist += tips[i - 1].distance(tips[i]);
+            }
+            dists[i] = totalDist;
+        }
+
+        // Insert points into deque so newest/leading edge is at index 0
+        for (int i = 0; i < pointCount; i++) {
+            trailInstance.points.addFirst(new TrailPoint(bases[i], tips[i], now, entityOrigin, ghostYaw, dists[i]));
+        }
+
+        trailInstance.totalAccumulatedDistance = totalDist;
+        trailInstance.expectedArcLength = Math.max(3.0f, totalDist);
+
+        String key = player.getId() + "_flurry_" + System.nanoTime();
+        entityTrails.computeIfAbsent(key, k -> new ArrayList<>()).add(trailInstance);
+
+        return trailInstance;
+    }
+
+    /**
+     * Backward-compatible overload defaulting to current player spatial state.
+     */
+    public static TrailInstance spawnFlurryTrailArc(Player player, ItemStack weapon, boolean isLeftHand, int ghostIndex, float intensity) {
+        return spawnFlurryTrailArc(player, player.position(), player.getYRot(), player.getXRot(), weapon, isLeftHand, ghostIndex, intensity);
+    }
+
+    /**
      * Records a weapon trail segment between the blade base and tip in world space.
      * Positions are tracked relative to the entity origin so that dashing, walking,
      * or camera movements interpolate smoothly without jitter in both 1st and 3rd person.
@@ -1011,6 +1253,43 @@ public class TrailSystem {
      * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
      */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType) {
+        recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, null, 0.0f, -1.0f);
+    }
+
+    /**
+     * Records a weapon trail segment between the blade base and tip in world space with explicit entity transform.
+     * Positions are tracked relative to the entity origin so that dashing, walking,
+     * or camera movements interpolate smoothly without jitter in both 1st and 3rd person.
+     *
+     * @param entityId ID of the entity swinging the weapon.
+     * @param baseWorldPos Blade base position in world space.
+     * @param tipWorldPos Blade tip position in world space.
+     * @param weaponColor Hexadecimal tint color for the weapon trail.
+     * @param isMirrored Whether the animation or texture orientation is mirrored.
+     * @param isLeftHand Whether the weapon is held in the offhand.
+     * @param lifetimeMs Trail lifespan duration in milliseconds.
+     * @param trailOverride Visual configuration and particle override.
+     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
+     * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
+     * @param customOrigin Explicit entity world-space origin (e.g. for virtual flurry afterimage clones), or null to lookup.
+     * @param customYaw Explicit entity yaw in degrees, or 0.0f to lookup.
+     * @param customEyeHeight Explicit entity eye height for the rotation pivot, or -1.0f to lookup.
+     */
+    public static void recordPoint(
+            int entityId,
+            Vector3f baseWorldPos,
+            Vector3f tipWorldPos,
+            int weaponColor,
+            boolean isMirrored,
+            boolean isLeftHand,
+            long lifetimeMs,
+            WeaponTrailOverride trailOverride,
+            Float thickness,
+            HitType hitType,
+            Vector3f customOrigin,
+            float customYaw,
+            float customEyeHeight
+    ) {
         String key = entityId + "_" + isLeftHand;
         int lastFrame = lastRecordFrame.getOrDefault(key, -1);
         if (lastFrame == currentRenderFrame) {
@@ -1028,9 +1307,9 @@ public class TrailSystem {
         Minecraft mc = Minecraft.getInstance();
         LivingEntity living = null;
         if (trailOverride == null || trailOverride.base_trail == null) return;
-        Vector3f entityOrigin = new Vector3f(baseCopy);
-        float entityYaw = 0.0f;
-        if (mc.level != null) {
+        Vector3f entityOrigin = customOrigin != null ? new Vector3f(customOrigin) : new Vector3f(baseCopy);
+        float entityYaw = customYaw;
+        if (mc.level != null && entityId >= 0) {
             Entity entity = mc.level.getEntity(entityId);
             if (entity != null) {
                 float partialTick = mc.getTimer() != null ? mc.getTimer().getGameTimeDeltaPartialTick(true) : 1.0f;
@@ -1120,96 +1399,17 @@ public class TrailSystem {
                 return;
             }
 
-            List<LayerState> layerStates = new ArrayList<>();
-            List<LayerState> thicknessLayerStates = new ArrayList<>();
             TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
-            
-            if (def != null) {
-                int variantIndex = living != null ? living.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
-                if (def.getLayers() != null && !def.getLayers().isEmpty()) {
-                    for (TrailLayer baseLayer : def.getLayers()) {
-                        ItemStack attackItem = null;
-                        if (living != null) {
-                            boolean isMainHand = (living.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
-                            attackItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
-                        }
-                        
-                        TrailLayer layer = baseLayer.resolveVariant(living, attackItem);
-                        if (layer == null) continue;
-
-                        ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(layer.getTextures(), variantIndex, TRAIL_TEXTURE);
-                        
-                        TrailColor layerColor = layer.getColor();
-                        if (trailOverride.color != null) layerColor = trailOverride.color;
-                        
-                        float duration = layer.getDurationMultiplier();
-                        if (trailOverride.duration != null) duration *= trailOverride.duration;
-                        
-                        float layerScale = layer.getScaleMultiplier();
-                        if (trailOverride.scale != null) layerScale = trailOverride.scale;
-                        
-                        float opacity = layer.getOpacity();
-                        
-                        if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(layer.getId())) {
-                            var lOverride = trailOverride.layerOverrides.get(layer.getId());
-                            if (lOverride.duration != null) duration *= lOverride.duration;
-                            if (lOverride.color != null) layerColor = lOverride.color;
-                            if (lOverride.scale != null) layerScale = lOverride.scale;
-                            if (lOverride.opacity != null) opacity = lOverride.opacity;
-                        }
-                        
-                        if (opacity <= 0.01f) continue;
-
-                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles(), layer.getAnimation(), layer.getAirResistance());
-                        layerStates.add(0, state);
-                    }
-                }
-                
-                if (def.getThicknessLayers() != null && !def.getThicknessLayers().isEmpty()) {
-                    for (TrailLayer baseLayer : def.getThicknessLayers()) {
-                        ItemStack attackItem = null;
-                        if (living != null) {
-                            boolean isMainHand = (living.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
-                            attackItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
-                        }
-                        
-                        TrailLayer layer = baseLayer.resolveVariant(living, attackItem);
-                        if (layer == null) continue;
-
-                        ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(layer.getTextures(), variantIndex, TRAIL_TEXTURE);
-                        
-                        TrailColor layerColor = layer.getColor();
-                        if (trailOverride.color != null) layerColor = trailOverride.color;
-                        
-                        float duration = layer.getDurationMultiplier();
-                        if (trailOverride.duration != null) duration *= trailOverride.duration;
-                        
-                        float layerScale = layer.getScaleMultiplier();
-                        if (trailOverride.scale != null) layerScale = trailOverride.scale;
-                        
-                        float opacity = layer.getOpacity();
-                        
-                        if (trailOverride.layerOverrides != null && trailOverride.layerOverrides.containsKey(layer.getId())) {
-                            var lOverride = trailOverride.layerOverrides.get(layer.getId());
-                            if (lOverride.duration != null) duration *= lOverride.duration;
-                            if (lOverride.color != null) layerColor = lOverride.color;
-                            if (lOverride.scale != null) layerScale = lOverride.scale;
-                            if (lOverride.opacity != null) opacity = lOverride.opacity;
-                        }
-                        
-                        if (opacity <= 0.01f) continue;
-
-                        LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles(), layer.getAnimation(), layer.getAirResistance());
-                        thicknessLayerStates.add(0, state);
-                    }
-                }
-            } else {
+            if (def == null) {
                 if (!loggedCorruptedTrails.contains(trailOverride.base_trail)) {
                     HackersAndSlashers.LOGGER.error("Weapon tried to spawn a corrupted/missing trail: " + trailOverride.base_trail);
                     loggedCorruptedTrails.add(trailOverride.base_trail);
                 }
                 return;
             }
+
+            List<LayerState> layerStates = buildLayerStates(def, trailOverride, living, null, isLeftHand, false);
+            List<LayerState> thicknessLayerStates = buildLayerStates(def, trailOverride, living, null, isLeftHand, true);
 
             float bladeLength = baseCopy.distance(tipCopy);
             float reach = bladeLength + 0.6f;
@@ -1240,7 +1440,7 @@ public class TrailSystem {
                 if (mc.player != null && entityId == mc.player.getId() && mc.options.getCameraType().isFirstPerson()) {
                     relPivot = new Vector3f(0.0f, -0.2f, 0.0f);
                 } else {
-                    float eyeHeight = living != null ? living.getEyeHeight() : 1.6f;
+                    float eyeHeight = customEyeHeight > 0.0f ? customEyeHeight : (living != null ? living.getEyeHeight() : 1.6f);
                     relPivot = new Vector3f(0.0f, eyeHeight - 0.2f, 0.0f);
                 }
                 
@@ -1401,6 +1601,17 @@ public class TrailSystem {
             float currentEntityYaw = trackingEntity != null ? TrailRenderingHelper.getSmoothEntityYaw(trackingEntity, pt) : 0.0f;
             
             List<TrailInstance> instances = entry.getValue();
+
+            // For virtual entities (e.g. flurry ghosts), resolve origin and yaw from the latest recorded point
+            if (currentEntityOrigin == null && instances != null && !instances.isEmpty()) {
+                for (TrailInstance inst : instances) {
+                    if (!inst.points.isEmpty() && inst.points.getFirst().entityOrigin() != null) {
+                        currentEntityOrigin = inst.points.getFirst().entityOrigin();
+                        currentEntityYaw = inst.points.getFirst().entityYaw();
+                        break;
+                    }
+                }
+            }
 
             boolean isLocalPlayerFp = (mc.player != null && entityId == mc.player.getId() && mc.options.getCameraType().isFirstPerson());
             Matrix4f savedProjection = null;

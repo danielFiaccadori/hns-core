@@ -43,6 +43,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
      */
     private void loadBuiltinFallbackRunes() {
         preloadBuiltinEntry("runes/fire_rune", "fire_rune", AugmentType.RUNE);
+        preloadBuiltinEntry("runes/echo_rune", "echo_rune", AugmentType.RUNE);
         preloadBuiltinEntry("fragments/fury_fragment", "fury_fragment", AugmentType.FRAGMENT);
         preloadBuiltinEntry("fragments/precision_fragment", "precision_fragment", AugmentType.FRAGMENT);
     }

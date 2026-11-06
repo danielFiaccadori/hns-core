@@ -17,6 +17,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
+
 @OnlyIn(Dist.CLIENT)
 public class ClientCombatState {
     public int currentLastAttackComboTicker = 0;
@@ -100,6 +101,7 @@ public class ClientCombatState {
     public boolean queuedAttack = false;
     public boolean queuedPowerAttack = false;
     public int queuedAttackTicks = 0;
+    public int autoAttacksRemaining = 0;
     public int rollStartTick = -1;
     public int dashStartTick = -1;
     public int bufferDebounceTicks = 0;
@@ -112,6 +114,8 @@ public class ClientCombatState {
 
     public HitResult pendingTarget = null;
     public int lastAttackTick = -1;
+    public long lastAttackClickMs = 0L;
+    public int flurryClickCount = 0;
 
     /**
      * Resets the charging state and grapple targets on the combat state.

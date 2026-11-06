@@ -6,10 +6,12 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /**
  * Immutable snapshot of a player's spatial state, model bone poses,
- * and skin texture used to render ethereal afterimages during invulnerability frames.
+ * equipment, and Player Animation Library (PAL) transforms used to render
+ * afterimages and high-speed flurry ghosts.
  */
 public class AfterimageSnapshot {
 
@@ -22,6 +24,8 @@ public class AfterimageSnapshot {
     private final long spawnTime;
     private final long lifetimeMs;
     private final int color;
+    private final AfterimageType type;
+    private final float baseAlpha;
 
     private final PartPose headPose;
     private final PartPose hatPose;
@@ -36,6 +40,18 @@ public class AfterimageSnapshot {
     private final PartPose rightSleevePose;
     private final PartPose leftSleevePose;
 
+    private final Vector3f bodyAnimPos;
+    private final Vector3f bodyAnimRot;
+    private final Vector3f bodyAnimScale;
+
+    private final Vector3f rightItemPos;
+    private final Vector3f rightItemRot;
+    private final Vector3f rightItemScale;
+
+    private final Vector3f leftItemPos;
+    private final Vector3f leftItemRot;
+    private final Vector3f leftItemScale;
+
     private final ItemStack headItem;
     private final ItemStack chestItem;
     private final ItemStack legsItem;
@@ -47,6 +63,9 @@ public class AfterimageSnapshot {
     private final ResourceLocation capeTexture;
     private final ResourceLocation elytraTexture;
 
+    /**
+     * Constructs a legacy dodge afterimage snapshot.
+     */
     public AfterimageSnapshot(
             Vec3 position,
             float yRot,
@@ -63,6 +82,9 @@ public class AfterimageSnapshot {
                 ItemStack.EMPTY, ItemStack.EMPTY, false, false, null, null);
     }
 
+    /**
+     * Constructs a dodge afterimage snapshot with custom tint color.
+     */
     public AfterimageSnapshot(
             Vec3 position,
             float yRot,
@@ -80,6 +102,9 @@ public class AfterimageSnapshot {
                 ItemStack.EMPTY, ItemStack.EMPTY, false, false, null, null);
     }
 
+    /**
+     * Constructs an afterimage snapshot with full armor and equipment tracking.
+     */
     public AfterimageSnapshot(
             Vec3 position,
             float yRot,
@@ -102,6 +127,82 @@ public class AfterimageSnapshot {
             ResourceLocation capeTexture,
             ResourceLocation elytraTexture
     ) {
+        this(position, yRot, xRot, yHeadRot, skinTexture, isSlim, spawnTime, lifetimeMs, model, color,
+                headItem, chestItem, legsItem, feetItem, mainHandItem, offHandItem,
+                isWearingElytra, hasCape, capeTexture, elytraTexture, AfterimageType.DODGE, 1.0f);
+    }
+
+    /**
+     * Constructs an afterimage snapshot with type and alpha support.
+     */
+    public AfterimageSnapshot(
+            Vec3 position,
+            float yRot,
+            float xRot,
+            float yHeadRot,
+            ResourceLocation skinTexture,
+            boolean isSlim,
+            long spawnTime,
+            long lifetimeMs,
+            PlayerModel<AbstractClientPlayer> model,
+            int color,
+            ItemStack headItem,
+            ItemStack chestItem,
+            ItemStack legsItem,
+            ItemStack feetItem,
+            ItemStack mainHandItem,
+            ItemStack offHandItem,
+            boolean isWearingElytra,
+            boolean hasCape,
+            ResourceLocation capeTexture,
+            ResourceLocation elytraTexture,
+            AfterimageType type,
+            float baseAlpha
+    ) {
+        this(position, yRot, xRot, yHeadRot, skinTexture, isSlim, spawnTime, lifetimeMs, model, color,
+                headItem, chestItem, legsItem, feetItem, mainHandItem, offHandItem,
+                isWearingElytra, hasCape, capeTexture, elytraTexture, type, baseAlpha,
+                null, null, null,
+                null, null, null,
+                null, null, null);
+    }
+
+    /**
+     * Full constructor capturing model poses, equipment, and Player Animation Library (PAL) transforms.
+     */
+    public AfterimageSnapshot(
+            Vec3 position,
+            float yRot,
+            float xRot,
+            float yHeadRot,
+            ResourceLocation skinTexture,
+            boolean isSlim,
+            long spawnTime,
+            long lifetimeMs,
+            PlayerModel<AbstractClientPlayer> model,
+            int color,
+            ItemStack headItem,
+            ItemStack chestItem,
+            ItemStack legsItem,
+            ItemStack feetItem,
+            ItemStack mainHandItem,
+            ItemStack offHandItem,
+            boolean isWearingElytra,
+            boolean hasCape,
+            ResourceLocation capeTexture,
+            ResourceLocation elytraTexture,
+            AfterimageType type,
+            float baseAlpha,
+            Vector3f bodyAnimPos,
+            Vector3f bodyAnimRot,
+            Vector3f bodyAnimScale,
+            Vector3f rightItemPos,
+            Vector3f rightItemRot,
+            Vector3f rightItemScale,
+            Vector3f leftItemPos,
+            Vector3f leftItemRot,
+            Vector3f leftItemScale
+    ) {
         this.position = position;
         this.yRot = yRot;
         this.xRot = xRot;
@@ -111,6 +212,8 @@ public class AfterimageSnapshot {
         this.spawnTime = spawnTime;
         this.lifetimeMs = lifetimeMs;
         this.color = color;
+        this.type = type != null ? type : AfterimageType.DODGE;
+        this.baseAlpha = baseAlpha;
 
         this.headItem = headItem != null ? headItem : ItemStack.EMPTY;
         this.chestItem = chestItem != null ? chestItem : ItemStack.EMPTY;
@@ -135,6 +238,18 @@ public class AfterimageSnapshot {
         this.leftPantsPose = model.leftPants.storePose();
         this.rightSleevePose = model.rightSleeve.storePose();
         this.leftSleevePose = model.leftSleeve.storePose();
+
+        this.bodyAnimPos = bodyAnimPos;
+        this.bodyAnimRot = bodyAnimRot;
+        this.bodyAnimScale = bodyAnimScale;
+
+        this.rightItemPos = rightItemPos;
+        this.rightItemRot = rightItemRot;
+        this.rightItemScale = rightItemScale;
+
+        this.leftItemPos = leftItemPos;
+        this.leftItemRot = leftItemRot;
+        this.leftItemScale = leftItemScale;
     }
 
     public Vec3 getPosition() {
@@ -259,5 +374,49 @@ public class AfterimageSnapshot {
 
     public ResourceLocation getElytraTexture() {
         return elytraTexture;
+    }
+
+    public AfterimageType getType() {
+        return type;
+    }
+
+    public float getBaseAlpha() {
+        return baseAlpha;
+    }
+
+    public Vector3f getBodyAnimPos() {
+        return bodyAnimPos;
+    }
+
+    public Vector3f getBodyAnimRot() {
+        return bodyAnimRot;
+    }
+
+    public Vector3f getBodyAnimScale() {
+        return bodyAnimScale;
+    }
+
+    public Vector3f getRightItemPos() {
+        return rightItemPos;
+    }
+
+    public Vector3f getRightItemRot() {
+        return rightItemRot;
+    }
+
+    public Vector3f getRightItemScale() {
+        return rightItemScale;
+    }
+
+    public Vector3f getLeftItemPos() {
+        return leftItemPos;
+    }
+
+    public Vector3f getLeftItemRot() {
+        return leftItemRot;
+    }
+
+    public Vector3f getLeftItemScale() {
+        return leftItemScale;
     }
 }

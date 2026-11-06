@@ -5,15 +5,19 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
+import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Dedicated pure-Java recursive descent parser for the .hns and .json script formats.
@@ -50,6 +54,7 @@ public final class HnsExtensionParser {
     private static final Set<String> MOB_MODIFIERS_TYPES = Set.of("mob_modifiers", "mob_modifier", "mob_behavior");
     private static final Set<String> ENVELOPMENT_TYPES = Set.of("envelopment", "envelopments");
     private static final Set<String> TRAIL_TYPES = Set.of("trail", "trails");
+    private static final Pattern INTERPOLATION_PATTERN = Pattern.compile("\\$\\{([^}]+)\\}");
 
     private final String input;
     private final int length;
@@ -528,7 +533,7 @@ public final class HnsExtensionParser {
             return readArrayBlock();
         }
         if (c == '"' || c == '\'') {
-            return new JsonPrimitive(readQuotedString());
+            return new JsonPrimitive(interpolateString(readQuotedString()));
         }
 
         String raw = readUnquotedValue();
@@ -660,6 +665,66 @@ public final class HnsExtensionParser {
         }
 
         throw new HnsParseException("Unclosed string literal", startLine, startCol);
+    }
+
+    /**
+     * Interpolates ${expression} embedded blocks inside a string literal using the current static variables.
+     * Evaluates expressions through the ScriptStatementParser engine.
+     *
+     * @param text The raw string literal text.
+     * @return Interpolated string with evaluated expression results substituted.
+     */
+    private String interpolateString(String text) {
+        if (text == null || !text.contains("${")) {
+            return text;
+        }
+        Matcher matcher = INTERPOLATION_PATTERN.matcher(text);
+        if (!matcher.find()) {
+            return text;
+        }
+
+        ScriptExecutionContext context = new ScriptExecutionContext(
+                null, null, null, null, null, this.staticVariables, Collections.emptySet()
+        );
+
+        StringBuilder sb = new StringBuilder();
+        int lastEnd = 0;
+        matcher.reset();
+        while (matcher.find()) {
+            sb.append(text, lastEnd, matcher.start());
+            String exprString = matcher.group(1).trim();
+            try {
+                ScriptExpression expr = ScriptStatementParser.parseExpression(exprString);
+                Object evaluated = expr.evaluate(context);
+                sb.append(formatInterpolatedValue(evaluated));
+            } catch (Exception e) {
+                // On evaluation failure, preserve raw ${...} pattern
+                sb.append(matcher.group(0));
+            }
+            lastEnd = matcher.end();
+        }
+        sb.append(text, lastEnd, text.length());
+        return sb.toString();
+    }
+
+    private static String formatInterpolatedValue(Object val) {
+        if (val == null) {
+            return "";
+        }
+        if (val instanceof Number n) {
+            double d = n.doubleValue();
+            if (Double.isNaN(d) || Double.isInfinite(d)) {
+                return String.valueOf(d);
+            }
+            if (d == 0.0) {
+                return "0";
+            }
+            if (Math.floor(d) == d) {
+                return String.valueOf((long) d);
+            }
+            return BigDecimal.valueOf(d).stripTrailingZeros().toPlainString();
+        }
+        return String.valueOf(val);
     }
 
     private void skipWhitespaceAndComments(boolean allowNewlines) throws HnsParseException {

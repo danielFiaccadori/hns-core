@@ -245,7 +245,7 @@ fightstyle {
                         onPowerAttack {
                             energyCost = 2.0
                             attack = "hackersandslashers:hnsattack_one_handed_dagger_stab"
-                            hitType = "THRUST"
+                            hitType = "SLAM"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge"
                                 first_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
@@ -287,7 +287,7 @@ fightstyle {
                         onPowerAttack {
                             energyCost = 2.0
                             attack = "hackersandslashers:hnsattack_one_handed_dagger_stab"
-                            hitType = "THRUST"
+                            hitType = "SLAM"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge"
                                 first_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
@@ -332,7 +332,7 @@ fightstyle {
                         onPowerAttack {
                             energyCost = 2.0
                             attack = "hackersandslashers:hnsattack_double_handed_stab"
-                            hitType = "THRUST"
+                            hitType = "SLAM"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_dagger_power_attack_charge"
                                 first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"
@@ -382,7 +382,7 @@ fightstyle {
                         onPowerAttack {
                             energyCost = 2.0
                             attack = "hackersandslashers:hnsattack_double_handed_stab"
-                            hitType = "THRUST"
+                            hitType = "SLAM"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_dagger_power_attack_charge"
                                 first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"
@@ -432,7 +432,7 @@ fightstyle {
                         onPowerAttack {
                             energyCost = 2.0
                             attack = "hackersandslashers:hnsattack_double_handed_stab"
-                            hitType = "THRUST"
+                            hitType = "SLAM"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_dagger_power_attack_charge"
                                 first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"
@@ -482,7 +482,7 @@ fightstyle {
                         onPowerAttack {
                             energyCost = 2.0
                             attack = "hackersandslashers:hnsattack_double_handed_stab"
-                            hitType = "THRUST"
+                            hitType = "SLAM"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_dagger_power_attack_charge"
                                 first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"

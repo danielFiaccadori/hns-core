@@ -1,0 +1,45 @@
+package net.dndats.hackersandslashers.common.network.packets;
+
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import org.jetbrains.annotations.NotNull;
+
+
+public record S2C_PacketTriggerAutoAttack(int count, boolean isPowerAttack) implements CustomPacketPayload {
+
+    public static final Type<S2C_PacketTriggerAutoAttack> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trigger_auto_attack"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketTriggerAutoAttack> STREAM_CODEC =
+            StreamCodec.of(
+                    (RegistryFriendlyByteBuf buffer, S2C_PacketTriggerAutoAttack message) -> {
+                        buffer.writeVarInt(message.count());
+                        buffer.writeBoolean(message.isPowerAttack());
+                    },
+                    (RegistryFriendlyByteBuf buffer) -> {
+                        int count = buffer.readVarInt();
+                        boolean isPowerAttack = buffer.readBoolean();
+                        return new S2C_PacketTriggerAutoAttack(count, isPowerAttack);
+                    }
+            );
+
+    public static void handleData(final S2C_PacketTriggerAutoAttack message, final IPayloadContext context) {
+        if (context.flow().isClientbound()) {
+            context.enqueueWork(() -> ClientPayloadHandler.handle(message)).exceptionally(e -> {
+                context.connection().disconnect(Component.literal("Error handling S2C_PacketTriggerAutoAttack: " + e.getMessage()));
+                return null;
+            });
+        }
+    }
+
+    @Override
+    public @NotNull Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+}

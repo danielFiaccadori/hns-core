@@ -1,0 +1,45 @@
+
+static var echo_sound = "minecraft:entity.player.attack.sweep"
+
+augment {  
+    name = "&bEcho Rune"
+    color_modifier = "#00FFFF"
+    rune_tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
+
+    tooltipItemAbilities = [
+        {
+            abilityTitle = "&bDouble Strike"
+            abilityDescription = "&7Every 4th attack unleashes 2 rapid automatic echo strikes."
+        }
+    ]
+
+    local var hit_count = 0
+
+    events {
+        onAttackHit {
+            hit_count = hit_count + 1
+
+            if hit_count >= 4 {
+                hit_count = 0
+
+                playSound {
+                    sound = echo_sound
+                    volume = 1.0
+                    pitch = 1.4
+                }
+
+                applyAttributeModifier {
+                    attribute = "generic.attack_speed"
+                    amount = 50
+                    operation = "multiply_base"
+                    charges = 2
+                    duration = 60
+                }
+
+                triggerAutoAttack {
+                    count = 1
+                }
+            }
+        }
+    }
+}

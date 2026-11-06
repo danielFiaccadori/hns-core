@@ -59,8 +59,11 @@ public class NetworkHandler {
         addPayload(S2C_PacketDamageVignette.TYPE, S2C_PacketDamageVignette.STREAM_CODEC, S2C_PacketDamageVignette::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncCollisionModifier.TYPE, S2C_PacketSyncCollisionModifier.STREAM_CODEC, S2C_PacketSyncCollisionModifier::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncPlayerRunes.TYPE, S2C_PacketSyncPlayerRunes.STREAM_CODEC, S2C_PacketSyncPlayerRunes::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketTriggerAutoAttack.TYPE, S2C_PacketTriggerAutoAttack.STREAM_CODEC, S2C_PacketTriggerAutoAttack::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketApplyAttributeModifier.TYPE, S2C_PacketApplyAttributeModifier.STREAM_CODEC, S2C_PacketApplyAttributeModifier::handleData, NetworkDirection.TO_CLIENT);
 
         // Register C2S packets
+        addPayload(C2S_PacketConsumeAttackCharge.TYPE, C2S_PacketConsumeAttackCharge.STREAM_CODEC, C2S_PacketConsumeAttackCharge::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerCancelAnimation.TYPE, C2S_PacketServerCancelAnimation.STREAM_CODEC, C2S_PacketServerCancelAnimation::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketServerBreakFree.TYPE, C2S_PacketServerBreakFree.STREAM_CODEC, C2S_PacketServerBreakFree::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketPerformAttack.TYPE, C2S_PacketPerformAttack.STREAM_CODEC, C2S_PacketPerformAttack::handleData, NetworkDirection.TO_SERVER);

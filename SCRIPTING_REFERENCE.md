@@ -179,7 +179,31 @@ augment {
 
 ---
 
-### 2.2 Hybrid Storage Architecture
+### 2.2 String Interpolation & Embedded Expressions (`${...}`)
+
+Strings enclosed in quotes (`"..."`) support embedded expression interpolation using the `${...}` syntax. Expressions are dynamically evaluated against `static var` declarations using the engine's built-in mathematical evaluator:
+
+- **Direct substitution:** `"Deals ${base_damage} damage"` -> `"Deals 10 damage"`
+- **Arithmetic expressions:** `"${crit_bonus * 100}%"` -> `"25%"` (automatically formats whole numbers cleanly without trailing `.0`)
+- **Operations supported:** Addition (`+`), subtraction (`-`), multiplication (`*`), division (`/`), modulo (`%`), power (`**`), and parenthesized sub-expressions.
+
+```hns
+static var crit_bonus = 0.25
+
+augment {
+    name = "&6Precision Fragment"
+    tooltipItemAbilities = [
+        {
+            abilityTitle = "&7Precise Strike"
+            abilityDescription = "&8Increases Critical Multiplier by &e+${crit_bonus * 100}%&8 while socketed."
+        }
+    ]
+}
+```
+
+---
+
+### 2.3 Hybrid Storage Architecture
 
 To prevent multiplayer network desynchronization, packet bloat, and animation resets, HnS separates runtime memory targets:
 
@@ -735,6 +759,43 @@ Changes active HUD reticle for specialized targeting (e.g. grapple reticle).
 replaceCrosshair {
     texture = "hackersandslashers:textures/gui/crosshairs/sniper.png"
     track = "TARGET"
+}
+```
+
+### 6.12 `applyAttributeModifier`
+Dynamically modifies any entity attribute on the acting player (e.g. `generic.attack_speed`, `generic.attack_damage`, `generic.movement_speed`). Seamlessly synchronized across client and server. Supports attack charge counters and safety timeout durations.
+
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `attribute` | String | Yes | Target attribute ID (e.g. `"generic.attack_speed"`, `"minecraft:generic.attack_damage"`). |
+| `amount` | Number | Yes | Value modifier amount. |
+| `operation` | String / Int | No | Modifier operation: `"add_value"` (`0`), `"multiply_base"` (`1`), or `"multiply_total"` (`2`). Default: `"add_value"`. |
+| `charges` | Integer | No | Number of attack strikes this buff persists for. Decremented at attack conclusion. Default: `0` (no charge limit). |
+| `duration` | Integer | No | Safety expiration duration in ticks (20 ticks = 1s). Default: `0` (no timeout). |
+| `id` | String | No | Custom identifier for the modifier. Default: auto-generated from attribute path. |
+
+```hns
+applyAttributeModifier {
+    attribute = "generic.attack_speed"
+    amount = 1.5                // +150% attack speed (attacks execute 2.5x faster)
+    operation = "multiply_base"
+    charges = 2                 // Buff applies to the next 2 attacks
+    duration = 60               // 3-second safety expiration timeout
+}
+```
+
+### 6.13 `triggerAutoAttack`
+Automatically triggers one or more immediate combat attacks without requiring manual player input. Seamlessly integrates with the player's weapon combo chain, queuing consecutive strikes to release at each attack window.
+
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `count` | Integer | No | Number of automated strikes to unleash back-to-back. Default: `1`. |
+| `power` | Boolean | No | Whether the automated strikes execute as power attacks. Default: `false`. |
+
+```hns
+triggerAutoAttack {
+    count = 2   // Triggers 2 rapid consecutive strikes
+    power = false
 }
 ```
 

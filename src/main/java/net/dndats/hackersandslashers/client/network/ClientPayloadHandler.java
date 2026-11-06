@@ -1,7 +1,10 @@
 package net.dndats.hackersandslashers.client.network;
 
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
+import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.dndats.hackersandslashers.common.network.packets.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -297,9 +300,21 @@ public class ClientPayloadHandler {
             Type weaponMapType = new TypeToken<Map<String, CombatItem>>(){}.getType();
             Map<String, CombatItem> rawWeapons = gson.fromJson(message.weaponsJson(), weaponMapType);
 
-            CombatItemLoader.INSTANCE.overrides.clear();
+            boolean isSingleplayer = Minecraft.getInstance().isSingleplayer();
+
+            if (!isSingleplayer) {
+                CombatItemLoader.INSTANCE.overrides.clear();
+            }
             if (rawWeapons != null) {
-                rawWeapons.forEach((k, v) -> CombatItemLoader.INSTANCE.overrides.put(ResourceLocation.parse(k), v));
+                rawWeapons.forEach((k, v) -> {
+                    ResourceLocation id = ResourceLocation.parse(k);
+                    CombatItem existing = CombatItemLoader.INSTANCE.overrides.get(id);
+                    if (existing != null && existing.hasEventBlocks()) {
+                        existing.mergeWith(v);
+                    } else {
+                        CombatItemLoader.INSTANCE.overrides.put(id, v);
+                    }
+                });
             }
 
             Type moveMapType = new TypeToken<Map<String, MoveDefinition>>(){}.getType();
@@ -328,13 +343,30 @@ public class ClientPayloadHandler {
 
             int syncedRunesCount = 0;
             if (message.runesJson() != null && !message.runesJson().isBlank()) {
-                RuneDefinitionLoader.INSTANCE.runes.clear();
+                if (!isSingleplayer) {
+                    RuneDefinitionLoader.INSTANCE.runes.clear();
+                }
                 JsonObject runesObj = JsonParser.parseString(message.runesJson()).getAsJsonObject();
                 for (Map.Entry<String, JsonElement> entry : runesObj.entrySet()) {
                     try {
                         ResourceLocation id = ResourceLocation.parse(entry.getKey());
                         RuneDefinition def = RuneDefinition.fromJson(id, entry.getValue().getAsJsonObject());
-                        RuneDefinitionLoader.INSTANCE.runes.put(id, def);
+                        RuneDefinition existing = RuneDefinitionLoader.INSTANCE.runes.get(id);
+                        if (existing != null && existing.hasEventBlocks()) {
+                            // Preserve compiled eventBlocks and script AST on shared JVM in singleplayer/LAN host
+                            existing.setName(def.name());
+                            existing.setColorModifier(def.colorModifier());
+                            existing.setItemTexture(def.itemTexture());
+                            existing.setRuneTooltipNameDecorator(def.runeTooltipNameDecorator());
+                            existing.setAugmentType(def.augmentType());
+                            existing.tooltipData = def.tooltipData;
+                            existing.attributes = def.attributes;
+                            if (def.events() != null && !def.events().isEmpty()) {
+                                existing.events().putAll(def.events());
+                            }
+                        } else {
+                            RuneDefinitionLoader.INSTANCE.runes.put(id, def);
+                        }
                         syncedRunesCount++;
                     } catch (Exception e) {
                         HackersAndSlashers.LOGGER.error("Failed to parse synced rune {}: {}", entry.getKey(), e.getMessage());
@@ -479,6 +511,32 @@ public class ClientPayloadHandler {
 
     public static void handle(S2C_PacketDamageVignette message) {
         CameraEffects.triggerDamageVignette(message.damage(), message.maxHealth());
+    }
+
+    public static void handle(S2C_PacketTriggerAutoAttack message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            ComboManager.triggerAutoAttack(player, message.count(), message.isPowerAttack());
+        }
+    }
+
+    public static void handle(S2C_PacketApplyAttributeModifier message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            AttributeModifier.Operation[] ops = AttributeModifier.Operation.values();
+            AttributeModifier.Operation op = (message.operationOrdinal() >= 0 && message.operationOrdinal() < ops.length)
+                    ? ops[message.operationOrdinal()]
+                    : AttributeModifier.Operation.ADD_VALUE;
+            TemporaryAttributeManager.applyModifierLocally(
+                    player,
+                    message.modifierId(),
+                    message.attributeId(),
+                    message.amount(),
+                    op,
+                    message.charges(),
+                    message.durationTicks()
+            );
+        }
     }
 
     public static void handle(S2C_PacketSyncPlayerRunes message) {

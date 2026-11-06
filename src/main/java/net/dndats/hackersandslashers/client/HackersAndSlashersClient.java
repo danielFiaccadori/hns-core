@@ -189,6 +189,22 @@ public class HackersAndSlashersClient {
         } catch (IOException e) {
             HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register afterimage_glow shader", e);
         }
+
+        try {
+            event.registerShader(
+                    new ShaderInstance(
+                            event.getResourceProvider(),
+                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "hitstop_motion_blur"),
+                            DefaultVertexFormat.POSITION_TEX_COLOR
+                    ),
+                    (shader) -> {
+                        ModShaders.setHitstopMotionBlurShader(shader);
+                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered hitstop_motion_blur shader: {}", shader.getName());
+                    }
+            );
+        } catch (IOException e) {
+            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register hitstop_motion_blur shader", e);
+        }
     }
 
 }

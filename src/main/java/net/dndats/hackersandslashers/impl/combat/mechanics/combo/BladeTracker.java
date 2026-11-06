@@ -571,6 +571,248 @@ public class BladeTracker {
     }
 
     /**
+     * Performs an independent spatial sweep check for a flurry ghost attack.
+     * Deals scaled flurry multi-hit damage to living entities within the ghost's slash area.
+     * If no entities are in range, the strike misses cleanly ("o errar faz parte").
+     *
+     * @param player The attacking player.
+     * @param ghostPos The world-space origin of the ghost afterimage.
+     * @param ghostYaw The yaw rotation of the ghost.
+     * @param ghostPitch The pitch rotation of the ghost.
+     * @param weapon The weapon item stack.
+     * @param isLeftHand Whether the offhand weapon was used.
+     * @param ghostIndex The sequential ghost index.
+     * @param intensity The flurry intensity (0.0 to 1.0).
+     */
+    public static void checkFlurryGhostHits(
+            Player player,
+            Vec3 ghostPos,
+            float ghostYaw,
+            float ghostPitch,
+            ItemStack weapon,
+            boolean isLeftHand,
+            int ghostIndex,
+            float intensity
+    ) {
+        if (player == null || weapon == null || weapon.isEmpty() || !player.level().isClientSide()) {
+            return;
+        }
+
+        var analysis = WeaponAnalyzerCache.getAnalysis(weapon);
+        float weaponLength = analysis.modelLength * analysis.modelScale;
+        if (weaponLength <= 0.2f) weaponLength = 1.0f;
+
+        float maxReach = weaponLength + 1.2f;
+        Vector3f pivot = new Vector3f((float) ghostPos.x, (float) ghostPos.y + player.getEyeHeight() * 0.70f, (float) ghostPos.z);
+        float yawRad = (float) Math.toRadians(ghostYaw);
+        float pitchRad = (float) Math.toRadians(ghostPitch);
+        Vec3 lookVec = new Vec3(
+                -Mth.sin(yawRad) * Mth.cos(pitchRad),
+                -Mth.sin(pitchRad),
+                Mth.cos(yawRad) * Mth.cos(pitchRad)
+        );
+
+        AABB sweepBox = new AABB(
+                ghostPos.x - maxReach, ghostPos.y - 1.0, ghostPos.z - maxReach,
+                ghostPos.x + maxReach, ghostPos.y + 2.5, ghostPos.z + maxReach
+        );
+        List<Entity> candidates = player.level().getEntities(
+                player,
+                sweepBox,
+                e -> e instanceof LivingEntity && e != player && e.isAlive() && !e.isSpectator() && !e.isVehicle()
+        );
+
+        if (candidates.isEmpty()) {
+            return;
+        }
+
+        float damageMult = 0.50f + (intensity * 0.25f);
+        HitType shape = getCurrentAttackShape();
+        if (shape == null || shape == HitType.NONE) shape = HitType.SLASH;
+
+        for (Entity candidate : candidates) {
+            Vec3 targetCenter = candidate.getBoundingBox().getCenter();
+            Vec3 toTarget = targetCenter.subtract(pivot.x, pivot.y, pivot.z);
+            double distSqr = toTarget.lengthSqr();
+
+            if (distSqr > (maxReach * maxReach) || distSqr < 0.04) {
+                continue;
+            }
+
+            Vec3 toTargetNorm = toTarget.normalize();
+            double dot = lookVec.dot(toTargetNorm);
+            if (dot < 0.35) {
+                continue;
+            }
+
+            double dy = Math.abs(targetCenter.y - pivot.y);
+            if (dy > 2.0) {
+                continue;
+            }
+
+            BlockHitResult blockHit = player.level().clip(new ClipContext(
+                    new Vec3(pivot.x, pivot.y, pivot.z),
+                    targetCenter,
+                    ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE,
+                    player
+            ));
+            if (blockHit.getType() == HitResult.Type.BLOCK) {
+                continue;
+            }
+
+            candidate.invulnerableTime = 0;
+            Vec3 hitPos = blockHit.getLocation().add(0, 0.1, 0);
+            if (hitPos.distanceToSqr(targetCenter) > 4.0) {
+                hitPos = targetCenter;
+            }
+
+            PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
+                    candidate.getId(),
+                    false,
+                    damageMult,
+                    true,
+                    hitPos.x,
+                    hitPos.y,
+                    hitPos.z,
+                    shape,
+                    lookVec.x,
+                    lookVec.y,
+                    lookVec.z,
+                    currentImpactSounds,
+                    false,
+                    isLeftHand
+            ));
+
+            Vector3f dummyBase = new Vector3f(pivot);
+            Vector3f dummyTip = new Vector3f(pivot).add(new Vector3f((float) lookVec.x, (float) lookVec.y, (float) lookVec.z).mul(weaponLength));
+            TrailRenderingHelper.renderImpactTrail(player, candidate, hitPos, dummyTip, dummyBase, dummyTip, isLeftHand);
+        }
+    }
+
+    /**
+     * Backward-compatible overload defaulting to current player spatial state.
+     */
+    public static void checkFlurryGhostHits(Player player, ItemStack weapon, boolean isLeftHand, int ghostIndex, float intensity) {
+        checkFlurryGhostHits(player, player.position(), player.getYRot(), player.getXRot(), weapon, isLeftHand, ghostIndex, intensity);
+    }
+
+    /**
+     * Checks swept-capsule collision for an animated flurry ghost blade between two consecutive render frames.
+     * Hits living entities in the swept volume, dispatches the attack packet, and marks entities to avoid duplicate hits.
+     *
+     * @param player the local attacking player
+     * @param ghostPos the world position of the ghost
+     * @param lastBase blade base position in previous frame
+     * @param lastTip blade tip position in previous frame
+     * @param currentBase blade base position in current frame
+     * @param currentTip blade tip position in current frame
+     * @param weapon the weapon item stack
+     * @param isLeftHand whether the strike was made with the offhand weapon
+     * @param alreadyHitEntities set of entity IDs already struck by this ghost instance
+     * @param intensity the flurry intensity factor (0.0 to 1.0)
+     */
+    public static void checkFlurryBladeCollision(
+            Player player,
+            Vec3 ghostPos,
+            Vector3f lastBase,
+            Vector3f lastTip,
+            Vector3f currentBase,
+            Vector3f currentTip,
+            ItemStack weapon,
+            boolean isLeftHand,
+            Set<Integer> alreadyHitEntities,
+            float intensity
+    ) {
+        if (player == null || weapon == null || weapon.isEmpty() || !player.level().isClientSide()) {
+            return;
+        }
+        if (lastBase == null || lastTip == null || currentBase == null || currentTip == null) {
+            return;
+        }
+
+        var analysis = WeaponAnalyzerCache.getAnalysis(weapon);
+        float weaponLength = analysis.modelLength * analysis.modelScale;
+        if (weaponLength <= 0.2f) weaponLength = 1.0f;
+
+        float maxReach = weaponLength + 1.2f;
+        Vector3f pivot = new Vector3f((float) ghostPos.x, (float) ghostPos.y + player.getEyeHeight() * 0.70f, (float) ghostPos.z);
+
+        AABB sweepBox = new AABB(
+                ghostPos.x - maxReach, ghostPos.y - 1.0, ghostPos.z - maxReach,
+                ghostPos.x + maxReach, ghostPos.y + 2.5, ghostPos.z + maxReach
+        );
+        List<Entity> candidates = player.level().getEntities(
+                player,
+                sweepBox,
+                e -> e instanceof LivingEntity && e != player && e.isAlive() && !e.isSpectator() && !e.isVehicle()
+        );
+
+        if (candidates.isEmpty()) {
+            return;
+        }
+
+        float capsuleRadius = 0.35f;
+        var override = ItemHelper.resolveScriptStats(weapon);
+        if (override != null && override.hitboxData != null && override.hitboxData.hitboxRadius != null) {
+            capsuleRadius = override.hitboxData.hitboxRadius;
+        }
+
+        Predicate<Vector3f> losValidator = (hitVec) -> {
+            BlockHitResult blockHit = player.level().clip(
+                    new ClipContext(new Vec3(pivot.x, pivot.y, pivot.z), new Vec3(hitVec.x, hitVec.y, hitVec.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)
+            );
+            return blockHit.getType() != HitResult.Type.BLOCK;
+        };
+
+        float damageMult = 0.40f + (intensity * 0.20f);
+        HitType shape = getCurrentAttackShape();
+        if (shape == null || shape == HitType.NONE) shape = HitType.SLASH;
+
+        float yawRad = (float) Math.toRadians(player.getYRot());
+        float pitchRad = (float) Math.toRadians(player.getXRot());
+        Vec3 lookVec = new Vec3(
+                -Mth.sin(yawRad) * Mth.cos(pitchRad),
+                -Mth.sin(pitchRad),
+                Mth.cos(yawRad) * Mth.cos(pitchRad)
+        );
+
+        for (Entity candidate : candidates) {
+            if (alreadyHitEntities.contains(candidate.getId())) continue;
+
+            AABB targetBox = candidate.getBoundingBox();
+            Optional<Vec3> hitResult = CollisionCapsuleMathHelper.sweepCapsuleAgainstAABB(
+                    lastBase, lastTip, currentBase, currentTip, pivot, false, capsuleRadius, targetBox, losValidator
+            );
+
+            if (hitResult.isPresent()) {
+                alreadyHitEntities.add(candidate.getId());
+                candidate.invulnerableTime = 0;
+                Vec3 hitPos = hitResult.get();
+
+                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
+                        candidate.getId(),
+                        false,
+                        damageMult,
+                        true,
+                        hitPos.x,
+                        hitPos.y,
+                        hitPos.z,
+                        shape,
+                        lookVec.x,
+                        lookVec.y,
+                        lookVec.z,
+                        currentImpactSounds,
+                        false,
+                        isLeftHand
+                ));
+
+                TrailRenderingHelper.renderImpactTrail(player, candidate, hitPos, lastTip, currentBase, currentTip, isLeftHand);
+            }
+        }
+    }
+
+    /**
      * Checks swept blade collision against terrain blocks, playing impact sounds,
      * triggering ground slams / shockwaves, and dispatching terrain slice visuals.
      */

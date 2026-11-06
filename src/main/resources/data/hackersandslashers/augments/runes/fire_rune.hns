@@ -2,7 +2,7 @@
 # Hackers & Slashers - Fire Rune Script
 # =====================================
 
-// Static constant variables (file-scope constants)
+// Static constant variables (file-scope constants, those are used for, per example, namespaces)
 static var attack1 = "minecraft:item.firecharge.use"
 static var attack2 = "minecraft:item.firecharge.use"
 static var attack3 = "minecraft:item.firecharge.use"
@@ -19,7 +19,7 @@ augment {
         }
     ]
 
-    // Local player state variable (initialized to 0, transient in-memory)
+    // Local player state variable (initialized to 0, transient in-memory, used for, per example, counters and other stuff)
     local var attack_index = 0
 
     events {

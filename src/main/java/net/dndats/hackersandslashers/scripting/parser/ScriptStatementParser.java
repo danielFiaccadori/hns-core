@@ -50,6 +50,18 @@ public final class ScriptStatementParser {
         return new ScriptEventBlock(statements);
     }
 
+    /**
+     * Parses a single expression string into an evaluatable ScriptExpression.
+     *
+     * @param expressionString The raw expression text.
+     * @return Evaluatable ScriptExpression instance.
+     * @throws HnsExtensionParser.HnsParseException If a syntax error is encountered.
+     */
+    public static ScriptExpression parseExpression(String expressionString) throws HnsExtensionParser.HnsParseException {
+        ScriptStatementParser parser = new ScriptStatementParser(expressionString);
+        return parser.parseExpression();
+    }
+
     private List<ScriptStatement> parseStatementList(boolean stopOnClosingBrace) throws HnsExtensionParser.HnsParseException {
         List<ScriptStatement> statements = new ArrayList<>();
 

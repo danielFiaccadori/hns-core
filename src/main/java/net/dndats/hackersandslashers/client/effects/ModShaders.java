@@ -66,4 +66,15 @@ public class ModShaders {
     public static ShaderInstance getAfterimageGlowShader() {
         return afterimageGlowShader;
     }
+
+    private static ShaderInstance hitstopMotionBlurShader;
+
+    public static void setHitstopMotionBlurShader(ShaderInstance shader) {
+        hitstopMotionBlurShader = shader;
+    }
+
+    @Nullable
+    public static ShaderInstance getHitstopMotionBlurShader() {
+        return hitstopMotionBlurShader;
+    }
 }

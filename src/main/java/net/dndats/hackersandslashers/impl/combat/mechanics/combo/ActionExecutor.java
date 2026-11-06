@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
@@ -8,8 +9,12 @@ import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.viewport.CrosshairClientManager;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerAutoAttack;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
+import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
@@ -23,6 +28,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -187,18 +193,11 @@ public class ActionExecutor {
             Player player = context.player();
             if (player == null || !params.has("sound")) return;
 
-            ResourceLocation soundLoc = ResourceLocation.parse(params.get("sound").getAsString());
+            String soundStr = params.get("sound").getAsString();
             float pitch = params.has("pitch") ? params.get("pitch").getAsFloat() : 1.0f;
             float volume = params.has("volume") ? params.get("volume").getAsFloat() : 1.0f;
-            SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.get(soundLoc);
 
-            if (soundEvent != null) {
-                if (player.level().isClientSide()) {
-                    player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), soundEvent, SoundSource.PLAYERS, volume, pitch, false);
-                } else {
-                    player.level().playSound(null, player.getX(), player.getY(), player.getZ(), soundEvent, SoundSource.PLAYERS, volume, pitch);
-                }
-            }
+            PlayerHelper.playSoundById(player, soundStr, volume, pitch);
         });
 
         register("igniteTarget", (context, params) -> {
@@ -268,6 +267,52 @@ public class ActionExecutor {
             if (texture != null) {
                 CrosshairClientManager.setActiveProfile(texture, track);
             }
+        });
+
+        register("triggerAutoAttack", (context, params) -> {
+            Player player = context.player();
+            if (player == null) return;
+
+            int count = params.has("count") ? params.get("count").getAsInt() : 1;
+            boolean isPowerAttack = params.has("power") && params.get("power").getAsBoolean();
+
+            if (player instanceof ServerPlayer sp) {
+                PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerAutoAttack(count, isPowerAttack));
+            } else if (player.level().isClientSide()) {
+                ComboManager.triggerAutoAttack(player, count, isPowerAttack);
+            }
+        });
+
+        register("applyAttributeModifier", (context, params) -> {
+            Player player = context.player();
+            if (player == null || !params.has("attribute") || !params.has("amount")) return;
+
+            ResourceLocation attrId = ResourceLocation.parse(params.get("attribute").getAsString());
+            double amount = params.get("amount").getAsDouble();
+
+            AttributeModifier.Operation operation = AttributeModifier.Operation.ADD_VALUE;
+            if (params.has("operation")) {
+                JsonElement opElem = params.get("operation");
+                if (opElem.isJsonPrimitive() && opElem.getAsJsonPrimitive().isNumber()) {
+                    int opInt = opElem.getAsInt();
+                    if (opInt == 1) operation = AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+                    else if (opInt == 2) operation = AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+                    else operation = AttributeModifier.Operation.ADD_VALUE;
+                } else {
+                    operation = ItemScriptableObject.ScriptAttributeModifier.parseOperation(opElem.getAsString());
+                }
+            }
+
+            int charges = params.has("charges") ? params.get("charges").getAsInt() : 0;
+            int duration = params.has("duration") ? params.get("duration").getAsInt() : 0;
+
+            ResourceLocation customId = null;
+            if (params.has("id")) {
+                String idStr = params.get("id").getAsString();
+                customId = idStr.contains(":") ? ResourceLocation.parse(idStr) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idStr);
+            }
+
+            TemporaryAttributeManager.applyModifier(player, attrId, amount, operation, charges, duration, customId);
         });
     }
 

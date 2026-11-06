@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.scripting;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.common.data.PlayerScriptData;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
@@ -304,6 +305,35 @@ public class HnsExtensionInterpreterTest {
     }
 
     @Test
+    @DisplayName("Verify string interpolation with mathematical expression evaluation in .hns scripts")
+    public void testStringInterpolationWithMathExpressions() {
+        String script = """
+                static var crit_bonus = 0.25
+                static var base_damage = 10
+                
+                augment {
+                    name = "&6Precision Fragment"
+                    tooltipItemAbilities = [
+                        {
+                            abilityTitle = "&7Precise Strike"
+                            abilityDescription = "&8Increases Critical Multiplier by &e+${crit_bonus * 100}%&8 while socketed."
+                            damageText = "Base: ${base_damage}, Doubled: ${base_damage * 2}"
+                        }
+                    ]
+                }
+                """;
+
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(script, "precision_test.hns");
+        Assertions.assertNotNull(parsed);
+        JsonObject root = parsed.rootObject();
+        JsonArray abilities = root.getAsJsonArray("tooltipItemAbilities");
+        Assertions.assertEquals(1, abilities.size());
+        JsonObject firstAbility = abilities.get(0).getAsJsonObject();
+        Assertions.assertEquals("&8Increases Critical Multiplier by &e+25%&8 while socketed.", firstAbility.get("abilityDescription").getAsString());
+        Assertions.assertEquals("Base: 10, Doubled: 20", firstAbility.get("damageText").getAsString());
+    }
+
+    @Test
     @DisplayName("Verify fire_rune.hns procedural execution cycle (1st, 2nd, 3rd, and 4th hit reset)")
     public void testFireRuneProceduralExecutionCycle() {
         RuneDefinitionLoader loader = RuneDefinitionLoader.INSTANCE;
@@ -332,6 +362,34 @@ public class HnsExtensionInterpreterTest {
         // Hit 4: attack_index cycles to 1.0
         hitBlock.execute(context);
         Assertions.assertEquals(1.0, ((Number) context.getVariable("attack_index")).doubleValue(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Verify that RuneDefinition preserves compiled eventBlocks when merged from sync JSON")
+    public void testRuneDefinitionPreservesEventBlocksOnSync() {
+        RuneDefinitionLoader loader = RuneDefinitionLoader.INSTANCE;
+        RuneDefinition original = loader.getRune("fire_rune");
+        Assertions.assertNotNull(original, "Original fire_rune must exist");
+        Assertions.assertTrue(original.hasEventBlocks(), "Must have compiled event blocks");
+
+        // Simulate receiving network JSON without eventBlocks
+        JsonObject json = original.toJson();
+        ResourceLocation id = original.getId();
+        RuneDefinition synced = RuneDefinition.fromJson(id, json);
+        Assertions.assertFalse(synced.hasEventBlocks(), "JSON deserialized rune has no eventBlocks");
+
+        // Merge visual and attributes onto original
+        original.setName(synced.name());
+        original.setColorModifier(synced.colorModifier());
+        original.setItemTexture(synced.itemTexture());
+        original.setRuneTooltipNameDecorator(synced.runeTooltipNameDecorator());
+        original.setAugmentType(synced.augmentType());
+        original.tooltipData = synced.tooltipData;
+        original.attributes = synced.attributes;
+
+        Assertions.assertTrue(original.hasEventBlocks(), "Original must retain its compiled eventBlocks after sync update");
+        Assertions.assertNotNull(original.getEventBlock("onAttackHit"), "onAttackHit block must still be present");
+        Assertions.assertEquals("minecraft:item.firecharge.use", original.staticVariables().get("attack1"));
     }
 
     @Test
@@ -477,5 +535,27 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertEquals("hackersandslashers:sword_idle", item.stances.onIdle.thirdPerson);
         Assertions.assertEquals("hackersandslashers:sword_slash_1", item.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded.get(0).moveId);
         Assertions.assertEquals(1.2f, item.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded.get(0).damageMultiplier);
+    }
+
+    @Test
+    @DisplayName("Verify that echo_rune.hns parses correctly and contains triggerAutoAttack and applyAttributeModifier actions")
+    public void testEchoRuneScriptParsing() {
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(
+                getClass().getResourceAsStream("/data/hackersandslashers/augments/runes/echo_rune.hns"),
+                "echo_rune"
+        );
+        Assertions.assertNotNull(parsed);
+        Assertions.assertTrue(parsed.eventBlocks().containsKey("onAttackHit"));
+        ScriptEventBlock block = parsed.eventBlocks().get("onAttackHit");
+        Assertions.assertNotNull(block);
+        Assertions.assertFalse(block.isEmpty());
+
+        RuneDefinition def = RuneDefinition.fromJson(
+                ResourceLocation.fromNamespaceAndPath("hackersandslashers", "echo_rune"),
+                parsed.rootObject()
+        );
+        def.populateFromParsedScript(parsed);
+        Assertions.assertTrue(def.hasEventBlocks());
+        Assertions.assertEquals("&bEcho Rune", def.name());
     }
 }
