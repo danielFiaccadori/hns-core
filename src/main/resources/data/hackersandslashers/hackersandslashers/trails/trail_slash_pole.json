@@ -29,7 +29,11 @@
       ],
       "easeMode": "fade",
       "durationMultiplier": 0.5,
-      "blendMode": "distortion",
+      "blendMode": "translucent",
+      "distortion": {
+        "type": "haze",
+        "intensity": 1.0
+      },
       "opacity": 0.25
     }
   ],

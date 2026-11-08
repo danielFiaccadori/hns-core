@@ -143,6 +143,36 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
     }
 
     /**
+     * Retrieves the jump start timestamp in seconds for a given animation.
+     *
+     * @param animId The animation identifier.
+     * @return The timestamp in seconds if defined, or null.
+     */
+    public static Float getJumpStartTime(String animId) {
+        return getInstructionTime(animId, "jump_start");
+    }
+
+    /**
+     * Retrieves the jump vertex (apex) timestamp in seconds for a given animation.
+     *
+     * @param animId The animation identifier.
+     * @return The timestamp in seconds if defined, or null.
+     */
+    public static Float getJumpVertexTime(String animId) {
+        return getInstructionTime(animId, "jump_vertex");
+    }
+
+    /**
+     * Retrieves the jump landing/recovery timestamp in seconds for a given animation.
+     *
+     * @param animId The animation identifier.
+     * @return The timestamp in seconds if defined, or null.
+     */
+    public static Float getJumpEndTime(String animId) {
+        return getInstructionTime(animId, "jump_end");
+    }
+
+    /**
      * Retrieves the duration in seconds for a given animation identifier.
      */
     public static float getAnimationLength(String animId) {

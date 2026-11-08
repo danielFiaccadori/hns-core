@@ -8,6 +8,10 @@ combat_item {
     attributes {
         "hackersandslashers:lethality" = 4.0
         "hackersandslashers:critical_multiplier" = 2.0
+        "generic.attack_speed" {
+            amount = 2.0
+            operation = "set"
+        }
     }
 
     handling {

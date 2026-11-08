@@ -62,6 +62,8 @@ public class StancesData {
         public StanceAnimation onWalk;
         /** Sprinting animation identifier. */
         public StanceAnimation onSprint;
+        /** Jump animation identifier (with jump_start, jump_vertex, and jump_end instructions). */
+        public StanceAnimation onJump;
         /** Sneaking animation identifier. */
         public StanceAnimation onSneak;
         /** Dodge roll animation identifier. */
@@ -167,6 +169,20 @@ public class StancesData {
         }
         public String getOnSprint(Player player, boolean isFirstPerson) {
             String anim = getContextualAnim(player, isFirstPerson, "onSprint", onSprint);
+            if (anim == null && isFirstPerson) return getOnIdle(player, true);
+            return anim;
+        }
+
+        /**
+         * Returns the jump animation ID, falling back to null if unassigned.
+         *
+         * @return the jump animation ID or null
+         */
+        public String getOnJump(Player player) {
+            return getOnJump(player, false);
+        }
+        public String getOnJump(Player player, boolean isFirstPerson) {
+            String anim = getContextualAnim(player, isFirstPerson, "onJump", onJump);
             if (anim == null && isFirstPerson) return getOnIdle(player, true);
             return anim;
         }
@@ -358,6 +374,7 @@ public class StancesData {
             if (json.has("onIdle")) stances.onIdle = StanceAnimation.fromJson(json.get("onIdle"));
             if (json.has("onWalk")) stances.onWalk = StanceAnimation.fromJson(json.get("onWalk"));
             if (json.has("onSprint")) stances.onSprint = StanceAnimation.fromJson(json.get("onSprint"));
+            if (json.has("onJump")) stances.onJump = StanceAnimation.fromJson(json.get("onJump"));
             if (json.has("onSneak")) stances.onSneak = StanceAnimation.fromJson(json.get("onSneak"));
             if (json.has("onRoll")) stances.onRoll = StanceAnimation.fromJson(json.get("onRoll"));
             if (json.has("onDash")) stances.onDash = StanceAnimation.fromJson(json.get("onDash"));
@@ -431,6 +448,7 @@ public class StancesData {
             merged.onIdle = this.onIdle != null ? this.onIdle.mergeWith(fallback.onIdle) : fallback.onIdle;
             merged.onWalk = this.onWalk != null ? this.onWalk.mergeWith(fallback.onWalk) : fallback.onWalk;
             merged.onSprint = this.onSprint != null ? this.onSprint.mergeWith(fallback.onSprint) : fallback.onSprint;
+            merged.onJump = this.onJump != null ? this.onJump.mergeWith(fallback.onJump) : fallback.onJump;
             merged.onSneak = this.onSneak != null ? this.onSneak.mergeWith(fallback.onSneak) : fallback.onSneak;
             merged.onRoll = this.onRoll != null ? this.onRoll.mergeWith(fallback.onRoll) : fallback.onRoll;
             merged.onDash = this.onDash != null ? this.onDash.mergeWith(fallback.onDash) : fallback.onDash;

@@ -1,4 +1,3 @@
-
 static var echo_sound = "minecraft:entity.player.attack.sweep"
 
 augment {  
@@ -14,30 +13,37 @@ augment {
     ]
 
     local var hit_count = 0
+    local var echo_hits = 0
 
     events {
-        onAttackHit {
-            hit_count = hit_count + 1
+        onAttackRelease {
+            if echo_hits > 0 {
+                // Esse swing veio de um dos auto-ataques do eco: consome a carga e NÃO conta para a passiva
+                echo_hits = echo_hits - 1
+            } else {
+                hit_count = hit_count + 1
 
-            if hit_count >= 4 {
-                hit_count = 0
+                if hit_count >= 4 {
+                    hit_count = 0
+                    echo_hits = 2 // Avisa que os próximos 2 swings são ecos automáticos
 
-                playSound {
-                    sound = echo_sound
-                    volume = 1.0
-                    pitch = 1.4
-                }
+                    playSound {
+                        sound = echo_sound
+                        volume = 1.0
+                        pitch = 1.4
+                    }
 
-                applyAttributeModifier {
-                    attribute = "generic.attack_speed"
-                    amount = 50
-                    operation = "multiply_base"
-                    charges = 2
-                    duration = 60
-                }
+                    applyAttributeModifier {
+                        attribute = "generic.attack_speed"
+                        amount = 2
+                        operation = "multiply_base"
+                        charges = 2
+                        duration = 60
+                    }
 
-                triggerAutoAttack {
-                    count = 1
+                    triggerAutoAttack {
+                        count = 2
+                    }
                 }
             }
         }

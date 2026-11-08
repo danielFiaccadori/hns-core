@@ -14,6 +14,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.*;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.WeaponMotionMathHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -194,7 +195,12 @@ public class ItemInHandRendererMixin {
             }
         }
 
-        if (!isAttacking) return;
+        if (!isAttacking) {
+            WeaponMotionMathHelper.captureMotionTrail(entity, stack, isLeftHand, displayContext, poseStack, true);
+            return;
+        }
+
+        DynamicMotionTrailManager.reset(entity.getId(), isLeftHand);
 
         boolean isBothHands = false;
 
@@ -371,9 +377,18 @@ public class ItemInHandRendererMixin {
                     }
                 }
 
+                boolean isCameraSpace = (entity == Minecraft.getInstance().player
+                        && !InventoryRenderFlag.isRenderingInventory
+                        && !ShaderHelper.isShadowPass()
+                        && (Minecraft.getInstance().options.getCameraType().isFirstPerson() || FirstPersonMode.isFirstPersonPass())
+                        && !BladeTracker.isDetached);
+
+                Vector3f effectiveTrailStart = isCameraSpace ? new Vector3f(startRel.x, startRel.y, startRel.z) : worldTrailStart;
+                Vector3f effectiveTrailEnd = isCameraSpace ? new Vector3f(endRel.x, endRel.y, endRel.z) : worldTrailEnd;
+
                 // Trail uses blade-only positions (or generated dynamic line if detached)
                 Float thickness = hitboxData != null ? hitboxData.getTrailThickness() : null;
-                TrailSystem.recordPoint(entity.getId(), worldTrailStart, worldTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride, thickness, attackShape);
+                TrailSystem.recordPoint(entity.getId(), effectiveTrailStart, effectiveTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride, thickness, attackShape, isCameraSpace);
                 
                 // Hitbox uses full weapon positions
                 if (entity == Minecraft.getInstance().player) {

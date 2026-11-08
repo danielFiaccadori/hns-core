@@ -5,7 +5,11 @@
       "textures": [
         "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
       ],
-      "blendMode": "distortion",
+      "blendMode": "translucent",
+      "distortion": {
+        "type": "haze",
+        "intensity": 1.0
+      },
       "easeMode": "fade",
       "durationMultiplier": 0.5,
       "opacity": 0.125,
@@ -16,7 +20,11 @@
       "textures": [
         "hackersandslashers:textures/vfx/trail_smash_base.png"
       ],
-      "blendMode": "distortion",
+      "blendMode": "translucent",
+      "distortion": {
+        "type": "haze",
+        "intensity": 1.0
+      },
       "easeMode": "fade",
       "durationMultiplier": 0.5,
       "opacity": 0.125,

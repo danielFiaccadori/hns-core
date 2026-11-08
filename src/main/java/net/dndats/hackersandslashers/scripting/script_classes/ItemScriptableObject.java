@@ -27,12 +27,18 @@ public abstract class ItemScriptableObject extends ScriptableObject {
         public double amount;
         public AttributeModifier.Operation operation = AttributeModifier.Operation.ADD_VALUE;
         public EquipmentSlotGroup slot = EquipmentSlotGroup.MAINHAND;
+        public boolean isSet = false;
 
         public ScriptAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
+            this(attribute, amount, operation, slot, false);
+        }
+
+        public ScriptAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot, boolean isSet) {
             this.attribute = attribute;
             this.amount = amount;
             this.operation = operation;
             this.slot = slot;
+            this.isSet = isSet;
         }
 
         /**
@@ -43,15 +49,27 @@ public abstract class ItemScriptableObject extends ScriptableObject {
          * @return The parsed ScriptAttributeModifier, or null if invalid.
          */
         public static ScriptAttributeModifier fromJson(String key, JsonElement element) {
-            ResourceLocation attrId = ResourceLocation.parse(key);
+            boolean keySet = false;
+            String cleanKey = key;
+            if (cleanKey.startsWith("set ")) {
+                cleanKey = cleanKey.substring(4).trim();
+                keySet = true;
+            } else if (cleanKey.startsWith("set:")) {
+                cleanKey = cleanKey.substring(4).trim();
+                keySet = true;
+            }
+
+            ResourceLocation attrId = ResourceLocation.parse(cleanKey);
             if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
-                return new ScriptAttributeModifier(attrId, element.getAsDouble(), AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND);
+                return new ScriptAttributeModifier(attrId, element.getAsDouble(), AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND, keySet);
             } else if (element.isJsonObject()) {
                 JsonObject obj = element.getAsJsonObject();
                 double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
-                AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
+                String opStr = obj.has("operation") ? obj.get("operation").getAsString() : "add_value";
+                boolean isSet = keySet || "set".equalsIgnoreCase(opStr) || "override".equalsIgnoreCase(opStr);
+                AttributeModifier.Operation op = parseOperation(opStr);
                 EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
-                return new ScriptAttributeModifier(attrId, amount, op, slot);
+                return new ScriptAttributeModifier(attrId, amount, op, slot, isSet);
             }
             return null;
         }
@@ -66,9 +84,11 @@ public abstract class ItemScriptableObject extends ScriptableObject {
             if (!obj.has("attribute")) return null;
             ResourceLocation attrId = ResourceLocation.parse(obj.get("attribute").getAsString());
             double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
-            AttributeModifier.Operation op = parseOperation(obj.has("operation") ? obj.get("operation").getAsString() : "add_value");
+            String opStr = obj.has("operation") ? obj.get("operation").getAsString() : "add_value";
+            boolean isSet = "set".equalsIgnoreCase(opStr) || "override".equalsIgnoreCase(opStr);
+            AttributeModifier.Operation op = parseOperation(opStr);
             EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
-            return new ScriptAttributeModifier(attrId, amount, op, slot);
+            return new ScriptAttributeModifier(attrId, amount, op, slot, isSet);
         }
 
         /**
@@ -82,6 +102,7 @@ public abstract class ItemScriptableObject extends ScriptableObject {
             return switch (op.toLowerCase()) {
                 case "add_multiplied_base", "multiply_base" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
                 case "add_multiplied_total", "multiply_total" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+                case "set", "override" -> AttributeModifier.Operation.ADD_VALUE;
                 default -> AttributeModifier.Operation.ADD_VALUE;
             };
         }

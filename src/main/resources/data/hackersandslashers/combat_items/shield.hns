@@ -3,10 +3,6 @@ combat_item {
 
     weaponStyle = "SHIELD"
 
-    attributes {
-        "hackersandslashers:critical_multiplier" = 1.1
-    }
-
     handling {
         weight = 0.5
         weapon_inertia_tilt = 2

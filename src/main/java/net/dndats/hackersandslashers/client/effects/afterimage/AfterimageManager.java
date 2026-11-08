@@ -85,7 +85,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class AfterimageManager {
 
-    public static final ResourceLocation WHITE_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/white.png");
+    public static final ResourceLocation WHITE_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID,
+            "textures/vfx/white.png");
 
     private static final long AFTERIMAGE_LIFETIME_MS = 150L;
     private static final long MIN_SNAPSHOT_INTERVAL_MS = 75L;
@@ -105,7 +106,8 @@ public class AfterimageManager {
     private static ElytraModel<AbstractClientPlayer> elytraModel;
 
     /**
-     * Active instance of a hyper-speed flurry ghost clone executing an attack animation.
+     * Active instance of a hyper-speed flurry ghost clone executing an attack
+     * animation.
      */
     public static class FlurryGhostInstance {
         public final UUID playerId;
@@ -182,8 +184,7 @@ public class AfterimageManager {
                 PlayerAnimationController animController,
                 float startTick,
                 float endTick,
-                Vector3f boneRotOffset
-        ) {
+                Vector3f boneRotOffset) {
             this.playerId = playerId;
             this.ghostEntityId = ghostEntityId;
             this.spawnTime = spawnTime;
@@ -255,11 +256,12 @@ public class AfterimageManager {
     }
 
     /**
-     * Starts tracking invulnerability for the given player to generate afterimages with a specific color.
+     * Starts tracking invulnerability for the given player to generate afterimages
+     * with a specific color.
      *
-     * @param player the player performing an action with inv-ticks
+     * @param player        the player performing an action with inv-ticks
      * @param durationTicks the number of ticks invulnerability remains active
-     * @param color the RGB tint for the afterimage clones
+     * @param color         the RGB tint for the afterimage clones
      */
     public static void trigger(Player player, int durationTicks, int color) {
         if (player == null || durationTicks <= 0) {
@@ -279,10 +281,11 @@ public class AfterimageManager {
     }
 
     /**
-     * Triggers one or more combat flurry afterimages (ghosts) for a high-speed attacking player.
+     * Triggers one or more combat flurry afterimages (ghosts) for a high-speed
+     * attacking player.
      * Generates translucent ghosts preserving genuine player skin and equipment.
      *
-     * @param player The attacking player.
+     * @param player    The attacking player.
      * @param intensity Normalized flurry intensity (0.0 to 1.0).
      */
     public static void triggerFlurry(Player player, float intensity) {
@@ -290,7 +293,8 @@ public class AfterimageManager {
     }
 
     /**
-     * Spawns an instant flurry phantom arm clone triggered manually by a high-APS player click.
+     * Spawns an instant flurry phantom arm clone triggered manually by a high-APS
+     * player click.
      * Executes the active window of the given combo step immediately.
      */
     public static void spawnFlurryClickGhost(
@@ -299,9 +303,9 @@ public class AfterimageManager {
             WeaponComboStep step,
             ItemStack weapon,
             boolean isLeftHand,
-            float effectiveSpeed
-    ) {
-        if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
+            float effectiveSpeed) {
+        if (!(player instanceof AbstractClientPlayer clientPlayer))
+            return;
 
         long now = System.currentTimeMillis();
         boolean isSlim = clientPlayer.getSkin().model() == PlayerSkin.Model.SLIM;
@@ -311,24 +315,31 @@ public class AfterimageManager {
         float ghostYRot = player.yBodyRot;
         float ghostXRot = player.getXRot();
 
-        // Angular offset applied directly to the attacking arm bone to vary slash planes without z-fighting
+        // Angular offset applied directly to the attacking arm bone to vary slash
+        // planes without z-fighting
         Vector3f boneRotOffset;
         switch (ghostIdx % 3) {
-            case 0 -> boneRotOffset = new Vector3f((float) Math.toRadians(-4.0), (float) Math.toRadians(3.0), (float) Math.toRadians(8.0));
-            case 1 -> boneRotOffset = new Vector3f((float) Math.toRadians(4.0), (float) Math.toRadians(-3.0), (float) Math.toRadians(-8.0));
-            default -> boneRotOffset = new Vector3f((float) Math.toRadians(2.0), (float) Math.toRadians(5.0), (float) Math.toRadians(4.0));
+            case 0 -> boneRotOffset = new Vector3f((float) Math.toRadians(-4.0), (float) Math.toRadians(3.0),
+                    (float) Math.toRadians(8.0));
+            case 1 -> boneRotOffset = new Vector3f((float) Math.toRadians(4.0), (float) Math.toRadians(-3.0),
+                    (float) Math.toRadians(-8.0));
+            default -> boneRotOffset = new Vector3f((float) Math.toRadians(2.0), (float) Math.toRadians(5.0),
+                    (float) Math.toRadians(4.0));
         }
 
-        float intensity = Mth.clamp((effectiveSpeed - 10.0f) / 30.0f, 0.0f, 1.0f);
+        float intensity = Mth.clamp((effectiveSpeed - ComboManager.FLURRY_SPEED_THRESHOLD) / 28.0f, 0.0f, 1.0f);
         float baseAlpha = 0.40f + (intensity * 0.25f);
         long durationMs = 130L;
 
-        ItemStack attackWeapon = (weapon != null && !weapon.isEmpty()) ? weapon.copy() : (isLeftHand ? player.getOffhandItem().copy() : player.getMainHandItem().copy());
+        ItemStack attackWeapon = (weapon != null && !weapon.isEmpty()) ? weapon.copy()
+                : (isLeftHand ? player.getOffhandItem().copy() : player.getMainHandItem().copy());
         var analysis = WeaponAnalyzerCache.getAnalysis(attackWeapon);
         float weaponLength = analysis.modelLength * analysis.modelScale;
-        if (weaponLength <= 0.2f) weaponLength = 1.0f;
+        if (weaponLength <= 0.2f)
+            weaponLength = 1.0f;
 
-        MoveDefinition move = (step != null && step.moveId != null) ? MoveDefinitionLoader.INSTANCE.getMove(step.moveId) : null;
+        MoveDefinition move = (step != null && step.moveId != null) ? MoveDefinitionLoader.INSTANCE.getMove(step.moveId)
+                : null;
         WeaponHitboxData hitboxData = move != null ? move.visuals : null;
 
         Vector3f trailStart = (hitboxData != null && hitboxData.getTrailStart() != null)
@@ -340,12 +351,15 @@ public class AfterimageManager {
 
         WeaponTrailOverride trailOverride = (step != null && step.trailParticle != null)
                 ? step.trailParticle
-                : (move != null && move.trailParticle != null ? move.trailParticle : TrailRenderingHelper.getActiveTrailOverride(player));
+                : (move != null && move.trailParticle != null ? move.trailParticle
+                        : TrailRenderingHelper.getActiveTrailOverride(player));
         Float trailThickness = hitboxData != null ? hitboxData.getTrailThickness() : null;
-        HitType hitType = (step != null && step.hitType != null) ? step.hitType : (move != null && move.hitType != null ? move.hitType : HitType.SLASH);
+        HitType hitType = (step != null && step.hitType != null) ? step.hitType
+                : (move != null && move.hitType != null ? move.hitType : HitType.SLASH);
         int weaponColor = analysis.color;
 
-        String animToPlay = (move != null && move.animation != null) ? move.animation : (step != null ? step.moveId : null);
+        String animToPlay = (move != null && move.animation != null) ? move.animation
+                : (step != null ? step.moveId : null);
         ResourceLocation animRes = animToPlay != null ? ResourceLocation.parse(animToPlay) : null;
 
         PlayerAnimationController ghostCtrl = null;
@@ -355,7 +369,8 @@ public class AfterimageManager {
         if (animRes != null && PlayerAnimResources.hasAnimation(animRes)) {
             Animation palAnim = PlayerAnimResources.getAnimation(animRes);
             if (palAnim != null) {
-                ghostCtrl = new PlayerAnimationController(clientPlayer, (controller, state, setter) -> PlayState.CONTINUE);
+                ghostCtrl = new PlayerAnimationController(clientPlayer,
+                        (controller, state, setter) -> PlayState.CONTINUE);
                 boolean isMirrored = (ghostIdx % 2 != 0);
                 if (isMirrored) {
                     ghostCtrl.addModifierLast(new MirrorModifier());
@@ -426,14 +441,15 @@ public class AfterimageManager {
                 ghostCtrl,
                 startTick,
                 endTick,
-                boneRotOffset
-        ));
+                boneRotOffset));
 
         // Play swing sound for this flurry slice
         List<SoundLayer> soundsToPlay = null;
-        if (move != null && move.sounds != null && move.sounds.containsKey("swing") && !move.sounds.get("swing").isEmpty()) {
+        if (move != null && move.sounds != null && move.sounds.containsKey("swing")
+                && !move.sounds.get("swing").isEmpty()) {
             soundsToPlay = move.sounds.get("swing");
-        } else if (step != null && step.sounds != null && step.sounds.containsKey("swing") && !step.sounds.get("swing").isEmpty()) {
+        } else if (step != null && step.sounds != null && step.sounds.containsKey("swing")
+                && !step.sounds.get("swing").isEmpty()) {
             soundsToPlay = step.sounds.get("swing");
         }
         if (soundsToPlay == null || soundsToPlay.isEmpty()) {
@@ -443,7 +459,8 @@ public class AfterimageManager {
             float basePitch = 1.0f + (player.getRandom().nextFloat() - 0.5f) * 0.25f;
             for (SoundLayer soundLayer : soundsToPlay) {
                 if (soundLayer.sound != null) {
-                    PlayerHelper.playSoundById(player, soundLayer.sound, soundLayer.volume * 0.8f, basePitch * soundLayer.pitch);
+                    PlayerHelper.playSoundById(player, soundLayer.sound, soundLayer.volume * 0.8f,
+                            basePitch * soundLayer.pitch);
                 }
             }
         }
@@ -472,7 +489,8 @@ public class AfterimageManager {
     }
 
     /**
-     * Checks if the given player is currently being tracked for afterimage generation.
+     * Checks if the given player is currently being tracked for afterimage
+     * generation.
      *
      * @param player the player to check
      * @return true if actively tracked
@@ -501,8 +519,7 @@ public class AfterimageManager {
             Vector3f fallbackRightItemScale,
             Vector3f fallbackLeftItemPos,
             Vector3f fallbackLeftItemRot,
-            Vector3f fallbackLeftItemScale
-    ) {
+            Vector3f fallbackLeftItemScale) {
         boolean isSlim = player.getSkin().model() == PlayerSkin.Model.SLIM;
 
         // Zero positional displacement - phantom arm aligns directly with player
@@ -510,12 +527,16 @@ public class AfterimageManager {
         float ghostYRot = player.yBodyRot;
         float ghostXRot = player.getXRot();
 
-        // Angular offset applied directly to the attacking arm bone to vary slash planes without z-fighting
+        // Angular offset applied directly to the attacking arm bone to vary slash
+        // planes without z-fighting
         Vector3f boneRotOffset;
         switch (ghostIdx % 3) {
-            case 0 -> boneRotOffset = new Vector3f((float) Math.toRadians(-4.0), (float) Math.toRadians(3.0), (float) Math.toRadians(8.0));
-            case 1 -> boneRotOffset = new Vector3f((float) Math.toRadians(4.0), (float) Math.toRadians(-3.0), (float) Math.toRadians(-8.0));
-            default -> boneRotOffset = new Vector3f((float) Math.toRadians(2.0), (float) Math.toRadians(5.0), (float) Math.toRadians(4.0));
+            case 0 -> boneRotOffset = new Vector3f((float) Math.toRadians(-4.0), (float) Math.toRadians(3.0),
+                    (float) Math.toRadians(8.0));
+            case 1 -> boneRotOffset = new Vector3f((float) Math.toRadians(4.0), (float) Math.toRadians(-3.0),
+                    (float) Math.toRadians(-8.0));
+            default -> boneRotOffset = new Vector3f((float) Math.toRadians(2.0), (float) Math.toRadians(5.0),
+                    (float) Math.toRadians(4.0));
         }
 
         float baseAlpha = 0.40f + (intensity * 0.25f);
@@ -525,7 +546,8 @@ public class AfterimageManager {
         ItemStack weapon = isLeftHand ? player.getOffhandItem().copy() : player.getMainHandItem().copy();
         var analysis = WeaponAnalyzerCache.getAnalysis(weapon);
         float weaponLength = analysis.modelLength * analysis.modelScale;
-        if (weaponLength <= 0.2f) weaponLength = 1.0f;
+        if (weaponLength <= 0.2f)
+            weaponLength = 1.0f;
 
         ClientCombatState combatState = ComboManager.getState(player);
         MoveDefinition move = (combatState != null && combatState.currentMoveId != null)
@@ -582,7 +604,8 @@ public class AfterimageManager {
                     if (animRes != null) {
                         animFileName = animRes.getPath().replace("player_animations/", "");
                     } else if (move != null && move.animation != null) {
-                        animFileName = move.animation.replace("hackersandslashers:", "").replace("player_animations/", "");
+                        animFileName = move.animation.replace("hackersandslashers:", "").replace("player_animations/",
+                                "");
                     }
 
                     if (animFileName != null) {
@@ -646,14 +669,13 @@ public class AfterimageManager {
                 ghostCtrl,
                 startTick,
                 endTick,
-                boneRotOffset
-        ));
+                boneRotOffset));
     }
 
     /**
      * Intercepted from player rendering when the animated pose is freshest.
      *
-     * @param player the client player being rendered
+     * @param player         the client player being rendered
      * @param playerRenderer the renderer providing the current animated model
      */
     public static void onPlayerRendered(AbstractClientPlayer player, PlayerRenderer playerRenderer) {
@@ -663,7 +685,8 @@ public class AfterimageManager {
 
         long now = System.currentTimeMillis();
 
-        // 1. Sample Player Animation Library (PAL) transforms directly from PlayerAnimManager
+        // 1. Sample Player Animation Library (PAL) transforms directly from
+        // PlayerAnimManager
         Vector3f bodyPos = null;
         Vector3f bodyRot = null;
         Vector3f bodyScale = null;
@@ -722,7 +745,8 @@ public class AfterimageManager {
         long elapsedSinceLast = now - tracker.lastSnapshotTime;
 
         boolean timeThresholdPassed = elapsedSinceLast >= MIN_SNAPSHOT_INTERVAL_MS;
-        boolean distanceThresholdPassed = tracker.lastSnapshotPos == null || currentPos.distanceToSqr(tracker.lastSnapshotPos) >= MIN_SNAPSHOT_DIST_SQR;
+        boolean distanceThresholdPassed = tracker.lastSnapshotPos == null
+                || currentPos.distanceToSqr(tracker.lastSnapshotPos) >= MIN_SNAPSHOT_DIST_SQR;
 
         if (timeThresholdPassed && distanceThresholdPassed) {
             tracker.lastSnapshotTime = now;
@@ -762,17 +786,17 @@ public class AfterimageManager {
                     rightItemScale,
                     leftItemPos,
                     leftItemRot,
-                    leftItemScale
-            );
+                    leftItemScale);
 
             SNAPSHOTS.add(snapshot);
         }
     }
+
     /**
      * Renders all active afterimages in world space.
      *
-     * @param poseStack the rendering pose stack
-     * @param camera the camera containing current viewer position
+     * @param poseStack   the rendering pose stack
+     * @param camera      the camera containing current viewer position
      * @param partialTick delta time partial tick
      */
     public static void render(PoseStack poseStack, Camera camera, float partialTick) {
@@ -812,7 +836,8 @@ public class AfterimageManager {
 
             float remaining = 1.0f - ((float) elapsed / snapshot.getLifetimeMs());
             boolean isFlurry = snapshot.getType() == AfterimageType.FLURRY;
-            float alpha = isFlurry ? (snapshot.getBaseAlpha() * remaining) : remaining;
+            float dodgeBaseAlpha = 0.125f;
+            float alpha = isFlurry ? (snapshot.getBaseAlpha() * remaining) : (dodgeBaseAlpha * remaining);
 
             int alphaInt = (int) (alpha * 255.0f);
             if (alphaInt <= 0) {
@@ -852,8 +877,10 @@ public class AfterimageManager {
             poseStack.translate(0.0D, -1.501D, 0.0D);
 
             // Base body
-            VertexConsumer bodyConsumer = getConsumer(bufferSource, snapshot.getSkinTexture(), 1.0f, shadersActive, snapshot.getType());
-            targetModel.renderToBuffer(poseStack, bodyConsumer, FULL_BRIGHT_LIGHT, OverlayTexture.NO_OVERLAY, packedColor);
+            VertexConsumer bodyConsumer = getConsumer(bufferSource, snapshot.getSkinTexture(), 1.0f, shadersActive,
+                    snapshot.getType());
+            targetModel.renderToBuffer(poseStack, bodyConsumer, FULL_BRIGHT_LIGHT, OverlayTexture.NO_OVERLAY,
+                    packedColor);
 
             // Armor
             renderArmor(poseStack, bufferSource, snapshot, targetModel, packedColor, shadersActive);
@@ -863,14 +890,17 @@ public class AfterimageManager {
                 ResourceLocation elytraTex = snapshot.getElytraTexture() != null
                         ? snapshot.getElytraTexture()
                         : ResourceLocation.withDefaultNamespace("textures/entity/elytra.png");
-                VertexConsumer elytraConsumer = getConsumer(bufferSource, elytraTex, 1.0f, shadersActive, snapshot.getType());
+                VertexConsumer elytraConsumer = getConsumer(bufferSource, elytraTex, 1.0f, shadersActive,
+                        snapshot.getType());
                 poseStack.pushPose();
                 targetModel.body.translateAndRotate(poseStack);
                 poseStack.translate(0.0D, 0.0D, 0.125D);
-                elytraModel.renderToBuffer(poseStack, elytraConsumer, FULL_BRIGHT_LIGHT, OverlayTexture.NO_OVERLAY, packedColor);
+                elytraModel.renderToBuffer(poseStack, elytraConsumer, FULL_BRIGHT_LIGHT, OverlayTexture.NO_OVERLAY,
+                        packedColor);
                 poseStack.popPose();
             } else if (snapshot.hasCape() && snapshot.getCapeTexture() != null) {
-                VertexConsumer capeConsumer = getConsumer(bufferSource, snapshot.getCapeTexture(), 1.0f, shadersActive, snapshot.getType());
+                VertexConsumer capeConsumer = getConsumer(bufferSource, snapshot.getCapeTexture(), 1.0f, shadersActive,
+                        snapshot.getType());
                 poseStack.pushPose();
                 targetModel.body.translateAndRotate(poseStack);
                 poseStack.translate(0.0D, 0.0D, 0.125D);
@@ -881,7 +911,8 @@ public class AfterimageManager {
 
             // Held items
             MultiBufferSource weaponBufferSource = rt -> {
-                VertexConsumer targetConsumer = getConsumer(bufferSource, InventoryMenu.BLOCK_ATLAS, 1.0f, shadersActive, snapshot.getType());
+                VertexConsumer targetConsumer = getConsumer(bufferSource, InventoryMenu.BLOCK_ATLAS, 1.0f,
+                        shadersActive, snapshot.getType());
                 if (isFlurry) {
                     return new TranslucentAlphaVertexConsumer(targetConsumer, alpha);
                 }
@@ -889,10 +920,13 @@ public class AfterimageManager {
             };
 
             if (!snapshot.getMainHandItem().isEmpty()) {
-                renderGhostHandItem(poseStack, weaponBufferSource, snapshot.getMainHandItem(), targetModel.rightArm, snapshot.getRightItemPos(), snapshot.getRightItemRot(), snapshot.getRightItemScale(), false, mc);
+                renderGhostHandItem(poseStack, weaponBufferSource, snapshot.getMainHandItem(), targetModel.rightArm,
+                        snapshot.getRightItemPos(), snapshot.getRightItemRot(), snapshot.getRightItemScale(), false,
+                        mc);
             }
             if (!snapshot.getOffHandItem().isEmpty()) {
-                renderGhostHandItem(poseStack, weaponBufferSource, snapshot.getOffHandItem(), targetModel.leftArm, snapshot.getLeftItemPos(), snapshot.getLeftItemRot(), snapshot.getLeftItemScale(), true, mc);
+                renderGhostHandItem(poseStack, weaponBufferSource, snapshot.getOffHandItem(), targetModel.leftArm,
+                        snapshot.getLeftItemPos(), snapshot.getLeftItemRot(), snapshot.getLeftItemScale(), true, mc);
             }
 
             poseStack.popPose();
@@ -958,7 +992,8 @@ public class AfterimageManager {
                     PlayerAnimBone raBone = ghost.animController.getBone("right_arm");
                     PlayerAnimBone raTrans = raBone != null ? ghost.animController.get3DTransform(raBone) : null;
                     if (raTrans != null) {
-                        RenderUtil.translatePartToBone(targetModel.rightArm, raTrans, targetModel.rightArm.getInitialPose());
+                        RenderUtil.translatePartToBone(targetModel.rightArm, raTrans,
+                                targetModel.rightArm.getInitialPose());
                         if (ghost.boneRotOffset != null) {
                             targetModel.rightArm.xRot += ghost.boneRotOffset.x;
                             targetModel.rightArm.yRot += ghost.boneRotOffset.y;
@@ -977,7 +1012,8 @@ public class AfterimageManager {
                     PlayerAnimBone laBone = ghost.animController.getBone("left_arm");
                     PlayerAnimBone laTrans = laBone != null ? ghost.animController.get3DTransform(laBone) : null;
                     if (laTrans != null) {
-                        RenderUtil.translatePartToBone(targetModel.leftArm, laTrans, targetModel.leftArm.getInitialPose());
+                        RenderUtil.translatePartToBone(targetModel.leftArm, laTrans,
+                                targetModel.leftArm.getInitialPose());
                         if (ghost.boneRotOffset != null) {
                             targetModel.leftArm.xRot += ghost.boneRotOffset.x;
                             targetModel.leftArm.yRot += ghost.boneRotOffset.y;
@@ -1018,23 +1054,28 @@ public class AfterimageManager {
             poseStack.translate(0.0D, -1.501D, 0.0D);
 
             // 1. Ghost striking arm skin
-            VertexConsumer bodyConsumer = getConsumer(bufferSource, ghost.skinTexture, 1.0f, shadersActive, AfterimageType.FLURRY);
-            targetModel.renderToBuffer(poseStack, bodyConsumer, FULL_BRIGHT_LIGHT, OverlayTexture.NO_OVERLAY, packedColor);
+            VertexConsumer bodyConsumer = getConsumer(bufferSource, ghost.skinTexture, 1.0f, shadersActive,
+                    AfterimageType.FLURRY);
+            targetModel.renderToBuffer(poseStack, bodyConsumer, FULL_BRIGHT_LIGHT, OverlayTexture.NO_OVERLAY,
+                    packedColor);
 
             // 2. Ghost striking arm armor sleeve
             renderGhostArmor(poseStack, bufferSource, ghost, targetModel, packedColor, shadersActive);
 
             // 3. Held weapon rendering & matrix extraction
             MultiBufferSource weaponBufferSource = rt -> {
-                VertexConsumer targetConsumer = getConsumer(bufferSource, InventoryMenu.BLOCK_ATLAS, 1.0f, shadersActive, AfterimageType.FLURRY);
+                VertexConsumer targetConsumer = getConsumer(bufferSource, InventoryMenu.BLOCK_ATLAS, 1.0f,
+                        shadersActive, AfterimageType.FLURRY);
                 return new TranslucentAlphaVertexConsumer(targetConsumer, alpha);
             };
 
             Matrix4f activeWeaponMatrix = null;
             if (!ghost.isLeftHand && !ghost.mainHandItem.isEmpty()) {
-                activeWeaponMatrix = renderGhostHandItem(poseStack, weaponBufferSource, ghost.mainHandItem, targetModel.rightArm, rightItemPos, rightItemRot, rightItemScale, false, mc);
+                activeWeaponMatrix = renderGhostHandItem(poseStack, weaponBufferSource, ghost.mainHandItem,
+                        targetModel.rightArm, rightItemPos, rightItemRot, rightItemScale, false, mc);
             } else if (ghost.isLeftHand && !ghost.offhandItem.isEmpty()) {
-                activeWeaponMatrix = renderGhostHandItem(poseStack, weaponBufferSource, ghost.offhandItem, targetModel.leftArm, leftItemPos, leftItemRot, leftItemScale, true, mc);
+                activeWeaponMatrix = renderGhostHandItem(poseStack, weaponBufferSource, ghost.offhandItem,
+                        targetModel.leftArm, leftItemPos, leftItemRot, leftItemScale, true, mc);
             }
 
             poseStack.popPose();
@@ -1044,8 +1085,10 @@ public class AfterimageManager {
                 Vector4f startRel = new Vector4f(ghost.trailStart, 1.0f).mul(activeWeaponMatrix);
                 Vector4f endRel = new Vector4f(ghost.trailEnd, 1.0f).mul(activeWeaponMatrix);
 
-                Vector3f worldTrailStart = new Vector3f(startRel.x + (float) camPos.x, startRel.y + (float) camPos.y, startRel.z + (float) camPos.z);
-                Vector3f worldTrailEnd = new Vector3f(endRel.x + (float) camPos.x, endRel.y + (float) camPos.y, endRel.z + (float) camPos.z);
+                Vector3f worldTrailStart = new Vector3f(startRel.x + (float) camPos.x, startRel.y + (float) camPos.y,
+                        startRel.z + (float) camPos.z);
+                Vector3f worldTrailEnd = new Vector3f(endRel.x + (float) camPos.x, endRel.y + (float) camPos.y,
+                        endRel.z + (float) camPos.z);
 
                 TrailSystem.recordPoint(
                         ghost.ghostEntityId,
@@ -1060,8 +1103,7 @@ public class AfterimageManager {
                         ghost.hitType,
                         new Vector3f((float) ghost.ghostPos.x, (float) ghost.ghostPos.y, (float) ghost.ghostPos.z),
                         ghost.ghostYRot,
-                        mc.player != null ? mc.player.getEyeHeight() : 1.6f
-                );
+                        mc.player != null ? mc.player.getEyeHeight() : 1.6f);
 
                 if (ghost.lastBase != null && ghost.lastTip != null && mc.player != null) {
                     BladeTracker.checkFlurryBladeCollision(
@@ -1074,8 +1116,7 @@ public class AfterimageManager {
                             ghost.weapon,
                             ghost.isLeftHand,
                             ghost.hitVictimIds,
-                            ghost.intensity
-                    );
+                            ghost.intensity);
                 }
 
                 ghost.lastBase = worldTrailStart;
@@ -1095,8 +1136,7 @@ public class AfterimageManager {
             Vector3f itemRot,
             Vector3f itemScale,
             boolean isLeftHand,
-            Minecraft mc
-    ) {
+            Minecraft mc) {
         poseStack.pushPose();
         poseStack.translate(armPart.x / 16.0F, armPart.y / 16.0F, armPart.z / 16.0F);
         if (armPart.xRot != 0.0F || armPart.yRot != 0.0F || armPart.zRot != 0.0F) {
@@ -1113,9 +1153,12 @@ public class AfterimageManager {
         poseStack.translate(isLeftHand ? -1.0F / 16.0F : 1.0F / 16.0F, 0.125F, -0.625F);
 
         if (itemRot != null) {
-            if (itemRot.y != 0) poseStack.mulPose(Axis.ZP.rotation(-itemRot.y));
-            if (itemRot.z != 0) poseStack.mulPose(Axis.YP.rotation(-itemRot.z));
-            if (itemRot.x != 0) poseStack.mulPose(Axis.XP.rotation(-itemRot.x));
+            if (itemRot.y != 0)
+                poseStack.mulPose(Axis.ZP.rotation(-itemRot.y));
+            if (itemRot.z != 0)
+                poseStack.mulPose(Axis.YP.rotation(-itemRot.z));
+            if (itemRot.x != 0)
+                poseStack.mulPose(Axis.XP.rotation(-itemRot.x));
         }
         if (itemScale != null) {
             poseStack.scale(itemScale.x, itemScale.y, itemScale.z);
@@ -1139,14 +1182,14 @@ public class AfterimageManager {
                 mc.level,
                 FULL_BRIGHT_LIGHT,
                 OverlayTexture.NO_OVERLAY,
-                0
-        );
+                0);
 
         poseStack.popPose();
         return resultMatrix;
     }
 
-    private static VertexConsumer getConsumer(MultiBufferSource.BufferSource bufferSource, ResourceLocation texture, float opacity, boolean shadersActive, AfterimageType type) {
+    private static VertexConsumer getConsumer(MultiBufferSource.BufferSource bufferSource, ResourceLocation texture,
+            float opacity, boolean shadersActive, AfterimageType type) {
         if (type == AfterimageType.FLURRY) {
             return bufferSource.getBuffer(ModRenderTypes.getGhostTranslucent(texture));
         }
@@ -1162,15 +1205,16 @@ public class AfterimageManager {
             FlurryGhostInstance ghost,
             PlayerModel<AbstractClientPlayer> targetModel,
             int packedColor,
-            boolean shadersActive
-    ) {
-        if (outerArmorModel == null) return;
+            boolean shadersActive) {
+        if (outerArmorModel == null)
+            return;
         AfterimageType type = AfterimageType.FLURRY;
 
         // In Phantom Arm mode (Option 1), only render the sleeve of the attacking arm
         if (!ghost.chestItem.isEmpty() && !ghost.isElytra) {
             ResourceLocation tex = ArmorTextureHelper.getArmorTexture(ghost.chestItem, false);
-            if (tex == null) tex = ghost.skinTexture;
+            if (tex == null)
+                tex = ghost.skinTexture;
             VertexConsumer c = getConsumer(bufferSource, tex, 1.0f, shadersActive, type);
             targetModel.copyPropertiesTo(outerArmorModel);
             outerArmorModel.setAllVisible(false);
@@ -1183,14 +1227,18 @@ public class AfterimageManager {
         }
     }
 
-    private static void renderArmor(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, AfterimageSnapshot snapshot, PlayerModel<AbstractClientPlayer> targetModel, int packedColor, boolean shadersActive) {
-        if (innerArmorModel == null || outerArmorModel == null) return;
+    private static void renderArmor(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource,
+            AfterimageSnapshot snapshot, PlayerModel<AbstractClientPlayer> targetModel, int packedColor,
+            boolean shadersActive) {
+        if (innerArmorModel == null || outerArmorModel == null)
+            return;
         AfterimageType type = snapshot.getType();
 
         // Helmet (Layer 1)
         if (!snapshot.getHeadItem().isEmpty()) {
             ResourceLocation tex = ArmorTextureHelper.getArmorTexture(snapshot.getHeadItem(), false);
-            if (tex == null) tex = snapshot.getSkinTexture();
+            if (tex == null)
+                tex = snapshot.getSkinTexture();
             VertexConsumer c = getConsumer(bufferSource, tex, 1.0f, shadersActive, type);
             targetModel.copyPropertiesTo(outerArmorModel);
             outerArmorModel.setAllVisible(false);
@@ -1202,7 +1250,8 @@ public class AfterimageManager {
         // Chestplate (Layer 1)
         if (!snapshot.getChestItem().isEmpty() && !snapshot.isWearingElytra()) {
             ResourceLocation tex = ArmorTextureHelper.getArmorTexture(snapshot.getChestItem(), false);
-            if (tex == null) tex = snapshot.getSkinTexture();
+            if (tex == null)
+                tex = snapshot.getSkinTexture();
             VertexConsumer c = getConsumer(bufferSource, tex, 1.0f, shadersActive, type);
             targetModel.copyPropertiesTo(outerArmorModel);
             outerArmorModel.setAllVisible(false);
@@ -1215,7 +1264,8 @@ public class AfterimageManager {
         // Boots (Layer 1)
         if (!snapshot.getFeetItem().isEmpty()) {
             ResourceLocation tex = ArmorTextureHelper.getArmorTexture(snapshot.getFeetItem(), false);
-            if (tex == null) tex = snapshot.getSkinTexture();
+            if (tex == null)
+                tex = snapshot.getSkinTexture();
             VertexConsumer c = getConsumer(bufferSource, tex, 1.0f, shadersActive, type);
             targetModel.copyPropertiesTo(outerArmorModel);
             outerArmorModel.setAllVisible(false);
@@ -1227,7 +1277,8 @@ public class AfterimageManager {
         // Leggings (Layer 2)
         if (!snapshot.getLegsItem().isEmpty()) {
             ResourceLocation tex = ArmorTextureHelper.getArmorTexture(snapshot.getLegsItem(), true);
-            if (tex == null) tex = snapshot.getSkinTexture();
+            if (tex == null)
+                tex = snapshot.getSkinTexture();
             VertexConsumer c = getConsumer(bufferSource, tex, 1.0f, shadersActive, type);
             targetModel.copyPropertiesTo(innerArmorModel);
             innerArmorModel.setAllVisible(false);
@@ -1246,15 +1297,23 @@ public class AfterimageManager {
         float z0 = 0.0F;
         Matrix4f mat = poseStack.last().pose();
 
-        vertexConsumer.addVertex(mat, x0, y0, z0).setColor(packedColor).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, 1);
-        vertexConsumer.addVertex(mat, x1, y0, z0).setColor(packedColor).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, 1);
-        vertexConsumer.addVertex(mat, x1, y1, z0).setColor(packedColor).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, 1);
-        vertexConsumer.addVertex(mat, x0, y1, z0).setColor(packedColor).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, 1);
+        vertexConsumer.addVertex(mat, x0, y0, z0).setColor(packedColor).setUv(0, 0)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, 1);
+        vertexConsumer.addVertex(mat, x1, y0, z0).setColor(packedColor).setUv(1, 0)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, 1);
+        vertexConsumer.addVertex(mat, x1, y1, z0).setColor(packedColor).setUv(1, 1)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, 1);
+        vertexConsumer.addVertex(mat, x0, y1, z0).setColor(packedColor).setUv(0, 1)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, 1);
 
-        vertexConsumer.addVertex(mat, x1, y0, z0).setColor(packedColor).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, -1);
-        vertexConsumer.addVertex(mat, x0, y0, z0).setColor(packedColor).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, -1);
-        vertexConsumer.addVertex(mat, x0, y1, z0).setColor(packedColor).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, -1);
-        vertexConsumer.addVertex(mat, x1, y1, z0).setColor(packedColor).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, -1);
+        vertexConsumer.addVertex(mat, x1, y0, z0).setColor(packedColor).setUv(1, 0)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, -1);
+        vertexConsumer.addVertex(mat, x0, y0, z0).setColor(packedColor).setUv(0, 0)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, -1);
+        vertexConsumer.addVertex(mat, x0, y1, z0).setColor(packedColor).setUv(0, 1)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, -1);
+        vertexConsumer.addVertex(mat, x1, y1, z0).setColor(packedColor).setUv(1, 1)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT_LIGHT).setNormal(0, 0, -1);
     }
 
     private static void applyPosesToModel(PlayerModel<AbstractClientPlayer> model, AfterimageSnapshot snapshot) {

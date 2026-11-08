@@ -148,7 +148,10 @@ public class ModelPartTrailMixin {
                 boolean isLeftHand = matchedBoneName != null && matchedBoneName.toLowerCase().contains("left");
                 
                 HitType hitType = currentMove.hitType != null ? currentMove.hitType : HitType.SLASH;
-                TrailSystem.recordPoint(entity.getId(), worldStart, worldEnd, trailColor, false, isLeftHand, lifetime, currentMove.trailParticle, currentMove.visuals.getTrailThickness(), hitType);
+                boolean isCameraSpace = isPlayer && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+                Vector3f recordStart = isCameraSpace ? new Vector3f(startRel.x, startRel.y, startRel.z) : worldStart;
+                Vector3f recordEnd = isCameraSpace ? new Vector3f(endRel.x, endRel.y, endRel.z) : worldEnd;
+                TrailSystem.recordPoint(entity.getId(), recordStart, recordEnd, trailColor, false, isLeftHand, lifetime, currentMove.trailParticle, currentMove.visuals.getTrailThickness(), hitType, isCameraSpace);
 
                 boolean shouldSpawnImpact = false;
                 if (!isPlayer) {

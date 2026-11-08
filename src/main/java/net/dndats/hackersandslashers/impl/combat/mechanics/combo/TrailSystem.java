@@ -77,6 +77,8 @@ public class TrailSystem {
     }
     
     private static final Map<String, Integer> lastRecordFrame = new ConcurrentHashMap<>();
+    private static final PoseStack.Pose CAMERA_SPACE_POSE = new PoseStack().last();
+    private static final Matrix4f IDENTITY_MATRIX = CAMERA_SPACE_POSE.pose();
 
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
     private static final Set<ResourceLocation> loggedCorruptedTrails = new HashSet<>();
@@ -131,34 +133,43 @@ public class TrailSystem {
             TrailLayer.TrailParticleConfig particles,
             TrailLayer.TrailAnimationConfig animation,
             float airResistance,
-            TrailSparkConfig sparks
+            TrailSparkConfig sparks,
+            TrailLayer.TrailDistortionConfig distortion
     ) {
+        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation, float airResistance, TrailSparkConfig sparks) {
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, airResistance, sparks, null);
+        }
+
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation, float airResistance) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, airResistance, null);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, airResistance, null, null);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, null, 0.0f, null);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, null, 0.0f, null, null);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, 0.0f, null);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, 0.0f, null, null);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation, float airResistance) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, airResistance, null);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, airResistance, null, null);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, null, 0.0f, null);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, null, 0.0f, null, null);
         }
 
         public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, 0.0f, null);
+            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, 0.0f, null, null);
         }
 
         public float scaleMultiplier() {
             return scaleMultiplierX;
+        }
+
+        public boolean hasDistortion() {
+            return distortion != null;
         }
     }
 
@@ -320,8 +331,14 @@ public class TrailSystem {
         public float expectedArcLength;
         public float totalAccumulatedDistance = 0.0f;
         public boolean sealed = false; // When true, no new points are accepted (trail just fades out)
+        public boolean isMotionTrail = false; // Whether this trail is a non-attack dynamic motion/spin trail
+        public boolean isCameraSpace = false; // When true, trail is rendered directly in Camera/View Space (screen-locked)
 
         public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, TrailUvMode uvMode, float expectedArcLength) {
+            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, hitType, uvMode, expectedArcLength, false);
+        }
+
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, TrailUvMode uvMode, float expectedArcLength, boolean isMotionTrail) {
             this.color = color;
             this.isMirrored = isMirrored;
             this.isLeftHand = isLeftHand;
@@ -334,14 +351,15 @@ public class TrailSystem {
             this.hitType = hitType != null ? hitType : HitType.SLASH;
             this.uvMode = uvMode != null ? uvMode : TrailUvMode.ARC_PROGRESS;
             this.expectedArcLength = expectedArcLength > 0.001f ? expectedArcLength : 3.0f;
+            this.isMotionTrail = isMotionTrail;
         }
 
         public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType) {
-            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, hitType, TrailUvMode.ARC_PROGRESS, 3.0f);
+            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, hitType, TrailUvMode.ARC_PROGRESS, 3.0f, false);
         }
 
         public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness) {
-            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, HitType.SLASH);
+            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, HitType.SLASH, TrailUvMode.ARC_PROGRESS, 3.0f, false);
         }
     }
 
@@ -353,10 +371,11 @@ public class TrailSystem {
         for (int i = instances.size() - 1; i >= 0; i--) {
             TrailInstance inst = instances.get(i);
             if (inst.isLeftHand == isLeftHand) {
-                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.thicknessLayers != null ? new ArrayList<>(inst.thicknessLayers) : new ArrayList<>(), inst.trailOverride, inst.thickness, inst.hitType, inst.uvMode, inst.expectedArcLength);
+                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.thicknessLayers != null ? new ArrayList<>(inst.thicknessLayers) : new ArrayList<>(), inst.trailOverride, inst.thickness, inst.hitType, inst.uvMode, inst.expectedArcLength, inst.isMotionTrail);
+                clone.isCameraSpace = inst.isCameraSpace;
                 clone.totalAccumulatedDistance = inst.totalAccumulatedDistance;
                 for (TrailPoint p : inst.points) {
-                    clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp(), p.entityOrigin() != null ? new Vector3f(p.entityOrigin()) : null, p.entityYaw(), p.arcDistance()));
+                    clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp(), p.entityOrigin() != null ? new Vector3f(p.entityOrigin()) : null, p.entityYaw(), p.arcDistance(), p.alpha()));
                 }
                 return clone;
             }
@@ -979,6 +998,23 @@ public class TrailSystem {
     }
 
     /**
+     * Seals all active trails for a specific entity hand, allowing existing ribbon segments
+     * to naturally fade out without receiving further points.
+     *
+     * @param entityId ID of the entity.
+     * @param isLeftHand Whether the hand is offhand.
+     */
+    public static void sealCurrentTrails(int entityId, boolean isLeftHand) {
+        String key = entityId + "_" + isLeftHand;
+        List<TrailInstance> list = entityTrails.get(key);
+        if (list != null) {
+            for (TrailInstance inst : list) {
+                inst.sealed = true;
+            }
+        }
+    }
+
+    /**
      * Builds layer states for a given trail definition and override.
      *
      * @param def The trail definition.
@@ -1003,6 +1039,7 @@ public class TrailSystem {
         List<TrailLayer> layers = isThickness ? def.getThicknessLayers() : def.getLayers();
         if (layers == null || layers.isEmpty()) return states;
 
+        boolean isLocalFp = (living != null && living == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson());
         int variantIndex = living != null ? living.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
         for (TrailLayer baseLayer : layers) {
             ItemStack resolvedItem = attackItem;
@@ -1011,7 +1048,7 @@ public class TrailSystem {
                 resolvedItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
             }
 
-            TrailLayer layer = baseLayer.resolveVariant(living, resolvedItem);
+            TrailLayer layer = baseLayer.resolveVariant(living, resolvedItem, isLocalFp);
             if (layer == null) continue;
 
             ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(layer.getTextures(), variantIndex, TRAIL_TEXTURE);
@@ -1037,7 +1074,7 @@ public class TrailSystem {
 
             if (opacity <= 0.01f) continue;
 
-            LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layer.getParticles(), layer.getAnimation(), layer.getAirResistance());
+            LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layerScale, layer.getParticles(), layer.getAnimation(), layer.getAirResistance(), layer.getSparks(), layer.getDistortion());
             states.add(0, state);
         }
         return states;
@@ -1253,7 +1290,14 @@ public class TrailSystem {
      * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
      */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType) {
-        recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, null, 0.0f, -1.0f);
+        recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, false);
+    }
+
+    /**
+     * Records a weapon trail segment between the blade base and tip, with optional camera-space locking.
+     */
+    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, boolean isCameraSpace) {
+        recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, null, 0.0f, -1.0f, null, null, 1.0f, false, isCameraSpace);
     }
 
     /**
@@ -1290,6 +1334,137 @@ public class TrailSystem {
             float customYaw,
             float customEyeHeight
     ) {
+        recordGenericPoint(
+                entityId,
+                baseWorldPos,
+                tipWorldPos,
+                weaponColor,
+                isMirrored,
+                isLeftHand,
+                lifetimeMs,
+                trailOverride,
+                thickness,
+                hitType,
+                customOrigin,
+                customYaw,
+                customEyeHeight,
+                null,
+                null,
+                1.0f
+        );
+    }
+
+    /**
+     * Records a generic weapon trail segment with customizable rotation pivot,
+     * adaptive spin/linear interpolation blending, and dynamic point opacity.
+     *
+     * @param entityId ID of the entity swinging or flourishing the weapon.
+     * @param baseWorldPos Blade base position in world space.
+     * @param tipWorldPos Blade tip position in world space.
+     * @param weaponColor Hexadecimal tint color for the weapon trail.
+     * @param isMirrored Whether the animation or texture orientation is mirrored.
+     * @param isLeftHand Whether the weapon is held in the offhand.
+     * @param lifetimeMs Trail lifespan duration in milliseconds.
+     * @param trailOverride Visual configuration and particle override.
+     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
+     * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
+     * @param customOrigin Explicit entity world-space origin, or null to lookup.
+     * @param customYaw Explicit entity yaw in degrees, or 0.0f to lookup.
+     * @param customEyeHeight Explicit entity eye height for the rotation pivot, or -1.0f to lookup.
+     * @param customPivot Explicit rotation pivot in entity-relative space, or null to use eye/center.
+     * @param spinBlend Blend ratio between LERP (0.0) and SLERP (1.0), or null for standard 1.0 SLERP.
+     * @param pointAlpha Opacity multiplier [0.0, 1.0] for velocity-driven motion trails.
+     */
+    public static void recordGenericPoint(
+            int entityId,
+            Vector3f baseWorldPos,
+            Vector3f tipWorldPos,
+            int weaponColor,
+            boolean isMirrored,
+            boolean isLeftHand,
+            long lifetimeMs,
+            WeaponTrailOverride trailOverride,
+            Float thickness,
+            HitType hitType,
+            Vector3f customOrigin,
+            float customYaw,
+            float customEyeHeight,
+            Vector3f customPivot,
+            Float spinBlend,
+            float pointAlpha
+    ) {
+        recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, customOrigin, customYaw, customEyeHeight, customPivot, spinBlend, pointAlpha, false);
+    }
+
+    /**
+     * Records a generic weapon trail segment with customizable rotation pivot,
+     * adaptive spin/linear interpolation blending, dynamic point opacity, and motion trail separation.
+     *
+     * @param entityId ID of the entity swinging or flourishing the weapon.
+     * @param baseWorldPos Blade base position in world space.
+     * @param tipWorldPos Blade tip position in world space.
+     * @param weaponColor Hexadecimal tint color for the weapon trail.
+     * @param isMirrored Whether the animation or texture orientation is mirrored.
+     * @param isLeftHand Whether the weapon is held in the offhand.
+     * @param lifetimeMs Trail lifespan duration in milliseconds.
+     * @param trailOverride Visual configuration and particle override.
+     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
+     * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
+     * @param customOrigin Explicit entity world-space origin, or null to lookup.
+     * @param customYaw Explicit entity yaw in degrees, or 0.0f to lookup.
+     * @param customEyeHeight Explicit entity eye height for the rotation pivot, or -1.0f to lookup.
+     * @param customPivot Explicit rotation pivot in entity-relative space, or null to use eye/center.
+     * @param spinBlend Blend ratio between LERP (0.0) and SLERP (1.0), or null for standard 1.0 SLERP.
+     * @param pointAlpha Opacity multiplier [0.0, 1.0] for velocity-driven motion trails.
+     * @param isMotionTrail True if this trail represents a non-attack dynamic flourish/spin motion trail.
+     */
+    public static void recordGenericPoint(
+            int entityId,
+            Vector3f baseWorldPos,
+            Vector3f tipWorldPos,
+            int weaponColor,
+            boolean isMirrored,
+            boolean isLeftHand,
+            long lifetimeMs,
+            WeaponTrailOverride trailOverride,
+            Float thickness,
+            HitType hitType,
+            Vector3f customOrigin,
+            float customYaw,
+            float customEyeHeight,
+            Vector3f customPivot,
+            Float spinBlend,
+            float pointAlpha,
+            boolean isMotionTrail
+    ) {
+        recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, customOrigin, customYaw, customEyeHeight, customPivot, spinBlend, pointAlpha, isMotionTrail, false);
+    }
+
+    /**
+     * Records a generic weapon trail segment with customizable rotation pivot,
+     * adaptive spin/linear interpolation blending, dynamic point opacity, motion trail separation,
+     * and optional camera-space locking.
+     */
+    public static void recordGenericPoint(
+            int entityId,
+            Vector3f baseWorldPos,
+            Vector3f tipWorldPos,
+            int weaponColor,
+            boolean isMirrored,
+            boolean isLeftHand,
+            long lifetimeMs,
+            WeaponTrailOverride trailOverride,
+            Float thickness,
+            HitType hitType,
+            Vector3f customOrigin,
+            float customYaw,
+            float customEyeHeight,
+            Vector3f customPivot,
+            Float spinBlend,
+            float pointAlpha,
+            boolean isMotionTrail,
+            boolean isCameraSpace
+    ) {
         String key = entityId + "_" + isLeftHand;
         int lastFrame = lastRecordFrame.getOrDefault(key, -1);
         if (lastFrame == currentRenderFrame) {
@@ -1313,13 +1488,17 @@ public class TrailSystem {
             Entity entity = mc.level.getEntity(entityId);
             if (entity != null) {
                 float partialTick = mc.getTimer() != null ? mc.getTimer().getGameTimeDeltaPartialTick(true) : 1.0f;
-                entityOrigin = TrailRenderingHelper.getSmoothEntityPosition(entity, partialTick);
-                entityYaw = TrailRenderingHelper.getSmoothEntityYaw(entity, partialTick);
+                entityOrigin = isCameraSpace ? new Vector3f(0.0f, 0.0f, 0.0f) : TrailRenderingHelper.getSmoothEntityPosition(entity, partialTick);
+                entityYaw = isCameraSpace ? 0.0f : TrailRenderingHelper.getSmoothEntityYaw(entity, partialTick);
             }
             if (entity instanceof LivingEntity le) {
                 living = le;
                 scale = (float) living.getAttributeValue(Attributes.SCALE);
             }
+        }
+        if (isCameraSpace) {
+            entityOrigin = new Vector3f(0.0f, 0.0f, 0.0f);
+            entityYaw = 0.0f;
         }
 
         float scaledMinDistSqr = (0.05f * scale) * (0.05f * scale);
@@ -1342,6 +1521,8 @@ public class TrailSystem {
         // Mirror can flip in the first frames (SwingDirection ANY → actual) causing false restarts.
         if (currentInstance != null && (currentInstance.color != weaponColor ||
                 currentInstance.hitType != resolvedHitType ||
+                currentInstance.isMotionTrail != isMotionTrail ||
+                currentInstance.isCameraSpace != isCameraSpace ||
                 !Objects.equals(currentInstance.trailOverride, trailOverride))) {
             currentInstance = null;
         }
@@ -1374,7 +1555,7 @@ public class TrailSystem {
             if (currentInstance.color != weaponColor) shouldStartNewTrail = true;
             if (currentInstance.points.isEmpty()) shouldStartNewTrail = true;
 
-            if (!currentInstance.points.isEmpty()) {
+            if (!currentInstance.points.isEmpty() && !currentInstance.isCameraSpace) {
                 TrailPoint firstPt = currentInstance.points.getFirst();
                 Vector3f lastOrigin = firstPt.entityOrigin() != null ? firstPt.entityOrigin() : entityOrigin;
                 float originJumpDist = lastOrigin.distanceSquared(entityOrigin);
@@ -1418,14 +1599,15 @@ public class TrailSystem {
             Float customRefLength = def != null ? def.getReferenceLength() : null;
             float initialExpectedArc = customRefLength != null ? customRefLength : Math.max(2.5f, defaultArcLength);
 
-            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, thicknessLayerStates, trailOverride, thickness, resolvedHitType, uvMode, initialExpectedArc);
+            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, thicknessLayerStates, trailOverride, thickness, resolvedHitType, uvMode, initialExpectedArc, isMotionTrail);
+            currentInstance.isCameraSpace = isCameraSpace;
             instances.addLast(currentInstance);
         }
 
         Deque<TrailPoint> points = currentInstance.points;
         if (points.isEmpty()) {
             currentInstance.totalAccumulatedDistance = 0.0f;
-            points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw, 0.0f));
+            points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw, 0.0f, pointAlpha));
         } else {
             TrailPoint last = points.getFirst();
             Vector3f lastOrigin = last.entityOrigin() != null ? last.entityOrigin() : entityOrigin;
@@ -1437,12 +1619,16 @@ public class TrailSystem {
                 float distance = (float) Math.sqrt(distSqr);
                 
                 Vector3f relPivot;
-                if (mc.player != null && entityId == mc.player.getId() && mc.options.getCameraType().isFirstPerson()) {
+                if (customPivot != null) {
+                    relPivot = customPivot;
+                } else if (isCameraSpace || (mc.player != null && entityId == mc.player.getId() && mc.options.getCameraType().isFirstPerson())) {
                     relPivot = new Vector3f(0.0f, -0.2f, 0.0f);
                 } else {
                     float eyeHeight = customEyeHeight > 0.0f ? customEyeHeight : (living != null ? living.getEyeHeight() : 1.6f);
                     relPivot = new Vector3f(0.0f, eyeHeight - 0.2f, 0.0f);
                 }
+
+                float effectiveSpin = (spinBlend != null) ? Mth.clamp(spinBlend, 0.0f, 1.0f) : 1.0f;
                 
                 Vector3f lastRelBase = new Vector3f(last.base()).sub(lastOrigin);
                 Vector3f currentRelBase = new Vector3f(baseCopy).sub(entityOrigin);
@@ -1461,8 +1647,14 @@ public class TrailSystem {
                                 LayerState pState = new LayerState(layer.particles().texture, layer.particles().blendMode, layer.particles().color, layer.particles().easeMode, layer.particles().durationMultiplier, layer.particles().opacity, layer.particles().scaleMultiplier, null);
                                 for (int i = 0; i < particlesToSpawn; i++) {
                                     float t = (living != null) ? living.getRandom().nextFloat() : (float) Math.random();
-                                    Vector3f baseP = CollisionCapsuleMathHelper.slerp(lastRelBase, currentRelBase, relPivot, t);
-                                    Vector3f tipP = CollisionCapsuleMathHelper.slerp(lastRelTip, currentRelTip, relPivot, t);
+                                    Vector3f baseLerp = new Vector3f(lastRelBase).lerp(currentRelBase, t);
+                                    Vector3f baseSlerp = CollisionCapsuleMathHelper.slerp(lastRelBase, currentRelBase, relPivot, t);
+                                    Vector3f baseP = new Vector3f(baseLerp).lerp(baseSlerp, effectiveSpin);
+
+                                    Vector3f tipLerp = new Vector3f(lastRelTip).lerp(currentRelTip, t);
+                                    Vector3f tipSlerp = CollisionCapsuleMathHelper.slerp(lastRelTip, currentRelTip, relPivot, t);
+                                    Vector3f tipP = new Vector3f(tipLerp).lerp(tipSlerp, effectiveSpin);
+
                                     Vector3f ptOrigin = new Vector3f(lastOrigin).lerp(entityOrigin, t);
                                     baseP.add(ptOrigin);
                                     tipP.add(ptOrigin);
@@ -1482,24 +1674,31 @@ public class TrailSystem {
                     }
                 }
 
-                int steps = Math.max(1, (int) (distance / 0.15f));
+                int steps = Math.max(1, (int) (distance / 0.08f));
                 float startDist = currentInstance.totalAccumulatedDistance;
                 float endDist = startDist + distance;
 
                 if (steps > 1) {
                     for (int i = 1; i < steps; i++) {
                         float t = i / (float)steps;
-                        Vector3f relBaseInterp = CollisionCapsuleMathHelper.slerp(lastRelBase, currentRelBase, relPivot, t);
-                        Vector3f relTipInterp = CollisionCapsuleMathHelper.slerp(lastRelTip, currentRelTip, relPivot, t);
+                        Vector3f baseLerp = new Vector3f(lastRelBase).lerp(currentRelBase, t);
+                        Vector3f baseSlerp = CollisionCapsuleMathHelper.slerp(lastRelBase, currentRelBase, relPivot, t);
+                        Vector3f relBaseInterp = new Vector3f(baseLerp).lerp(baseSlerp, effectiveSpin);
+
+                        Vector3f tipLerp = new Vector3f(lastRelTip).lerp(currentRelTip, t);
+                        Vector3f tipSlerp = CollisionCapsuleMathHelper.slerp(lastRelTip, currentRelTip, relPivot, t);
+                        Vector3f relTipInterp = new Vector3f(tipLerp).lerp(tipSlerp, effectiveSpin);
+
                         Vector3f interpOrigin = new Vector3f(lastOrigin).lerp(entityOrigin, t);
                         Vector3f baseInterp = new Vector3f(interpOrigin).add(relBaseInterp);
                         Vector3f tipInterp = new Vector3f(interpOrigin).add(relTipInterp);
                         float interpYaw = Mth.rotLerp(t, last.entityYaw(), entityYaw);
                         float ptDist = Mth.lerp(t, startDist, endDist);
-                        points.addFirst(new TrailPoint(baseInterp, tipInterp, now, interpOrigin, interpYaw, ptDist));
+                        float interpAlpha = Mth.lerp(t, last.alpha(), pointAlpha);
+                        points.addFirst(new TrailPoint(baseInterp, tipInterp, now, interpOrigin, interpYaw, ptDist, interpAlpha));
                     }
                 }
-                points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw, endDist));
+                points.addFirst(new TrailPoint(baseCopy, tipCopy, now, entityOrigin, entityYaw, endDist, pointAlpha));
                 currentInstance.totalAccumulatedDistance = endDist;
             }
         }
@@ -1512,7 +1711,7 @@ public class TrailSystem {
             for (TrailInstance instance : list) {
                 if (instance.layers != null) {
                     for (LayerState layer : instance.layers) {
-                        if ("distortion".equalsIgnoreCase(layer.blendMode()) || "refraction".equalsIgnoreCase(layer.blendMode())) {
+                        if (layer.hasDistortion() || "distortion".equalsIgnoreCase(layer.blendMode()) || "refraction".equalsIgnoreCase(layer.blendMode())) {
                             return true;
                         }
                     }
@@ -1520,19 +1719,19 @@ public class TrailSystem {
             }
         }
         for (ImpactParticleInstance p : impactParticles) {
-            if (p.layer != null && ("distortion".equalsIgnoreCase(p.layer.blendMode()) || "refraction".equalsIgnoreCase(p.layer.blendMode()))) {
+            if (p.layer != null && (p.layer.hasDistortion() || "distortion".equalsIgnoreCase(p.layer.blendMode()) || "refraction".equalsIgnoreCase(p.layer.blendMode()))) {
                 return true;
             }
         }
         for (SurfaceTrailInstance s : surfaceTrailInstances) {
-            if (s.layer != null && ("distortion".equalsIgnoreCase(s.layer.blendMode()) || "refraction".equalsIgnoreCase(s.layer.blendMode()))) {
+            if (s.layer != null && (s.layer.hasDistortion() || "distortion".equalsIgnoreCase(s.layer.blendMode()) || "refraction".equalsIgnoreCase(s.layer.blendMode()))) {
                 return true;
             }
         }
         for (ThrustTrailInstance t : thrustTrails) {
             if (t.layers != null) {
                 for (LayerState layer : t.layers) {
-                    if ("distortion".equalsIgnoreCase(layer.blendMode()) || "refraction".equalsIgnoreCase(layer.blendMode())) {
+                    if (layer.hasDistortion() || "distortion".equalsIgnoreCase(layer.blendMode()) || "refraction".equalsIgnoreCase(layer.blendMode())) {
                         return true;
                     }
                 }
@@ -1641,7 +1840,7 @@ public class TrailSystem {
                     instance.startTime += deltaMs;
                     Deque<TrailPoint> newPoints = new ArrayDeque<>();
                     for (TrailPoint p : instance.points) {
-                        newPoints.addLast(new TrailPoint(p.base(), p.tip(), p.timestamp() + deltaMs, p.entityOrigin(), p.entityYaw(), p.arcDistance()));
+                        newPoints.addLast(new TrailPoint(p.base(), p.tip(), p.timestamp() + deltaMs, p.entityOrigin(), p.entityYaw(), p.arcDistance(), p.alpha()));
                     }
                     instance.points.clear();
                     instance.points.addAll(newPoints);
@@ -1671,6 +1870,7 @@ public class TrailSystem {
                 if (points.size() < 2) continue;
 
                 var rawPoints = new ArrayList<>(points);
+                List<TrailPoint> smoothedRawPoints = TrailRenderingHelper.smoothTrailPoints(rawPoints, 2);
 
                 // Build the extended point list with virtual control points at both ends.
                 // Catmull-Rom interpolates between p1→p2, using p0 and p3 only as control points.
@@ -1678,10 +1878,10 @@ public class TrailSystem {
                 // causing the trail to start/end AWAY from the weapon instead of AT the weapon.
                 var pointList = new ArrayList<TrailPoint>();
 
-                // Virtual leading point: extrapolate from the first two real points in player-relative space
-                TrailPoint first = rawPoints.get(0);
-                if (rawPoints.size() >= 2) {
-                    TrailPoint second = rawPoints.get(1);
+                // Virtual leading point: extrapolate from the first two smoothed points in player-relative space
+                TrailPoint first = smoothedRawPoints.get(0);
+                if (smoothedRawPoints.size() >= 2) {
+                    TrailPoint second = smoothedRawPoints.get(1);
                     Vector3f firstOrigin = first.entityOrigin() != null ? first.entityOrigin() : new Vector3f();
                     Vector3f secondOrigin = second.entityOrigin() != null ? second.entityOrigin() : firstOrigin;
                     Vector3f firstRelBase = new Vector3f(first.base()).sub(firstOrigin);
@@ -1694,19 +1894,20 @@ public class TrailSystem {
                     Vector3f vBase = new Vector3f(firstOrigin).add(vRelBase);
                     Vector3f vTip = new Vector3f(firstOrigin).add(vRelTip);
                     float vLeadDist = first.arcDistance() + (first.arcDistance() - second.arcDistance());
-                    pointList.add(new TrailPoint(vBase, vTip, first.timestamp(), firstOrigin, first.entityYaw(), vLeadDist));
+
+                    pointList.add(new TrailPoint(vBase, vTip, first.timestamp(), firstOrigin, first.entityYaw(), vLeadDist, first.alpha()));
                 } else {
                     pointList.add(first);
                 }
 
-                // All real points
-                pointList.addAll(rawPoints);
+                // All smoothed points
+                pointList.addAll(smoothedRawPoints);
 
-                // Virtual trailing point: extrapolate from the last two real points in player-relative space
-                int lastIdx = rawPoints.size() - 1;
-                TrailPoint last = rawPoints.get(lastIdx);
-                if (rawPoints.size() >= 2) {
-                    TrailPoint secondLast = rawPoints.get(lastIdx - 1);
+                // Virtual trailing point: extrapolate from the last two smoothed points in player-relative space
+                int lastIdx = smoothedRawPoints.size() - 1;
+                TrailPoint last = smoothedRawPoints.get(lastIdx);
+                if (smoothedRawPoints.size() >= 2) {
+                    TrailPoint secondLast = smoothedRawPoints.get(lastIdx - 1);
                     Vector3f lastOrigin = last.entityOrigin() != null ? last.entityOrigin() : new Vector3f();
                     Vector3f secondLastOrigin = secondLast.entityOrigin() != null ? secondLast.entityOrigin() : lastOrigin;
                     Vector3f lastRelBase = new Vector3f(last.base()).sub(lastOrigin);
@@ -1719,18 +1920,24 @@ public class TrailSystem {
                     Vector3f vBase = new Vector3f(lastOrigin).add(vRelBase);
                     Vector3f vTip = new Vector3f(lastOrigin).add(vRelTip);
                     float vTailDist = last.arcDistance() - (secondLast.arcDistance() - last.arcDistance());
-                    pointList.add(new TrailPoint(vBase, vTip, last.timestamp(), lastOrigin, last.entityYaw(), vTailDist));
+                    pointList.add(new TrailPoint(vBase, vTip, last.timestamp(), lastOrigin, last.entityYaw(), vTailDist, last.alpha()));
                 } else {
                     pointList.add(last);
                 }
 
-                boolean followYaw = instance.hitType != HitType.SLASH;
-                int subdivisions = 5;
+                boolean followYaw = instance.isMotionTrail || (instance.hitType != HitType.SLASH);
+                int subdivisions = 8;
                 int firstDistortionLayer = TrailRenderingHelper.findFirstDistortionLayerIndex(instance.layers);
 
                 float bladeDist = rawPoints.get(0).arcDistance();
                 float refLength = Math.max(instance.expectedArcLength, instance.totalAccumulatedDistance);
                 if (refLength < 0.001f) refLength = 0.001f;
+
+                PoseStack.Pose renderPoseEntry = instance.isCameraSpace ? CAMERA_SPACE_POSE : poseStack.last();
+                Matrix4f renderPose = renderPoseEntry.pose();
+                float cOffX = instance.isCameraSpace ? 0.0f : (float) cameraPos.x;
+                float cOffY = instance.isCameraSpace ? 0.0f : (float) cameraPos.y;
+                float cOffZ = instance.isCameraSpace ? 0.0f : (float) cameraPos.z;
 
                 for (int i = 0; i < pointList.size() - 3; i++) {
                     TrailPoint p0 = pointList.get(i);
@@ -1777,7 +1984,8 @@ public class TrailSystem {
                             LayerState layer = instance.layers.get(layerIdx);
                             // With shaders, distortion, core_glow, and every layer declared after distortion are drawn at AFTER_LEVEL
                             boolean recordDirect = shadersActive
-                                    && (ModRenderTypes.isDistortionBlendMode(layer.blendMode())
+                                    && (layer.hasDistortion()
+                                    || ModRenderTypes.isDistortionBlendMode(layer.blendMode())
                                     || ModRenderTypes.isCoreGlowBlendMode(layer.blendMode())
                                     || layerIdx > firstDistortionLayer);
                             float rot = layer.color().getGradientRotation();
@@ -1814,10 +2022,22 @@ public class TrailSystem {
                             
                             float layerLifetime = dynamicLifetime * layer.durationMultiplier();
                             
-                            Vector3f base1 = TrailRenderingHelper.applyAirResistance(globalBase1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
-                            Vector3f tip1 = TrailRenderingHelper.applyAirResistance(globalTip1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
-                            Vector3f base2 = TrailRenderingHelper.applyAirResistance(globalBase2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
-                            Vector3f tip2 = TrailRenderingHelper.applyAirResistance(globalTip2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                            Vector3f base1;
+                            Vector3f tip1;
+                            Vector3f base2;
+                            Vector3f tip2;
+
+                            if (instance.isCameraSpace) {
+                                base1 = new Vector3f(globalBase1);
+                                tip1 = new Vector3f(globalTip1);
+                                base2 = new Vector3f(globalBase2);
+                                tip2 = new Vector3f(globalTip2);
+                            } else {
+                                base1 = TrailRenderingHelper.applyAirResistance(globalBase1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                tip1 = TrailRenderingHelper.applyAirResistance(globalTip1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                base2 = TrailRenderingHelper.applyAirResistance(globalBase2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                tip2 = TrailRenderingHelper.applyAirResistance(globalTip2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                            }
                             
                             if ("shrink_and_fade".equals(layer.easeMode()) || "fadeAndShrink".equals(layer.easeMode())) {
                                 float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
@@ -1841,13 +2061,16 @@ public class TrailSystem {
                                 tip2.lerp(center2, -taper2 * 0.5f);
                             }
                             
-                            float alpha1 = 1.0f - Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
-                            float alpha2 = 1.0f - Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
+                            float pointAlpha1 = Mth.lerp(t, p1.alpha(), p2.alpha());
+                            float pointAlpha2 = Mth.lerp(tNext, p1.alpha(), p2.alpha());
+
+                            float alpha1 = (1.0f - Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f)) * pointAlpha1;
+                            float alpha2 = (1.0f - Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f)) * pointAlpha2;
                             
                             alpha1 = alpha1 * alpha1;
                             alpha2 = alpha2 * alpha2;
                             
-                            if (!"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
+                            if (!layer.hasDistortion() && !"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
                                 alpha1 *= layer.opacity();
                                 alpha2 *= layer.opacity();
                             }
@@ -1855,11 +2078,11 @@ public class TrailSystem {
                             if (alpha1 <= 0 && alpha2 <= 0) continue;
 
                             float thickness = instance.thickness != null ? instance.thickness : 0.0f;
-                            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
+                            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity(), layer.distortion());
                             for (RenderType renderType : renderTypes) {
                                 VertexConsumer consumer;
                                 if (recordDirect) {
-                                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.blendMode());
+                                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.blendMode(), layer.distortion(), instance.isCameraSpace);
                                 } else {
                                     usedRenderTypes.add(renderType);
                                     consumer = bufferSource.getBuffer(renderType);
@@ -1880,78 +2103,78 @@ public class TrailSystem {
                                     if (n2.lengthSquared() > 0.0001f) n2.normalize(); else n2.set(0,0,1);
                                     n2.mul(thickness * 0.5f);
 
-                                    consumer.addVertex(poseStack.last().pose(), base1.x + n1.x - (float)cameraPos.x, base1.y + n1.y - (float)cameraPos.y, base1.z + n1.z - (float)cameraPos.z)
-                                            .setColor(r1_base, g_c1_base, b1_base, alpha1).setUv(u1, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                    consumer.addVertex(poseStack.last().pose(), tip1.x + n1.x - (float)cameraPos.x, tip1.y + n1.y - (float)cameraPos.y, tip1.z + n1.z - (float)cameraPos.z)
-                                            .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                    consumer.addVertex(poseStack.last().pose(), tip2.x + n2.x - (float)cameraPos.x, tip2.y + n2.y - (float)cameraPos.y, tip2.z + n2.z - (float)cameraPos.z)
-                                            .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                    consumer.addVertex(poseStack.last().pose(), base2.x + n2.x - (float)cameraPos.x, base2.y + n2.y - (float)cameraPos.y, base2.z + n2.z - (float)cameraPos.z)
-                                            .setColor(r2_base, g_c2_base, b2_base, alpha2).setUv(u2, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, base1.x + n1.x - cOffX, base1.y + n1.y - cOffY, base1.z + n1.z - cOffZ)
+                                            .setColor(r1_base, g_c1_base, b1_base, alpha1).setUv(u1, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, tip1.x + n1.x - cOffX, tip1.y + n1.y - cOffY, tip1.z + n1.z - cOffZ)
+                                            .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, tip2.x + n2.x - cOffX, tip2.y + n2.y - cOffY, tip2.z + n2.z - cOffZ)
+                                            .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, base2.x + n2.x - cOffX, base2.y + n2.y - cOffY, base2.z + n2.z - cOffZ)
+                                            .setColor(r2_base, g_c2_base, b2_base, alpha2).setUv(u2, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
 
-                                    consumer.addVertex(poseStack.last().pose(), base1.x - n1.x - (float)cameraPos.x, base1.y - n1.y - (float)cameraPos.y, base1.z - n1.z - (float)cameraPos.z)
-                                            .setColor(r1_base, g_c1_base, b1_base, alpha1).setUv(u1, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                    consumer.addVertex(poseStack.last().pose(), tip1.x - n1.x - (float)cameraPos.x, tip1.y - n1.y - (float)cameraPos.y, tip1.z - n1.z - (float)cameraPos.z)
-                                            .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                    consumer.addVertex(poseStack.last().pose(), tip2.x - n2.x - (float)cameraPos.x, tip2.y - n2.y - (float)cameraPos.y, tip2.z - n2.z - (float)cameraPos.z)
-                                            .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                    consumer.addVertex(poseStack.last().pose(), base2.x - n2.x - (float)cameraPos.x, base2.y - n2.y - (float)cameraPos.y, base2.z - n2.z - (float)cameraPos.z)
-                                            .setColor(r2_base, g_c2_base, b2_base, alpha2).setUv(u2, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, base1.x - n1.x - cOffX, base1.y - n1.y - cOffY, base1.z - n1.z - cOffZ)
+                                            .setColor(r1_base, g_c1_base, b1_base, alpha1).setUv(u1, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, tip1.x - n1.x - cOffX, tip1.y - n1.y - cOffY, tip1.z - n1.z - cOffZ)
+                                            .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, tip2.x - n2.x - cOffX, tip2.y - n2.y - cOffY, tip2.z - n2.z - cOffZ)
+                                            .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, base2.x - n2.x - cOffX, base2.y - n2.y - cOffY, base2.z - n2.z - cOffZ)
+                                            .setColor(r2_base, g_c2_base, b2_base, alpha2).setUv(u2, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
                                             
                                     if (instance.thicknessLayers == null || instance.thicknessLayers.isEmpty()) {
                                         ResourceLocation fallbackTex = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_thickness_fallback.png");
-                                        RenderType edgeRenderType = ModRenderTypes.getTrailRenderType(fallbackTex, layer.blendMode(), layer.opacity());
+                                        RenderType edgeRenderType = ModRenderTypes.getTrailRenderType(fallbackTex, layer.blendMode(), layer.opacity(), layer.distortion());
                                         VertexConsumer edgeConsumer;
                                         if (recordDirect) {
-                                            edgeConsumer = DistortionDirectMeshHelper.createRecordingConsumer(fallbackTex, layer.opacity(), layer.blendMode());
+                                            edgeConsumer = DistortionDirectMeshHelper.createRecordingConsumer(fallbackTex, layer.opacity(), layer.blendMode(), layer.distortion(), instance.isCameraSpace);
                                         } else {
                                             usedRenderTypes.add(edgeRenderType);
                                             edgeConsumer = bufferSource.getBuffer(edgeRenderType);
                                         }
                                         
-                                        edgeConsumer.addVertex(poseStack.last().pose(), tip1.x + n1.x - (float)cameraPos.x, tip1.y + n1.y - (float)cameraPos.y, tip1.z + n1.z - (float)cameraPos.z)
-                                                .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                        edgeConsumer.addVertex(poseStack.last().pose(), tip1.x - n1.x - (float)cameraPos.x, tip1.y - n1.y - (float)cameraPos.y, tip1.z - n1.z - (float)cameraPos.z)
-                                                .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                        edgeConsumer.addVertex(poseStack.last().pose(), tip2.x - n2.x - (float)cameraPos.x, tip2.y - n2.y - (float)cameraPos.y, tip2.z - n2.z - (float)cameraPos.z)
-                                                .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                        edgeConsumer.addVertex(poseStack.last().pose(), tip2.x + n2.x - (float)cameraPos.x, tip2.y + n2.y - (float)cameraPos.y, tip2.z + n2.z - (float)cameraPos.z)
-                                                .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                        edgeConsumer.addVertex(renderPose, tip1.x + n1.x - cOffX, tip1.y + n1.y - cOffY, tip1.z + n1.z - cOffZ)
+                                                .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                        edgeConsumer.addVertex(renderPose, tip1.x - n1.x - cOffX, tip1.y - n1.y - cOffY, tip1.z - n1.z - cOffZ)
+                                                .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                        edgeConsumer.addVertex(renderPose, tip2.x - n2.x - cOffX, tip2.y - n2.y - cOffY, tip2.z - n2.z - cOffZ)
+                                                .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                        edgeConsumer.addVertex(renderPose, tip2.x + n2.x - cOffX, tip2.y + n2.y - cOffY, tip2.z + n2.z - cOffZ)
+                                                .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
                                     }
                                 } else {
-                                    float b1x = base1.x - (float)cameraPos.x; float b1y = base1.y - (float)cameraPos.y; float b1z = base1.z - (float)cameraPos.z;
-                                    float tp1x = tip1.x - (float)cameraPos.x; float tp1y = tip1.y - (float)cameraPos.y; float tp1z = tip1.z - (float)cameraPos.z;
+                                    float b1x = base1.x - cOffX; float b1y = base1.y - cOffY; float b1z = base1.z - cOffZ;
+                                    float tp1x = tip1.x - cOffX; float tp1y = tip1.y - cOffY; float tp1z = tip1.z - cOffZ;
         
-                                    float b2x = base2.x - (float)cameraPos.x; float b2y = base2.y - (float)cameraPos.y; float b2z = base2.z - (float)cameraPos.z;
-                                    float tp2x = tip2.x - (float)cameraPos.x; float tp2y = tip2.y - (float)cameraPos.y; float tp2z = tip2.z - (float)cameraPos.z;
+                                    float b2x = base2.x - cOffX; float b2y = base2.y - cOffY; float b2z = base2.z - cOffZ;
+                                    float tp2x = tip2.x - cOffX; float tp2y = tip2.y - cOffY; float tp2z = tip2.z - cOffZ;
                                     
-                                    consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
+                                    consumer.addVertex(renderPose, b1x, b1y, b1z)
                                             .setColor(r1_base, g_c1_base, b1_base, alpha1)
                                             .setUv(u1, vBase)
                                             .setOverlay(OverlayTexture.NO_OVERLAY)
                                             .setLight(15728880)
-                                            .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                            .setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
         
-                                    consumer.addVertex(poseStack.last().pose(), tp1x, tp1y, tp1z)
+                                    consumer.addVertex(renderPose, tp1x, tp1y, tp1z)
                                             .setColor(r1_tip, g_c1_tip, b1_tip, alpha1)
                                             .setUv(u1, vTip)
                                             .setOverlay(OverlayTexture.NO_OVERLAY)
                                             .setLight(15728880)
-                                            .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                            .setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
         
-                                    consumer.addVertex(poseStack.last().pose(), tp2x, tp2y, tp2z)
+                                    consumer.addVertex(renderPose, tp2x, tp2y, tp2z)
                                             .setColor(r2_tip, g_c2_tip, b2_tip, alpha2)
                                             .setUv(u2, vTip)
                                             .setOverlay(OverlayTexture.NO_OVERLAY)
                                             .setLight(15728880)
-                                            .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                            .setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
         
-                                    consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
+                                    consumer.addVertex(renderPose, b2x, b2y, b2z)
                                             .setColor(r2_base, g_c2_base, b2_base, alpha2)
                                             .setUv(u2, vBase)
                                             .setOverlay(OverlayTexture.NO_OVERLAY)
                                             .setLight(15728880)
-                                            .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                            .setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
                                 }
                             }
                         }
@@ -1980,10 +2203,22 @@ public class TrailSystem {
                                 
                                 float layerLifetime = dynamicLifetime * layer.durationMultiplier();
                                 
-                                Vector3f base1 = TrailRenderingHelper.applyAirResistance(globalBase1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
-                                Vector3f tip1 = TrailRenderingHelper.applyAirResistance(globalTip1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
-                                Vector3f base2 = TrailRenderingHelper.applyAirResistance(globalBase2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
-                                Vector3f tip2 = TrailRenderingHelper.applyAirResistance(globalTip2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                Vector3f base1;
+                                Vector3f tip1;
+                                Vector3f base2;
+                                Vector3f tip2;
+
+                                if (instance.isCameraSpace) {
+                                    base1 = new Vector3f(globalBase1);
+                                    tip1 = new Vector3f(globalTip1);
+                                    base2 = new Vector3f(globalBase2);
+                                    tip2 = new Vector3f(globalTip2);
+                                } else {
+                                    base1 = TrailRenderingHelper.applyAirResistance(globalBase1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                    tip1 = TrailRenderingHelper.applyAirResistance(globalTip1, interpOrigin1, interpYaw1, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                    base2 = TrailRenderingHelper.applyAirResistance(globalBase2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                    tip2 = TrailRenderingHelper.applyAirResistance(globalTip2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
+                                }
                                 
                                 if ("shrink_and_fade".equals(layer.easeMode()) || "fadeAndShrink".equals(layer.easeMode())) {
                                     float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
@@ -2011,18 +2246,18 @@ public class TrailSystem {
                                 float alpha2 = 1.0f - Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
                                 alpha1 = alpha1 * alpha1;
                                 alpha2 = alpha2 * alpha2;
-                                if (!"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
+                                if (!layer.hasDistortion() && !"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
                                     alpha1 *= layer.opacity();
                                     alpha2 *= layer.opacity();
                                 }
 
                                 if (alpha1 <= 0 && alpha2 <= 0) continue;
 
-                                List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
+                                List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity(), layer.distortion());
                                 for (RenderType renderType : renderTypes) {
                                     VertexConsumer consumer;
-                                    if (shadersActive && ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
-                                        consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity());
+                                    if (shadersActive && (layer.hasDistortion() || ModRenderTypes.isDistortionBlendMode(layer.blendMode()))) {
+                                        consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.blendMode(), layer.distortion(), instance.isCameraSpace);
                                     } else {
                                         usedRenderTypes.add(renderType);
                                         consumer = bufferSource.getBuffer(renderType);
@@ -2042,14 +2277,14 @@ public class TrailSystem {
                                     if (n2.lengthSquared() > 0.0001f) n2.normalize(); else n2.set(0,0,1);
                                     n2.mul(thickness * 0.5f);
 
-                                    consumer.addVertex(poseStack.last().pose(), tip1.x + n1.x - (float)cameraPos.x, tip1.y + n1.y - (float)cameraPos.y, tip1.z + n1.z - (float)cameraPos.z)
-                                            .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                    consumer.addVertex(poseStack.last().pose(), tip1.x - n1.x - (float)cameraPos.x, tip1.y - n1.y - (float)cameraPos.y, tip1.z - n1.z - (float)cameraPos.z)
-                                            .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                    consumer.addVertex(poseStack.last().pose(), tip2.x - n2.x - (float)cameraPos.x, tip2.y - n2.y - (float)cameraPos.y, tip2.z - n2.z - (float)cameraPos.z)
-                                            .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
-                                    consumer.addVertex(poseStack.last().pose(), tip2.x + n2.x - (float)cameraPos.x, tip2.y + n2.y - (float)cameraPos.y, tip2.z + n2.z - (float)cameraPos.z)
-                                            .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, tip1.x + n1.x - cOffX, tip1.y + n1.y - cOffY, tip1.z + n1.z - cOffZ)
+                                            .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, tip1.x - n1.x - cOffX, tip1.y - n1.y - cOffY, tip1.z - n1.z - cOffZ)
+                                            .setColor(r1_tip, g_c1_tip, b1_tip, alpha1).setUv(u1, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, tip2.x - n2.x - cOffX, tip2.y - n2.y - cOffY, tip2.z - n2.z - cOffZ)
+                                            .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, 0.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
+                                    consumer.addVertex(renderPose, tip2.x + n2.x - cOffX, tip2.y + n2.y - cOffY, tip2.z + n2.z - cOffZ)
+                                            .setColor(r2_tip, g_c2_tip, b2_tip, alpha2).setUv(u2, 1.0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(renderPoseEntry, 0.0f, 1.0f, 0.0f);
                                 }
                             }
                         }
@@ -2089,7 +2324,7 @@ public class TrailSystem {
             } else {
                 alpha = 1.0f - progress;
             }
-            if (!"distortion".equalsIgnoreCase(particle.layer.blendMode()) && !"refraction".equalsIgnoreCase(particle.layer.blendMode())) {
+            if (!particle.layer.hasDistortion() && !"distortion".equalsIgnoreCase(particle.layer.blendMode()) && !"refraction".equalsIgnoreCase(particle.layer.blendMode())) {
                 alpha *= particle.layer.opacity();
             }
             if (alpha <= 0) continue;
@@ -2193,11 +2428,11 @@ public class TrailSystem {
             Vector3f p3 = new Vector3f(particle.pos).add(new Vector3f(right).mul(sizeX)).add(new Vector3f(up).mul(sizeY));
             Vector3f p4 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-sizeX)).add(new Vector3f(up).mul(sizeY));
 
-            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity());
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity(), particle.layer.distortion());
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
-                if (shadersActive && ModRenderTypes.isDistortionBlendMode(particle.layer.blendMode())) {
-                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(particle.texture, particle.layer.opacity());
+                if (shadersActive && (particle.layer.hasDistortion() || ModRenderTypes.isDistortionBlendMode(particle.layer.blendMode()))) {
+                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(particle.texture, particle.layer.opacity(), particle.layer.blendMode(), particle.layer.distortion());
                 } else {
                     usedRenderTypes.add(renderType);
                     consumer = bufferSource.getBuffer(renderType);
@@ -2321,16 +2556,16 @@ public class TrailSystem {
                     alpha = 1.0f - progress;
                 }
             }
-            if (!"distortion".equalsIgnoreCase(particle.layer.blendMode()) && !"refraction".equalsIgnoreCase(particle.layer.blendMode())) {
+            if (!particle.layer.hasDistortion() && !"distortion".equalsIgnoreCase(particle.layer.blendMode()) && !"refraction".equalsIgnoreCase(particle.layer.blendMode())) {
                 alpha *= particle.layer.opacity();
             }
             if (alpha <= 0) continue;
 
-            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity());
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity(), particle.layer.distortion());
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
-                if (shadersActive && ModRenderTypes.isDistortionBlendMode(particle.layer.blendMode())) {
-                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(particle.texture, particle.layer.opacity());
+                if (shadersActive && (particle.layer.hasDistortion() || ModRenderTypes.isDistortionBlendMode(particle.layer.blendMode()))) {
+                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(particle.texture, particle.layer.opacity(), particle.layer.blendMode(), particle.layer.distortion());
                 } else {
                     usedRenderTypes.add(renderType);
                     consumer = bufferSource.getBuffer(renderType);
@@ -2405,43 +2640,11 @@ public class TrailSystem {
 
 
     /**
-     * Catmull-Rom with overshoot guard.
-     * If the spline result deviates more than 2x the linear segment distance
-     * from the linear interpolation, it falls back to linear to prevent
-     * wild overshoots during rapid direction changes.
+     * Centripetal Catmull-Rom spline interpolation (alpha = 0.5).
+     * Mathematically eliminates cusps, self-intersections, and overshoot kinks across non-uniform point spacing,
+     * maintaining smooth circular curvature without collapsing into linear segments.
      */
     private static Vector3f safeCatmullRom(Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3, float t) {
-        Vector3f splineResult = catmullRom(p0, p1, p2, p3, t);
-
-        // Linear interpolation as reference
-        Vector3f linearResult = new Vector3f(p1).lerp(new Vector3f(p2), t);
-
-        float segmentLength = p1.distance(p2);
-        float maxDeviation = segmentLength * 2.0f;
-
-        float deviation = splineResult.distance(linearResult);
-        if (deviation > maxDeviation && maxDeviation > 0.001f) {
-            // Blend back toward linear proportionally to how far the overshoot is
-            float blend = maxDeviation / deviation;
-            return new Vector3f(linearResult).lerp(splineResult, blend);
-        }
-
-        return splineResult;
-    }
-
-    private static Vector3f catmullRom(Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3, float t) {
-        float t2 = t * t;
-        float t3 = t2 * t;
-
-        float f0 = -0.5f * t3 + t2 - 0.5f * t;
-        float f1 =  1.5f * t3 - 2.5f * t2 + 1.0f;
-        float f2 = -1.5f * t3 + 2.0f * t2 + 0.5f * t;
-        float f3 =  0.5f * t3 - 0.5f * t2;
-
-        return new Vector3f(
-                (p0.x * f0) + (p1.x * f1) + (p2.x * f2) + (p3.x * f3),
-                (p0.y * f0) + (p1.y * f1) + (p2.y * f2) + (p3.y * f3),
-                (p0.z * f0) + (p1.z * f1) + (p2.z * f2) + (p3.z * f3)
-        );
+        return TrailRenderingHelper.centripetalCatmullRom(p0, p1, p2, p3, t);
     }
 }

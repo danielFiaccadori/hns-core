@@ -48,6 +48,33 @@ public class HnSPlayerPoseController extends PlayerAnimationController implement
 
     public final ArmSwingModifier armSwingModifier;
 
+    public enum JumpCycleState {
+        GROUNDED,
+        TAKEOFF,
+        VERTEX_HOLD,
+        DESCENDING,
+        LANDING
+    }
+
+    public JumpCycleState jumpState = JumpCycleState.GROUNDED;
+    public float jumpElapsedSeconds = 0f;
+    public float jumpVertexTime = -1f;
+    public float jumpEndTime = -1f;
+    public float jumpAnimLength = -1f;
+    public int landingRemainingTicks = 0;
+    public ResourceLocation activeJumpAnim = null;
+
+    public void resetJumpCycle() {
+        this.jumpState = JumpCycleState.GROUNDED;
+        this.jumpElapsedSeconds = 0f;
+        this.jumpVertexTime = -1f;
+        this.jumpEndTime = -1f;
+        this.jumpAnimLength = -1f;
+        this.landingRemainingTicks = 0;
+        this.activeJumpAnim = null;
+        this.speedModifier.setDynamicSpeed(1.0f);
+    }
+
     public HnSPlayerPoseController(AbstractClientPlayer player) {
         super(player, (controller, state, setter) -> PlayState.CONTINUE);
 

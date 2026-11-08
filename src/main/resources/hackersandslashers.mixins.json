@@ -43,6 +43,7 @@
     "accessor.PostChainAccessor",
     "accessor.TextureShardAccessor",
     "client.CameraMixin",
+    "client.GameRendererFovMixin",
     "client.GuiMixin",
     "client.PlayerRendererFovMixin",
     "client.InventoryScreenMixin",

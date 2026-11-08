@@ -53,7 +53,27 @@ public class WeaponAnalyzerCache {
 
         public final float[] modelBounds;
 
+        /** Quad-space blade base position [0..1] aligned to the physical texture/mesh contour. */
+        public final Vector3f quadBladeBase;
+
+        /** Quad-space blade tip position [0..1] aligned to the physical texture/mesh contour. */
+        public final Vector3f quadBladeTip;
+
+        /** Quad-space full model base position [0..1] at the extreme pommel/root (ratio 0.0). */
+        public final Vector3f quadFullBase;
+
+        /** Quad-space full model tip position [0..1] at the extreme tip (ratio 1.0). */
+        public final Vector3f quadFullTip;
+
         public WeaponAnalysis(int color, float bladeStartRatio, float bladeEndRatio, float modelScale, float modelLength, float[] modelBounds) {
+            this(color, bladeStartRatio, bladeEndRatio, modelScale, modelLength, modelBounds, null, null);
+        }
+
+        public WeaponAnalysis(int color, float bladeStartRatio, float bladeEndRatio, float modelScale, float modelLength, float[] modelBounds, Vector3f quadBladeBase, Vector3f quadBladeTip) {
+            this(color, bladeStartRatio, bladeEndRatio, modelScale, modelLength, modelBounds, quadBladeBase, quadBladeTip, null, null);
+        }
+
+        public WeaponAnalysis(int color, float bladeStartRatio, float bladeEndRatio, float modelScale, float modelLength, float[] modelBounds, Vector3f quadBladeBase, Vector3f quadBladeTip, Vector3f quadFullBase, Vector3f quadFullTip) {
             this.color = color;
             this.bladeStartRatio = bladeStartRatio;
             this.bladeEndRatio = bladeEndRatio;
@@ -62,11 +82,19 @@ public class WeaponAnalyzerCache {
             this.modelScale = modelScale;
             this.modelLength = modelLength;
             this.modelBounds = modelBounds;
+            this.quadBladeBase = quadBladeBase;
+            this.quadBladeTip = quadBladeTip;
+            this.quadFullBase = quadFullBase != null ? quadFullBase : (quadBladeBase != null ? quadBladeBase : new Vector3f(0.0f, 0.0f, 0.5f));
+            this.quadFullTip = quadFullTip != null ? quadFullTip : (quadBladeTip != null ? quadBladeTip : new Vector3f(1.0f, 1.0f, 0.5f));
         }
     }
 
     private static final Map<Item, WeaponAnalysis> CACHE = new HashMap<>();
-    private static final WeaponAnalysis DEFAULT_ANALYSIS = new WeaponAnalysis(0xFFFFFFFF, 0.1f, 1.0f, 1.0f, 1.5f, new float[]{1.0f, 1.0f, 0.0625f});
+    private static final WeaponAnalysis DEFAULT_ANALYSIS = new WeaponAnalysis(
+            0xFFFFFFFF, 0.1f, 1.0f, 1.0f, 1.5f, new float[]{1.0f, 1.0f, 0.0625f},
+            new Vector3f(0.2f, 0.2f, 0.5f), new Vector3f(1.0f, 1.0f, 0.5f),
+            new Vector3f(0.0f, 0.0f, 0.5f), new Vector3f(1.0f, 1.0f, 0.5f)
+    );
 
     public static WeaponAnalysis getAnalysis(ItemStack stack) {
         if (stack.isEmpty()) return DEFAULT_ANALYSIS;
@@ -169,6 +197,10 @@ public class WeaponAnalyzerCache {
 
         int minSlice = numSlices;
         int maxSlice = -1;
+        int tipSumX = 0;
+        int tipSumY = 0;
+        int tipCount = 0;
+        int maxTipSlice = -1;
 
         // --- Pass 1: Collect per-slice color and thickness data ---
         for (int x = 0; x < width; x++) {
@@ -188,6 +220,17 @@ public class WeaponAnalyzerCache {
                 int slice = x + (height - 1 - y);
 
                 thickness[slice]++;
+
+                if (slice > maxTipSlice) {
+                    maxTipSlice = slice;
+                    tipSumX = x;
+                    tipSumY = y;
+                    tipCount = 1;
+                } else if (slice == maxTipSlice) {
+                    tipSumX += x;
+                    tipSumY += y;
+                    tipCount++;
+                }
 
                 // Accumulate RGB for per-slice HSB calculation
                 float[] hsb = rgbToHsb(red, green, blue);
@@ -264,7 +307,97 @@ public class WeaponAnalyzerCache {
             modelLength *= 0.85f;
         }
 
-        return new WeaponAnalysis(finalColor, bladeStartRatio, 1.0f, modelScale, modelLength, new float[]{dx, dy, dz});
+        Vector3f quadBladeBase = null;
+        Vector3f quadBladeTip = null;
+        Vector3f quadFullBase = null;
+        Vector3f quadFullTip = null;
+
+        if (is2DGenerated && tipCount > 0 && maxSlice > minSlice) {
+            float avgTipX = (float) tipSumX / tipCount;
+            float avgTipY = (float) tipSumY / tipCount;
+
+            float quadTipX = (avgTipX + 0.5f) / (float) width;
+            float quadTipY = ((height - 1 - avgTipY) + 0.5f) / (float) height;
+            float quadTipZ = 0.5f;
+            quadBladeTip = new Vector3f(quadTipX, quadTipY, quadTipZ);
+            quadFullTip = new Vector3f(quadTipX, quadTipY, quadTipZ);
+
+            int targetBaseSlice = minSlice + Math.round((maxSlice - minSlice) * bladeStartRatio);
+            int baseSumX = 0;
+            int baseSumY = 0;
+            int baseCount = 0;
+
+            for (int radius = 0; radius <= 2 && baseCount == 0; radius++) {
+                for (int x = 0; x < width; x++) {
+                    for (int y = 0; y < height; y++) {
+                        int pixel = image.getPixelRGBA(x, y);
+                        if (((pixel >> 24) & 0xFF) < 20) continue;
+                        int s = x + (height - 1 - y);
+                        if (Math.abs(s - targetBaseSlice) <= radius) {
+                            baseSumX += x;
+                            baseSumY += y;
+                            baseCount++;
+                        }
+                    }
+                }
+            }
+
+            if (baseCount > 0) {
+                float avgBaseX = (float) baseSumX / baseCount;
+                float avgBaseY = (float) baseSumY / baseCount;
+                float quadBaseX = (avgBaseX + 0.5f) / (float) width;
+                float quadBaseY = ((height - 1 - avgBaseY) + 0.5f) / (float) height;
+                float quadBaseZ = 0.5f;
+                quadBladeBase = new Vector3f(quadBaseX, quadBaseY, 0.5f);
+            } else {
+                quadBladeBase = new Vector3f(0.2f, 0.2f, 0.5f);
+            }
+
+            // Extract root (pommel) at minSlice for entire weapon model motion trail
+            int rootSumX = 0;
+            int rootSumY = 0;
+            int rootCount = 0;
+
+            for (int radius = 0; radius <= 2 && rootCount == 0; radius++) {
+                for (int x = 0; x < width; x++) {
+                    for (int y = 0; y < height; y++) {
+                        int pixel = image.getPixelRGBA(x, y);
+                        if (((pixel >> 24) & 0xFF) < 20) continue;
+                        int s = x + (height - 1 - y);
+                        if (Math.abs(s - minSlice) <= radius) {
+                            rootSumX += x;
+                            rootSumY += y;
+                            rootCount++;
+                        }
+                    }
+                }
+            }
+
+            if (rootCount > 0) {
+                float avgRootX = (float) rootSumX / rootCount;
+                float avgRootY = (float) rootSumY / rootCount;
+                float quadRootX = (avgRootX + 0.5f) / (float) width;
+                float quadRootY = ((height - 1 - avgRootY) + 0.5f) / (float) height;
+                quadFullBase = new Vector3f(quadRootX, quadRootY, 0.5f);
+            } else {
+                quadFullBase = new Vector3f(0.0f, 0.0f, 0.5f);
+            }
+        } else if (!is2DGenerated && model != null) {
+            Vector3f[] endpoints3D = extract3DModelEndpoints(model, random, bladeStartRatio);
+            if (endpoints3D != null && endpoints3D.length >= 4) {
+                quadBladeBase = endpoints3D[0];
+                quadBladeTip = endpoints3D[1];
+                quadFullBase = endpoints3D[2];
+                quadFullTip = endpoints3D[3];
+            } else if (endpoints3D != null && endpoints3D.length == 2) {
+                quadBladeBase = endpoints3D[0];
+                quadBladeTip = endpoints3D[1];
+                quadFullBase = endpoints3D[0];
+                quadFullTip = endpoints3D[1];
+            }
+        }
+
+        return new WeaponAnalysis(finalColor, bladeStartRatio, 1.0f, modelScale, modelLength, new float[]{dx, dy, dz}, quadBladeBase, quadBladeTip, quadFullBase, quadFullTip);
     }
 
     /**
@@ -414,6 +547,69 @@ public class WeaponAnalyzerCache {
             return new float[]{maxX - minX, maxY - minY, maxZ - minZ};
         }
         return new float[]{1.0f, 1.0f, 0.0625f}; // Fallback to standard 2D bounds
+    }
+
+    /**
+     * Extracts precise 3D quad-space endpoints for custom Blockbench models along the primary axis.
+     */
+    private static Vector3f[] extract3DModelEndpoints(BakedModel model, RandomSource random, float bladeStartRatio) {
+        if (model == null || model.isCustomRenderer()) return null;
+
+        float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, minZ = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
+        boolean hasVertices = false;
+
+        for (Direction d : new Direction[]{null, Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+            List<BakedQuad> quads = model.getQuads(null, d, random);
+            for (BakedQuad quad : quads) {
+                int[] vertices = quad.getVertices();
+                int vertexSize = vertices.length / 4;
+                for (int i = 0; i < 4; i++) {
+                    float x = Float.intBitsToFloat(vertices[i * vertexSize + 0]);
+                    float y = Float.intBitsToFloat(vertices[i * vertexSize + 1]);
+                    float z = Float.intBitsToFloat(vertices[i * vertexSize + 2]);
+                    if (x < minX) minX = x;
+                    if (y < minY) minY = y;
+                    if (z < minZ) minZ = z;
+                    if (x > maxX) maxX = x;
+                    if (y > maxY) maxY = y;
+                    if (z > maxZ) maxZ = z;
+                    hasVertices = true;
+                }
+            }
+        }
+
+        if (!hasVertices) return null;
+
+        float dx = maxX - minX;
+        float dy = maxY - minY;
+        float dz = maxZ - minZ;
+
+        Vector3f tip;
+        Vector3f base;
+        Vector3f fullBase;
+
+        if (dy >= dx && dy >= dz) {
+            float midX = (minX + maxX) * 0.5f;
+            float midZ = (minZ + maxZ) * 0.5f;
+            tip = new Vector3f(midX, maxY, midZ);
+            base = new Vector3f(midX, minY + dy * bladeStartRatio, midZ);
+            fullBase = new Vector3f(midX, minY, midZ);
+        } else if (dz >= dx && dz >= dy) {
+            float midX = (minX + maxX) * 0.5f;
+            float midY = (minY + maxY) * 0.5f;
+            tip = new Vector3f(midX, midY, maxZ);
+            base = new Vector3f(midX, midY, minZ + dz * bladeStartRatio);
+            fullBase = new Vector3f(midX, midY, minZ);
+        } else {
+            float midY = (minY + maxY) * 0.5f;
+            float midZ = (minZ + maxZ) * 0.5f;
+            tip = new Vector3f(maxX, midY, midZ);
+            base = new Vector3f(minX + dx * bladeStartRatio, midY, midZ);
+            fullBase = new Vector3f(minX, midY, midZ);
+        }
+
+        return new Vector3f[]{base, tip, fullBase, tip};
     }
 
     // --- Utility ---

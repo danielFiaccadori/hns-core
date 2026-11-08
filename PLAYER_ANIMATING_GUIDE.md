@@ -133,6 +133,26 @@ Used inside stance and idle animations (`_idle`, `_idle_fp`) to control weapon d
 
 ---
 
+### 5.3 Jump Cycle Instructions (Blockbench / GeckoLib)
+
+Used inside jump stance animations (`onJump`) to create seamless 3-part jump arcs in a single timeline:
+
+| Instruction Tag | Purpose | Engine Behavior |
+| :--- | :--- | :--- |
+| `jump_start` | Takeoff / Crouch Anticipation | Plays when the player jumps from the ground (`0.0s`), executing the compression and launch impulse. |
+| `jump_vertex` | Jump Apex / Air Pose | Marks the peak of the jump. Playback **freezes** at this timestamp while airborne, allowing procedural arm lift and weapon inertia to dynamically blend over the silhouette. |
+| `jump_end` | Landing Recovery / Squash | Triggered on ground contact (`onGround`). Playback unfreezes and executes landing compression and recovery back to neutral. |
+
+```json
+"timeline": {
+    "0.0": "jump_start",
+    "0.25": "jump_vertex",
+    "0.50": "jump_end"
+}
+```
+
+---
+
 ## 6. Complete Authoring Examples
 
 ### 6.1 Blockbench GeckoLib Stance (`hns_katana_pose.json`)

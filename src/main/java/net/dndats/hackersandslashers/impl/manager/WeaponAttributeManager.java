@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 
@@ -47,19 +48,32 @@ public class WeaponAttributeManager {
             for (ScriptAttributeModifier config : override.attributes) {
                 Optional<Holder.Reference<Attribute>> holderOpt = BuiltInRegistries.ATTRIBUTE.getHolder(config.attribute);
                 if (holderOpt.isPresent()) {
+                    Holder.Reference<Attribute> holder = holderOpt.get();
                     String sanitizedPath = config.attribute.getPath().replace('.', '_');
                     ResourceLocation modifierId = ResourceLocation.fromNamespaceAndPath(
                             HackersAndSlashers.MODID,
                             "preset_" + sanitizedPath + "_" + config.slot.getSerializedName()
                     );
 
+                    double finalAmount = config.amount;
+                    if (config.isSet) {
+                        event.removeAllModifiersFor(holder);
+                        if (holder.is(Attributes.ATTACK_DAMAGE) || config.attribute.getPath().equals("attack_damage")) {
+                            // Player unarmed base damage is 1.0, weapon modifier brings total to target
+                            finalAmount = Math.max(0.0, config.amount - 1.0);
+                        } else if (holder.is(Attributes.ATTACK_SPEED) || config.attribute.getPath().equals("attack_speed")) {
+                            // Player base attack speed is 4.0, weapon modifier brings total to target
+                            finalAmount = config.amount - 4.0;
+                        }
+                    }
+
                     AttributeModifier modifier = new AttributeModifier(
                             modifierId,
-                            config.amount,
+                            finalAmount,
                             config.operation
                     );
 
-                    event.addModifier(holderOpt.get(), modifier, config.slot);
+                    event.addModifier(holder, modifier, config.slot);
                 }
             }
         } finally {

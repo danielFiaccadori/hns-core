@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailPoint;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
@@ -479,7 +480,8 @@ public class TrailRenderingHelper {
         for (int layerIdx = 0; layerIdx < instance.layers.size(); layerIdx++) {
             TrailSystem.LayerState layer = instance.layers.get(layerIdx);
             boolean recordDirect = shadersActive
-                    && (ModRenderTypes.isDistortionBlendMode(layer.blendMode())
+                    && (layer.hasDistortion()
+                    || ModRenderTypes.isDistortionBlendMode(layer.blendMode())
                     || ModRenderTypes.isCoreGlowBlendMode(layer.blendMode())
                     || layerIdx > firstDistortionLayer);
             float layerLifetime = instance.lifetime * layer.durationMultiplier();
@@ -490,7 +492,7 @@ public class TrailRenderingHelper {
 
             float alpha = 1.0f - agePercent;
             alpha = alpha * alpha;
-            if (!"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
+            if (!layer.hasDistortion() && !"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
                 alpha *= layer.opacity();
             }
             if (alpha <= 0.001f) continue;
@@ -551,11 +553,11 @@ public class TrailRenderingHelper {
             float g_3 = ((c3 >> 8) & 0xFF) / 255.0f;
             float b3 = (c3 & 0xFF) / 255.0f;
 
-            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity(), layer.distortion());
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
                 if (recordDirect) {
-                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.blendMode());
+                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.blendMode(), layer.distortion());
                 } else {
                     usedRenderTypes.add(renderType);
                     consumer = bufferSource.getBuffer(renderType);
@@ -717,11 +719,138 @@ public class TrailRenderingHelper {
             return Integer.MAX_VALUE;
         }
         for (int i = 0; i < layers.size(); i++) {
-            if (ModRenderTypes.isDistortionBlendMode(layers.get(i).blendMode())) {
+            TrailSystem.LayerState layer = layers.get(i);
+            if (layer.hasDistortion() || ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
                 return i;
             }
         }
         return Integer.MAX_VALUE;
+    }
+
+    /**
+     * Smooths a trajectory of trail points using a weighted Laplacian / Chaikin corner-cutting kernel (0.25 / 0.50 / 0.25)
+     * to eliminate sharp polygonal angles and transform piecewise line bends into continuous, rounded arcs.
+     *
+     * @param points The raw list of trail points.
+     * @param iterations Number of smoothing passes (typically 2).
+     * @return A new list of smoothed trail points.
+     */
+    public static List<TrailPoint> smoothTrailPoints(List<TrailPoint> points, int iterations) {
+        if (points == null || points.size() < 3 || iterations <= 0) {
+            return points != null ? new ArrayList<>(points) : new ArrayList<>();
+        }
+
+        List<TrailPoint> current = new ArrayList<>(points);
+        for (int iter = 0; iter < iterations; iter++) {
+            List<TrailPoint> next = new ArrayList<>(current.size());
+            next.add(current.get(0)); // Keep leading point intact (pinned to weapon)
+
+            for (int i = 1; i < current.size() - 1; i++) {
+                TrailPoint prev = current.get(i - 1);
+                TrailPoint curr = current.get(i);
+                TrailPoint succ = current.get(i + 1);
+
+                Vector3f smoothedBase = new Vector3f(curr.base()).mul(0.5f)
+                        .add(new Vector3f(prev.base()).mul(0.25f))
+                        .add(new Vector3f(succ.base()).mul(0.25f));
+
+                Vector3f smoothedTip = new Vector3f(curr.tip()).mul(0.5f)
+                        .add(new Vector3f(prev.tip()).mul(0.25f))
+                        .add(new Vector3f(succ.tip()).mul(0.25f));
+
+                next.add(new TrailPoint(
+                        smoothedBase,
+                        smoothedTip,
+                        curr.timestamp(),
+                        curr.entityOrigin(),
+                        curr.entityYaw(),
+                        curr.arcDistance(),
+                        curr.alpha()
+                ));
+            }
+
+            next.add(current.get(current.size() - 1)); // Keep trailing tail point intact
+            current = next;
+        }
+        return current;
+    }
+
+    /**
+     * Calculates an interpolated 3D position along a Centripetal Catmull-Rom spline (alpha = 0.5).
+     * Unlike uniform Catmull-Rom, the centripetal formulation is mathematically proven
+     * to eliminate cusps, self-intersections, and overshoot kinks across non-uniform point spacing.
+     *
+     * @param p0 Previous control point.
+     * @param p1 Start of the active segment (at t = 0).
+     * @param p2 End of the active segment (at t = 1).
+     * @param p3 Next control point.
+     * @param t Interpolation parameter in the range [0.0, 1.0].
+     * @return The interpolated 3D point in segment p1 -> p2.
+     */
+    public static Vector3f centripetalCatmullRom(Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3, float t) {
+        float d01 = (float) Math.sqrt(p0.distance(p1));
+        float d12 = (float) Math.sqrt(p1.distance(p2));
+        float d23 = (float) Math.sqrt(p2.distance(p3));
+
+        if (d12 < 0.0001f) {
+            return new Vector3f(p1);
+        }
+
+        if (d01 < 0.0001f) d01 = 0.0001f;
+        if (d23 < 0.0001f) d23 = 0.0001f;
+
+        float t0 = 0.0f;
+        float t1 = t0 + d01;
+        float t2 = t1 + d12;
+        float t3 = t2 + d23;
+
+        float time = t1 + t * (t2 - t1);
+
+        float inv01 = 1.0f / (t1 - t0);
+        float w01A = (t1 - time) * inv01;
+        float w01B = (time - t0) * inv01;
+
+        float inv12 = 1.0f / (t2 - t1);
+        float w12A = (t2 - time) * inv12;
+        float w12B = (time - t1) * inv12;
+
+        float inv23 = 1.0f / (t3 - t2);
+        float w23A = (t3 - time) * inv23;
+        float w23B = (time - t2) * inv23;
+
+        float inv02 = 1.0f / (t2 - t0);
+        float w02A = (t2 - time) * inv02;
+        float w02B = (time - t0) * inv02;
+
+        float inv13 = 1.0f / (t3 - t1);
+        float w13A = (t3 - time) * inv13;
+        float w13B = (time - t1) * inv13;
+
+        float a1x = w01A * p0.x + w01B * p1.x;
+        float a1y = w01A * p0.y + w01B * p1.y;
+        float a1z = w01A * p0.z + w01B * p1.z;
+
+        float a2x = w12A * p1.x + w12B * p2.x;
+        float a2y = w12A * p1.y + w12B * p2.y;
+        float a2z = w12A * p1.z + w12B * p2.z;
+
+        float a3x = w23A * p2.x + w23B * p3.x;
+        float a3y = w23A * p2.y + w23B * p3.y;
+        float a3z = w23A * p2.z + w23B * p3.z;
+
+        float b1x = w02A * a1x + w02B * a2x;
+        float b1y = w02A * a1y + w02B * a2y;
+        float b1z = w02A * a1z + w02B * a2z;
+
+        float b2x = w13A * a2x + w13B * a3x;
+        float b2y = w13A * a2y + w13B * a3y;
+        float b2z = w13A * a2z + w13B * a3z;
+
+        float resX = w12A * b1x + w12B * b2x;
+        float resY = w12A * b1y + w12B * b2y;
+        float resZ = w12A * b1z + w12B * b2z;
+
+        return new Vector3f(resX, resY, resZ);
     }
 }
 

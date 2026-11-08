@@ -8,6 +8,8 @@ import net.dndats.hackersandslashers.client.rendering.EnvelopmentRenderHelper;
 import net.dndats.hackersandslashers.client.rendering.WeaponRenderTransformHelper;
 import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.dndats.hackersandslashers.client.utils.ShaderHelper;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
+import net.dndats.hackersandslashers.utils.helper.WeaponMotionMathHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -61,6 +63,11 @@ public class ItemInHandLayerMixin {
                         && entity == Minecraft.getInstance().player
                         && (FirstPersonMode.isFirstPersonPass() || Minecraft.getInstance().options.getCameraType().isFirstPerson());
                 WeaponRenderTransformHelper.applyTransforms(entity, stack, isLeftHand, poseStack, isFirstPerson);
+
+                boolean isAttacking = (entity == Minecraft.getInstance().player) && BladeTracker.isEffectivelyAttacking();
+                if (!isAttacking) {
+                    WeaponMotionMathHelper.captureMotionTrail(entity, stack, isLeftHand, displayContext, poseStack, false);
+                }
 
                 MultiBufferSource effectiveBuffer = EnvelopmentRenderHelper.wrapBufferIfNeeded(entity, stack, isLeftHand, buffer);
 

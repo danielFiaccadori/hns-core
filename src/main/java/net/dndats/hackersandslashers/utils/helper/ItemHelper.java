@@ -766,20 +766,24 @@ public class ItemHelper {
         float speed;
 
         if (ItemStack.isSameItemSameComponents(item, player.getMainHandItem())) {
-
             speed = (float) attr.getValue();
-
         } else {
-
             double weaponSpeedMod = item.getAttributeModifiers().modifiers().stream()
-
                     .filter(entry -> entry.attribute() == Attributes.ATTACK_SPEED)
-
                     .map(entry -> entry.modifier().amount())
-
                     .findFirst()
-
                     .orElse(0.0);
+
+            CombatItem override = resolveScriptStats(item);
+            if (override != null && override.attributes != null) {
+                for (var config : override.attributes) {
+                    if (config.isSet && (config.attribute.getPath().equals("attack_speed") 
+                            || config.attribute.getPath().equals("generic.attack_speed"))) {
+                        weaponSpeedMod = config.amount - attr.getBaseValue();
+                        break;
+                    }
+                }
+            }
 
             double base = attr.getBaseValue();
 
@@ -871,6 +875,16 @@ public class ItemHelper {
     public static float getBaseWeaponAttackSpeed(ItemStack item, Player player) {
         if (item == null || player == null) return 0.0f;
 
+        CombatItem override = resolveScriptStats(item);
+        if (override != null && override.attributes != null) {
+            for (var config : override.attributes) {
+                if (config.isSet && (config.attribute.getPath().equals("attack_speed") 
+                        || config.attribute.getPath().equals("generic.attack_speed"))) {
+                    return (float) config.amount;
+                }
+            }
+        }
+
         AttributeInstance attr = player.getAttribute(Attributes.ATTACK_SPEED);
         double base = attr != null ? attr.getBaseValue() : 4.0;
 
@@ -924,8 +938,17 @@ public class ItemHelper {
     }
 
     public static float getBaseAttackDamage(ItemStack item, Player player) {
-
         if (item == null || player == null) return 0;
+
+        CombatItem override = resolveScriptStats(item);
+        if (override != null && override.attributes != null) {
+            for (var config : override.attributes) {
+                if (config.isSet && (config.attribute.getPath().equals("attack_damage") 
+                        || config.attribute.getPath().equals("generic.attack_damage"))) {
+                    return (float) config.amount;
+                }
+            }
+        }
 
         AttributeInstance attr = player.getAttribute(Attributes.ATTACK_DAMAGE);
 

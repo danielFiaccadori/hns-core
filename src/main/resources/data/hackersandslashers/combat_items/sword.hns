@@ -5,6 +5,11 @@ combat_item {
 
     attributes {
         "hackersandslashers:critical_multiplier" = 1.5
+
+        "generic.attack_speed" {
+            amount = 1.6
+            operation = "set"
+        }
     }
 
     parryParticle = "hackersandslashers:trail_parry"

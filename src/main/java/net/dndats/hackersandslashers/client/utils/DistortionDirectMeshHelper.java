@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -73,13 +74,41 @@ public class DistortionDirectMeshHelper {
             ResourceLocation texture,
             float opacity,
             Matrix4f projection,
+            String distortionType,
+            float distortionIntensity,
+            String blendMode,
             VertexRecord v0,
             VertexRecord v1,
             VertexRecord v2,
             VertexRecord v3
-    ) {}
+    ) {
+        public QuadRecord(
+                Pass pass,
+                ResourceLocation texture,
+                float opacity,
+                Matrix4f projection,
+                VertexRecord v0,
+                VertexRecord v1,
+                VertexRecord v2,
+                VertexRecord v3
+        ) {
+            this(pass, texture, opacity, projection, "haze", 1.0f, "translucent", v0, v1, v2, v3);
+        }
+    }
 
-    private record GroupKey(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection) {}
+    private record GroupKey(
+            Pass pass,
+            ResourceLocation texture,
+            float opacity,
+            Matrix4f projection,
+            String distortionType,
+            float distortionIntensity,
+            String blendMode
+    ) {
+        public GroupKey(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection) {
+            this(pass, texture, opacity, projection, "haze", 1.0f, "translucent");
+        }
+    }
 
     private static final List<QuadRecord> QUEUED_QUADS = new ArrayList<>();
 
@@ -108,17 +137,17 @@ public class DistortionDirectMeshHelper {
     }
 
     /**
-     * Creates a recorder for a distortion quad.
+     * Creates a recorder for a distortion quad with default parameters.
      */
     public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity) {
-        return new RecordingConsumer(Pass.DISTORTION, texture, opacity, snapshotProjection());
+        return createRecordingConsumer(texture, opacity, "translucent", null);
     }
 
     /**
      * Creates a recorder specifically using the shockwave distortion Core Shader.
      */
     public static VertexConsumer createShockwaveRecordingConsumer(ResourceLocation texture, float opacity) {
-        return new RecordingConsumer(Pass.SHOCKWAVE_DISTORTION, texture, opacity, snapshotProjection());
+        return new RecordingConsumer(Pass.SHOCKWAVE_DISTORTION, texture, opacity, snapshotProjection(), "haze", 1.0f, "translucent");
     }
 
 
@@ -137,11 +166,29 @@ public class DistortionDirectMeshHelper {
     }
 
     /**
+     * Creates a recorder whose pass is resolved from the layer blend mode and optional distortion settings.
+     */
+    public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, String blendMode, TrailLayer.TrailDistortionConfig distortion) {
+        return createRecordingConsumer(texture, opacity, blendMode, distortion, false);
+    }
+
+    public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, String blendMode, TrailLayer.TrailDistortionConfig distortion, boolean cameraSpace) {
+        if (distortion != null) {
+            return new RecordingConsumer(Pass.DISTORTION, texture, opacity, snapshotProjection(), distortion.getType(), distortion.getIntensity(), blendMode, cameraSpace);
+        }
+        return new RecordingConsumer(Pass.fromBlendMode(blendMode), texture, opacity, snapshotProjection(), "haze", 1.0f, blendMode, cameraSpace);
+    }
+
+    /**
      * Creates a recorder whose pass is resolved from the layer blend mode. Non-distortion layers
      * recorded here are drawn on top of the distortion pass at AFTER_LEVEL.
      */
     public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, String blendMode) {
-        return new RecordingConsumer(Pass.fromBlendMode(blendMode), texture, opacity, snapshotProjection());
+        return createRecordingConsumer(texture, opacity, blendMode, null, false);
+    }
+
+    public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, String blendMode, boolean cameraSpace) {
+        return createRecordingConsumer(texture, opacity, blendMode, null, cameraSpace);
     }
 
     /**
@@ -174,7 +221,7 @@ public class DistortionDirectMeshHelper {
             boolean isDistort = (q.pass() == Pass.DISTORTION || q.pass() == Pass.SHOCKWAVE_DISTORTION);
             Map<GroupKey, List<QuadRecord>> target = isDistort ? distortionGroups : overlayGroups;
             float keyOpacity = (isDistort || q.pass() == Pass.CORE_GLOW || q.pass() == Pass.ADDITIVE || q.pass() == Pass.AFTERIMAGE_GLOW) ? q.opacity() : 1.0f;
-            target.computeIfAbsent(new GroupKey(q.pass(), q.texture(), keyOpacity, q.projection()), k -> new ArrayList<>()).add(q);
+            target.computeIfAbsent(new GroupKey(q.pass(), q.texture(), keyOpacity, q.projection(), q.distortionType(), q.distortionIntensity(), q.blendMode()), k -> new ArrayList<>()).add(q);
         }
 
         ShaderInstance distortionShader = ModShaders.getTrailDistortionShader();
@@ -262,8 +309,19 @@ public class DistortionDirectMeshHelper {
             RenderSystem.setShader(() -> shader);
             RenderSystem.setShaderTexture(0, key.texture());
             RenderSystem.setShaderTexture(1, capturedTexId);
+            RenderSystem.setShaderTexture(2, DistortionFrameBufferHelper.getCapturedDepthTextureId());
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+            var cfgUniform = shader.safeGetUniform("DistortionConfig");
+            if (cfgUniform != null) {
+                cfgUniform.set(
+                        ModRenderTypes.toDistortionTypeVal(key.distortionType()),
+                        key.distortionIntensity(),
+                        ModRenderTypes.toBlendModeVal(key.blendMode()),
+                        0.0f
+                );
+            }
             BufferUploader.drawWithShader(mesh);
+            RenderSystem.setShaderTexture(2, 0);
         }
     }
 
@@ -397,6 +455,9 @@ public class DistortionDirectMeshHelper {
         private final ResourceLocation texture;
         private final float opacity;
         private final Matrix4f projection;
+        private final String distortionType;
+        private final float distortionIntensity;
+        private final String blendMode;
         private final Vector3f scratch = new Vector3f();
 
         private final VertexRecord[] tempVertices = new VertexRecord[4];
@@ -407,20 +468,40 @@ public class DistortionDirectMeshHelper {
         private float curR = 1.0f, curG = 1.0f, curB = 1.0f, curA = 1.0f;
         private float curU = 0.0f, curV = 0.0f;
 
-        public RecordingConsumer(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection) {
+        private final boolean cameraSpace;
+
+        public RecordingConsumer(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection, String distortionType, float distortionIntensity, String blendMode, boolean cameraSpace) {
             this.pass = pass;
             this.texture = texture;
             this.opacity = opacity;
             this.projection = projection;
+            this.distortionType = distortionType != null ? distortionType : "haze";
+            this.distortionIntensity = distortionIntensity > 0.0f ? distortionIntensity : 1.0f;
+            this.blendMode = blendMode != null ? blendMode : "translucent";
+            this.cameraSpace = cameraSpace;
+        }
+
+        public RecordingConsumer(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection, String distortionType, float distortionIntensity, String blendMode) {
+            this(pass, texture, opacity, projection, distortionType, distortionIntensity, blendMode, false);
+        }
+
+        public RecordingConsumer(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection) {
+            this(pass, texture, opacity, projection, "haze", 1.0f, "translucent", false);
         }
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             commitPendingVertex();
-            FRAME_MODEL_VIEW.transformPosition(x, y, z, scratch);
-            this.curX = scratch.x;
-            this.curY = scratch.y;
-            this.curZ = scratch.z;
+            if (this.cameraSpace) {
+                this.curX = x;
+                this.curY = y;
+                this.curZ = z;
+            } else {
+                FRAME_MODEL_VIEW.transformPosition(x, y, z, scratch);
+                this.curX = scratch.x;
+                this.curY = scratch.y;
+                this.curZ = scratch.z;
+            }
             this.vertexPending = true;
             return this;
         }
@@ -489,7 +570,7 @@ public class DistortionDirectMeshHelper {
                     tempVertices[count] = new VertexRecord(curX, curY, curZ, curR, curG, curB, curA, curU, curV);
                     count++;
                     if (count == 4) {
-                        QUEUED_QUADS.add(new QuadRecord(pass, texture, opacity, projection, tempVertices[0], tempVertices[1], tempVertices[2], tempVertices[3]));
+                        QUEUED_QUADS.add(new QuadRecord(pass, texture, opacity, projection, distortionType, distortionIntensity, blendMode, tempVertices[0], tempVertices[1], tempVertices[2], tempVertices[3]));
                         count = 0;
                     }
                 }

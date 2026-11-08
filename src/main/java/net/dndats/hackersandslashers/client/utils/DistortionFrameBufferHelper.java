@@ -46,7 +46,7 @@ public class DistortionFrameBufferHelper {
             if (distortionTarget != null) {
                 distortionTarget.destroyBuffers();
             }
-            distortionTarget = new TextureTarget(srcW, srcH, false, Minecraft.ON_OSX);
+            distortionTarget = new TextureTarget(srcW, srcH, true, Minecraft.ON_OSX);
             distortionTarget.setFilterMode(GL11.GL_LINEAR);
         }
 
@@ -62,11 +62,20 @@ public class DistortionFrameBufferHelper {
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, sourceFbo);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, distortionTarget.frameBufferId);
 
+        // 1. Color buffer with linear interpolation
         GL30.glBlitFramebuffer(
                 0, 0, srcW, srcH,
                 0, 0, distortionTarget.width, distortionTarget.height,
                 GL11.GL_COLOR_BUFFER_BIT,
                 GL11.GL_LINEAR
+        );
+
+        // 2. Depth buffer with nearest sampling (required by OpenGL spec) for depth-aware weapon guarding
+        GL30.glBlitFramebuffer(
+                0, 0, srcW, srcH,
+                0, 0, distortionTarget.width, distortionTarget.height,
+                GL11.GL_DEPTH_BUFFER_BIT,
+                GL11.GL_NEAREST
         );
 
         // Restore prior framebuffer bindings and viewport
@@ -87,6 +96,16 @@ public class DistortionFrameBufferHelper {
     public static int getCapturedTextureId() {
         if (distortionTarget != null) {
             return distortionTarget.getColorTextureId();
+        }
+        return 0;
+    }
+
+    /**
+     * @return OpenGL texture ID of the captured scene depth buffer, or 0 if uninitialized.
+     */
+    public static int getCapturedDepthTextureId() {
+        if (distortionTarget != null) {
+            return distortionTarget.getDepthTextureId();
         }
         return 0;
     }

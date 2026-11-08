@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
 import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -159,11 +160,19 @@ public class ModRenderTypes extends RenderType {
         return GHOST_RENDER_TYPE_TRANSLUCENT.apply(texture);
     }
 
-    public record DistortionKey(ResourceLocation texture, float opacity) {}
+    public record DistortionKey(ResourceLocation texture, String blendMode, String distortionType, float intensity, float opacity) {
+        public DistortionKey(ResourceLocation texture, float opacity) {
+            this(texture, "translucent", "haze", 1.0f, opacity);
+        }
+    }
 
     private static final Function<DistortionKey, RenderType> TRAIL_RENDER_TYPE_DISTORTION = Util.memoize((key) ->
             RenderType.create(
-                    "weapon_trail_distortion_" + key.texture().getPath().replace('/', '_').replace('.', '_') + "_" + (int)(key.opacity() * 100),
+                    "weapon_trail_distortion_" + key.texture().getPath().replace('/', '_').replace('.', '_')
+                            + "_" + key.distortionType()
+                            + "_" + (int)(key.intensity() * 100)
+                            + "_" + key.blendMode()
+                            + "_" + (int)(key.opacity() * 100),
                     DefaultVertexFormat.NEW_ENTITY,
                     VertexFormat.Mode.QUADS,
                     256,
@@ -176,15 +185,28 @@ public class ModRenderTypes extends RenderType {
                                     "distortion_screen_texture",
                                     () -> {
                                         RenderSystem.setShaderTexture(1, DistortionFrameBufferHelper.getCapturedTextureId());
+                                        RenderSystem.setShaderTexture(2, DistortionFrameBufferHelper.getCapturedDepthTextureId());
                                         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
                                         var shader = ModShaders.getTrailDistortionShader();
-                                        if (shader != null && shader.SCREEN_SIZE != null) {
-                                            var window = Minecraft.getInstance().getWindow();
-                                            shader.SCREEN_SIZE.set((float)window.getWidth(), (float)window.getHeight());
+                                        if (shader != null) {
+                                            if (shader.SCREEN_SIZE != null) {
+                                                var window = Minecraft.getInstance().getWindow();
+                                                shader.SCREEN_SIZE.set((float)window.getWidth(), (float)window.getHeight());
+                                            }
+                                            var cfgUniform = shader.safeGetUniform("DistortionConfig");
+                                            if (cfgUniform != null) {
+                                                cfgUniform.set(
+                                                        toDistortionTypeVal(key.distortionType()),
+                                                        key.intensity(),
+                                                        toBlendModeVal(key.blendMode()),
+                                                        0.0f
+                                                );
+                                            }
                                         }
                                     },
                                     () -> {
                                         RenderSystem.setShaderTexture(1, 0);
+                                        RenderSystem.setShaderTexture(2, 0);
                                         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
                                     }
                             ))
@@ -324,17 +346,57 @@ public class ModRenderTypes extends RenderType {
     }
 
     /**
-     * Returns the dedicated distortion RenderType for the given texture and opacity.
+     * Converts a distortion type name to its corresponding shader uniform float index.
+     *
+     * @param type The distortion type name ("haze", "blur", "motion_blur").
+     * @return 0.0f for haze, 1.0f for blur, 2.0f for motion_blur.
+     */
+    public static float toDistortionTypeVal(String type) {
+        if (type == null) return 0.0f;
+        if ("blur".equalsIgnoreCase(type)) return 1.0f;
+        if ("motion_blur".equalsIgnoreCase(type) || "motionblur".equalsIgnoreCase(type)) return 2.0f;
+        return 0.0f;
+    }
+
+    /**
+     * Converts a layer blend mode string to its corresponding shader uniform float index.
+     *
+     * @param blendMode The configured blend mode.
+     * @return 0.0f for translucent, 1.0f for additive, 2.0f for core_glow.
+     */
+    public static float toBlendModeVal(String blendMode) {
+        if (blendMode == null) return 0.0f;
+        if ("additive".equalsIgnoreCase(blendMode)) return 1.0f;
+        if (isCoreGlowBlendMode(blendMode)) return 2.0f;
+        return 0.0f;
+    }
+
+    /**
+     * Returns the dedicated distortion RenderType for the given texture, blend mode, type, intensity, and opacity.
+     */
+    public static RenderType getDistortionRenderType(ResourceLocation texture, String blendMode, String distortionType, float intensity, float opacity) {
+        return TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, blendMode, distortionType, intensity, opacity));
+    }
+
+    /**
+     * Returns the dedicated distortion RenderType with default haze refraction settings.
      */
     public static RenderType getDistortionRenderType(ResourceLocation texture, float opacity) {
-        return TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity));
+        return getDistortionRenderType(texture, "translucent", "haze", 1.0f, opacity);
     }
 
     public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode) {
-        return getTrailRenderType(texture, blendMode, 1.0f);
+        return getTrailRenderType(texture, blendMode, 1.0f, null);
     }
 
     public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode, float opacity) {
+        return getTrailRenderType(texture, blendMode, opacity, null);
+    }
+
+    public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode, float opacity, TrailLayer.TrailDistortionConfig distortion) {
+        if (distortion != null && ModShaders.getTrailDistortionShader() != null) {
+            return getDistortionRenderType(texture, blendMode, distortion.getType(), distortion.getIntensity(), opacity);
+        }
         if ("additive".equalsIgnoreCase(blendMode)) {
             return TRAIL_RENDER_TYPE_ADDITIVE.apply(texture);
         }
@@ -346,23 +408,27 @@ public class ModRenderTypes extends RenderType {
         }
         if (isDistortionBlendMode(blendMode)) {
             if (ModShaders.getTrailDistortionShader() != null) {
-                return TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity));
+                return getDistortionRenderType(texture, "translucent", "haze", 1.0f, opacity);
             }
         }
         return TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture);
     }
 
     /**
-     * Resolves the list of render types to use for rendering a trail layer.
+     * Resolves the list of render types to use for rendering a trail layer with optional distortion.
      * When blendMode is additive and opacity is at least 1.0, returns both translucent and additive
      * passes to provide an opaque backing with an additive emissive glow.
      *
      * @param texture The texture resource location.
      * @param blendMode The configured blend mode.
      * @param opacity The configured opacity value.
+     * @param distortion Optional distortion parameter block.
      * @return List of render types to execute in order.
      */
-    public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, String blendMode, float opacity) {
+    public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, String blendMode, float opacity, TrailLayer.TrailDistortionConfig distortion) {
+        if (distortion != null && ModShaders.getTrailDistortionShader() != null) {
+            return List.of(getDistortionRenderType(texture, blendMode, distortion.getType(), distortion.getIntensity(), opacity));
+        }
         if ("additive".equalsIgnoreCase(blendMode)) {
             if (opacity >= 1.0f && !DistortionFrameBufferHelper.isExternalShaderPackActive()) {
                 return List.of(
@@ -380,10 +446,14 @@ public class ModRenderTypes extends RenderType {
         }
         if (isDistortionBlendMode(blendMode)) {
             if (ModShaders.getTrailDistortionShader() != null) {
-                return List.of(TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity)));
+                return List.of(getDistortionRenderType(texture, "translucent", "haze", 1.0f, opacity));
             }
         }
         return List.of(TRAIL_RENDER_TYPE_TRANSLUCENT.apply(texture));
+    }
+
+    public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, String blendMode, float opacity) {
+        return getTrailRenderTypes(texture, blendMode, opacity, null);
     }
 
     public static final RenderType TRAIL_TRANSLUCENT = getTrailRenderType(TrailSystem.TRAIL_TEXTURE, "translucent");

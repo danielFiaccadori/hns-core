@@ -4,11 +4,6 @@
 		"hns_katana_idle": {
 			"loop": "hold_on_last_frame",
 			"animation_length": 4,
-			"timeline": {
-				"0.0": "unsheathe_start",
-				"2.0": "sheathe_start",
-				"4.0": "sheathe_end"
-			},
 			"bones": {
 				"torso": {
 					"rotation": {
@@ -200,6 +195,12 @@
 						}
 					}
 				}
+			},
+			"timeline": {
+				"0.0": "unsheathe_start;",
+				"0.5": "unsheathe_end;",
+				"2.0": "sheathe_start;",
+				"4.0": "sheathe_end;"
 			}
 		},
 		"hns_dual_handed_katana_idle": {
@@ -265,12 +266,6 @@
 		"hns_katana_idle_fp": {
 			"loop": "hold_on_last_frame",
 			"animation_length": 5.3,
-			"timeline": {
-				"0.0": "unsheathe_start",
-				"0.7": "unsheathe_end",
-				"2.0": "sheathe_start",
-				"3.2": "sheathe_end"
-			},
 			"bones": {
 				"torso": {
 					"rotation": {
@@ -474,6 +469,12 @@
 					"effect": "katana_unsheathe",
 					"locator": "hackersandslashers"
 				}
+			},
+			"timeline": {
+				"0.0": "unsheathe_start;",
+				"0.7": "unsheathe_end;",
+				"2.0": "sheathe_start;",
+				"3.0": "sheathe_end;"
 			}
 		},
 		"hns_katana_sprint": {

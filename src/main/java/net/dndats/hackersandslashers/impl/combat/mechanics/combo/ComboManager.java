@@ -97,6 +97,7 @@ public class ComboManager {
 
     private static final int MAX_LAST_ATTACK_COMBO_DURATION = 80;
     private static final int POWER_ATTACK_HOLD_TICKS = 7;
+    public static final float FLURRY_SPEED_THRESHOLD = 12.0f;
 
     private static boolean isStrictlyWeapon(ItemStack item) {
         if (item.isEmpty()) return false;
@@ -569,7 +570,7 @@ public class ComboManager {
 
         boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
         if (state.currentMoveId != null && !hasEnded) {
-            if (isBasicAttack && effectiveSpeed >= 10.0f) {
+            if (isBasicAttack && effectiveSpeed >= FLURRY_SPEED_THRESHOLD) {
                 state.lastAttackClickMs = now;
                 int ghostIdx = state.flurryClickCount++;
 
@@ -607,6 +608,34 @@ public class ComboManager {
                 }
 
                 AfterimageManager.spawnFlurryClickGhost(player, ghostIdx, cloneStep, cloneAttackItem, cloneUseLeft, effectiveSpeed);
+
+                // Dispatch attack impact for this flurry clone if an entity is within crosshair reach
+                Entity target = Minecraft.getInstance().crosshairPickEntity;
+                HitResult hit = Minecraft.getInstance().hitResult;
+                Vec3 hitPos = null;
+                if (target != null) {
+                    hitPos = (hit != null && hit.getType() == HitResult.Type.ENTITY) ? hit.getLocation() : target.position().add(0, target.getBbHeight() * 0.5, 0);
+                } else if (hit != null && hit.getType() == HitResult.Type.ENTITY) {
+                    target = ((EntityHitResult) hit).getEntity();
+                    hitPos = hit.getLocation();
+                }
+
+                if (target instanceof LivingEntity living && living.isAlive() && hitPos != null) {
+                    float maxRange = (float) player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
+                    if (cloneStep != null && cloneStep.mobAttackRange != null) {
+                        maxRange = cloneStep.mobAttackRange;
+                    }
+                    double distanceToHit = player.getEyePosition().distanceTo(hitPos);
+                    if (distanceToHit <= maxRange + 1.2) {
+                        MoveDefinition cloneMove = (cloneStep != null && cloneStep.moveId != null) ? MoveDefinitionLoader.INSTANCE.getMove(cloneStep.moveId) : null;
+                        HitType cloneHitType = (cloneStep != null && cloneStep.hitType != null) ? cloneStep.hitType : (cloneMove != null && cloneMove.hitType != null ? cloneMove.hitType : HitType.SLASH);
+                        PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
+                            target.getId(), false, 1.0f,
+                            true, hitPos.x, hitPos.y, hitPos.z, cloneHitType, 0, 0, 0, null, false, cloneUseLeft
+                        ));
+                    }
+                }
+
                 return;
             } else {
                 queueAttack(player, false);
@@ -1068,19 +1097,27 @@ public class ComboManager {
                         }
                     }
                 }
-            } else if (state.attackSlowdownTicks == 0) {
+            }
+
+            if (state.currentMoveId != null && !state.isPowerAttackCharging) {
                 boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
 
+                MoveDefinition moveDef = MoveDefinitionLoader.getMove(state.currentMoveId);
                 boolean canCancel = true;
-                if (state.currentMoveId != null) {
-                    MoveDefinition move = MoveDefinitionLoader.getMove(state.currentMoveId);
-                    boolean hasHitboxOverride = move != null && move.attackWindowStart != null && move.attackWindowEnd != null;
-                    if (hasHitboxOverride) {
-                        canCancel = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
-                    }
+                if (moveDef != null && moveDef.attackWindowStart != null && moveDef.attackWindowEnd != null) {
+                    canCancel = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
                 }
 
-                if ((player.isSprinting() || isMoving) && state.currentMoveId != null && canCancel) {
+                String baseAnimId = state.currentMoveId.replace("hackersandslashers:", "");
+                if (moveDef != null && moveDef.animation != null) {
+                    baseAnimId = moveDef.animation.replace("hackersandslashers:", "");
+                }
+                float animLength = AnimationTimelineCache.getAnimationLength(baseAnimId);
+                boolean isAnimFinished = state.currentAnimationTimeSeconds >= animLength;
+
+                boolean movementCancel = (player.isSprinting() || isMoving) && state.attackSlowdownTicks == 0 && canCancel;
+
+                if (movementCancel || isAnimFinished) {
                     if (state.currentRootMotionAnim != null) {
                         state.currentRootMotionAnim = null;
                         player.setNoGravity(false);
@@ -1089,6 +1126,12 @@ public class ComboManager {
                     Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
                     BladeTracker.forceStopAttack();
                     state.currentMoveId = null;
+                    state.currentAnimationTimeSeconds = 0.0f;
+                    state.attackSlowdownTicks = 0;
+
+                    if (isAnimFinished && !isMoving && !player.isSprinting() && player instanceof AbstractClientPlayer clientPlayer) {
+                        DynamicAnimationHandler.restartIdleAnimation(clientPlayer);
+                    }
                 }
             }
 
@@ -1286,12 +1329,12 @@ public class ComboManager {
             attackSpeed = ItemHelper.getBaseWeaponAttackSpeed(weapon, player);
         }
         
-        attackSpeed = (float) Math.sqrt(attackSpeed);
+        attackSpeed = (float) Math.pow(Math.max(0.1, attackSpeed), 0.75);
 
         float hasteFactor = (isBasicAttack && step.haste != null) ? step.haste : 1.0f;
         float finalAttackSpeed = attackSpeed * hasteFactor;
         
-        int totalDurationTicks = Math.max(5, (int) (20.0f / finalAttackSpeed));
+        int totalDurationTicks = Math.max(2, (int) Math.round(20.0f / finalAttackSpeed));
         float targetDurationSeconds = totalDurationTicks / 20.0f;
         
         if ((step != null && step.hitType == HitType.ON_HIT) || (move != null && move.hitType == HitType.ON_HIT)) {
@@ -1316,14 +1359,13 @@ public class ComboManager {
         }
         
         if (syncPoint > 0) {
-            // Se encontramos o "attack_window_end", queremos que o acerto aconteça
-            // ANTES do fim do cooldown, deixando um "recovery buffer" para o jogador.
-            // Aqui, o dano acontece em 80% do cooldown, e os 20% finais são a recuperação.
+            // If attack_window_end is present, ensure the hit lands before the cooldown ends,
+            // leaving a recovery buffer. Hit happens at 80% of duration, remainder is recovery.
             float desiredHitTime = targetDurationSeconds * 0.80f;
             float rawAnimSpeed = syncPoint / desiredHitTime;
             return Mth.clamp(rawAnimSpeed, 0.1f, 10.0f);
         } else {
-            // Fallback: Se não tem attack_window_end, sincroniza o tamanho total da animação com 100% do cooldown
+            // Fallback: Synchronize entire animation length with full duration
             float animLength = 1.0f;
             if (move != null && move.animation != null) {
                 String animId = move.animation.replace("hackersandslashers:", "");
@@ -1342,12 +1384,12 @@ public class ComboManager {
         } else {
             attackSpeed = ItemHelper.getBaseWeaponAttackSpeed(weapon, player);
         }
-        attackSpeed = (float) Math.sqrt(attackSpeed);
+        attackSpeed = (float) Math.pow(Math.max(0.1, attackSpeed), 0.75);
 
         float hasteFactor = (isBasicAttack && step.haste != null) ? step.haste : 1.0f;
         float finalAttackSpeed = attackSpeed * hasteFactor;
         
-        int totalDuration = Math.max(5, (int) (20.0f / finalAttackSpeed));
+        int totalDuration = Math.max(2, (int) Math.round(20.0f / finalAttackSpeed));
 
         state.attackSlowdownTicks = totalDuration;
         state.maxAttackSlowdownDuration = totalDuration;

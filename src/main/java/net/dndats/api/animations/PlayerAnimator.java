@@ -295,6 +295,7 @@ public class PlayerAnimator {
                 atkCtrl.fadeOutTicks = 5;
             } else if (controller instanceof HnSPlayerPoseController poseCtrl) {
                 poseCtrl.currentPoseAnim = null;
+                poseCtrl.resetJumpCycle();
             } else if (controller instanceof HnSPlayerFirstPersonPoseController fpPoseCtrl) {
                 fpPoseCtrl.currentPoseAnim = null;
             }

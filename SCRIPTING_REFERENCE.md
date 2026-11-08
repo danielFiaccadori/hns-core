@@ -471,6 +471,7 @@ Stances configure player animations. Every stance property can be defined as:
 - `onIdle`: Combat ready idle stance.
 - `onWalk`: Locomotion walking animation.
 - `onSprint`: Locomotion sprinting animation.
+- `onJump`: Jump cycle animation supporting `jump_start`, `jump_vertex`, and `jump_end` timeline instructions.
 - `onSneak`: Locomotion crouching/sneaking animation.
 - `onRoll`: Evasive combat roll animation.
 - `onDash`: Quick lateral or forward dash animation.
@@ -534,17 +535,32 @@ sounds {
 ---
 
 ### 4.5 `ScriptAttributeModifier`
-Modifies vanilla entity attributes. Declared in `ItemScriptableObject.ScriptAttributeModifier` and inherited by all item scripts:
+Modifies vanilla entity attributes. Declared in `ItemScriptableObject.ScriptAttributeModifier` and inherited by all item scripts. Supports both map and list notation:
 
 ```hns
+// Map notation (supports direct numbers or objects with operation)
+attributes {
+    "hackersandslashers:critical_multiplier" = 1.5
+    "generic.attack_damage" {
+        amount = 6.0
+        operation = "set"                  // "set" (clears existing weapon modifiers and sets exact target base), "add_value", "add_multiplied_base", "add_multiplied_total"
+    }
+    "generic.attack_speed" {
+        amount = 1.6
+        operation = "set"
+    }
+}
+
+// Or array notation:
 attributes = [
     {
         attribute = "minecraft:generic.attack_damage"
         amount = 7.0
-        operation = "add_value"            // "add_value", "add_multiplied_base", "add_multiplied_total"
+        operation = "set"                  // "set", "add_value", "add_multiplied_base", "add_multiplied_total"
         slot = "mainhand"                  // "mainhand", "offhand", "head", "chest", "legs", "feet", "any"
     }
 ]
+```
 ```
 
 ---

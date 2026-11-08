@@ -36,6 +36,11 @@ public class LegFreedomModifier extends AbstractModifier {
         if (controller == null) return bone;
         if (controller instanceof HnSPlayerPoseController poseCtrl) {
             if (poseCtrl.currentPoseAnim == null) return bone;
+            if (poseCtrl.jumpState == HnSPlayerPoseController.JumpCycleState.TAKEOFF
+                    || poseCtrl.jumpState == HnSPlayerPoseController.JumpCycleState.VERTEX_HOLD
+                    || poseCtrl.jumpState == HnSPlayerPoseController.JumpCycleState.DESCENDING) {
+                return bone;
+            }
             ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(
                     "hackersandslashers", "idle");
             if (poseCtrl.currentPoseAnim.equals(idleLoc)) return bone;

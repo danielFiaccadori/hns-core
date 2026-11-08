@@ -553,8 +553,10 @@ public class HnsExtensionInterpreterTest {
                 "echo_rune"
         );
         Assertions.assertNotNull(parsed);
-        Assertions.assertTrue(parsed.eventBlocks().containsKey("onAttackHit"));
-        ScriptEventBlock block = parsed.eventBlocks().get("onAttackHit");
+        boolean hasEvent = parsed.eventBlocks().containsKey("onAttackRelease") || parsed.eventBlocks().containsKey("onAttackHit");
+        Assertions.assertTrue(hasEvent);
+        String eventKey = parsed.eventBlocks().containsKey("onAttackRelease") ? "onAttackRelease" : "onAttackHit";
+        ScriptEventBlock block = parsed.eventBlocks().get(eventKey);
         Assertions.assertNotNull(block);
         Assertions.assertFalse(block.isEmpty());
 
@@ -565,5 +567,40 @@ public class HnsExtensionInterpreterTest {
         def.populateFromParsedScript(parsed);
         Assertions.assertTrue(def.hasEventBlocks());
         Assertions.assertEquals("&bEcho Rune", def.name());
+    }
+
+    @Test
+    @DisplayName("Verify that combat_item attributes with operation='set' parse correctly with isSet=true")
+    public void testCombatItemAttributeOperationSet() {
+        String script = """
+                combat_item {
+                    weaponStyle = "DAGGER"
+                    fightstyle = "hackersandslashers:dagger"
+                    attributes {
+                        "generic.attack_damage" {
+                            amount = 4.0
+                            operation = "set"
+                        }
+                        "generic.attack_speed" {
+                            amount = 2.5
+                            operation = "set"
+                        }
+                    }
+                }
+                """;
+        JsonObject json = HnsExtensionInterpreter.interpret(script, "test_dagger.hns");
+        CombatItem item = CombatItem.fromJson(json);
+        Assertions.assertNotNull(item);
+        Assertions.assertEquals(2, item.attributes.size());
+
+        var dmgMod = item.attributes.stream().filter(m -> m.attribute.getPath().equals("generic.attack_damage") || m.attribute.getPath().equals("attack_damage")).findFirst().orElse(null);
+        Assertions.assertNotNull(dmgMod);
+        Assertions.assertEquals(4.0, dmgMod.amount);
+        Assertions.assertTrue(dmgMod.isSet);
+
+        var spdMod = item.attributes.stream().filter(m -> m.attribute.getPath().equals("generic.attack_speed") || m.attribute.getPath().equals("attack_speed")).findFirst().orElse(null);
+        Assertions.assertNotNull(spdMod);
+        Assertions.assertEquals(2.5, spdMod.amount);
+        Assertions.assertTrue(spdMod.isSet);
     }
 }

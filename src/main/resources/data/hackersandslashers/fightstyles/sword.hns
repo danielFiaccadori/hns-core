@@ -6,7 +6,8 @@ fightstyle {
                 first_person = "hackersandslashers:hns_sword_idle_fp"
             }
             onSprint = "hackersandslashers:one_handed_sprint"
-            onDash = "one_handed_dash"
+            onDash = "hackersandslashers:hns_one_handed_sword_dash"
+            // onJump = "hackersandslashers:hns_one_handed_sword_jump"
             onKickOff = "one_handed_kick_off"
             onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
             onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"

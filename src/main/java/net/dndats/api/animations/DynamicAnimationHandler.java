@@ -29,6 +29,10 @@ import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Client-side animation handler responsible for dynamically updating player poses,
@@ -131,6 +135,10 @@ public class DynamicAnimationHandler {
 
         if (poseLayer == null || attackLayer == null || fpPoseLayer == null) return;
 
+        if (attackLayer.isActive()) {
+            poseLayer.resetJumpCycle();
+        }
+
         poseLayer.setFirstPersonConfiguration(
                 new FirstPersonConfiguration()
                         .setShowArmor(false)
@@ -179,6 +187,7 @@ public class DynamicAnimationHandler {
         }
         
         boolean isSprinting = player.isSprinting() && !isDefending && !isAction && !isUsingItem;
+        boolean isAirborne = !player.onGround() && !player.isPassenger() && !PlayerHelper.isFlying(player) && !player.isInWater() && !player.onClimbable();
 
         if (customIdle != null && customIdle.stances != null) {
             var stances = customIdle.stances;
@@ -220,6 +229,7 @@ public class DynamicAnimationHandler {
                 animPathTp = stances.getOnItemUse(player, false) != null ? stances.getOnItemUse(player, false) : "idle";
                 animPathFp = stances.getOnItemUse(player, true) != null ? stances.getOnItemUse(player, true) : stances.getOnIdle(player, true);
             } else if (isCrouching) {
+                poseLayer.resetJumpCycle();
                 if (state != null && state.isLeaningLeft) {
                     animPathTp = "hns_lean_left";
                 } else if (state != null && state.isLeaningRight) {
@@ -235,20 +245,130 @@ public class DynamicAnimationHandler {
                     }
                 }
                 animPathFp = stances.getOnIdle(player, true);
+            } else if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.LANDING) {
+                poseLayer.landingRemainingTicks--;
+                boolean cancelLandingByMove = (isMoving || isSprinting) && poseLayer.landingRemainingTicks <= 3;
+                if (poseLayer.landingRemainingTicks <= 0 || isAirborne || cancelLandingByMove) {
+                    poseLayer.resetJumpCycle();
+                    if (isSprinting) {
+                        animPathTp = stances.getOnSprint(player, false);
+                        animPathFp = stances.getOnSprint(player, true);
+                    } else if (isMoving) {
+                        animPathTp = stances.getOnWalk(player, false);
+                        animPathFp = stances.getOnWalk(player, true);
+                    } else {
+                        animPathTp = stances.getOnIdle(player, false);
+                        animPathFp = stances.getOnIdle(player, true);
+                    }
+                } else if (poseLayer.activeJumpAnim != null) {
+                    animPathTp = poseLayer.activeJumpAnim.toString();
+                    animPathFp = stances.getOnIdle(player, true);
+                }
+            } else if (isAirborne) {
+                String customJump = stances.getOnJump(player, false);
+                boolean hasJumped = (state != null && state.hasJumpedFromGround)
+                        || (poseLayer.jumpState != HnSPlayerPoseController.JumpCycleState.GROUNDED);
+
+                if (customJump != null && hasJumped) {
+                    ResourceLocation jumpLoc = customJump.contains(":")
+                            ? ResourceLocation.parse(customJump)
+                            : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, customJump);
+
+                    if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.GROUNDED) {
+                        Float vTime = AnimationTimelineCache.getJumpVertexTime(customJump);
+                        Float eTime = AnimationTimelineCache.getJumpEndTime(customJump);
+                        float totalLen = AnimationTimelineCache.getAnimationLength(customJump);
+
+                        poseLayer.activeJumpAnim = jumpLoc;
+                        poseLayer.jumpVertexTime = (vTime != null) ? vTime : 0.25f;
+                        poseLayer.jumpEndTime = (eTime != null) ? eTime : totalLen;
+                        poseLayer.jumpAnimLength = totalLen;
+                        poseLayer.jumpElapsedSeconds = 0f;
+
+                        poseLayer.jumpState = HnSPlayerPoseController.JumpCycleState.TAKEOFF;
+                        poseLayer.speedModifier.setDynamicSpeed(1.0f);
+                        animPathTp = customJump;
+                    } else {
+                        animPathTp = customJump;
+                        double anticipationDist = Math.max(1.6, Math.abs(player.getDeltaMovement().y) * 4.0);
+                        boolean nearGround = isGroundNear(player, anticipationDist);
+
+                        if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.TAKEOFF) {
+                            poseLayer.jumpElapsedSeconds += 0.05f;
+                            if (poseLayer.jumpElapsedSeconds >= poseLayer.jumpVertexTime) {
+                                if (nearGround || player.getDeltaMovement().y > 0.05) {
+                                    // Near ground (normal jump): do not pause, flow smoothly through vertex
+                                    poseLayer.jumpState = HnSPlayerPoseController.JumpCycleState.DESCENDING;
+                                    poseLayer.speedModifier.setDynamicSpeed(1.0f);
+                                } else {
+                                    // High in the air: hold vertex pose until ground approaches
+                                    poseLayer.jumpState = HnSPlayerPoseController.JumpCycleState.VERTEX_HOLD;
+                                    poseLayer.speedModifier.setDynamicSpeed(0.0f);
+                                }
+                            } else {
+                                poseLayer.speedModifier.setDynamicSpeed(1.0f);
+                            }
+                        } else if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.VERTEX_HOLD) {
+                            if (player.getDeltaMovement().y < 0 && nearGround) {
+                                // Ground approaching: unpause animation in mid-air to anticipate landing!
+                                poseLayer.jumpState = HnSPlayerPoseController.JumpCycleState.DESCENDING;
+                                poseLayer.speedModifier.setDynamicSpeed(1.0f);
+                            } else {
+                                poseLayer.speedModifier.setDynamicSpeed(0.0f);
+                            }
+                        } else if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.DESCENDING) {
+                            poseLayer.speedModifier.setDynamicSpeed(1.0f);
+                        }
+                    }
+                    animPathFp = stances.getOnJump(player, true);
+                } else {
+                    // Not a jump (e.g. stepping down stairs, falling off 1-block ledge):
+                    // Stay in normal walk/sprint/idle locomotion without triggering jump animation!
+                    poseLayer.resetJumpCycle();
+                    if (isSprinting) {
+                        animPathTp = stances.getOnSprint(player, false);
+                        animPathFp = stances.getOnSprint(player, true);
+                    } else if (isMoving) {
+                        animPathTp = stances.getOnWalk(player, false);
+                        animPathFp = stances.getOnWalk(player, true);
+                    } else {
+                        animPathTp = stances.getOnIdle(player, false);
+                        animPathFp = stances.getOnIdle(player, true);
+                    }
+                }
+            } else if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.VERTEX_HOLD
+                    || poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.TAKEOFF
+                    || poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.DESCENDING) {
+                // Ground impact! Animation unpaused in mid-air and naturally arrives at landing squash (no cuts)
+                poseLayer.jumpState = HnSPlayerPoseController.JumpCycleState.LANDING;
+                poseLayer.speedModifier.setDynamicSpeed(1.0f);
+
+                float remainingSecs = Math.max(0.15f, poseLayer.jumpAnimLength - poseLayer.jumpVertexTime);
+                poseLayer.landingRemainingTicks = Mth.clamp(Math.round(remainingSecs * 20.0f), 3, 7);
+
+                if (poseLayer.activeJumpAnim != null) {
+                    animPathTp = poseLayer.activeJumpAnim.toString();
+                    animPathFp = stances.getOnIdle(player, true);
+                }
             } else if (isSprinting) {
+                poseLayer.resetJumpCycle();
                 animPathTp = stances.getOnSprint(player, false);
                 animPathFp = stances.getOnSprint(player, true);
             } else if (isMoving) {
+                poseLayer.resetJumpCycle();
                 animPathTp = stances.getOnWalk(player, false);
                 animPathFp = stances.getOnWalk(player, true);
             } else {
+                poseLayer.resetJumpCycle();
                 animPathTp = stances.getOnIdle(player, false);
                 animPathFp = stances.getOnIdle(player, true);
             }
         } else if (isUsingItem) {
+            poseLayer.resetJumpCycle();
             animPathTp = "idle";
             animPathFp = "idle";
         } else if (isCrouching) {
+            poseLayer.resetJumpCycle();
             if (state != null && state.isLeaningLeft) {
                 animPathTp = "hns_lean_left";
             } else if (state != null && state.isLeaningRight) {
@@ -258,6 +378,7 @@ public class DynamicAnimationHandler {
             }
             animPathFp = "idle";
         } else if (ItemHelper.isMeleeWeapon(mainHand) || ItemHelper.isRangedWeapon(mainHand)) {
+            poseLayer.resetJumpCycle();
             boolean isTwoHanded = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED);
             if (isTwoHanded) {
                 animPathTp = "hns_greatsword_idle";
@@ -266,12 +387,15 @@ public class DynamicAnimationHandler {
         }
 
         if (isCrouching && attackLayer != null && attackLayer.isActive()) {
+            poseLayer.resetJumpCycle();
             animPathTp = "idle";
             animPathFp = "idle";
         } else if (isCrouching && isDefending) {
+            poseLayer.resetJumpCycle();
             animPathTp = "idle";
             animPathFp = "idle";
         } else if (isDefending) {
+            poseLayer.resetJumpCycle();
             animPathFp = "idle";
         }
 
@@ -288,16 +412,34 @@ public class DynamicAnimationHandler {
         poseLayer.combatModifier.enabled = !isDefaultIdleTp;
         poseLayer.aimModifier.enabled = isUsingItem && !isDefaultIdleTp;
 
-        poseLayer.speedModifier.setDynamicSpeed(1.0F);
+        if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.VERTEX_HOLD) {
+            poseLayer.speedModifier.setDynamicSpeed(0.0F);
+        } else {
+            poseLayer.speedModifier.setDynamicSpeed(1.0F);
+        }
 
         boolean itemChanged = !ItemStack.isSameItem(poseLayer.getLastMainHandItem(), mainHand);
 
         if (itemChanged || !targetAnimTp.equals(poseLayer.getCurrentPoseAnim())) {
             poseLayer.setLastMainHandItem(mainHand.copy());
             poseLayer.setCurrentPoseAnim(targetAnimTp);
-            Float unsheatheStart = AnimationTimelineCache.getUnsheatheStartTime(targetAnimTp.toString());
-            float startTicks = (unsheatheStart != null) ? (unsheatheStart * 20.0f) : 0.0f;
-            poseLayer.replaceAnimationWithFade(fade, targetAnimTp, startTicks);
+
+            float startTicks = 0.0f;
+            int currentFadeTicks = fadeTicks;
+
+            if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.VERTEX_HOLD) {
+                startTicks = poseLayer.jumpVertexTime * 20.0f;
+                currentFadeTicks = 3;
+            } else if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.TAKEOFF) {
+                startTicks = 0.0f;
+                currentFadeTicks = 2;
+            } else {
+                Float unsheatheStart = AnimationTimelineCache.getUnsheatheStartTime(targetAnimTp.toString());
+                startTicks = (unsheatheStart != null) ? (unsheatheStart * 20.0f) : 0.0f;
+            }
+
+            var actualFade = AbstractFadeModifier.standardFadeIn(currentFadeTicks, EasingType.EASE_IN_OUT_QUAD);
+            poseLayer.replaceAnimationWithFade(actualFade, targetAnimTp, startTicks);
         }
         
         // ─── FIRST PERSON LAYER ───
@@ -407,5 +549,16 @@ public class DynamicAnimationHandler {
                 }
             }
         }
+    }
+
+    /**
+     * Checks if solid ground (collider) is within the specified distance directly below the player's feet.
+     */
+    private static boolean isGroundNear(Player player, double distance) {
+        if (player.level() == null) return true;
+        Vec3 feetPos = player.position();
+        Vec3 checkPos = feetPos.subtract(0, distance, 0);
+        HitResult hit = player.level().clip(new ClipContext(feetPos, checkPos, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return hit.getType() != HitResult.Type.MISS;
     }
 }

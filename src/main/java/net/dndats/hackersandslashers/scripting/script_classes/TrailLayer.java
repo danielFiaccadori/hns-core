@@ -73,6 +73,58 @@ public class TrailLayer {
     }
 
     /**
+     * Configuration for screen-space distortion and optical refraction.
+     */
+    public static class TrailDistortionConfig {
+        public final String type;
+        public final float intensity;
+
+        /**
+         * Constructs a new distortion configuration.
+         *
+         * @param type The distortion algorithm ("haze", "blur", "motion_blur").
+         * @param intensity The distortion strength multiplier (default 1.0).
+         */
+        public TrailDistortionConfig(String type, float intensity) {
+            this.type = (type != null && !type.isBlank()) ? type.toLowerCase() : "haze";
+            this.intensity = intensity > 0.0f ? intensity : 1.0f;
+        }
+
+        /**
+         * Serializes the distortion configuration to JSON.
+         *
+         * @return The serialized {@link JsonObject}.
+         */
+        public JsonObject toJson() {
+            JsonObject obj = new JsonObject();
+            obj.addProperty("type", type);
+            obj.addProperty("intensity", intensity);
+            return obj;
+        }
+
+        /**
+         * Deserializes a distortion configuration from JSON.
+         *
+         * @param obj The source JSON object.
+         * @return The parsed {@link TrailDistortionConfig}, or null if object is null.
+         */
+        public static TrailDistortionConfig fromJson(JsonObject obj) {
+            if (obj == null) return null;
+            String type = obj.has("type") ? obj.get("type").getAsString() : "haze";
+            float intensity = obj.has("intensity") ? obj.get("intensity").getAsFloat() : 1.0f;
+            return new TrailDistortionConfig(type, intensity);
+        }
+
+        public String getType() {
+            return type;
+        }
+
+        public float getIntensity() {
+            return intensity;
+        }
+    }
+
+    /**
      * Configuration for secondary particle emitters spawned along a trail or impact.
      */
     public static class TrailParticleConfig {
@@ -178,6 +230,8 @@ public class TrailLayer {
     private final float airResistance;
     private TrailParticleConfig particles;
     private TrailSparkConfig sparks;
+    private TrailDistortionConfig distortion;
+    private TrailLayer firstPersonOverride;
 
     public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplier, List<TrailLayer> variants) {
         this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier, scaleMultiplier, variants, null, 0.0f);
@@ -248,8 +302,37 @@ public class TrailLayer {
         if (sparks != null) {
             obj.add("sparks", sparks.toJson());
         }
+        if (distortion != null) {
+            obj.add("distortion", distortion.toJson());
+        }
+        if (firstPersonOverride != null) {
+            obj.add("firstPerson", firstPersonOverride.toJson());
+        }
         obj.addProperty("airResistance", airResistance);
         return obj;
+    }
+
+    /**
+     * Attaches distortion settings to this layer.
+     *
+     * @param distortion The distortion configuration.
+     */
+    public void setDistortion(TrailDistortionConfig distortion) {
+        this.distortion = distortion;
+    }
+
+    /**
+     * @return The distortion configuration, or null if none defined.
+     */
+    public TrailDistortionConfig getDistortion() {
+        return distortion;
+    }
+
+    /**
+     * @return True if this layer has an active distortion configuration.
+     */
+    public boolean hasDistortion() {
+        return distortion != null;
     }
 
     /**
@@ -282,6 +365,35 @@ public class TrailLayer {
      */
     public TrailSparkConfig getSparks() {
         return sparks;
+    }
+
+    /**
+     * Attaches first-person specific layer overrides.
+     *
+     * @param firstPersonOverride The layer containing first-person specific overrides.
+     */
+    public void setFirstPersonOverride(TrailLayer firstPersonOverride) {
+        this.firstPersonOverride = firstPersonOverride;
+    }
+
+    /**
+     * @return The first-person specific layer overrides, or null if none defined.
+     */
+    public TrailLayer getFirstPersonOverride() {
+        return firstPersonOverride;
+    }
+
+    /**
+     * Returns the effective trail layer taking first-person perspective into account.
+     *
+     * @param isFirstPerson Whether the local player is in first-person camera mode.
+     * @return The overridden layer if in first-person and defined, otherwise this layer.
+     */
+    public TrailLayer getEffectiveLayer(boolean isFirstPerson) {
+        if (isFirstPerson && firstPersonOverride != null) {
+            return firstPersonOverride;
+        }
+        return this;
     }
 
     /**
@@ -427,6 +539,19 @@ public class TrailLayer {
     }
 
     /**
+     * Resolves matching variant for the given entity and weapon, factoring in first-person layer overrides.
+     *
+     * @param living The attacking entity.
+     * @param weapon The active weapon item.
+     * @param isFirstPerson Whether first-person layer overrides should be applied.
+     * @return The resolved matching {@link TrailLayer}, or null if requirements fail.
+     */
+    public TrailLayer resolveVariant(LivingEntity living, ItemStack weapon, boolean isFirstPerson) {
+        TrailLayer resolved = resolveVariant(living, weapon);
+        return resolved != null ? resolved.getEffectiveLayer(isFirstPerson) : null;
+    }
+
+    /**
      * Deserializes a trail layer from JSON.
      *
      * @param obj Source JSON object.
@@ -444,6 +569,15 @@ public class TrailLayer {
         }
 
         String blendMode = obj.has("blendMode") ? obj.get("blendMode").getAsString() : "translucent";
+        
+        TrailDistortionConfig distortion = null;
+        if (obj.has("distortion")) {
+            distortion = TrailDistortionConfig.fromJson(obj.getAsJsonObject("distortion"));
+        } else if ("distortion".equalsIgnoreCase(blendMode) || "refraction".equalsIgnoreCase(blendMode)) {
+            // Backward-compatibility: auto-migrate legacy distortion blend mode to distortion parameter block
+            distortion = new TrailDistortionConfig("haze", 1.0f);
+            blendMode = "translucent";
+        }
         
         JsonElement colorElement = obj.has("color") ? obj.get("color") : (obj.has("colorMultiplier") ? obj.get("colorMultiplier") : null);
         TrailColor color = colorElement != null ? TrailColor.fromJson(colorElement) : new TrailColor(List.of(-1), 0f, null, null, null);
@@ -494,12 +628,35 @@ public class TrailLayer {
             }
         }
 
+        TrailLayer firstPersonOverride = null;
+        if (obj.has("firstPerson") && obj.get("firstPerson").isJsonObject()) {
+            JsonObject fpObj = obj.getAsJsonObject("firstPerson");
+            JsonObject mergedFp = new JsonObject();
+            // Inherit properties from base object (excluding firstPerson and variants to avoid recursion)
+            for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                if (!entry.getKey().equals("firstPerson") && !entry.getKey().equals("variants")) {
+                    mergedFp.add(entry.getKey(), entry.getValue());
+                }
+            }
+            // Override with firstPerson properties
+            for (Map.Entry<String, JsonElement> entry : fpObj.entrySet()) {
+                mergedFp.add(entry.getKey(), entry.getValue());
+            }
+            firstPersonOverride = TrailLayer.fromJson(mergedFp);
+        }
+
         TrailLayer layer = new TrailLayer(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, animation, airResistance);
+        if (distortion != null) {
+            layer.setDistortion(distortion);
+        }
         if (obj.has("particles")) {
             layer.setParticles(TrailParticleConfig.fromJson(obj.getAsJsonObject("particles"), layer));
         }
         if (obj.has("sparks")) {
             layer.setSparks(TrailSparkConfig.fromJson(obj.getAsJsonObject("sparks"), layer));
+        }
+        if (firstPersonOverride != null) {
+            layer.setFirstPersonOverride(firstPersonOverride);
         }
         
         return layer;
