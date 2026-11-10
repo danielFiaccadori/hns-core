@@ -8,7 +8,7 @@ augment {
     tooltipItemAbilities = [
         {
             abilityTitle = "&bDouble Strike"
-            abilityDescription = "&7Every 4th attack unleashes 2 rapid automatic echo strikes."
+            abilityDescription = "&7Every 2th attack unleashes 2 rapid automatic echo strikes."
         }
     ]
 
@@ -23,7 +23,7 @@ augment {
             } else {
                 hit_count = hit_count + 1
 
-                if hit_count >= 4 {
+                if hit_count >= 2 {
                     hit_count = 0
                     echo_hits = 2 // Avisa que os próximos 2 swings são ecos automáticos
 

@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,9 +30,40 @@ import net.minecraft.core.registries.BuiltInRegistries;
  */
 public class WeaponAnalyzerCache {
 
+    /**
+     * Represents a multi-stop color gradient along the blade from base to tip.
+     */
+    public static class BladeColorProfile {
+        /** Colors along the blade from base (0.0) to tip (1.0). */
+        public final List<Integer> colors;
+
+        /** Normalized gradient stop positions matching each color in [0.0 .. 1.0]. */
+        public final List<Float> positions;
+
+        /** Dominant blade body color (darker/weighty). */
+        public final int darkBodyColor;
+
+        /** Peak brightness/saturation color at the tip. */
+        public final int brightTipColor;
+
+        public BladeColorProfile(List<Integer> colors, List<Float> positions, int darkBodyColor, int brightTipColor) {
+            this.colors = (colors != null && !colors.isEmpty()) ? List.copyOf(colors) : List.of(darkBodyColor);
+            this.positions = (positions != null && !positions.isEmpty()) ? List.copyOf(positions) : List.of(0.0f);
+            this.darkBodyColor = darkBodyColor;
+            this.brightTipColor = brightTipColor;
+        }
+
+        public static BladeColorProfile single(int color) {
+            return new BladeColorProfile(List.of(color), List.of(0.0f), color, color);
+        }
+    }
+
     public static class WeaponAnalysis {
         /** Dominant weapon color (ARGB packed int). */
         public final int color;
+
+        /** Multi-stop vertical color gradient profile extracted from blade texture. */
+        public final BladeColorProfile colorProfile;
 
         /** Trail blade start ratio (0.0 = weapon bottom, 1.0 = weapon tip). */
         public final float bladeStartRatio;
@@ -74,6 +106,10 @@ public class WeaponAnalyzerCache {
         }
 
         public WeaponAnalysis(int color, float bladeStartRatio, float bladeEndRatio, float modelScale, float modelLength, float[] modelBounds, Vector3f quadBladeBase, Vector3f quadBladeTip, Vector3f quadFullBase, Vector3f quadFullTip) {
+            this(color, bladeStartRatio, bladeEndRatio, modelScale, modelLength, modelBounds, quadBladeBase, quadBladeTip, quadFullBase, quadFullTip, BladeColorProfile.single(color));
+        }
+
+        public WeaponAnalysis(int color, float bladeStartRatio, float bladeEndRatio, float modelScale, float modelLength, float[] modelBounds, Vector3f quadBladeBase, Vector3f quadBladeTip, Vector3f quadFullBase, Vector3f quadFullTip, BladeColorProfile colorProfile) {
             this.color = color;
             this.bladeStartRatio = bladeStartRatio;
             this.bladeEndRatio = bladeEndRatio;
@@ -86,6 +122,7 @@ public class WeaponAnalyzerCache {
             this.quadBladeTip = quadBladeTip;
             this.quadFullBase = quadFullBase != null ? quadFullBase : (quadBladeBase != null ? quadBladeBase : new Vector3f(0.0f, 0.0f, 0.5f));
             this.quadFullTip = quadFullTip != null ? quadFullTip : (quadBladeTip != null ? quadBladeTip : new Vector3f(1.0f, 1.0f, 0.5f));
+            this.colorProfile = colorProfile != null ? colorProfile : BladeColorProfile.single(color);
         }
     }
 
@@ -93,7 +130,8 @@ public class WeaponAnalyzerCache {
     private static final WeaponAnalysis DEFAULT_ANALYSIS = new WeaponAnalysis(
             0xFFFFFFFF, 0.1f, 1.0f, 1.0f, 1.5f, new float[]{1.0f, 1.0f, 0.0625f},
             new Vector3f(0.2f, 0.2f, 0.5f), new Vector3f(1.0f, 1.0f, 0.5f),
-            new Vector3f(0.0f, 0.0f, 0.5f), new Vector3f(1.0f, 1.0f, 0.5f)
+            new Vector3f(0.0f, 0.0f, 0.5f), new Vector3f(1.0f, 1.0f, 0.5f),
+            BladeColorProfile.single(0xFFFFFFFF)
     );
 
     public static WeaponAnalysis getAnalysis(ItemStack stack) {
@@ -191,6 +229,9 @@ public class WeaponAnalyzerCache {
         float[] sliceHue = new float[numSlices];
         float[] sliceSaturation = new float[numSlices];
         float[] sliceBrightness = new float[numSlices];
+        long[] sliceR = new long[numSlices];
+        long[] sliceG = new long[numSlices];
+        long[] sliceB = new long[numSlices];
 
         long rTotal = 0, gTotal = 0, bTotal = 0;
         int pixelCount = 0;
@@ -237,6 +278,10 @@ public class WeaponAnalyzerCache {
                 sliceHue[slice] += hsb[0];
                 sliceSaturation[slice] += hsb[1];
                 sliceBrightness[slice] += hsb[2];
+
+                sliceR[slice] += red;
+                sliceG[slice] += green;
+                sliceB[slice] += blue;
 
                 rTotal += red;
                 gTotal += green;
@@ -299,13 +344,19 @@ public class WeaponAnalyzerCache {
                 minSlice, maxSlice
         );
 
-        bladeStartRatio = Math.max(0.05f, Math.min(0.9f, bladeStartRatio));
+        bladeStartRatio = Math.max(0.15f, Math.min(0.45f, bladeStartRatio));
 
         boolean isStaff = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("staff");
         if (isStaff) {
             bladeStartRatio = 0.5f;
             modelLength *= 0.85f;
         }
+
+        int bladeStartSlice = minSlice + Math.round((maxSlice - minSlice) * bladeStartRatio);
+        BladeColorProfile colorProfile = extractBladeColorProfile(
+                image, width, height, thickness, sliceR, sliceG, sliceB,
+                bladeStartSlice, maxSlice, finalColor
+        );
 
         Vector3f quadBladeBase = null;
         Vector3f quadBladeTip = null;
@@ -397,72 +448,232 @@ public class WeaponAnalyzerCache {
             }
         }
 
-        return new WeaponAnalysis(finalColor, bladeStartRatio, 1.0f, modelScale, modelLength, new float[]{dx, dy, dz}, quadBladeBase, quadBladeTip, quadFullBase, quadFullTip);
+        return new WeaponAnalysis(finalColor, bladeStartRatio, 1.0f, modelScale, modelLength, new float[]{dx, dy, dz}, quadBladeBase, quadBladeTip, quadFullBase, quadFullTip, colorProfile);
     }
 
     /**
-     * Walks from the weapon tip (maxSlice) toward the handle (minSlice) tracking
-     * color changes. The blade region shares a consistent color palette (metallic,
-     * bright). When we detect a sustained shift to a different color zone
-     * (handle material — wood, leather, etc.), that marks the blade boundary.
-     *
-     * <p>This approach naturally handles dual-guard weapons because guards share
-     * the blade's metallic color and won't trigger a color transition.</p>
+     * Extracts a multi-stop vertical color gradient profile along the weapon blade.
+     * Evaluates peak brightness/saturation at the tip, representative dark tone for the body,
+     * and auto-detects multi-color blade zones (e.g. rainbow, multi-material weapons).
+     */
+    private static BladeColorProfile extractBladeColorProfile(
+            NativeImage image, int width, int height,
+            int[] thickness, long[] sliceR, long[] sliceG, long[] sliceB,
+            int bladeStartSlice, int bladeEndSlice, int fallbackColor
+    ) {
+        if (bladeEndSlice <= bladeStartSlice) {
+            return BladeColorProfile.single(fallbackColor);
+        }
+
+        int bladeSpan = bladeEndSlice - bladeStartSlice;
+        int tipThresholdSlice = bladeStartSlice + (int)(bladeSpan * 0.80f);
+
+        // 1. Find brightest / most saturated specular tip pixel in the upper 20% of the blade
+        int bestTipColor = fallbackColor;
+        float maxTipScore = -1.0f;
+
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                int pixel = image.getPixelRGBA(x, y);
+                int alpha = (pixel >> 24) & 0xFF;
+                if (alpha < 20) continue;
+
+                int slice = x + (height - 1 - y);
+                if (slice < tipThresholdSlice || slice > bladeEndSlice) continue;
+
+                int b = (pixel >> 16) & 0xFF;
+                int g = (pixel >> 8) & 0xFF;
+                int r = pixel & 0xFF;
+                if ((r + g + b) < 10) continue;
+
+                float[] hsb = rgbToHsb(r, g, b);
+                float saturation = hsb[1];
+                float brightness = hsb[2];
+
+                // Prioritizes vivid saturated edges and highlights, while valuing pure specular whites
+                float tipScore = brightness * (1.0f + saturation * 1.5f);
+                if (tipScore > maxTipScore) {
+                    maxTipScore = tipScore;
+                    bestTipColor = (0xFF << 24) | (r << 16) | (g << 8) | b;
+                }
+            }
+        }
+
+        // 2. Compute dark/weighted body color from lower 75% of blade
+        long bodyR = 0, bodyG = 0, bodyB = 0;
+        int bodyCount = 0;
+        int bodyCutoffSlice = bladeStartSlice + (int)(bladeSpan * 0.75f);
+
+        for (int s = bladeStartSlice; s <= bodyCutoffSlice; s++) {
+            if (thickness[s] > 0) {
+                bodyR += sliceR[s];
+                bodyG += sliceG[s];
+                bodyB += sliceB[s];
+                bodyCount += thickness[s];
+            }
+        }
+
+        int darkBodyColor;
+        if (bodyCount > 0) {
+            int avgR = (int)(bodyR / bodyCount);
+            int avgG = (int)(bodyG / bodyCount);
+            int avgB = (int)(bodyB / bodyCount);
+            float[] bodyHsb = rgbToHsb(avgR, avgG, avgB);
+            // If weapon is dark (obsidian/netherite/shadow), push it to deep black for dramatic contrast
+            float darkFactor = (bodyHsb[2] < 0.45f) ? (0.35f + bodyHsb[2] * 0.5f) : 0.85f;
+            int darkR = Math.clamp((int)(avgR * darkFactor), 0, 255);
+            int darkG = Math.clamp((int)(avgG * darkFactor), 0, 255);
+            int darkB = Math.clamp((int)(avgB * darkFactor), 0, 255);
+            darkBodyColor = (0xFF << 24) | (darkR << 16) | (darkG << 8) | darkB;
+        } else {
+            darkBodyColor = fallbackColor;
+        }
+
+        // 3. Sample checkpoints along the blade to detect color variation (e.g. yellow base -> purple mid -> green tip)
+        float[] sampleFractions = new float[]{0.05f, 0.35f, 0.65f, 0.85f};
+        int[] checkpointColors = new int[sampleFractions.length];
+
+        for (int i = 0; i < sampleFractions.length; i++) {
+            int targetSlice = bladeStartSlice + Math.round(bladeSpan * sampleFractions[i]);
+            // Search nearby slice if empty
+            int foundSlice = -1;
+            for (int rad = 0; rad <= 3; rad++) {
+                int s1 = targetSlice + rad;
+                if (s1 <= bladeEndSlice && thickness[s1] > 0) { foundSlice = s1; break; }
+                int s2 = targetSlice - rad;
+                if (s2 >= bladeStartSlice && thickness[s2] > 0) { foundSlice = s2; break; }
+            }
+            if (foundSlice >= 0 && thickness[foundSlice] > 0) {
+                int cr = (int)(sliceR[foundSlice] / thickness[foundSlice]);
+                int cg = (int)(sliceG[foundSlice] / thickness[foundSlice]);
+                int cb = (int)(sliceB[foundSlice] / thickness[foundSlice]);
+                checkpointColors[i] = (0xFF << 24) | (cr << 16) | (cg << 8) | cb;
+            } else {
+                checkpointColors[i] = darkBodyColor;
+            }
+        }
+
+        // Measure color diversity between checkpoints
+        float maxDistance = 0.0f;
+        for (int i = 0; i < checkpointColors.length; i++) {
+            for (int j = i + 1; j < checkpointColors.length; j++) {
+                maxDistance = Math.max(maxDistance, colorDistance(checkpointColors[i], checkpointColors[j]));
+            }
+        }
+
+        // If weapon has multi-colored blade regions (distance threshold > 0.22)
+        if (maxDistance > 0.22f) {
+            List<Integer> colors = new ArrayList<>();
+            List<Float> positions = new ArrayList<>();
+
+            colors.add(checkpointColors[0]);
+            positions.add(0.0f);
+
+            colors.add(checkpointColors[1]);
+            positions.add(0.35f);
+
+            colors.add(checkpointColors[2]);
+            positions.add(0.65f);
+
+            colors.add(checkpointColors[3]);
+            positions.add(0.85f);
+
+            colors.add(bestTipColor);
+            positions.add(1.0f);
+
+            return new BladeColorProfile(colors, positions, darkBodyColor, bestTipColor);
+        }
+
+        // Monochromatic / standard weapon: Option A (90% dark body + 10-15% bright glowing tip)
+        List<Integer> colors = List.of(darkBodyColor, darkBodyColor, bestTipColor);
+        List<Float> positions = List.of(0.0f, 0.85f, 1.0f);
+        return new BladeColorProfile(colors, positions, darkBodyColor, bestTipColor);
+    }
+
+    private static float colorDistance(int c1, int c2) {
+        float r1 = ((c1 >> 16) & 0xFF) / 255.0f;
+        float g1 = ((c1 >> 8) & 0xFF) / 255.0f;
+        float b1 = (c1 & 0xFF) / 255.0f;
+
+        float r2 = ((c2 >> 16) & 0xFF) / 255.0f;
+        float g2 = ((c2 >> 8) & 0xFF) / 255.0f;
+        float b2 = (c2 & 0xFF) / 255.0f;
+
+        float dr = r1 - r2;
+        float dg = g1 - g2;
+        float db = b1 - b2;
+        return (float) Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+
+    /**
+     * Finds the boundary between the blade and the handle/hilt.
+     * Evaluates color shift in the lower portion of the weapon (<= 42% from base)
+     * using the mid-blade reference color, ensuring that blade features like
+     * specular white tips, runes, or multi-color gradients are not mistaken for the handle.
      */
     private static float findBladeStartByColorContrast(
             int[] thickness, float[] hue, float[] saturation, float[] brightness,
             int minSlice, int maxSlice) {
 
-        if (maxSlice <= minSlice) return 0.1f;
+        if (maxSlice <= minSlice) return 0.20f;
 
         float range = maxSlice - minSlice;
-        if (range < 2) return 0.1f;
+        if (range < 2) return 0.20f;
 
-        // Establish the "tip color" reference from the top ~15% of the weapon
-        int tipSampleEnd = maxSlice;
-        int tipSampleStart = maxSlice - Math.max(1, (int)(range * 0.15f));
-        tipSampleStart = Math.max(tipSampleStart, minSlice);
+        // Establish the mid-blade reference color from the 45% - 65% slice zone
+        int refStart = minSlice + (int)(range * 0.45f);
+        int refEnd = minSlice + (int)(range * 0.65f);
 
-        float tipHue = 0, tipSat = 0, tipBri = 0;
-        int tipSamples = 0;
+        float refHue = 0, refSat = 0, refBri = 0;
+        int refSamples = 0;
 
-        for (int s = tipSampleStart; s <= tipSampleEnd; s++) {
+        for (int s = refStart; s <= refEnd && s <= maxSlice; s++) {
             if (thickness[s] > 0) {
-                tipHue += hue[s];
-                tipSat += saturation[s];
-                tipBri += brightness[s];
-                tipSamples++;
+                refHue += hue[s];
+                refSat += saturation[s];
+                refBri += brightness[s];
+                refSamples++;
             }
         }
 
-        if (tipSamples == 0) return 0.1f;
+        // Fallback: if mid-blade is empty, sample down from maxSlice
+        if (refSamples == 0) {
+            for (int s = maxSlice; s >= minSlice; s--) {
+                if (thickness[s] > 0) {
+                    refHue += hue[s];
+                    refSat += saturation[s];
+                    refBri += brightness[s];
+                    refSamples++;
+                    if (refSamples >= 3) break;
+                }
+            }
+        }
 
-        tipHue /= tipSamples;
-        tipSat /= tipSamples;
-        tipBri /= tipSamples;
+        if (refSamples == 0) return 0.20f;
 
-        // Walk from tip toward handle, looking for sustained color shift
+        refHue /= refSamples;
+        refSat /= refSamples;
+        refBri /= refSamples;
+
+        // Walk downward from 42% toward minSlice to detect the true handle/crossguard transition
+        int maxHandleSlice = minSlice + (int)(range * 0.42f);
         int consecutiveDifferent = 0;
-        int bladeEndSlice = minSlice;
+        int bladeEndSlice = minSlice + (int)(range * 0.20f);
 
-        // Thresholds for color contrast detection
         final float HUE_THRESHOLD = 0.08f;       // ~30° in 0-1 range
         final float SATURATION_THRESHOLD = 0.25f;
         final float BRIGHTNESS_THRESHOLD = 0.30f;
-        final int SUSTAINED_SLICES = 3;           // Need 3+ consecutive different slices
+        final int SUSTAINED_SLICES = 2;
 
-        for (int s = tipSampleStart - 1; s >= minSlice; s--) {
+        for (int s = maxHandleSlice; s >= minSlice; s--) {
             if (thickness[s] == 0) continue;
 
-            // Compute color distance from tip reference
-            float hueDelta = Math.abs(hue[s] - tipHue);
-            // Handle hue wrapping (0.0 and 1.0 are the same hue)
+            float hueDelta = Math.abs(hue[s] - refHue);
             if (hueDelta > 0.5f) hueDelta = 1.0f - hueDelta;
 
-            float satDelta = Math.abs(saturation[s] - tipSat);
-            float briDelta = Math.abs(brightness[s] - tipBri);
+            float satDelta = Math.abs(saturation[s] - refSat);
+            float briDelta = Math.abs(brightness[s] - refBri);
 
-            // Combined color distance — 80% color (hue+sat), 20% brightness
             float colorScore = (hueDelta / HUE_THRESHOLD) * 0.4f
                              + (satDelta / SATURATION_THRESHOLD) * 0.4f
                              + (briDelta / BRIGHTNESS_THRESHOLD) * 0.2f;
@@ -470,22 +681,15 @@ public class WeaponAnalyzerCache {
             if (colorScore >= 1.0f) {
                 consecutiveDifferent++;
                 if (consecutiveDifferent >= SUSTAINED_SLICES) {
-                    // Found sustained transition — blade starts here
                     bladeEndSlice = s + SUSTAINED_SLICES;
                     break;
                 }
             } else {
-                // Reset: this slice is still blade-colored
                 consecutiveDifferent = 0;
             }
         }
 
-        // If no transition found, the blade covers the full weapon (e.g., dagger)
-        if (consecutiveDifferent < SUSTAINED_SLICES) {
-            return 0.05f;
-        }
-
-        return (bladeEndSlice - minSlice) / range;
+        return Math.clamp((bladeEndSlice - minSlice) / range, 0.15f, 0.42f);
     }
 
     /**

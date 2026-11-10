@@ -30,14 +30,17 @@ void main() {
     // 4. Core vs Aura separation:
     // - Low-mid luma (fringe): rich, saturated base color (e.g. vivid blue or fiery orange)
     // - High luma (core): blazingly bright, pushing towards incandescent white
+    // Note: White core and emissive boost are modulated by tint brightness so dark/shadow weapons stay deep black
     float coreFactor = smoothstep(0.35, 0.92, luma);
 
     vec3 tint = vertexColor.rgb * ColorModulator.rgb;
-    vec3 coreColor = mix(tint, vec3(1.0, 1.0, 1.0), coreFactor * 0.92);
+    float tintLuma = max(tint.r, max(tint.g, tint.b));
+    float whiteCoreWeight = coreFactor * 0.92 * smoothstep(0.12, 0.45, tintLuma);
+    vec3 coreColor = mix(tint, vec3(1.0, 1.0, 1.0), whiteCoreWeight);
 
     // 5. Emissive intensity boost for the hot core:
     // Pushes values beyond 1.0 to trigger HDR bloom on shaders and punchy contrast on vanilla
-    float emissiveIntensity = 1.0 + pow(coreFactor, 2.0) * 1.8;
+    float emissiveIntensity = 1.0 + pow(coreFactor, 2.0) * 1.8 * smoothstep(0.12, 0.45, tintLuma);
     vec3 finalRgb = coreColor * emissiveIntensity;
 
     // 6. Premultiplied Alpha calculation:

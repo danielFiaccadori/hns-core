@@ -191,10 +191,10 @@ fightstyle {
                 ]
                 dualHanded = [
                     {
-                        attack = "hackersandslashers:hnsattack_dagger_basic_lefswing"
+                        attack = "hackersandslashers:hnsattack_dagger_basic_rightswing"
                         hitType = "SLASH"
-                        used_hand = "LEFT"
-                        damage_multiplier = "2"
+                        used_hand = "RIGHT"
+                        damage_multiplier = "0.75"
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
@@ -240,10 +240,10 @@ fightstyle {
                         }
                     }
                     {
-                        attack = "hackersandslashers:hnsattack_dagger_basic_rightswing"
+                        attack = "hackersandslashers:hnsattack_dagger_basic_leftswing"
                         hitType = "SLASH"
-                        used_hand = "RIGHT"
-                        damage_multiplier = "0.75"
+                        used_hand = "LEFT"
+                        damage_multiplier = "2"
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0

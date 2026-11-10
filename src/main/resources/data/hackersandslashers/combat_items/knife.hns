@@ -41,5 +41,5 @@ combat_item {
 
     handedness = "ONE_HANDED"
 
-    itemCategory = "WEAPON"
+    itemCategory = "WEAPON_TOOL"
 }

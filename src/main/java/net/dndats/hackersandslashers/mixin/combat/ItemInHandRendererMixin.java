@@ -388,7 +388,7 @@ public class ItemInHandRendererMixin {
 
                 // Trail uses blade-only positions (or generated dynamic line if detached)
                 Float thickness = hitboxData != null ? hitboxData.getTrailThickness() : null;
-                TrailSystem.recordPoint(entity.getId(), effectiveTrailStart, effectiveTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride, thickness, attackShape, isCameraSpace);
+                TrailSystem.recordPoint(entity.getId(), effectiveTrailStart, effectiveTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride, thickness, attackShape, isCameraSpace, analysis.colorProfile);
                 
                 // Hitbox uses full weapon positions
                 if (entity == Minecraft.getInstance().player) {

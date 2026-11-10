@@ -114,7 +114,6 @@ public class ComboManager {
     public static void handleInput(InputEvent.MouseButton.Pre event) {
         if (ClientUtils.getClientPlayer() == null || ClientUtils.hasScreen()) return;
         ClientCombatState state = getState(ClientUtils.getClientPlayer());
-        SpamTracker.trackAction("ATTACK");
 
         if (event.getButton() == 0) {
             if (ClientUtils.getClientPlayer().hasEffect(ModMobEffects.STAGGER)) {
@@ -128,6 +127,7 @@ public class ComboManager {
             if (!ItemHelper.isHoldingCombatItem(ClientUtils.getClientPlayer())) return;
 
             if (event.getAction() == GLFW.GLFW_PRESS) {
+                SpamTracker.trackAction("ATTACK");
                 boolean isStrictlyWeapon = isStrictlyWeapon(ClientUtils.getClientPlayer().getMainHandItem());
                 HitResult hit = Minecraft.getInstance().hitResult;
                 boolean aimingAtBlock = hit != null && hit.getType() == HitResult.Type.BLOCK;
@@ -1643,6 +1643,7 @@ public class ComboManager {
             state.pressStartTick = savedPressTick != -1 ? savedPressTick : player.tickCount;
         }
         if (state.currentMoveId != null || state.attackSlowdownTicks > 0) {
+            SpamTracker.trackFeint();
             Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
             BladeTracker.forceStopAttack();
             state.currentMoveId = null;

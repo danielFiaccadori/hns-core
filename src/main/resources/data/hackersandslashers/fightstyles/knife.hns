@@ -2,8 +2,8 @@ fightstyle {
 
     stances {
             onIdle {
-                third_person = "hackersandslashers:hns_dagger_idle"
-                first_person = "hackersandslashers:hns_dagger_idle_fp"
+                third_person = "hackersandslashers:hns_knife_idle"
+                first_person = "hackersandslashers:hns_knife_idle_fp"
             }
             onSprint = "hackersandslashers:hns_dagger_sprint"
             onDash = "hackersandslashers:one_handed_dash"
@@ -140,11 +140,11 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_dagger_stab"
-                            hitType = "SLAM"
+                            attack = "hackersandslashers:hnsattack_knife_stab"
+                            hitType = "ON_HIT"
                             charge_animation {
-                                third_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge"
-                                first_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
+                                third_person = "hackersandslashers:hns_knife_power_attack_charge"
+                                first_person = "hackersandslashers:hns_knife_power_attack_charge_fp"
                             }
                             used_hand = "RIGHT"
                             damage_multiplier = 2
@@ -181,11 +181,11 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_dagger_stab"
-                            hitType = "SLAM"
+                            attack = "hackersandslashers:hnsattack_knife_stab"
+                            hitType = "ON_HIT"
                             charge_animation {
-                                third_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge"
-                                first_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
+                                third_person = "hackersandslashers:hns_knife_power_attack_charge"
+                                first_person = "hackersandslashers:hns_knife_power_attack_charge_fp"
                             }
                             used_hand = "RIGHT"
                             damage_multiplier = 2
@@ -222,11 +222,11 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_dagger_stab"
-                            hitType = "SLAM"
+                            attack = "hackersandslashers:hnsattack_knife_stab"
+                            hitType = "ON_HIT"
                             charge_animation {
-                                third_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge"
-                                first_person = "hackersandslashers:hns_one_handed2_dagger_power_attack_charge_fp"
+                                third_person = "hackersandslashers:hns_knife_power_attack_charge"
+                                first_person = "hackersandslashers:hns_knife_power_attack_charge_fp"
                             }
                             used_hand = "RIGHT"
                             damage_multiplier = 2
@@ -263,11 +263,11 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_dagger_stab"
-                            hitType = "SLAM"
+                            attack = "hackersandslashers:hnsattack_knife_stab"
+                            hitType = "ON_HIT"
                             charge_animation {
-                                third_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge"
-                                first_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
+                                third_person = "hackersandslashers:hns_knife_power_attack_charge"
+                                first_person = "hackersandslashers:hns_knife_power_attack_charge_fp"
                             }
                             used_hand = "RIGHT"
                             damage_multiplier = 2
@@ -302,16 +302,16 @@ fightstyle {
                     {
                         attack = "hackersandslashers:hnsattack_knife_rightswing1"
                         hitType = "SLASH"
-                        used_hand = "LEFT"
+                        used_hand = "RIGHT"
                         damage_multiplier = "2"
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_double_dagger_stab"
-                            hitType = "SLAM"
+                            attack = "hackersandslashers:hnsattack_double_knife_stab"
+                            hitType = "ON_HIT"
                             charge_animation {
-                                third_person = "hackersandslashers:hns_dagger_power_attack_charge"
-                                first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"
+                                third_person = "hackersandslashers:hns_double_knife_power_attack_charge"
+                                first_person = "hackersandslashers:hns_double_knife_power_attack_charge_fp"
                             }
                             used_hand = "BOTH"
                             damage_multiplier = 3
@@ -329,13 +329,6 @@ fightstyle {
                                         intervalTicks = 19
                                     }
                                 }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.2]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = false
-                                    }
-                                }
                             }
                         }
                         sounds {
@@ -349,18 +342,18 @@ fightstyle {
                         }
                     }
                     {
-                        attack = "hackersandslashers:hnsattack_knife_leftswing1"
+                        attack = "hackersandslashers:hnsattack_knife_rightswing1"
                         hitType = "SLASH"
                         used_hand = "LEFT"
                         damage_multiplier = "0.75"
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_double_dagger_stab"
-                            hitType = "SLAM"
+                            attack = "hackersandslashers:hnsattack_double_knife_stab"
+                            hitType = "ON_HIT"
                             charge_animation {
-                                third_person = "hackersandslashers:hns_dagger_power_attack_charge"
-                                first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"
+                                third_person = "hackersandslashers:hns_double_knife_power_attack_charge"
+                                first_person = "hackersandslashers:hns_double_knife_power_attack_charge_fp"
                             }
                             used_hand = "BOTH"
                             damage_multiplier = 3
@@ -376,62 +369,6 @@ fightstyle {
                                         envelopment = "hackersandslashers:charge_glint"
                                         durationTicks = 19
                                         intervalTicks = 19
-                                    }
-                                }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.2]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = false
-                                    }
-                                }
-                            }
-                        }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
-                    {
-                        attack = "hackersandslashers:hnsattack_knife_rightswing2"
-                        hitType = "SLASH"
-                        used_hand = "RIGHT"
-                        damage_multiplier = "0.75"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        onPowerAttack {
-                            energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_double_dagger_stab"
-                            hitType = "SLAM"
-                            charge_animation {
-                                third_person = "hackersandslashers:hns_dagger_power_attack_charge"
-                                first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"
-                            }
-                            used_hand = "BOTH"
-                            damage_multiplier = 3
-                            attackMovespeedReduction {
-                                preAttack = 0.0
-                                duringAttack = 0.9
-                                postAttack = 0.0
-                            }
-                            trailParticle = "hackersandslashers:trail_slash"
-                            events {
-                                onCharging {
-                                    applyEnvelopment {
-                                        envelopment = "hackersandslashers:charge_glint"
-                                        durationTicks = 19
-                                        intervalTicks = 19
-                                    }
-                                }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.2]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = false
                                     }
                                 }
                             }
@@ -454,11 +391,11 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_double_dagger_stab"
-                            hitType = "SLAM"
+                            attack = "hackersandslashers:hnsattack_double_knife_stab"
+                            hitType = "ON_HIT"
                             charge_animation {
-                                third_person = "hackersandslashers:hns_dagger_power_attack_charge"
-                                first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"
+                                third_person = "hackersandslashers:hns_double_knife_power_attack_charge"
+                                first_person = "hackersandslashers:hns_double_knife_power_attack_charge_fp"
                             }
                             used_hand = "BOTH"
                             damage_multiplier = 3
@@ -476,11 +413,46 @@ fightstyle {
                                         intervalTicks = 19
                                     }
                                 }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.2]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = false
+                            }
+                        }
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                    {
+                        attack = "hackersandslashers:hnsattack_knife_leftswing2"
+                        hitType = "SLASH"
+                        used_hand = "LEFT"
+                        damage_multiplier = "0.75"
+                        trailParticle = "hackersandslashers:trail_slash"
+                        onPowerAttack {
+                            energyCost = 2.0
+                            attack = "hackersandslashers:hnsattack_double_knife_stab"
+                            hitType = "ON_HIT"
+                            charge_animation {
+                                third_person = "hackersandslashers:hns_double_knife_power_attack_charge"
+                                first_person = "hackersandslashers:hns_double_knife_power_attack_charge_fp"
+                            }
+                            used_hand = "BOTH"
+                            damage_multiplier = 3
+                            attackMovespeedReduction {
+                                preAttack = 0.0
+                                duringAttack = 0.9
+                                postAttack = 0.0
+                            }
+                            trailParticle = "hackersandslashers:trail_slash"
+                            events {
+                                onCharging {
+                                    applyEnvelopment {
+                                        envelopment = "hackersandslashers:charge_glint"
+                                        durationTicks = 19
+                                        intervalTicks = 19
                                     }
                                 }
                             }

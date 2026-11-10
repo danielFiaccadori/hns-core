@@ -532,10 +532,10 @@ public class TrailRenderingHelper {
             float g2 = TrailSystem.calculateGradientCoord(1.0f, 0.0f, rot);
             float g3 = TrailSystem.calculateGradientCoord(0.0f, 0.0f, rot);
 
-            int c0 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g0, instance.weaponColor);
-            int c1 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g1, instance.weaponColor);
-            int c2 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g2, instance.weaponColor);
-            int c3 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g3, instance.weaponColor);
+            int c0 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g0, instance.weaponColor, instance.colorProfile, 1.0f);
+            int c1 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g1, instance.weaponColor, instance.colorProfile, 1.0f);
+            int c2 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g2, instance.weaponColor, instance.colorProfile, 0.0f);
+            int c3 = TrailSystem.sampleAnimatedColor(layer.color(), agePercent, g3, instance.weaponColor, instance.colorProfile, 0.0f);
 
             float r0 = ((c0 >> 16) & 0xFF) / 255.0f;
             float g_0 = ((c0 >> 8) & 0xFF) / 255.0f;

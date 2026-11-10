@@ -138,6 +138,7 @@ public class DynamicMotionTrailManager {
             }
 
             Vector3f relPivot = new Vector3f(worldTrailStart).sub(smoothOrigin);
+            WeaponAnalyzerCache.WeaponAnalysis weaponAnalysis = WeaponAnalyzerCache.getAnalysis(stack);
 
             TrailSystem.recordGenericPoint(
                     entity.getId(),
@@ -156,7 +157,9 @@ public class DynamicMotionTrailManager {
                     relPivot,
                     analysis.spinRatio(),
                     state.smoothedAlpha,
-                    true
+                    true,
+                    false,
+                    weaponAnalysis.colorProfile
             );
 
             state.hasActiveMotionTrail = true;

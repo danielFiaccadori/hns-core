@@ -256,9 +256,35 @@ public class TrailSystem {
      * @return The interpolated ARGB color integer.
      */
     public static int sampleAnimatedColor(TrailColor root, float agePercent, float gradientCoord, int weaponColor) {
-        if (root == null) return weaponColor;
+        return sampleAnimatedColor(root, agePercent, gradientCoord, weaponColor, null, 0.5f);
+    }
+
+    public static int sampleAnimatedColor(TrailColor root, float agePercent, float gradientCoord, int weaponColor, WeaponAnalyzerCache.BladeColorProfile colorProfile) {
+        return sampleAnimatedColor(root, agePercent, gradientCoord, weaponColor, colorProfile, 0.5f);
+    }
+
+    /**
+     * Samples an animated gradient color with support for multi-stop gradients, weapon color profiles,
+     * position along blade width (bladeV), and HSL color modifiers.
+     *
+     * @param root The root gradient definition.
+     * @param agePercent Normalized age progression from 0.0 to 1.0.
+     * @param gradientCoord Gradient coordinate along rotation vector from 0.0 to 1.0.
+     * @param weaponColor Weapon tint color fallback.
+     * @param colorProfile Auto-detected weapon blade color gradient profile.
+     * @param bladeV Ribbon V coordinate across blade width (1.0 = base, 0.0 = tip).
+     * @return The interpolated ARGB color integer.
+     */
+    public static int sampleAnimatedColor(TrailColor root, float agePercent, float gradientCoord, int weaponColor, WeaponAnalyzerCache.BladeColorProfile colorProfile, float bladeV) {
+        if (root == null) {
+            float bladePos = Mth.clamp(1.0f - bladeV, 0.0f, 1.0f);
+            if (colorProfile != null && colorProfile.colors != null && !colorProfile.colors.isEmpty()) {
+                return sampleColor(colorProfile.colors, bladePos, weaponColor, colorProfile.positions);
+            }
+            return weaponColor;
+        }
         if (root.getNext() == null) {
-            return sampleColor(root.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, root.getPositions());
+            return sampleEvaluatedColor(root, gradientCoord, weaponColor, colorProfile, bladeV);
         }
 
         TrailColor prev = root;
@@ -270,20 +296,112 @@ public class TrailSystem {
         }
 
         if (next == null || prev.getTime() == null || next.getTime() == null) {
-            return sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, prev.getPositions());
+            return sampleEvaluatedColor(prev, gradientCoord, weaponColor, colorProfile, bladeV);
         }
 
         if (agePercent <= prev.getTime()) {
-            return sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, prev.getPositions());
+            return sampleEvaluatedColor(prev, gradientCoord, weaponColor, colorProfile, bladeV);
         }
 
         float range = next.getTime() - prev.getTime();
         float t = (range > 0) ? (agePercent - prev.getTime()) / range : 1.0f;
 
-        int colorPrev = sampleColor(prev.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, prev.getPositions());
-        int colorNext = sampleColor(next.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, next.getPositions());
+        int colorPrev = sampleEvaluatedColor(prev, gradientCoord, weaponColor, colorProfile, bladeV);
+        int colorNext = sampleEvaluatedColor(next, gradientCoord, weaponColor, colorProfile, bladeV);
 
         return interpolateColor(colorPrev, colorNext, t);
+    }
+
+    private static int sampleEvaluatedColor(TrailColor node, float gradientCoord, int weaponColor, WeaponAnalyzerCache.BladeColorProfile colorProfile, float bladeV) {
+        float bladePos = Mth.clamp(1.0f - bladeV, 0.0f, 1.0f);
+        int bladeColor = (colorProfile != null && colorProfile.colors != null && !colorProfile.colors.isEmpty())
+                ? sampleColor(colorProfile.colors, bladePos, weaponColor, colorProfile.positions)
+                : weaponColor;
+
+        if (node == null) {
+            return bladeColor;
+        }
+
+        List<Integer> rawColors = node.getColors();
+        boolean isDynamicBase = rawColors == null || rawColors.isEmpty() || (rawColors.size() == 1 && rawColors.get(0) == -1);
+
+        if (node.getColorModifier() != null && node.getColorModifier().modifiers != null && !node.getColorModifier().modifiers.isEmpty()) {
+            float[] mod = sampleModifier(node.getColorModifier(), node.getPositions(), gradientCoord);
+            int baseTarget = isDynamicBase ? bladeColor : sampleColor(node.getColors(), gradientCoord, weaponColor, node.getPositions());
+            return applyColorModifier(baseTarget, node.getColorModifier().type, mod);
+        }
+
+        if (isDynamicBase) {
+            return bladeColor;
+        }
+
+        return sampleColor(node.getEvaluatedColors(weaponColor), gradientCoord, weaponColor, node.getPositions());
+    }
+
+    public static float[] sampleModifier(TrailColor.ColorModifier colorModifier, List<Float> positions, float g) {
+        if (colorModifier == null || colorModifier.modifiers == null || colorModifier.modifiers.isEmpty()) {
+            return new float[]{1.0f, 1.0f, 1.0f};
+        }
+        List<float[]> mods = colorModifier.modifiers;
+        if (mods.size() == 1) {
+            return mods.get(0);
+        }
+
+        float clampedG = Mth.clamp(g, 0.0f, 1.0f);
+        if (positions != null && positions.size() == mods.size()) {
+            if (clampedG <= positions.get(0)) {
+                return mods.get(0);
+            }
+            if (clampedG >= positions.get(positions.size() - 1)) {
+                return mods.get(positions.size() - 1);
+            }
+            for (int i = 0; i < positions.size() - 1; i++) {
+                float p1 = positions.get(i);
+                float p2 = positions.get(i + 1);
+                if (clampedG >= p1 && clampedG <= p2) {
+                    float range = p2 - p1;
+                    float t = range > 0.00001f ? (clampedG - p1) / range : 0.0f;
+                    return interpolateModifier(mods.get(i), mods.get(i + 1), t);
+                }
+            }
+        }
+
+        int numSegments = mods.size() - 1;
+        float scaledG = clampedG * numSegments;
+        int idx1 = (int) scaledG;
+        int idx2 = Math.min(idx1 + 1, mods.size() - 1);
+        float t = scaledG - idx1;
+        return interpolateModifier(mods.get(idx1), mods.get(idx2), t);
+    }
+
+    private static float[] interpolateModifier(float[] m1, float[] m2, float t) {
+        float h = m1[0] + (m2[0] - m1[0]) * t;
+        float s = m1[1] + (m2[1] - m1[1]) * t;
+        float l = m1[2] + (m2[2] - m1[2]) * t;
+        return new float[]{h, s, l};
+    }
+
+    public static int applyColorModifier(int baseRgb, String type, float[] mod) {
+        if ("HSL".equalsIgnoreCase(type)) {
+            float[] hsl = TrailColor.rgbToHsl(baseRgb);
+            float h = (hsl[0] * mod[0]) % 1.0f;
+            if (h < 0.0f) h += 1.0f;
+            float s = Math.clamp(hsl[1] * mod[1], 0.0f, 1.0f);
+            float l = Math.clamp(hsl[2] * mod[2], 0.0f, 1.0f);
+            int alpha = (baseRgb >> 24) & 0xFF;
+            if (alpha == 0) alpha = 255;
+            return (alpha << 24) | (TrailColor.hslToRgb(h, s, l) & 0x00FFFFFF);
+        } else {
+            float r = ((baseRgb >> 16) & 0xFF) / 255.0f;
+            float g = ((baseRgb >> 8) & 0xFF) / 255.0f;
+            float b = (baseRgb & 0xFF) / 255.0f;
+            int ir = Math.clamp((int)(r * mod[0] * 255.0f), 0, 255);
+            int ig = Math.clamp((int)(g * mod[1] * 255.0f), 0, 255);
+            int ib = Math.clamp((int)(b * mod[2] * 255.0f), 0, 255);
+            int alpha = (baseRgb >> 24) & 0xFF;
+            if (alpha == 0) alpha = 255;
+            return (alpha << 24) | (ir << 16) | (ig << 8) | ib;
+        }
     }
 
     private static int interpolateColor(int c1, int c2, float t) {
@@ -318,6 +436,7 @@ public class TrailSystem {
     public static class TrailInstance {
         public final Deque<TrailPoint> points = new ArrayDeque<>();
         public final int color; // The base weapon color used for logic
+        public final WeaponAnalyzerCache.BladeColorProfile colorProfile;
         public final boolean isMirrored;
         public final boolean isLeftHand;
         public long startTime;
@@ -334,12 +453,9 @@ public class TrailSystem {
         public boolean isMotionTrail = false; // Whether this trail is a non-attack dynamic motion/spin trail
         public boolean isCameraSpace = false; // When true, trail is rendered directly in Camera/View Space (screen-locked)
 
-        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, TrailUvMode uvMode, float expectedArcLength) {
-            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, hitType, uvMode, expectedArcLength, false);
-        }
-
-        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, TrailUvMode uvMode, float expectedArcLength, boolean isMotionTrail) {
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, TrailUvMode uvMode, float expectedArcLength, boolean isMotionTrail, WeaponAnalyzerCache.BladeColorProfile colorProfile) {
             this.color = color;
+            this.colorProfile = colorProfile != null ? colorProfile : WeaponAnalyzerCache.BladeColorProfile.single(color);
             this.isMirrored = isMirrored;
             this.isLeftHand = isLeftHand;
             this.startTime = startTime;
@@ -354,12 +470,20 @@ public class TrailSystem {
             this.isMotionTrail = isMotionTrail;
         }
 
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, TrailUvMode uvMode, float expectedArcLength) {
+            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, hitType, uvMode, expectedArcLength, false, null);
+        }
+
+        public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, TrailUvMode uvMode, float expectedArcLength, boolean isMotionTrail) {
+            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, hitType, uvMode, expectedArcLength, isMotionTrail, null);
+        }
+
         public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType) {
-            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, hitType, TrailUvMode.ARC_PROGRESS, 3.0f, false);
+            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, hitType, TrailUvMode.ARC_PROGRESS, 3.0f, false, null);
         }
 
         public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness) {
-            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, HitType.SLASH, TrailUvMode.ARC_PROGRESS, 3.0f, false);
+            this(color, isMirrored, isLeftHand, startTime, lifetime, layers, thicknessLayers, trailOverride, thickness, HitType.SLASH, TrailUvMode.ARC_PROGRESS, 3.0f, false, null);
         }
     }
 
@@ -371,7 +495,7 @@ public class TrailSystem {
         for (int i = instances.size() - 1; i >= 0; i--) {
             TrailInstance inst = instances.get(i);
             if (inst.isLeftHand == isLeftHand) {
-                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.thicknessLayers != null ? new ArrayList<>(inst.thicknessLayers) : new ArrayList<>(), inst.trailOverride, inst.thickness, inst.hitType, inst.uvMode, inst.expectedArcLength, inst.isMotionTrail);
+                TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.thicknessLayers != null ? new ArrayList<>(inst.thicknessLayers) : new ArrayList<>(), inst.trailOverride, inst.thickness, inst.hitType, inst.uvMode, inst.expectedArcLength, inst.isMotionTrail, inst.colorProfile);
                 clone.isCameraSpace = inst.isCameraSpace;
                 clone.totalAccumulatedDistance = inst.totalAccumulatedDistance;
                 for (TrailPoint p : inst.points) {
@@ -475,11 +599,12 @@ public class TrailSystem {
         public final long lifetime;
         public final List<LayerState> layers;
         public final int weaponColor;
+        public final WeaponAnalyzerCache.BladeColorProfile colorProfile;
         public final boolean isLeftHand;
         public final WeaponTrailOverride trailOverride;
         public final int entityId;
 
-        public ThrustTrailInstance(Vector3f base, Vector3f tip, float radius, long startTime, long lifetime, List<LayerState> layers, int weaponColor, boolean isLeftHand, WeaponTrailOverride trailOverride, int entityId) {
+        public ThrustTrailInstance(Vector3f base, Vector3f tip, float radius, long startTime, long lifetime, List<LayerState> layers, int weaponColor, boolean isLeftHand, WeaponTrailOverride trailOverride, int entityId, WeaponAnalyzerCache.BladeColorProfile colorProfile) {
             this.base = base;
             this.tip = tip;
             this.radius = radius;
@@ -487,10 +612,15 @@ public class TrailSystem {
             this.lifetime = lifetime;
             this.layers = layers;
             this.weaponColor = weaponColor;
+            this.colorProfile = colorProfile != null ? colorProfile : WeaponAnalyzerCache.BladeColorProfile.single(weaponColor);
             this.isLeftHand = isLeftHand;
             this.trailOverride = trailOverride;
             this.entityId = entityId;
             this.isAttached = true;
+        }
+
+        public ThrustTrailInstance(Vector3f base, Vector3f tip, float radius, long startTime, long lifetime, List<LayerState> layers, int weaponColor, boolean isLeftHand, WeaponTrailOverride trailOverride, int entityId) {
+            this(base, tip, radius, startTime, lifetime, layers, weaponColor, isLeftHand, trailOverride, entityId, null);
         }
 
         public boolean isAttached;
@@ -556,15 +686,18 @@ public class TrailSystem {
         if (layerStates.isEmpty()) return;
 
         int weaponColor = 0xFFFFFF;
+        WeaponAnalyzerCache.BladeColorProfile colorProfile = null;
         if (attackItem != null && !attackItem.isEmpty()) {
-            weaponColor = WeaponAnalyzerCache.getAnalysis(attackItem).color;
+            WeaponAnalyzerCache.WeaponAnalysis analysis = WeaponAnalyzerCache.getAnalysis(attackItem);
+            weaponColor = analysis.color;
+            colorProfile = analysis.colorProfile;
         }
         long lifetime = 300L;
         if (trailOverride.duration != null && trailOverride.duration > 0) {
             lifetime = (long) (lifetime * trailOverride.duration);
         }
 
-        thrustTrails.add(new ThrustTrailInstance(new Vector3f(base), new Vector3f(tip), capsuleRadius, now, lifetime, layerStates, weaponColor, isLeftHand, trailOverride, entityId));
+        thrustTrails.add(new ThrustTrailInstance(new Vector3f(base), new Vector3f(tip), capsuleRadius, now, lifetime, layerStates, weaponColor, isLeftHand, trailOverride, entityId, colorProfile));
     }
 
     public static void updateThrustTrail(int entityId, Vector3f newBase, Vector3f newTip, float newRadius, boolean isLeftHand) {
@@ -1297,7 +1430,14 @@ public class TrailSystem {
      * Records a weapon trail segment between the blade base and tip, with optional camera-space locking.
      */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, boolean isCameraSpace) {
-        recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, null, 0.0f, -1.0f, null, null, 1.0f, false, isCameraSpace);
+        recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, isCameraSpace, null);
+    }
+
+    /**
+     * Records a weapon trail segment between the blade base and tip, with color profile and optional camera-space locking.
+     */
+    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, boolean isCameraSpace, WeaponAnalyzerCache.BladeColorProfile colorProfile) {
+        recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, null, 0.0f, -1.0f, null, null, 1.0f, false, isCameraSpace, colorProfile);
     }
 
     /**
@@ -1465,6 +1605,35 @@ public class TrailSystem {
             boolean isMotionTrail,
             boolean isCameraSpace
     ) {
+        recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, customOrigin, customYaw, customEyeHeight, customPivot, spinBlend, pointAlpha, isMotionTrail, isCameraSpace, null);
+    }
+
+    /**
+     * Records a generic weapon trail segment with customizable rotation pivot,
+     * adaptive spin/linear interpolation blending, dynamic point opacity, motion trail separation,
+     * color profile, and optional camera-space locking.
+     */
+    public static void recordGenericPoint(
+            int entityId,
+            Vector3f baseWorldPos,
+            Vector3f tipWorldPos,
+            int weaponColor,
+            boolean isMirrored,
+            boolean isLeftHand,
+            long lifetimeMs,
+            WeaponTrailOverride trailOverride,
+            Float thickness,
+            HitType hitType,
+            Vector3f customOrigin,
+            float customYaw,
+            float customEyeHeight,
+            Vector3f customPivot,
+            Float spinBlend,
+            float pointAlpha,
+            boolean isMotionTrail,
+            boolean isCameraSpace,
+            WeaponAnalyzerCache.BladeColorProfile colorProfile
+    ) {
         String key = entityId + "_" + isLeftHand;
         int lastFrame = lastRecordFrame.getOrDefault(key, -1);
         if (lastFrame == currentRenderFrame) {
@@ -1599,7 +1768,7 @@ public class TrailSystem {
             Float customRefLength = def != null ? def.getReferenceLength() : null;
             float initialExpectedArc = customRefLength != null ? customRefLength : Math.max(2.5f, defaultArcLength);
 
-            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, thicknessLayerStates, trailOverride, thickness, resolvedHitType, uvMode, initialExpectedArc, isMotionTrail);
+            currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, thicknessLayerStates, trailOverride, thickness, resolvedHitType, uvMode, initialExpectedArc, isMotionTrail, colorProfile);
             currentInstance.isCameraSpace = isCameraSpace;
             instances.addLast(currentInstance);
         }
@@ -1990,6 +2159,10 @@ public class TrailSystem {
                                     || layerIdx > firstDistortionLayer);
                             float rot = layer.color().getGradientRotation();
                             List<Integer> colors = layer.color().getColors();
+                            boolean isAutoColor = layer.color().getColorModifier() == null && (colors == null || colors.isEmpty() || (colors.size() == 1 && colors.get(0) == -1));
+                            if (isAutoColor && rot == 0.0f) {
+                                rot = 90.0f;
+                            }
                             
                             float g1_base = calculateGradientCoord(u1, vBase, rot);
                             float g1_tip = calculateGradientCoord(u1, vTip, rot);
@@ -2000,22 +2173,22 @@ public class TrailSystem {
                             float agePercent1 = Math.clamp(currentAge1 / currentLayerLifetime, 0.0f, 1.0f);
                             float agePercent2 = Math.clamp(currentAge2 / currentLayerLifetime, 0.0f, 1.0f);
 
-                            int c1_base = sampleAnimatedColor(layer.color(), agePercent1, g1_base, instance.color);
+                            int c1_base = sampleAnimatedColor(layer.color(), agePercent1, g1_base, instance.color, instance.colorProfile, vBase);
                             float r1_base = ((c1_base >> 16) & 0xFF) / 255.0f;
                             float g_c1_base = ((c1_base >> 8) & 0xFF) / 255.0f;
                             float b1_base = (c1_base & 0xFF) / 255.0f;
 
-                            int c1_tip = sampleAnimatedColor(layer.color(), agePercent1, g1_tip, instance.color);
+                            int c1_tip = sampleAnimatedColor(layer.color(), agePercent1, g1_tip, instance.color, instance.colorProfile, vTip);
                             float r1_tip = ((c1_tip >> 16) & 0xFF) / 255.0f;
                             float g_c1_tip = ((c1_tip >> 8) & 0xFF) / 255.0f;
                             float b1_tip = (c1_tip & 0xFF) / 255.0f;
 
-                            int c2_base = sampleAnimatedColor(layer.color(), agePercent2, g2_base, instance.color);
+                            int c2_base = sampleAnimatedColor(layer.color(), agePercent2, g2_base, instance.color, instance.colorProfile, vBase);
                             float r2_base = ((c2_base >> 16) & 0xFF) / 255.0f;
                             float g_c2_base = ((c2_base >> 8) & 0xFF) / 255.0f;
                             float b2_base = (c2_base & 0xFF) / 255.0f;
 
-                            int c2_tip = sampleAnimatedColor(layer.color(), agePercent2, g2_tip, instance.color);
+                            int c2_tip = sampleAnimatedColor(layer.color(), agePercent2, g2_tip, instance.color, instance.colorProfile, vTip);
                             float r2_tip = ((c2_tip >> 16) & 0xFF) / 255.0f;
                             float g_c2_tip = ((c2_tip >> 8) & 0xFF) / 255.0f;
                             float b2_tip = (c2_tip & 0xFF) / 255.0f;
@@ -2183,6 +2356,11 @@ public class TrailSystem {
                         if (thickness > 0.01f && instance.thicknessLayers != null && !instance.thicknessLayers.isEmpty()) {
                             for (LayerState layer : instance.thicknessLayers) {
                                 float rot = layer.color().getGradientRotation();
+                                List<Integer> colors = layer.color().getColors();
+                                boolean isAutoColor = layer.color().getColorModifier() == null && (colors == null || colors.isEmpty() || (colors.size() == 1 && colors.get(0) == -1));
+                                if (isAutoColor && rot == 0.0f) {
+                                    rot = 90.0f;
+                                }
                                 
                                 float g1_tip = calculateGradientCoord(u1, vTip, rot);
                                 float g2_tip = calculateGradientCoord(u2, vTip, rot);
@@ -2191,12 +2369,12 @@ public class TrailSystem {
                                 float agePercent1 = Math.clamp(currentAge1 / currentLayerLifetime, 0.0f, 1.0f);
                                 float agePercent2 = Math.clamp(currentAge2 / currentLayerLifetime, 0.0f, 1.0f);
 
-                                int c1_tip = sampleAnimatedColor(layer.color(), agePercent1, g1_tip, instance.color);
+                                int c1_tip = sampleAnimatedColor(layer.color(), agePercent1, g1_tip, instance.color, instance.colorProfile, vTip);
                                 float r1_tip = ((c1_tip >> 16) & 0xFF) / 255.0f;
                                 float g_c1_tip = ((c1_tip >> 8) & 0xFF) / 255.0f;
                                 float b1_tip = (c1_tip & 0xFF) / 255.0f;
 
-                                int c2_tip = sampleAnimatedColor(layer.color(), agePercent2, g2_tip, instance.color);
+                                int c2_tip = sampleAnimatedColor(layer.color(), agePercent2, g2_tip, instance.color, instance.colorProfile, vTip);
                                 float r2_tip = ((c2_tip >> 16) & 0xFF) / 255.0f;
                                 float g_c2_tip = ((c2_tip >> 8) & 0xFF) / 255.0f;
                                 float b2_tip = (c2_tip & 0xFF) / 255.0f;
