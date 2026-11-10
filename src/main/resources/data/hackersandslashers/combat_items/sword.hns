@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "SWORD"
 
+    applyTo {
+        byKeywords = ["sword", "cutlass", "sabre", "saber"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.5
 

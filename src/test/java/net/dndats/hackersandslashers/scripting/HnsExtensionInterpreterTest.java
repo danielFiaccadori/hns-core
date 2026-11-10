@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.common.data.PlayerScriptData;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
+import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser.HnsParseException;
@@ -602,5 +603,42 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertNotNull(spdMod);
         Assertions.assertEquals(2.5, spdMod.amount);
         Assertions.assertTrue(spdMod.isSet);
+    }
+
+    @Test
+    @DisplayName("Verify that combat_item applyTo block with byIdentifier and byKeywords parses and merges correctly")
+    public void testCombatItemApplyToParsingAndMerging() {
+        String script = """
+                combat_item {
+                    weaponStyle = "DAGGER"
+                    fightstyle = "hackersandslashers:dagger"
+                    applyTo {
+                        byIdentifier = ["minecraft:iron_sword", "#c:daggers"]
+                        byKeywords = ["dagger", "knife", "sai"]
+                    }
+                }
+                """;
+        JsonObject json = HnsExtensionInterpreter.interpret(script, "apply_to_test.hns");
+        CombatItem item = CombatItem.fromJson(json);
+        Assertions.assertNotNull(item);
+        Assertions.assertNotNull(item.byIdentifier);
+        Assertions.assertEquals(2, item.byIdentifier.size());
+        Assertions.assertTrue(item.byIdentifier.contains("minecraft:iron_sword"));
+        Assertions.assertTrue(item.byIdentifier.contains("#c:daggers"));
+        Assertions.assertNotNull(item.byKeywords);
+        Assertions.assertEquals(3, item.byKeywords.size());
+        Assertions.assertTrue(item.byKeywords.contains("dagger"));
+        Assertions.assertTrue(item.byKeywords.contains("knife"));
+        Assertions.assertTrue(item.byKeywords.contains("sai"));
+        // Legacy target property synchronization
+        Assertions.assertEquals(item.byIdentifier, item.target);
+
+        // Test fallback merging
+        CombatItem specificItem = new CombatItem();
+        specificItem.weaponStyle = WeaponStyle.DAGGER;
+        CombatItem merged = specificItem.mergeWith(item);
+        Assertions.assertEquals(item.byIdentifier, merged.byIdentifier);
+        Assertions.assertEquals(item.byKeywords, merged.byKeywords);
+        Assertions.assertEquals(item.target, merged.target);
     }
 }

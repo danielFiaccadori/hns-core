@@ -15,6 +15,18 @@ import net.minecraft.world.phys.Vec3;
 public class CombatHelper {
 
     /**
+     * Checks if the player is currently executing an active combat attack move on the client.
+     *
+     * @param player The target player.
+     * @return True if a combat attack move is currently executing.
+     */
+    public static boolean isAttacking(Player player) {
+        if (player == null || !player.level().isClientSide()) return false;
+        ClientCombatState state = ComboManager.getState(player);
+        return state != null && state.currentMoveId != null;
+    }
+
+    /**
      * Evaluates if the player is currently in the startup phase (windup/anticipation) of an attack.
      * During this phase, attacks can be feinted or canceled into defensive maneuvers.
      *

@@ -9,7 +9,9 @@ combat_item {
 
     parryParticle = "hackersandslashers:trail_parry"
 
-    target = ["irons_spellbooks:pyrium_staff"]
+    applyTo {
+        byIdentifier = ["irons_spellbooks:pyrium_staff"]
+    }
 
     handling {
         weight = 0.5

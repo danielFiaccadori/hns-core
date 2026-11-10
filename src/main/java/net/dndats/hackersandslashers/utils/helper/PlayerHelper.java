@@ -406,8 +406,15 @@ public class PlayerHelper {
 
     // Setters
 
+    /**
+     * Aligns the player's body rotation axis and previous body rotation to the head rotation axis,
+     * eliminating tick delay and ensuring smooth, jitter-free combat facing.
+     *
+     * @param player The target player entity.
+     */
     public static void alignPlayerAxis(Player player) {
         player.setYBodyRot(player.getYHeadRot());
+        player.yBodyRotO = player.yHeadRotO;
     }
 
     // Modifiers

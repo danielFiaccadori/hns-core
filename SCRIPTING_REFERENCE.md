@@ -302,7 +302,8 @@ Located at `data/<namespace>/combat_items/<name>.hns`. Defines the base archetyp
 | `itemCategory` | `ItemCategory` | Item gameplay type: `WEAPON`, `WEAPON_TOOL`, or `TOOL`. | `WEAPON` |
 | `weaponStyle` | `WeaponStyle` | Combat archetype: `DAGGER`, `SWORD`, `GREATSWORD`, `KATANA`, `RAPIER`, `SPEAR`, `HALBERD`, `HAMMER`, `AXE`, `SCYTHE`, `GLOVES`, `UNKNOWN`. | `SWORD` |
 | `handedness` | `WeaponHandedness` | Equipment requirement: `ONE_HANDED` or `TWO_HANDED`. | `ONE_HANDED` |
-| `target` | `List<String>` | List of item registry IDs (`minecraft:iron_sword`) or tags (`#c:swords`) that this script applies to. | Optional / empty |
+| `applyTo` | `Object` | Weapon targeting specification containing `byIdentifier` and/or `byKeywords` (see table below). | `{}` |
+| `target` | `List<String>` | *(Legacy alias for `applyTo.byIdentifier`)* List of item registry IDs (`minecraft:iron_sword`) or tags (`#c:swords`). | Optional / empty |
 | `weaponDisplayIcon` | `String` | Resource path to the icon displayed in the combat GUI. | `"hackersandslashers:textures/gui/icons/sword.png"` |
 | `attackSound` | `String` | Global fallback swing sound if an attack step does not define one. | `"hackersandslashers:base_whoosh"` |
 | `scale_override` | `Float` or `[x, y, z]` | Scale multiplier applied to the weapon model in-game. | `1.0` or `[1.0, 1.0, 1.0]` |
@@ -326,6 +327,22 @@ Located at `data/<namespace>/combat_items/<name>.hns`. Defines the base archetyp
 | `attackRange` | `Float` | `> 0.0` | Reach distance in blocks for melee targeting (e.g. `3.0`). |
 | `lethality` | `Float` | `>= 0.0` | Flat armor reduction value applied during damage calculation. |
 | `bashKnockbackMultiplier` | `Float` | `>= 0.0` | Multiplier for knockback strength applied during shield/weapon bash. |
+
+#### `applyTo` Object
+
+Targeting block defining which items receive the combat item configuration.
+
+| Parameter | Type | Description | Example |
+|---|---|---|---|
+| `byIdentifier` | `List<String>` | Explicit item registry IDs (e.g., `"minecraft:iron_sword"`) or NeoForge/c item tags prefixed with `#` (e.g., `"#c:daggers"`). | `["minecraft:iron_sword", "#irons_spellbooks:staff"]` |
+| `byKeywords` | `List<String>` | Heuristic keyword list matched against item registry names (longest keyword match wins). | `["dagger", "knife", "sai", "sickle", "shiv"]` |
+
+```hns
+applyTo {
+    byIdentifier = ["minecraft:iron_sword", "#c:swords"]
+    byKeywords = ["sword", "cutlass", "sabre"]
+}
+```
 
 ---
 

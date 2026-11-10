@@ -3,6 +3,11 @@ combat_item {
 
     weaponStyle = "GREATSWORD"
 
+    applyTo {
+        byIdentifier = ["irons_spellbooks:spellbreaker", "irons_spellbooks:boreal_blade"]
+        byKeywords = ["claymore", "greatsword", "great_sword", "flamberge", "broadsword", "broad_sword", "zweihander"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.2
         "generic.attack_speed" {

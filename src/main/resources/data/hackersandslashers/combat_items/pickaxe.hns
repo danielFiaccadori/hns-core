@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "PICKAXE"
 
+    applyTo {
+        byKeywords = ["pickaxe", "pick_axe"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.4
 

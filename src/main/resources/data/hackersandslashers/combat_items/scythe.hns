@@ -3,6 +3,11 @@ combat_item {
 
     weaponStyle = "SCYTHE"
 
+    applyTo {
+        byIdentifier = ["irons_spellbooks:hellrazor"]
+        byKeywords = ["scythe"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.6
 

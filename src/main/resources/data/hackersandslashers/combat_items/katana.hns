@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "KATANA"
 
+    applyTo {
+        byKeywords = ["katana", "wakizashi", "tanto"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.8
 

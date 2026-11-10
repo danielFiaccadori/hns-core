@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "GLAIVE"
 
+    applyTo {
+        byKeywords = ["glaive"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.25
         "generic.attack_speed" {

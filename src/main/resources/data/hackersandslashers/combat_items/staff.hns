@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "STAFF"
 
+    applyTo {
+        byKeywords = ["staff", "cane"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.3
 

@@ -1,0 +1,45 @@
+combat_item {
+    fightstyle = "hackersandslashers:knife"
+
+    weaponStyle = "DAGGER"
+
+    applyTo {
+        byKeywords = ["knife"]
+    }
+
+    parryParticle = "hackersandslashers:trail_parry"
+
+    attributes {
+        "hackersandslashers:lethality" = 2.0
+        "hackersandslashers:critical_multiplier" = 2.0
+        "generic.attack_speed" {
+            amount = 2.0
+            operation = "set"
+        }
+    }
+
+    handling {
+        weight = 0.5
+        weapon_inertia_tilt = 2
+        hand_inertia_tilt = 0.1
+        momentum_speed = 0.5
+        sway_amplitude = 0.2
+        sway_speed = 1
+        crouch_drop = -2.0
+    }
+
+    scale_override = 0.9
+
+    hitboxData {
+        hitboxStart = [0.0, 0.0, 0.0]
+        hitboxEnd = [0.0, 1, 0.0]
+        visuals {
+            trailStart = [0.0, 0.0, 0.0]
+            trailEnd = [0.0, 1, 0.0]
+        }
+    }
+
+    handedness = "ONE_HANDED"
+
+    itemCategory = "WEAPON"
+}

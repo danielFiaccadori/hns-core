@@ -98,10 +98,10 @@ import net.minecraft.world.level.LevelAccessor;
 
 import net.neoforged.fml.loading.FMLEnvironment;
 
-import java.util.Objects;
-
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ItemHelper {
@@ -284,78 +284,79 @@ public class ItemHelper {
 
         CombatItem specific = CombatItemLoader.INSTANCE.getOverride(id);
 
+        // 1. Exact item ID match in CombatItem byIdentifier / target
         if (specific == null) {
-
             for (CombatItem override : CombatItemLoader.INSTANCE.overrides.values()) {
-
-                if (override.target != null && override.target.contains(id.toString())) {
-
+                List<String> identifiers = override.byIdentifier != null ? override.byIdentifier : override.target;
+                if (identifiers != null && identifiers.contains(id.toString())) {
                     specific = override;
-
                     break;
-
                 }
-
             }
-
         }
 
+        // 2. Tag match in byIdentifier / target (starting with '#')
         if (specific == null) {
+            for (CombatItem override : CombatItemLoader.INSTANCE.overrides.values()) {
+                List<String> identifiers = override.byIdentifier != null ? override.byIdentifier : override.target;
+                if (identifiers != null) {
+                    for (String t : identifiers) {
+                        if (t.startsWith("#")) {
+                            TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(t.substring(1)));
+                            if (stack.is(tagKey)) {
+                                specific = override;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (specific != null) break;
+            }
+        }
+
+        // 3. Keyword matching (longest match wins)
+        if (specific == null) {
+            String regPath = id.getPath().toLowerCase(Locale.ROOT);
+            String[] words = regPath.split("[^a-z0-9]+");
+            CombatItem bestKeywordMatch = null;
+            int longestMatch = 0;
 
             for (CombatItem override : CombatItemLoader.INSTANCE.overrides.values()) {
-
-                if (override.target != null) {
-
-                    for (String t : override.target) {
-
-                        if (t.startsWith("#")) {
-
-                            TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(t.substring(1)));
-
-                            if (stack.is(tagKey)) {
-
-                                specific = override;
-
-                                break;
-
-                            }
-
+                if (override.byKeywords != null) {
+                    for (String kw : override.byKeywords) {
+                        if (matchesKeyword(regPath, words, kw) && kw.length() > longestMatch) {
+                            bestKeywordMatch = override;
+                            longestMatch = kw.length();
                         }
-
                     }
-
                 }
-
-                if (specific != null) break;
-
             }
 
+            if (bestKeywordMatch != null) {
+                specific = bestKeywordMatch;
+            }
         }
 
         if (specific == null && !isMeleeWeapon(stack) && !isRangedWeapon(stack) && !isShield(stack)) {
-
             return null;
-
         }
 
         WeaponStyle style = null;
-
         if (specific != null && specific.weaponStyle != null) {
-
             style = specific.weaponStyle;
-
+        } else if (isRangedWeapon(stack)) {
+            style = WeaponStyle.BOW;
+        } else if (isShield(stack)) {
+            style = WeaponStyle.SHIELD;
         } else {
-
-            style = WeaponStyle.identify(stack);
-
+            style = WeaponStyle.UNKNOWN;
         }
 
         ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
-
         CombatItem defaultItem = CombatItemLoader.INSTANCE.getOverride(styleId);
 
         CombatItem finalStats;
-        if (specific != null && defaultItem != null) {
+        if (specific != null && defaultItem != null && specific != defaultItem) {
             finalStats = specific.mergeWith(defaultItem);
         } else if (specific != null) {
             finalStats = specific;
@@ -537,96 +538,90 @@ public class ItemHelper {
 
     }
 
+    private static boolean matchesKeyword(String regPath, String[] words, String keyword) {
+        String cleanKw = keyword.toLowerCase(Locale.ROOT).trim();
+        if (cleanKw.isEmpty()) return false;
+        if (cleanKw.contains("_") || cleanKw.contains("-")) {
+            return regPath.equals(cleanKw)
+                    || regPath.startsWith(cleanKw + "_")
+                    || regPath.endsWith("_" + cleanKw)
+                    || regPath.contains("_" + cleanKw + "_")
+                    || regPath.startsWith(cleanKw + "-")
+                    || regPath.endsWith("-" + cleanKw)
+                    || regPath.contains("-" + cleanKw + "-");
+        }
+        for (String word : words) {
+            if (word.equals(cleanKw)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean isRangedWeapon(ItemStack item) {
-
         if (item == null || item.isEmpty()) return false;
+        if (item.getItem() instanceof ProjectileWeaponItem) return true;
+
+        CombatItem cached = RESOLVED_SCRIPTS_CACHE.get(item.getItem());
+        if (cached != null && cached.weaponCategory != null) {
+            return cached.weaponCategory.equals(WeaponCategory.RANGED);
+        }
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-
         CombatItem override = CombatItemLoader.INSTANCE.getOverride(id);
-
         if (override != null && override.weaponCategory != null) {
-
             return override.weaponCategory.equals(WeaponCategory.RANGED);
-
-        }
-
-        WeaponStyle style = WeaponStyle.identify(item);
-
-        if (style == WeaponStyle.BOW || style == WeaponStyle.CROSSBOW) {
-
-            return true;
-
-        }
-
-        return item.getItem() instanceof ProjectileWeaponItem;
-
-    }
-
-    public static boolean isShield(ItemStack item) {
-
-        if (item == null || item.isEmpty()) return false;
-
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-
-        CombatItem override = CombatItemLoader.INSTANCE.getOverride(id);
-
-        if (override != null && override.weaponStyle != null) {
-
-            return override.weaponStyle.equals(WeaponStyle.SHIELD);
-
-        }
-
-        return WeaponStyle.identify(item).equals(WeaponStyle.SHIELD) || item.getItem() instanceof ShieldItem;
-
-    }
-
-    public static boolean isMeleeWeapon(ItemStack item) {
-
-        if (item == null || item.isEmpty()) {
-
-            return false;
-
-        }
-
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
-
-        CombatItem override = CombatItemLoader.INSTANCE.getOverride(id);
-
-        if (override != null && override.weaponCategory != null) {
-
-            return override.weaponCategory.equals(WeaponCategory.MELEE);
-
-        }
-
-        WeaponStyle style = WeaponStyle.identify(item);
-
-        if (style != WeaponStyle.UNKNOWN && !style.equals(WeaponStyle.BOW) && !style.equals(WeaponStyle.CROSSBOW) && !style.equals(WeaponStyle.SHIELD)) {
-
-            return true;
-
-        }
-
-        if (getItemCategory(item).equals(ItemCategory.WEAPON) || getItemCategory(item).equals(ItemCategory.WEAPON_TOOL)) {
-
-            return true;
-
-        }
-
-        ItemAttributeModifiers modifiers = item.get(DataComponents.ATTRIBUTE_MODIFIERS);
-
-        if (modifiers != null) {
-
-            return modifiers.modifiers().stream().anyMatch(entry ->
-
-                    entry.attribute().equals(Attributes.ATTACK_SPEED) || entry.attribute().equals(Attributes.ATTACK_DAMAGE)
-
-            );
-
         }
 
         return false;
+    }
 
+    public static boolean isShield(ItemStack item) {
+        if (item == null || item.isEmpty()) return false;
+        if (item.getItem() instanceof ShieldItem) return true;
+
+        CombatItem cached = RESOLVED_SCRIPTS_CACHE.get(item.getItem());
+        if (cached != null && cached.weaponStyle != null) {
+            return cached.weaponStyle.equals(WeaponStyle.SHIELD);
+        }
+
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+        CombatItem override = CombatItemLoader.INSTANCE.getOverride(id);
+        if (override != null && override.weaponStyle != null) {
+            return override.weaponStyle.equals(WeaponStyle.SHIELD);
+        }
+
+        return false;
+    }
+
+    public static boolean isMeleeWeapon(ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return false;
+        }
+
+        CombatItem cached = RESOLVED_SCRIPTS_CACHE.get(item.getItem());
+        if (cached != null && cached.weaponCategory != null) {
+            return cached.weaponCategory.equals(WeaponCategory.MELEE);
+        }
+
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+        CombatItem override = CombatItemLoader.INSTANCE.getOverride(id);
+        if (override != null && override.weaponCategory != null) {
+            return override.weaponCategory.equals(WeaponCategory.MELEE);
+        }
+
+        if (getItemCategory(item).equals(ItemCategory.WEAPON) || getItemCategory(item).equals(ItemCategory.WEAPON_TOOL)) {
+            return true;
+        }
+
+        ItemAttributeModifiers modifiers = item.get(DataComponents.ATTRIBUTE_MODIFIERS);
+        if (modifiers != null) {
+            return modifiers.modifiers().stream().anyMatch(entry ->
+                    entry.attribute().equals(Attributes.ATTACK_SPEED) || entry.attribute().equals(Attributes.ATTACK_DAMAGE)
+            );
+        }
+
+        return false;
     }
 
     public static ItemCategory getItemCategory(ItemStack itemStack) {

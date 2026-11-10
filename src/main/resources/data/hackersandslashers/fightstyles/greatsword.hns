@@ -56,7 +56,7 @@ fightstyle {
             "hackersandslashers:hns_weapon_attack_event" {
                 oneHanded = [
                     {
-                        attack = "hackersandslashers:hnsattack_dual_handed_leftswing"
+                        attack = "hackersandslashers:hnsattack_greatsword_rightswing"
                         hitType = "SLASH"
                         damage_multiplier = "1"
                         haste = "1"
@@ -106,7 +106,7 @@ fightstyle {
                         }
                     }
                     {
-                        attack = "hackersandslashers:hnsattack_dual_handed_rightswing"
+                        attack = "hackersandslashers:hnsattack_greatsword_leftswing"
                         hitType = "SLASH"
                         damage_multiplier = "1"
                         haste = "1"

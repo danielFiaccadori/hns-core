@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "BOW"
 
+    applyTo {
+        byKeywords = ["bow"]
+    }
+
     handedness = "TWO_HANDED"
 
     scale_override = 1.5

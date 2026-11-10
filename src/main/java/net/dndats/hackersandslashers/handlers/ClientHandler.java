@@ -50,6 +50,7 @@ import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.Animator;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.OverlayHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -58,6 +59,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -700,18 +702,30 @@ public class ClientHandler {
         CameraEffects.applyFovEffects(event);
     }
 
+    /**
+     * Intercepts post-tick processing on client-side player entities to maintain
+     * deterministic body axis alignment during attacks and manage flinch/stagger cancellations.
+     *
+     * @param event The entity post-tick event.
+     */
     @SubscribeEvent
     public static void onEntityTickClient(EntityTickEvent.Post event) {
-        if (event.getEntity() instanceof LocalPlayer localPlayer) {
-            if (localPlayer.hasEffect(ModMobEffects.STAGGER) || localPlayer.hasEffect(ModMobEffects.FLINCH)) {
-                var state = ComboManager.getState(localPlayer);
-                if (state.isPowerAttackCharging || state.currentMoveId != null || state.pressStartTick != -1) {
-                    Animator.cancelAnimation(localPlayer, PlayerAnimator.ACTION_LAYER);
-                    Animator.cancelAnimation(localPlayer, PlayerAnimator.ATTACK_LAYER);
-                    BladeTracker.forceStopAttack();
-                    state.resetCharge();
-                    state.currentMoveId = null;
-                    state.attackSlowdownTicks = 0;
+        if (event.getEntity() instanceof AbstractClientPlayer player) {
+            if (CombatHelper.isAttacking(player)) {
+                PlayerHelper.alignPlayerAxis(player);
+            }
+
+            if (player instanceof LocalPlayer localPlayer) {
+                if (localPlayer.hasEffect(ModMobEffects.STAGGER) || localPlayer.hasEffect(ModMobEffects.FLINCH)) {
+                    var state = ComboManager.getState(localPlayer);
+                    if (state.isPowerAttackCharging || state.currentMoveId != null || state.pressStartTick != -1) {
+                        Animator.cancelAnimation(localPlayer, PlayerAnimator.ACTION_LAYER);
+                        Animator.cancelAnimation(localPlayer, PlayerAnimator.ATTACK_LAYER);
+                        BladeTracker.forceStopAttack();
+                        state.resetCharge();
+                        state.currentMoveId = null;
+                        state.attackSlowdownTicks = 0;
+                    }
                 }
             }
         }

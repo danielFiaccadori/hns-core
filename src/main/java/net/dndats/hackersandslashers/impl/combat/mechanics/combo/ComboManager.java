@@ -830,6 +830,7 @@ public class ComboManager {
             }
 
             if (state.currentMoveId != null) {
+                PlayerHelper.alignPlayerAxis(player);
                 boolean wasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
                 state.currentAnimationTimeSeconds += (0.05f * state.currentAttackAnimSpeed);
                 

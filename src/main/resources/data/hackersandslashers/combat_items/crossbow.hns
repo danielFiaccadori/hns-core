@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "CROSSBOW"
 
+    applyTo {
+        byKeywords = ["crossbow"]
+    }
+
     handling {
         weight = 0.5
         weapon_inertia_tilt = 2

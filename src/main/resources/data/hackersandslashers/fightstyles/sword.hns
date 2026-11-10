@@ -201,14 +201,14 @@ fightstyle {
             "hackersandslashers:hns_weapon_attack_event" {
                 oneHanded = [
                     {
-                        attack = "hackersandslashers:hnsattack_one_handed_leftswing"
+                        attack = "hackersandslashers:hnsattack_sword_rightswing"
                         hitType = "SLASH"
                         damage_multiplier = "1.0"
                         haste = "1"
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_one_handed_sword_thrust"
+                            attack = "hackersandslashers:hnsattack_sword_thrust"
                             hitType = "THRUST"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_sword_power_attack_charge"
@@ -250,7 +250,7 @@ fightstyle {
                         }
                     }
                     {
-                        attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                        attack = "hackersandslashers:hnsattack_sword_leftswing"
                         hitType = "SLASH"
                         damage_multiplier = "1.0"
                         knockbackMultiplier = "2.0"
@@ -258,7 +258,7 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_one_handed_sword_thrust"
+                            attack = "hackersandslashers:hnsattack_sword_thrust"
                             hitType = "THRUST"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_sword_power_attack_charge"
@@ -302,7 +302,7 @@ fightstyle {
                 ]
                 dualHanded = [
                     {
-                        attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                        attack = "hackersandslashers:hnsattack_sword_rightswing"
                         hitType = "SLASH"
                         used_hand = "RIGHT"
                         damage_multiplier = "0.75"
@@ -310,7 +310,7 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_one_handed_sword_thrust"
+                            attack = "hackersandslashers:hnsattack_sword_thrust"
                             hitType = "THRUST"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_sword_power_attack_charge"
@@ -352,7 +352,7 @@ fightstyle {
                         }
                     }
                     {
-                        attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                        attack = "hackersandslashers:hnsattack_sword_leftswing"
                         hitType = "SLASH"
                         damage_multiplier = "1"
                         used_hand = "LEFT"
@@ -360,8 +360,8 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_one_handed_strong_rightswing"
-                            hitType = "SLASH"
+                            attack = "hackersandslashers:hnsattack_sword_thrust"
+                            hitType = "THRUST"
                             charge_animation {
                                 third_person = "hackersandslashers:hns_sword_power_attack_charge"
                                 first_person = "hackersandslashers:hns_sword_power_attack_charge_fp"

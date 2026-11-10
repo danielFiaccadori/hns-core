@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "DAGGER"
 
+    applyTo {
+        byKeywords = ["dagger", "sai", "sickle", "shiv"]
+    }
+
     parryParticle = "hackersandslashers:trail_parry"
 
     attributes {

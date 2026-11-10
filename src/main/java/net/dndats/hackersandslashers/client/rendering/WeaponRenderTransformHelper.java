@@ -51,10 +51,11 @@ public class WeaponRenderTransformHelper {
                 // Tip lever ratio: baseline is a standard 1.2m sword
                 float tipLever = Mth.clamp(bladeLength / 1.2f, 0.4f, 2.5f);
                 float weight = handling.weight > 0.0f ? handling.weight : 1.0f;
-                float attackDampen = FirstPersonCameraModifier.isCurrentlyAttacking ? 0.25f : 1.0f;
+                boolean isAttacking = FirstPersonCameraModifier.isCurrentlyAttacking;
+                float attackDampen = isAttacking ? 0.20f : 1.0f;
 
-                // Strafe weapon tilt: opposes lateral movement, intensity scales directly with weapon weight
-                float strafeWeaponTilt = -FirstPersonCameraModifier.currentStrafe * 8.5f * wepInertia * tipLever * weight * attackDampen;
+                // Strafe weapon tilt: opposes lateral movement during idle/movement; eliminated completely during attacks to lock aim to crosshair
+                float strafeWeaponTilt = isAttacking ? 0.0f : (-FirstPersonCameraModifier.currentStrafe * 8.5f * wepInertia * tipLever * weight);
 
                 // Angular inertia tilt: opposes camera movement and strafing, scaled by weapon tip length and weight
                 float tiltYaw = (FirstPersonCameraModifier.currentVelocityYaw * wepInertia * 3.0f * tipLever * weight * attackDampen)

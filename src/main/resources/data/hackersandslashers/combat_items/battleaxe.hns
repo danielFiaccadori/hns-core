@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "BATTLEAXE"
 
+    applyTo {
+        byKeywords = ["battleaxe", "battle_axe", "greataxe", "great_axe"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.2
         "generic.attack_speed" {

@@ -14,9 +14,19 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
+/**
+ * Modifier applied during attack animations to dynamically compensate for torso and leg
+ * rotation relative to camera aim yaw, preventing strafe desynchronization and ensuring
+ * buttery-smooth attack tracking at high frame rates.
+ */
 public class BodyAlignmentModifier extends AbstractModifier {
     private final AbstractClientPlayer player;
 
+    /**
+     * Constructs a new BodyAlignmentModifier for the specified client player.
+     *
+     * @param player The client player instance.
+     */
     public BodyAlignmentModifier(AbstractClientPlayer player) {
         this.player = player;
     }
@@ -26,11 +36,17 @@ public class BodyAlignmentModifier extends AbstractModifier {
         super.setupAnim(state);
     }
 
+    /**
+     * Applies sub-tick yaw compensation to upper body and leg bones during attacks.
+     *
+     * @param bone The current player animation bone.
+     * @return The transformed bone with yaw alignment applied.
+     */
     @Override
     public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
         super.get3DTransform(bone);
 
-        boolean isCombatMode = ItemHelper.isHoldingParryItem(player) && !player.isPassenger();
+        boolean isCombatMode = ItemHelper.isHoldingCombatItem(player) && !player.isPassenger();
 
         if (!isCombatMode)
             return bone;
@@ -53,11 +69,10 @@ public class BodyAlignmentModifier extends AbstractModifier {
         float netHeadYaw = Mth.wrapDegrees(headYaw - bodyYaw);
 
         float netHeadYawRad = (float) Math.toRadians(netHeadYaw);
-        float headPitchRad = (float) Math.toRadians(headPitch);
 
         switch (bone.getName()) {
             case "body" -> {
-
+                bone.setRotY(bone.getRotY() + netHeadYawRad);
             }
 
             case "right_leg", "left_leg" -> {

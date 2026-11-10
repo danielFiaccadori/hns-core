@@ -3,9 +3,12 @@ combat_item {
 
     weaponStyle = "SHOVEL"
 
+    applyTo {
+        byKeywords = ["shovel"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.15
-}
         "generic.attack_speed" {
             amount = 1.0
             operation = "set"

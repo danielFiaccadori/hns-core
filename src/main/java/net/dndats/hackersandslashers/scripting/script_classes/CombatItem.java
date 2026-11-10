@@ -133,8 +133,19 @@ public class CombatItem extends ItemScriptableObject {
     /**
      * Optional list of targets for this override to apply to.
      * Can contain exact item registry names (e.g. "minecraft:iron_sword") or tags (e.g. "#irons_spellbooks:staffs").
+     * Kept for backwards compatibility; maps to {@link #byIdentifier}.
      */
     public List<String> target = null;
+
+    /**
+     * Explicit item identifiers or item tags (starting with '#') that this combat item applies to.
+     */
+    public List<String> byIdentifier = null;
+
+    /**
+     * Auto-detection keywords used to match against item registry names.
+     */
+    public List<String> byKeywords = null;
 
     /**
      * Handedness requirement: {@code ONE_HANDED} or {@code TWO_HANDED}.
@@ -218,7 +229,14 @@ public class CombatItem extends ItemScriptableObject {
         merged.fightstyle = this.fightstyle != null ? this.fightstyle : fallback.fightstyle;
         merged.weaponCategory = this.weaponCategory != null ? this.weaponCategory : fallback.weaponCategory;
         merged.weaponStyle = this.weaponStyle != null ? this.weaponStyle : fallback.weaponStyle;
+        merged.byIdentifier = this.byIdentifier != null ? this.byIdentifier : fallback.byIdentifier;
+        merged.byKeywords = this.byKeywords != null ? this.byKeywords : fallback.byKeywords;
         merged.target = this.target != null ? this.target : fallback.target;
+        if (merged.byIdentifier != null && merged.target == null) {
+            merged.target = merged.byIdentifier;
+        } else if (merged.target != null && merged.byIdentifier == null) {
+            merged.byIdentifier = merged.target;
+        }
         merged.handedness = this.handedness != null ? this.handedness : fallback.handedness;
         merged.weaponDisplayIcon = this.weaponDisplayIcon != null ? this.weaponDisplayIcon : fallback.weaponDisplayIcon;
 
@@ -451,17 +469,61 @@ public class CombatItem extends ItemScriptableObject {
             }
         }
 
+        if (json.has("applyTo") && json.get("applyTo").isJsonObject()) {
+            JsonObject applyToJson = json.getAsJsonObject("applyTo");
+
+            String idKey = applyToJson.has("byIdentifier") ? "byIdentifier"
+                    : (applyToJson.has("byIdentifiers") ? "byIdentifiers" : null);
+            if (idKey != null) {
+                JsonElement elem = applyToJson.get(idKey);
+                List<String> list = new ArrayList<>();
+                if (elem.isJsonArray()) {
+                    for (JsonElement e : elem.getAsJsonArray()) {
+                        list.add(e.getAsString());
+                    }
+                } else if (elem.isJsonPrimitive()) {
+                    list.add(elem.getAsString());
+                }
+                item.byIdentifier = list;
+            }
+
+            String kwKey = applyToJson.has("byKeywords") ? "byKeywords"
+                    : (applyToJson.has("byKeyword") ? "byKeyword" : null);
+            if (kwKey != null) {
+                JsonElement elem = applyToJson.get(kwKey);
+                List<String> list = new ArrayList<>();
+                if (elem.isJsonArray()) {
+                    for (JsonElement e : elem.getAsJsonArray()) {
+                        list.add(e.getAsString().toLowerCase());
+                    }
+                } else if (elem.isJsonPrimitive()) {
+                    list.add(elem.getAsString().toLowerCase());
+                }
+                item.byKeywords = list;
+            }
+        }
+
         if (json.has("target")) {
             JsonElement targetElement = json.get("target");
+            List<String> targets = new ArrayList<>();
             if (targetElement.isJsonArray()) {
-                List<String> targets = new ArrayList<>();
                 for (JsonElement e : targetElement.getAsJsonArray()) {
                     targets.add(e.getAsString());
                 }
-                item.target = targets;
-            } else {
-                item.target = List.of(targetElement.getAsString());
+            } else if (targetElement.isJsonPrimitive()) {
+                targets.add(targetElement.getAsString());
             }
+            if (item.byIdentifier == null) {
+                item.byIdentifier = targets;
+            } else {
+                item.byIdentifier.addAll(targets);
+            }
+        }
+
+        if (item.byIdentifier != null && item.target == null) {
+            item.target = item.byIdentifier;
+        } else if (item.target != null && item.byIdentifier == null) {
+            item.byIdentifier = item.target;
         }
 
         if (json.has("weaponCategory")) {

@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "RAPIER"
 
+    applyTo {
+        byKeywords = ["rapier"]
+    }
+
     attributes {
         "hackersandslashers:armor_penetration" = 20.0
         "hackersandslashers:critical_multiplier" = 1.85

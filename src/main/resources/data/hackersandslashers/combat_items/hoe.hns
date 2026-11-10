@@ -3,6 +3,10 @@ combat_item {
 
     weaponStyle = "HOE"
 
+    applyTo {
+        byKeywords = ["hoe"]
+    }
+
     attributes {
         "hackersandslashers:critical_multiplier" = 1.3
 
