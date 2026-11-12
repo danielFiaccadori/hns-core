@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.client.utils.ShockwaveDistortionHelper;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.config.ClientConfig;
+import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailColor;
@@ -90,6 +91,11 @@ public class TrailSystem {
         TrailDefinition synced = CLIENT_TRAILS.get(id);
         if (synced != null) {
             return synced;
+        }
+
+        TrailDefinition loaderDef = TrailDefinitionLoader.INSTANCE.getTrail(id);
+        if (loaderDef != null) {
+            return loaderDef;
         }
 
         Minecraft mc = Minecraft.getInstance();

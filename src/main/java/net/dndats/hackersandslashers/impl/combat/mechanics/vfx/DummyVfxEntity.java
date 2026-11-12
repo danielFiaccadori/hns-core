@@ -5,24 +5,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Ephemeral visual effects entity spawned by HnScript or combat abilities.
  * Renders custom Blockbench models/animations or billboard visual effects at world coordinates,
- * supporting lifetime management, area damage, and enemy pulling/knockback.
+ * strictly handling visual rendering, spatial orientation, and lifetime decay.
  */
 public class DummyVfxEntity extends Entity {
 
@@ -42,13 +33,6 @@ public class DummyVfxEntity extends Entity {
             SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> ROLL =
             SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.FLOAT);
-
-    private @Nullable UUID ownerUuid = null;
-    private float damage = 0.0f;
-    private float damageRadius = 2.0f;
-    private double knockbackStrength = 0.0;
-    private boolean pullToCenter = false;
-    private boolean hasDealtDamage = false;
 
     public DummyVfxEntity(EntityType<? extends DummyVfxEntity> type, Level level) {
         super(type, level);
@@ -129,14 +113,6 @@ public class DummyVfxEntity extends Entity {
         return Math.min(1.0f, ((float) getAge() + partialTick) / (float) max);
     }
 
-    public void setCombatEffects(UUID owner, float damage, float radius, double knockback, boolean pull) {
-        this.ownerUuid = owner;
-        this.damage = damage;
-        this.damageRadius = radius;
-        this.knockbackStrength = knockback;
-        this.pullToCenter = pull;
-    }
-
     @Override
     public void tick() {
         super.tick();
@@ -145,51 +121,8 @@ public class DummyVfxEntity extends Entity {
         this.entityData.set(AGE, age);
 
         if (!level().isClientSide()) {
-            if (this.damage > 0 && !this.hasDealtDamage) {
-                applyCombatImpact();
-                this.hasDealtDamage = true;
-            }
-
             if (age >= getMaxLife()) {
                 this.discard();
-            }
-        }
-    }
-
-    private void applyCombatImpact() {
-        AABB area = getBoundingBox().inflate(this.damageRadius);
-        Player ownerPlayer = this.ownerUuid != null ? level().getPlayerByUUID(this.ownerUuid) : null;
-
-        List<LivingEntity> targets = level().getEntitiesOfClass(LivingEntity.class, area,
-                e -> e != ownerPlayer && e.isAlive() && !e.isSpectator());
-
-        Vec3 center = position();
-
-        for (LivingEntity target : targets) {
-            if (ownerPlayer != null && target.isAlliedTo(ownerPlayer)) {
-                continue;
-            }
-
-            if (this.damage > 0) {
-                if (ownerPlayer != null) {
-                    target.hurt(damageSources().playerAttack(ownerPlayer), this.damage);
-                } else {
-                    target.hurt(damageSources().magic(), this.damage);
-                }
-            }
-
-            if (this.pullToCenter) {
-                Vec3 toCenter = center.subtract(target.position());
-                Vec3 pullMotion = toCenter.normalize().scale(Math.min(1.2, toCenter.length() * 0.4));
-                target.setDeltaMovement(pullMotion.x, 0.35, pullMotion.z);
-                target.hasImpulse = true;
-                target.hurtMarked = true;
-            } else if (this.knockbackStrength > 0) {
-                Vec3 fromCenter = target.position().subtract(center);
-                Vec3 kbMotion = fromCenter.normalize().scale(this.knockbackStrength);
-                target.setDeltaMovement(kbMotion.x, 0.3, kbMotion.z);
-                target.hasImpulse = true;
-                target.hurtMarked = true;
             }
         }
     }
@@ -204,12 +137,6 @@ public class DummyVfxEntity extends Entity {
         if (tag.contains("Orientation")) this.entityData.set(ORIENTATION, tag.getString("Orientation"));
         if (tag.contains("Pitch")) this.entityData.set(PITCH, tag.getFloat("Pitch"));
         if (tag.contains("Roll")) this.entityData.set(ROLL, tag.getFloat("Roll"));
-        if (tag.contains("Damage")) this.damage = tag.getFloat("Damage");
-        if (tag.contains("DamageRadius")) this.damageRadius = tag.getFloat("DamageRadius");
-        if (tag.contains("Knockback")) this.knockbackStrength = tag.getDouble("Knockback");
-        if (tag.contains("PullToCenter")) this.pullToCenter = tag.getBoolean("PullToCenter");
-        if (tag.contains("HasDealtDamage")) this.hasDealtDamage = tag.getBoolean("HasDealtDamage");
-        if (tag.hasUUID("Owner")) this.ownerUuid = tag.getUUID("Owner");
     }
 
     @Override
@@ -222,14 +149,6 @@ public class DummyVfxEntity extends Entity {
         tag.putString("Orientation", getOrientation());
         tag.putFloat("Pitch", getVfxPitch());
         tag.putFloat("Roll", getVfxRoll());
-        tag.putFloat("Damage", this.damage);
-        tag.putFloat("DamageRadius", this.damageRadius);
-        tag.putDouble("Knockback", this.knockbackStrength);
-        tag.putBoolean("PullToCenter", this.pullToCenter);
-        tag.putBoolean("HasDealtDamage", this.hasDealtDamage);
-        if (this.ownerUuid != null) {
-            tag.putUUID("Owner", this.ownerUuid);
-        }
     }
 }
 

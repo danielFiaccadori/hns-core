@@ -4,10 +4,19 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
+import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hackersandslashers.utils.TickScheduler;
+import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponEnvelopment;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrail;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponVisualEffect;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -16,6 +25,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
 import java.util.TreeMap;
 import java.util.UUID;
 
@@ -82,9 +96,6 @@ public class VisualSuiteTest {
                                 animation = "fannamod:slash_burst"
                                 duration = 40
                                 scale = 1.5
-                                damage = 20.0
-                                radius = 4.0
-                                pull = true
                             }
                             redirectFightstyle {
                                 style = "fannamod:katana_awakened"
@@ -138,9 +149,6 @@ public class VisualSuiteTest {
                                 orientation = "ground"
                                 duration = 60
                                 scale = 3.0
-                                damage = 25.0
-                                radius = 3.5
-                                knockback = 1.5
                                 offset = [0.0, 0.0, 1.5]
                             }
                             spawnParticleShape {
@@ -240,5 +248,144 @@ public class VisualSuiteTest {
         Vec3 delta1 = RootMotionHelper.computeWorldDelta(timeline, 1.5f, 1.75f, 0.0f);
         Vec3 delta2 = RootMotionHelper.computeWorldDelta(timeline, 1.75f, 2.0f, 0.0f);
         Assertions.assertEquals(5.6875f, (float) (delta1.z + delta2.z), 0.001f);
+    }
+
+    @Test
+    @DisplayName("Verify that WeaponVisualEffect hierarchy polymorphism holds for trails and envelopments")
+    public void testWeaponVisualHierarchyAndPolymorphism() {
+        ResourceLocation trailId = ResourceLocation.parse("hackersandslashers:trail_slash");
+        TrailDefinition trailDef = new TrailDefinition(List.of(), List.of(), List.of(), List.of(), List.of());
+        trailDef.setId(trailId);
+
+        ResourceLocation envelopmentId = ResourceLocation.parse("hackersandslashers:charge_glint");
+        EnvelopmentDefinition envelopmentDef = new EnvelopmentDefinition(envelopmentId, List.of());
+
+        // Both must be instances of WeaponVisualEffect and ScriptableObject
+        Assertions.assertTrue(trailDef instanceof WeaponVisualEffect);
+        Assertions.assertTrue(trailDef instanceof ScriptableObject);
+        Assertions.assertTrue(envelopmentDef instanceof WeaponVisualEffect);
+        Assertions.assertTrue(envelopmentDef instanceof ScriptableObject);
+
+        List<WeaponVisualEffect> effects = List.of(trailDef, envelopmentDef);
+        Assertions.assertEquals(2, effects.size());
+        Assertions.assertEquals(trailId, effects.get(0).getId());
+        Assertions.assertEquals(envelopmentId, effects.get(1).getId());
+    }
+
+    @Test
+    @DisplayName("Verify that all converted .hns trails in datapacks parse without errors into valid TrailDefinitions")
+    public void testDatapackScriptsTrailsAllParseSuccessfully() throws Exception {
+        Path trailsDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/trails");
+        Assertions.assertTrue(Files.exists(trailsDir), "scripts/trails directory must exist");
+
+        List<Path> trailFiles;
+        try (var stream = Files.list(trailsDir)) {
+            trailFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
+        }
+
+        Assertions.assertEquals(13, trailFiles.size(), "All 13 used trails must be present as .hns files");
+
+        for (Path trailFile : trailFiles) {
+            String content = Files.readString(trailFile);
+            ParsedHnsScript script = HnsExtensionParser.parseScript(content, trailFile.getFileName().toString());
+            Assertions.assertNotNull(script, "Parsed script should not be null for " + trailFile);
+            Assertions.assertTrue(script.isType("trail"), "Script root type must be 'trail' for " + trailFile);
+
+            TrailDefinition def = TrailDefinition.fromJson(script.rootObject());
+            Assertions.assertNotNull(def, "TrailDefinition should deserialize cleanly for " + trailFile);
+        }
+    }
+
+    @Test
+    @DisplayName("Verify that converted charge_glint.hns parses into valid EnvelopmentDefinition")
+    public void testDatapackScriptsEnvelopmentsParseSuccessfully() throws Exception {
+        Path envelopmentFile = Paths.get("src/main/resources/data/hackersandslashers/scripts/envelopments/charge_glint.hns");
+        Assertions.assertTrue(Files.exists(envelopmentFile), "charge_glint.hns must exist");
+
+        String content = Files.readString(envelopmentFile);
+        ParsedHnsScript script = HnsExtensionParser.parseScript(content, "charge_glint.hns");
+        Assertions.assertNotNull(script);
+        Assertions.assertTrue(script.isType("envelopment"), "Script root type must be 'envelopment'");
+
+        ResourceLocation id = ResourceLocation.parse("hackersandslashers:charge_glint");
+        EnvelopmentDefinition def = EnvelopmentDefinition.fromJson(id, script.rootObject());
+        Assertions.assertNotNull(def);
+        Assertions.assertEquals(1, def.getLayers().size());
+        Assertions.assertEquals("glint_overlay", def.getLayers().get(0).getId());
+    }
+
+    @Test
+    @DisplayName("Verify that afterTicks statement parses, wraps statements, and schedules correctly")
+    public void testAfterTicksStatementParsingAndExecution() throws Exception {
+        String script = """
+                ultimate {
+                    id = "test:after_ticks_demo"
+                    duration = 0
+
+                    events {
+                        onAbilityCast {
+                            triggerAutoAttack {
+                                attack = "test:slash"
+                            }
+
+                            afterTicks {
+                                ticks = 5
+
+                                spawnVfxEntity {
+                                    model = "hackersandslashers:vfx/ground_burn"
+                                    duration = 40
+                                }
+                            }
+                        }
+                    }
+                }
+                """;
+
+        ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "after_ticks_demo.hns");
+        Assertions.assertNotNull(parsed);
+        Assertions.assertTrue(parsed.eventBlocks().containsKey("onAbilityCast"));
+
+        ScriptEventBlock block = parsed.eventBlocks().get("onAbilityCast");
+        Assertions.assertEquals(2, block.getStatements().size());
+
+        ScriptStatement first = block.getStatements().get(0);
+        Assertions.assertTrue(first instanceof ScriptStatement.ActionStatement);
+
+        ScriptStatement second = block.getStatements().get(1);
+        Assertions.assertTrue(second instanceof ScriptStatement.AfterTicksStatement);
+        ScriptStatement.AfterTicksStatement afterTicksStmt = (ScriptStatement.AfterTicksStatement) second;
+        Assertions.assertEquals(1, afterTicksStmt.statements().size());
+
+        // Verify scheduling
+        TickScheduler.clear();
+        ScriptExecutionContext ctx = new ScriptExecutionContext(null, null, null, null, null, "test_source", java.util.Map.of(), java.util.Set.of());
+        afterTicksStmt.execute(ctx);
+        Assertions.assertEquals(1, TickScheduler.getPendingTaskCount());
+
+        // Simulate 4 ticks - task should still be pending
+        for (int i = 0; i < 4; i++) {
+            TickScheduler.tick(null);
+        }
+        Assertions.assertEquals(1, TickScheduler.getPendingTaskCount());
+
+        // 5th tick - task should execute and be removed
+        TickScheduler.tick(null);
+        Assertions.assertEquals(0, TickScheduler.getPendingTaskCount());
+    }
+
+    @Test
+    @DisplayName("Verify that actual katana_ultimate.hns on disk with afterTicks parses cleanly")
+    public void testKatanaUltimateOnDiskParsesCleanly() throws Exception {
+        Path path = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana_ultimate.hns");
+        Assertions.assertTrue(Files.exists(path), "katana_ultimate.hns must exist");
+
+        String content = Files.readString(path);
+        ParsedHnsScript parsed = HnsExtensionParser.parseScript(content, "katana_ultimate.hns");
+        Assertions.assertNotNull(parsed);
+        Assertions.assertTrue(parsed.eventBlocks().containsKey("onAbilityCast"));
+
+        ScriptEventBlock block = parsed.eventBlocks().get("onAbilityCast");
+        Assertions.assertEquals(2, block.getStatements().size());
+        Assertions.assertTrue(block.getStatements().get(1) instanceof ScriptStatement.AfterTicksStatement);
     }
 }

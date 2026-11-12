@@ -43,4 +43,12 @@ combat_item {
     handedness = "TWO_HANDED"
 
     itemCategory = "WEAPON"
+
+    tooltipItemAbilities = [
+        {
+            icon = "data/hackersandslashers/ultimates/katana_ultimate.png"
+            abilityTitle = "&cNot Yone Ult &8(&6Ultimate&8)"
+            abilityDescription = "&7Consumes &eStyle Points &7to unleash a lethal\n&7dimensional slash dealing &cCOMPLETELY BROKEN 999x &7damage\nand (believe or not) cancelling all crowd control effects\n(this is not a hidden complaint, i got stomped by an Yone)"
+        }
+    ]
 }

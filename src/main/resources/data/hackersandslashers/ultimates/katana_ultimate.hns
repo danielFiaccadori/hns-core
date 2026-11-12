@@ -1,27 +1,30 @@
 ultimate {
     id = "hackersandslashers:katana_ultimate"
+    icon = "data/hackersandslashers/ultimates/katana_ultimate.png"
     duration = 0
 
     events {
         onAbilityCast {
             triggerAutoAttack {
                 attack = "hackersandslashers:hnsattack_katana_ultimate"
-                hitType = "SLAM"
+                hitType = "SLASH"
                 damage_multiplier = 3.5
                 haste = 1.0
                 trailParticle = "hackersandslashers:trail_slash"
             }
 
-            spawnVfxEntity {
-                model = "hackersandslashers:vfx/ground_burn"
-                orientation = "ground"
-                duration = 60
-                scale = 3.0
-                damage = 25.0
-                radius = 3.5
-                knockback = 1.5
-                offset = [0.0, 0.0, 1.5]
+            afterTicks {
+                ticks = 10
+
+                spawnVfxEntity {
+                    model = "hackersandslashers:vfx/ground_burn"
+                    orientation = "ground"
+                    duration = 60
+                    scale = 3.0
+                    offset = [0.0, 0.0, 0.0]
+                }
             }
+            
         }
     }
 }

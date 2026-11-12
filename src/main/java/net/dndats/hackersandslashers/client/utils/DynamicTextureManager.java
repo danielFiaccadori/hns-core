@@ -107,6 +107,31 @@ public class DynamicTextureManager {
 
         try {
             NativeImage image = NativeImage.read(bytes);
+            return registerFromNativeImage(identifier, image);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Failed to read image bytes for dynamic texture '{}': {}", identifier, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Registers a pre-built NativeImage as a dynamic OpenGL texture in GPU VRAM.
+     *
+     * @param identifier Unique identifier for the texture.
+     * @param image      The NativeImage instance to upload.
+     * @return The registered ResourceLocation, or null on failure.
+     */
+    public static ResourceLocation registerFromNativeImage(String identifier, NativeImage image) {
+        if (identifier == null || image == null) {
+            return null;
+        }
+
+        ResourceLocation cached = CACHE.get(identifier);
+        if (cached != null) {
+            return cached;
+        }
+
+        try {
             DynamicTexture texture = new DynamicTexture(image);
             TextureManager textureManager = Minecraft.getInstance().getTextureManager();
 

@@ -1,5 +1,7 @@
 package net.dndats.hackersandslashers.scripting;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
@@ -10,6 +12,7 @@ import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.minecraft.resources.ResourceLocation;
@@ -130,5 +133,39 @@ public class UltimateAbilityTest {
         CombatItem customItem = new CombatItem();
         CombatItem merged = customItem.mergeWith(converted);
         Assertions.assertEquals(ultId, merged.ultimateId);
+    }
+
+    @Test
+    @DisplayName("Verify that Ability and UltimateAbility support icon property from script")
+    public void testAbilityIconSupport() throws Exception {
+        String script = """
+                ultimate {
+                    id = "hackersandslashers:katana_ultimate"
+                    icon = "hackersandslashers:textures/gui/icons/katana_ultimate.png"
+                    duration = 100
+                    requiredStylePoints = 100
+                }
+                """;
+        ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "katana_ultimate.hns");
+        UltimateAbility ult = UltimateAbility.fromParsedScript(parsed);
+        Assertions.assertNotNull(ult);
+        Assertions.assertEquals("hackersandslashers:textures/gui/icons/katana_ultimate.png", ult.getIcon());
+        Assertions.assertEquals("hackersandslashers:textures/gui/icons/katana_ultimate.png", ult.icon());
+    }
+
+    @Test
+    @DisplayName("Verify that TooltipAbility deserializes icon and integrates with tooltipItemAbilities")
+    public void testTooltipAbilityIcon() throws Exception {
+        String jsonStr = """
+                {
+                    "icon": "hackersandslashers:textures/gui/icons/double_strike.png",
+                    "abilityTitle": "&bDouble Strike",
+                    "abilityDescription": "&7Description here"
+                }
+                """;
+        JsonObject json = JsonParser.parseString(jsonStr).getAsJsonObject();
+        ItemScriptableObject.TooltipAbility tooltipAbility = ItemScriptableObject.TooltipAbility.fromJson(json);
+        Assertions.assertEquals("hackersandslashers:textures/gui/icons/double_strike.png", tooltipAbility.icon);
+        Assertions.assertEquals("&bDouble Strike", tooltipAbility.abilityTitle);
     }
 }

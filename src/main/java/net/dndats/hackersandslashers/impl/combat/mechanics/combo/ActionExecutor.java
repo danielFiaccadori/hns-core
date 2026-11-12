@@ -578,10 +578,6 @@ public class ActionExecutor {
             String animation = params.has("animation") ? params.get("animation").getAsString() : "";
             int duration = params.has("duration") ? params.get("duration").getAsInt() : (params.has("lifetime") ? params.get("lifetime").getAsInt() : 40);
             float scale = params.has("scale") ? params.get("scale").getAsFloat() : 1.0f;
-            float damage = params.has("damage") ? params.get("damage").getAsFloat() : 0.0f;
-            float radius = params.has("radius") ? params.get("radius").getAsFloat() : 2.5f;
-            double knockback = params.has("knockback") ? params.get("knockback").getAsDouble() : 0.0;
-            boolean pull = params.has("pull") && params.get("pull").getAsBoolean();
 
             double ox = 0, oy = 0, oz = 0;
             if (params.has("offset") && params.get("offset").isJsonArray()) {
@@ -614,7 +610,6 @@ public class ActionExecutor {
             vfx.setOrientation(orientation);
             vfx.setVfxPitch(pitch);
             vfx.setVfxRoll(roll);
-            vfx.setCombatEffects(player.getUUID(), damage, radius, knockback, pull);
             player.level().addFreshEntity(vfx);
         });
 

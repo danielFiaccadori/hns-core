@@ -26,6 +26,7 @@ public class HnSConfigScreen extends Screen {
     private boolean debugMobDetection;
     private boolean enableHealthBar;
     private boolean enableDamageNumbers;
+    private boolean enableCombatHud;
 
     private String flashCriticalHex;
     private String flashFireHex;
@@ -72,6 +73,7 @@ public class HnSConfigScreen extends Screen {
         this.debugMobDetection = ClientConfig.DEBUG_MOB_DETECTION.get();
         this.enableHealthBar = ClientConfig.ENABLE_HEALTH_BAR.get();
         this.enableDamageNumbers = ClientConfig.ENABLE_DAMAGE_NUMBERS.get();
+        this.enableCombatHud = ClientConfig.ENABLE_COMBAT_HUD.get();
         
         this.flashCriticalHex = Integer.toHexString(ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get()).toUpperCase();
         this.flashFireHex = Integer.toHexString(ClientConfig.DAMAGE_FLASH_FIRE.get()).toUpperCase();
@@ -134,6 +136,9 @@ public class HnSConfigScreen extends Screen {
 
         visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 4, 150, 20, 
             "Damage Numbers", enableDamageNumbers, state -> enableDamageNumbers = state)));
+
+        visualsWidgets.add(this.addRenderableWidget(new SwitchButton(col1, contentStartY + ySpacing * 5, 150, 20, 
+            "Combat HUD", enableCombatHud, state -> enableCombatHud = state)));
 
         // Hex Colors in Col2 for Visuals
         criticalColorBox = new EditBox(this.font, col2 + 65, contentStartY, 85, 20, Component.empty());
@@ -211,6 +216,7 @@ public class HnSConfigScreen extends Screen {
         ClientConfig.DEBUG_MOB_DETECTION.set(debugMobDetection);
         ClientConfig.ENABLE_HEALTH_BAR.set(enableHealthBar);
         ClientConfig.ENABLE_DAMAGE_NUMBERS.set(enableDamageNumbers);
+        ClientConfig.ENABLE_COMBAT_HUD.set(enableCombatHud);
         
         try { ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.set(Integer.parseInt(criticalColorBox.getValue(), 16)); } catch (Exception e) {}
         try { ClientConfig.DAMAGE_FLASH_FIRE.set(Integer.parseInt(fireColorBox.getValue(), 16)); } catch (Exception e) {}

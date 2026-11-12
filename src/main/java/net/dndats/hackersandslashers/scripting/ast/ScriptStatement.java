@@ -6,6 +6,7 @@ import com.google.gson.JsonPrimitive;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.TickScheduler;
 
 import java.util.Collections;
 import java.util.List;
@@ -159,6 +160,33 @@ public interface ScriptStatement {
                     break;
                 }
             }
+        }
+    }
+
+    /**
+     * Delayed statement block scheduled to execute after a specified number of ticks: afterTicks { ticks = expr ... }
+     */
+    record AfterTicksStatement(ScriptExpression ticksExpression, List<ScriptStatement> statements) implements ScriptStatement {
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            Object ticksVal = this.ticksExpression != null ? this.ticksExpression.evaluate(context) : 0;
+            int ticks = (ticksVal instanceof Number n) ? n.intValue() : 0;
+            if (ticks <= 0) {
+                if (this.statements != null) {
+                    for (ScriptStatement stmt : this.statements) {
+                        stmt.execute(context);
+                    }
+                }
+                return;
+            }
+
+            TickScheduler.schedule(() -> {
+                if (this.statements != null) {
+                    for (ScriptStatement stmt : this.statements) {
+                        stmt.execute(context);
+                    }
+                }
+            }, ticks);
         }
     }
 

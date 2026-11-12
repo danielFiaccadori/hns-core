@@ -9,10 +9,11 @@ public class ClientConfig {
     public static final ModConfigSpec.EnumValue<StealthoMeterStyle> STEALTHO_METER_STYLE;
     public static final ModConfigSpec.BooleanValue ENABLE_HEALTH_BAR;
     public static final ModConfigSpec.BooleanValue ENABLE_DAMAGE_NUMBERS;
+    public static final ModConfigSpec.BooleanValue ENABLE_COMBAT_HUD;
+    public static final ModConfigSpec.IntValue COMBAT_HUD_OFFSET_X;
+    public static final ModConfigSpec.IntValue COMBAT_HUD_OFFSET_Y;
     public static final ModConfigSpec.IntValue ENERGY_BAR_OFFSET_X;
     public static final ModConfigSpec.IntValue ENERGY_BAR_OFFSET_Y;
-    public static final ModConfigSpec.IntValue STYLE_METER_OFFSET_X;
-    public static final ModConfigSpec.IntValue STYLE_METER_OFFSET_Y;
 
     // --- VISUALS ---
     public static final ModConfigSpec.BooleanValue ENABLE_CUSTOM_DAMAGE_FLASH;
@@ -40,18 +41,21 @@ public class ClientConfig {
         STEALTHO_METER_STYLE = BUILDER.defineEnum("stealtho_meter_style", StealthoMeterStyle.CROSSHAIR);
         ENABLE_HEALTH_BAR = BUILDER.define("enable_health_bar", false);
         ENABLE_DAMAGE_NUMBERS = BUILDER.define("enable_damage_numbers", true);
+        ENABLE_COMBAT_HUD = BUILDER
+                .comment("Whether to display the weapon Combat HUD when holding a combat item.")
+                .define("enable_combat_hud", true);
+        COMBAT_HUD_OFFSET_X = BUILDER
+                .comment("Horizontal offset of the Combat HUD relative to screen center.")
+                .defineInRange("combat_hud_offset_x", 98, -2000, 2000);
+        COMBAT_HUD_OFFSET_Y = BUILDER
+                .comment("Vertical offset of the Combat HUD relative to screen bottom.")
+                .defineInRange("combat_hud_offset_y", -20, -2000, 2000);
         ENERGY_BAR_OFFSET_X = BUILDER
                 .comment("Horizontal offset of the energy bar relative to screen center.")
                 .defineInRange("energy_bar_offset_x", 10, -2000, 2000);
         ENERGY_BAR_OFFSET_Y = BUILDER
                 .comment("Vertical offset of the energy bar relative to screen bottom.")
                 .defineInRange("energy_bar_offset_y", -48, -2000, 2000);
-        STYLE_METER_OFFSET_X = BUILDER
-                .comment("Horizontal offset of the ultimate style meter relative to screen center.")
-                .defineInRange("style_meter_offset_x", 10, -2000, 2000);
-        STYLE_METER_OFFSET_Y = BUILDER
-                .comment("Vertical offset of the ultimate style meter relative to screen bottom.")
-                .defineInRange("style_meter_offset_y", -54, -2000, 2000);
         BUILDER.pop();
 
         BUILDER.push("Visuals");

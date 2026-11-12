@@ -127,7 +127,7 @@ spawnSingleParticle {
 
 ## 4. Ephemeral 3D VFX Entities (`spawnVfxEntity`)
 
-When flat 2D particles are not enough, `spawnVfxEntity` summons an ephemeral `DummyVfxEntity`. This entity renders a 3D model, textured billboard plane, or mesh animation at exact world coordinates, with automatic lifecycle decay, area-of-effect damage, and enemy pulling/knockback mechanics.
+When flat 2D particles are not enough, `spawnVfxEntity` summons an ephemeral `DummyVfxEntity`. This entity renders a 3D model, textured billboard plane, or mesh animation at exact world coordinates, with automatic lifecycle decay. It is strictly visual and does not handle combat logic or damage.
 
 ```hns
 spawnVfxEntity {
@@ -135,9 +135,9 @@ spawnVfxEntity {
     animation = "fannamod:slash_burst"   // Optional animation sequence
     duration = 40                        // Lifetime in game ticks (2 seconds)
     scale = 1.8                          // Scale multiplier
-    damage = 25.0                        // On-impact damage to nearby enemies
-    radius = 3.5                         // Damage and effect radius
-    pull = true                          // Pulls struck enemies towards the center
+    orientation = "ground"               // "ground", "upright", or "billboard"
+    pitch = 0.0                          // Optional pitch tilt in degrees
+    roll = 0.0                           // Optional roll angle in degrees
     offset = [0.0, 0.0, 2.0]             // Spawned 2 blocks ahead of player
 }
 ```
@@ -148,10 +148,11 @@ spawnVfxEntity {
 - `animation`: Keyframe animation identifier.
 - `duration` / `lifetime`: Ticks before the entity automatically despawns (fading alpha over its final ticks).
 - `scale`: Scaling factor for geometry rendering.
-- `damage`: Damage inflicted to hostile/neutral entities within the radius on spawn.
-- `radius`: Bounding radius for damage and physics interactions.
-- `pull`: If `true`, pulls enemies toward the center (e.g. vortex / gravitational rift).
-- `knockback`: Knockback magnitude applied away from the center (if `pull` is `false`).
+- `orientation`: `"ground"` (flat on the ground), `"upright"` (facing viewer horizontally like a wall/pillar), or `"billboard"` (full camera-facing billboard). Defaults to `"ground"`.
+- `pitch`: Pitch angle adjustment in degrees.
+- `roll`: Roll angle adjustment in degrees.
+- `offset`: `[x, y, z]` local offset rotated by the player's yaw.
+- `snapToGround`: When `true`, casts a downward raycast to align the decal flush to uneven terrain tops (defaults to `true` for `"ground"` orientation).
 
 ---
 

@@ -14,15 +14,13 @@ import java.util.Locale;
 
 /**
  * Definition of a weapon trail configuration loaded from datapacks.
+ * Extends {@link WeaponVisualEffect} to share visual layer structures with weapon envelopments.
  */
-public class TrailDefinition {
-    private final List<TrailLayer> layers;
+public class TrailDefinition extends WeaponVisualEffect {
     private final List<TrailLayer> thicknessLayers;
     private final List<TrailLayer> impactParticles;
     private final List<TrailLayer> terrainSliceParticles;
     private final List<TrailLayer> parryParticles;
-    private final TrailUvMode uvMode;
-    private final Float referenceLength;
 
     /**
      * Backwards-compatible constructor without parry particle layer.
@@ -55,13 +53,11 @@ public class TrailDefinition {
      * Constructs a full trail definition including multi-layered particle effects, UV mode, and reference arc length.
      */
     public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles, List<TrailLayer> parryParticles, TrailUvMode uvMode, Float referenceLength) {
-        this.layers = layers != null ? layers : List.of();
+        super(layers, uvMode, referenceLength);
         this.thicknessLayers = thicknessLayers != null ? thicknessLayers : List.of();
         this.impactParticles = impactParticles != null ? impactParticles : List.of();
         this.terrainSliceParticles = terrainSliceParticles != null ? terrainSliceParticles : List.of();
         this.parryParticles = parryParticles != null ? parryParticles : List.of();
-        this.uvMode = uvMode != null ? uvMode : TrailUvMode.ARC_PROGRESS;
-        this.referenceLength = referenceLength;
     }
 
     public static final Codec<TrailDefinition> CODEC = ExtraCodecs.JSON.xmap(
@@ -123,13 +119,6 @@ public class TrailDefinition {
     }
 
     /**
-     * @return The primary ribbon layers.
-     */
-    public List<TrailLayer> getLayers() {
-        return layers;
-    }
-
-    /**
      * @return The thickness visual layers.
      */
     public List<TrailLayer> getThicknessLayers() {
@@ -179,49 +168,44 @@ public class TrailDefinition {
     }
 
     /**
-     * @return The UV texture mapping mode for this trail.
+     * @return The reference arc length (in meters) for calculating UV segment counts, or null if unconfigured.
      */
-    public TrailUvMode getUvMode() {
-        return uvMode != null ? uvMode : TrailUvMode.ARC_PROGRESS;
-    }
-
-    /**
-     * @return The optional custom reference arc length in blocks, or null for default geometry.
-     */
+    @Override
     public Float getReferenceLength() {
         return referenceLength;
     }
 
     /**
-     * Parses a particle layer list from JSON, supporting singular objects, singular arrays, or plural arrays.
+     * @return The texture coordinate mapping mode across the trail ribbon.
      */
-    private static List<TrailLayer> parseLayerList(JsonObject obj, String singularKey, String pluralKey) {
+    @Override
+    public TrailUvMode getUvMode() {
+        return uvMode;
+    }
+
+    private static List<TrailLayer> parseLayerList(JsonObject obj, String singleKey, String multiKey) {
         List<TrailLayer> list = new ArrayList<>();
-        if (obj.has(pluralKey) && obj.get(pluralKey).isJsonArray()) {
-            JsonArray arr = obj.getAsJsonArray(pluralKey);
-            for (JsonElement el : arr) {
-                if (el.isJsonObject()) {
-                    list.add(TrailLayer.fromJson(el.getAsJsonObject()));
-                }
+        if (obj.has(singleKey)) {
+            JsonElement el = obj.get(singleKey);
+            if (el.isJsonObject()) {
+                list.add(TrailLayer.fromJson(el.getAsJsonObject()));
             }
-        } else if (obj.has(singularKey)) {
-            JsonElement el = obj.get(singularKey);
+        }
+        if (obj.has(multiKey)) {
+            JsonElement el = obj.get(multiKey);
             if (el.isJsonArray()) {
-                JsonArray arr = el.getAsJsonArray();
-                for (JsonElement item : arr) {
+                for (JsonElement item : el.getAsJsonArray()) {
                     if (item.isJsonObject()) {
                         list.add(TrailLayer.fromJson(item.getAsJsonObject()));
                     }
                 }
-            } else if (el.isJsonObject()) {
-                list.add(TrailLayer.fromJson(el.getAsJsonObject()));
             }
         }
         return list;
     }
 
     /**
-     * Deserializes a trail definition from JSON.
+     * Deserializes a trail definition from JSON or HnScript AST.
      *
      * @param obj Source JSON object.
      * @return The parsed {@link TrailDefinition}.

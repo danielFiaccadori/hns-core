@@ -6,32 +6,20 @@ import com.google.gson.JsonObject;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
  * Represents a weapon envelopment (overlay / coating) definition loaded from datapacks.
+ * Extends {@link WeaponVisualEffect} to share visual layer structures with weapon trails.
  */
-public class EnvelopmentDefinition {
-
-    private final ResourceLocation id;
-    private final List<TrailLayer> layers;
+public class EnvelopmentDefinition extends WeaponVisualEffect {
 
     public EnvelopmentDefinition(ResourceLocation id, List<TrailLayer> layers) {
-        this.id = id;
-        this.layers = layers != null ? layers : Collections.emptyList();
-    }
-
-    public ResourceLocation getId() {
-        return id;
-    }
-
-    public List<TrailLayer> getLayers() {
-        return layers;
+        super(id, layers);
     }
 
     /**
-     * Parses an {@link EnvelopmentDefinition} from JSON.
+     * Parses an {@link EnvelopmentDefinition} from JSON or HnScript AST.
      *
      * @param id The resource location identifier.
      * @param obj The JSON object representation.
@@ -48,5 +36,20 @@ public class EnvelopmentDefinition {
             }
         }
         return new EnvelopmentDefinition(id, layers);
+    }
+
+    /**
+     * Serializes this envelopment definition to JSON.
+     *
+     * @return The serialized {@link JsonObject}.
+     */
+    public JsonObject toJson() {
+        JsonObject obj = new JsonObject();
+        JsonArray arr = new JsonArray();
+        for (TrailLayer layer : layers) {
+            arr.add(layer.toJson());
+        }
+        obj.add("layers", arr);
+        return obj;
     }
 }

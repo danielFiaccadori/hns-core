@@ -15,6 +15,7 @@ import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
+import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AssetLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
@@ -107,6 +108,7 @@ public class HackersAndSlashers {
         event.addListener(MoveDefinitionLoader.INSTANCE);
         event.addListener(FightStyleLoader.INSTANCE);
         event.addListener(EnvelopmentDefinitionLoader.INSTANCE);
+        event.addListener(TrailDefinitionLoader.INSTANCE);
         event.addListener(RuneDefinitionLoader.INSTANCE);
         event.addListener(UltimateLoader.INSTANCE);
         event.addListener(AssetLoader.INSTANCE);

@@ -1447,7 +1447,7 @@
 		},
 		"hnsattack_katana_ultimate": {
 			"loop": "hold_on_last_frame",
-			"animation_length": 3,
+			"animation_length": 1.5,
 			"bones": {
 				"right_arm": {
 					"rotation": {
@@ -1456,7 +1456,7 @@
 							"easing": "easeInBack"
 						},
 						"0.5": {
-							"vector": [-137.7311, 34.16, 94.561],
+							"vector": [-177.7311, 34.16, 94.561],
 							"easing": "easeOutBack"
 						},
 						"1.0": {
@@ -1470,8 +1470,10 @@
 							"easing": "easeInBack"
 						},
 						"0.5": {
-							"vector": [0, 2, -3],
-							"easing": "easeOutBack"
+							"vector": [4, 0.05, -5.23]
+						},
+						"0.6": {
+							"vector": [1.18, 1.31, -4.13]
 						},
 						"1.0": {
 							"vector": [0, -1, 2],
@@ -1481,7 +1483,12 @@
 				},
 				"left_arm": {
 					"rotation": {
-						"vector": [14.8163, 14.9084, -20.3017]
+						"0.0": {
+							"vector": [14.8163, 14.9084, -20.3017]
+						},
+						"0.5": {
+							"vector": [37.3896, 6.5519, 6.399]
+						}
 					}
 				},
 				"right_leg": {
@@ -1551,10 +1558,28 @@
 				},
 				"right_item": {
 					"rotation": {
-						"vector": [0, 0, 0]
+						"0.0": {
+							"vector": [0, 0, 0]
+						},
+						"0.5": {
+							"vector": [0, 0, 0]
+						},
+						"1.0": {
+							"vector": [90, 0, 0],
+							"easing": "easeOutBack"
+						}
 					},
 					"position": {
-						"vector": [0, 0, 0]
+						"0.0": {
+							"vector": [0, 0, 0]
+						},
+						"0.5": {
+							"vector": [0, 0, 0]
+						},
+						"1.0": {
+							"vector": [0, 0, 4],
+							"easing": "easeOutBack"
+						}
 					}
 				},
 				"body": {
@@ -1588,12 +1613,16 @@
 						"0.5": {
 							"vector": [0, 0, 0]
 						},
-						"1.0": {
+						"0.8": {
 							"vector": [0, 0, -91],
 							"easing": "easeOutExpo"
 						}
 					}
 				}
+			},
+			"timeline": {
+				"0.3": "attack_window_start;",
+				"1.0": "attack_window_end;"
 			}
 		}
 	}

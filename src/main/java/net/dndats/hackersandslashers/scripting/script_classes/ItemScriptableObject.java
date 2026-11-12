@@ -153,6 +153,7 @@ public abstract class ItemScriptableObject extends ScriptableObject {
      * Represents a single unique ability or passive effect displayed in item tooltips.
      */
     public static class TooltipAbility {
+        public String icon;
         public String abilityTitle;
         public String abilityDescription;
 
@@ -160,6 +161,11 @@ public abstract class ItemScriptableObject extends ScriptableObject {
         }
 
         public TooltipAbility(String abilityTitle, String abilityDescription) {
+            this(null, abilityTitle, abilityDescription);
+        }
+
+        public TooltipAbility(String icon, String abilityTitle, String abilityDescription) {
+            this.icon = icon;
             this.abilityTitle = abilityTitle;
             this.abilityDescription = abilityDescription;
         }
@@ -167,13 +173,22 @@ public abstract class ItemScriptableObject extends ScriptableObject {
         /**
          * Deserializes a TooltipAbility from a JsonObject.
          *
-         * @param json The JsonObject containing abilityTitle and abilityDescription.
+         * @param json The JsonObject containing abilityTitle, abilityDescription, and optional icon.
          * @return The parsed TooltipAbility instance.
          */
         public static TooltipAbility fromJson(JsonObject json) {
             TooltipAbility ability = new TooltipAbility();
-            if (json.has("abilityTitle")) ability.abilityTitle = json.get("abilityTitle").getAsString();
-            if (json.has("abilityDescription")) ability.abilityDescription = json.get("abilityDescription").getAsString();
+            if (json.has("icon")) {
+                ability.icon = json.get("icon").getAsString();
+            } else if (json.has("abilityIcon")) {
+                ability.icon = json.get("abilityIcon").getAsString();
+            }
+            if (json.has("abilityTitle")) {
+                ability.abilityTitle = json.get("abilityTitle").getAsString();
+            }
+            if (json.has("abilityDescription")) {
+                ability.abilityDescription = json.get("abilityDescription").getAsString();
+            }
             return ability;
         }
     }

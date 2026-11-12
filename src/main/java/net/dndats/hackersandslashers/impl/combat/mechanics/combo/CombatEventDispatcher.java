@@ -92,7 +92,7 @@ public class CombatEventDispatcher {
         CombatContext context = new CombatContext(player, target, activeWeapon, null);
 
         // 1. Resolve and execute legacy JSON actions if present
-        if (object.hasEvents() && !object.getEvents().isEmpty()) {
+        if (object.hasEvents() && !object.getEvents().isEmpty() && !object.hasEventBlocks()) {
             Map<String, JsonObject> actions = new HashMap<>();
             collectMatchingActions(player, sourceKey, object.getEvents(), domain, phase, actions);
             for (Map.Entry<String, JsonObject> actionEntry : actions.entrySet()) {

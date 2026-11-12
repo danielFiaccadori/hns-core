@@ -1423,7 +1423,6 @@ ultimate {
 
 ---
 
-## 9.8 Implementation Roadmap
+## 10 IDEIAS DE IMPLEMENTAÇÃO PARA O SISTEMA DE EVENTOS E INTEROPERABILIDADE E TESTE COM PARRY
 
-> [!NOTE]
-> **Status:** All phases (Phase 1, Phase 2, and Phase 3) have been fully implemented and verified with passing test suites.
+A ideia central por trás dessa nova implementação, consiste em, no futuro, migrarmos algumas das mecânicas atualmente presentes

@@ -31,9 +31,6 @@ import java.util.Random;
 @OnlyIn(Dist.CLIENT)
 public class OverlayHelper {
 
-    private static final ResourceLocation STYLE_METER_SMALL_TEXTURE = ResourceLocation.parse("hackersandslashers:textures/screens/style/style_meter_small.png");
-    private static final ResourceLocation STYLE_METER_LARGE_TEXTURE = ResourceLocation.parse("hackersandslashers:textures/screens/style/style_meter_large.png");
-
     /**
      * Renders an overlay texture with specific blending and shader settings.
      *
@@ -232,80 +229,6 @@ public class OverlayHelper {
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
-    public static void renderStyleMeterOverlay(RenderGuiEvent.Pre event, byte stylePoints, Player player, float alpha) {
-        if (stylePoints <= 0) return;
-
-        Window window = Minecraft.getInstance().getWindow();
-        double scale = window.getGuiScale();
-        int width = (int) (window.getScreenWidth() / scale);
-        int height = (int) (window.getScreenHeight() / scale);
-
-        int offsetX = ClientConfig.STYLE_METER_OFFSET_X.get();
-        int offsetY = ClientConfig.STYLE_METER_OFFSET_Y.get();
-
-        int startX = (width / 2) + offsetX;
-        int posY = height + offsetY;
-
-        boolean hasBubbles = player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
-        boolean isNearVanillaPosition = Math.abs(offsetX - 10) < 40 && Math.abs(offsetY - (-54)) < 30;
-        if (hasBubbles && isNearVanillaPosition) {
-            posY -= 10;
-        }
-
-        int smallWidth = 10;
-        int smallHeight = 4;
-        int largeWidth = 16;
-        int largeHeight = 5;
-        int spacing = 1;
-
-        int smallY = posY;
-        int largeY = posY - 1;
-
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-
-        boolean isUltimateActive = UltimateManager.isUltimateActive(player);
-        boolean isFull = stylePoints >= 100 || isUltimateActive;
-
-        if (isFull) {
-            RenderSystem.setShaderColor(1.0f, 0.85f, 0.2f, alpha); // Golden when 100% or active
-        } else {
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha); // Natural metallic silver
-        }
-
-        int fullPods = isFull ? 7 : Math.min(6, stylePoints / 15);
-
-        for (int i = 0; i < fullPods && i < 7; i++) {
-            if (i < 6) {
-                int podX = startX + i * (smallWidth + spacing);
-                event.getGuiGraphics().blit(
-                        STYLE_METER_SMALL_TEXTURE,
-                        podX, smallY,
-                        0, 0,
-                        smallWidth, smallHeight,
-                        smallWidth, smallHeight
-                );
-            } else {
-                int podX = startX + 6 * (smallWidth + spacing);
-                event.getGuiGraphics().blit(
-                        STYLE_METER_LARGE_TEXTURE,
-                        podX, largeY,
-                        0, 0,
-                        largeWidth, largeHeight,
-                        largeWidth, largeHeight
-                );
-            }
-        }
-
-        RenderSystem.disableBlend();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-    }
-
     /**
      * Renders the Upper parry cooldown layer overlay on screen.
      */
@@ -492,59 +415,6 @@ public class OverlayHelper {
 
                 RenderSystem.defaultBlendFunc();
                 RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
-            }
-        }
-
-        RenderSystem.disableBlend();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-    }
-
-    /**
-     * Renders a preview of the Ultimate Style Meter for the HUD editor screen.
-     *
-     * @param graphics The GUI graphics context.
-     * @param startX   The X position on screen.
-     * @param posY     The Y position on screen.
-     * @param alpha    The opacity of the preview.
-     */
-    public static void renderStylePreview(GuiGraphics graphics, int startX, int posY, float alpha) {
-        int smallWidth = 10;
-        int smallHeight = 4;
-        int largeWidth = 16;
-        int largeHeight = 5;
-        int spacing = 1;
-
-        int smallY = posY;
-        int largeY = posY - 1;
-
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
-
-        for (int i = 0; i < 7; i++) {
-            if (i < 6) {
-                int podX = startX + i * (smallWidth + spacing);
-                graphics.blit(
-                        STYLE_METER_SMALL_TEXTURE,
-                        podX, smallY,
-                        0, 0,
-                        smallWidth, smallHeight,
-                        smallWidth, smallHeight
-                );
-            } else {
-                int podX = startX + 6 * (smallWidth + spacing);
-                graphics.blit(
-                        STYLE_METER_LARGE_TEXTURE,
-                        podX, largeY,
-                        0, 0,
-                        largeWidth, largeHeight,
-                        largeWidth, largeHeight
-                );
             }
         }
 

@@ -12,6 +12,8 @@ import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.loaders.HealthbarConfigLoader;
 
+import net.dndats.hackersandslashers.impl.tooltips.AbilityTooltipComponent;
+import net.dndats.hackersandslashers.impl.tooltips.ClientAbilityTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientCustomTextTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientHandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientRuneHeaderTooltipComponent;
@@ -22,6 +24,7 @@ import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.RuneHeaderTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent;
+import net.dndats.hackersandslashers.utils.helper.CombatHudHelper;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -71,6 +74,7 @@ public class HackersAndSlashersClient {
 
             // Added to load textures on real time using the base64 converter at DynamiTextureManager
             DynamicTextureManager.clearCache();
+            CombatHudHelper.clearCache();
         });
     }
 
@@ -81,6 +85,7 @@ public class HackersAndSlashersClient {
         event.register(WeaponHeaderTooltipComponent.class, ClientWeaponHeaderTooltipComponent::new);
         event.register(CustomTextTooltipComponent.class, ClientCustomTextTooltipComponent::new);
         event.register(RuneHeaderTooltipComponent.class, ClientRuneHeaderTooltipComponent::new);
+        event.register(AbilityTooltipComponent.class, ClientAbilityTooltipComponent::new);
     }
 
     @SubscribeEvent

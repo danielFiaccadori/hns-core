@@ -1,7 +1,5 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
@@ -10,27 +8,25 @@ import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Reload listener responsible for loading and registering weapon envelopment definitions from datapacks.
+ * Reload listener responsible for loading weapon envelopment definitions from .hns scripts or legacy .json files.
+ * Scans 'envelopments/', 'scripting/envelopments/', and 'scripts/'.
  */
-public class EnvelopmentDefinitionLoader extends SimpleJsonResourceReloadListener {
+public class EnvelopmentDefinitionLoader extends HnsScriptReloadListener {
 
-    public static final Gson GSON = new GsonBuilder().create();
     public static final EnvelopmentDefinitionLoader INSTANCE = new EnvelopmentDefinitionLoader();
 
     public final Map<ResourceLocation, EnvelopmentDefinition> envelopments = new HashMap<>();
 
     public EnvelopmentDefinitionLoader() {
-        super(GSON, "envelopments");
+        super("envelopments", "envelopment", "scripts/envelopments", "scripting/envelopments");
     }
 
     /**
@@ -81,11 +77,12 @@ public class EnvelopmentDefinitionLoader extends SimpleJsonResourceReloadListene
             try {
                 if (json.isJsonObject()) {
                     EnvelopmentDefinition def = EnvelopmentDefinition.fromJson(id, json.getAsJsonObject());
+                    def.setId(id);
                     envelopments.put(id, def);
                 }
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("ENVELOPMENT_PARSE", id.toString(),
-                        "JSON parsing error: " + e.getMessage(), "Check JSON syntax and field types.");
+                        "JSON/HNS parsing error: " + e.getMessage(), "Check envelopment syntax and field types.");
             }
         });
 
@@ -98,19 +95,18 @@ public class EnvelopmentDefinitionLoader extends SimpleJsonResourceReloadListene
         ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/sharpness_envelopment.png");
 
         TrailLayer layer = new TrailLayer(
-                "sharpness_overlay",
+                "sharpness_fallback",
                 List.of(tex),
                 "additive",
                 color,
                 "fade",
                 1.0f,
-                "minecraft:sharpness",
+                null,
+                0.8f,
                 1.0f,
                 1.0f,
-                1.0f,
-                Collections.emptyList(),
-                anim,
-                0.0f
+                null,
+                anim
         );
 
         return new EnvelopmentDefinition(id, List.of(layer));

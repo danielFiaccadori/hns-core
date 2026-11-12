@@ -578,9 +578,7 @@ public class CombatItem extends ItemScriptableObject {
             item.hitboxData = WeaponHitboxData.fromLegacyVisualsJson(json.getAsJsonObject("visuals"));
         }
 
-        if (json.has("tooltipData")) {
-            item.tooltipData = TooltipData.fromJson(json.getAsJsonObject("tooltipData"));
-        }
+        item.parseTooltipFromJson(json);
 
         if (json.has("progression_scaling")) {
             item.progressionScaling = ProgressionScalingData.fromJson(json.getAsJsonObject("progression_scaling"));
@@ -603,4 +601,3 @@ public class CombatItem extends ItemScriptableObject {
         return item;
     }
 }
-

@@ -1,0 +1,143 @@
+trail {
+    layers = [
+        {
+            id = "base_distortion"
+            firstPerson {
+                durationMultiplier = 1.5
+            }
+            textures = [
+                "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
+            ]
+            easeMode = "fade"
+            durationMultiplier = 1.0
+            blendMode = "translucent"
+            distortion {
+                type = "motion"
+                intensity = 2.0
+            }
+            opacity = 0.1
+            color {
+                colorModifier {
+                    type = "HSL"
+                    modifiers = [
+                        [1.0, 1.0, 0.40]
+                    ]
+                }
+            }
+        },
+        {
+            id = "base"
+            textures = [
+                "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
+            ]
+            firstPerson {
+                durationMultiplier = 1.0
+            }
+            easeMode = "fade"
+            durationMultiplier = 0.5
+            blendMode = "core_glow"
+            opacity = 0.8
+            color {
+                gradientRotation = 0.0
+                colorModifier {
+                    type = "HSL"
+                    modifiers = [
+                        [1.0, 1.3, 0.1, 0.0],
+                        [1.0, 2.0, 0.9, 0.75],
+                        [1.0, 2.0, 1.5, 1.0]
+                    ]
+                }
+            }
+        }
+    ]
+
+    terrainSliceParticle {
+        id = "terrain"
+        textures = [
+            "hackersandslashers:textures/vfx/terrain_slice.png"
+        ]
+        blendMode = "translucent"
+        easeMode = "fade"
+        durationMultiplier = 1.0
+        opacity = 1.0
+        scaleMultiplier = 3.0
+    }
+
+    impactParticle = [
+        {
+            id = "impact2"
+            blendMode = "additive"
+            opacity = 1.0
+            textures = [
+                "hackersandslashers:textures/vfx/slash_impact1_inner.png"
+            ]
+            color {
+                colorModifier {
+                    type = "HSL"
+                    modifiers = [
+                        [1.0, 1.15, 0.5]
+                    ]
+                }
+            }
+            durationMultiplier = 0.25
+            easeMode = "fade"
+            scaleMultiplier = 0.75
+            animation {
+                columns = 3
+                rows = 2
+                totalFrames = 6
+                interpolate = true
+            }
+        },
+        {
+            id = "impact1"
+            blendMode = "additive"
+            opacity = 1.0
+            textures = [
+                "hackersandslashers:textures/vfx/slash_impact1.png"
+            ]
+            durationMultiplier = 0.35
+            easeMode = "fade"
+            scaleMultiplier = 1.5
+            animation {
+                columns = 3
+                rows = 2
+                totalFrames = 6
+                interpolate = true
+            }
+        }
+    ]
+
+    parryParticle {
+        id = "parry"
+        textures = [
+            "hackersandslashers:textures/vfx/parry_impact.png"
+        ]
+        blendMode = "additive"
+        opacity = 1.0
+        durationMultiplier = 0.125
+        easeMode = "fadeAndGrow"
+        scaleMultiplier = [3.0, 0.5]
+        sparks {
+            texture = "hackersandslashers:textures/particle/attack_spark.png"
+            blendMode = "additive"
+            count = 16
+            speed = 0.8
+            spread = 0.75
+            gravity = 0.05
+            damping = 0.86
+            length = [0.8, 1.6]
+            width = [0.06, 0.09]
+            lifetime = [8, 14]
+            color {
+                colorModifier {
+                    type = "HSL"
+                    modifiers = [
+                        [1.0, 1.25, 0.8]
+                    ]
+                }
+            }
+        }
+    }
+}
+

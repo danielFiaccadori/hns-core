@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.UnaryOp;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.VariableExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.ActionStatement;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.AfterTicksStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.AssignmentStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.ElseIfBranch;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.IfStatement;
@@ -80,6 +81,8 @@ public final class ScriptStatementParser {
                 statements.add(parseIfStatement());
             } else if (isKeyword("repeatWhile")) {
                 statements.add(parseSrsStatement());
+            } else if (isKeyword("afterTicks")) {
+                statements.add(parseAfterTicksStatement());
             } else if (isKeyword("var") || isKeyword("local") || isKeyword("persistent") || isKeyword("static")) {
                 statements.add(parseVarDeclaration());
             } else {
@@ -202,6 +205,58 @@ public final class ScriptStatementParser {
 
         ScriptExpression stopWhen = parseExpression();
         return new SrsStatement(repeatWhile, repeatBlock, onEveryInteraction, stopWhen);
+    }
+
+    private ScriptStatement parseAfterTicksStatement() throws HnsExtensionParser.HnsParseException {
+        advance(10); // consume "afterTicks"
+        skipWhitespaceAndComments();
+
+        if (pos >= length || peek() != '{') {
+            throw error("Expected '{' following 'afterTicks'");
+        }
+        advance(); // consume '{'
+
+        ScriptExpression ticksExpr = null;
+        List<ScriptStatement> statements = new ArrayList<>();
+
+        while (pos < length) {
+            skipWhitespaceAndComments();
+            if (pos >= length || peek() == '}') {
+                break;
+            }
+
+            if (isKeyword("ticks") || isKeyword("delay")) {
+                advance(5);
+                skipWhitespaceAndComments();
+                if (pos < length && (peek() == '=' || peek() == ':')) {
+                    advance(); // consume '=' or ':'
+                }
+                skipWhitespaceAndComments();
+                ticksExpr = parseExpression();
+            } else if (isKeyword("if")) {
+                statements.add(parseIfStatement());
+            } else if (isKeyword("repeatWhile")) {
+                statements.add(parseSrsStatement());
+            } else if (isKeyword("afterTicks")) {
+                statements.add(parseAfterTicksStatement());
+            } else if (isKeyword("var") || isKeyword("local") || isKeyword("persistent") || isKeyword("static")) {
+                statements.add(parseVarDeclaration());
+            } else {
+                statements.add(parseAssignmentOrAction());
+            }
+
+            skipWhitespaceAndComments();
+            if (pos < length && (peek() == ';' || peek() == ',')) {
+                advance();
+            }
+        }
+
+        if (pos >= length || peek() != '}') {
+            throw error("Unclosed '{' in 'afterTicks' block; expected '}'");
+        }
+        advance(); // consume '}'
+
+        return new AfterTicksStatement(ticksExpr, statements);
     }
 
     private ScriptStatement parseVarDeclaration() throws HnsExtensionParser.HnsParseException {

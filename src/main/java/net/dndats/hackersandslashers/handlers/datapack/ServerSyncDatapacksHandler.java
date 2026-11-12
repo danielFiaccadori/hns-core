@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
+import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
@@ -62,6 +63,7 @@ public class ServerSyncDatapacksHandler {
                 );
             }
         }
+        TrailDefinitionLoader.INSTANCE.trails.forEach((k, v) -> stringTrails.put(k.toString(), v.toJson()));
 
         Map<String, JsonObject> stringRunes = new HashMap<>();
         RuneDefinitionLoader.INSTANCE.runes.forEach((k, v) -> stringRunes.put(k.toString(), v.toJson()));

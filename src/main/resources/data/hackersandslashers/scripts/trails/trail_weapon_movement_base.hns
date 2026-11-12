@@ -1,0 +1,28 @@
+trail {
+    layers = [
+        {
+            id = "upper"
+            textures = [
+                "hackersandslashers:textures/vfx/trail_weapon_movement_base.png"
+            ]
+            blendMode = "translucent"
+            easeMode = "fade"
+            durationMultiplier = 0.75
+            opacity = 0.35
+        },
+        {
+            id = "base"
+            textures = [
+                "hackersandslashers:textures/vfx/trail_weapon_movement_base.png"
+            ]
+            durationMultiplier = 0.5
+            blendMode = "translucent"
+            opacity = 0.125
+            distortion {
+                type = "blur"
+                intensity = 1.0
+            }
+        }
+    ]
+}
+

@@ -41,6 +41,7 @@ import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.manager.stats.WeightStats;
+import net.dndats.hackersandslashers.impl.tooltips.AbilityTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.ClientStatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.CustomTextTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.HandednessTooltipComponent;
@@ -353,22 +354,31 @@ public class ClientHandler {
                     }
 
                     for (TooltipAbility ability : override.tooltipData.tooltipItemAbilities) {
-                        if (ability.abilityTitle != null) {
-                            for (String line : ability.abilityTitle.split("\n")) {
-                                event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(
-                                        Component.literal(line.replace('&', '§'))
-                                                .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_BOLD_FONT))
-                                )));
-                                insertionIndex++;
+                        if (ability.icon != null && !ability.icon.isBlank()) {
+                            event.getTooltipElements().add(insertionIndex, Either.right(new AbilityTooltipComponent(
+                                    ability.icon,
+                                    ability.abilityTitle,
+                                    ability.abilityDescription
+                            )));
+                            insertionIndex++;
+                        } else {
+                            if (ability.abilityTitle != null) {
+                                for (String line : ability.abilityTitle.split("\n")) {
+                                    event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(
+                                            Component.literal(line.replace('&', '§'))
+                                                    .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_BOLD_FONT))
+                                    )));
+                                    insertionIndex++;
+                                }
                             }
-                        }
-                        if (ability.abilityDescription != null) {
-                            for (String line : ability.abilityDescription.split("\n")) {
-                                event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(
-                                        Component.literal(line.replace('&', '§'))
-                                                .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_NORMAL_FONT))
-                                )));
-                                insertionIndex++;
+                            if (ability.abilityDescription != null) {
+                                for (String line : ability.abilityDescription.split("\n")) {
+                                    event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(
+                                            Component.literal(line.replace('&', '§'))
+                                                    .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_NORMAL_FONT))
+                                    )));
+                                    insertionIndex++;
+                                }
                             }
                         }
                     }
@@ -498,6 +508,7 @@ public class ClientHandler {
         Overlay.renderStealthOMeter(event);
         Overlay.renderCooldownOverlay(event);
         Overlay.renderEnergyOverlay(event);
+        Overlay.renderCombatHud(event);
         CameraEffects.renderDamageVignette(event);
     }
 
