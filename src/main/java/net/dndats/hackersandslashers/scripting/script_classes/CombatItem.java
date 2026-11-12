@@ -6,7 +6,6 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
-import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -119,6 +118,7 @@ public class CombatItem extends ItemScriptableObject {
      * Inherits moveset combos and stance animations from the associated {@link FightStyle}.
      */
     public String fightstyle = null;
+    public ResourceLocation ultimateId = null;
 
     /**
      * Category of the weapon: {@code MELEE} or {@code RANGED}.
@@ -126,9 +126,9 @@ public class CombatItem extends ItemScriptableObject {
     public WeaponCategory weaponCategory = null;
 
     /**
-     * Weapon combat style / archetype (e.g., {@code DAGGER}, {@code SWORD}, {@code KATANA}, {@code GREATSWORD}, etc.).
+     * Weapon combat style / archetype (e.g., {@code DAGGER}, {@code SWORD}, {@code KATANA}, {@code KNIFE}, etc.).
      */
-    public WeaponStyle weaponStyle = null;
+    public String weaponStyle = null;
 
     /**
      * Optional list of targets for this override to apply to.
@@ -227,6 +227,7 @@ public class CombatItem extends ItemScriptableObject {
         merged.offset_z = this.offset_z != null ? this.offset_z : fallback.offset_z;
 
         merged.fightstyle = this.fightstyle != null ? this.fightstyle : fallback.fightstyle;
+        merged.ultimateId = this.ultimateId != null ? this.ultimateId : fallback.ultimateId;
         merged.weaponCategory = this.weaponCategory != null ? this.weaponCategory : fallback.weaponCategory;
         merged.weaponStyle = this.weaponStyle != null ? this.weaponStyle : fallback.weaponStyle;
         merged.byIdentifier = this.byIdentifier != null ? this.byIdentifier : fallback.byIdentifier;
@@ -383,6 +384,11 @@ public class CombatItem extends ItemScriptableObject {
         if (json.has("fightstyle")) {
             item.fightstyle = json.get("fightstyle").getAsString();
         }
+        if (json.has("ultimate")) {
+            item.ultimateId = ResourceLocation.tryParse(json.get("ultimate").getAsString().trim());
+        } else if (json.has("ultimate_ability")) {
+            item.ultimateId = ResourceLocation.tryParse(json.get("ultimate_ability").getAsString().trim());
+        }
 
         if (json.has("attributes")) {
             JsonElement attrElem = json.get("attributes");
@@ -461,12 +467,7 @@ public class CombatItem extends ItemScriptableObject {
         }
 
         if (json.has("weaponStyle")) {
-            String styleName = json.get("weaponStyle").getAsString().toUpperCase();
-            try {
-                item.weaponStyle = WeaponStyle.valueOf(styleName);
-            } catch (IllegalArgumentException e) {
-                HackersAndSlashers.LOGGER.warn("Invalid weapon style found in datapack: {}", styleName);
-            }
+            item.weaponStyle = json.get("weaponStyle").getAsString().trim();
         }
 
         if (json.has("applyTo") && json.get("applyTo").isJsonObject()) {

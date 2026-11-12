@@ -11,6 +11,7 @@ import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
 import net.dndats.hackersandslashers.scripting.events.EventDomain;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.minecraft.world.entity.Entity;
@@ -58,6 +59,63 @@ public class CombatEventDispatcher {
 
         // 2. Dispatch compiled procedural ScriptEventBlocks
         executeScriptEventBlocks(player, target, activeWeapon, step, domain, phase, context);
+    }
+
+    /**
+     * Dispatches a lifecycle combat event on a standalone ScriptableObject (such as an Ability or UltimateAbility).
+     *
+     * @param player    The acting player.
+     * @param target    The target entity (may be null).
+     * @param weapon    The active weapon stack.
+     * @param object    The scriptable object containing event blocks or legacy actions.
+     * @param sourceKey Unique identification key for cadence tracking and context scoping.
+     * @param domain    The combat domain (e.g. ABILITY).
+     * @param phase     The event phase (PRE for cast, DURING for tick, POST for end).
+     */
+    public static void dispatchScriptableObject(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            ScriptableObject object,
+            String sourceKey,
+            EventDomain domain,
+            EventPhase phase
+    ) {
+        if (object == null || domain == null || phase == null) {
+            return;
+        }
+
+        ItemStack activeWeapon = (weapon != null && !weapon.isEmpty())
+                ? weapon
+                : (player != null ? player.getMainHandItem() : ItemStack.EMPTY);
+
+        CombatContext context = new CombatContext(player, target, activeWeapon, null);
+
+        // 1. Resolve and execute legacy JSON actions if present
+        if (object.hasEvents() && !object.getEvents().isEmpty()) {
+            Map<String, JsonObject> actions = new HashMap<>();
+            collectMatchingActions(player, sourceKey, object.getEvents(), domain, phase, actions);
+            for (Map.Entry<String, JsonObject> actionEntry : actions.entrySet()) {
+                ActionExecutor.executeAction(context, actionEntry.getKey(), actionEntry.getValue());
+            }
+        }
+
+        // 2. Dispatch compiled procedural ScriptEventBlocks
+        if (object.hasEventBlocks()) {
+            executeMatchingBlocks(
+                    player,
+                    target,
+                    activeWeapon,
+                    context,
+                    sourceKey,
+                    object.getEventBlocks(),
+                    object.getStaticVariables(),
+                    object.getInitialLocalVariables(),
+                    object.getPersistentVariables().keySet(),
+                    domain,
+                    phase
+            );
+        }
     }
 
     /**

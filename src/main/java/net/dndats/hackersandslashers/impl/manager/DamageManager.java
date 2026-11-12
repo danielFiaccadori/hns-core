@@ -183,49 +183,9 @@ public class DamageManager {
 
     public static void modifyAttackKnockback(LivingKnockBackEvent event) {
         if (event.getEntity().getLastAttacker() instanceof Player player) {
-            WeaponComboStep step = PlayerHelper.lastComboStep(player);
-
-            if (step != null) {
-                float stepDmgMult = step.damageMultiplier != null ? step.damageMultiplier : 1.0f;
-                float strength = step.knockbackMultiplier != null ? event.getStrength() * step.knockbackMultiplier : event.getStrength() * stepDmgMult / 2;
-
-                String animName = step.moveId;
-                float rotationOffset = 0f;
-
-                if (animName.contains("right")) {
-                    rotationOffset = 10f;
-                } else if (animName.contains("left")) {
-                    rotationOffset = -10f;
-                }
-
-                if (rotationOffset == 0f) {
-                    event.setStrength(strength);
-                    return;
-                }
-
-                event.setCanceled(true);
-
-                float yaw = player.getYRot() + rotationOffset;
-                float rad = yaw * ((float) Math.PI / 180F);
-
-                double motX = -Math.sin(rad) * strength;
-                double motZ = Math.cos(rad) * strength;
-
-                double motY = 0.1;
-
-                LivingEntity target = event.getEntity();
-
-                target.hasImpulse = true;
-                Vec3 currentMot = target.getDeltaMovement();
-
-                double resistance = Math.max(0.0, 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
-
-                target.setDeltaMovement(
-                        currentMot.x / 2 + motX * resistance,
-                        currentMot.y / 2 + motY,
-                        currentMot.z / 2 + motZ * resistance
-                );
-            }
+            // Cancel all default attack knockback from player attacks.
+            // Knockback in HnS is exclusively driven by HnScript attack actions (e.g. 'knockback { strength = [x, y, z] }').
+            event.setCanceled(true);
         } else if (event.getEntity().getLastAttacker() instanceof Mob) {
             Float mobKbMult = ServerMobCombatManager.CURRENT_MOB_KNOCKBACK_MULTIPLIER.get();
             if (mobKbMult != null) {

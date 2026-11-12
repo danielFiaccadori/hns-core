@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.assets.VirtualPackResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
@@ -11,6 +12,7 @@ import net.minecraft.server.packs.PathPackResources;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 import java.util.Optional;
@@ -34,6 +36,10 @@ public class BuiltInPackRegister {
 
             if (pack != null) {
                 event.addRepositorySource((packConsumer) -> packConsumer.accept(pack));
+            }
+
+            if (FMLEnvironment.dist.isClient()) {
+                VirtualPackResources.registerVirtualPack(event);
             }
         }
     }

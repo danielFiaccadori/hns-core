@@ -52,6 +52,18 @@ fightstyle {
                                         intervalTicks = 19
                                     }
                                 }
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, 0.05, 0.45]
+                                    }
+                                }
+                            }
+                        }
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.05, 0.45]
+                                }
                             }
                         }
                         sounds {
@@ -75,6 +87,13 @@ fightstyle {
                         damage_multiplier = "1.0"
                         haste = "0.8"
                         trailParticle = "hackersandslashers:trail_thrust"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {

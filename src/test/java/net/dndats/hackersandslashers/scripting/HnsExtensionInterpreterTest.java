@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.common.data.PlayerScriptData;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
-import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser.HnsParseException;
@@ -12,6 +11,7 @@ import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.parser.ScriptStatementParser;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
@@ -635,10 +635,74 @@ public class HnsExtensionInterpreterTest {
 
         // Test fallback merging
         CombatItem specificItem = new CombatItem();
-        specificItem.weaponStyle = WeaponStyle.DAGGER;
+        specificItem.weaponStyle = "DAGGER";
         CombatItem merged = specificItem.mergeWith(item);
         Assertions.assertEquals(item.byIdentifier, merged.byIdentifier);
         Assertions.assertEquals(item.byKeywords, merged.byKeywords);
         Assertions.assertEquals(item.target, merged.target);
+
+        // Test custom dynamic weapon style
+        String customScript = """
+                combat_item {
+                    weaponStyle = "KNIFE"
+                    applyTo {
+                        byKeywords = ["knife"]
+                    }
+                }
+                """;
+        JsonObject customJson = HnsExtensionInterpreter.interpret(customScript, "custom_knife.hns");
+        CombatItem customItem = CombatItem.fromJson(customJson);
+        Assertions.assertNotNull(customItem);
+        Assertions.assertEquals("KNIFE", customItem.weaponStyle);
+    }
+
+    @Test
+    @DisplayName("Verify that knockback action parses correctly with vector strength and ignoreResistance")
+    public void testKnockbackActionParsing() {
+        String script = """
+                combat_item {
+                    events {
+                        onAttackHit {
+                            knockback {
+                                strength = [0.0, 1.4, 0.2]
+                                ignoreResistance = false
+                            }
+                        }
+                    }
+                }
+                """;
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(script, "knockback_test.hns");
+        Assertions.assertNotNull(parsed);
+        Assertions.assertTrue(parsed.eventBlocks().containsKey("onAttackHit"));
+        ScriptEventBlock hitBlock = parsed.eventBlocks().get("onAttackHit");
+        Assertions.assertEquals(1, hitBlock.getStatements().size());
+        Assertions.assertTrue(hitBlock.getStatements().get(0) instanceof ScriptStatement.ActionStatement);
+        var stmt = (ScriptStatement.ActionStatement) hitBlock.getStatements().get(0);
+        Assertions.assertEquals("knockback", stmt.actionName());
+        Assertions.assertTrue(stmt.parameters().containsKey("strength"));
+        Assertions.assertTrue(stmt.parameters().containsKey("ignoreResistance"));
+        ScriptExecutionContext ctx = new ScriptExecutionContext(null, null, null, null);
+        Object evaluatedStrength = stmt.parameters().get("strength").evaluate(ctx);
+        Assertions.assertTrue(evaluatedStrength instanceof List<?>);
+        List<?> strengthList = (List<?>) evaluatedStrength;
+        Assertions.assertEquals(1.4, ((Number) strengthList.get(1)).doubleValue(), 0.001);
+        Assertions.assertEquals(Boolean.FALSE, stmt.parameters().get("ignoreResistance").evaluate(ctx));
+    }
+
+    @Test
+    @DisplayName("Verify that all fightstyle .hns files parse successfully")
+    public void testAllFightstyleScriptsParse() throws Exception {
+        Path fightstylesDir = Paths.get("src/main/resources/data/hackersandslashers/fightstyles");
+        try (Stream<Path> paths = Files.list(fightstylesDir)) {
+            paths.filter(p -> p.toString().endsWith(".hns")).forEach(p -> {
+                try {
+                    String content = Files.readString(p, StandardCharsets.UTF_8);
+                    JsonObject json = HnsExtensionInterpreter.interpret(content, p.getFileName().toString());
+                    Assertions.assertNotNull(json, "Parsed JSON for " + p.getFileName() + " should not be null");
+                } catch (Exception e) {
+                    Assertions.fail("Failed to parse " + p.getFileName() + ": " + e.getMessage(), e);
+                }
+            });
+        }
     }
 }

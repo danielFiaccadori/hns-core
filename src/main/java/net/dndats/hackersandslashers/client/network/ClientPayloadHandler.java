@@ -551,4 +551,12 @@ public class ClientPayloadHandler {
             }
         }
     }
+
+    public static void handle(S2C_PacketSyncAssets message) {
+        if (message != null) {
+            net.dndats.hackersandslashers.client.assets.AssetCache.INSTANCE.populate(message.sounds(), message.textures());
+            HackersAndSlashers.LOGGER.info("Synchronized {} dynamic sounds and {} dynamic textures to AssetCache",
+                    message.sounds().size(), message.textures().size());
+        }
+    }
 }

@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
 import net.dndats.hackersandslashers.impl.combat.resources.reward.RewardOrbEntity;
 import net.dndats.hackersandslashers.impl.extras.rework.sweeping.SweepingWaveEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,6 +31,14 @@ public class ModEntities {
                     .updateInterval(2)
                     .setShouldReceiveVelocityUpdates(true)
                     .build("reward_orb"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<DummyVfxEntity>> DUMMY_VFX =
+            ENTITY_TYPES.register("dummy_vfx", () -> EntityType.Builder.<DummyVfxEntity>of(DummyVfxEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build("dummy_vfx"));
 
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);

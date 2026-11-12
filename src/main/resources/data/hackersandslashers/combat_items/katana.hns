@@ -1,5 +1,6 @@
 combat_item {
     fightstyle = "hackersandslashers:katana"
+    ultimate = "hackersandslashers:katana_ultimate"
 
     weaponStyle = "KATANA"
 
@@ -39,7 +40,7 @@ combat_item {
         }
     }
 
-    handedness = "ONE_HANDED"
+    handedness = "TWO_HANDED"
 
     itemCategory = "WEAPON"
 }

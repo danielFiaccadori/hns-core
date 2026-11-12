@@ -18,8 +18,6 @@ import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 
 import net.dndats.hackersandslashers.scripting.enums.WeaponMaterial;
 
-import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
-
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
@@ -31,6 +29,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
+import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 
@@ -270,7 +269,8 @@ public class ItemHelper {
 
         if (stack.isEmpty()) {
 
-            return getFightStyleOverride(player);
+            CombatItem base = getFightStyleOverride(player);
+            return applyRedirectedStyleIfPresent(base, player);
 
         }
 
@@ -278,7 +278,9 @@ public class ItemHelper {
 
         CombatItem cached = RESOLVED_SCRIPTS_CACHE.get(item);
 
-        if (cached != null) return cached;
+        if (cached != null) {
+            return applyRedirectedStyleIfPresent(cached, player);
+        }
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
 
@@ -341,18 +343,21 @@ public class ItemHelper {
             return null;
         }
 
-        WeaponStyle style = null;
-        if (specific != null && specific.weaponStyle != null) {
+        String style = null;
+        if (specific != null && specific.weaponStyle != null && !specific.weaponStyle.isBlank()) {
             style = specific.weaponStyle;
         } else if (isRangedWeapon(stack)) {
-            style = WeaponStyle.BOW;
+            style = "BOW";
         } else if (isShield(stack)) {
-            style = WeaponStyle.SHIELD;
+            style = "SHIELD";
         } else {
-            style = WeaponStyle.UNKNOWN;
+            style = "SWORD";
         }
 
-        ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
+        String stylePresetName = style.toLowerCase(Locale.ROOT);
+        ResourceLocation styleId = stylePresetName.contains(":")
+                ? ResourceLocation.parse(stylePresetName)
+                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, stylePresetName);
         CombatItem defaultItem = CombatItemLoader.INSTANCE.getOverride(styleId);
 
         CombatItem finalStats;
@@ -369,8 +374,10 @@ public class ItemHelper {
             fightStyleId = finalStats.fightstyle.contains(":")
                     ? ResourceLocation.parse(finalStats.fightstyle)
                     : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, finalStats.fightstyle);
-        } else if (style != null && style.getPresetJsonName() != null) {
-            fightStyleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
+        } else if (style != null && !style.isBlank()) {
+            fightStyleId = stylePresetName.contains(":")
+                    ? ResourceLocation.parse(stylePresetName)
+                    : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, stylePresetName);
         }
 
         if (fightStyleId != null) {
@@ -397,6 +404,9 @@ public class ItemHelper {
                     if (finalStats.handedness == null && fightStyle.handedness != null) {
                         finalStats.handedness = fightStyle.handedness;
                     }
+                    if (finalStats.ultimateId == null && fightStyle.ultimateId != null) {
+                        finalStats.ultimateId = fightStyle.ultimateId;
+                    }
                 }
             }
         }
@@ -404,8 +414,28 @@ public class ItemHelper {
         if (finalStats != null) {
             RESOLVED_SCRIPTS_CACHE.put(item, finalStats);
         }
-        return finalStats;
+        return applyRedirectedStyleIfPresent(finalStats, player);
 
+    }
+
+    private static CombatItem applyRedirectedStyleIfPresent(CombatItem base, Player player) {
+        if (player != null && FightStyleManager.hasRedirectedStyle(player)) {
+            ResourceLocation redirectedId = FightStyleManager.getRedirectedStyle(player);
+            FightStyle redirectedStyle = FightStyleLoader.INSTANCE.getStyle(redirectedId);
+            if (redirectedStyle != null) {
+                CombatItem redirectedItem = (base != null)
+                        ? base.mergeWith(redirectedStyle.toCombatItem())
+                        : redirectedStyle.toCombatItem();
+                if (redirectedStyle.moveset != null) {
+                    redirectedItem.moveset = redirectedStyle.moveset;
+                }
+                if (redirectedStyle.stances != null) {
+                    redirectedItem.stances = redirectedStyle.stances;
+                }
+                return redirectedItem;
+            }
+        }
+        return base;
     }
 
     private static CombatItem getFightStyleOverride(Player player) {
@@ -488,13 +518,30 @@ public class ItemHelper {
 
     }
 
+    /**
+     * Resolves the weapon style of an item stack by checking its resolved combat script configuration.
+     *
+     * @param stack the item stack to inspect
+     * @return the associated weapon style identifier, or {@code "SWORD"} if none could be identified
+     */
+    public static String getWeaponStyle(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return "SWORD";
+        CombatItem resolved = resolveScriptStats(stack);
+        if (resolved != null && resolved.weaponStyle != null && !resolved.weaponStyle.isBlank()) {
+            return resolved.weaponStyle;
+        }
+        return "SWORD";
+    }
+
     public static boolean isSameStyle(ItemStack stack1, ItemStack stack2) {
 
         if (stack1.isEmpty() && stack2.isEmpty()) return true;
 
         if (stack1.isEmpty() || stack2.isEmpty()) return false;
 
-        return WeaponStyle.identify(stack1).equals(WeaponStyle.identify(stack2));
+        String s1 = getWeaponStyle(stack1);
+        String s2 = getWeaponStyle(stack2);
+        return s1 != null && s1.equalsIgnoreCase(s2);
 
     }
 
@@ -582,13 +629,13 @@ public class ItemHelper {
 
         CombatItem cached = RESOLVED_SCRIPTS_CACHE.get(item.getItem());
         if (cached != null && cached.weaponStyle != null) {
-            return cached.weaponStyle.equals(WeaponStyle.SHIELD);
+            return cached.weaponStyle.equalsIgnoreCase("SHIELD");
         }
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
         CombatItem override = CombatItemLoader.INSTANCE.getOverride(id);
         if (override != null && override.weaponStyle != null) {
-            return override.weaponStyle.equals(WeaponStyle.SHIELD);
+            return override.weaponStyle.equalsIgnoreCase("SHIELD");
         }
 
         return false;

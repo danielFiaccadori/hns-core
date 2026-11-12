@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
-import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +20,8 @@ public class FightStyle extends ScriptableObject {
     public MovesetData moveset;
     public WeaponCategory weaponCategory = null;
     public WeaponHandedness handedness = null;
-    public WeaponStyle weaponStyle = null;
+    public String weaponStyle = null;
+    public ResourceLocation ultimateId = null;
 
     public FightStyle() {
         super();
@@ -57,9 +58,12 @@ public class FightStyle extends ScriptableObject {
             } catch (Exception ignored) {}
         }
         if (json.has("weaponStyle")) {
-            try {
-                style.weaponStyle = WeaponStyle.valueOf(json.get("weaponStyle").getAsString().toUpperCase());
-            } catch (Exception ignored) {}
+            style.weaponStyle = json.get("weaponStyle").getAsString().trim();
+        }
+        if (json.has("ultimate")) {
+            style.ultimateId = ResourceLocation.tryParse(json.get("ultimate").getAsString().trim());
+        } else if (json.has("ultimate_ability")) {
+            style.ultimateId = ResourceLocation.tryParse(json.get("ultimate_ability").getAsString().trim());
         }
         style.parseEventsFromJson(json);
         return style;
@@ -76,8 +80,9 @@ public class FightStyle extends ScriptableObject {
         item.stances = this.stances;
         item.moveset = this.moveset;
         item.weaponCategory = this.weaponCategory != null ? this.weaponCategory : WeaponCategory.MELEE;
-        item.weaponStyle = this.weaponStyle != null ? this.weaponStyle : WeaponStyle.UNKNOWN;
+        item.weaponStyle = this.weaponStyle != null ? this.weaponStyle : "SWORD";
         item.handedness = this.handedness != null ? this.handedness : WeaponHandedness.ONE_HANDED;
+        item.ultimateId = this.ultimateId;
         item.events.putAll(this.events);
         return item;
     }

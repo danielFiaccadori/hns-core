@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.client;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.entity.renderer.DummyVfxRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.RewardOrbRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.SweepingWaveRenderer;
 import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
@@ -102,6 +103,7 @@ public class HackersAndSlashersClient {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SWEEPING_WAVE.get(), SweepingWaveRenderer::new);
         event.registerEntityRenderer(ModEntities.REWARD_ORB.get(), RewardOrbRenderer::new);
+        event.registerEntityRenderer(ModEntities.DUMMY_VFX.get(), DummyVfxRenderer::new);
     }
 
     // the method below registers the custom shaders created for the custom HnS effects

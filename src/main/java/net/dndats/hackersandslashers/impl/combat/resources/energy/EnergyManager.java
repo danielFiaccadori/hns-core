@@ -71,6 +71,9 @@ public class EnergyManager {
             currentAlpha = Math.min(targetAlpha, currentAlpha + FADE_IN_SPEED);
         } else if (currentAlpha > targetAlpha) {
             currentAlpha = Math.max(targetAlpha, currentAlpha - FADE_OUT_SPEED);
+            if (currentAlpha < 0.005f && targetAlpha == 0.0f) {
+                currentAlpha = 0.0f;
+            }
         }
 
         return currentAlpha;

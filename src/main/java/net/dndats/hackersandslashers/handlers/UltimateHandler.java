@@ -9,8 +9,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
-
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class UltimateHandler {
@@ -20,6 +21,8 @@ public class UltimateHandler {
         Player player = event.getEntity();
         if (player != null && !player.level().isClientSide()) {
             UltimateManager.tickStyleDecay(player);
+            UltimateManager.tickActiveUltimate(player);
+            UltimateManager.checkWeaponSlotChange(player);
         }
     }
 
@@ -28,9 +31,7 @@ public class UltimateHandler {
         if (event.getEntity() instanceof Player player && !player.level().isClientSide()) {
             if (event.getSlot() == EquipmentSlot.MAINHAND || event.getSlot() == EquipmentSlot.OFFHAND) {
                 if (!ItemStack.isSameItem(event.getFrom(), event.getTo())) {
-                    if (UltimateManager.isUltimateActive(player)) {
-                        UltimateManager.setUltimateState(player, false);
-                    }
+                    UltimateManager.resetStyle(player);
                 }
             }
         }
@@ -40,9 +41,21 @@ public class UltimateHandler {
     public static void onItemToss(ItemTossEvent event) {
         Player player = event.getPlayer();
         if (player != null && !player.level().isClientSide()) {
-            if (UltimateManager.isUltimateActive(player)) {
-                UltimateManager.setUltimateState(player, false);
-            }
+            UltimateManager.resetStyle(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof Player player && !player.level().isClientSide()) {
+            UltimateManager.resetStyle(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() != null) {
+            UltimateManager.clearPlayer(event.getEntity().getUUID());
         }
     }
 }

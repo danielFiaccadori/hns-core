@@ -24,6 +24,13 @@ fightstyle {
                         haste = 1.0
                         used_hand = "RIGHT"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, -0.65, 0.05]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {
@@ -43,6 +50,13 @@ fightstyle {
                         haste = 1.0
                         used_hand = "RIGHT"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, -0.65, 0.05]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {
@@ -63,6 +77,13 @@ fightstyle {
                         damage_multiplier = "1.0"
                         haste = "2"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {
@@ -79,6 +100,13 @@ fightstyle {
                         damage_multiplier = "1.0"
                         haste = "1"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {
@@ -98,6 +126,13 @@ fightstyle {
                         damage_multiplier = "0.75"
                         haste = "2"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {
@@ -115,6 +150,13 @@ fightstyle {
                         used_hand = "LEFT"
                         haste = "1"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {

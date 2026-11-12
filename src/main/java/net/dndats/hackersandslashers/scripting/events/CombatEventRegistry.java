@@ -21,7 +21,8 @@ public class CombatEventRegistry {
     public static final EventDomain ATTACK = register("Attack")
             .supports(EventPhase.PRE, EventPhase.DURING, EventPhase.POST, EventPhase.HIT, EventPhase.CRIT)
             .alias("onAttackRelease", EventPhase.POST)
-            .alias("onAttackHit", EventPhase.HIT);
+            .alias("onAttackHit", EventPhase.HIT)
+            .alias("onHit", EventPhase.HIT);
 
     public static final EventDomain CHARGE = register("Charge")
             .supports(EventPhase.PRE, EventPhase.DURING, EventPhase.POST)
@@ -55,6 +56,15 @@ public class CombatEventRegistry {
 
     public static final EventDomain KEYBIND = register("Keybind")
             .supports(EventPhase.PRE, EventPhase.DURING, EventPhase.POST);
+
+    public static final EventDomain ABILITY = register("Ability")
+            .supports(EventPhase.PRE, EventPhase.DURING, EventPhase.POST)
+            .alias("onAbilityCast", EventPhase.PRE)
+            .alias("onAbilityTick", EventPhase.DURING)
+            .alias("onAbilityEnd", EventPhase.POST)
+            .alias("onUltimateCast", EventPhase.PRE)
+            .alias("onUltimateTick", EventPhase.DURING)
+            .alias("onUltimateEnd", EventPhase.POST);
 
     /**
      * Registers a new combat event domain into the catalog.

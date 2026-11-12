@@ -11,6 +11,8 @@ public class ClientConfig {
     public static final ModConfigSpec.BooleanValue ENABLE_DAMAGE_NUMBERS;
     public static final ModConfigSpec.IntValue ENERGY_BAR_OFFSET_X;
     public static final ModConfigSpec.IntValue ENERGY_BAR_OFFSET_Y;
+    public static final ModConfigSpec.IntValue STYLE_METER_OFFSET_X;
+    public static final ModConfigSpec.IntValue STYLE_METER_OFFSET_Y;
 
     // --- VISUALS ---
     public static final ModConfigSpec.BooleanValue ENABLE_CUSTOM_DAMAGE_FLASH;
@@ -44,6 +46,12 @@ public class ClientConfig {
         ENERGY_BAR_OFFSET_Y = BUILDER
                 .comment("Vertical offset of the energy bar relative to screen bottom.")
                 .defineInRange("energy_bar_offset_y", -48, -2000, 2000);
+        STYLE_METER_OFFSET_X = BUILDER
+                .comment("Horizontal offset of the ultimate style meter relative to screen center.")
+                .defineInRange("style_meter_offset_x", 10, -2000, 2000);
+        STYLE_METER_OFFSET_Y = BUILDER
+                .comment("Vertical offset of the ultimate style meter relative to screen bottom.")
+                .defineInRange("style_meter_offset_y", -54, -2000, 2000);
         BUILDER.pop();
 
         BUILDER.push("Visuals");

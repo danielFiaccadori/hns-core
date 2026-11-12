@@ -148,9 +148,19 @@ public class ClientHandler {
             if (override != null) {
                 if (override.tooltipData != null && override.tooltipData.tooltipItemCategory != null) {
                     category = override.tooltipData.tooltipItemCategory;
-                } else if (override.weaponStyle != null) {
-                    String styleName = override.weaponStyle.name();
-                    category = styleName.substring(0, 1).toUpperCase() + styleName.substring(1).toLowerCase();
+                } else if (override.weaponStyle != null && !override.weaponStyle.isBlank()) {
+                    String[] words = override.weaponStyle.trim().split("[_\\s]+");
+                    StringBuilder sb = new StringBuilder();
+                    for (String word : words) {
+                        if (!word.isEmpty()) {
+                            if (!sb.isEmpty()) sb.append(" ");
+                            sb.append(Character.toUpperCase(word.charAt(0)));
+                            if (word.length() > 1) {
+                                sb.append(word.substring(1).toLowerCase(Locale.ROOT));
+                            }
+                        }
+                    }
+                    category = sb.toString();
                 }
             }
 

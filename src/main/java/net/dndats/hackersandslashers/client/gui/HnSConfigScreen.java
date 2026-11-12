@@ -158,7 +158,7 @@ public class HnSConfigScreen extends Screen {
         visualsWidgets.add(this.addRenderableWidget(fpFovBox));
 
         visualsWidgets.add(this.addRenderableWidget(new DungeonsButton(col2, contentStartY + ySpacing * 5, 150, 20,
-            Component.literal("Reposition Energy Bar"), btn -> {
+            Component.literal("Reposition HUD"), btn -> {
                 if (this.minecraft != null) {
                     this.minecraft.setScreen(new EnergyBarPositionScreen(this));
                 }

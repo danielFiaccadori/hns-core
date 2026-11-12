@@ -43,6 +43,15 @@ Welcome to the definitive reference manual for creating and modifying combat con
    - [Declarative Root Objects & Validation](#81-declarative-root-objects--validation)
    - [Object Hierarchy & Generic Capabilities](#82-object-hierarchy--generic-capabilities)
    - [File Identifier Resolution & Error Handling](#83-file-identifier-resolution--error-handling)
+9. [Ability System, VFX, SFX & Dynamic Asset Architecture](#9-ability-system-vfx-sfx--dynamic-asset-architecture)
+   - [Object Hierarchy & Polymorphic Foundations](#91-object-hierarchy--polymorphic-foundations)
+   - [Dynamic Asset Pipeline & Virtual Resource Pack](#92-dynamic-asset-pipeline--virtual-in-memory-resource-pack)
+   - [Directory Discovery & Flexible Layout](#93-directory-discovery--flexible-layout)
+   - [Sound Effect Definition](#94-sound-effect-definition-soundeffect)
+   - [Visual Effect Suite](#95-visual-effect-suite-visualeffect)
+   - [Ultimate Ability Definition](#96-ultimate-ability-definition-ultimate)
+   - [Safety Guarantees & Edge Case Handling](#97-safety-guarantees--edge-case-handling)
+   - [Implementation Roadmap](#98-implementation-roadmap)
 
 ---
 
@@ -72,7 +81,7 @@ classDiagram
     }
     class CombatItem {
         +WeaponCategory weaponCategory
-        +WeaponStyle weaponStyle
+        +String weaponStyle
         +WeaponHandedness handedness
         +WeaponAttributes weaponAttributes
         +WeaponHandlingData handling
@@ -300,7 +309,7 @@ Located at `data/<namespace>/combat_items/<name>.hns`. Defines the base archetyp
 | `fightstyle` | `String` | Identifier of the {@link FightStyle} choreography supplying stances and combo movesets. | `"hackersandslashers:sword"` |
 | `weaponCategory` | `WeaponCategory` | High-level category: `MELEE` or `RANGED`. | `MELEE` |
 | `itemCategory` | `ItemCategory` | Item gameplay type: `WEAPON`, `WEAPON_TOOL`, or `TOOL`. | `WEAPON` |
-| `weaponStyle` | `WeaponStyle` | Combat archetype: `DAGGER`, `SWORD`, `GREATSWORD`, `KATANA`, `RAPIER`, `SPEAR`, `HALBERD`, `HAMMER`, `AXE`, `SCYTHE`, `GLOVES`, `UNKNOWN`. | `SWORD` |
+| `weaponStyle` | `String` | Dynamic combat archetype / category name displayed in tooltip (e.g. `DAGGER`, `SWORD`, `KATANA`, `KNIFE`, `GREATSWORD`, etc.). | `"SWORD"` |
 | `handedness` | `WeaponHandedness` | Equipment requirement: `ONE_HANDED` or `TWO_HANDED`. | `ONE_HANDED` |
 | `applyTo` | `Object` | Weapon targeting specification containing `byIdentifier` and/or `byKeywords` (see table below). | `{}` |
 | `target` | `List<String>` | *(Legacy alias for `applyTo.byIdentifier`)* List of item registry IDs (`minecraft:iron_sword`) or tags (`#c:swords`). | Optional / empty |
@@ -832,6 +841,32 @@ triggerAutoAttack {
 }
 ```
 
+### 6.14 `knockback`
+Applies a directional, physics-based knockback or impulse to the target entity. Operates in local player space (relative to the attacker's look direction): `+Z` is forward (away from attacker), `-Z` is backward (pulls towards attacker), `+X` is right, `-X` is left, and `+Y`/`-Y` is vertical elevation or downward spike. Player attacks in HnS have 0% vanilla knockback by default, allowing creators to sculpt exact knockback per strike or finisher.
+
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `strength` | Array [x, y, z] / Number | Yes | 3D local knockback impulse vector `[lateral, vertical, forward]`, or single float for forward push. |
+| `ignoreResistance` | Boolean | No | Whether to ignore target's `generic.knockback_resistance` (e.g. for ultimate attacks). Default: `false`. |
+
+```hns
+// Uppercut / Slam launcher (launches enemy into the air)
+knockback {
+    strength = [0.0, 1.4, 0.2]
+    ignoreResistance = false
+}
+
+// Forward finisher push
+knockback {
+    strength = [0.0, 0.15, 1.5]
+}
+
+// Scythe pull (pulls target towards player)
+knockback {
+    strength = [0.0, 0.1, -1.2]
+}
+```
+
 ---
 
 ## 7. Comprehensive `.hns` Example
@@ -1044,7 +1079,7 @@ classDiagram
     }
 
     class CombatItem {
-        +WeaponStyle weaponStyle
+        +String weaponStyle
         +WeaponHandlingData handling
         +MovesetData moveset
         +List~String~ target
@@ -1096,3 +1131,299 @@ The scripting engine includes robust diagnostic error reporting. Syntax errors o
 - **Missing Root Object:** Scripts without a recognized root block are safely skipped with a detailed warning.
 - **Multiple Root Objects:** Scripts containing more than one root declaration block are flagged with line and column diagnostics.
 - **Identifier Collision:** If two `.hns` files resolve to the same ID within the same namespace, a duplicate warning is recorded with actionable resolution suggestions.
+
+# 9. Ability System, VFX, SFX & Dynamic Asset Architecture
+
+## 9.1 Object Hierarchy & Polymorphic Foundations
+
+The ability and effect framework expands upon the engine's core `ScriptableObject` model to ensure complete polymorphism, extensible skill behaviors, and decoupling from weapon fightstyles.
+
+```mermaid
+classDiagram
+    class ScriptableObject {
+        +ResourceLocation id
+        +Map~String, Object~ staticVariables
+        +Map~String, Map~String, JsonObject~~ events
+        +hasEvents()
+        +getEventActions(eventName)
+    }
+    class Ability {
+        +int durationTicks
+        +Map~String, Object~ properties
+        +onCast(context)
+        +onTick(context)
+        +onEnd(context)
+    }
+    class UltimateAbility {
+        +int requiredStylePoints
+        +boolean consumeAllStyle
+        +boolean freezeEnergyDecay
+    }
+    class ScriptableEffect {
+        +ResourceLocation id
+        +String assetPath
+    }
+    class ScriptableSoundEffect {
+        +float volume
+        +float pitch
+        +String attenuation
+        +String subtitle
+        +byte[] audioData
+    }
+    class ScriptableVisualEffect {
+        +ResourceLocation texture
+        +List~ParticleShapeData~ particleShapes
+        +List~SingleParticleData~ singleParticles
+        +List~DummyEntityData~ dummyEntities
+        +ScreenEffectData screenEffect
+    }
+
+    ScriptableObject <|-- Ability
+    Ability <|-- UltimateAbility
+    ScriptableObject <|-- ScriptableEffect
+    ScriptableEffect <|-- ScriptableSoundEffect
+    ScriptableEffect <|-- ScriptableVisualEffect
+```
+
+### Core Design Rules
+1. **Generic Base (`Ability`):** Handles duration tracking, tick execution, and event callbacks. Serves as the base for future active weapon skills, spellcasting abilities, and dash skills.
+2. **Specialized Extension (`UltimateAbility`):** Inherits from `Ability`, introducing combat Style Points requirements (defaults to 100 style points), HUD meter integration (pod highlighting), and docked energy decay locking.
+3. **Decoupled Effects (`ScriptableVisualEffect` & `ScriptableSoundEffect`):** Standalone asset-driven effect definitions that can be triggered across any combat event (`onAbilityCast`, `onAttackHit`, `onParrySuccess`, `onDodge`).
+4. **Native Static Variable Substitution:** Static variables (`static var`) are supported natively across all declarations in abilities, VFX, and SFX without requiring custom parser modifications:
+```hns
+static var sfxId = "hackersandslashers:katana_ultimate"
+static var sfxPath = "sounds/katana_ult.ogg"
+
+soundEffect {
+    id = sfxId
+    filePath = sfxPath
+}
+```
+
+---
+
+## 9.2 Dynamic Asset Pipeline & Virtual In-Memory Resource Pack
+
+To eliminate the Minecraft restriction requiring sound registrations (`sounds.json`) and audio files (`.ogg`) to exist in client-side Resource Packs, HnS features an in-memory runtime asset bridge.
+
+```mermaid
+flowchart TD
+    subgraph ServerSide ["Server (Datapack Loading & Network Sync)"]
+        DP["Datapack Files (Physical .ogg/.png or inline Base64)"] --> Loader["DynamicAssetLoader"]
+        Loader --> Registry["DynamicAssetRegistry (Server Memory)"]
+        Registry --> Packet["S2C_PacketSyncDynamicAssets"]
+    end
+
+    Packet --> ClientSync["Client Network Receiver"]
+
+    subgraph ClientSide ["Client (Runtime Virtual Engine)"]
+        ClientSync --> Cache["DynamicAssetManager (RAM Cache)"]
+        Cache -->|Textures .png| VRAM["NativeImage -> OpenGL VRAM (DynamicTexture)"]
+        Cache -->|Audio .ogg| VRP["HnS Virtual Resource Pack (PackResources)"]
+        VRP --> SM["SoundManager.registry Injection"]
+        SM --> OpenAL["Minecraft SoundManager / OpenAL Audio Device"]
+    end
+```
+
+### Key Advantages
+- **Dual Loading Modes:**
+  - **Physical File Mode (Recommended):** Datapack creators simply drop `.ogg` or `.png` files directly inside `data/<namespace>/scripting/assets/` (or relative paths). The server loader reads raw bytes automatically. **No manual Base64 conversion required.**
+  - **Inline Base64 Mode:** Creators can provide inline Base64 payloads directly in scripts for single-file self-contained distribution.
+- **In-Memory Virtual Resource Pack (`PackResources`):** NeoForge client intercepts `ResourceManager.getResource()` queries for dynamic sounds and feeds byte streams directly from memory via `ByteArrayInputStream`.
+- **Dynamic SoundManager Injection:** Newly synchronized sound IDs are registered into `SoundManager.registry` in memory, allowing them to play immediately upon connection or `/reload` without triggering slow F3+T client reloads.
+
+---
+
+## 9.3 Directory Discovery & Flexible Layout
+
+Scripts and assets are discovered under `data/<namespace>/scripting/`. The engine supports both strict folder hierarchies and flat unified layouts.
+
+```
+data/<namespace>/
+  └── scripting/
+        ├── fightstyles/          (Optional categorized folder)
+        ├── ultimates/            (Optional categorized folder)
+        ├── effects/              (Optional categorized folder)
+        ├── assets/
+        │     ├── sounds/         (.ogg audio files)
+        │     └── textures/       (.png texture files)
+        └── katana_domain.hns     (Or all .hns files placed directly at the root)
+```
+
+The reload listener derives script identity from the declared root block (`ultimate`, `ability`, `soundEffect`, `visualEffect`) rather than the directory path, giving datapack creators complete structural freedom.
+
+---
+
+## 9.4 Sound Effect Definition (`soundEffect`)
+
+Defines an external audio asset with playback metadata and volume attenuation.
+
+```hns
+static var sfxId = "hackersandslashers:katana_ultimate"
+
+soundEffect {
+    id = sfxId
+    filePath = "assets/sounds/katana_ult.ogg" // Relative to datapack root or namespace
+    volume = 1.0
+    pitch = 1.0
+    attenuation = "LINEAR"                    // LINEAR, EXPONENTIAL, NONE (UI sound)
+    subtitle = "subtitles.hackersandslashers.katana_ultimate"
+}
+```
+
+---
+
+## 9.5 Visual Effect Suite (`visualEffect`)
+
+A comprehensive declarative visual suite supporting spatial shapes, ground contour snapping, spritesheet particle animations, and lightweight visual dummy entities.
+
+```hns
+visualEffect {
+    id = "hackersandslashers:demonic_rift"
+    texture = "hackersandslashers:textures/vfx/demonic_slash.png"
+
+    // 1. Geometric particle emission along a trajectory
+    spawnParticleShape {
+        shape = "LINE"                       // LINE, CIRCLE, CONE, ARC, BURST, BOX
+        startOffset = [0.0, 0.1, 0.0]        // Starts at player feet
+        endOffset = [0.0, 0.1, 10.0]         // Projects 10 blocks forward
+        density = 24                         // Total particles rendered across length
+        durationTicks = 20
+        snapToGround = true                  // Raycasts vertically to snap perfectly to terrain contours
+        billboard = false                    // Flat on ground (false) or facing camera (true)
+
+        animation {
+            columns = 3
+            rows = 2
+            totalFrames = 6
+            interpolate = true               // Smooth blending between frames
+        }
+    }
+
+    // 2. Focused single particle / burst
+    spawnSingleParticle {
+        offset = [0.0, 2.5, 0.0]
+        velocity = [0.0, -0.25, 0.0]
+        scale = 1.5
+        durationTicks = 12
+        animation {
+            columns = 3
+            rows = 2
+            totalFrames = 6
+            interpolate = true
+        }
+    }
+
+    // 3. Lightweight Client-Only Visual Dummy Entity (Blockbench / PAL model)
+    spawnDummyEntity {
+        modelId = "hackersandslashers:yone_spirit_vfx"
+        offset = [0.0, 0.0, 0.0]
+        inheritRotation = true               // Matches player yaw and pitch
+        animation = "dash_forward"           // PAL / Blockbench animation identifier
+        scale = 1.5
+        durationTicks = 30                   // Automatically discarded after 1.5s (Zero server tick lag)
+    }
+
+    // 4. Client Screen Feedback
+    screenEffect {
+        type = "FLASH"                       // FLASH, VIGNETTE, SPEED_LINES, DISTORTION
+        color = "#2A0044"                    // Hex color tint
+        intensity = 0.8
+        durationSeconds = 0.35
+    }
+}
+```
+
+---
+
+## 9.6 Ultimate Ability Definition (`ultimate`)
+
+Defines an ultimate ability, its lifecycle events, periodic actions, and dynamic combat stance redirection.
+
+```hns
+static var ultDuration = 300 // 15 seconds
+
+ultimate {
+    id = "hackersandslashers:fate_sealed"
+    duration = ultDuration
+
+    events {
+        // Triggered immediately when the ultimate is cast
+        onAbilityCast {
+            // Screen feedback and initial SFX
+            screenEffect { type = "FLASH", color = "#8400ffff", durationSeconds = 0.25 }
+            playSoundEffect { sound = "hackersandslashers:katana_ultimate", volume = 1.0, pitch = 1.0 }
+
+            // Spatial VFX rift projection along the dash path
+            playVisualEffect { visualEffect = "hackersandslashers:demonic_rift" }
+
+            // High-speed invulnerable dash traversing enemies
+            dash {
+                distance = 10.0
+                durationTicks = 6
+                passThroughEntities = true
+                invulnerable = true
+            }
+
+            // Cinematic activation animation
+            playAnimation { animation = "hackersandslashers:hnsattack_one_handed_katana_ultimate" }
+
+            // Area of Effect damage & upward launch
+            areaDamage {
+                shape = "LINE"
+                length = 10.0
+                width = 2.5
+                damageMultiplier = 4.0
+                knockback = [0.0, 0.65, 0.0] // Lifts targets into the air
+                applyEffect { effect = "slowness", duration = 3, amplifier = 2 }
+            }
+        }
+
+        // Triggered every tick during ability duration
+        onAbilityTick {
+            // Parameterized periodic action (Interval-based execution)
+            everyTick {
+                interval = 20                // Executes once per second (every 20 ticks)
+                healPlayer { amount = 2 }
+            }
+
+            // Temporary Stance & Moveset Redirection (Depth-1 Protected)
+            redirectFightstyle {
+                fightstyle = "hackersandslashers:katana_empowered_state"
+            }
+        }
+
+        // Triggered upon expiration, weapon swap, death, or cancellation
+        onAbilityEnd {
+            screenEffect { type = "SPEED_LINES", intensity = 0.5, durationSeconds = 0.3 }
+            healPlayer { amount = 4 }
+        }
+    }
+}
+```
+
+---
+
+## 9.7 Safety Guarantees & Edge Case Handling
+
+1. **Depth-1 Fightstyle Redirection:**
+   - The player's active fightstyle is stored in `baseFightstyle`.
+   - `redirectFightstyle` applies a temporary `overrideFightstyle`.
+   - While an override is active, nested redirection attempts are ignored or overwrite the existing layer (`max stack depth = 1`), preventing infinite redirection loops or recursive stack overflow.
+   - Upon `onAbilityEnd`, weapon slot scroll, unequip, or death, `overrideFightstyle` is automatically discarded, restoring `baseFightstyle`.
+2. **Zero-Lag Dummy Entities (`DummyVfxEntity`):**
+   - Implemented as a client-side visual model entity without server-side AI, pathfinding, or block collision checks.
+   - Automatically cleans up after `durationTicks` expire.
+3. **Terrain Contour Snapping (`snapToGround`):**
+   - Employs a low-cost vertical block raycast to adapt shape vertices to hill, stair, and slope geometry, preventing visual clipping into ground voxels.
+4. **Failure Resiliency:**
+   - Missing audio files fall back to silence without throwing exceptions.
+   - Missing textures fall back to magenta error checkerboards while logging clean diagnostics through `FancyLogger`.
+   - Missing models or animations abort rendering safely.
+
+---
+
+## 9.8 Implementation Roadmap
+
+> [!NOTE]
+> **Status:** All phases (Phase 1, Phase 2, and Phase 3) have been fully implemented and verified with passing test suites.

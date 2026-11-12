@@ -54,6 +54,8 @@ public final class HnsExtensionParser {
     private static final Set<String> MOB_MODIFIERS_TYPES = Set.of("mob_modifiers", "mob_modifier", "mob_behavior");
     private static final Set<String> ENVELOPMENT_TYPES = Set.of("envelopment", "envelopments");
     private static final Set<String> TRAIL_TYPES = Set.of("trail", "trails");
+    private static final Set<String> ULTIMATE_TYPES = Set.of("ultimate", "ultimate_ability", "ultimates");
+    private static final Set<String> ABILITY_TYPES = Set.of("ability", "abilities");
     private static final Pattern INTERPOLATION_PATTERN = Pattern.compile("\\$\\{([^}]+)\\}");
 
     private final String input;
@@ -91,6 +93,8 @@ public final class HnsExtensionParser {
         if (MOB_MODIFIERS_TYPES.contains(normalized)) return "mob_modifiers";
         if (ENVELOPMENT_TYPES.contains(normalized)) return "envelopment";
         if (TRAIL_TYPES.contains(normalized)) return "trail";
+        if (ULTIMATE_TYPES.contains(normalized)) return "ultimate";
+        if (ABILITY_TYPES.contains(normalized)) return "ability";
         return null;
     }
 
@@ -185,7 +189,7 @@ public final class HnsExtensionParser {
             String canonicalType = canonicalizeRootType(rawType);
 
             if (canonicalType == null) {
-                throw new HnsParseException("Unknown root object type '" + rawType + "'. Supported types: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail.", declLine, declCol);
+                throw new HnsParseException("Unknown root object type '" + rawType + "'. Supported types: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail, ultimate, ability.", declLine, declCol);
             }
 
             skipWhitespaceAndComments(false);
@@ -209,7 +213,7 @@ public final class HnsExtensionParser {
         }
 
         if (declaredRootObject == null) {
-            throw new HnsParseException("No scriptable root object block declared in script (expected one of: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail)", 1, 1);
+            throw new HnsParseException("No scriptable root object block declared in script (expected one of: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail, ultimate, ability)", 1, 1);
         }
 
         return new ParsedHnsScript(

@@ -13,6 +13,7 @@ import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -29,6 +30,9 @@ import java.util.Random;
 
 @OnlyIn(Dist.CLIENT)
 public class OverlayHelper {
+
+    private static final ResourceLocation STYLE_METER_SMALL_TEXTURE = ResourceLocation.parse("hackersandslashers:textures/screens/style/style_meter_small.png");
+    private static final ResourceLocation STYLE_METER_LARGE_TEXTURE = ResourceLocation.parse("hackersandslashers:textures/screens/style/style_meter_large.png");
 
     /**
      * Renders an overlay texture with specific blending and shader settings.
@@ -116,6 +120,8 @@ public class OverlayHelper {
     }
 
     public static void renderEnergyOverlay(RenderGuiEvent.Pre event, double currentEnergy, Player player, float alpha, boolean isStaggered, int barColor) {
+        if (alpha <= 0.001f) return;
+
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();
         int width = (int) (window.getScreenWidth() / scale);
@@ -234,117 +240,63 @@ public class OverlayHelper {
         int width = (int) (window.getScreenWidth() / scale);
         int height = (int) (window.getScreenHeight() / scale);
 
-        int textureWidth = 16;
-        int textureHeight = 3;
-        int spacing = 1; 
-        int offsetX = ClientConfig.ENERGY_BAR_OFFSET_X.get();
-        int offsetY = ClientConfig.ENERGY_BAR_OFFSET_Y.get();
+        int offsetX = ClientConfig.STYLE_METER_OFFSET_X.get();
+        int offsetY = ClientConfig.STYLE_METER_OFFSET_Y.get();
 
-        int startX = (width / 2) + offsetX + 2;
-        int energyPosY = height + offsetY;
+        int startX = (width / 2) + offsetX;
+        int posY = height + offsetY;
+
         boolean hasBubbles = player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
-        boolean isNearVanillaPosition = Math.abs(offsetX - 10) < 40 && Math.abs(offsetY - (-48)) < 30;
+        boolean isNearVanillaPosition = Math.abs(offsetX - 10) < 40 && Math.abs(offsetY - (-54)) < 30;
         if (hasBubbles && isNearVanillaPosition) {
-            energyPosY -= 10;
+            posY -= 10;
         }
 
-        int posY = energyPosY - 4; // 1 pixel above the 7px high energy pod. Style pod is 3px high. 
+        int smallWidth = 10;
+        int smallHeight = 4;
+        int largeWidth = 16;
+        int largeHeight = 5;
+        int spacing = 1;
+
+        int smallY = posY;
+        int largeY = posY - 1;
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
+
         boolean isUltimateActive = UltimateManager.isUltimateActive(player);
-        if (isUltimateActive) {
-            RenderSystem.setShaderColor(1.0f, 0.8f, 0.0f, alpha); // Dourado
+        boolean isFull = stylePoints >= 100 || isUltimateActive;
+
+        if (isFull) {
+            RenderSystem.setShaderColor(1.0f, 0.85f, 0.2f, alpha); // Golden when 100% or active
         } else {
-            RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha); // Roxo neon
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha); // Natural metallic silver
         }
 
-        boolean isAnimating = UltimateManager.isAnimatingBounce();
+        int fullPods = isFull ? 7 : Math.min(6, stylePoints / 15);
 
-        int fullPods = stylePoints / 20;
-
-        for (int i = 0; i < fullPods && i < 5; i++) {
-            int podX = startX + i * (textureWidth + spacing);
-
-            PoseStack poseStack = event.getGuiGraphics().pose();
-            poseStack.pushPose();
-            
-            // Animation for the last acquired pod
-            if (isAnimating && i == fullPods - 1) {
-                long elapsed = System.currentTimeMillis() - UltimateManager.getLastStyleGainTime();
-                float progress = Math.min(1.0f, elapsed / 300.0f);
-                float scaleBump = (float) Math.sin(progress * Math.PI) * 0.8f; // peaks at 1.8x height
-                float scaleY = 1.0f + scaleBump;
-
-                // translate to bottom-center of the pod to scale from there
-                poseStack.translate(podX + (textureWidth / 2.0f), posY + textureHeight, 0);
-                poseStack.scale(1.0f, scaleY, 1.0f);
-                poseStack.translate(-(podX + (textureWidth / 2.0f)), -(posY + textureHeight), 0);
-            }
-
-            event.getGuiGraphics().blit(
-                    ResourceLocation.parse("hackersandslashers:textures/screens/style/style_meter20.png"),
-                    podX, posY,
-                    0, 0,
-                    textureWidth, textureHeight,
-                    textureWidth, textureHeight
-            );
-            
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            
-            float podOpacity = 0.4f + (i * 0.15f);
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * podOpacity);
-            
-            event.getGuiGraphics().blit(
-                    ResourceLocation.parse("hackersandslashers:textures/screens/style/style_lightmap.png"),
-                    podX, posY,
-                    0, 0,
-                    textureWidth, textureHeight,
-                    textureWidth, textureHeight
-            );
-            
-            RenderSystem.defaultBlendFunc();
-            if (isUltimateActive) {
-                RenderSystem.setShaderColor(1.0f, 0.8f, 0.0f, alpha);
+        for (int i = 0; i < fullPods && i < 7; i++) {
+            if (i < 6) {
+                int podX = startX + i * (smallWidth + spacing);
+                event.getGuiGraphics().blit(
+                        STYLE_METER_SMALL_TEXTURE,
+                        podX, smallY,
+                        0, 0,
+                        smallWidth, smallHeight,
+                        smallWidth, smallHeight
+                );
             } else {
-                RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
-            }
-
-            poseStack.popPose();
-        }
-
-        boolean isUltimateReadyOrActive = stylePoints >= 100 || isUltimateActive;
-        if (isUltimateReadyOrActive) {
-            long time = System.currentTimeMillis();
-            int frameDuration = 50; // 50ms por quadro = bem rápido
-            int numFrames = 6;
-            int cycleDuration = 3000; // Toca a cada 3 segundos
-            int cycleTime = (int) (time % cycleDuration);
-            int totalAnimationTime = frameDuration * numFrames;
-            
-            if (cycleTime < totalAnimationTime) {
-                int currentFrame = cycleTime / frameDuration;
-                float uOffset = currentFrame * 85.0f;
-                
-                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
-                
-                int activeWidth = Math.min(85, fullPods * 17);
-                
-                if (activeWidth > 0) {
-                    event.getGuiGraphics().blit(
-                            ResourceLocation.parse("hackersandslashers:textures/screens/style/style_glint.png"),
-                            startX, posY,
-                            uOffset, 0,
-                            activeWidth, 3,
-                            510, 3
-                    );
-                }
-                
-                RenderSystem.defaultBlendFunc();
+                int podX = startX + 6 * (smallWidth + spacing);
+                event.getGuiGraphics().blit(
+                        STYLE_METER_LARGE_TEXTURE,
+                        podX, largeY,
+                        0, 0,
+                        largeWidth, largeHeight,
+                        largeWidth, largeHeight
+                );
             }
         }
 
@@ -476,7 +428,7 @@ public class OverlayHelper {
     }
 
     /**
-     * Renders a preview of the Energy Bar and Style Meter for the HUD editor screen.
+     * Renders a preview of the Energy Bar for the HUD editor screen.
      *
      * @param graphics The GUI graphics context.
      * @param startX   The X position on screen.
@@ -494,41 +446,7 @@ public class OverlayHelper {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
 
-        // 1. Render Style Meter Pods (5 full pods above energy bar)
-        RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
-        int styleWidth = 16;
-        int styleHeight = 3;
-        int styleSpacing = 1;
-        int styleStartX = startX + 2;
-        int stylePosY = posY - 4;
-
-        for (int i = 0; i < 5; i++) {
-            int podX = styleStartX + i * (styleWidth + styleSpacing);
-            graphics.blit(
-                    ResourceLocation.parse("hackersandslashers:textures/screens/style/style_meter20.png"),
-                    podX, stylePosY,
-                    0, 0,
-                    styleWidth, styleHeight,
-                    styleWidth, styleHeight
-            );
-
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            float podOpacity = 0.4f + (i * 0.15f);
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * podOpacity);
-
-            graphics.blit(
-                    ResourceLocation.parse("hackersandslashers:textures/screens/style/style_lightmap.png"),
-                    podX, stylePosY,
-                    0, 0,
-                    styleWidth, styleHeight,
-                    styleWidth, styleHeight
-            );
-
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
-        }
-
-        // 2. Render Energy Pods (4 full pods, 1 half pod preview)
+        // Render Energy Pods (4 full pods, 1 half pod preview)
         double previewEnergy = 90.0;
         RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
 
@@ -574,6 +492,59 @@ public class OverlayHelper {
 
                 RenderSystem.defaultBlendFunc();
                 RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
+            }
+        }
+
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Renders a preview of the Ultimate Style Meter for the HUD editor screen.
+     *
+     * @param graphics The GUI graphics context.
+     * @param startX   The X position on screen.
+     * @param posY     The Y position on screen.
+     * @param alpha    The opacity of the preview.
+     */
+    public static void renderStylePreview(GuiGraphics graphics, int startX, int posY, float alpha) {
+        int smallWidth = 10;
+        int smallHeight = 4;
+        int largeWidth = 16;
+        int largeHeight = 5;
+        int spacing = 1;
+
+        int smallY = posY;
+        int largeY = posY - 1;
+
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
+
+        for (int i = 0; i < 7; i++) {
+            if (i < 6) {
+                int podX = startX + i * (smallWidth + spacing);
+                graphics.blit(
+                        STYLE_METER_SMALL_TEXTURE,
+                        podX, smallY,
+                        0, 0,
+                        smallWidth, smallHeight,
+                        smallWidth, smallHeight
+                );
+            } else {
+                int podX = startX + 6 * (smallWidth + spacing);
+                graphics.blit(
+                        STYLE_METER_LARGE_TEXTURE,
+                        podX, largeY,
+                        0, 0,
+                        largeWidth, largeHeight,
+                        largeWidth, largeHeight
+                );
             }
         }
 

@@ -40,6 +40,13 @@ fightstyle {
                         haste = 1.0
                         used_hand = "BOTH"
                         trailParticle = "hackersandslashers:trail_slash_pole"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, -0.65, 0.05]
+                                }
+                            }
+                        }
                         sounds {
                             swing = [
                                 {
@@ -90,6 +97,11 @@ fightstyle {
                                         intervalTicks = 19
                                     }
                                 }
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, -0.65, 0.05]
+                                    }
+                                }
                             }
                             sounds {
                                 swing = [
@@ -99,6 +111,13 @@ fightstyle {
                                         volume = 1.0
                                     }
                                 ]
+                            }
+                        }
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
                             }
                         }
                         sounds {
@@ -146,6 +165,11 @@ fightstyle {
                                         intervalTicks = 19
                                     }
                                 }
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, -0.65, 0.05]
+                                    }
+                                }
                             }
                             sounds {
                                 swing = [
@@ -155,6 +179,13 @@ fightstyle {
                                         volume = 1.0
                                     }
                                 ]
+                            }
+                        }
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
                             }
                         }
                         sounds {
@@ -185,6 +216,13 @@ fightstyle {
                         damage_multiplier = "1.0"
                         haste = "0.8"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {

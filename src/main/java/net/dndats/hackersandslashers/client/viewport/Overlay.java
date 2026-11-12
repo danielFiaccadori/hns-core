@@ -54,11 +54,30 @@ public class Overlay {
         double scaledEnergy = maxEnergy > 0 ? (currentEnergy / maxEnergy) * 100.0 : 0;
         
         byte stylePoints = UltimateManager.getStylePoints(player);
-        
-        float alpha = (isStaggered || stylePoints > 0) ? 1.0f : EnergyManager.calculateFadeAlpha();
 
-        OverlayHelper.renderEnergyOverlay(event, scaledEnergy, player, alpha, isStaggered, 0xFFFFFF);
-        OverlayHelper.renderStyleMeterOverlay(event, stylePoints, player, alpha);
+        int energyOffsetX = ClientConfig.ENERGY_BAR_OFFSET_X.get();
+        int energyOffsetY = ClientConfig.ENERGY_BAR_OFFSET_Y.get();
+        int styleOffsetX = ClientConfig.STYLE_METER_OFFSET_X.get();
+        int styleOffsetY = ClientConfig.STYLE_METER_OFFSET_Y.get();
+
+        boolean isDocked = Math.abs(styleOffsetX - energyOffsetX) <= 2
+                        && Math.abs(styleOffsetY - (energyOffsetY - 6)) <= 2;
+
+        float energyAlpha;
+        if (isDocked) {
+            // When docked above energy bar, energy bar remains visible as long as style points > 0
+            energyAlpha = (isStaggered || stylePoints > 0) ? 1.0f : EnergyManager.calculateFadeAlpha();
+        } else {
+            // When separated, energy bar fades independently
+            energyAlpha = isStaggered ? 1.0f : EnergyManager.calculateFadeAlpha();
+        }
+
+        float styleAlpha = 1.0f;
+
+        if (energyAlpha > 0.001f) {
+            OverlayHelper.renderEnergyOverlay(event, scaledEnergy, player, energyAlpha, isStaggered, 0xFFFFFF);
+        }
+        OverlayHelper.renderStyleMeterOverlay(event, stylePoints, player, styleAlpha);
     }
 
     public static void renderCooldownOverlay(RenderGuiEvent.Pre event) {

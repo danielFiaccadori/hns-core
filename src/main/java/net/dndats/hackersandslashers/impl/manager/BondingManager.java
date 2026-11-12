@@ -3,9 +3,8 @@ package net.dndats.hackersandslashers.impl.manager;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.WeaponBondingData;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
-import net.dndats.hackersandslashers.scripting.enums.WeaponStyle;
-import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -15,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 
 import java.util.Map;
-import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 
 /**
  * Core logic for the weapon bonding system.
@@ -92,26 +90,7 @@ public class BondingManager {
         int level = getWeaponLevel(stack);
         if (level <= 1) return; // Scale starts at level 2
 
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        CombatItem specific = CombatItemLoader.INSTANCE.getOverride(id);
-
-        WeaponStyle style = null;
-        if (specific != null && specific.weaponStyle != null) {
-            style = specific.weaponStyle;
-        } else {
-            style = WeaponStyle.identify(stack);
-        }
-
-        ResourceLocation styleId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, style.getPresetJsonName());
-        CombatItem styleFallback = CombatItemLoader.INSTANCE.getOverride(styleId);
-
-        CombatItem override = specific;
-        if (specific == null) {
-            override = styleFallback;
-        } else if (styleFallback != null) {
-            override = specific.mergeWith(styleFallback);
-        }
-
+        CombatItem override = ItemHelper.resolveScriptStats(stack);
         if (override == null || override.progressionScaling == null) return;
 
         int increments = level - 1;

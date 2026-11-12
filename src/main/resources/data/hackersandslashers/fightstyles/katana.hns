@@ -1,4 +1,5 @@
 fightstyle {
+    ultimate = "hackersandslashers:katana_ultimate"
 
     stances {
             onIdle {
@@ -53,6 +54,9 @@ fightstyle {
                                 applyCollisionModifier {
                                     type = "SOLID"
                                 }
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
                             }
                         }
                         sounds {
@@ -85,6 +89,9 @@ fightstyle {
                                 applyCollisionModifier {
                                     type = "SOLID"
                                 }
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
                             }
                         }
                         sounds {
@@ -116,6 +123,9 @@ fightstyle {
                                 }
                                 applyCollisionModifier {
                                     type = "SOLID"
+                                }
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
                                 }
                             }
                         }
@@ -144,6 +154,13 @@ fightstyle {
                         haste = 1.0
                         used_hand = "RIGHT"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, -0.65, 0.05]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {
@@ -163,6 +180,13 @@ fightstyle {
                         haste = 1.0
                         used_hand = "RIGHT"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, -0.65, 0.05]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {
@@ -178,7 +202,7 @@ fightstyle {
             "hackersandslashers:hns_weapon_attack_event" {
                 oneHanded = [
                     {
-                        attack = "hackersandslashers:hnsattack_one_handed_katana_rightswing"
+                        attack = "hackersandslashers:hnsattack_katana_leftswing"
                         hitType = "SLASH"
                         attackMovespeedReduction {
                             preAttack = 0.0
@@ -190,12 +214,15 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_one_handed_katana_power_attack"
-                            hitType = "SLASH"
-                            charge_animation = "hackersandslashers:charge_slicer"
+                            attack = "hackersandslashers:hnsattack_katana_power_attack"
+                            hitType = "SLAM"
+                            charge_animation {
+                                third_person = "hackersandslashers:hns_katana_power_attack_charge"
+                                first_person = "hackersandslashers:hns_katana_power_attack_charge_fp"
+                            }                            
                             damage_multiplier = "2.0"
                             haste = "1"
-                            used_hand = "RIGHT"
+                            used_hand = "BOTH"
                             attackMovespeedReduction {
                                 preAttack = 0.9
                                 duringAttack = 0.0
@@ -210,12 +237,17 @@ fightstyle {
                                         intervalTicks = 19
                                     }
                                 }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.3]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = true
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, -0.65, 0.05]
                                     }
+                                }
+                            }
+                        }
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
                                 }
                             }
                         }
@@ -230,7 +262,7 @@ fightstyle {
                         }
                     }
                     {
-                        attack = "hackersandslashers:hnsattack_one_handed_katana_leftswing"
+                        attack = "hackersandslashers:hnsattack_katana_rightswing"
                         hitType = "SLASH"
                         attackMovespeedReduction {
                             preAttack = 0.0
@@ -242,12 +274,15 @@ fightstyle {
                         trailParticle = "hackersandslashers:trail_slash"
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_one_handed_katana_power_attack"
-                            hitType = "SLASH"
-                            charge_animation = "hackersandslashers:charge_slicer"
+                            attack = "hackersandslashers:hnsattack_katana_power_attack"
+                            hitType = "SLAM"
+                            charge_animation {
+                                third_person = "hackersandslashers:hns_katana_power_attack_charge"
+                                first_person = "hackersandslashers:hns_katana_power_attack_charge_fp"
+                            }                              
                             damage_multiplier = "2.0"
                             haste = "1"
-                            used_hand = "RIGHT"
+                            used_hand = "BOTH"
                             attackMovespeedReduction {
                                 preAttack = 0.9
                                 duringAttack = 0.0
@@ -262,116 +297,17 @@ fightstyle {
                                         intervalTicks = 19
                                     }
                                 }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.3]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = true
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, -0.65, 0.05]
                                     }
                                 }
                             }
                         }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
-                    {
-                        attack = "hackersandslashers:hnsattack_one_handed_katana_rightswing2"
-                        hitType = "SLASH"
-                        attackMovespeedReduction {
-                            preAttack = 0.0
-                            duringAttack = 0.0
-                            postAttack = 0.0
-                        }
-                        damage_multiplier = "1.0"
-                        haste = "1"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        onPowerAttack {
-                            energyCost = 2.0
-                            haste = "1"
-                            attack = "hackersandslashers:hnsattack_one_handed_katana_power_attack"
-                            hitType = "SLASH"
-                            charge_animation = "hackersandslashers:charge_slicer"
-                            damage_multiplier = "2.0"
-                            used_hand = "RIGHT"
-                            attackMovespeedReduction {
-                                preAttack = 0.9
-                                duringAttack = 0.0
-                                postAttack = 0.0
-                            }
-                            trailParticle = "hackersandslashers:trail_slash"
-                            events {
-                                onCharging {
-                                    applyEnvelopment {
-                                        envelopment = "hackersandslashers:charge_glint"
-                                        durationTicks = 19
-                                        intervalTicks = 19
-                                    }
-                                }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.3]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = true
-                                    }
-                                }
-                            }
-                        }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
-                    {
-                        attack = "hackersandslashers:hnsattack_one_handed_katana_leftswing2"
-                        hitType = "SLASH"
-                        attackMovespeedReduction {
-                            preAttack = 0.0
-                            duringAttack = 0.0
-                            postAttack = 0.0
-                        }
-                        damage_multiplier = "1.0"
-                        haste = "1"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        onPowerAttack {
-                            energyCost = 2.0
-                            haste = "1"
-                            attack = "hackersandslashers:hnsattack_one_handed_katana_power_attack"
-                            hitType = "SLASH"
-                            charge_animation = "hackersandslashers:charge_slicer"
-                            damage_multiplier = "2.0"
-                            used_hand = "RIGHT"
-                            attackMovespeedReduction {
-                                preAttack = 0.9
-                                duringAttack = 0.0
-                                postAttack = 0.0
-                            }
-                            trailParticle = "hackersandslashers:trail_slash"
-                            events {
-                                onCharging {
-                                    applyEnvelopment {
-                                        envelopment = "hackersandslashers:charge_glint"
-                                        durationTicks = 19
-                                        intervalTicks = 19
-                                    }
-                                }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.3]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = true
-                                    }
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
                                 }
                             }
                         }
@@ -387,218 +323,7 @@ fightstyle {
                     }
                 ]
                 dualHanded = [
-                    {
-                        attack = "hackersandslashers:hnsattack_one_handed_katana_rightswing"
-                        hitType = "SLASH"
-                        attackMovespeedReduction {
-                            preAttack = 0.0
-                            duringAttack = 0.0
-                            postAttack = 0.0
-                        }
-                        damage_multiplier = "1.0"
-                        haste = "1"
-                        used_hand = "RIGHT"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        onPowerAttack {
-                            energyCost = 2.0
-                            haste = "1"
-                            attack = "hackersandslashers:hnsattack_one_handed_katana_power_attack"
-                            hitType = "SLASH"
-                            charge_animation = "hackersandslashers:charge_slicer"
-                            damage_multiplier = "2.0"
-                            used_hand = "RIGHT"
-                            attackMovespeedReduction {
-                                preAttack = 0.9
-                                duringAttack = 0.0
-                                postAttack = 0.0
-                            }
-                            trailParticle = "hackersandslashers:trail_slash"
-                            events {
-                                onCharging {
-                                    applyEnvelopment {
-                                        envelopment = "hackersandslashers:charge_glint"
-                                        durationTicks = 19
-                                        intervalTicks = 19
-                                    }
-                                }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.3]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = true
-                                    }
-                                }
-                            }
-                        }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
-                    {
-                        attack = "hackersandslashers:hnsattack_one_handed_katana_leftswing"
-                        hitType = "SLASH"
-                        attackMovespeedReduction {
-                            preAttack = 0.0
-                            duringAttack = 0.0
-                            postAttack = 0.0
-                        }
-                        damage_multiplier = "1.0"
-                        haste = "1"
-                        used_hand = "LEFT"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        onPowerAttack {
-                            energyCost = 2.0
-                            haste = "1"
-                            attack = "hackersandslashers:hnsattack_one_handed_katana_power_attack"
-                            hitType = "SLASH"
-                            charge_animation = "hackersandslashers:charge_slicer"
-                            damage_multiplier = "2.0"
-                            used_hand = "LEFT"
-                            attackMovespeedReduction {
-                                preAttack = 0.9
-                                duringAttack = 0.0
-                                postAttack = 0.0
-                            }
-                            trailParticle = "hackersandslashers:trail_slash"
-                            events {
-                                onCharging {
-                                    applyEnvelopment {
-                                        envelopment = "hackersandslashers:charge_glint"
-                                        durationTicks = 19
-                                        intervalTicks = 19
-                                    }
-                                }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.3]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = true
-                                    }
-                                }
-                            }
-                        }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
-                    {
-                        attack = "hackersandslashers:hnsattack_one_handed_katana_rightswing2"
-                        hitType = "SLASH"
-                        attackMovespeedReduction {
-                            preAttack = 0.0
-                            duringAttack = 0.0
-                            postAttack = 0.0
-                        }
-                        damage_multiplier = "1.0"
-                        haste = "1"
-                        used_hand = "RIGHT"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        onPowerAttack {
-                            energyCost = 2.0
-                            haste = "1"
-                            attack = "hackersandslashers:hnsattack_one_handed_katana_power_attack"
-                            hitType = "SLASH"
-                            charge_animation = "hackersandslashers:charge_slicer"
-                            damage_multiplier = "2.0"
-                            used_hand = "RIGHT"
-                            attackMovespeedReduction {
-                                preAttack = 0.9
-                                duringAttack = 0.0
-                                postAttack = 0.0
-                            }
-                            trailParticle = "hackersandslashers:trail_slash"
-                            events {
-                                onCharging {
-                                    applyEnvelopment {
-                                        envelopment = "hackersandslashers:charge_glint"
-                                        durationTicks = 19
-                                        intervalTicks = 19
-                                    }
-                                }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.3]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = true
-                                    }
-                                }
-                            }
-                        }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
-                    {
-                        attack = "hackersandslashers:hnsattack_one_handed_katana_leftswing2"
-                        hitType = "SLASH"
-                        attackMovespeedReduction {
-                            preAttack = 0.0
-                            duringAttack = 0.0
-                            postAttack = 0.0
-                        }
-                        damage_multiplier = "1.0"
-                        haste = "1"
-                        used_hand = "LEFT"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        onPowerAttack {
-                            energyCost = 2.0
-                            haste = "1"
-                            attack = "hackersandslashers:hnsattack_one_handed_katana_power_attack"
-                            hitType = "SLASH"
-                            charge_animation = "hackersandslashers:charge_slicer"
-                            damage_multiplier = "2.0"
-                            used_hand = "LEFT"
-                            attackMovespeedReduction {
-                                preAttack = 0.9
-                                duringAttack = 0.0
-                                postAttack = 0.0
-                            }
-                            trailParticle = "hackersandslashers:trail_slash"
-                            events {
-                                onCharging {
-                                    applyEnvelopment {
-                                        envelopment = "hackersandslashers:charge_glint"
-                                        durationTicks = 19
-                                        intervalTicks = 19
-                                    }
-                                }
-                                onAttackRelease {
-                                    applyImpulse {
-                                        xyz = [0.0, 0.0, 1.3]
-                                        followCursorDirection = true
-                                        canPassThroughTargets = true
-                                    }
-                                }
-                            }
-                        }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
+                    
                 ]
             }
             "hackersandslashers:hns_weapon_mounted_attack_event" {
@@ -609,6 +334,13 @@ fightstyle {
                         damage_multiplier = "1.0"
                         haste = "0.8"
                         trailParticle = "hackersandslashers:trail_slash"
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
                         sounds {
                             impact = [
                                 {
