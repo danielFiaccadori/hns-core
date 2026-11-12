@@ -206,7 +206,7 @@
 						}
 					}
 				},
-				"root": {
+				"root_motion": {
 					"rotation": {
 						"0.0": {
 							"vector": [0, 0, 0]
@@ -536,7 +536,7 @@
 						}
 					}
 				},
-				"root": {
+				"root_motion": {
 					"rotation": {
 						"0.0": {
 							"vector": [78.425, -49.4192, -81.1582],

@@ -1,8 +1,10 @@
 package net.dndats.api.animations;
 
+import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
+import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.keyframe.event.CustomKeyFrameEvents;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
@@ -10,14 +12,18 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.event.EventResult;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
@@ -29,10 +35,6 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.registries.BuiltInRegistries;
 
 
 /**
@@ -52,6 +54,9 @@ public class PlayerAnimator {
 
     private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
 
+    /**
+     * Registers all PAL animation layer factories and sound keyframe callbacks on client setup.
+     */
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
@@ -114,10 +119,16 @@ public class PlayerAnimator {
         });
     }
 
+    /**
+     * Plays a player animation on the default automatically resolved layer.
+     */
     public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed, boolean shouldMirror) {
         playAnimation(world, player, animationId, speed, shouldMirror, null);
     }
 
+    /**
+     * Plays a player animation on the specified or automatically resolved layer across client or server.
+     */
     public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
         try {
             if (world.isClientSide()) {
@@ -130,6 +141,9 @@ public class PlayerAnimator {
         }
     }
 
+    /**
+     * Cancels active animations on the specified layer (or all layers when null) across client or server.
+     */
     public static void cancelAnimation(LevelAccessor world, Entity entity, @Nullable ResourceLocation layerId) {
         try {
             if (world.isClientSide()) {
@@ -141,7 +155,23 @@ public class PlayerAnimator {
             HackersAndSlashers.LOGGER.error("Error canceling animation: {}", e.getMessage(), e);
         }
     }
-    
+
+    /**
+     * Strips the root_motion bone from a loaded PAL Animation so that physical root motion never causes double visual translation.
+     */
+    public static void stripVisualRootMotion(@Nullable Animation animation) {
+        if (animation == null) {
+            return;
+        }
+        animation.boneAnimations().remove(RootMotionHelper.ROOT_MOTION_BONE);
+        animation.bones().remove(RootMotionHelper.ROOT_MOTION_BONE);
+        animation.parents().values().removeIf(RootMotionHelper.ROOT_MOTION_BONE::equals);
+        animation.parents().remove(RootMotionHelper.ROOT_MOTION_BONE);
+    }
+
+    /**
+     * Configures and triggers the animation on the appropriate client PAL controller layer.
+     */
     private static void playClientAnimation(Player player, String animationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
         if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
 
@@ -228,6 +258,8 @@ public class PlayerAnimator {
                 ? ResourceLocation.parse(animationId)
                 : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
 
+        stripVisualRootMotion(PlayerAnimResources.getAnimation(animLoc));
+
         boolean isUnarmedCombat = ItemHelper.isHoldingCombatItem(player) && player.getMainHandItem().isEmpty();
         boolean isWeaponLeftArm = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
                 || ItemHelper.getHandedness(player.getOffhandItem()).equals(WeaponHandedness.MULTI_HANDED)
@@ -254,6 +286,9 @@ public class PlayerAnimator {
         controller.replaceAnimationWithFade(fade, animLoc);
     }
 
+    /**
+     * Cancels active animations on the client player for the specified layer or all layers when null.
+     */
     public static void cancelClientAnimation(Entity entity, @Nullable ResourceLocation layerId) {
         if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
@@ -269,6 +304,9 @@ public class PlayerAnimator {
         }
     }
 
+    /**
+     * Safely resets and fades out a specific animation layer on a client player.
+     */
     private static void cancelLayerSafe(AbstractClientPlayer player, ResourceLocation layerId) {
         var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId);
         if (layer instanceof PlayerAnimationController controller) {
@@ -308,6 +346,9 @@ public class PlayerAnimator {
         }
     }
 
+    /**
+     * Broadcasts an animation playback packet from the server to all players tracking the entity.
+     */
     private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName, float speed, boolean shouldMirror) {
         if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
@@ -315,6 +356,9 @@ public class PlayerAnimator {
         }
     }
 
+    /**
+     * Broadcasts an animation cancellation packet from the server to all players tracking the entity.
+     */
     private static void cancelServerAnimation(LevelAccessor world, Entity entity, @Nullable ResourceLocation layerId) {
         if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
@@ -322,6 +366,9 @@ public class PlayerAnimator {
         }
     }
 
+    /**
+     * Determines the appropriate PAL FirstPersonMode for the given animation category and mod compatibility state.
+     */
     private static FirstPersonMode determineFirstPersonMode(boolean isAction, boolean isDefense, boolean isCharge, boolean isParkour) {
         if (isParkour) {
             return FirstPersonMode.DISABLED;

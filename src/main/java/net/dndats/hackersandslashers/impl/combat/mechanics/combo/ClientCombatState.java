@@ -60,7 +60,12 @@ public class ClientCombatState {
     public float fpCameraYOffset = 0.0f;
     public int lastCameraOffsetUpdateTick = -1;
 
-    public float rootMotionStartY = -1f;
+    public double rootMotionStartX = 0.0;
+    public double rootMotionStartY = 0.0;
+    public double rootMotionStartZ = 0.0;
+    public float rootMotionStartYaw = 0.0f;
+    public float prevRootMotionTimeSeconds = 0.0f;
+    public boolean hasRootMotionLockedYaw = false;
     public String currentRootMotionAnim = null;
 
     public float currentAnimationTimeSeconds = 0.0f;

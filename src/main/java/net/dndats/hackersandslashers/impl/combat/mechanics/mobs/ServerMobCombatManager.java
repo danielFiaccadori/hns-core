@@ -15,6 +15,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
+import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -160,14 +161,15 @@ public class ServerMobCombatManager {
         int windowEndTicks = (int) Math.max(windupTicks + 1, (windowEndSeconds * 20.0f) / haste);
         int durationTicks = (int) Math.max(windowEndTicks + 1, (durationSeconds * 20.0f) / haste);
         
-        TreeMap<Integer, AnimationTimelineCache.RootMotionData> rootMotion = null;
-        if (moveDef != null && moveDef.animation != null) {
-            rootMotion = getRootMotionFromAnimation(moveDef.animation);
+        TreeMap<Float, AnimationTimelineCache.RootMotionData> rootMotion = null;
+        String resolvedAnim = (moveDef != null && moveDef.animation != null) ? moveDef.animation : step.moveId;
+        if (resolvedAnim != null) {
+            rootMotion = getRootMotionFromAnimation(resolvedAnim);
         }
         
-        DELAYED_ATTACKS.add(new DelayedAttack(attacker, target, windupTicks, windowEndTicks, durationTicks, attackRange, step.damageMultiplier != null ? step.damageMultiplier : 1.0f, step, moveDef, rootMotion, (float)attacker.getY(), attacker.getYRot(), attacker.getYHeadRot(), attacker.getXRot()));
+        DELAYED_ATTACKS.add(new DelayedAttack(attacker, target, windupTicks, windowEndTicks, durationTicks, attackRange, step.damageMultiplier != null ? step.damageMultiplier : 1.0f, haste, step, moveDef, rootMotion, (float)attacker.getY(), attacker.getYRot(), attacker.getYHeadRot(), attacker.getXRot()));
         
-        ResourceLocation animId = moveDef != null ? ResourceLocation.parse(step.moveId) : null;
+        ResourceLocation animId = step.moveId != null ? ResourceLocation.parse(step.moveId) : null;
         if (animId != null) {
             PacketDistributor.sendToPlayersTrackingEntity(
                 attacker,
@@ -202,12 +204,15 @@ public class ServerMobCombatManager {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
             return;
         }
-        DELAYED_ATTACKS.add(new DelayedAttack(attacker, target, windupTicks, windupTicks + 1, windupTicks + 2, attackRange, 1.0f, null, null, null, (float)attacker.getY(), attacker.getYRot(), attacker.getYHeadRot(), attacker.getXRot()));
+        DELAYED_ATTACKS.add(new DelayedAttack(attacker, target, windupTicks, windupTicks + 1, windupTicks + 2, attackRange, 1.0f, 1.0f, null, null, null, (float)attacker.getY(), attacker.getYRot(), attacker.getYHeadRot(), attacker.getXRot()));
         long currentTime = attacker.level().getGameTime();
         MOB_LAST_ATTACK_TIME.put(attacker, currentTime);
         MOB_COOLDOWN_EXPIRY.put(attacker, currentTime + windupTicks + 2);
     }
     
+    /**
+     * Returns the current combo index for the mob and increments it for the next attack.
+     */
     public static int getAndIncrementComboStep(Mob attacker, int maxComboSize) {
         long currentTime = attacker.level().getGameTime();
         long lastAttackTime = MOB_LAST_ATTACK_TIME.getOrDefault(attacker, 0L);
@@ -222,6 +227,9 @@ public class ServerMobCombatManager {
         return currentStep;
     }
 
+    /**
+     * Resolves the effective reach range for the mob's next scheduled combo step.
+     */
     public static float getNextAttackRange(Mob attacker) {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType());
         MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(id);
@@ -245,6 +253,9 @@ public class ServerMobCombatManager {
         return 2.5f;
     }
 
+    /**
+     * Checks whether the current thread is actively executing a delayed mob attack hit.
+     */
     public static boolean isExecutingDelayed() {
         return IS_EXECUTING_DELAYED.get();
     }
@@ -371,79 +382,59 @@ public class ServerMobCombatManager {
             }
 
             // --- ROOT MOTION ---
-            float interpolatedY = 0f;
-            float interpolatedRootYaw = 0f;
-            float interpolatedHeadYaw = 0f;
-            float interpolatedHeadPitch = 0f;
-            boolean hasY = false, hasRootYaw = false, hasHeadYaw = false, hasHeadPitch = false;
-
             if (attack.rootMotion != null && !attack.rootMotion.isEmpty()) {
-                Integer prevTick = attack.rootMotion.floorKey(attack.currentTick);
-                Integer nextTick = attack.rootMotion.ceilingKey(attack.currentTick);
-                if (prevTick != null && nextTick != null) {
-                    var prevD = attack.rootMotion.get(prevTick);
-                    var nextD = attack.rootMotion.get(nextTick);
-                    
-                    if (prevTick.equals(nextTick)) {
-                        if (prevD.yTranslation != null) { interpolatedY = prevD.yTranslation; hasY = true; }
-                        if (prevD.rootYaw != null) { interpolatedRootYaw = prevD.rootYaw; hasRootYaw = true; }
-                        if (prevD.headYaw != null) { interpolatedHeadYaw = prevD.headYaw; hasHeadYaw = true; }
-                        if (prevD.headPitch != null) { interpolatedHeadPitch = prevD.headPitch; hasHeadPitch = true; }
-                    } else {
-                        float fraction = (float)(attack.currentTick - prevTick) / (nextTick - prevTick);
-                        if (prevD.yTranslation != null && nextD.yTranslation != null) {
-                            interpolatedY = prevD.yTranslation + (nextD.yTranslation - prevD.yTranslation) * fraction;
-                            hasY = true;
-                        }
-                        if (prevD.rootYaw != null && nextD.rootYaw != null) {
-                            interpolatedRootYaw = prevD.rootYaw + (nextD.rootYaw - prevD.rootYaw) * fraction;
-                            hasRootYaw = true;
-                        }
-                        if (prevD.headYaw != null && nextD.headYaw != null) {
-                            interpolatedHeadYaw = prevD.headYaw + (nextD.headYaw - prevD.headYaw) * fraction;
-                            hasHeadYaw = true;
-                        }
-                        if (prevD.headPitch != null && nextD.headPitch != null) {
-                            interpolatedHeadPitch = prevD.headPitch + (nextD.headPitch - prevD.headPitch) * fraction;
-                            hasHeadPitch = true;
-                        }
-                    }
-                } else if (prevTick != null) {
-                    var d = attack.rootMotion.get(prevTick);
-                    if (d.yTranslation != null) { interpolatedY = d.yTranslation; hasY = true; }
-                    if (d.rootYaw != null) { interpolatedRootYaw = d.rootYaw; hasRootYaw = true; }
-                    if (d.headYaw != null) { interpolatedHeadYaw = d.headYaw; hasHeadYaw = true; }
-                    if (d.headPitch != null) { interpolatedHeadPitch = d.headPitch; hasHeadPitch = true; }
-                } else if (nextTick != null) {
-                    var d = attack.rootMotion.get(nextTick);
-                    if (d.yTranslation != null) { interpolatedY = d.yTranslation; hasY = true; }
-                    if (d.rootYaw != null) { interpolatedRootYaw = d.rootYaw; hasRootYaw = true; }
-                    if (d.headYaw != null) { interpolatedHeadYaw = d.headYaw; hasHeadYaw = true; }
-                    if (d.headPitch != null) { interpolatedHeadPitch = d.headPitch; hasHeadPitch = true; }
-                }
-            }
+                float prevTimeSec = Math.max(0.0f, (attack.currentTick - 1) * 0.05f * attack.haste);
+                float currTimeSec = attack.currentTick * 0.05f * attack.haste;
 
-            if (hasY && interpolatedY != 0) {
-                float targetY = attack.rootMotionStartY + interpolatedY;
-                float requiredVelY = targetY - (float)attack.attacker.getY();
-                attack.attacker.setDeltaMovement(attack.attacker.getDeltaMovement().x, requiredVelY, attack.attacker.getDeltaMovement().z);
-            }
-            
-            if (hasRootYaw) {
-                // Blockbench rotation applies as: Y is yaw (negative to turn right usually, but we need to subtract it)
-                float targetYaw = attack.rootMotionStartYaw - interpolatedRootYaw;
-                attack.attacker.setYRot(targetYaw);
-                attack.attacker.setYBodyRot(targetYaw);
-            }
-            
-            if (hasHeadYaw) {
-                float targetHeadYaw = attack.rootMotionStartHeadYaw - interpolatedHeadYaw;
-                attack.attacker.setYHeadRot(targetHeadYaw);
-            }
-            
-            if (hasHeadPitch) {
-                float targetHeadPitch = attack.rootMotionStartHeadPitch + interpolatedHeadPitch;
-                attack.attacker.setXRot(targetHeadPitch);
+                boolean hasTranslation = false;
+                boolean hasY = false;
+                boolean hasRootYaw = false;
+                boolean hasHeadYaw = false;
+                boolean hasHeadPitch = false;
+
+                for (var data : attack.rootMotion.values()) {
+                    if (data.xTranslation != null || data.zTranslation != null) hasTranslation = true;
+                    if (data.yTranslation != null) hasY = true;
+                    if (data.rootYaw != null) hasRootYaw = true;
+                    if (data.headYaw != null) hasHeadYaw = true;
+                    if (data.headPitch != null) hasHeadPitch = true;
+                }
+
+                Vec3 worldDelta = RootMotionHelper.computeWorldDelta(attack.rootMotion, prevTimeSec, currTimeSec, attack.rootMotionStartYaw);
+                Vec3 currLocal = RootMotionHelper.sampleLocalTranslation(attack.rootMotion, currTimeSec);
+
+                double velX = hasTranslation ? worldDelta.x : attack.attacker.getDeltaMovement().x;
+                double velY = attack.attacker.getDeltaMovement().y;
+                double velZ = hasTranslation ? worldDelta.z : attack.attacker.getDeltaMovement().z;
+
+                if (hasY && Math.abs(currLocal.y) > 0.001) {
+                    float targetY = attack.rootMotionStartY + (float) currLocal.y;
+                    velY = targetY - attack.attacker.getY();
+                }
+
+                if (hasTranslation || (hasY && Math.abs(currLocal.y) > 0.001)) {
+                    attack.attacker.setDeltaMovement(velX, velY, velZ);
+                    attack.attacker.hasImpulse = true;
+                }
+
+                if (hasRootYaw) {
+                    float interpolatedRootYaw = RootMotionHelper.sampleRootYaw(attack.rootMotion, currTimeSec);
+                    float targetYaw = attack.rootMotionStartYaw - interpolatedRootYaw;
+                    attack.attacker.setYRot(targetYaw);
+                    attack.attacker.setYBodyRot(targetYaw);
+                }
+
+                if (hasHeadYaw) {
+                    float interpolatedHeadYaw = RootMotionHelper.sampleHeadYaw(attack.rootMotion, currTimeSec);
+                    float targetHeadYaw = attack.rootMotionStartHeadYaw - interpolatedHeadYaw;
+                    attack.attacker.setYHeadRot(targetHeadYaw);
+                }
+
+                if (hasHeadPitch) {
+                    float interpolatedHeadPitch = RootMotionHelper.sampleHeadPitch(attack.rootMotion, currTimeSec);
+                    float targetHeadPitch = attack.rootMotionStartHeadPitch + interpolatedHeadPitch;
+                    attack.attacker.setXRot(targetHeadPitch);
+                }
             }
             // -------------------
 
@@ -610,18 +601,22 @@ public class ServerMobCombatManager {
         public final int durationTicks;
         public final float attackRange;
         public final float damageMultiplier;
+        public final float haste;
         public final WeaponComboStep step;
         public final MoveDefinition moveDef;
         public boolean hasHit = false;
         
         // Root Motion
-        public final TreeMap<Integer, AnimationTimelineCache.RootMotionData> rootMotion;
+        public final TreeMap<Float, AnimationTimelineCache.RootMotionData> rootMotion;
         public final float rootMotionStartY;
         public float rootMotionStartYaw;
         public float rootMotionStartHeadYaw;
         public float rootMotionStartHeadPitch;
 
-        public DelayedAttack(Mob attacker, Entity target, int windupTicks, int windowEndTicks, int durationTicks, float attackRange, float damageMultiplier, WeaponComboStep step, MoveDefinition moveDef, TreeMap<Integer, AnimationTimelineCache.RootMotionData> rootMotion, float rootMotionStartY, float rootMotionStartYaw, float rootMotionStartHeadYaw, float rootMotionStartHeadPitch) {
+        /**
+         * Creates a new delayed mob attack instance with timeline and root motion state.
+         */
+        public DelayedAttack(Mob attacker, Entity target, int windupTicks, int windowEndTicks, int durationTicks, float attackRange, float damageMultiplier, float haste, WeaponComboStep step, MoveDefinition moveDef, TreeMap<Float, AnimationTimelineCache.RootMotionData> rootMotion, float rootMotionStartY, float rootMotionStartYaw, float rootMotionStartHeadYaw, float rootMotionStartHeadPitch) {
             this.attacker = attacker;
             this.target = target;
             this.windupTicks = windupTicks;
@@ -629,6 +624,7 @@ public class ServerMobCombatManager {
             this.durationTicks = durationTicks;
             this.attackRange = attackRange;
             this.damageMultiplier = damageMultiplier;
+            this.haste = haste;
             this.step = step;
             this.moveDef = moveDef;
             this.rootMotion = rootMotion;
@@ -677,10 +673,10 @@ public class ServerMobCombatManager {
     }
 
     /**
-     * Retrieves the tick-indexed root motion keyframes for a given animation identifier.
+     * Retrieves the float-timestamped root motion keyframes for a given animation identifier.
      */
-    private static TreeMap<Integer, AnimationTimelineCache.RootMotionData> getRootMotionFromAnimation(String animationId) {
-        return AnimationTimelineCache.getRootMotion(animationId);
+    private static TreeMap<Float, AnimationTimelineCache.RootMotionData> getRootMotionFromAnimation(String animationId) {
+        return AnimationTimelineCache.getRootMotionTimeline(animationId);
     }
 
     /**

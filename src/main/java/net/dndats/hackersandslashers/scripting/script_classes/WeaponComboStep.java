@@ -64,6 +64,7 @@ public class WeaponComboStep {
     // chargeSound, releaseSound are now migrated to sounds map
     public Float dashImpulseStrength;
     public Float jumpImpulseStrength;
+    public Boolean isRootMotion = null;
     public static class MovespeedReductionData {
         public float preAttack = 0.0f;
         public float duringAttack = 0.0f;
@@ -168,6 +169,13 @@ public class WeaponComboStep {
         }
         if (obj.has("dashImpulseStrength")) step.dashImpulseStrength = obj.get("dashImpulseStrength").getAsFloat();
         if (obj.has("jumpImpulseStrength")) step.jumpImpulseStrength = obj.get("jumpImpulseStrength").getAsFloat();
+        if (obj.has("isRootMotion")) {
+            step.isRootMotion = obj.get("isRootMotion").getAsBoolean();
+        } else if (obj.has("rootMotion")) {
+            step.isRootMotion = obj.get("rootMotion").getAsBoolean();
+        } else if (obj.has("root_motion")) {
+            step.isRootMotion = obj.get("root_motion").getAsBoolean();
+        }
         if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = MovespeedReductionData.fromJson(obj.get("attackMovespeedReduction"));
         if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
         if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();

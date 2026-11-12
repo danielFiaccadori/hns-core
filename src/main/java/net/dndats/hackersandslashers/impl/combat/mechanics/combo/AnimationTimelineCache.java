@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -29,6 +30,7 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
     private static final Map<String, TreeMap<Float, String>> TIMELINE_CACHE = new HashMap<>();
     private static final Map<String, Float> LENGTH_CACHE = new HashMap<>();
     private static final Map<String, TreeMap<Integer, RootMotionData>> ROOT_MOTION_CACHE = new HashMap<>();
+    private static final Map<String, TreeMap<Float, RootMotionData>> ROOT_MOTION_TIMELINE_CACHE = new HashMap<>();
     private static final Gson GSON = new Gson();
     private static final String[] DIRS_TO_SCAN = {"player_animations", "mob_animations"};
 
@@ -36,19 +38,29 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
     private static ResourceManager activeClientResourceManager = null;
 
     public static class RootMotionData {
+        public Float xTranslation = null;
         public Float yTranslation = null;
+        public Float zTranslation = null;
         public Float rootYaw = null;
         public Float headYaw = null;
         public Float headPitch = null;
+        public String positionEasing = null;
+        public String rotationEasing = null;
+        public String headEasing = null;
 
         /**
          * Merges another RootMotionData instance into this one, overriding non-null fields.
          */
         public RootMotionData merge(RootMotionData other) {
+            if (other.xTranslation != null) this.xTranslation = other.xTranslation;
             if (other.yTranslation != null) this.yTranslation = other.yTranslation;
+            if (other.zTranslation != null) this.zTranslation = other.zTranslation;
             if (other.rootYaw != null) this.rootYaw = other.rootYaw;
             if (other.headYaw != null) this.headYaw = other.headYaw;
             if (other.headPitch != null) this.headPitch = other.headPitch;
+            if (other.positionEasing != null) this.positionEasing = other.positionEasing;
+            if (other.rotationEasing != null) this.rotationEasing = other.rotationEasing;
+            if (other.headEasing != null) this.headEasing = other.headEasing;
             return this;
         }
     }
@@ -195,6 +207,24 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
     }
 
     /**
+     * Retrieves the continuous float-timestamped root motion keyframes (in seconds) for a given animation identifier.
+     */
+    public static TreeMap<Float, RootMotionData> getRootMotionTimeline(String animId) {
+        String cleanId = sanitizeId(animId);
+        if (!ROOT_MOTION_TIMELINE_CACHE.containsKey(cleanId)) {
+            loadAnimationData(cleanId);
+        }
+        return ROOT_MOTION_TIMELINE_CACHE.getOrDefault(cleanId, new TreeMap<>());
+    }
+
+    /**
+     * Checks whether the given animation defines an active root_motion bone timeline.
+     */
+    public static boolean hasRootMotion(String animId) {
+        return !getRootMotionTimeline(animId).isEmpty();
+    }
+
+    /**
      * Strips namespace prefixes from the animation identifier so it matches the JSON animation key.
      */
     private static String sanitizeId(String animId) {
@@ -204,11 +234,60 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
     }
 
     /**
+     * Extracts the 3D vector array from a keyframe JSON element, supporting direct arrays, vector objects, and post objects.
+     */
+    private static JsonArray extractKeyframeVector(JsonElement el) {
+        if (el == null) return null;
+        if (el.isJsonArray()) {
+            return el.getAsJsonArray();
+        }
+        if (el.isJsonObject()) {
+            JsonObject obj = el.getAsJsonObject();
+            if (obj.has("vector") && obj.get("vector").isJsonArray()) {
+                return obj.getAsJsonArray("vector");
+            }
+            if (obj.has("post")) {
+                JsonElement postEl = obj.get("post");
+                if (postEl.isJsonArray()) {
+                    return postEl.getAsJsonArray();
+                }
+                if (postEl.isJsonObject() && postEl.getAsJsonObject().has("vector")) {
+                    return postEl.getAsJsonObject().getAsJsonArray("vector");
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Extracts the easing name from a keyframe JSON element if specified.
+     */
+    private static String extractKeyframeEasing(JsonElement el) {
+        if (el != null && el.isJsonObject()) {
+            JsonObject obj = el.getAsJsonObject();
+            if (obj.has("easing") && obj.get("easing").isJsonPrimitive()) {
+                return obj.get("easing").getAsString();
+            }
+            if (obj.has("lerp_mode") && obj.get("lerp_mode").isJsonPrimitive()) {
+                return obj.get("lerp_mode").getAsString();
+            }
+            if (obj.has("post") && obj.get("post").isJsonObject()) {
+                JsonObject postObj = obj.getAsJsonObject("post");
+                if (postObj.has("easing") && postObj.get("easing").isJsonPrimitive()) {
+                    return postObj.get("easing").getAsString();
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * Loads and parses animation timeline, length, and root motion data from available resource managers or mod files.
      */
     private static void loadAnimationData(String animId) {
         TreeMap<Float, String> timeline = new TreeMap<>();
         TreeMap<Integer, RootMotionData> rootMotion = new TreeMap<>();
+        TreeMap<Float, RootMotionData> rootMotionTimeline = new TreeMap<>();
         float length = 1.0f;
 
         try {
@@ -245,23 +324,40 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
                         if (anim.has("bones")) {
                             JsonObject bones = anim.getAsJsonObject("bones");
 
-                            JsonObject targetBone = null;
-                            if (bones.has("root")) {
-                                targetBone = bones.getAsJsonObject("root");
-                            } else if (bones.has("torso")) {
-                                targetBone = bones.getAsJsonObject("torso");
-                            }
+                            if (bones.has(RootMotionHelper.ROOT_MOTION_BONE)) {
+                                JsonObject targetBone = bones.getAsJsonObject(RootMotionHelper.ROOT_MOTION_BONE);
 
-                            if (targetBone != null) {
                                 if (targetBone.has("position") && targetBone.get("position").isJsonObject()) {
                                     JsonObject pos = targetBone.getAsJsonObject("position");
                                     for (String key : pos.keySet()) {
                                         try {
-                                            int tick = Math.round(Float.parseFloat(key) * 20.0f);
+                                            float timeSec = Float.parseFloat(key);
+                                            int tick = Math.round(timeSec * 20.0f);
                                             JsonElement el = pos.get(key);
-                                            JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
-                                            if (arr != null && arr.size() >= 2) {
-                                                rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).yTranslation = arr.get(1).getAsFloat() / 16.0f;
+                                            JsonArray arr = extractKeyframeVector(el);
+                                            String easing = extractKeyframeEasing(el);
+                                            if (arr != null) {
+                                                RootMotionData tickData = rootMotion.computeIfAbsent(tick, k -> new RootMotionData());
+                                                RootMotionData floatData = rootMotionTimeline.computeIfAbsent(timeSec, k -> new RootMotionData());
+                                                if (arr.size() >= 1) {
+                                                    float xVal = -arr.get(0).getAsFloat() / 16.0f;
+                                                    tickData.xTranslation = xVal;
+                                                    floatData.xTranslation = xVal;
+                                                }
+                                                if (arr.size() >= 2) {
+                                                    float yVal = arr.get(1).getAsFloat() / 16.0f;
+                                                    tickData.yTranslation = yVal;
+                                                    floatData.yTranslation = yVal;
+                                                }
+                                                if (arr.size() >= 3) {
+                                                    float zVal = -arr.get(2).getAsFloat() / 16.0f;
+                                                    tickData.zTranslation = zVal;
+                                                    floatData.zTranslation = zVal;
+                                                }
+                                                if (easing != null) {
+                                                    tickData.positionEasing = easing;
+                                                    floatData.positionEasing = easing;
+                                                }
                                             }
                                         } catch (Exception ignored) {}
                                     }
@@ -270,32 +366,53 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
                                     JsonObject rot = targetBone.getAsJsonObject("rotation");
                                     for (String key : rot.keySet()) {
                                         try {
-                                            int tick = Math.round(Float.parseFloat(key) * 20.0f);
+                                            float timeSec = Float.parseFloat(key);
+                                            int tick = Math.round(timeSec * 20.0f);
                                             JsonElement el = rot.get(key);
-                                            JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
+                                            JsonArray arr = extractKeyframeVector(el);
+                                            String easing = extractKeyframeEasing(el);
                                             if (arr != null && arr.size() >= 3) {
-                                                rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).rootYaw = arr.get(1).getAsFloat();
+                                                float yawVal = arr.get(1).getAsFloat();
+                                                RootMotionData tickData = rootMotion.computeIfAbsent(tick, k -> new RootMotionData());
+                                                RootMotionData floatData = rootMotionTimeline.computeIfAbsent(timeSec, k -> new RootMotionData());
+                                                tickData.rootYaw = yawVal;
+                                                floatData.rootYaw = yawVal;
+                                                if (easing != null) {
+                                                    tickData.rotationEasing = easing;
+                                                    floatData.rotationEasing = easing;
+                                                }
                                             }
                                         } catch (Exception ignored) {}
                                     }
                                 }
-                            }
 
-                            if (bones.has("head")) {
-                                JsonObject headBone = bones.getAsJsonObject("head");
-                                if (headBone.has("rotation") && headBone.get("rotation").isJsonObject()) {
-                                    JsonObject rot = headBone.getAsJsonObject("rotation");
-                                    for (String key : rot.keySet()) {
-                                        try {
-                                            int tick = Math.round(Float.parseFloat(key) * 20.0f);
-                                            JsonElement el = rot.get(key);
-                                            JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : (el.isJsonObject() && el.getAsJsonObject().has("vector") ? el.getAsJsonObject().getAsJsonArray("vector") : null);
-                                            if (arr != null && arr.size() >= 3) {
-                                                RootMotionData data = rootMotion.computeIfAbsent(tick, k -> new RootMotionData());
-                                                data.headPitch = arr.get(0).getAsFloat();
-                                                data.headYaw = arr.get(1).getAsFloat();
-                                            }
-                                        } catch (Exception ignored) {}
+                                if (bones.has("head")) {
+                                    JsonObject headBone = bones.getAsJsonObject("head");
+                                    if (headBone.has("rotation") && headBone.get("rotation").isJsonObject()) {
+                                        JsonObject rot = headBone.getAsJsonObject("rotation");
+                                        for (String key : rot.keySet()) {
+                                            try {
+                                                float timeSec = Float.parseFloat(key);
+                                                int tick = Math.round(timeSec * 20.0f);
+                                                JsonElement el = rot.get(key);
+                                                JsonArray arr = extractKeyframeVector(el);
+                                                String easing = extractKeyframeEasing(el);
+                                                if (arr != null && arr.size() >= 3) {
+                                                    float pitchVal = arr.get(0).getAsFloat();
+                                                    float yawVal = arr.get(1).getAsFloat();
+                                                    RootMotionData tickData = rootMotion.computeIfAbsent(tick, k -> new RootMotionData());
+                                                    RootMotionData floatData = rootMotionTimeline.computeIfAbsent(timeSec, k -> new RootMotionData());
+                                                    tickData.headPitch = pitchVal;
+                                                    tickData.headYaw = yawVal;
+                                                    floatData.headPitch = pitchVal;
+                                                    floatData.headYaw = yawVal;
+                                                    if (easing != null) {
+                                                        tickData.headEasing = easing;
+                                                        floatData.headEasing = easing;
+                                                    }
+                                                }
+                                            } catch (Exception ignored) {}
+                                        }
                                     }
                                 }
                             }
@@ -318,11 +435,28 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
                         for (JsonElement elem : moves) {
                             if (elem.isJsonObject()) {
                                 JsonObject move = elem.getAsJsonObject();
-                                if (move.has("tick") && move.has("torso")) {
+                                if (move.has("tick") && move.has(RootMotionHelper.ROOT_MOTION_BONE)) {
                                     int tick = move.get("tick").getAsInt();
-                                    JsonObject torso = move.getAsJsonObject("torso");
-                                    if (torso.has("y")) {
-                                        rootMotion.computeIfAbsent(tick, k -> new RootMotionData()).yTranslation = torso.get("y").getAsFloat();
+                                    float timeSec = tick / 20.0f;
+                                    JsonObject part = move.getAsJsonObject(RootMotionHelper.ROOT_MOTION_BONE);
+                                    if (part != null) {
+                                        RootMotionData tickData = rootMotion.computeIfAbsent(tick, k -> new RootMotionData());
+                                        RootMotionData floatData = rootMotionTimeline.computeIfAbsent(timeSec, k -> new RootMotionData());
+                                        if (part.has("x")) {
+                                            float xVal = -part.get("x").getAsFloat();
+                                            tickData.xTranslation = xVal;
+                                            floatData.xTranslation = xVal;
+                                        }
+                                        if (part.has("y")) {
+                                            float yVal = part.get("y").getAsFloat();
+                                            tickData.yTranslation = yVal;
+                                            floatData.yTranslation = yVal;
+                                        }
+                                        if (part.has("z")) {
+                                            float zVal = -part.get("z").getAsFloat();
+                                            tickData.zTranslation = zVal;
+                                            floatData.zTranslation = zVal;
+                                        }
                                     }
                                 }
                             }
@@ -348,19 +482,21 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         LENGTH_CACHE.put(animId, length);
 
         boolean hasActualRootMotion = false;
-        for (RootMotionData data : rootMotion.values()) {
-            if ((data.yTranslation != null && Math.abs(data.yTranslation) > 0.05f) ||
-                (data.rootYaw != null && Math.abs(data.rootYaw) > 1.0f) ||
-                (data.headYaw != null && Math.abs(data.headYaw) > 1.0f) ||
-                (data.headPitch != null && Math.abs(data.headPitch) > 1.0f)) {
+        for (RootMotionData data : rootMotionTimeline.values()) {
+            if ((data.xTranslation != null && Math.abs(data.xTranslation) > RootMotionHelper.TRANSLATION_EPSILON) ||
+                (data.yTranslation != null && Math.abs(data.yTranslation) > RootMotionHelper.TRANSLATION_EPSILON) ||
+                (data.zTranslation != null && Math.abs(data.zTranslation) > RootMotionHelper.TRANSLATION_EPSILON) ||
+                (data.rootYaw != null && Math.abs(data.rootYaw) > RootMotionHelper.ROTATION_EPSILON)) {
                 hasActualRootMotion = true;
                 break;
             }
         }
         if (!hasActualRootMotion) {
             rootMotion.clear();
+            rootMotionTimeline.clear();
         }
         ROOT_MOTION_CACHE.put(animId, rootMotion);
+        ROOT_MOTION_TIMELINE_CACHE.put(animId, rootMotionTimeline);
     }
 
     /**
@@ -487,5 +623,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         TIMELINE_CACHE.clear();
         LENGTH_CACHE.clear();
         ROOT_MOTION_CACHE.clear();
+        ROOT_MOTION_TIMELINE_CACHE.clear();
     }
 }

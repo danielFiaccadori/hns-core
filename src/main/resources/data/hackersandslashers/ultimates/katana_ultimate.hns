@@ -4,14 +4,12 @@ ultimate {
 
     events {
         onAbilityCast {
-            playAnimation {
-                animation = "hackersandslashers:hnsattack_katana_ultimate"
-                speed = 1.0
-            }
-
-            applyImpulse {
-                xyz = [0.0, 0.0, 2.2]
-                followCursorDirection = true
+            triggerAutoAttack {
+                attack = "hackersandslashers:hnsattack_katana_ultimate"
+                hitType = "SLAM"
+                damage_multiplier = 3.5
+                haste = 1.0
+                trailParticle = "hackersandslashers:trail_slash"
             }
 
             spawnVfxEntity {
@@ -19,20 +17,11 @@ ultimate {
                 orientation = "ground"
                 duration = 60
                 scale = 3.0
-                damage = 30.0
+                damage = 25.0
                 radius = 3.5
                 knockback = 1.5
                 offset = [0.0, 0.0, 1.5]
             }
-
-            spawnParticleShape {
-                shape = "line"
-                particle = "minecraft:flame"
-                length = 7.0
-                density = 28
-                offset = [0.0, 0.2, 0.0]
-            }
         }
     }
 }
-

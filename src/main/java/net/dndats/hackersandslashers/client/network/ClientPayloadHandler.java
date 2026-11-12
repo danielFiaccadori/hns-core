@@ -33,6 +33,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
@@ -516,6 +517,21 @@ public class ClientPayloadHandler {
     public static void handle(S2C_PacketTriggerAutoAttack message) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
+            if (message.customStepJson() != null && !message.customStepJson().isBlank()) {
+                try {
+                    JsonObject obj = JsonParser.parseString(message.customStepJson()).getAsJsonObject();
+                    WeaponComboStep step = WeaponComboStep.fromJson(obj);
+                    ComboManager.executeCustomAttackStep(player, step);
+                    return;
+                } catch (Exception e) {
+                    HackersAndSlashers.LOGGER.error("Failed to parse custom attack step in auto attack packet: {}", e.getMessage());
+                }
+            }
+
+            if (message.comboIndexOverride() >= 0) {
+                PlayerHelper.setComboIndex(player, message.comboIndexOverride());
+            }
+
             ComboManager.triggerAutoAttack(player, message.count(), message.isPowerAttack());
         }
     }

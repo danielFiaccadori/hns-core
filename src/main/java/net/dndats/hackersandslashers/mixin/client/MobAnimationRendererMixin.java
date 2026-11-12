@@ -31,7 +31,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import net.dndats.hackersandslashers.client.animations.ModelPartCache;
+import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extends EntityModel<T>> {
@@ -39,17 +41,25 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
     @Shadow
     public abstract M getModel();
 
+    /**
+     * Captures the currently rendering entity at the start of LivingEntityRenderer.render.
+     */
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"))
     private void hns$preRenderToBuffer(T entity, float f, float g, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
         ActiveRenderEntity.set(entity);
     }
 
+    /**
+     * Clears the active rendering entity reference at the end of LivingEntityRenderer.render.
+     */
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("RETURN"))
     private void hns$postRenderToBuffer(T entity, float f, float g, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
         ActiveRenderEntity.clear();
     }
 
-
+    /**
+     * Applies data-driven mob animations and root_motion pitch/roll transforms after vanilla model setup.
+     */
     @Inject(
             method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER)
@@ -125,12 +135,20 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                         }
 
                         @Override
+                        public Optional<ModelPart> getAnyDescendantWithName(String name) {
+                            if (RootMotionHelper.ROOT_MOTION_BONE.equals(name)) {
+                                return Optional.of(proxyRoot);
+                            }
+                            return super.getAnyDescendantWithName(name);
+                        }
+
+                        @Override
                         public void setupAnim(Entity e, float f1, float f2, float f3, float f4, float f5) {
                         }
                     };
 
                     for (String boneName : animDef.boneAnimations().keySet()) {
-                        if (boneName.equals("root")) continue;
+                        if (boneName.equals(RootMotionHelper.ROOT_MOTION_BONE)) continue;
                         hm.getAnyDescendantWithName(boneName).ifPresent(part -> {
                             float curXRot = part.xRot, curYRot = part.yRot, curZRot = part.zRot;
                             float curX = part.x, curY = part.y, curZ = part.z;
@@ -158,7 +176,7 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                     }
 
                     for (String boneName : animDef.boneAnimations().keySet()) {
-                        if (boneName.equals("root")) continue;
+                        if (boneName.equals(RootMotionHelper.ROOT_MOTION_BONE)) continue;
                         ModelPart part = proxyParts.get(boneName.toLowerCase());
                         if (part != null) {
                             float curXRot = part.xRot, curYRot = part.yRot, curZRot = part.zRot;
@@ -183,6 +201,14 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                         }
 
                         @Override
+                        public Optional<ModelPart> getAnyDescendantWithName(String name) {
+                            if (RootMotionHelper.ROOT_MOTION_BONE.equals(name)) {
+                                return Optional.of(proxyRoot);
+                            }
+                            return super.getAnyDescendantWithName(name);
+                        }
+
+                        @Override
                         public void setupAnim(Entity e, float f1, float f2, float f3, float f4, float f5) {
                         }
                     };
@@ -196,14 +222,8 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                         new Vector3f()
                 );
 
-                if (proxyRoot.x != 0 || proxyRoot.y != 0 || proxyRoot.z != 0) {
-                    poseStack.translate(proxyRoot.x / 16.0F, proxyRoot.y / 16.0F, proxyRoot.z / 16.0F);
-                }
                 if (proxyRoot.zRot != 0.0F) {
                     poseStack.mulPose(Axis.ZP.rotation(proxyRoot.zRot));
-                }
-                if (proxyRoot.yRot != 0.0F) {
-                    poseStack.mulPose(Axis.YP.rotation(proxyRoot.yRot));
                 }
                 if (proxyRoot.xRot != 0.0F) {
                     poseStack.mulPose(Axis.XP.rotation(proxyRoot.xRot));

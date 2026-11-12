@@ -10,8 +10,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
+/**
+ * Server-to-Client packet that instructs the receiving client to trigger an attack swing.
+ * Supports auto-attack counts, power attacks, combo index overrides, and arbitrary custom WeaponComboStep JSON payloads.
+ */
+public record S2C_PacketTriggerAutoAttack(int count, boolean isPowerAttack, int comboIndexOverride, String customStepJson) implements CustomPacketPayload {
 
-public record S2C_PacketTriggerAutoAttack(int count, boolean isPowerAttack) implements CustomPacketPayload {
+    public S2C_PacketTriggerAutoAttack(int count, boolean isPowerAttack) {
+        this(count, isPowerAttack, -1, "");
+    }
+
+    public S2C_PacketTriggerAutoAttack(String customStepJson) {
+        this(1, false, -1, customStepJson != null ? customStepJson : "");
+    }
 
     public static final Type<S2C_PacketTriggerAutoAttack> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trigger_auto_attack"));
@@ -21,11 +32,15 @@ public record S2C_PacketTriggerAutoAttack(int count, boolean isPowerAttack) impl
                     (RegistryFriendlyByteBuf buffer, S2C_PacketTriggerAutoAttack message) -> {
                         buffer.writeVarInt(message.count());
                         buffer.writeBoolean(message.isPowerAttack());
+                        buffer.writeVarInt(message.comboIndexOverride());
+                        buffer.writeUtf(message.customStepJson() != null ? message.customStepJson() : "");
                     },
                     (RegistryFriendlyByteBuf buffer) -> {
                         int count = buffer.readVarInt();
                         boolean isPowerAttack = buffer.readBoolean();
-                        return new S2C_PacketTriggerAutoAttack(count, isPowerAttack);
+                        int comboIndex = buffer.readVarInt();
+                        String stepJson = buffer.readUtf();
+                        return new S2C_PacketTriggerAutoAttack(count, isPowerAttack, comboIndex, stepJson);
                     }
             );
 

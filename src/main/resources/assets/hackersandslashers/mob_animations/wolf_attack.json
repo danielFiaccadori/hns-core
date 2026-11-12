@@ -283,7 +283,7 @@
 						}
 					}
 				},
-				"root": {
+				"root_motion": {
 					"rotation": {
 						"0.0": {
 							"vector": [0, 0, 0]

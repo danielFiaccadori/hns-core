@@ -81,6 +81,10 @@ public class MoveDefinition {
         }
         if (json.has("isRootMotion")) {
             move.isRootMotion = json.get("isRootMotion").getAsBoolean();
+        } else if (json.has("rootMotion")) {
+            move.isRootMotion = json.get("rootMotion").getAsBoolean();
+        } else if (json.has("root_motion")) {
+            move.isRootMotion = json.get("root_motion").getAsBoolean();
         }
         if (json.has("trailParticle")) {
             move.trailParticle = WeaponTrailOverride.fromJson(json.get("trailParticle"));

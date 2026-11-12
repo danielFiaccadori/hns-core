@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
@@ -19,6 +20,8 @@ import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObje
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,7 +40,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
@@ -355,10 +361,31 @@ public class ActionExecutor {
 
             int count = params.has("count") ? params.get("count").getAsInt() : 1;
             boolean isPowerAttack = params.has("power") && params.get("power").getAsBoolean();
+            int comboIndex = params.has("index") ? params.get("index").getAsInt() : (params.has("comboIndex") ? params.get("comboIndex").getAsInt() : -1);
+
+            String customStepJson = "";
+            if (params.has("attack") || params.has("step") || params.has("hitType") || params.has("hit_type")) {
+                JsonObject stepObj = params.has("step") && params.get("step").isJsonObject()
+                        ? params.getAsJsonObject("step")
+                        : params;
+                customStepJson = stepObj.toString();
+            }
 
             if (player instanceof ServerPlayer sp) {
-                PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerAutoAttack(count, isPowerAttack));
+                PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerAutoAttack(count, isPowerAttack, comboIndex, customStepJson));
             } else if (player.level().isClientSide()) {
+                if (!customStepJson.isEmpty()) {
+                    try {
+                        WeaponComboStep step = WeaponComboStep.fromJson(JsonParser.parseString(customStepJson).getAsJsonObject());
+                        ComboManager.executeCustomAttackStep(player, step);
+                        return;
+                    } catch (Exception e) {
+                        HackersAndSlashers.LOGGER.error("Failed to parse custom attack step in triggerAutoAttack: {}", e.getMessage());
+                    }
+                }
+                if (comboIndex >= 0) {
+                    PlayerHelper.setComboIndex(player, comboIndex);
+                }
                 ComboManager.triggerAutoAttack(player, count, isPowerAttack);
             }
         });
@@ -423,9 +450,15 @@ public class ActionExecutor {
             float yaw = params.has("yaw") ? params.get("yaw").getAsFloat() : anchor.getYRot();
             float yawRad = (float) Math.toRadians(-yaw);
 
-            double originX = anchor.getX() + ox;
-            double originY = anchor.getY() + oy;
-            double originZ = anchor.getZ() + oz;
+            Vec3 localOffset = new Vec3(ox, oy, oz).yRot(yawRad);
+            double originX = anchor.getX() + localOffset.x;
+            double originY = anchor.getY() + localOffset.y;
+            double originZ = anchor.getZ() + localOffset.z;
+
+            boolean snapToGround = params.has("snapToGround") ? params.get("snapToGround").getAsBoolean() : true;
+            if (snapToGround) {
+                originY = findGroundY(context.level(), originX, originY, originZ) + oy;
+            }
 
             List<Vec3> points = new ArrayList<>();
 
@@ -434,15 +467,19 @@ public class ActionExecutor {
                     Vec3 dir = new Vec3(Math.sin(yawRad), 0, Math.cos(yawRad)).normalize();
                     for (int i = 0; i <= count; i++) {
                         double dist = ((double) i / Math.max(1, count)) * length;
-                        points.add(new Vec3(originX + dir.x * dist, originY, originZ + dir.z * dist));
+                        double px = originX + dir.x * dist;
+                        double pz = originZ + dir.z * dist;
+                        double py = snapToGround ? findGroundY(context.level(), px, originY, pz) + oy : originY;
+                        points.add(new Vec3(px, py, pz));
                     }
                 }
                 case "circle", "ring" -> {
                     for (int i = 0; i < count; i++) {
                         double angle = (2.0 * Math.PI * i) / count;
-                        double px = radius * Math.cos(angle);
-                        double pz = radius * Math.sin(angle);
-                        points.add(new Vec3(originX + px, originY, originZ + pz));
+                        double px = originX + radius * Math.cos(angle);
+                        double pz = originZ + radius * Math.sin(angle);
+                        double py = snapToGround ? findGroundY(context.level(), px, originY, pz) + oy : originY;
+                        points.add(new Vec3(px, py, pz));
                     }
                 }
                 case "arc" -> {
@@ -451,18 +488,20 @@ public class ActionExecutor {
                     for (int i = 0; i <= count; i++) {
                         double fraction = (double) i / Math.max(1, count);
                         double angle = centerAngle - halfArc + (fraction * 2.0 * halfArc);
-                        double px = radius * Math.sin(angle);
-                        double pz = radius * Math.cos(angle);
-                        points.add(new Vec3(originX + px, originY, originZ + pz));
+                        double px = originX + radius * Math.sin(angle);
+                        double pz = originZ + radius * Math.cos(angle);
+                        double py = snapToGround ? findGroundY(context.level(), px, originY, pz) + oy : originY;
+                        points.add(new Vec3(px, py, pz));
                     }
                 }
                 case "burst" -> {
                     for (int i = 0; i < count; i++) {
                         double angle = (2.0 * Math.PI * i) / count;
                         double spread = (i % 2 == 0 ? 0.8 : 1.2) * radius;
-                        double px = spread * Math.cos(angle);
-                        double pz = spread * Math.sin(angle);
-                        points.add(new Vec3(originX + px, originY, originZ + pz));
+                        double px = originX + spread * Math.cos(angle);
+                        double pz = originZ + spread * Math.sin(angle);
+                        double py = snapToGround ? findGroundY(context.level(), px, originY, pz) + oy : originY;
+                        points.add(new Vec3(px, py, pz));
                     }
                 }
                 default -> points.add(new Vec3(originX, originY, originZ));
@@ -508,15 +547,25 @@ public class ActionExecutor {
             double speed = params.has("speed") ? params.get("speed").getAsDouble() : 0.0;
             int count = params.has("count") ? params.get("count").getAsInt() : 1;
 
-            double px = anchor.getX() + ox;
-            double py = anchor.getY() + oy;
-            double pz = anchor.getZ() + oz;
+            float yaw = params.has("yaw") ? params.get("yaw").getAsFloat() : anchor.getYRot();
+            float yawRad = (float) Math.toRadians(-yaw);
+
+            Vec3 localOffset = new Vec3(ox, oy, oz).yRot(yawRad);
+            Vec3 localVel = new Vec3(vx, vy, vz).yRot(yawRad);
+
+            double px = anchor.getX() + localOffset.x;
+            double py = anchor.getY() + localOffset.y;
+            double pz = anchor.getZ() + localOffset.z;
+
+            if (params.has("snapToGround") && params.get("snapToGround").getAsBoolean()) {
+                py = findGroundY(context.level(), px, py, pz) + oy;
+            }
 
             if (context.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(options, px, py, pz, count, vx, vy, vz, speed);
+                serverLevel.sendParticles(options, px, py, pz, count, localVel.x, localVel.y, localVel.z, speed);
             } else if (context.level().isClientSide()) {
                 for (int i = 0; i < count; i++) {
-                    context.level().addParticle(options, px, py, pz, vx, vy, vz);
+                    context.level().addParticle(options, px, py, pz, localVel.x, localVel.y, localVel.z);
                 }
             }
         });
@@ -543,11 +592,25 @@ public class ActionExecutor {
             }
 
             float yaw = params.has("yaw") ? params.get("yaw").getAsFloat() : player.getYRot();
+            float yawRad = (float) Math.toRadians(-yaw);
             String orientation = params.has("orientation") ? params.get("orientation").getAsString() : "ground";
             float pitch = params.has("pitch") ? params.get("pitch").getAsFloat() : 0.0f;
             float roll = params.has("roll") ? params.get("roll").getAsFloat() : 0.0f;
 
-            DummyVfxEntity vfx = new DummyVfxEntity(player.level(), player.getX() + ox, player.getY() + oy, player.getZ() + oz, yaw, model, animation, duration, scale);
+            Vec3 localOffset = new Vec3(ox, oy, oz).yRot(yawRad);
+            double spawnX = player.getX() + localOffset.x;
+            double spawnY = player.getY() + localOffset.y;
+            double spawnZ = player.getZ() + localOffset.z;
+
+            boolean snapToGround = params.has("snapToGround")
+                    ? params.get("snapToGround").getAsBoolean()
+                    : "ground".equalsIgnoreCase(orientation);
+
+            if (snapToGround) {
+                spawnY = findGroundY(player.level(), spawnX, spawnY, spawnZ);
+            }
+
+            DummyVfxEntity vfx = new DummyVfxEntity(player.level(), spawnX, spawnY, spawnZ, yaw, model, animation, duration, scale);
             vfx.setOrientation(orientation);
             vfx.setVfxPitch(pitch);
             vfx.setVfxRoll(roll);
@@ -651,5 +714,29 @@ public class ActionExecutor {
             return Math.max(1, params.get("duration").getAsInt());
         }
         return 20;
+    }
+
+    /**
+     * Raycasts vertically downward up to 4 blocks from the given coordinate to detect the highest solid block surface.
+     *
+     * @param level World level.
+     * @param x     X world coordinate.
+     * @param y     Starting Y coordinate.
+     * @param z     Z world coordinate.
+     * @return The ground surface Y coordinate, or the original y if no solid surface is detected.
+     */
+    public static double findGroundY(Level level, double x, double y, double z) {
+        if (level == null) return y;
+        BlockPos base = BlockPos.containing(x, y + 0.5, z);
+        for (int dy = 0; dy <= 4; dy++) {
+            BlockPos check = base.below(dy);
+            BlockState state = level.getBlockState(check);
+            if (!state.isAir() && !state.liquid()) {
+                VoxelShape shape = state.getCollisionShape(level, check);
+                double top = shape.isEmpty() ? 1.0 : shape.max(Direction.Axis.Y);
+                return check.getY() + top;
+            }
+        }
+        return y;
     }
 }
