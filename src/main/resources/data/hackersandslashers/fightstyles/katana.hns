@@ -1,249 +1,253 @@
 fightstyle {
-    ultimate = "hackersandslashers:katana_ultimate"
+    setup {
+        weaponCategory = "MELEE"
+        weaponStyle = "KATANA"
+        handedness = "TWO_HANDED"
+        ultimate = "hackersandslashers:katana_ultimate"
 
-    stances {
-            onIdle {
-                third_person = "hackersandslashers:hns_katana_idle"
-                first_person = "hackersandslashers:hns_katana_idle_fp"
-            }
-            onWalk = "hackersandslashers:hns_katana_walk"
-            onDash = "hackersandslashers:hns_katana_dash"
-            onSprint = "hackersandslashers:hns_katana_sprint"
-            onParry = "hackersandslashers:hns_dagger_parry"
-            oneHanded {
-            }
-            dualHanded {
+        stances {
                 onIdle {
-                    third_person = "hackersandslashers:hns_dual_handed_katana_idle"
-                    first_person = "hackersandslashers:hns_dual_handed_katana_idle_fp"
+                    third_person = "hackersandslashers:hns_katana_idle"
+                    first_person = "hackersandslashers:hns_katana_idle_fp"
                 }
-                onWalk = "hackersandslashers:hns_dual_handed_katana_walk"
+                onWalk = "hackersandslashers:hns_katana_walk"
+                onDash = "hackersandslashers:hns_katana_dash"
+                onSprint = "hackersandslashers:hns_katana_sprint"
+                onParry = "hackersandslashers:hns_dagger_parry"
+                oneHanded {
+                }
+                dualHanded {
+                    onIdle {
+                        third_person = "hackersandslashers:hns_dual_handed_katana_idle"
+                        first_person = "hackersandslashers:hns_dual_handed_katana_idle_fp"
+                    }
+                    onWalk = "hackersandslashers:hns_dual_handed_katana_walk"
+                }
+                twoHanded {
+                }
+                onRoll = "hackersandslashers:roll_front"
+                mounted {
+                    onIdle = "hackersandslashers:one_handed_mounted_idle"
+                    onWalk = "hackersandslashers:one_handed_mounted_walk"
+                    onSprint = "hackersandslashers:one_handed_mounted_sprint"
+                }
+                onAirDash = "hackersandslashers:hns_katana_dash"
+                onAirRoll = "hackersandslashers:roll_front"
             }
-            twoHanded {
-            }
-            onRoll = "hackersandslashers:roll_front"
-            mounted {
-                onIdle = "hackersandslashers:one_handed_mounted_idle"
-                onWalk = "hackersandslashers:one_handed_mounted_walk"
-                onSprint = "hackersandslashers:one_handed_mounted_sprint"
-            }
-            onAirDash = "hackersandslashers:hns_katana_dash"
-            onAirRoll = "hackersandslashers:roll_front"
-        }
 
-    moveset {
-            "hackersandslashers:hns_weapon_grapple_attack_event" {
-                oneHanded = []
-                dualHanded = []
-            }
-            "hackersandslashers:hns_weapon_jump_attack_event" {
-                oneHanded = [
-                    {
-                        attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
-                        hitType = "SLAM"
-                        damage_multiplier = 1.5
-                        haste = 1.0
-                        used_hand = "RIGHT"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        events {
-                            onAttackHit {
-                                knockback {
-                                    strength = [0.0, -0.65, 0.05]
-                                }
-                            }
-                        }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
-                ]
-                dualHanded = [
-                    {
-                        attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
-                        hitType = "SLAM"
-                        damage_multiplier = 1.5
-                        haste = 1.0
-                        used_hand = "RIGHT"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        events {
-                            onAttackHit {
-                                knockback {
-                                    strength = [0.0, -0.65, 0.05]
-                                }
-                            }
-                        }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
-                ]
-            }
-            "hackersandslashers:hns_weapon_attack_event" {
-                oneHanded = [
-                    {
-                        attack = "hackersandslashers:hnsattack_katana_leftswing"
-                        hitType = "SLASH"
-                        attackMovespeedReduction {
-                            preAttack = 0.0
-                            duringAttack = 0.0
-                            postAttack = 0.0
-                        }
-                        damage_multiplier = "1.0"
-                        haste = "1"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        onPowerAttack {
-                            energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_katana_power_attack"
+        moveset {
+                "hackersandslashers:hns_weapon_grapple_attack_event" {
+                    oneHanded = []
+                    dualHanded = []
+                }
+                "hackersandslashers:hns_weapon_jump_attack_event" {
+                    oneHanded = [
+                        {
+                            attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
                             hitType = "SLAM"
-                            charge_animation {
-                                third_person = "hackersandslashers:hns_katana_power_attack_charge"
-                                first_person = "hackersandslashers:hns_katana_power_attack_charge_fp"
-                            }                            
-                            damage_multiplier = "2.0"
-                            haste = "1"
-                            used_hand = "BOTH"
-                            attackMovespeedReduction {
-                                preAttack = 0.9
-                                duringAttack = 0.0
-                                postAttack = 0.0
-                            }
+                            damage_multiplier = 1.5
+                            haste = 1.0
+                            used_hand = "RIGHT"
                             trailParticle = "hackersandslashers:trail_slash"
                             events {
-                                onCharging {
-                                    applyEnvelopment {
-                                        envelopment = "hackersandslashers:charge_glint"
-                                        durationTicks = 19
-                                        intervalTicks = 19
-                                    }
-                                }
                                 onAttackHit {
                                     knockback {
                                         strength = [0.0, -0.65, 0.05]
                                     }
                                 }
                             }
-                        }
-                        events {
-                            onAttackHit {
-                                knockback {
-                                    strength = [0.0, 0.02, 0.1]
-                                }
+                            sounds {
+                                impact = [
+                                    {
+                                        sound = "hackersandslashers:impact"
+                                        pitch = 1.0
+                                        volume = 1.0
+                                    }
+                                ]
                             }
                         }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
-                    }
-                    {
-                        attack = "hackersandslashers:hnsattack_katana_rightswing"
-                        hitType = "SLASH"
-                        attackMovespeedReduction {
-                            preAttack = 0.0
-                            duringAttack = 0.0
-                            postAttack = 0.0
-                        }
-                        damage_multiplier = "1.0"
-                        haste = "1"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        onPowerAttack {
-                            energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_katana_power_attack"
+                    ]
+                    dualHanded = [
+                        {
+                            attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
                             hitType = "SLAM"
-                            charge_animation {
-                                third_person = "hackersandslashers:hns_katana_power_attack_charge"
-                                first_person = "hackersandslashers:hns_katana_power_attack_charge_fp"
-                            }                              
-                            damage_multiplier = "2.0"
-                            haste = "1"
-                            used_hand = "BOTH"
-                            attackMovespeedReduction {
-                                preAttack = 0.9
-                                duringAttack = 0.0
-                                postAttack = 0.0
-                            }
+                            damage_multiplier = 1.5
+                            haste = 1.0
+                            used_hand = "RIGHT"
                             trailParticle = "hackersandslashers:trail_slash"
                             events {
-                                onCharging {
-                                    applyEnvelopment {
-                                        envelopment = "hackersandslashers:charge_glint"
-                                        durationTicks = 19
-                                        intervalTicks = 19
-                                    }
-                                }
                                 onAttackHit {
                                     knockback {
                                         strength = [0.0, -0.65, 0.05]
                                     }
                                 }
                             }
-                        }
-                        events {
-                            onAttackHit {
-                                knockback {
-                                    strength = [0.0, 0.02, 0.1]
-                                }
+                            sounds {
+                                impact = [
+                                    {
+                                        sound = "hackersandslashers:impact"
+                                        pitch = 1.0
+                                        volume = 1.0
+                                    }
+                                ]
                             }
                         }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
+                    ]
+                }
+                "hackersandslashers:hns_weapon_attack_event" {
+                    oneHanded = [
+                        {
+                            attack = "hackersandslashers:hnsattack_katana_leftswing"
+                            hitType = "SLASH"
+                            attackMovespeedReduction {
+                                preAttack = 0.0
+                                duringAttack = 0.0
+                                postAttack = 0.0
+                            }
+                            damage_multiplier = "1.0"
+                            haste = "1"
+                            trailParticle = "hackersandslashers:trail_slash"
+                            onPowerAttack {
+                                energyCost = 2.0
+                                attack = "hackersandslashers:hnsattack_katana_power_attack"
+                                hitType = "SLAM"
+                                charge_animation {
+                                    third_person = "hackersandslashers:hns_katana_power_attack_charge"
+                                    first_person = "hackersandslashers:hns_katana_power_attack_charge_fp"
+                                }                            
+                                damage_multiplier = "2.0"
+                                haste = "1"
+                                used_hand = "BOTH"
+                                attackMovespeedReduction {
+                                    preAttack = 0.9
+                                    duringAttack = 0.0
+                                    postAttack = 0.0
                                 }
-                            ]
-                        }
-                    }
-                ]
-                dualHanded = [
-                    
-                ]
-            }
-            "hackersandslashers:hns_weapon_mounted_attack_event" {
-                oneHanded = [
-                    {
-                        attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
-                        hitType = "SLASH"
-                        damage_multiplier = "1.0"
-                        haste = "0.8"
-                        trailParticle = "hackersandslashers:trail_slash"
-                        events {
-                            onAttackHit {
-                                knockback {
-                                    strength = [0.0, 0.02, 0.1]
+                                trailParticle = "hackersandslashers:trail_slash"
+                                events {
+                                    onCharging {
+                                        applyEnvelopment {
+                                            envelopment = "hackersandslashers:charge_glint"
+                                            durationTicks = 19
+                                            intervalTicks = 19
+                                        }
+                                    }
+                                    onAttackHit {
+                                        knockback {
+                                            strength = [0.0, -0.65, 0.05]
+                                        }
+                                    }
                                 }
                             }
-                        }
-                        sounds {
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
+                            events {
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, 0.02, 0.1]
+                                    }
                                 }
-                            ]
+                            }
+                            sounds {
+                                impact = [
+                                    {
+                                        sound = "hackersandslashers:impact"
+                                        pitch = 1.0
+                                        volume = 1.0
+                                    }
+                                ]
+                            }
                         }
-                    }
-                ]
-            }
-        }
+                        {
+                            attack = "hackersandslashers:hnsattack_katana_rightswing"
+                            hitType = "SLASH"
+                            attackMovespeedReduction {
+                                preAttack = 0.0
+                                duringAttack = 0.0
+                                postAttack = 0.0
+                            }
+                            damage_multiplier = "1.0"
+                            haste = "1"
+                            trailParticle = "hackersandslashers:trail_slash"
+                            onPowerAttack {
+                                energyCost = 2.0
+                                attack = "hackersandslashers:hnsattack_katana_power_attack"
+                                hitType = "SLAM"
+                                charge_animation {
+                                    third_person = "hackersandslashers:hns_katana_power_attack_charge"
+                                    first_person = "hackersandslashers:hns_katana_power_attack_charge_fp"
+                                }                              
+                                damage_multiplier = "2.0"
+                                haste = "1"
+                                used_hand = "BOTH"
+                                attackMovespeedReduction {
+                                    preAttack = 0.9
+                                    duringAttack = 0.0
+                                    postAttack = 0.0
+                                }
+                                trailParticle = "hackersandslashers:trail_slash"
+                                events {
+                                    onCharging {
+                                        applyEnvelopment {
+                                            envelopment = "hackersandslashers:charge_glint"
+                                            durationTicks = 19
+                                            intervalTicks = 19
+                                        }
+                                    }
+                                    onAttackHit {
+                                        knockback {
+                                            strength = [0.0, -0.65, 0.05]
+                                        }
+                                    }
+                                }
+                            }
+                            events {
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, 0.02, 0.1]
+                                    }
+                                }
+                            }
+                            sounds {
+                                impact = [
+                                    {
+                                        sound = "hackersandslashers:impact"
+                                        pitch = 1.0
+                                        volume = 1.0
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                    dualHanded = [
 
+                    ]
+                }
+                "hackersandslashers:hns_weapon_mounted_attack_event" {
+                    oneHanded = [
+                        {
+                            attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
+                            hitType = "SLASH"
+                            damage_multiplier = "1.0"
+                            haste = "0.8"
+                            trailParticle = "hackersandslashers:trail_slash"
+                            events {
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, 0.02, 0.1]
+                                    }
+                                }
+                            }
+                            sounds {
+                                impact = [
+                                    {
+                                        sound = "hackersandslashers:impact"
+                                        pitch = 1.0
+                                        volume = 1.0
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+    }
 }

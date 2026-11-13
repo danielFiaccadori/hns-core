@@ -10,10 +10,13 @@ import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
 import net.dndats.hackersandslashers.scripting.events.EventDomain;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -138,25 +141,81 @@ public class CombatEventDispatcher {
                     ItemStack runeStack = runes.get(i);
                     if (!runeStack.isEmpty()) {
                         RuneDefinition rune = RuneManager.getRuneDefinition(runeStack);
-                        if (rune != null && rune.hasEventBlocks()) {
+                        if (rune != null) {
                             String runeId = (rune.id() != null) ? rune.id().toString() : "unknown";
-                            String sourceKey = "rune_slot_" + i + "_" + runeId;
-                            executeMatchingBlocks(
-                                    player,
-                                    target,
-                                    weapon,
-                                    context,
-                                    sourceKey,
-                                    rune.eventBlocks(),
-                                    rune.staticVariables(),
-                                    rune.initialLocalVariables(),
-                                    rune.persistentVariables().keySet(),
-                                    domain,
-                                    phase
-                            );
+                            String baseSourceKey = "rune_slot_" + i + "_" + runeId;
+                            if (rune.hasEventBlocks()) {
+                                executeMatchingBlocks(
+                                        player,
+                                        target,
+                                        weapon,
+                                        context,
+                                        baseSourceKey,
+                                        rune.eventBlocks(),
+                                        rune.staticVariables(),
+                                        rune.initialLocalVariables(),
+                                        rune.persistentVariables().keySet(),
+                                        domain,
+                                        phase
+                                );
+                            }
+                            dispatchAttachedAbilities(player, target, weapon, context, baseSourceKey, rune, domain, phase);
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Executes procedural event blocks from all {@link Ability} instances attached to a parent {@link ScriptableObject}.
+     */
+    private static void dispatchAttachedAbilities(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            CombatContext context,
+            String baseSourceKey,
+            ScriptableObject owner,
+            EventDomain domain,
+            EventPhase phase
+    ) {
+        for (ResourceLocation abilityId : owner.getAttachedAbilityIds()) {
+            Ability ability = AbilityLoader.INSTANCE.getAbility(abilityId);
+            if (ability != null && ability.hasEventBlocks()) {
+                String abilitySourceKey = baseSourceKey + ":" + abilityId;
+                executeMatchingBlocks(
+                        player,
+                        target,
+                        weapon,
+                        context,
+                        abilitySourceKey,
+                        ability.getEventBlocks(),
+                        ability.getStaticVariables(),
+                        ability.getInitialLocalVariables(),
+                        ability.getPersistentVariables().keySet(),
+                        domain,
+                        phase
+                );
+            }
+        }
+    }
+
+    /**
+     * Collects legacy JSON actions from all {@link Ability} instances attached to a parent {@link ScriptableObject}.
+     */
+    private static void collectAttachedAbilityActions(
+            Player player,
+            String baseSourceKey,
+            ScriptableObject owner,
+            EventDomain domain,
+            EventPhase phase,
+            Map<String, JsonObject> accumulator
+    ) {
+        for (ResourceLocation abilityId : owner.getAttachedAbilityIds()) {
+            Ability ability = AbilityLoader.INSTANCE.getAbility(abilityId);
+            if (ability != null && ability.hasEvents() && !ability.hasEventBlocks()) {
+                collectMatchingActions(player, baseSourceKey + ":" + abilityId, ability.getEvents(), domain, phase, accumulator);
             }
         }
     }
@@ -239,9 +298,13 @@ public class CombatEventDispatcher {
                     ItemStack runeStack = runes.get(i);
                     if (!runeStack.isEmpty()) {
                         RuneDefinition rune = RuneManager.getRuneDefinition(runeStack);
-                        if (rune != null && rune.events() != null) {
+                        if (rune != null) {
                             String runeId = (rune.id() != null) ? rune.id().toString() : "unknown";
-                            collectMatchingActions(player, "rune_slot_" + i + "_" + runeId, rune.events(), domain, phase, result);
+                            String baseSourceKey = "rune_slot_" + i + "_" + runeId;
+                            if (rune.events() != null) {
+                                collectMatchingActions(player, baseSourceKey, rune.events(), domain, phase, result);
+                            }
+                            collectAttachedAbilityActions(player, baseSourceKey, rune, domain, phase, result);
                         }
                     }
                 }

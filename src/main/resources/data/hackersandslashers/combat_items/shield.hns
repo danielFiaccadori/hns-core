@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:shield"
-
-    weaponStyle = "SHIELD"
-
-    applyTo {
-        byKeywords = ["shield", "buckler", "tower_shield"]
+    setup {
+        fightstyle = "hackersandslashers:shield"
+        weaponStyle = "SHIELD"
+        applyTo {
+            byKeywords = ["shield", "buckler", "tower_shield"]
+        }
+        handedness = "MULTI_HANDED"
+        itemCategory = "TOOL"
     }
 
     handling {
@@ -26,8 +28,4 @@ combat_item {
             trailEnd = [0.0, 0.75, 0.0]
         }
     }
-
-    handedness = "MULTI_HANDED"
-
-    itemCategory = "TOOL"
 }

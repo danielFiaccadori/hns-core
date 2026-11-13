@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:knife"
-
-    weaponStyle = "DAGGER"
-
-    applyTo {
-        byKeywords = ["knife"]
+    setup {
+        fightstyle = "hackersandslashers:knife"
+        weaponStyle = "DAGGER"
+        applyTo {
+            byKeywords = ["knife"]
+        }
+        handedness = "ONE_HANDED"
+        itemCategory = "WEAPON_TOOL"
     }
 
     parryParticle = "hackersandslashers:trail_parry"
@@ -37,8 +39,4 @@ combat_item {
             trailEnd = [0.0, 1, 0.0]
         }
     }
-
-    handedness = "ONE_HANDED"
-
-    itemCategory = "WEAPON_TOOL"
 }

@@ -35,14 +35,19 @@ public class StancesData {
             }
 
             public static StanceAnimation fromJson(JsonElement json) {
-                if (json == null) return null;
+                if (json == null || json.isJsonNull()) return null;
                 if (json.isJsonPrimitive()) {
-                    return new StanceAnimation(json.getAsString());
+                    String anim = json.getAsString();
+                    return anim.isBlank() ? null : new StanceAnimation(anim);
                 } else if (json.isJsonObject()) {
                     JsonObject obj = json.getAsJsonObject();
-                    String tp = obj.has("third_person") ? obj.get("third_person").getAsString() : null;
-                    String fp = obj.has("first_person") ? obj.get("first_person").getAsString() : null;
-                    return new StanceAnimation(tp, fp);
+                    String tp = obj.has("third_person") && !obj.get("third_person").isJsonNull()
+                            ? obj.get("third_person").getAsString()
+                            : null;
+                    String fp = obj.has("first_person") && !obj.get("first_person").isJsonNull()
+                            ? obj.get("first_person").getAsString()
+                            : null;
+                    return (tp == null && fp == null) ? null : new StanceAnimation(tp, fp);
                 }
                 return null;
             }

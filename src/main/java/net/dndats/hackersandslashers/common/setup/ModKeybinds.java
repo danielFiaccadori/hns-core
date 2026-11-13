@@ -37,4 +37,32 @@ public class ModKeybinds {
             "key.categories.hackersandslashers"
     );
 
+    public static final KeyMapping ABILITY_1 = new KeyMapping(
+            "key.hackersandslashers.ability_1",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            "key.categories.hackersandslashers"
+    );
+
+    public static final KeyMapping ABILITY_2 = new KeyMapping(
+            "key.hackersandslashers.ability_2",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            "key.categories.hackersandslashers"
+    );
+
+    public static final KeyMapping ABILITY_3 = new KeyMapping(
+            "key.hackersandslashers.ability_3",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            "key.categories.hackersandslashers"
+    );
+
+    public static final KeyMapping ABILITY_4 = new KeyMapping(
+            "key.hackersandslashers.ability_4",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            "key.categories.hackersandslashers"
+    );
+
 }

@@ -1,13 +1,13 @@
 combat_item {
-    fightstyle = "hackersandslashers:bow"
-
-    weaponStyle = "BOW"
-
-    applyTo {
-        byKeywords = ["bow"]
+    setup {
+        fightstyle = "hackersandslashers:bow"
+        weaponStyle = "BOW"
+        applyTo {
+            byKeywords = ["bow"]
+        }
+        handedness = "TWO_HANDED"
+        itemCategory = "WEAPON"
     }
-
-    handedness = "TWO_HANDED"
 
     scale_override = 1.5
 
@@ -20,6 +20,4 @@ combat_item {
         sway_speed = 1
         crouch_drop = -2.0
     }
-
-    itemCategory = "WEAPON"
 }

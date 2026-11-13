@@ -2,11 +2,16 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.components.ScriptComponent;
+import net.dndats.hackersandslashers.scripting.components.ScriptComponentRegistry;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -22,6 +27,7 @@ public abstract class ScriptableObject {
     protected final Map<String, Object> persistentVariables = new HashMap<>();
     protected final Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
     protected final Map<String, Map<String, JsonObject>> events = new HashMap<>();
+    protected transient Map<Class<? extends ScriptComponent>, ScriptComponent> components = new LinkedHashMap<>();
 
     public ScriptableObject() {
     }
@@ -236,5 +242,104 @@ public abstract class ScriptableObject {
                 this.events.put(eventName, actions);
             }
         }
+    }
+
+    private Map<Class<? extends ScriptComponent>, ScriptComponent> ensureComponentsMap() {
+        if (this.components == null) {
+            this.components = new LinkedHashMap<>();
+        }
+        return this.components;
+    }
+
+    /**
+     * Attaches a {@link ScriptComponent} to this object and synchronizes its fields via {@link ScriptComponent#applyTo}.
+     *
+     * @param component The component to attach.
+     * @param <T>       Component concrete type.
+     */
+    public <T extends ScriptComponent> void addComponent(T component) {
+        if (component == null) {
+            return;
+        }
+        ensureComponentsMap().put(component.getClass(), component);
+        component.applyTo(this);
+    }
+
+    /**
+     * Retrieves an attached component by its class.
+     *
+     * @param type The component class.
+     * @param <T>  Component concrete type.
+     * @return The component instance, or {@code null} if not attached.
+     */
+    @SuppressWarnings("unchecked")
+    public <T extends ScriptComponent> T getComponent(Class<T> type) {
+        if (type == null || this.components == null) {
+            return null;
+        }
+        return (T) this.components.get(type);
+    }
+
+    /**
+     * Checks whether a component of the specified type is attached.
+     *
+     * @param type The component class.
+     * @return {@code true} if present.
+     */
+    public boolean hasComponent(Class<? extends ScriptComponent> type) {
+        return type != null && this.components != null && this.components.containsKey(type);
+    }
+
+    /**
+     * Removes an attached component of the specified type if present.
+     *
+     * @param type The component class.
+     */
+    public void removeComponent(Class<? extends ScriptComponent> type) {
+        if (type != null && this.components != null) {
+            this.components.remove(type);
+        }
+    }
+
+    /**
+     * Returns the immutable collection of ability IDs attached to this object via {@link AbilitiesComponent}.
+     *
+     * @return Collection of attached ability {@link ResourceLocation} IDs, or an empty collection if none are attached.
+     */
+    public Collection<ResourceLocation> getAttachedAbilityIds() {
+        AbilitiesComponent comp = getComponent(AbilitiesComponent.class);
+        return comp != null ? comp.getAbilityIds() : Collections.emptyList();
+    }
+
+    /**
+     * Returns an unmodifiable view of all components attached to this object.
+     *
+     * @return Collection of attached {@link ScriptComponent}s.
+     */
+    public Collection<ScriptComponent> getComponents() {
+        return Collections.unmodifiableCollection(ensureComponentsMap().values());
+    }
+
+    /**
+     * Copies all components from another {@link ScriptableObject} onto this instance and applies them.
+     *
+     * @param other Source scriptable object.
+     */
+    public void copyComponentsFrom(ScriptableObject other) {
+        if (other == null) {
+            return;
+        }
+        for (ScriptComponent component : other.getComponents()) {
+            addComponent(component);
+        }
+    }
+
+    /**
+     * Parses loose root-level component definitions from {@code rootJson} and attaches them to this object.
+     *
+     * @param rootJson The parsed root JSON object.
+     */
+    protected void populateLooseComponents(JsonObject rootJson) {
+        ScriptComponentRegistry.populateLooseComponents(this, rootJson);
     }
 }

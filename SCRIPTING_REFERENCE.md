@@ -302,30 +302,36 @@ events {
 Located at `data/<namespace>/combat_items/<name>.hns`. Defines the base archetype, stats, stances, movesets, and visual overrides of a weapon type or specific item.  
 *Extends `ItemScriptableObject` (inheriting `attributes`, `tooltipData`, `itemCategory`, `events`, and `staticVariables`).*
 
-#### Top-Level Fields
+> [!IMPORTANT]
+> **`setup` Constructor Contract:** A `setup { ... }` block is **mandatory**. It must declare non-empty `applyTo` (or `target`), `itemCategory`, `handedness`, and (whenever `itemCategory = "WEAPON"`) `fightstyle`. Optional loose components (`attributes`, `weaponAttributes`, `handling`, `hitboxData`, `scale_override`, `parryParticle`, `tooltipItemAbilities`, etc.) sit directly at the root level alongside `setup` and `events`.
 
-| Field | Type | Description | Default / Example |
+#### Constructor (`setup`) & Core Fields
+
+| Field | Location | Type | Description | Default / Example |
+|---|---|---|---|---|
+| `applyTo` | `setup` (Required) | `Object` | Weapon targeting specification containing `byIdentifier` and/or `byKeywords`. | See below |
+| `itemCategory` | `setup` (Required) | `ItemCategory` | Item gameplay type: `WEAPON`, `WEAPON_TOOL`, or `TOOL`. | `"WEAPON"` |
+| `handedness` | `setup` (Required) | `WeaponHandedness` | Equipment requirement: `ONE_HANDED`, `TWO_HANDED`, or `MULTI_HANDED`. | `"ONE_HANDED"` |
+| `fightstyle` | `setup` (Required for `WEAPON`) | `String` | Identifier of the {@link FightStyle} choreography supplying stances and combo movesets. | `"hackersandslashers:sword"` |
+| `weaponCategory` | `setup` (Optional) | `WeaponCategory` | High-level category override: `MELEE` or `RANGED`. | `"MELEE"` |
+| `weaponStyle` | `setup` (Optional) | `String` | Dynamic combat archetype / category name displayed in tooltip (`DAGGER`, `SWORD`, `KATANA`, etc.). | `"SWORD"` |
+| `ultimate` | `setup` (Optional) | `String` | Identifier of the associated {@link UltimateAbility}. | `"hackersandslashers:katana_ultimate"` |
+
+#### Loose Root Components (`CombatItem`)
+
+| Component Key | Component Class | Description | Default / Example |
 |---|---|---|---|
-| `fightstyle` | `String` | Identifier of the {@link FightStyle} choreography supplying stances and combo movesets. | `"hackersandslashers:sword"` |
-| `weaponCategory` | `WeaponCategory` | High-level category: `MELEE` or `RANGED`. | `MELEE` |
-| `itemCategory` | `ItemCategory` | Item gameplay type: `WEAPON`, `WEAPON_TOOL`, or `TOOL`. | `WEAPON` |
-| `weaponStyle` | `String` | Dynamic combat archetype / category name displayed in tooltip (e.g. `DAGGER`, `SWORD`, `KATANA`, `KNIFE`, `GREATSWORD`, etc.). | `"SWORD"` |
-| `handedness` | `WeaponHandedness` | Equipment requirement: `ONE_HANDED` or `TWO_HANDED`. | `ONE_HANDED` |
-| `applyTo` | `Object` | Weapon targeting specification containing `byIdentifier` and/or `byKeywords` (see table below). | `{}` |
-| `target` | `List<String>` | *(Legacy alias for `applyTo.byIdentifier`)* List of item registry IDs (`minecraft:iron_sword`) or tags (`#c:swords`). | Optional / empty |
-| `weaponDisplayIcon` | `String` | Resource path to the icon displayed in the combat GUI. | `"hackersandslashers:textures/gui/icons/sword.png"` |
-| `attackSound` | `String` | Global fallback swing sound if an attack step does not define one. | `"hackersandslashers:base_whoosh"` |
-| `scale_override` | `Float` or `[x, y, z]` | Scale multiplier applied to the weapon model in-game. | `1.0` or `[1.0, 1.0, 1.0]` |
-| `offset_x` / `offset_y` / `offset_z` | `Float` | 3D rendering offset vectors for the weapon model in player hands. | `0.0` |
-| `weaponAttributes` | `Object` | Nested combat stats (see table below). | `{}` |
-| `attributes` | `List<Object>` | List of vanilla Minecraft attribute modifiers. | `[]` |
-| `progressionScaling` | `Object` | Weapon mastery level scaling parameters. | `{}` |
-| `handling` | `Object` | First-person camera sway, tilt, and momentum tracking. | `{}` |
-| `stances` | `Object` | Animation states for locomotion and combat idle. | `{}` |
-| `hitboxData` | `Object` | Weapon blade reach and trail anchor vectors. | `{}` |
-| `parryParticle` | `Object` | Particle trail spawned when successfully parrying. | `{}` |
-| `moveset` | `Object` | Combo actions and sequences (basic attacks, power attacks, etc.). | `{}` |
-| `tooltipData` | `Object` | Custom item tooltip header, description, lore, and abilities. | `{}` |
+| `weaponDisplayIcon` | `WeaponDisplayIconComponent` | Resource path to the icon displayed in the combat GUI. | `"hackersandslashers:textures/gui/icons/sword.png"` |
+| `attackSound` | `CombatSoundComponent` | Global fallback swing sound if an attack step does not define one. | `"hackersandslashers:base_whoosh"` |
+| `scale_override`, `offset_x`, `offset_y`, `offset_z` | `VisualTransformComponent` | Model scale multiplier and 3D rendering offset vectors. | `1.0` / `0.0` |
+| `weaponAttributes` | `WeaponAttributesComponent` | Nested combat stats (`criticalMultiplier`, `armorPenetration`, `attackRange`, `lethality`, `bashKnockbackMultiplier`). | `{}` |
+| `attributes` | `AttributesComponent` | List or map of vanilla/custom Minecraft attribute modifiers. | `[]` |
+| `progressionScaling` / `progression_scaling` | `ProgressionScalingComponent` | Weapon mastery level scaling parameters. | `{}` |
+| `handling` | `WeaponHandlingComponent` | First-person camera sway, tilt, and momentum tracking. | `{}` |
+| `hitboxData` | `HitboxComponent` | Weapon blade reach and trail anchor vectors. | `{}` |
+| `parryParticle` / `parryTrail` | `ParryParticleComponent` | Particle trail spawned when successfully parrying. | `{}` |
+| `spinTrail` / `motionTrail` | `SpinTrailComponent` | Motion/spin ribbon trail override. | `{}` |
+| `tooltipData` / `tooltipItemAbilities` / `tooltipItemDescription` | `TooltipComponent` | Custom item tooltip header, description, lore, and abilities. | `{}` |
 
 #### `weaponAttributes` Object
 
@@ -359,34 +365,38 @@ applyTo {
 Located at `data/<namespace>/augments/runes/<name>.hns` or `data/<namespace>/augments/fragments/<name>.hns`.  
 *Extends `ItemScriptableObject` (inheriting `attributes`, `tooltipData`, `events`, and `staticVariables`).*
 
-| Field | Type | Description | Example |
-|---|---|---|---|
-| `type` | `AugmentType` | Augment category: `RUNE`, `FRAGMENT`, or `SOUL_GEM`. | `RUNE` |
-| `name` | `String` | Display name of the augment (supports color codes `&c`, `&6`, etc.). | `"&cFire Rune"` |
-| `color_modifier` | `String` | Hex color code (`#RRGGBB` or `#AARRGGBB`) used to tint sockets and visuals. | `"#FF4400"` |
-| `item_texture` | `String` | Optional item model/texture override path. | `"hackersandslashers:item/fire_rune"` |
-| `rune_tooltip_name_decorator` | `String` | Icon or ornament image path displayed in the item tooltip header. | `"data/hackersandslashers/icons/rune_flourish.png"` |
-| `tooltipItemAbilities` | `List<Object>` | Abilities displayed in the tooltip: `{ abilityTitle, abilityDescription }`. | See example below |
-| `attributes` | `List<Object>` | Passive vanilla attribute modifiers applied while socketed. | `[...]` |
-| `events` | `Object` | Event listener mappings reacting to combat lifecycle triggers. | `{ onAttackHit { ... } }` |
+| Field | Location | Type | Description | Example |
+|---|---|---|---|---|
+| `type` / `augment_type` | `setup` (Required) | `AugmentType` | Augment category: `RUNE`, `FRAGMENT`, or `SOUL_GEM`. | `"RUNE"` |
+| `name` | `setup` (Required) | `String` | Display name of the augment (supports color codes `&c`, `&6`, etc.). | `"&cFire Rune"` |
+| `color_modifier` | `setup` (Required) | `String` | Hex color code (`#RRGGBB` or `#AARRGGBB`) used to tint sockets and visuals. | `"#FF4400"` |
+| `item_texture` | Root Component | `String` | Optional item model/texture override path (`AugmentVisualsComponent`). | `"hackersandslashers:item/fire_rune"` |
+| `rune_tooltip_name_decorator` | Root Component | `String` | Icon or ornament image path displayed in the item tooltip header (`AugmentVisualsComponent`). | `"data/hackersandslashers/icons/rune_flourish.png"` |
+| `tooltipItemAbilities` | Root Component | `List<Object>` | Abilities displayed in the tooltip (`TooltipComponent`). | See example below |
+| `attributes` | Root Component | `List<Object>` | Passive attribute modifiers applied while socketed (`AttributesComponent`). | `[...]` |
+| `events` | Root Block | `Object` | Event listener mappings reacting to combat lifecycle triggers. | `{ onAttackHit { ... } }` |
 
 ---
 
 ### 3.3 `FightStyle`
 Located at `data/<namespace>/fightstyles/<name>.hns`. Defines the complete martial choreography (stances + combo movesets) for weapons and unarmed combat.  
-*Extends `ScriptableObject` (inheriting `events` and `staticVariables`).*
+*Extends `ScriptableObject` (inheriting `events`, `components`, and `staticVariables`).*
 
 In Hackers 'n Slashers' data-driven architecture:
-- **`CombatItem`** represents the physical item hardware (attributes, scaling, reach, weight, and a pointer `fightstyle = "modid:style"`).
-- **`FightStyle`** represents the performance/software (all stance animations and the combo attack tree).
+- **`CombatItem`** represents the physical item hardware (targeting, category, attributes, handling, hitbox, and a `fightstyle = "modid:style"` link).
+- **`FightStyle`** represents the performance/software (combat archetype identity, stance animations, and combo attack tree inside `setup { ... }`).
 - **Unarmed Combat:** Activated automatically when empty-handed (`punches.hns`) or via gear triggers (`trigger_items`).
 
-| Field | Type | Description | Example |
-|---|---|---|---|
-| `trigger_items` | `List<String>` | Item IDs or tags that activate this fighting style. | `["#c:daggers", "minecraft:iron_sword"]` |
-| `priority` | `Integer` | Evaluation priority (higher priority overrides lower styles). | `10` |
-| `stances` | `StancesData` | Stance animations while this fight style is active. | `{ ... }` |
-| `moveset` | `MovesetData` | Combo sequences assigned while this style is active. | `{ ... }` |
+| Field | Location | Type | Description | Example |
+|---|---|---|---|---|
+| `weaponCategory` | `setup` (Required) | `WeaponCategory` | `MELEE` or `RANGED`. | `"MELEE"` |
+| `weaponStyle` | `setup` (Required) | `String` | Style identifier (e.g. `"KATANA"`, `"SWORD"`, `"BOW"`). | `"SWORD"` |
+| `handedness` | `setup` (Required) | `WeaponHandedness` | `ONE_HANDED`, `TWO_HANDED`, or `MULTI_HANDED`. | `"ONE_HANDED"` |
+| `ultimate` | `setup` (Key Required, value nullable) | `String` \| `null` | Ultimate ability identifier, or `null` if none. | `null` |
+| `stances` | `setup` (Required) | `StancesData` | Stance animations while active (individual stance keys may be `null` or empty). | `{ ... }` |
+| `moveset` | `setup` (Required) | `MovesetData` | Combo sequences assigned while this fight style is active. | `{ ... }` |
+| `trigger_items` | `setup` / Root (Optional) | `List<String>` | Item IDs or tags that activate this fighting style. | `["#c:daggers"]` |
+| `priority` | `setup` / Root (Optional) | `Integer` | Evaluation priority (higher priority overrides lower styles). | `10` |
 
 ---
 
@@ -412,51 +422,39 @@ Located at `data/<namespace>/moves/<name>.hns`. Defines an external attack move 
 
 ### 3.5 `MobModifiersOverride`
 Located at `data/<namespace>/mob_modifiers/<name>.hns`. Configures AI perception, custom movesets, and parry timings for entities.  
-*Extends `ScriptableObject` (inheriting `events` and `staticVariables`).*
+*Extends `ScriptableObject` (inheriting `events`, `components`, and `staticVariables`).*
 
-| Field | Type | Description |
-|---|---|---|
-| `priority` | `Integer` | Evaluation priority against other mob modifiers. |
-| `modifiers` | `List<String>` | List of active modifier behaviors (e.g. `"hackersandslashers:agile"`). |
-| `stances` | `Map<String, String>` | Stance animation overrides for mob states. |
-| `perception.visionRange` | `Float` | Distance in blocks the entity can detect targets visually. |
-| `perception.listeningRange` | `Float` | Distance in blocks the entity can hear target footsteps/sounds. |
-| `perception.fieldOfView` | `Float` | Vision cone angle in degrees (e.g. `120`). |
-| `perception.visualAccuracy` | `Float` | Precision factor (`0.0 - 1.0`) for visual tracking. |
-| `perception.auditiveAccuracy`| `Float` | Precision factor (`0.0 - 1.0`) for acoustic tracking. |
-| `perception.packTactics` | `Boolean` | When true, coordinates aggro with nearby pack members. |
-| `perception.hasTrueSight` | `Boolean` | When true, sees through invisibility and stealth. |
-| `combat.attackRange` | `Float` | Base melee range for mob attacks. |
-| `combat.parryStartTick` | `Integer` | Window tick offset when the mob can attempt a parry. |
-| `combat.parryEndTick` | `Integer` | Ending tick offset for mob parry vulnerability. |
-| `combat.unarmedMoveset` | `List<WeaponComboStep>` | Attack moveset used when the mob has no weapon. |
-| `combat.oneHandedSingle` | `List<WeaponComboStep>` | Attack moveset used with a single 1H weapon. |
-| `combat.oneHandedDual` | `List<WeaponComboStep>` | Attack moveset used when dual-wielding. |
-| `combat.twoHanded` | `List<WeaponComboStep>` | Attack moveset used with a 2H weapon. |
+| Field | Location | Type | Description |
+|---|---|---|---|
+| `priority` | `setup` (Required) | `Integer` | Evaluation priority against other mob modifiers. |
+| `modifiers` | `setup` (Required) | `List<String>` | List of active modifier behaviors (e.g. `"hackersandslashers:agile"`). |
+| `stances` | Root Component (`MobStancesComponent`) | `Map<String, String>` | Stance animation overrides for mob states. |
+| `perception.*` | Root Component (`MobPerceptionComponent`) | `Object` | `visionRange`, `listeningRange`, `fieldOfView`, `visualAccuracy`, `auditiveAccuracy`, `packTactics`, `hasTrueSight`. |
+| `combat.*` | Root Component (`MobCombatComponent`) | `Object` | `attackRange`, `parryStartTick`, `parryEndTick`, `unarmedMoveset`, `oneHandedSingle`, `oneHandedDual`, `twoHanded`. |
 
 ---
 
 ### 3.6 `EnvelopmentDefinition`
-Located at `data/<namespace>/envelopments/<name>.hns`. Configures weapon coatings and magical blade envelopments (e.g. flaming swords, poison drippings).
+Located at `data/<namespace>/scripts/envelopments/<name>.hns`. Configures weapon coatings and magical blade envelopments (e.g. flaming swords, poison drippings).
 
-| Field | Type | Description |
-|---|---|---|
-| `layers` | `List<TrailLayer>` | List of visual aura and trail layers applied along the blade surface. |
+| Field | Location | Type | Description |
+|---|---|---|---|
+| `layers` | `setup` (Required) | `List<TrailLayer>` | List of visual aura and trail layers applied along the blade surface. |
 
 ---
 
 ### 3.7 `TrailDefinition`
-Located at `data/<namespace>/trails/<name>.hns`. High-fidelity weapon slash trails rendered during combat swings.
+Located at `data/<namespace>/scripts/trails/<name>.hns`. High-fidelity weapon slash trails rendered during combat swings.
 
-| Field | Type | Description | Default |
-|---|---|---|---|
-| `layers` | `List<TrailLayer>` | Primary slash trail visual layers. | `[]` |
-| `thicknessLayers` | `List<TrailLayer>` | Inner core ribbon layers for bloom and intensity. | `[]` |
-| `impactParticles` | `List<TrailLayer>` | Particles emitted along the blade upon hitting a target. | `[]` |
-| `terrainSliceParticles`| `List<TrailLayer>` | Sparks/debris emitted when the blade collides with blocks. | `[]` |
-| `parryParticles` | `List<TrailLayer>` | Special particle burst emitted upon successful parries. | `[]` |
-| `uvMode` | `TrailUvMode` | UV mapping technique: `ARC_PROGRESS`, `NORMALIZED_STEP`, `STRETCH`. | `ARC_PROGRESS` |
-| `referenceLength` | `Float` | Reference arc length in blocks for texture wrapping. | Optional |
+| Field | Location | Type | Description | Default |
+|---|---|---|---|---|
+| `layers` | `setup` (Required) | `List<TrailLayer>` | Primary slash trail visual layers (may be `[]` for particle-only trails). | `[]` |
+| `thicknessLayers` | Root Component (`TrailExtrasComponent`) | `List<TrailLayer>` | Inner core ribbon layers for bloom and intensity. | `[]` |
+| `impactParticle(s)` | Root Component (`TrailExtrasComponent`) | `TrailLayer` / `List` | Particles emitted along the blade upon hitting a target. | `[]` |
+| `terrainSliceParticle(s)`| Root Component (`TrailExtrasComponent`) | `TrailLayer` / `List` | Sparks/debris emitted when the blade collides with blocks. | `[]` |
+| `parryParticle(s)` | Root Component (`TrailExtrasComponent`) | `TrailLayer` / `List` | Special particle burst emitted upon successful parries. | `[]` |
+| `uvMode` | Root Component (`TrailExtrasComponent`) | `TrailUvMode` | UV mapping technique: `ARC_PROGRESS`, `NORMALIZED_STEP`, `STRETCH`. | `ARC_PROGRESS` |
+| `referenceLength` | Root Component (`TrailExtrasComponent`) | `Float` | Reference arc length in blocks for texture wrapping. | Optional |
 
 ---
 
@@ -878,21 +876,29 @@ Below is a complete, production-ready combat script demonstrating how all compon
 # Hackers & Slashers - Katana Combat Script & Preset
 # ==========================================================
 
-weaponCategory = MELEE
-itemCategory = WEAPON
-weaponStyle = KATANA
-handedness = TWO_HANDED
-target = ["minecraft:iron_sword", "hackersandslashers:steel_katana"]
-weaponDisplayIcon = "hackersandslashers:textures/gui/icons/katana.png"
-attackSound = "hackersandslashers:blade_whoosh"
+combat_item {
+    setup {
+        applyTo {
+            byIdentifier = ["minecraft:iron_sword", "hackersandslashers:steel_katana"]
+            byKeywords = ["katana"]
+        }
+        itemCategory = "WEAPON"
+        weaponCategory = "MELEE"
+        weaponStyle = "KATANA"
+        handedness = "TWO_HANDED"
+        fightstyle = "hackersandslashers:katana"
+    }
 
-weaponAttributes {
-    criticalMultiplier = 1.75
-    armorPenetration = 0.35
-    attackRange = 3.5
-    lethality = 2.0
-    bashKnockbackMultiplier = 0.2
-}
+    weaponDisplayIcon = "hackersandslashers:textures/gui/icons/katana.png"
+    attackSound = "hackersandslashers:blade_whoosh"
+
+    weaponAttributes {
+        criticalMultiplier = 1.75
+        armorPenetration = 0.35
+        attackRange = 3.5
+        lethality = 2.0
+        bashKnockbackMultiplier = 0.2
+    }
 
 attributes = [
     {
@@ -1022,7 +1028,7 @@ tooltipData {
         }
     ]
 }
-
+}
 ```
 
 ## 8. Script Object System & Architecture
@@ -1344,8 +1350,11 @@ Defines an ultimate ability, its lifecycle events, periodic actions, and dynamic
 static var ultDuration = 300 // 15 seconds
 
 ultimate {
-    id = "hackersandslashers:fate_sealed"
-    duration = ultDuration
+    setup {
+        id = "hackersandslashers:fate_sealed"
+        icon = "hackersandslashers:textures/gui/icons/fate_sealed.png"
+        duration = ultDuration
+    }
 
     events {
         // Triggered immediately when the ultimate is cast
@@ -1425,4 +1434,18 @@ ultimate {
 
 ## 10 IDEIAS DE IMPLEMENTAÇÃO PARA O SISTEMA DE EVENTOS E INTEROPERABILIDADE E TESTE COM PARRY
 
-A ideia central por trás dessa nova implementação, consiste em, no futuro, migrarmos algumas das mecânicas atualmente presentes
+10.1 CLASSES PARA LANÇAMENTO DE EVENTOS (EVENT_EMITTER)
+
+por HnScript consistir em uma linguagem de escopo fechado (serve para gerenciar elementos "prontos", chamados ScriptableObjects), não é possível criar uma classe solta aberta. Dessa forma, para lançar eventos, usaríamos um tipo de objeto chamado event_emitter, que consiste em um objeto responsável apenas por lançar eventos.
+
+Os nomes dos eventos (seus ids) são strings, dessa forma, eles podem ser lançados dessa forma:
+
+event_emitter {
+
+    // Para lançar eventos baseado em keys. Se um botão for pressionado, então o evento seria lançado
+    onPressKey {
+        key = mouse.LMB
+        namespace = "hackersandslashers:parry"
+    }
+
+}

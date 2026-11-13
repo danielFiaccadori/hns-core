@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:rapier"
-
-    weaponStyle = "RAPIER"
-
-    applyTo {
-        byKeywords = ["rapier"]
+    setup {
+        fightstyle = "hackersandslashers:rapier"
+        weaponStyle = "RAPIER"
+        applyTo {
+            byKeywords = ["rapier"]
+        }
+        handedness = "TWO_HANDED"
+        itemCategory = "WEAPON"
     }
 
     attributes {
@@ -39,8 +41,4 @@ combat_item {
             trailEnd = [0.0, 1.5, 0.0]
         }
     }
-
-    handedness = "TWO_HANDED"
-
-    itemCategory = "WEAPON"
 }

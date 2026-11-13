@@ -37,6 +37,8 @@ public class FightStyleLoader extends HnsScriptReloadListener {
         map.forEach((id, json) -> {
             try {
                 FightStyle style = FightStyle.fromJson(json.getAsJsonObject());
+                style.setId(id);
+                style.populateFromParsedScript(getParsedScript(id));
                 fightStyles.put(id, style);
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("FIGHT_STYLE_PARSE", id.toString(), "Script parsing error: " + e.getMessage(), "Check fight style syntax.");

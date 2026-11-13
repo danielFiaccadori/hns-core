@@ -1,7 +1,13 @@
 combat_item {
-    fightstyle = "hackersandslashers:scythe"
-
-    weaponStyle = "SCYTHE"
+    setup {
+        applyTo {
+            byIdentifier = ["irons_spellbooks:decrepit_scythe"]
+        }
+        fightstyle = "hackersandslashers:scythe"
+        weaponStyle = "SCYTHE"
+        handedness = "TWO_HANDED"
+        itemCategory = "WEAPON"
+    }
 
     attributes {
         "hackersandslashers:critical_multiplier" = 1.6
@@ -31,8 +37,4 @@ combat_item {
             trailEnd = [0.0, 2, 0.0]
         }
     }
-
-    handedness = "TWO_HANDED"
-
-    itemCategory = "WEAPON"
 }

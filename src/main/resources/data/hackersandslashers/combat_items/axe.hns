@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:axe"
-
-    weaponStyle = "AXE"
-
-    applyTo {
-        byKeywords = ["axe", "hatchet"]
+    setup {
+        fightstyle = "hackersandslashers:axe"
+        weaponStyle = "AXE"
+        applyTo {
+            byKeywords = ["axe", "hatchet"]
+        }
+        handedness = "ONE_HANDED"
+        itemCategory = "WEAPON_TOOL"
     }
 
     attributes {
@@ -35,8 +37,4 @@ combat_item {
             trailEnd = [0.0, 1.2, 0.0]
         }
     }
-
-    handedness = "ONE_HANDED"
-
-    itemCategory = "WEAPON_TOOL"
 }

@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * Reload listener responsible for discovering, compiling, and registering UltimateAbility definitions from datapacks.
- * Scans 'ultimates/', 'abilities/', 'scripting/ultimates/', and 'scripting/' directories.
+ * Scans 'ultimates/', 'ultimate/', 'scripting/ultimates/', and 'scripting/' directories.
  */
 public class UltimateLoader extends HnsScriptReloadListener {
 
@@ -26,7 +26,7 @@ public class UltimateLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, UltimateAbility> ultimates = new HashMap<>();
 
     public UltimateLoader() {
-        super("ultimates", "ultimate", "abilities", "scripting/ultimates", "scripting");
+        super("ultimates", "ultimate", "scripting/ultimates", "scripting");
     }
 
     public UltimateAbility getUltimate(ResourceLocation id) {

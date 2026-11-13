@@ -207,15 +207,14 @@ public class CombatHudHelper {
                 guiGraphics.setColor(0.30f, 0.30f, 0.30f, 1.0f);
                 guiGraphics.blit(icon.location(), x, y, size, size, 0.0f, 0.0f, texW, texH, texW, texH);
 
-                // Layer 3: Bright icon filled smoothly from bottom to top
+                // Layer 3: Bright icon filled smoothly from bottom to top via scissor clipping
                 int fillHeight = Math.round(size * clampedProgress);
                 if (fillHeight > 0) {
                     int yOffset = size - fillHeight;
-                    int texFillHeight = Math.round(texH * clampedProgress);
-                    float texVOffset = (float) (texH - texFillHeight);
-
+                    guiGraphics.enableScissor(x, y + yOffset, x + size, y + size);
                     guiGraphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
-                    guiGraphics.blit(icon.location(), x, y + yOffset, size, fillHeight, 0.0f, texVOffset, texW, texFillHeight, texW, texH);
+                    guiGraphics.blit(icon.location(), x, y, size, size, 0.0f, 0.0f, texW, texH, texW, texH);
+                    guiGraphics.disableScissor();
                 }
             } else {
                 // Fully charged / ready: render full bright icon

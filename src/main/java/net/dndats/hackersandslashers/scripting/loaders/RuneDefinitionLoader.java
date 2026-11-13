@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.scripting.enums.AugmentType;
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
@@ -42,13 +41,13 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
      * Attempts to preload built-in runes and fragments from mod resources to ensure availability prior to world load.
      */
     private void loadBuiltinFallbackRunes() {
-        preloadBuiltinEntry("runes/fire_rune", "fire_rune", AugmentType.RUNE);
-        preloadBuiltinEntry("runes/echo_rune", "echo_rune", AugmentType.RUNE);
-        preloadBuiltinEntry("fragments/fury_fragment", "fury_fragment", AugmentType.FRAGMENT);
-        preloadBuiltinEntry("fragments/precision_fragment", "precision_fragment", AugmentType.FRAGMENT);
+        preloadBuiltinEntry("runes/fire_rune", "fire_rune");
+        preloadBuiltinEntry("runes/echo_rune", "echo_rune");
+        preloadBuiltinEntry("fragments/fury_fragment", "fury_fragment");
+        preloadBuiltinEntry("fragments/precision_fragment", "precision_fragment");
     }
 
-    private void preloadBuiltinEntry(String subPath, String idName, AugmentType defaultType) {
+    private void preloadBuiltinEntry(String subPath, String idName) {
         InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/" + subPath + ".hns");
         if (rawStream == null) {
             rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/" + subPath + ".json");
@@ -59,9 +58,6 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                 ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(stream, idName);
                 if (parsed != null) {
                     JsonObject json = parsed.rootObject();
-                    if (!json.has("type")) {
-                        json.addProperty("type", defaultType.name());
-                    }
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idName);
                     RuneDefinition def = RuneDefinition.fromJson(id, json);
                     def.populateFromParsedScript(parsed);
@@ -153,39 +149,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
             try {
                 if (json.isJsonObject()) {
                     JsonObject jsonObj = json.getAsJsonObject();
-                    String path = rawId.getPath();
-                    AugmentType inferredType = AugmentType.RUNE;
-
-                    // 1. Check explicit type in script/json
-                    if (jsonObj.has("type")) {
-                        inferredType = AugmentType.fromString(jsonObj.get("type").getAsString());
-                    } else if (jsonObj.has("augment_type")) {
-                        inferredType = AugmentType.fromString(jsonObj.get("augment_type").getAsString());
-                    } else {
-                        // 2. Infer from parsed script source path or ID
-                        ParsedHnsScript parsed = getParsedScript(rawId);
-                        String source = parsed != null ? parsed.sourceName().toLowerCase() : path.toLowerCase();
-                        if (source.contains("fragment") || source.contains("shard")) {
-                            inferredType = AugmentType.FRAGMENT;
-                        } else {
-                            inferredType = AugmentType.RUNE;
-                        }
-                    }
-
-                    if (path.startsWith("fragments/")) {
-                        inferredType = AugmentType.FRAGMENT;
-                        path = path.substring("fragments/".length());
-                    } else if (path.startsWith("shards/")) {
-                        inferredType = AugmentType.FRAGMENT;
-                        path = path.substring("shards/".length());
-                    } else if (path.startsWith("runes/")) {
-                        inferredType = AugmentType.RUNE;
-                        path = path.substring("runes/".length());
-                    }
-
-                    if (!jsonObj.has("type")) {
-                        jsonObj.addProperty("type", inferredType.name());
-                    }
+                    String path = normalizeAugmentPath(rawId.getPath());
 
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(rawId.getNamespace(), path);
                     RuneDefinition def = RuneDefinition.fromJson(id, jsonObj);
@@ -239,5 +203,18 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
         }
 
         HackersAndSlashers.LOGGER.info("Loaded {} augment definitions from datapacks", runes.size());
+    }
+
+    private static String normalizeAugmentPath(String path) {
+        if (path.startsWith("fragments/")) {
+            return path.substring("fragments/".length());
+        }
+        if (path.startsWith("shards/")) {
+            return path.substring("shards/".length());
+        }
+        if (path.startsWith("runes/")) {
+            return path.substring("runes/".length());
+        }
+        return path;
     }
 }

@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import net.minecraft.util.ExtraCodecs;
 
+import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
 
 import java.util.ArrayList;
@@ -72,11 +74,15 @@ public class TrailDefinition extends WeaponVisualEffect {
      */
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
-        if (layers != null && !layers.isEmpty()) {
-            JsonArray arr = new JsonArray();
-            for (TrailLayer l : layers) arr.add(l.toJson());
-            obj.add("layers", arr);
+        JsonObject setup = new JsonObject();
+        JsonArray layersArr = new JsonArray();
+        if (layers != null) {
+            for (TrailLayer l : layers) {
+                layersArr.add(l.toJson());
+            }
         }
+        setup.add("layers", layersArr);
+        obj.add("setup", setup);
         if (thicknessLayers != null && !thicknessLayers.isEmpty()) {
             JsonArray arr = new JsonArray();
             for (TrailLayer l : thicknessLayers) arr.add(l.toJson());
@@ -183,63 +189,29 @@ public class TrailDefinition extends WeaponVisualEffect {
         return uvMode;
     }
 
-    private static List<TrailLayer> parseLayerList(JsonObject obj, String singleKey, String multiKey) {
-        List<TrailLayer> list = new ArrayList<>();
-        if (obj.has(singleKey)) {
-            JsonElement el = obj.get(singleKey);
-            if (el.isJsonObject()) {
-                list.add(TrailLayer.fromJson(el.getAsJsonObject()));
-            }
-        }
-        if (obj.has(multiKey)) {
-            JsonElement el = obj.get(multiKey);
-            if (el.isJsonArray()) {
-                for (JsonElement item : el.getAsJsonArray()) {
-                    if (item.isJsonObject()) {
-                        list.add(TrailLayer.fromJson(item.getAsJsonObject()));
-                    }
-                }
-            }
-        }
-        return list;
-    }
-
-    /**
-     * Deserializes a trail definition from JSON or HnScript AST.
-     *
-     * @param obj Source JSON object.
-     * @return The parsed {@link TrailDefinition}.
-     */
     public static TrailDefinition fromJson(JsonObject obj) {
+        JsonObject setup = SetupValidator.requireSetupBlock(obj, "trail");
+        JsonArray layersArray = SetupValidator.requireArray(setup, "layers", "trail");
+
         List<TrailLayer> layers = new ArrayList<>();
-        if (obj.has("layers")) {
-            JsonArray layersArray = obj.getAsJsonArray("layers");
-            for (JsonElement element : layersArray) {
-                if (element.isJsonObject()) {
-                    layers.add(TrailLayer.fromJson(element.getAsJsonObject()));
-                }
+        for (JsonElement element : layersArray) {
+            if (element.isJsonObject()) {
+                layers.add(TrailLayer.fromJson(element.getAsJsonObject()));
             }
-        }
-        List<TrailLayer> thicknessLayers = new ArrayList<>();
-        if (obj.has("thicknessLayers")) {
-            JsonArray layersArray = obj.getAsJsonArray("thicknessLayers");
-            for (JsonElement element : layersArray) {
-                if (element.isJsonObject()) {
-                    thicknessLayers.add(TrailLayer.fromJson(element.getAsJsonObject()));
-                }
-            }
-        }
-        List<TrailLayer> impactParticles = parseLayerList(obj, "impactParticle", "impactParticles");
-        List<TrailLayer> terrainSliceParticles = parseLayerList(obj, "terrainSliceParticle", "terrainSliceParticles");
-        List<TrailLayer> parryParticles = parseLayerList(obj, "parryParticle", "parryParticles");
-        TrailUvMode uvMode = obj.has("uvMode") ? TrailUvMode.fromString(obj.get("uvMode").getAsString()) : TrailUvMode.ARC_PROGRESS;
-        Float referenceLength = null;
-        if (obj.has("referenceLength") && !obj.get("referenceLength").isJsonNull()) {
-            referenceLength = obj.get("referenceLength").getAsFloat();
-        } else if (obj.has("arcLength") && !obj.get("arcLength").isJsonNull()) {
-            referenceLength = obj.get("arcLength").getAsFloat();
         }
 
-        return new TrailDefinition(layers, thicknessLayers, impactParticles, terrainSliceParticles, parryParticles, uvMode, referenceLength);
+        TrailExtrasComponent extras = TrailExtrasComponent.fromRootJson(obj);
+        TrailDefinition trail = new TrailDefinition(
+                layers,
+                extras.getThicknessLayers(),
+                extras.getImpactParticles(),
+                extras.getTerrainSliceParticles(),
+                extras.getParryParticles(),
+                extras.getUvMode(),
+                extras.getReferenceLength()
+        );
+        trail.populateLooseComponents(obj);
+        trail.parseEventsFromJson(obj);
+        return trail;
     }
 }

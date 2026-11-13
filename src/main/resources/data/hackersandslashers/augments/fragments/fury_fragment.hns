@@ -2,8 +2,12 @@
 # Hackers & Slashers - Fury Fragment Script
 # =========================================
 augment {
-    name = "&cFury Fragment"
-    color_modifier = "#FF4422"
+    setup {
+        type = "FRAGMENT"
+        name = "&cFury Fragment"
+        color_modifier = "#FF4422"
+    }
+
     rune_tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
 
     tooltipItemAbilities = [

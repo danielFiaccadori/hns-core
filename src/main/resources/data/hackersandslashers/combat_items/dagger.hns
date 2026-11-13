@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:dagger"
-
-    weaponStyle = "DAGGER"
-
-    applyTo {
-        byKeywords = ["dagger", "sai", "sickle", "shiv"]
+    setup {
+        fightstyle = "hackersandslashers:dagger"
+        weaponStyle = "DAGGER"
+        applyTo {
+            byKeywords = ["dagger", "sai", "sickle", "shiv"]
+        }
+        handedness = "ONE_HANDED"
+        itemCategory = "WEAPON"
     }
 
     parryParticle = "hackersandslashers:trail_parry"
@@ -38,8 +40,4 @@ combat_item {
             trailEnd = [0.0, 1, 0.0]
         }
     }
-
-    handedness = "ONE_HANDED"
-
-    itemCategory = "WEAPON"
 }

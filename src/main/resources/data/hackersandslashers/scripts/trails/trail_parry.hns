@@ -1,4 +1,8 @@
 trail {
+    setup {
+        layers = []
+    }
+
     parryParticle = [
         {
             id = "impact"
@@ -36,4 +40,3 @@ trail {
         }
     ]
 }
-

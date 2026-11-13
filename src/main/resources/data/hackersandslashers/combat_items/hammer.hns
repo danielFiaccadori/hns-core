@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:hammer"
-
-    weaponStyle = "HAMMER"
-
-    applyTo {
-        byKeywords = ["hammer", "warhammer", "war_hammer", "maul"]
+    setup {
+        fightstyle = "hackersandslashers:hammer"
+        weaponStyle = "HAMMER"
+        applyTo {
+            byKeywords = ["hammer", "warhammer", "war_hammer", "maul"]
+        }
+        handedness = "TWO_HANDED"
+        itemCategory = "WEAPON"
     }
 
     attributes {
@@ -39,8 +41,4 @@ combat_item {
             trailThickness = 0.35
         }
     }
-
-    handedness = "TWO_HANDED"
-
-    itemCategory = "WEAPON"
 }

@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:battleaxe"
-
-    weaponStyle = "BATTLEAXE"
-
-    applyTo {
-        byKeywords = ["battleaxe", "battle_axe", "greataxe", "great_axe"]
+    setup {
+        fightstyle = "hackersandslashers:battleaxe"
+        weaponStyle = "BATTLEAXE"
+        applyTo {
+            byKeywords = ["battleaxe", "battle_axe", "greataxe", "great_axe"]
+        }
+        handedness = "TWO_HANDED"
+        itemCategory = "WEAPON"
     }
 
     attributes {
@@ -39,8 +41,4 @@ combat_item {
             trailEnd = [0.0, 2.0, 0.0]
         }
     }
-
-    handedness = "TWO_HANDED"
-
-    itemCategory = "WEAPON"
 }

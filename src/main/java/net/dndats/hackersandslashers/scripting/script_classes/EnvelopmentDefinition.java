@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -26,16 +27,19 @@ public class EnvelopmentDefinition extends WeaponVisualEffect {
      * @return The parsed definition instance.
      */
     public static EnvelopmentDefinition fromJson(ResourceLocation id, JsonObject obj) {
+        JsonObject setup = SetupValidator.requireSetupBlock(obj, "envelopment");
+        JsonArray arr = SetupValidator.requireArray(setup, "layers", "envelopment");
+
         List<TrailLayer> layers = new ArrayList<>();
-        if (obj.has("layers")) {
-            JsonArray arr = obj.getAsJsonArray("layers");
-            for (JsonElement el : arr) {
-                if (el.isJsonObject()) {
-                    layers.add(TrailLayer.fromJson(el.getAsJsonObject()));
-                }
+        for (JsonElement el : arr) {
+            if (el.isJsonObject()) {
+                layers.add(TrailLayer.fromJson(el.getAsJsonObject()));
             }
         }
-        return new EnvelopmentDefinition(id, layers);
+        EnvelopmentDefinition def = new EnvelopmentDefinition(id, layers);
+        def.populateLooseComponents(obj);
+        def.parseEventsFromJson(obj);
+        return def;
     }
 
     /**
@@ -45,11 +49,13 @@ public class EnvelopmentDefinition extends WeaponVisualEffect {
      */
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
+        JsonObject setup = new JsonObject();
         JsonArray arr = new JsonArray();
         for (TrailLayer layer : layers) {
             arr.add(layer.toJson());
         }
-        obj.add("layers", arr);
+        setup.add("layers", arr);
+        obj.add("setup", setup);
         return obj;
     }
 }

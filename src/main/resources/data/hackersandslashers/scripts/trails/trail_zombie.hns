@@ -1,19 +1,21 @@
 trail {
-    layers = [
-        {
-            id = "motion"
-            textures = [
-                "hackersandslashers:textures/vfx/trail_motion1.png",
-                "hackersandslashers:textures/vfx/trail_motion2.png",
-                "hackersandslashers:textures/vfx/trail_motion3.png"
-            ]
-            blendMode = "additive"
-            easeMode = "fade"
-            color = ["#2c5e39"]
-            durationMultiplier = 0.5
-            opacity = 0.5
-        }
-    ]
+    setup {
+        layers = [
+            {
+                id = "motion"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_motion1.png",
+                    "hackersandslashers:textures/vfx/trail_motion2.png",
+                    "hackersandslashers:textures/vfx/trail_motion3.png"
+                ]
+                blendMode = "additive"
+                easeMode = "fade"
+                color = ["#2c5e39"]
+                durationMultiplier = 0.5
+                opacity = 0.5
+            }
+        ]
+    }
 
     impactParticle {
         id = "impact"
@@ -28,4 +30,3 @@ trail {
         scaleMultiplier = 2.0
     }
 }
-

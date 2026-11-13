@@ -16,10 +16,32 @@ public class UltimateAbility extends Ability {
 
     public UltimateAbility() {
         super();
+        this.keybind = "ultimate";
     }
 
     public UltimateAbility(ResourceLocation id) {
         super(id);
+        this.keybind = "ultimate";
+    }
+
+    @Override
+    public String getAbilityType() {
+        return "ultimate";
+    }
+
+    @Override
+    public AbilityHudFrame getHudFrame() {
+        return AbilityHudFrame.ULTIMATE;
+    }
+
+    @Override
+    public boolean hasHudSlot() {
+        return true;
+    }
+
+    @Override
+    public boolean isActiveTriggerable() {
+        return true;
     }
 
     public int getRequiredStylePoints() {
@@ -52,22 +74,7 @@ public class UltimateAbility extends Ability {
 
     public static UltimateAbility fromJson(JsonObject json) {
         UltimateAbility ultimate = new UltimateAbility();
-        populateAbilityFromJson(ultimate, json);
-
-        if (json.has("requiredStylePoints")) {
-            ultimate.setRequiredStylePoints(json.get("requiredStylePoints").getAsInt());
-        } else if (json.has("styleCost")) {
-            ultimate.setRequiredStylePoints(json.get("styleCost").getAsInt());
-        }
-
-        if (json.has("consumeAllStyle")) {
-            ultimate.setConsumeAllStyle(json.get("consumeAllStyle").getAsBoolean());
-        }
-
-        if (json.has("freezeEnergyDecay")) {
-            ultimate.setFreezeEnergyDecay(json.get("freezeEnergyDecay").getAsBoolean());
-        }
-
+        populateAbilityFromJson(ultimate, json, true, true);
         return ultimate;
     }
 

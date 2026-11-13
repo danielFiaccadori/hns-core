@@ -1,17 +1,19 @@
 combat_item {
-    fightstyle = "hackersandslashers:staff"
-
-    weaponStyle = "STAFF"
+    setup {
+        applyTo {
+            byIdentifier = ["#irons_spellbooks:staff"]
+        }
+        fightstyle = "hackersandslashers:staff"
+        weaponStyle = "STAFF"
+        handedness = "TWO_HANDED"
+        itemCategory = "WEAPON"
+    }
 
     attributes {
         "hackersandslashers:critical_multiplier" = 1.3
     }
 
     parryParticle = "hackersandslashers:trail_parry"
-
-    applyTo {
-        byIdentifier = ["#irons_spellbooks:staff"]
-    }
 
     handling {
         weight = 0.5
@@ -33,6 +35,4 @@ combat_item {
             trailEnd = [0.0, 1.5, 0.0]
         }
     }
-
-    handedness = "TWO_HANDED"
 }

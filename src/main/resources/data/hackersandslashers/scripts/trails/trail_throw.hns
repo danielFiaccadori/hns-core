@@ -1,123 +1,125 @@
 trail {
-    layers = [
-        {
-            id = "sharpness"
-            textures = [
-                "hackersandslashers:textures/vfx/trail_throw"
-            ]
-            blendMode = "additive"
-            easeMode = "fade"
-            durationMultiplier = 0.5
-            opacity = 1.0
-            color {
-                time = 0.0
-                colors = [
-                    "#ffffff",
-                    "#ffffff",
-                    "#8fb0ff"
+    setup {
+        layers = [
+            {
+                id = "sharpness"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_throw"
                 ]
-                gradientRotation = 0.0
-                next {
-                    time = 0.5
+                blendMode = "additive"
+                easeMode = "fade"
+                durationMultiplier = 0.5
+                opacity = 1.0
+                color {
+                    time = 0.0
                     colors = [
                         "#ffffff",
-                        "#8fb0ff",
-                        "#004bff"
+                        "#ffffff",
+                        "#8fb0ff"
                     ]
+                    gradientRotation = 0.0
                     next {
-                        time = 0.8
+                        time = 0.5
                         colors = [
-                            "#4a6bb8",
-                            "#002a80",
-                            "#001640"
+                            "#ffffff",
+                            "#8fb0ff",
+                            "#004bff"
                         ]
+                        next {
+                            time = 0.8
+                            colors = [
+                                "#4a6bb8",
+                                "#002a80",
+                                "#001640"
+                            ]
+                        }
                     }
                 }
-            }
-            condition = "minecraft:sharpness"
-        },
-        {
-            id = "fire_aspect"
-            textures = [
-                "hackersandslashers:textures/vfx/trail_fire.png"
-            ]
-            blendMode = "additive"
-            easeMode = "fade"
-            durationMultiplier = 5.0
-            color {
-                time = 0.0
-                colors = [
-                    "#ffffff",
-                    "#ffdfa8",
-                    "#ff9a36"
+                condition = "minecraft:sharpness"
+            },
+            {
+                id = "fire_aspect"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_fire.png"
                 ]
-                gradientRotation = 0.0
-                next {
-                    time = 0.5
+                blendMode = "additive"
+                easeMode = "fade"
+                durationMultiplier = 5.0
+                color {
+                    time = 0.0
                     colors = [
+                        "#ffffff",
                         "#ffdfa8",
-                        "#ff9a36",
-                        "#bd0000"
+                        "#ff9a36"
                     ]
+                    gradientRotation = 0.0
                     next {
-                        time = 0.8
+                        time = 0.5
                         colors = [
-                            "#cc7a00",
-                            "#802b00",
-                            "#4d0000"
+                            "#ffdfa8",
+                            "#ff9a36",
+                            "#bd0000"
                         ]
+                        next {
+                            time = 0.8
+                            colors = [
+                                "#cc7a00",
+                                "#802b00",
+                                "#4d0000"
+                            ]
+                        }
                     }
                 }
-            }
-            condition = "minecraft:fire_aspect"
-        },
-        {
-            id = "base"
-            textures = [
-                "hackersandslashers:textures/vfx/trail_throw.png"
-            ]
-            easeMode = "fade"
-            durationMultiplier = 3.0
-            blendMode = "additive"
-            opacity = 1.0
-        },
-        {
-            id = "fire_aspect_motion"
-            condition = "minecraft:fire_aspect"
-            textures = [
-                "hackersandslashers:textures/vfx/trail_throw.png"
-            ]
-            blendMode = "additive"
-            easeMode = "fade"
-            durationMultiplier = 1.0
-            opacity = 1.0
-            color {
-                time = 0.0
-                colors = [
-                    "#ff9a36",
-                    "#ffdfa8",
-                    "#ffffff"
+                condition = "minecraft:fire_aspect"
+            },
+            {
+                id = "base"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_throw.png"
                 ]
-                gradientRotation = 0.0
-                next {
-                    time = 0.5
+                easeMode = "fade"
+                durationMultiplier = 3.0
+                blendMode = "additive"
+                opacity = 1.0
+            },
+            {
+                id = "fire_aspect_motion"
+                condition = "minecraft:fire_aspect"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_throw.png"
+                ]
+                blendMode = "additive"
+                easeMode = "fade"
+                durationMultiplier = 1.0
+                opacity = 1.0
+                color {
+                    time = 0.0
                     colors = [
-                        "#bd0000",
                         "#ff9a36",
-                        "#ffdfa8"
+                        "#ffdfa8",
+                        "#ffffff"
                     ]
+                    gradientRotation = 0.0
                     next {
-                        time = 0.8
+                        time = 0.5
                         colors = [
-                            "#4d0000",
-                            "#802b00",
-                            "#cc7a00"
+                            "#bd0000",
+                            "#ff9a36",
+                            "#ffdfa8"
                         ]
+                        next {
+                            time = 0.8
+                            colors = [
+                                "#4d0000",
+                                "#802b00",
+                                "#cc7a00"
+                            ]
+                        }
                     }
                 }
             }
-        }
-    ]
+        ]
+    }
 
     terrainSliceParticle {
         id = "terrain"
@@ -164,4 +166,3 @@ trail {
         ]
     }
 }
-

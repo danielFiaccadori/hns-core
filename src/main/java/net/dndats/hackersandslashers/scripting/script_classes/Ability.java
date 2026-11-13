@@ -2,19 +2,32 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Generic base ScriptableObject representing an activatable or passive combat ability.
- * Supports duration tracking, dynamic properties, and lifecycle event blocks.
+ * Abstract base ScriptableObject representing an activatable, passive, or ultimate combat ability.
+ * Defines the polymorphic HUD/activation contract, optional keybind identifier, duration ticks, and custom properties.
  */
-public class Ability extends ScriptableObject {
+public abstract class Ability extends ScriptableObject {
+
+    /**
+     * Defines the HUD slot frame style associated with an ability subtype.
+     */
+    public enum AbilityHudFrame {
+        NONE,
+        ABILITY,
+        ULTIMATE
+    }
 
     protected String icon = null;
     protected int durationTicks = 0;
+    @Nullable
+    protected String keybind = null;
     protected final Map<String, Object> properties = new HashMap<>();
 
     public Ability() {
@@ -23,6 +36,63 @@ public class Ability extends ScriptableObject {
 
     public Ability(ResourceLocation id) {
         super(id);
+    }
+
+    /**
+     * Returns the canonical script type identifier for this ability subtype.
+     *
+     * @return Canonical ability type name (e.g., "ultimate", "basic_ability", "passive_ability").
+     */
+    public abstract String getAbilityType();
+
+    /**
+     * Returns the HUD frame style used when rendering this ability.
+     *
+     * @return The target {@link AbilityHudFrame}.
+     */
+    public abstract AbilityHudFrame getHudFrame();
+
+    /**
+     * Indicates whether this ability occupies a visible slot on the Combat HUD.
+     *
+     * @return {@code true} if the ability renders in the HUD.
+     */
+    public abstract boolean hasHudSlot();
+
+    /**
+     * Indicates whether this ability can be actively triggered via player input.
+     *
+     * @return {@code true} for active/ultimate abilities, {@code false} for passives.
+     */
+    public abstract boolean isActiveTriggerable();
+
+    /**
+     * Gets the optional logical keybind identifier for activating this ability (null for passives).
+     *
+     * @return The keybind identifier, or null if not bound.
+     */
+    @Nullable
+    public String getKeybind() {
+        return this.keybind;
+    }
+
+    /**
+     * Sets the logical keybind identifier for activating this ability.
+     *
+     * @param keybind Keybind identifier, or null if not actively bound.
+     */
+    public void setKeybind(@Nullable String keybind) {
+        this.keybind = (keybind != null && !keybind.isBlank()) ? keybind.trim() : null;
+    }
+
+    /**
+     * Record-style accessor for the keybind identifier.
+     *
+     * @return The keybind identifier, or null if not bound.
+     */
+    @Nullable
+    public String keybind() {
+        return this.keybind;
     }
 
     /**
@@ -98,57 +168,112 @@ public class Ability extends ScriptableObject {
     }
 
     /**
-     * Factory method to deserialize an Ability from JSON.
+     * Populates common Ability fields from a JSON representation with configurable field requirements.
      *
-     * @param json JsonObject representing ability definition.
-     * @return New Ability instance.
+     * @param ability         Target ability instance.
+     * @param json            JsonObject containing serialized fields.
+     * @param requireIcon     Whether the {@code icon} field is mandatory in {@code setup}.
+     * @param requireDuration Whether the {@code duration} field is mandatory in {@code setup}.
      */
-    public static Ability fromJson(JsonObject json) {
-        Ability ability = new Ability();
-        populateAbilityFromJson(ability, json);
-        return ability;
+    protected static void populateAbilityFromJson(
+            Ability ability,
+            JsonObject json,
+            boolean requireIcon,
+            boolean requireDuration
+    ) {
+        String typeLabel = ability.getAbilityType();
+        JsonObject setup = SetupValidator.requireSetupBlock(json, typeLabel);
+
+        String rawId = SetupValidator.requireNonBlankString(setup, "id", typeLabel);
+        ability.setId(ResourceLocation.parse(rawId));
+
+        if (requireIcon) {
+            String rawIcon = SetupValidator.requireAnyNonBlankString(setup, typeLabel, "icon", "abilityIcon");
+            ability.setIcon(rawIcon);
+        } else {
+            String optionalIcon = readOptionalString(setup, json, "icon", "abilityIcon");
+            ability.setIcon(optionalIcon);
+        }
+
+        if (requireDuration) {
+            String durationKey = setup.has("duration") ? "duration" : "durationTicks";
+            ability.setDurationTicks(SetupValidator.requireInt(setup, durationKey, typeLabel));
+        } else {
+            Integer optionalDuration = readOptionalInt(setup, json, "duration", "durationTicks");
+            if (optionalDuration != null) {
+                ability.setDurationTicks(optionalDuration);
+            }
+        }
+
+        String configuredKeybind = readOptionalString(setup, json, "keybind", "defaultKeybind");
+        if (configuredKeybind != null) {
+            ability.setKeybind(configuredKeybind);
+        }
+
+        ability.populateLooseComponents(json);
+        ability.parseEventsFromJson(json);
     }
 
     /**
-     * Populates common Ability fields from a JSON representation.
+     * Populates common Ability fields requiring icon and duration (legacy default behavior).
      *
      * @param ability Target ability instance.
      * @param json    JsonObject containing serialized fields.
      */
     protected static void populateAbilityFromJson(Ability ability, JsonObject json) {
-        if (json.has("id")) {
-            ability.setId(ResourceLocation.parse(json.get("id").getAsString()));
-        }
+        populateAbilityFromJson(ability, json, true, true);
+    }
 
-        if (json.has("icon")) {
-            ability.setIcon(json.get("icon").getAsString());
-        } else if (json.has("abilityIcon")) {
-            ability.setIcon(json.get("abilityIcon").getAsString());
-        }
-
-        if (json.has("duration")) {
-            ability.setDurationTicks(json.get("duration").getAsInt());
-        } else if (json.has("durationTicks")) {
-            ability.setDurationTicks(json.get("durationTicks").getAsInt());
-        }
-
-        // Store arbitrary properties for procedural scripting access
-        for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
-            String key = entry.getKey();
-            if (!key.equals("id") && !key.equals("duration") && !key.equals("durationTicks")
-                    && !key.equals("events") && !key.equals("icon") && !key.equals("abilityIcon")) {
-                JsonElement elem = entry.getValue();
-                if (elem.isJsonPrimitive()) {
-                    if (elem.getAsJsonPrimitive().isNumber()) {
-                        ability.properties.put(key, elem.getAsNumber());
-                    } else if (elem.getAsJsonPrimitive().isBoolean()) {
-                        ability.properties.put(key, elem.getAsBoolean());
-                    } else {
-                        ability.properties.put(key, elem.getAsString());
-                    }
+    /**
+     * Reads an optional non-blank string field from {@code setup} first, then falls back to {@code root}.
+     *
+     * @param setup The setup JSON object.
+     * @param root  The root JSON object.
+     * @param keys  Candidate key names.
+     * @return The trimmed string value, or {@code null} if not declared or null.
+     */
+    @Nullable
+    protected static String readOptionalString(JsonObject setup, JsonObject root, String... keys) {
+        for (String key : keys) {
+            JsonElement elem = getPresentElement(setup, root, key);
+            if (elem != null && elem.isJsonPrimitive()) {
+                String value = elem.getAsString();
+                if (value != null && !value.isBlank()) {
+                    return value.trim();
                 }
             }
         }
+        return null;
+    }
+
+    /**
+     * Reads an optional integer field from {@code setup} first, then falls back to {@code root}.
+     *
+     * @param setup The setup JSON object.
+     * @param root  The root JSON object.
+     * @param keys  Candidate key names.
+     * @return The integer value, or {@code null} if absent or non-numeric.
+     */
+    @Nullable
+    protected static Integer readOptionalInt(JsonObject setup, JsonObject root, String... keys) {
+        for (String key : keys) {
+            JsonElement elem = getPresentElement(setup, root, key);
+            if (elem != null && elem.isJsonPrimitive() && elem.getAsJsonPrimitive().isNumber()) {
+                return elem.getAsInt();
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static JsonElement getPresentElement(JsonObject setup, JsonObject root, String key) {
+        if (setup != null && setup.has(key) && !setup.get(key).isJsonNull()) {
+            return setup.get(key);
+        }
+        if (root != null && root.has(key) && !root.get(key).isJsonNull()) {
+            return root.get(key);
+        }
+        return null;
     }
 }
 

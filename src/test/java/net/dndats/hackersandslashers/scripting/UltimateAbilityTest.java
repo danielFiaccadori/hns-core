@@ -29,8 +29,11 @@ public class UltimateAbilityTest {
                 static var BASE_DAMAGE = 25.0
                 
                 ultimate {
-                    id = "hackersandslashers:crimson_slash"
-                    duration = 160
+                    setup {
+                        id = "hackersandslashers:crimson_slash"
+                        icon = "hackersandslashers:textures/gui/icons/crimson_slash.png"
+                        duration = 160
+                    }
                     requiredStylePoints = 80
                     consumeAllStyle = true
                     freezeEnergyDecay = true
@@ -140,9 +143,11 @@ public class UltimateAbilityTest {
     public void testAbilityIconSupport() throws Exception {
         String script = """
                 ultimate {
-                    id = "hackersandslashers:katana_ultimate"
-                    icon = "hackersandslashers:textures/gui/icons/katana_ultimate.png"
-                    duration = 100
+                    setup {
+                        id = "hackersandslashers:katana_ultimate"
+                        icon = "hackersandslashers:textures/gui/icons/katana_ultimate.png"
+                        duration = 100
+                    }
                     requiredStylePoints = 100
                 }
                 """;

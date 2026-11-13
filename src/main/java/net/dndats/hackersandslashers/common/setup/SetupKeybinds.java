@@ -19,6 +19,10 @@ public class SetupKeybinds {
         event.register(ModKeybinds.ROLL);
         event.register(ModKeybinds.DASH);
         event.register(ModKeybinds.ULTIMATE);
+        event.register(ModKeybinds.ABILITY_1);
+        event.register(ModKeybinds.ABILITY_2);
+        event.register(ModKeybinds.ABILITY_3);
+        event.register(ModKeybinds.ABILITY_4);
     }
 
 }

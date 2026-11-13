@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:crossbow"
-
-    weaponStyle = "CROSSBOW"
-
-    applyTo {
-        byKeywords = ["crossbow"]
+    setup {
+        fightstyle = "hackersandslashers:crossbow"
+        weaponStyle = "CROSSBOW"
+        applyTo {
+            byKeywords = ["crossbow"]
+        }
+        handedness = "ONE_HANDED"
+        itemCategory = "WEAPON"
     }
 
     handling {
@@ -16,9 +18,4 @@ combat_item {
         sway_speed = 1
         crouch_drop = -2.0
     }
-
-    handedness = "ONE_HANDED"
-
-    itemCategory = "WEAPON"
-
 }

@@ -1,6 +1,8 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.minecraft.resources.ResourceLocation;
@@ -34,37 +36,42 @@ public class FightStyle extends ScriptableObject {
      * @return The parsed FightStyle instance.
      */
     public static FightStyle fromJson(JsonObject json) {
+        JsonObject setup = SetupValidator.requireSetupBlock(json, "fightstyle");
+
         FightStyle style = new FightStyle();
         if (json.has("trigger_items")) {
             json.getAsJsonArray("trigger_items").forEach(e -> style.triggerItems.add(e.getAsString()));
+        } else if (setup.has("trigger_items")) {
+            setup.getAsJsonArray("trigger_items").forEach(e -> style.triggerItems.add(e.getAsString()));
         }
-        if (json.has("priority")) {
+        if (json.has("priority") && !json.get("priority").isJsonNull()) {
             style.priority = json.get("priority").getAsInt();
+        } else if (setup.has("priority") && !setup.get("priority").isJsonNull()) {
+            style.priority = setup.get("priority").getAsInt();
         }
-        if (json.has("stances")) {
-            style.stances = StancesData.fromJson(json.getAsJsonObject("stances"));
+
+        style.weaponCategory = WeaponCategory.valueOf(
+                SetupValidator.requireNonBlankString(setup, "weaponCategory", "fightstyle").toUpperCase()
+        );
+        style.weaponStyle = SetupValidator.requireNonBlankString(setup, "weaponStyle", "fightstyle");
+        style.handedness = WeaponHandedness.valueOf(
+                SetupValidator.requireNonBlankString(setup, "handedness", "fightstyle").toUpperCase()
+        );
+
+        SetupValidator.requireKeyPresent(setup, "fightstyle", "ultimate", "ultimate_ability");
+        String ultimateKey = setup.has("ultimate") ? "ultimate" : "ultimate_ability";
+        JsonElement ultimateElem = setup.get(ultimateKey);
+        if (ultimateElem != null && !ultimateElem.isJsonNull()) {
+            String rawUltimate = ultimateElem.getAsString().trim();
+            if (!rawUltimate.isEmpty()) {
+                style.ultimateId = ResourceLocation.tryParse(rawUltimate);
+            }
         }
-        if (json.has("moveset")) {
-            style.moveset = MovesetData.fromJson(json.getAsJsonObject("moveset"));
-        }
-        if (json.has("weaponCategory")) {
-            try {
-                style.weaponCategory = WeaponCategory.valueOf(json.get("weaponCategory").getAsString().toUpperCase());
-            } catch (Exception ignored) {}
-        }
-        if (json.has("handedness")) {
-            try {
-                style.handedness = WeaponHandedness.valueOf(json.get("handedness").getAsString().toUpperCase());
-            } catch (Exception ignored) {}
-        }
-        if (json.has("weaponStyle")) {
-            style.weaponStyle = json.get("weaponStyle").getAsString().trim();
-        }
-        if (json.has("ultimate")) {
-            style.ultimateId = ResourceLocation.tryParse(json.get("ultimate").getAsString().trim());
-        } else if (json.has("ultimate_ability")) {
-            style.ultimateId = ResourceLocation.tryParse(json.get("ultimate_ability").getAsString().trim());
-        }
+
+        style.stances = StancesData.fromJson(SetupValidator.requireObject(setup, "stances", "fightstyle"));
+        style.moveset = MovesetData.fromJson(SetupValidator.requireObject(setup, "moveset", "fightstyle"));
+
+        style.populateLooseComponents(json);
         style.parseEventsFromJson(json);
         return style;
     }
@@ -84,6 +91,7 @@ public class FightStyle extends ScriptableObject {
         item.handedness = this.handedness != null ? this.handedness : WeaponHandedness.ONE_HANDED;
         item.ultimateId = this.ultimateId;
         item.events.putAll(this.events);
+        item.copyComponentsFrom(this);
         return item;
     }
 

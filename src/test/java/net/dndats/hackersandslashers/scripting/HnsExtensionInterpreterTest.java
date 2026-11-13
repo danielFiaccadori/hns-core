@@ -12,9 +12,13 @@ import net.dndats.hackersandslashers.scripting.parser.ScriptStatementParser;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hackersandslashers.scripting.script_classes.PassiveAbility;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -144,11 +148,15 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertEquals(0xFFFF0000, fireRune.colorModifier());
         Assertions.assertEquals(1, fireRune.tooltipAbilities().size());
         Assertions.assertEquals("&cIgnition Strike", fireRune.tooltipAbilities().get(0).abilityTitle);
-        Assertions.assertTrue(fireRune.hasEvents(), "events should be parsed");
-        Assertions.assertTrue(fireRune.hasEventBlocks(), "eventBlocks should be compiled");
-        Assertions.assertNotNull(fireRune.getEventBlock("onAttackHit"), "onAttackHit block should exist");
-        Assertions.assertEquals("minecraft:item.firecharge.use", fireRune.staticVariables().get("attack1"));
-        Assertions.assertEquals(0, ((Number) fireRune.initialLocalVariables().get("attack_index")).intValue());
+        Assertions.assertTrue(fireRune.hasComponent(AbilitiesComponent.class), "fire_rune should attach abilities via AbilitiesComponent");
+
+        Ability ignitionStrike = AbilityLoader.INSTANCE.getAbility("hackersandslashers:ignition_strike");
+        Assertions.assertInstanceOf(PassiveAbility.class, ignitionStrike, "ignition_strike should be preloaded as PassiveAbility");
+        Assertions.assertTrue(ignitionStrike.hasEvents(), "events should be parsed on ignition_strike");
+        Assertions.assertTrue(ignitionStrike.hasEventBlocks(), "eventBlocks should be compiled on ignition_strike");
+        Assertions.assertNotNull(ignitionStrike.getEventBlock("onAttackHit"), "onAttackHit block should exist on ignition_strike");
+        Assertions.assertEquals("minecraft:item.firecharge.use", ignitionStrike.staticVariables().get("attack1"));
+        Assertions.assertEquals(0, ((Number) ignitionStrike.initialLocalVariables().get("attack_index")).intValue());
 
         RuneDefinition furyFragment = loader.getRune("fury_fragment");
         Assertions.assertNotNull(furyFragment, "fury_fragment should be preloaded from .hns");
@@ -343,17 +351,28 @@ public class HnsExtensionInterpreterTest {
     }
 
     @Test
-    @DisplayName("Verify fire_rune.hns procedural execution cycle (1st, 2nd, 3rd, and 4th hit reset)")
+    @DisplayName("Verify fire_rune attaches ignition_strike PassiveAbility and executes 1st, 2nd, 3rd, and 4th hit cycle")
     public void testFireRuneProceduralExecutionCycle() {
-        RuneDefinitionLoader loader = RuneDefinitionLoader.INSTANCE;
-        RuneDefinition fireRune = loader.getRune("fire_rune");
+        RuneDefinitionLoader runeLoader = RuneDefinitionLoader.INSTANCE;
+        RuneDefinition fireRune = runeLoader.getRune("fire_rune");
 
         Assertions.assertNotNull(fireRune, "fire_rune must be preloaded");
-        Assertions.assertTrue(fireRune.hasEventBlocks(), "fire_rune must have compiled event blocks");
-        ScriptEventBlock hitBlock = fireRune.getEventBlock("onAttackHit");
+        AbilitiesComponent abilitiesComp = fireRune.getComponent(AbilitiesComponent.class);
+        Assertions.assertNotNull(abilitiesComp, "fire_rune must attach abilities via AbilitiesComponent");
+        ResourceLocation ignitionId = ResourceLocation.parse("hackersandslashers:ignition_strike");
+        Assertions.assertTrue(abilitiesComp.getAbilityIds().contains(ignitionId), "fire_rune must attach ignition_strike");
+
+        Ability loadedAbility = AbilityLoader.INSTANCE.getAbility(ignitionId);
+        Assertions.assertInstanceOf(PassiveAbility.class, loadedAbility, "ignition_strike must load as PassiveAbility");
+        Assertions.assertTrue(loadedAbility.hasEventBlocks(), "ignition_strike must have compiled event blocks");
+        ScriptEventBlock hitBlock = loadedAbility.getEventBlock("onAttackHit");
         Assertions.assertNotNull(hitBlock, "onAttackHit block must be compiled");
 
-        ScriptExecutionContext context = new ScriptExecutionContext(null, null, null, null, null, fireRune.staticVariables(), fireRune.persistentVariables().keySet());
+        ScriptExecutionContext context = new ScriptExecutionContext(
+                null, null, null, null, null,
+                loadedAbility.staticVariables(),
+                loadedAbility.persistentVariables().keySet()
+        );
         context.setVariable("attack_index", 0.0);
 
         // Hit 1: attack_index becomes 1.0
@@ -374,31 +393,50 @@ public class HnsExtensionInterpreterTest {
     }
 
     @Test
-    @DisplayName("Verify that RuneDefinition preserves compiled eventBlocks when merged from sync JSON")
+    @DisplayName("Verify that RuneDefinition preserves AbilitiesComponent and compiled eventBlocks across sync JSON")
     public void testRuneDefinitionPreservesEventBlocksOnSync() {
         RuneDefinitionLoader loader = RuneDefinitionLoader.INSTANCE;
         RuneDefinition original = loader.getRune("fire_rune");
         Assertions.assertNotNull(original, "Original fire_rune must exist");
-        Assertions.assertTrue(original.hasEventBlocks(), "Must have compiled event blocks");
+        Assertions.assertTrue(original.hasComponent(AbilitiesComponent.class), "fire_rune must carry AbilitiesComponent");
 
-        // Simulate receiving network JSON without eventBlocks
+        // Simulate network JSON round-trip for attached abilities
         JsonObject json = original.toJson();
         ResourceLocation id = original.getId();
         RuneDefinition synced = RuneDefinition.fromJson(id, json);
-        Assertions.assertFalse(synced.hasEventBlocks(), "JSON deserialized rune has no eventBlocks");
+        Assertions.assertTrue(synced.hasComponent(AbilitiesComponent.class), "Synced rune must deserialize AbilitiesComponent");
+        Assertions.assertTrue(synced.getAttachedAbilityIds().contains(ResourceLocation.parse("hackersandslashers:ignition_strike")));
 
-        // Merge visual and attributes onto original
-        original.setName(synced.name());
-        original.setColorModifier(synced.colorModifier());
-        original.setItemTexture(synced.itemTexture());
-        original.setRuneTooltipNameDecorator(synced.runeTooltipNameDecorator());
-        original.setAugmentType(synced.augmentType());
-        original.tooltipData = synced.tooltipData;
-        original.attributes = synced.attributes;
+        // Verify inline eventBlocks preservation during sync merge on a scripted rune
+        String inlineScript = """
+                static var attack1 = "minecraft:item.firecharge.use"
+                augment {
+                    setup {
+                        type = "RUNE"
+                        name = "&cInline Test Rune"
+                        color_modifier = "#FF0000"
+                    }
+                    events {
+                        onAttackHit {
+                            igniteTarget {
+                                duration = 2
+                            }
+                        }
+                    }
+                }
+                """;
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(inlineScript, "inline_test_rune.hns");
+        RuneDefinition inlineRune = RuneDefinition.fromJson(ResourceLocation.parse("hackersandslashers:inline_test_rune"), parsed.rootObject());
+        inlineRune.populateFromParsedScript(parsed);
+        Assertions.assertTrue(inlineRune.hasEventBlocks(), "Inline rune must have compiled event blocks");
 
-        Assertions.assertTrue(original.hasEventBlocks(), "Original must retain its compiled eventBlocks after sync update");
-        Assertions.assertNotNull(original.getEventBlock("onAttackHit"), "onAttackHit block must still be present");
-        Assertions.assertEquals("minecraft:item.firecharge.use", original.staticVariables().get("attack1"));
+        RuneDefinition inlineSynced = RuneDefinition.fromJson(inlineRune.getId(), inlineRune.toJson());
+        Assertions.assertFalse(inlineSynced.hasEventBlocks(), "JSON deserialized rune has no eventBlocks");
+        inlineRune.setName(inlineSynced.name());
+
+        Assertions.assertTrue(inlineRune.hasEventBlocks(), "Original must retain its compiled eventBlocks after sync update");
+        Assertions.assertNotNull(inlineRune.getEventBlock("onAttackHit"), "onAttackHit block must still be present");
+        Assertions.assertEquals("minecraft:item.firecharge.use", inlineRune.staticVariables().get("attack1"));
     }
 
     @Test
@@ -501,19 +539,25 @@ public class HnsExtensionInterpreterTest {
     public void testCombatItemInheritsFromFightStyle() {
         String styleScript = """
                 fightstyle {
-                    stances {
-                        onIdle = "hackersandslashers:sword_idle"
-                        onParry = "hackersandslashers:sword_parry"
-                    }
-                    moveset {
-                        "hackersandslashers:hns_weapon_attack_event" {
-                            oneHanded = [
-                                {
-                                    attack = "hackersandslashers:sword_slash_1"
-                                    hitType = "SLASH"
-                                    damage_multiplier = 1.2
-                                }
-                            ]
+                    setup {
+                        weaponCategory = "MELEE"
+                        weaponStyle = "SWORD"
+                        handedness = "ONE_HANDED"
+                        ultimate = null
+                        stances {
+                            onIdle = "hackersandslashers:sword_idle"
+                            onParry = "hackersandslashers:sword_parry"
+                        }
+                        moveset {
+                            "hackersandslashers:hns_weapon_attack_event" {
+                                oneHanded = [
+                                    {
+                                        attack = "hackersandslashers:sword_slash_1"
+                                        hitType = "SLASH"
+                                        damage_multiplier = 1.2
+                                    }
+                                ]
+                            }
                         }
                     }
                 }
@@ -526,8 +570,15 @@ public class HnsExtensionInterpreterTest {
 
         String itemScript = """
                 combat_item {
-                    weaponStyle = "SWORD"
-                    fightstyle = "hackersandslashers:sword"
+                    setup {
+                        applyTo {
+                            byKeywords = ["sword"]
+                        }
+                        itemCategory = "WEAPON"
+                        handedness = "ONE_HANDED"
+                        weaponStyle = "SWORD"
+                        fightstyle = "hackersandslashers:sword"
+                    }
                     attributes {
                         "hackersandslashers:critical_multiplier" = 1.5
                     }
@@ -547,27 +598,36 @@ public class HnsExtensionInterpreterTest {
     }
 
     @Test
-    @DisplayName("Verify that echo_rune.hns parses correctly and contains triggerAutoAttack and applyAttributeModifier actions")
+    @DisplayName("Verify that echo_rune attaches double_strike PassiveAbility and double_strike compiles onAttackRelease")
     public void testEchoRuneScriptParsing() {
-        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(
+        ParsedHnsScript parsedRune = HnsExtensionInterpreter.interpretScript(
                 getClass().getResourceAsStream("/data/hackersandslashers/augments/runes/echo_rune.hns"),
                 "echo_rune"
         );
-        Assertions.assertNotNull(parsed);
-        boolean hasEvent = parsed.eventBlocks().containsKey("onAttackRelease") || parsed.eventBlocks().containsKey("onAttackHit");
-        Assertions.assertTrue(hasEvent);
-        String eventKey = parsed.eventBlocks().containsKey("onAttackRelease") ? "onAttackRelease" : "onAttackHit";
-        ScriptEventBlock block = parsed.eventBlocks().get(eventKey);
-        Assertions.assertNotNull(block);
-        Assertions.assertFalse(block.isEmpty());
+        Assertions.assertNotNull(parsedRune);
 
         RuneDefinition def = RuneDefinition.fromJson(
                 ResourceLocation.fromNamespaceAndPath("hackersandslashers", "echo_rune"),
-                parsed.rootObject()
+                parsedRune.rootObject()
         );
-        def.populateFromParsedScript(parsed);
-        Assertions.assertTrue(def.hasEventBlocks());
+        def.populateFromParsedScript(parsedRune);
         Assertions.assertEquals("&bEcho Rune", def.name());
+        ResourceLocation doubleStrikeId = ResourceLocation.parse("hackersandslashers:double_strike");
+        Assertions.assertTrue(def.getAttachedAbilityIds().contains(doubleStrikeId), "echo_rune must attach double_strike");
+
+        ParsedHnsScript parsedPassive = HnsExtensionInterpreter.interpretScript(
+                getClass().getResourceAsStream("/data/hackersandslashers/abilities/double_strike.hns"),
+                "double_strike"
+        );
+        Assertions.assertNotNull(parsedPassive);
+        Assertions.assertEquals("passive_ability", parsedPassive.rootType());
+
+        PassiveAbility passive = PassiveAbility.fromParsedScript(parsedPassive);
+        Assertions.assertNotNull(passive);
+        Assertions.assertTrue(passive.hasEventBlocks());
+        ScriptEventBlock releaseBlock = passive.getEventBlock("onAttackRelease");
+        Assertions.assertNotNull(releaseBlock);
+        Assertions.assertFalse(releaseBlock.isEmpty());
     }
 
     @Test
@@ -575,8 +635,15 @@ public class HnsExtensionInterpreterTest {
     public void testCombatItemAttributeOperationSet() {
         String script = """
                 combat_item {
-                    weaponStyle = "DAGGER"
-                    fightstyle = "hackersandslashers:dagger"
+                    setup {
+                        applyTo {
+                            byKeywords = ["dagger"]
+                        }
+                        itemCategory = "WEAPON"
+                        handedness = "ONE_HANDED"
+                        weaponStyle = "DAGGER"
+                        fightstyle = "hackersandslashers:dagger"
+                    }
                     attributes {
                         "generic.attack_damage" {
                             amount = 4.0
@@ -610,11 +677,15 @@ public class HnsExtensionInterpreterTest {
     public void testCombatItemApplyToParsingAndMerging() {
         String script = """
                 combat_item {
-                    weaponStyle = "DAGGER"
-                    fightstyle = "hackersandslashers:dagger"
-                    applyTo {
-                        byIdentifier = ["minecraft:iron_sword", "#c:daggers"]
-                        byKeywords = ["dagger", "knife", "sai"]
+                    setup {
+                        weaponStyle = "DAGGER"
+                        itemCategory = "WEAPON"
+                        handedness = "ONE_HANDED"
+                        fightstyle = "hackersandslashers:dagger"
+                        applyTo {
+                            byIdentifier = ["minecraft:iron_sword", "#c:daggers"]
+                            byKeywords = ["dagger", "knife", "sai"]
+                        }
                     }
                 }
                 """;
@@ -641,12 +712,16 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertEquals(item.byKeywords, merged.byKeywords);
         Assertions.assertEquals(item.target, merged.target);
 
-        // Test custom dynamic weapon style
+        // Test custom dynamic weapon style for weapon-tool
         String customScript = """
                 combat_item {
-                    weaponStyle = "KNIFE"
-                    applyTo {
-                        byKeywords = ["knife"]
+                    setup {
+                        weaponStyle = "KNIFE"
+                        itemCategory = "WEAPON_TOOL"
+                        handedness = "ONE_HANDED"
+                        applyTo {
+                            byKeywords = ["knife"]
+                        }
                     }
                 }
                 """;

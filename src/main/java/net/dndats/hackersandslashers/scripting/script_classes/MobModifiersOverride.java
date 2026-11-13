@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -178,36 +179,15 @@ public class MobModifiersOverride extends ScriptableObject {
     }
 
     public static MobModifiersOverride fromJson(JsonObject json) {
+        JsonObject setup = SetupValidator.requireSetupBlock(json, "mob_modifiers");
+
         MobModifiersOverride override = new MobModifiersOverride();
+        override.priority = SetupValidator.requireInt(setup, "priority", "mob_modifiers");
 
-        if (json.has("priority")) {
-            override.priority = json.get("priority").getAsInt();
-        } else {
-            override.priority = 1;
-        }
+        JsonArray modifiers = SetupValidator.requireArray(setup, "modifiers", "mob_modifiers");
+        modifiers.forEach(element -> override.modifiers.add(element.getAsString()));
 
-        if (json.has("stances")) {
-            JsonObject stancesJson = json.get("stances").getAsJsonObject();
-            for (String key : stancesJson.keySet()) {
-                override.stances.put(key, stancesJson.get(key).getAsString());
-            }
-        }
-
-        if (json.has("perception")) {
-            JsonObject perceptionJson = json.get("perception").getAsJsonObject();
-            override.perception = PerceptionConfig.fromJson(perceptionJson);
-        }
-
-        if (json.has("modifiers")) {
-            JsonArray modifiers = json.getAsJsonArray("modifiers");
-            modifiers.forEach(element -> override.modifiers.add(element.getAsString()));
-        }
-
-        if (json.has("combat")) {
-            JsonObject combatJson = json.get("combat").getAsJsonObject();
-            override.combat = CombatConfig.fromJson(combatJson);
-        }
-
+        override.populateLooseComponents(json);
         override.parseEventsFromJson(json);
         return override;
     }

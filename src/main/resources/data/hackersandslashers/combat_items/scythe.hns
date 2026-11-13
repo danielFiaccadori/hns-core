@@ -1,11 +1,13 @@
 combat_item {
-    fightstyle = "hackersandslashers:scythe"
-
-    weaponStyle = "SCYTHE"
-
-    applyTo {
-        byIdentifier = ["irons_spellbooks:hellrazor"]
-        byKeywords = ["scythe"]
+    setup {
+        fightstyle = "hackersandslashers:scythe"
+        weaponStyle = "SCYTHE"
+        applyTo {
+            byIdentifier = ["irons_spellbooks:hellrazor"]
+            byKeywords = ["scythe"]
+        }
+        handedness = "TWO_HANDED"
+        itemCategory = "WEAPON"
     }
 
     attributes {
@@ -41,8 +43,4 @@ combat_item {
             trailEnd = [0.0, 2, 0.0]
         }
     }
-
-    handedness = "TWO_HANDED"
-
-    itemCategory = "WEAPON"
 }

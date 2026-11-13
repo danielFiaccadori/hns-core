@@ -2,6 +2,8 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.minecraft.resources.ResourceLocation;
@@ -252,24 +254,16 @@ public class RuneDefinition extends ItemScriptableObject {
      * @return A newly constructed RuneDefinition instance.
      */
     public static RuneDefinition fromJson(ResourceLocation id, JsonObject json) {
+        JsonObject setup = SetupValidator.requireSetupBlock(json, "augment");
+        String rawType = SetupValidator.requireAnyNonBlankString(setup, "augment", "type", "augment_type");
+
         RuneDefinition def = new RuneDefinition();
         def.setId(id);
+        def.augmentType = AugmentType.fromString(rawType);
+        def.name = SetupValidator.requireNonBlankString(setup, "name", "augment");
+        def.colorModifier = parseColor(SetupValidator.requireNonBlankString(setup, "color_modifier", "augment"));
 
-        if (json.has("type") && !json.get("type").isJsonNull()) {
-            def.augmentType = AugmentType.fromString(json.get("type").getAsString());
-        } else {
-            def.augmentType = AugmentType.RUNE;
-        }
-
-        def.name = json.has("name") ? json.get("name").getAsString() : (id != null ? id.getPath() : "augment");
-        def.colorModifier = json.has("color_modifier") ? parseColor(json.get("color_modifier").getAsString()) : 0xFFFFFFFF;
-        def.itemTexture = json.has("item_texture") ? json.get("item_texture").getAsString() : null;
-        def.runeTooltipNameDecorator = json.has("rune_tooltip_name_decorator")
-                ? json.get("rune_tooltip_name_decorator").getAsString()
-                : null;
-
-        def.parseTooltipFromJson(json);
-        def.parseAttributesFromJson(json);
+        def.populateLooseComponents(json);
         def.parseEventsFromJson(json);
 
         return def;
@@ -282,9 +276,11 @@ public class RuneDefinition extends ItemScriptableObject {
      */
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
-        json.addProperty("type", this.augmentType != null ? this.augmentType.name() : AugmentType.RUNE.name());
-        json.addProperty("name", this.name);
-        json.addProperty("color_modifier", String.format("#%06X", (0xFFFFFF & this.colorModifier)));
+        JsonObject setup = new JsonObject();
+        setup.addProperty("type", this.augmentType != null ? this.augmentType.name() : AugmentType.RUNE.name());
+        setup.addProperty("name", this.name);
+        setup.addProperty("color_modifier", String.format("#%06X", (0xFFFFFF & this.colorModifier)));
+        json.add("setup", setup);
 
         if (this.itemTexture != null) {
             json.addProperty("item_texture", this.itemTexture);
@@ -325,6 +321,11 @@ public class RuneDefinition extends ItemScriptableObject {
                 }
             }
             json.add("attributes", attrArr);
+        }
+
+        AbilitiesComponent abilitiesComponent = getComponent(AbilitiesComponent.class);
+        if (abilitiesComponent != null && !abilitiesComponent.getAbilityIds().isEmpty()) {
+            json.add("abilities", abilitiesComponent.toJsonArray());
         }
 
         if (!this.events.isEmpty()) {

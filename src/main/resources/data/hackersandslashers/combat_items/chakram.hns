@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:chakram"
-
-    weaponStyle = "CHAKRAM"
-
-    applyTo {
-        byKeywords = ["chakram"]
+    setup {
+        fightstyle = "hackersandslashers:chakram"
+        weaponStyle = "CHAKRAM"
+        applyTo {
+            byKeywords = ["chakram"]
+        }
+        handedness = "TWO_HANDED"
+        itemCategory = "WEAPON"
     }
 
     attributes {
@@ -38,8 +40,4 @@ combat_item {
             trailEnd = [0.0, 0.75, 0.0]
         }
     }
-
-    handedness = "TWO_HANDED"
-
-    itemCategory = "WEAPON"
 }

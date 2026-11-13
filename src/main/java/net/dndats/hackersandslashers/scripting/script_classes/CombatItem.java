@@ -3,6 +3,18 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
+import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
+import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
+import net.dndats.hackersandslashers.scripting.components.ParryParticleComponent;
+import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
+import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hackersandslashers.scripting.components.SpinTrailComponent;
+import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
+import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
+import net.dndats.hackersandslashers.scripting.components.WeaponAttributesComponent;
+import net.dndats.hackersandslashers.scripting.components.WeaponDisplayIconComponent;
+import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponent;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
@@ -284,7 +296,51 @@ public class CombatItem extends ItemScriptableObject {
             merged.events.putAll(this.events);
         }
 
+        merged.copyComponentsFrom(fallback);
+        merged.copyComponentsFrom(this);
+        merged.rebuildComponents();
+
         return merged;
+    }
+
+    /**
+     * Reconstructs transient {@link net.dndats.hackersandslashers.scripting.components.ScriptComponent}
+     * attachments from populated fields (e.g., after Gson network deserialization).
+     */
+    public void rebuildComponents() {
+        if (this.attributes != null && !this.attributes.isEmpty()) {
+            addComponent(new AttributesComponent(this.attributes));
+        }
+        if (this.weaponAttributes != null) {
+            addComponent(new WeaponAttributesComponent(this.weaponAttributes));
+        }
+        if (this.tooltipData != null) {
+            addComponent(new TooltipComponent(this.tooltipData));
+        }
+        if (this.handling != null) {
+            addComponent(new WeaponHandlingComponent(this.handling));
+        }
+        if (this.hitboxData != null) {
+            addComponent(new HitboxComponent(this.hitboxData));
+        }
+        if (this.progressionScaling != null) {
+            addComponent(new ProgressionScalingComponent(this.progressionScaling));
+        }
+        if (this.parryParticle != null) {
+            addComponent(new ParryParticleComponent(this.parryParticle));
+        }
+        if (this.spinTrail != null) {
+            addComponent(new SpinTrailComponent(this.spinTrail));
+        }
+        if (this.weaponDisplayIcon != null) {
+            addComponent(new WeaponDisplayIconComponent(this.weaponDisplayIcon));
+        }
+        if (this.attackSound != null) {
+            addComponent(new CombatSoundComponent(this.attackSound));
+        }
+        if (this.scale_override != null || this.offset_x != null || this.offset_y != null || this.offset_z != null) {
+            addComponent(new VisualTransformComponent(this.scale_override, this.offset_x, this.offset_y, this.offset_z));
+        }
     }
 
     /**
@@ -375,145 +431,60 @@ public class CombatItem extends ItemScriptableObject {
      * @return the deserialized {@link CombatItem}
      */
     public static CombatItem fromJson(JsonObject json) {
+        JsonObject setup = SetupValidator.requireSetupBlock(json, "combat_item");
         CombatItem item = new CombatItem();
 
-        if (json.has("handling")) {
-            item.handling = WeaponHandlingData.fromJson(json.getAsJsonObject("handling"));
+        parseTargets(setup, item);
+        boolean hasTargets = (item.byIdentifier != null && !item.byIdentifier.isEmpty())
+                || (item.byKeywords != null && !item.byKeywords.isEmpty());
+        if (!hasTargets) {
+            throw new IllegalArgumentException(
+                    "Missing required non-empty 'applyTo' (or 'target') inside 'setup' of combat_item."
+            );
         }
 
-        if (json.has("fightstyle")) {
-            item.fightstyle = json.get("fightstyle").getAsString();
-        }
-        if (json.has("ultimate")) {
-            item.ultimateId = ResourceLocation.tryParse(json.get("ultimate").getAsString().trim());
-        } else if (json.has("ultimate_ability")) {
-            item.ultimateId = ResourceLocation.tryParse(json.get("ultimate_ability").getAsString().trim());
-        }
+        item.itemCategory = ItemCategory.valueOf(
+                SetupValidator.requireNonBlankString(setup, "itemCategory", "combat_item").toUpperCase()
+        );
+        item.handedness = WeaponHandedness.valueOf(
+                SetupValidator.requireNonBlankString(setup, "handedness", "combat_item").toUpperCase()
+        );
 
-        if (json.has("attributes")) {
-            JsonElement attrElem = json.get("attributes");
-            if (attrElem.isJsonObject()) {
-                JsonObject attrObj = attrElem.getAsJsonObject();
-                for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
-                    ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(entry.getKey(), entry.getValue());
-                    if (mod != null) {
-                        item.attributes.add(mod);
-                    }
-                }
-            } else if (attrElem.isJsonArray()) {
-                for (JsonElement itemElem : attrElem.getAsJsonArray()) {
-                    if (itemElem.isJsonObject()) {
-                        ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(itemElem.getAsJsonObject());
-                        if (mod != null) {
-                            item.attributes.add(mod);
-                        }
-                    }
-                }
+        if (item.itemCategory == ItemCategory.WEAPON) {
+            item.fightstyle = SetupValidator.requireNonBlankString(setup, "fightstyle", "combat_item");
+        } else if (setup.has("fightstyle") && !setup.get("fightstyle").isJsonNull()) {
+            String rawStyle = setup.get("fightstyle").getAsString().trim();
+            if (!rawStyle.isEmpty()) {
+                item.fightstyle = rawStyle;
             }
         }
 
-        if (json.has("weaponAttributes")) {
-            JsonObject attrJson = json.getAsJsonObject("weaponAttributes");
-            item.weaponAttributes = new WeaponAttributes();
-            if (attrJson.has("criticalMultiplier")) {
-                float val = attrJson.get("criticalMultiplier").getAsFloat();
-                item.weaponAttributes.criticalMultiplier = val;
-                item.attributes.add(new ScriptAttributeModifier(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "critical_multiplier"), val, AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND));
-            }
-            if (attrJson.has("attackRange")) {
-                float val = attrJson.get("attackRange").getAsFloat();
-                item.weaponAttributes.attackRange = val;
-                item.attributes.add(new ScriptAttributeModifier(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "attack_reach"), val, AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND));
-            }
-            if (attrJson.has("armorPenetration")) {
-                float val = attrJson.get("armorPenetration").getAsFloat();
-                item.weaponAttributes.armorPenetration = val;
-                item.attributes.add(new ScriptAttributeModifier(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "armor_penetration"), val, AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND));
-            }
-            if (attrJson.has("lethality")) {
-                float val = attrJson.get("lethality").getAsFloat();
-                item.weaponAttributes.lethality = val;
-                item.attributes.add(new ScriptAttributeModifier(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "lethality"), val, AttributeModifier.Operation.ADD_VALUE, EquipmentSlotGroup.MAINHAND));
-            }
-            if (attrJson.has("bashKnockbackMultiplier")) {
-                item.weaponAttributes.bashKnockbackMultiplier = attrJson.get("bashKnockbackMultiplier").getAsFloat();
-            }
-        }
+        parseOptionalSetupFields(setup, json, item);
+        item.populateLooseComponents(json);
+        item.parseEventsFromJson(json);
 
-        if (json.has("scale_override")) {
-            JsonElement scaleElement = json.get("scale_override");
-            if (scaleElement.isJsonArray()) {
-                List<Float> scales = new ArrayList<>();
-                for (JsonElement e : scaleElement.getAsJsonArray()) {
-                    scales.add(e.getAsFloat());
-                }
-                item.scale_override = scales;
-            } else {
-                float s = scaleElement.getAsFloat();
-                item.scale_override = List.of(s);
-            }
-        }
+        return item;
+    }
 
-        if (json.has("offset_x")) {
-            item.offset_x = json.get("offset_x").getAsFloat();
-        }
-
-        if (json.has("offset_y")) {
-            item.offset_y = json.get("offset_y").getAsFloat();
-        }
-
-        if (json.has("offset_z")) {
-            item.offset_z = json.get("offset_z").getAsFloat();
-        }
-
-        if (json.has("weaponStyle")) {
-            item.weaponStyle = json.get("weaponStyle").getAsString().trim();
-        }
-
-        if (json.has("applyTo") && json.get("applyTo").isJsonObject()) {
-            JsonObject applyToJson = json.getAsJsonObject("applyTo");
+    private static void parseTargets(JsonObject setup, CombatItem item) {
+        if (setup.has("applyTo") && setup.get("applyTo").isJsonObject()) {
+            JsonObject applyToJson = setup.getAsJsonObject("applyTo");
 
             String idKey = applyToJson.has("byIdentifier") ? "byIdentifier"
                     : (applyToJson.has("byIdentifiers") ? "byIdentifiers" : null);
-            if (idKey != null) {
-                JsonElement elem = applyToJson.get(idKey);
-                List<String> list = new ArrayList<>();
-                if (elem.isJsonArray()) {
-                    for (JsonElement e : elem.getAsJsonArray()) {
-                        list.add(e.getAsString());
-                    }
-                } else if (elem.isJsonPrimitive()) {
-                    list.add(elem.getAsString());
-                }
-                item.byIdentifier = list;
+            if (idKey != null && !applyToJson.get(idKey).isJsonNull()) {
+                item.byIdentifier = readStringOrList(applyToJson.get(idKey), false);
             }
 
             String kwKey = applyToJson.has("byKeywords") ? "byKeywords"
                     : (applyToJson.has("byKeyword") ? "byKeyword" : null);
-            if (kwKey != null) {
-                JsonElement elem = applyToJson.get(kwKey);
-                List<String> list = new ArrayList<>();
-                if (elem.isJsonArray()) {
-                    for (JsonElement e : elem.getAsJsonArray()) {
-                        list.add(e.getAsString().toLowerCase());
-                    }
-                } else if (elem.isJsonPrimitive()) {
-                    list.add(elem.getAsString().toLowerCase());
-                }
-                item.byKeywords = list;
+            if (kwKey != null && !applyToJson.get(kwKey).isJsonNull()) {
+                item.byKeywords = readStringOrList(applyToJson.get(kwKey), true);
             }
         }
 
-        if (json.has("target")) {
-            JsonElement targetElement = json.get("target");
-            List<String> targets = new ArrayList<>();
-            if (targetElement.isJsonArray()) {
-                for (JsonElement e : targetElement.getAsJsonArray()) {
-                    targets.add(e.getAsString());
-                }
-            } else if (targetElement.isJsonPrimitive()) {
-                targets.add(targetElement.getAsString());
-            }
+        if (setup.has("target") && !setup.get("target").isJsonNull()) {
+            List<String> targets = readStringOrList(setup.get("target"), false);
             if (item.byIdentifier == null) {
                 item.byIdentifier = targets;
             } else {
@@ -526,78 +497,72 @@ public class CombatItem extends ItemScriptableObject {
         } else if (item.target != null && item.byIdentifier == null) {
             item.byIdentifier = item.target;
         }
+    }
 
-        if (json.has("weaponCategory")) {
-            String categoryName = json.get("weaponCategory").getAsString().toUpperCase();
-            try {
-                item.weaponCategory = WeaponCategory.valueOf(categoryName);
-            } catch (IllegalArgumentException e) {
-                HackersAndSlashers.LOGGER.warn("Invalid weapon category found in datapack: {}", categoryName);
+    private static List<String> readStringOrList(JsonElement elem, boolean lowercase) {
+        List<String> list = new ArrayList<>();
+        if (elem.isJsonArray()) {
+            for (JsonElement entry : elem.getAsJsonArray()) {
+                if (!entry.isJsonNull()) {
+                    String val = entry.getAsString().trim();
+                    if (!val.isEmpty()) {
+                        list.add(lowercase ? val.toLowerCase() : val);
+                    }
+                }
+            }
+        } else if (elem.isJsonPrimitive()) {
+            String val = elem.getAsString().trim();
+            if (!val.isEmpty()) {
+                list.add(lowercase ? val.toLowerCase() : val);
             }
         }
+        return list;
+    }
 
-        if (json.has("itemCategory")) {
-            String categoryName = json.get("itemCategory").getAsString().toUpperCase();
-            try {
-                item.itemCategory = ItemCategory.valueOf(categoryName);
-            } catch (IllegalArgumentException e) {
-                HackersAndSlashers.LOGGER.warn("Invalid item category found in datapack: {}", categoryName);
-            }
+    private static void parseOptionalSetupFields(JsonObject setup, JsonObject rootJson, CombatItem item) {
+        String weaponCatStr = getOptionalString(setup, rootJson, "weaponCategory");
+        if (weaponCatStr != null) {
+            item.weaponCategory = WeaponCategory.valueOf(weaponCatStr.toUpperCase());
         }
 
-        if (json.has("weaponDisplayIcon")) {
-            item.weaponDisplayIcon = String.valueOf(json.get("weaponDisplayIcon"));
+        String weaponStyleStr = getOptionalString(setup, rootJson, "weaponStyle");
+        if (weaponStyleStr != null) {
+            item.weaponStyle = weaponStyleStr;
         }
 
-        if (json.has("handedness")) {
-            try {
-                String handStr = json.get("handedness").getAsString().toUpperCase();
-                item.handedness = WeaponHandedness.valueOf(handStr);
-            } catch (IllegalArgumentException e) {
-                HackersAndSlashers.LOGGER.warn("Invalid handedness in datapack: {}", json.get("handedness").getAsString());
-            }
+        String rawUltimate = getOptionalString(setup, rootJson, "ultimate");
+        if (rawUltimate == null) {
+            rawUltimate = getOptionalString(setup, rootJson, "ultimate_ability");
+        }
+        if (rawUltimate != null) {
+            item.ultimateId = ResourceLocation.tryParse(rawUltimate);
         }
 
-        if (json.has("moveset")) {
-            item.moveset = MovesetData.fromJson(json.getAsJsonObject("moveset"));
+        JsonObject movesetObj = getOptionalObject(setup, rootJson, "moveset");
+        if (movesetObj != null) {
+            item.moveset = MovesetData.fromJson(movesetObj);
         }
 
-        if (json.has("stances")) {
-            item.stances = StancesData.fromJson(json.getAsJsonObject("stances"));
-        } else {
-            if (json.has("idleAnimation")) {
-                StancesData sd = new StancesData();
-                sd.onIdle = new StancesData.StanceAnimation(json.get("idleAnimation").getAsString());
-                item.stances = sd;
-            }
+        JsonObject stancesObj = getOptionalObject(setup, rootJson, "stances");
+        if (stancesObj != null) {
+            item.stances = StancesData.fromJson(stancesObj);
         }
+    }
 
-        if (json.has("hitboxData")) {
-            item.hitboxData = WeaponHitboxData.fromJson(json.getAsJsonObject("hitboxData"));
-        } else if (json.has("visuals")) {
-            item.hitboxData = WeaponHitboxData.fromLegacyVisualsJson(json.getAsJsonObject("visuals"));
+    private static String getOptionalString(JsonObject primary, JsonObject fallback, String key) {
+        JsonObject source = primary.has(key) ? primary : (fallback.has(key) ? fallback : null);
+        if (source == null || source.get(key).isJsonNull()) {
+            return null;
         }
+        String value = source.get(key).getAsString().trim();
+        return value.isEmpty() ? null : value;
+    }
 
-        item.parseTooltipFromJson(json);
-
-        if (json.has("progression_scaling")) {
-            item.progressionScaling = ProgressionScalingData.fromJson(json.getAsJsonObject("progression_scaling"));
+    private static JsonObject getOptionalObject(JsonObject primary, JsonObject fallback, String key) {
+        JsonObject source = primary.has(key) ? primary : (fallback.has(key) ? fallback : null);
+        if (source == null || !source.get(key).isJsonObject()) {
+            return null;
         }
-
-        if (json.has("parryParticle")) {
-            item.parryParticle = WeaponTrailOverride.fromJson(json.get("parryParticle"));
-        } else if (json.has("parryTrail")) {
-            item.parryParticle = WeaponTrailOverride.fromJson(json.get("parryTrail"));
-        }
-
-        if (json.has("spinTrail")) {
-            item.spinTrail = WeaponTrailOverride.fromJson(json.get("spinTrail"));
-        } else if (json.has("motionTrail")) {
-            item.spinTrail = WeaponTrailOverride.fromJson(json.get("motionTrail"));
-        }
-
-        item.parseEventsFromJson(json);
-
-        return item;
+        return source.getAsJsonObject(key);
     }
 }

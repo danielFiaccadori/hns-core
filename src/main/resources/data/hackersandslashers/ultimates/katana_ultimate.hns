@@ -1,7 +1,9 @@
 ultimate {
-    id = "hackersandslashers:katana_ultimate"
-    icon = "data/hackersandslashers/ultimates/katana_ultimate.png"
-    duration = 0
+    setup {
+        id = "hackersandslashers:katana_ultimate"
+        icon = "data/hackersandslashers/ultimates/katana_ultimate.png"
+        duration = 0
+    }
 
     events {
         onAbilityCast {
@@ -11,6 +13,12 @@ ultimate {
                 damage_multiplier = 3.5
                 haste = 1.0
                 trailParticle = "hackersandslashers:trail_slash"
+            }
+
+            playSound {
+                sound = "hackersandslashers:katana_ultimate"
+                volume = 1.0
+                pitch = 1.0
             }
 
             afterTicks {

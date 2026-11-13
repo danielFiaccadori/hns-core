@@ -32,6 +32,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
@@ -309,9 +310,10 @@ public class ClientPayloadHandler {
             if (rawWeapons != null) {
                 rawWeapons.forEach((k, v) -> {
                     ResourceLocation id = ResourceLocation.parse(k);
+                    v.rebuildComponents();
                     CombatItem existing = CombatItemLoader.INSTANCE.overrides.get(id);
                     if (existing != null && existing.hasEventBlocks()) {
-                        existing.mergeWith(v);
+                        CombatItemLoader.INSTANCE.overrides.put(id, existing.mergeWith(v));
                     } else {
                         CombatItemLoader.INSTANCE.overrides.put(id, v);
                     }
@@ -362,6 +364,12 @@ public class ClientPayloadHandler {
                             existing.setAugmentType(def.augmentType());
                             existing.tooltipData = def.tooltipData;
                             existing.attributes = def.attributes;
+                            AbilitiesComponent syncedAbilities = def.getComponent(AbilitiesComponent.class);
+                            if (syncedAbilities != null) {
+                                existing.addComponent(syncedAbilities);
+                            } else {
+                                existing.removeComponent(AbilitiesComponent.class);
+                            }
                             if (def.events() != null && !def.events().isEmpty()) {
                                 existing.events().putAll(def.events());
                             }

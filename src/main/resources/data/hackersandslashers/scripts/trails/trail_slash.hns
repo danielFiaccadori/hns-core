@@ -1,55 +1,57 @@
 trail {
-    layers = [
-        {
-            id = "base_distortion"
-            firstPerson {
-                durationMultiplier = 1.5
-            }
-            textures = [
-                "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
-            ]
-            easeMode = "fade"
-            durationMultiplier = 1.0
-            blendMode = "translucent"
-            distortion {
-                type = "motion"
-                intensity = 2.0
-            }
-            opacity = 0.1
-            color {
-                colorModifier {
-                    type = "HSL"
-                    modifiers = [
-                        [1.0, 1.0, 0.40]
-                    ]
+    setup {
+        layers = [
+            {
+                id = "base_distortion"
+                firstPerson {
+                    durationMultiplier = 1.5
                 }
-            }
-        },
-        {
-            id = "base"
-            textures = [
-                "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
-            ]
-            firstPerson {
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
+                ]
+                easeMode = "fade"
                 durationMultiplier = 1.0
-            }
-            easeMode = "fade"
-            durationMultiplier = 0.5
-            blendMode = "core_glow"
-            opacity = 0.8
-            color {
-                gradientRotation = 0.0
-                colorModifier {
-                    type = "HSL"
-                    modifiers = [
-                        [1.0, 1.3, 0.1, 0.0],
-                        [1.0, 2.0, 0.9, 0.75],
-                        [1.0, 2.0, 1.5, 1.0]
-                    ]
+                blendMode = "translucent"
+                distortion {
+                    type = "motion"
+                    intensity = 2.0
+                }
+                opacity = 0.1
+                color {
+                    colorModifier {
+                        type = "HSL"
+                        modifiers = [
+                            [1.0, 1.0, 0.40]
+                        ]
+                    }
+                }
+            },
+            {
+                id = "base"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
+                ]
+                firstPerson {
+                    durationMultiplier = 1.0
+                }
+                easeMode = "fade"
+                durationMultiplier = 0.5
+                blendMode = "core_glow"
+                opacity = 0.8
+                color {
+                    gradientRotation = 0.0
+                    colorModifier {
+                        type = "HSL"
+                        modifiers = [
+                            [1.0, 1.3, 0.1, 0.0],
+                            [1.0, 2.0, 0.9, 0.75],
+                            [1.0, 2.0, 1.5, 1.0]
+                        ]
+                    }
                 }
             }
-        }
-    ]
+        ]
+    }
 
     terrainSliceParticle {
         id = "terrain"
@@ -140,4 +142,3 @@ trail {
         }
     }
 }
-

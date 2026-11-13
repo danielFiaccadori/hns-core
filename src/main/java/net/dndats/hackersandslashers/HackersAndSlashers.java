@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
@@ -110,6 +111,7 @@ public class HackersAndSlashers {
         event.addListener(EnvelopmentDefinitionLoader.INSTANCE);
         event.addListener(TrailDefinitionLoader.INSTANCE);
         event.addListener(RuneDefinitionLoader.INSTANCE);
+        event.addListener(AbilityLoader.INSTANCE);
         event.addListener(UltimateLoader.INSTANCE);
         event.addListener(AssetLoader.INSTANCE);
         event.addListener(AnimationTimelineCache.INSTANCE);

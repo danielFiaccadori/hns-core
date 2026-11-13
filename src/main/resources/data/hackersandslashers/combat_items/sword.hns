@@ -1,10 +1,12 @@
 combat_item {
-    fightstyle = "hackersandslashers:sword"
-
-    weaponStyle = "SWORD"
-
-    applyTo {
-        byKeywords = ["sword", "cutlass", "sabre", "saber"]
+    setup {
+        fightstyle = "hackersandslashers:sword"
+        weaponStyle = "SWORD"
+        applyTo {
+            byKeywords = ["sword", "cutlass", "sabre", "saber"]
+        }
+        handedness = "ONE_HANDED"
+        itemCategory = "WEAPON"
     }
 
     attributes {
@@ -38,8 +40,4 @@ combat_item {
             trailEnd = [0.0, 1.2, 0.0]
         }
     }
-
-    handedness = "ONE_HANDED"
-
-    itemCategory = "WEAPON"
 }
