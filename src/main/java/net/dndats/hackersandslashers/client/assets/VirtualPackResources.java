@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.client.assets;
 
+import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -142,16 +143,16 @@ public class VirtualPackResources implements PackResources {
             for (Map.Entry<ResourceLocation, byte[]> entry : AssetCache.INSTANCE.getAllSounds().entrySet()) {
                 ResourceLocation id = entry.getKey();
                 if (id.getNamespace().equalsIgnoreCase(namespace)) {
-                    String subPath = id.getPath();
-                    if (!subPath.startsWith("sounds/")) {
-                        subPath = "sounds/" + subPath;
-                    }
-                    if (!subPath.endsWith(".ogg")) {
-                        subPath = subPath + ".ogg";
-                    }
+                    String cleanSubPath = ResourceHelper.normalizeAssetPath(id.getPath(), ".ogg", "sounds/") + ".ogg";
                     byte[] bytes = entry.getValue();
-                    ResourceLocation resolvedLoc = ResourceLocation.fromNamespaceAndPath(namespace, subPath);
+
+                    // Canonical sounds/ path
+                    ResourceLocation resolvedLoc = ResourceLocation.fromNamespaceAndPath(namespace, "sounds/" + cleanSubPath);
                     resourceOutput.accept(resolvedLoc, () -> new ByteArrayInputStream(bytes));
+
+                    // Nested sounds/sounds/ path expected by Sound.SOUND_LISTER for synthetic sounds.json entries
+                    ResourceLocation nestedLoc = ResourceLocation.fromNamespaceAndPath(namespace, "sounds/sounds/" + cleanSubPath);
+                    resourceOutput.accept(nestedLoc, () -> new ByteArrayInputStream(bytes));
                 }
             }
         }

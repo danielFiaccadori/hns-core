@@ -18,9 +18,15 @@ import java.util.Map;
  * from datapacks to the client's in-memory AssetCache and VirtualPackResources.
  */
 public record S2C_PacketSyncAssets(
+        int batchIndex,
+        int totalBatches,
         Map<ResourceLocation, byte[]> sounds,
         Map<ResourceLocation, byte[]> textures
 ) implements CustomPacketPayload {
+
+    public S2C_PacketSyncAssets(Map<ResourceLocation, byte[]> sounds, Map<ResourceLocation, byte[]> textures) {
+        this(0, 1, sounds, textures);
+    }
 
     public static final Type<S2C_PacketSyncAssets> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_assets"));
@@ -28,6 +34,9 @@ public record S2C_PacketSyncAssets(
     public static final StreamCodec<RegistryFriendlyByteBuf, S2C_PacketSyncAssets> STREAM_CODEC =
             StreamCodec.of(
                     (buf, msg) -> {
+                        buf.writeVarInt(msg.batchIndex);
+                        buf.writeVarInt(msg.totalBatches);
+
                         // Write sounds
                         buf.writeInt(msg.sounds.size());
                         for (Map.Entry<ResourceLocation, byte[]> entry : msg.sounds.entrySet()) {
@@ -43,6 +52,9 @@ public record S2C_PacketSyncAssets(
                         }
                     },
                     (buf) -> {
+                        int batchIndex = buf.readVarInt();
+                        int totalBatches = buf.readVarInt();
+
                         // Read sounds
                         int soundCount = buf.readInt();
                         Map<ResourceLocation, byte[]> sounds = new HashMap<>(soundCount);
@@ -61,7 +73,7 @@ public record S2C_PacketSyncAssets(
                             textures.put(id, bytes);
                         }
 
-                        return new S2C_PacketSyncAssets(sounds, textures);
+                        return new S2C_PacketSyncAssets(batchIndex, totalBatches, sounds, textures);
                     }
             );
 

@@ -780,4 +780,67 @@ public class HnsExtensionInterpreterTest {
             });
         }
     }
+
+    @Test
+    @DisplayName("Verify that nested step/onPowerAttack events do not leak into root ScriptableObject eventBlocks")
+    public void testNestedStepEventsDoNotLeakToRootEventBlocks() throws Exception {
+        String swordContent = Files.readString(
+                Paths.get("src/main/resources/data/hackersandslashers/fightstyles/sword.hns"),
+                StandardCharsets.UTF_8
+        );
+        ParsedHnsScript swordParsed = HnsExtensionInterpreter.interpretScript(swordContent, "sword.hns");
+        Assertions.assertNotNull(swordParsed);
+        Assertions.assertTrue(
+                swordParsed.eventBlocks().isEmpty(),
+                "sword.hns has no root-level events block, so nested step/power-attack events must not leak to root eventBlocks"
+        );
+
+        FightStyle swordStyle = FightStyle.fromJson(swordParsed.rootObject());
+        Assertions.assertNotNull(swordStyle);
+        var attackAction = swordStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
+        Assertions.assertNotNull(attackAction);
+        Assertions.assertFalse(attackAction.oneHanded.isEmpty());
+        var firstStep = attackAction.oneHanded.get(0);
+        Assertions.assertTrue(firstStep.events.containsKey("onAttackHit"));
+        Assertions.assertFalse(firstStep.events.containsKey("onAttackRelease"));
+        Assertions.assertNotNull(firstStep.onPowerAttack);
+        Assertions.assertTrue(firstStep.onPowerAttack.events.containsKey("onAttackRelease"));
+
+        String mixedScript = """
+                fightstyle {
+                    setup {
+                        moveset {
+                            "hackersandslashers:hns_weapon_attack_event" {
+                                oneHanded = [
+                                    {
+                                        attack = "hackersandslashers:test_slash"
+                                        onPowerAttack {
+                                            attack = "hackersandslashers:test_thrust"
+                                            events {
+                                                onAttackRelease {
+                                                    applyImpulse {
+                                                        xyz = [0.0, 0.0, 1.0]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                    events {
+                        onDefenseStart {
+                            playSound {
+                                sound = "minecraft:item.shield.block"
+                            }
+                        }
+                    }
+                }
+                """;
+        ParsedHnsScript mixedParsed = HnsExtensionInterpreter.interpretScript(mixedScript, "mixed_scope.hns");
+        Assertions.assertNotNull(mixedParsed);
+        Assertions.assertTrue(mixedParsed.eventBlocks().containsKey("onDefenseStart"));
+        Assertions.assertFalse(mixedParsed.eventBlocks().containsKey("onAttackRelease"));
+    }
 }

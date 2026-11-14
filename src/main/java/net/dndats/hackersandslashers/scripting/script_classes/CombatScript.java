@@ -38,7 +38,6 @@ public class CombatScript extends CombatItem {
         script.hitboxData = item.hitboxData;
         script.tooltipData = item.tooltipData;
         script.progressionScaling = item.progressionScaling;
-        script.parryParticle = item.parryParticle;
         script.spinTrail = item.spinTrail;
         script.attackSound = item.attackSound;
         script.events.putAll(item.events);

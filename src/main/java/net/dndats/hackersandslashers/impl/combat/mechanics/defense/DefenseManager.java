@@ -1,0 +1,438 @@
+package net.dndats.hackersandslashers.impl.combat.mechanics.defense;
+
+import net.dndats.api.animations.PlayerAnimator;
+import net.dndats.api.assets.SoundEffects;
+import net.dndats.hackersandslashers.common.data.IsParryingData;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetPlayerParry;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketClientCancelAnimation;
+import net.dndats.hackersandslashers.common.setup.ModAttributes;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.config.ServerConfig;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
+import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
+import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Central manager responsible for core base defense mechanics: continuous directional blocking,
+ * post-mitigation energy consumption, guard break handling, and {@code Defense} event dispatching.
+ */
+public class DefenseManager {
+
+    private static final int DEFAULT_COOLDOWN_TICKS = 20;
+
+    public static int getCooldown(Player player, ItemStack item) {
+        return DEFAULT_COOLDOWN_TICKS;
+    }
+
+    /**
+     * Evaluates incoming damage for a defending player on the server.
+     * Any directional attack within the 180-degree frontal arc (regardless of damage source type)
+     * is negated 100% by spending energy equal to the post-mitigation damage.
+     * If available energy is lower than the cost, guard breaks, draining remaining energy,
+     * applying Stagger, firing {@code onDefenseBreak}, and letting the full blow land.
+     *
+     * @param event The incoming damage event.
+     */
+    public static void handleIncomingDamage(LivingIncomingDamageEvent event) {
+        if (event.isCanceled() || event.getAmount() <= 0.0f) {
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide()) {
+            return;
+        }
+        if (!PlayerHelper.isParrying(player)) {
+            return;
+        }
+
+        DamageSource source = event.getSource();
+        if (!isFrontalAttack(player.position(), player.getLookAngle(), source.getSourcePosition(), source.is(DamageTypeTags.IS_FALL))) {
+            return;
+        }
+
+        float rawDamage = event.getAmount();
+        float mitigatedDamage = calculatePostMitigationDamage(player, source, rawDamage);
+
+        IsParryingData data = player.getData(ModDataAttachments.IS_PARRYING);
+        long startTick = data.getDefenseStartTick();
+        int elapsedTicks = startTick >= 0L
+                ? Math.max(0, (int) (player.level().getGameTime() - startTick))
+                : 0;
+
+        Entity attacker = resolveAttacker(source);
+        boolean isProjectile = source.is(DamageTypeTags.IS_PROJECTILE) || source.getDirectEntity() instanceof Projectile;
+
+        if (player.isCreative() || EnergyHelper.tryConsume(player, mitigatedDamage)) {
+            event.setCanceled(true);
+            SoundEffects.playBlockSound(player);
+            ItemHelper.damageBlockWeapon(player, Math.max(1, Math.round(mitigatedDamage)));
+
+            Map<String, Object> hitParams = buildDefenseHitParams(
+                    player, attacker, rawDamage, mitigatedDamage, elapsedTicks, isProjectile
+            );
+            CombatEventDispatcher.dispatch(
+                    player, attacker, player.getMainHandItem(), null,
+                    CombatEventRegistry.DEFENSE, EventPhase.HIT, hitParams
+            );
+            return;
+        }
+
+        float remainingEnergy = EnergyHelper.getCurrentEnergy(player);
+        if (remainingEnergy > 0.0f) {
+            EnergyHelper.consumeAdditionalEnergy(player, remainingEnergy);
+        }
+
+        int staggerTicks = calculateGuardBreakStaggerDuration(player, mitigatedDamage);
+        EntityHelper.staggerTarget(player, player, staggerTicks);
+        SoundEffects.playParryFailSound(player);
+        ItemHelper.damageBlockWeapon(player, Math.max(1, Math.round(rawDamage)));
+
+        clearDefenseState(player, false);
+
+        Map<String, Object> breakParams = new HashMap<>();
+        breakParams.put("player", player);
+        if (attacker != null) {
+            breakParams.put("breaker", attacker);
+        }
+        CombatEventDispatcher.dispatch(
+                player, attacker, player.getMainHandItem(), null,
+                CombatEventRegistry.DEFENSE, EventPhase.BREAK, breakParams
+        );
+    }
+
+    /**
+     * Checks whether a damage origin lies within the defender's 180-degree frontal arc
+     * and did not originate from fall damage, non-directional effects, or directly beneath the player.
+     *
+     * @param playerPos    Defender world position.
+     * @param lookAngle    Defender look vector.
+     * @param sourcePos    Damage origin position from {@link DamageSource#getSourcePosition()}.
+     * @param isFallDamage True when the damage carries {@link DamageTypeTags#IS_FALL}.
+     * @return {@code true} if the hit can be blocked from the front.
+     */
+    public static boolean isFrontalAttack(Vec3 playerPos, Vec3 lookAngle, @Nullable Vec3 sourcePos, boolean isFallDamage) {
+        if (isFallDamage || playerPos == null || lookAngle == null || sourcePos == null) {
+            return false;
+        }
+
+        double dx = sourcePos.x - playerPos.x;
+        double dy = sourcePos.y - playerPos.y;
+        double dz = sourcePos.z - playerPos.z;
+        double horizDistSq = dx * dx + dz * dz;
+
+        if (dy < -0.35 && horizDistSq < 0.35) {
+            return false;
+        }
+        if (dy < -0.5 && (dy * dy) > horizDistSq * 2.0) {
+            return false;
+        }
+
+        if (horizDistSq < 1.0E-6) {
+            return lookAngle.x * dx + lookAngle.y * dy + lookAngle.z * dz >= 0.0;
+        }
+
+        double horizDot = lookAngle.x * dx + lookAngle.z * dz;
+        return horizDot >= 0.0;
+    }
+
+    /**
+     * Estimates the damage remaining after the defender's armor, protection enchantments,
+     * and Resistance status effect so blocking energy costs scale with defensive stats.
+     *
+     * @param defender  The defending entity.
+     * @param source    Incoming damage source.
+     * @param rawDamage Damage amount prior to reductions.
+     * @return Post-mitigation damage cost in energy units.
+     */
+    public static float calculatePostMitigationDamage(LivingEntity defender, DamageSource source, float rawDamage) {
+        if (defender == null || rawDamage <= 0.0f) {
+            return 0.0f;
+        }
+
+        float damage = rawDamage;
+        if (!source.is(DamageTypeTags.BYPASSES_ARMOR)) {
+            damage = CombatRules.getDamageAfterAbsorb(
+                    defender,
+                    damage,
+                    source,
+                    (float) defender.getArmorValue(),
+                    (float) defender.getAttributeValue(Attributes.ARMOR_TOUGHNESS)
+            );
+        }
+
+        float protectionFactor = 0.0f;
+        boolean bypassEnchantments = source.is(DamageTypeTags.BYPASSES_ENCHANTMENTS) || source.is(DamageTypeTags.BYPASSES_EFFECTS);
+        if (!bypassEnchantments && defender.level() instanceof ServerLevel serverLevel) {
+            protectionFactor = EnchantmentHelper.getDamageProtection(serverLevel, defender, source);
+        }
+
+        boolean bypassResistance = source.is(DamageTypeTags.BYPASSES_RESISTANCE) || source.is(DamageTypeTags.BYPASSES_EFFECTS);
+        MobEffectInstance resistance = defender.getEffect(MobEffects.DAMAGE_RESISTANCE);
+        int resistanceAmplifier = resistance != null ? resistance.getAmplifier() : -1;
+
+        return applyPostArmorMitigation(damage, protectionFactor, resistanceAmplifier, bypassEnchantments, bypassResistance);
+    }
+
+    /**
+     * Pure calculation helper applying Protection enchantment reduction and Resistance effect reduction
+     * after armor absorption.
+     *
+     * @param postArmorDamage     Damage remaining after armor absorption.
+     * @param protectionFactor    Total enchantment damage protection factor.
+     * @param resistanceAmplifier Amplifier of {@link MobEffects#DAMAGE_RESISTANCE}, or {@code -1} if absent.
+     * @param bypassEnchantments  Whether the source bypasses enchantments.
+     * @param bypassResistance    Whether the source bypasses resistance.
+     * @return Final post-mitigation damage (>= 0).
+     */
+    public static float applyPostArmorMitigation(
+            float postArmorDamage,
+            float protectionFactor,
+            int resistanceAmplifier,
+            boolean bypassEnchantments,
+            boolean bypassResistance
+    ) {
+        float damage = Math.max(0.0f, postArmorDamage);
+        if (!bypassResistance && resistanceAmplifier >= 0) {
+            int remainingShare = Math.max(0, 25 - (resistanceAmplifier + 1) * 5);
+            damage = (damage * remainingShare) / 25.0f;
+        }
+        if (!bypassEnchantments && protectionFactor > 0.0f) {
+            damage = CombatRules.getDamageAfterMagicAbsorb(damage, protectionFactor);
+        }
+        return Math.max(0.0f, damage);
+    }
+
+    /**
+     * Updates the server-side defensive stance, firing {@code onDefenseStart} on entry
+     * and {@code onDefenseEnd} on normal exit. Transitions are idempotent.
+     *
+     * @param player    The server player entering or exiting defense.
+     * @param defending {@code true} to begin defending, {@code false} to stop defending.
+     */
+    public static void setDefendingServer(ServerPlayer player, boolean defending) {
+        if (player == null) {
+            return;
+        }
+        IsParryingData data = player.getData(ModDataAttachments.IS_PARRYING);
+        boolean wasDefending = data.getIsParrying();
+
+        if (defending) {
+            if (wasDefending || !player.isAlive() || player.hasEffect(ModMobEffects.STAGGER)) {
+                return;
+            }
+            data.setIsParrying(true);
+            data.setDefenseStartTick(player.level().getGameTime());
+            data.syncData(player);
+
+            SoundEffects.playParrySwingSound(player);
+            PlayerHelper.addSpeedModifier(player, player.getMainHandItem());
+
+            CombatEventDispatcher.dispatch(
+                    player, null, player.getMainHandItem(), null,
+                    CombatEventRegistry.DEFENSE, EventPhase.PRE,
+                    Map.of("player", player)
+            );
+        } else if (wasDefending) {
+            clearDefenseState(player, true);
+        }
+    }
+
+    /**
+     * Initiates or releases defense from the client side and synchronizes state to the server.
+     *
+     * @param ignoredWindow    Legacy duration parameter retained for caller compatibility.
+     * @param player           The client player.
+     * @param isDefensiveState {@code true} to enter defense, {@code false} to release.
+     */
+    public static void triggerDefensive(int ignoredWindow, Player player, boolean isDefensiveState) {
+        triggerDefensive(player, isDefensiveState);
+    }
+
+    /**
+     * Initiates or releases defense from the client side and synchronizes state to the server.
+     *
+     * @param player           The client player.
+     * @param isDefensiveState {@code true} to enter defense, {@code false} to release.
+     */
+    public static void triggerDefensive(Player player, boolean isDefensiveState) {
+        if (player == null) {
+            return;
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            setDefendingServer(serverPlayer, isDefensiveState);
+            return;
+        }
+
+        IsParryingData playerData = player.getData(ModDataAttachments.IS_PARRYING);
+        if (isDefensiveState) {
+            if (!canParry(player)) {
+                return;
+            }
+            playerData.setIsParrying(true);
+            playerData.setDefenseStartTick(player.level().getGameTime());
+            PacketDistributor.sendToServer(new C2S_PacketSetPlayerParry(playerData));
+        } else if (playerData.getIsParrying()) {
+            playerData.setIsParrying(false);
+            playerData.setDefenseStartTick(-1L);
+            PacketDistributor.sendToServer(new C2S_PacketSetPlayerParry(playerData));
+        }
+    }
+
+    /**
+     * Determines whether the player can initiate defense.
+     * Prevents defending while staggered, crouching, dodging, mounted, or inside an active attack hitbox.
+     *
+     * @param player The target player.
+     * @return {@code true} if eligible to defend.
+     */
+    public static boolean canParry(Player player) {
+        if (player == null) {
+            return false;
+        }
+        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        if (stances == null || stances.getOnParry(player) == null) {
+            return false;
+        }
+
+        if (PlayerHelper.isGrappling(player)) {
+            return false;
+        }
+        if (player.level().isClientSide() && CombatHelper.isInActiveHitbox(player)) {
+            return false;
+        }
+
+        return !player.isCrouching()
+                && !PlayerHelper.isDodging(player)
+                && !player.isPassenger()
+                && !PlayerHelper.isParrying(player)
+                && !PlayerHelper.isPointingAtInteractable(player)
+                && ItemHelper.isHoldingParryItem(player)
+                && !player.hasEffect(ModMobEffects.STAGGER)
+                && canDefendWithOffhandItem(player);
+    }
+
+    /**
+     * Cancels active defense state and synchronizes client/server appropriately.
+     *
+     * @param player The defending player.
+     */
+    public static void cancel(Player player) {
+        if (player == null) {
+            return;
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            setDefendingServer(serverPlayer, false);
+            return;
+        }
+
+        IsParryingData playerData = player.getData(ModDataAttachments.IS_PARRYING);
+        if (!playerData.getIsParrying()) {
+            return;
+        }
+        playerData.setIsParrying(false);
+        playerData.setDefenseStartTick(-1L);
+        PacketDistributor.sendToServer(new C2S_PacketSetPlayerParry(playerData));
+    }
+
+    private static void clearDefenseState(ServerPlayer player, boolean fireEndEvent) {
+        IsParryingData data = player.getData(ModDataAttachments.IS_PARRYING);
+        data.setIsParrying(false);
+        data.setDefenseStartTick(-1L);
+        data.syncData(player);
+
+        PlayerHelper.removeSpeedModifier(player);
+        PacketDistributor.sendToPlayer(player, new S2C_PacketClientCancelAnimation(player.getId(), PlayerAnimator.DEFENSE_LAYER));
+
+        if (fireEndEvent) {
+            CombatEventDispatcher.dispatch(
+                    player, null, player.getMainHandItem(), null,
+                    CombatEventRegistry.DEFENSE, EventPhase.POST,
+                    Map.of("player", player)
+            );
+        }
+    }
+
+    private static Map<String, Object> buildDefenseHitParams(
+            ServerPlayer defender,
+            @Nullable Entity attacker,
+            float rawDamage,
+            float mitigatedDamage,
+            int elapsedTicks,
+            boolean isProjectile
+    ) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("defender", defender);
+        if (attacker != null) {
+            params.put("attacker", attacker);
+        }
+        params.put("damage", (double) rawDamage);
+        params.put("mitigatedDamage", (double) mitigatedDamage);
+        params.put("defenseElapsedTicks", elapsedTicks);
+        params.put("isProjectile", isProjectile);
+        return params;
+    }
+
+    @Nullable
+    private static Entity resolveAttacker(DamageSource source) {
+        Entity causing = source.getEntity();
+        return causing != null ? causing : source.getDirectEntity();
+    }
+
+    private static int calculateGuardBreakStaggerDuration(Player player, float mitigatedDamage) {
+        return (int) Math.max(20.0f, (20.0f + mitigatedDamage) - PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE));
+    }
+
+    private static boolean canDefendWithOffhandItem(Player player) {
+        ItemStack offhand = player.getOffhandItem();
+
+        if (offhand.isEmpty()) {
+            return true;
+        }
+        if (offhand.getItem() instanceof ShieldItem || ItemHelper.isShield(offhand)) {
+            return false;
+        }
+        if (offhand.getItem() instanceof BlockItem) {
+            HitResult hit = player.pick(5.0d, 0.0f, false);
+            return hit == null || hit.getType() != HitResult.Type.BLOCK;
+        }
+
+        return overrideUsable(player);
+    }
+
+    private static boolean overrideUsable(Player player) {
+        if (ServerConfig.SHOULD_PARRY_OVERRIDE_USABLE_ITEMS.get()) {
+            return true;
+        }
+        return !(player.getOffhandItem().getUseDuration(player) > 0);
+    }
+}

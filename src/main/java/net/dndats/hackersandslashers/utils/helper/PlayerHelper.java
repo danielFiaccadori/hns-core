@@ -81,9 +81,21 @@ public class PlayerHelper {
     // Custom sounds
 
     public static void playSoundById(Entity entity, String soundId, float volume, float pitch) {
+        playSoundInternal(entity, soundId, volume, pitch, false);
+    }
+
+    /**
+     * Plays a sound strictly locally on the client without broadcasting to other players,
+     * used for script actions scoped with {@code for self}.
+     */
+    public static void playLocalSoundOnly(Entity entity, String soundId, float volume, float pitch) {
+        playSoundInternal(entity, soundId, volume, pitch, true);
+    }
+
+    private static void playSoundInternal(Entity entity, String soundId, float volume, float pitch, boolean clientLocalOnly) {
         if (entity == null || soundId == null || soundId.isEmpty()) return;
 
-        ResourceLocation soundLoc = ResourceLocation.tryParse(soundId);
+        ResourceLocation soundLoc = ResourceHelper.resolveSoundLocation(soundId);
         if (soundLoc == null) {
             return;
         }
@@ -100,9 +112,11 @@ public class PlayerHelper {
                     false
             );
 
-            PacketDistributor.sendToServer(new C2S_PacketPlaySoundById(soundId, volume, pitch));
+            if (!clientLocalOnly) {
+                PacketDistributor.sendToServer(new C2S_PacketPlaySoundById(soundLoc.toString(), volume, pitch));
+            }
 
-        } else {
+        } else if (!clientLocalOnly) {
             entity.level().playSound(
                     null,
                     entity.getX(), entity.getY(), entity.getZ(),
@@ -192,11 +206,11 @@ public class PlayerHelper {
     }
 
     public static boolean isParrying(Player player) {
-        return player.getData(ModDataAttachments.IS_PARRYING).getIsParrying();
+        return player != null && player.getData(ModDataAttachments.IS_PARRYING).getIsParrying();
     }
 
-    public static boolean isInParryWindow(Player player) {
-        return player.getData(ModDataAttachments.IS_PARRYING).isParryWindow();
+    public static long getDefenseStartTick(Player player) {
+        return player != null ? player.getData(ModDataAttachments.IS_PARRYING).getDefenseStartTick() : -1L;
     }
 
     public static boolean isGrappling(Player player) {

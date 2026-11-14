@@ -1,9 +1,11 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
+import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
@@ -11,17 +13,25 @@ import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
 import net.dndats.hackersandslashers.scripting.events.EventDomain;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
+import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,24 +45,40 @@ public class CombatEventDispatcher {
 
     /**
      * Dispatches a combat event across the weapon step actions and attached rune actions.
-     *
-     * @param player The player performing the action.
-     * @param target The target entity (may be null).
-     * @param weapon The active weapon item stack.
-     * @param step   The combo step definition (may be null).
-     * @param domain The combat domain of the event.
-     * @param phase  The lifecycle phase of the event.
      */
     public static void dispatch(Player player, Entity target, ItemStack weapon, WeaponComboStep step, EventDomain domain, EventPhase phase) {
+        dispatch(player, target, weapon, step, domain, phase, Collections.emptyMap());
+    }
+
+    /**
+     * Dispatches a combat event across the weapon step actions and attached rune actions,
+     * supplying explicit named event parameters to the script execution context.
+     *
+     * @param player      The player performing the action.
+     * @param target      The target entity (may be null).
+     * @param weapon      The active weapon item stack.
+     * @param step        The combo step definition (may be null).
+     * @param domain      The combat domain of the event.
+     * @param phase       The lifecycle phase of the event.
+     * @param eventParams Named event parameters exposed to procedural scripts and {@code at <param>} scopes.
+     */
+    public static void dispatch(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            WeaponComboStep step,
+            EventDomain domain,
+            EventPhase phase,
+            Map<String, Object> eventParams
+    ) {
         if (domain == null || phase == null) {
             return;
         }
 
-        ItemStack activeWeapon = (weapon != null && !weapon.isEmpty())
-                ? weapon
-                : (player != null ? player.getMainHandItem() : ItemStack.EMPTY);
+        ItemStack activeWeapon = resolveActiveWeapon(player, weapon);
 
-        CombatContext context = new CombatContext(player, target, activeWeapon, step);
+        Map<String, Object> mergedParams = buildEventParameters(player, target, step, eventParams);
+        CombatContext context = new CombatContext(player, target, null, activeWeapon, step, mergedParams);
 
         // 1. Resolve and execute legacy JSON actions
         Map<String, JsonObject> actions = resolveActions(player, step, activeWeapon, domain, phase);
@@ -66,14 +92,6 @@ public class CombatEventDispatcher {
 
     /**
      * Dispatches a lifecycle combat event on a standalone ScriptableObject (such as an Ability or UltimateAbility).
-     *
-     * @param player    The acting player.
-     * @param target    The target entity (may be null).
-     * @param weapon    The active weapon stack.
-     * @param object    The scriptable object containing event blocks or legacy actions.
-     * @param sourceKey Unique identification key for cadence tracking and context scoping.
-     * @param domain    The combat domain (e.g. ABILITY).
-     * @param phase     The event phase (PRE for cast, DURING for tick, POST for end).
      */
     public static void dispatchScriptableObject(
             Player player,
@@ -84,15 +102,30 @@ public class CombatEventDispatcher {
             EventDomain domain,
             EventPhase phase
     ) {
+        dispatchScriptableObject(player, target, weapon, object, sourceKey, domain, phase, Collections.emptyMap());
+    }
+
+    /**
+     * Dispatches a lifecycle combat event on a standalone ScriptableObject with explicit named event parameters.
+     */
+    public static void dispatchScriptableObject(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            ScriptableObject object,
+            String sourceKey,
+            EventDomain domain,
+            EventPhase phase,
+            Map<String, Object> eventParams
+    ) {
         if (object == null || domain == null || phase == null) {
             return;
         }
 
-        ItemStack activeWeapon = (weapon != null && !weapon.isEmpty())
-                ? weapon
-                : (player != null ? player.getMainHandItem() : ItemStack.EMPTY);
+        ItemStack activeWeapon = resolveActiveWeapon(player, weapon);
 
-        CombatContext context = new CombatContext(player, target, activeWeapon, null);
+        Map<String, Object> mergedParams = buildEventParameters(player, target, null, eventParams);
+        CombatContext context = new CombatContext(player, target, null, activeWeapon, null, mergedParams);
 
         // 1. Resolve and execute legacy JSON actions if present
         if (object.hasEvents() && !object.getEvents().isEmpty() && !object.hasEventBlocks()) {
@@ -134,6 +167,26 @@ public class CombatEventDispatcher {
             CombatContext context
     ) {
         if (player != null) {
+            for (ResolvedWeaponSource weaponSource : resolveEquippedWeaponObjects(player, weapon)) {
+                ScriptableObject owner = weaponSource.object();
+                if (owner.hasEventBlocks()) {
+                    executeMatchingBlocks(
+                            player,
+                            target,
+                            weapon,
+                            context,
+                            weaponSource.sourceKey(),
+                            owner.getEventBlocks(),
+                            owner.getStaticVariables(),
+                            owner.getInitialLocalVariables(),
+                            owner.getPersistentVariables().keySet(),
+                            domain,
+                            phase
+                    );
+                }
+                dispatchAttachedAbilities(player, target, weapon, context, weaponSource.sourceKey(), owner, domain, phase);
+            }
+
             PlayerRuneData data = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
             if (data != null) {
                 List<ItemStack> runes = data.getAllRunes();
@@ -253,6 +306,7 @@ public class CombatEventDispatcher {
                             player != null ? player.level() : (target != null ? target.level() : null),
                             combatContext,
                             sourceKey,
+                            combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
                             staticVars,
                             persistentVarNames
                     );
@@ -291,6 +345,14 @@ public class CombatEventDispatcher {
         }
 
         if (player != null) {
+            for (ResolvedWeaponSource weaponSource : resolveEquippedWeaponObjects(player, weapon)) {
+                ScriptableObject owner = weaponSource.object();
+                if (owner.hasEvents() && !owner.hasEventBlocks()) {
+                    collectMatchingActions(player, weaponSource.sourceKey(), owner.getEvents(), domain, phase, result);
+                }
+                collectAttachedAbilityActions(player, weaponSource.sourceKey(), owner, domain, phase, result);
+            }
+
             PlayerRuneData data = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
             if (data != null) {
                 List<ItemStack> runes = data.getAllRunes();
@@ -331,7 +393,7 @@ public class CombatEventDispatcher {
      * @param phase  The lifecycle phase.
      */
     public static void dispatch(Player player, Entity target, WeaponComboStep step, EventDomain domain, EventPhase phase) {
-        ItemStack weapon = player != null ? player.getMainHandItem() : ItemStack.EMPTY;
+        ItemStack weapon = player != null ? player.getMainHandItem() : null;
         dispatch(player, target, weapon, step, domain, phase);
     }
 
@@ -367,5 +429,74 @@ public class CombatEventDispatcher {
                 }
             }
         }
+    }
+
+    /**
+     * Builds the unified event parameter map exposed to both AST event scripts and legacy action executors.
+     * Caller-provided {@code extraParams} take precedence over default bindings (e.g. overriding {@code attacker}
+     * on defensive events).
+     */
+    private static Map<String, Object> buildEventParameters(
+            Player player,
+            Entity target,
+            WeaponComboStep step,
+            Map<String, Object> extraParams
+    ) {
+        Map<String, Object> params = new HashMap<>();
+        if (player != null) {
+            params.put("player", player);
+            params.put("attacker", player);
+        }
+        if (target != null) {
+            params.put("target", target);
+        }
+        if (step != null) {
+            params.put("step", step);
+        }
+        if (extraParams != null && !extraParams.isEmpty()) {
+            params.putAll(extraParams);
+        }
+        return params;
+    }
+
+    private static ItemStack resolveActiveWeapon(Player player, ItemStack weapon) {
+        if (weapon != null && !weapon.isEmpty()) {
+            return weapon;
+        }
+        return player != null ? player.getMainHandItem() : null;
+    }
+
+    private record ResolvedWeaponSource(String sourceKey, ScriptableObject object) {
+    }
+
+    private static List<ResolvedWeaponSource> resolveEquippedWeaponObjects(Player player, ItemStack weapon) {
+        if (player == null || weapon == null || weapon.isEmpty()) {
+            return Collections.emptyList();
+        }
+        CombatItem weaponItem = ItemHelper.resolveScriptStats(weapon, player);
+        if (weaponItem == null) {
+            return Collections.emptyList();
+        }
+
+        List<ResolvedWeaponSource> sources = new ArrayList<>(2);
+        Set<ScriptableObject> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        String itemKey = BuiltInRegistries.ITEM.getKey(weapon.getItem()).toString();
+
+        visited.add(weaponItem);
+        sources.add(new ResolvedWeaponSource("weapon_" + itemKey, weaponItem));
+
+        ResourceLocation styleId = FightStyleManager.getRedirectedStyle(player);
+        if (styleId == null && weaponItem.fightstyle != null && !weaponItem.fightstyle.isBlank()) {
+            styleId = weaponItem.fightstyle.contains(":")
+                    ? ResourceLocation.parse(weaponItem.fightstyle)
+                    : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, weaponItem.fightstyle);
+        }
+        if (styleId != null) {
+            FightStyle style = FightStyleLoader.INSTANCE.getStyle(styleId);
+            if (style != null && visited.add(style)) {
+                sources.add(new ResolvedWeaponSource("fightstyle_" + styleId, style));
+            }
+        }
+        return sources;
     }
 }

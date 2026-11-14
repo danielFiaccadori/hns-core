@@ -174,7 +174,7 @@ public class Animator {
     private static void startBlockingAnimation(Player player) {
         playAnimation(player, getParryAnimationString(player), 1, false);
         ClientTickScheduler.scheduleIf(() -> {
-            if (ModKeybinds.PARRY.isDown() && PlayerHelper.isParrying(player)) {
+            if (ModKeybinds.DEFENSE.isDown() && PlayerHelper.isParrying(player)) {
                 if (!isDefenseAnimationPlaying(player)) {
                     playAnimation(player, getParryAnimationString(player), 1, false);
                 }

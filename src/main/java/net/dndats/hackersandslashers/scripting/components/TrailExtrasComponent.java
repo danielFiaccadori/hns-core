@@ -11,14 +11,13 @@ import java.util.List;
 
 /**
  * Component holding optional visual extensions for a {@link TrailDefinition}
- * (thickness layers, impact/terrain/parry particles, UV mapping mode, and reference arc length).
+ * (thickness layers, impact/terrain particles, UV mapping mode, and reference arc length).
  */
 public class TrailExtrasComponent implements ScriptComponent {
 
     private final List<TrailLayer> thicknessLayers;
     private final List<TrailLayer> impactParticles;
     private final List<TrailLayer> terrainSliceParticles;
-    private final List<TrailLayer> parryParticles;
     private final TrailUvMode uvMode;
     private final Float referenceLength;
 
@@ -26,14 +25,12 @@ public class TrailExtrasComponent implements ScriptComponent {
             List<TrailLayer> thicknessLayers,
             List<TrailLayer> impactParticles,
             List<TrailLayer> terrainSliceParticles,
-            List<TrailLayer> parryParticles,
             TrailUvMode uvMode,
             Float referenceLength
     ) {
         this.thicknessLayers = thicknessLayers != null ? new ArrayList<>(thicknessLayers) : new ArrayList<>();
         this.impactParticles = impactParticles != null ? new ArrayList<>(impactParticles) : new ArrayList<>();
         this.terrainSliceParticles = terrainSliceParticles != null ? new ArrayList<>(terrainSliceParticles) : new ArrayList<>();
-        this.parryParticles = parryParticles != null ? new ArrayList<>(parryParticles) : new ArrayList<>();
         this.uvMode = uvMode != null ? uvMode : TrailUvMode.ARC_PROGRESS;
         this.referenceLength = referenceLength;
     }
@@ -55,10 +52,6 @@ public class TrailExtrasComponent implements ScriptComponent {
         return this.terrainSliceParticles;
     }
 
-    public List<TrailLayer> getParryParticles() {
-        return this.parryParticles;
-    }
-
     public TrailUvMode getUvMode() {
         return this.uvMode;
     }
@@ -77,7 +70,6 @@ public class TrailExtrasComponent implements ScriptComponent {
         List<TrailLayer> thicknessLayers = parseArrayLayers(rootJson, "thicknessLayers");
         List<TrailLayer> impactParticles = parseLayerList(rootJson, "impactParticle", "impactParticles");
         List<TrailLayer> terrainSliceParticles = parseLayerList(rootJson, "terrainSliceParticle", "terrainSliceParticles");
-        List<TrailLayer> parryParticles = parseLayerList(rootJson, "parryParticle", "parryParticles");
         TrailUvMode uvMode = rootJson.has("uvMode") && !rootJson.get("uvMode").isJsonNull()
                 ? TrailUvMode.fromString(rootJson.get("uvMode").getAsString())
                 : TrailUvMode.ARC_PROGRESS;
@@ -90,7 +82,7 @@ public class TrailExtrasComponent implements ScriptComponent {
         }
 
         return new TrailExtrasComponent(
-                thicknessLayers, impactParticles, terrainSliceParticles, parryParticles, uvMode, referenceLength
+                thicknessLayers, impactParticles, terrainSliceParticles, uvMode, referenceLength
         );
     }
 

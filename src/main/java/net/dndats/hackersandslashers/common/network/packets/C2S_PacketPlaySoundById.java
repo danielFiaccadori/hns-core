@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -36,7 +37,7 @@ public record C2S_PacketPlaySoundById(String soundId, float volume, float pitch)
                 Player player = context.player();
                 if (player != null && message.soundId() != null && !message.soundId().isEmpty()) {
 
-                    ResourceLocation soundLoc = ResourceLocation.tryParse(message.soundId());
+                    ResourceLocation soundLoc = ResourceHelper.resolveSoundLocation(message.soundId());
                     if (soundLoc != null) {
                         SoundEvent soundEvent = SoundEvent.createVariableRangeEvent(soundLoc);
 

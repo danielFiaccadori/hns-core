@@ -2,13 +2,14 @@ package net.dndats.hackersandslashers.scripting.ast;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
+import net.dndats.hackersandslashers.scripting.events.ActionAudience;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.TickScheduler;
+import net.minecraft.world.entity.Entity;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -37,9 +38,18 @@ public interface ScriptStatement {
     }
 
     /**
-     * Action call statement invoking native combat callbacks: actionName { param = expr }
+     * Action call statement invoking native combat callbacks: {@code actionName [for self|all] { param = expr }}.
      */
-    record ActionStatement(String actionName, Map<String, ScriptExpression> parameters) implements ScriptStatement {
+    record ActionStatement(
+            String actionName,
+            Map<String, ScriptExpression> parameters,
+            @Nullable ActionAudience audience
+    ) implements ScriptStatement {
+
+        public ActionStatement(String actionName, Map<String, ScriptExpression> parameters) {
+            this(actionName, parameters, null);
+        }
+
         @Override
         public void execute(ScriptExecutionContext context) {
             JsonObject paramsObj = new JsonObject();
@@ -61,13 +71,36 @@ public interface ScriptStatement {
                     paramsObj.addProperty(entry.getKey(), String.valueOf(val));
                 }
             }
+            if (this.audience != null && !paramsObj.has("audience")) {
+                paramsObj.addProperty("audience", this.audience.id());
+            }
             CombatContext combatCtx = context.toCombatContext();
             ActionExecutor.executeAction(combatCtx, this.actionName, paramsObj);
         }
     }
 
     /**
-     * Branch branch descriptor for 'else if' blocks.
+     * Target scope statement rebinding the active execution subject to a named event parameter:
+     * {@code at defender { ... }}.
+     */
+    record TargetScopeStatement(String targetParam, List<ScriptStatement> statements) implements ScriptStatement {
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            Entity resolved = context.resolveEntity(this.targetParam);
+            if (resolved == null) {
+                return;
+            }
+            ScriptExecutionContext scoped = context.withSubject(resolved);
+            if (this.statements != null) {
+                for (ScriptStatement stmt : this.statements) {
+                    stmt.execute(scoped);
+                }
+            }
+        }
+    }
+
+    /**
+     * Branch descriptor for 'else if' blocks.
      */
     record ElseIfBranch(ScriptExpression condition, List<ScriptStatement> statements) {}
 
@@ -204,4 +237,3 @@ public interface ScriptStatement {
         }
     }
 }
-

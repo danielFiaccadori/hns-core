@@ -1,4 +1,4 @@
-combat_item {
+﻿combat_item {
     setup {
         applyTo {
             byIdentifier = ["irons_spellbooks:pyrium_staff"]
@@ -13,7 +13,6 @@ combat_item {
         "hackersandslashers:critical_multiplier" = 1.3
     }
 
-    parryParticle = "hackersandslashers:trail_parry"
 
     handling {
         weight = 0.5

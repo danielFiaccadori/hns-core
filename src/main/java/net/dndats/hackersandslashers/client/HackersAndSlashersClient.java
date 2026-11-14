@@ -5,6 +5,8 @@ import net.dndats.hackersandslashers.client.entity.renderer.DummyVfxRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.RewardOrbRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.SweepingWaveRenderer;
 import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
+import net.dndats.hackersandslashers.client.scripting.ClientScriptActionBridgeImpl;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
@@ -60,6 +62,7 @@ public class HackersAndSlashersClient {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        ClientScriptActionBridge.Holder.register(new ClientScriptActionBridgeImpl());
         ModLoadingContext.get().registerExtensionPoint(IConfigScreenFactory.class, () ->
                 (modContainer, parent) -> new HnSConfigScreen(parent));
     }

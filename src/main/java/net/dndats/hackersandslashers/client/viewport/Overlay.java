@@ -9,7 +9,7 @@ import net.dndats.hackersandslashers.client.gui.EnergyBarPositionScreen;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.debug.DebugManager;
-import net.dndats.hackersandslashers.handlers.keybinds.ParryKeybindHandler;
+import net.dndats.hackersandslashers.handlers.keybinds.DefenseKeybindHandler;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;

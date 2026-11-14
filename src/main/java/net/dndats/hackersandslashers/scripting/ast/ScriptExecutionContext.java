@@ -12,25 +12,29 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Execution context carrying state, targets, weapon references, and variable scopes
- * during procedural script execution.
+ * Execution context carrying state, targets, weapon references, named event parameters,
+ * active scoped subject, and variable scopes during procedural script execution.
  * Integrates hybrid storage: transient in-memory on LivingEntity, persistent in ItemStack custom data.
  */
 public class ScriptExecutionContext {
 
     private final Player player;
     private final Entity target;
+    @Nullable
+    private final Entity subject;
     private final ItemStack weapon;
     private final Level level;
     private final CombatContext combatContext;
     private final String scope;
 
-    private final Map<String, Object> localVariables = new HashMap<>();
-    private final Map<String, Object> staticVariables = new HashMap<>();
+    private final Map<String, Object> localVariables;
+    private final Map<String, Object> eventParameters;
+    private final Map<String, Object> staticVariables;
     private final Set<String> persistentVarNames;
 
     public ScriptExecutionContext(
@@ -42,16 +46,9 @@ public class ScriptExecutionContext {
             @Nullable Map<String, Object> staticVariables,
             @Nullable Set<String> persistentVarNames
     ) {
-        this.player = player;
-        this.target = target;
-        this.weapon = weapon;
-        this.level = level != null ? level : (player != null ? player.level() : (target != null ? target.level() : null));
-        this.combatContext = combatContext;
-        this.scope = null;
-        if (staticVariables != null) {
-            this.staticVariables.putAll(staticVariables);
-        }
-        this.persistentVarNames = persistentVarNames != null ? persistentVarNames : Collections.emptySet();
+        this(player, target, null, weapon, level, combatContext, null,
+                new HashMap<>(), combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
+                staticVariables, persistentVarNames);
     }
 
     public ScriptExecutionContext(
@@ -64,12 +61,50 @@ public class ScriptExecutionContext {
             @Nullable Map<String, Object> staticVariables,
             @Nullable Set<String> persistentVarNames
     ) {
+        this(player, target, null, weapon, level, combatContext, scope,
+                new HashMap<>(), combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
+                staticVariables, persistentVarNames);
+    }
+
+    public ScriptExecutionContext(
+            @Nullable Player player,
+            @Nullable Entity target,
+            @Nullable ItemStack weapon,
+            @Nullable Level level,
+            @Nullable CombatContext combatContext,
+            @Nullable String scope,
+            @Nullable Map<String, Object> eventParameters,
+            @Nullable Map<String, Object> staticVariables,
+            @Nullable Set<String> persistentVarNames
+    ) {
+        this(player, target, combatContext != null ? combatContext.subject() : null,
+                weapon, level, combatContext, scope,
+                new HashMap<>(), eventParameters, staticVariables, persistentVarNames);
+    }
+
+    private ScriptExecutionContext(
+            @Nullable Player player,
+            @Nullable Entity target,
+            @Nullable Entity subject,
+            @Nullable ItemStack weapon,
+            @Nullable Level level,
+            @Nullable CombatContext combatContext,
+            @Nullable String scope,
+            Map<String, Object> sharedLocalVariables,
+            @Nullable Map<String, Object> eventParameters,
+            @Nullable Map<String, Object> staticVariables,
+            @Nullable Set<String> persistentVarNames
+    ) {
         this.player = player;
         this.target = target;
+        this.subject = subject;
         this.weapon = weapon;
         this.level = level != null ? level : (player != null ? player.level() : (target != null ? target.level() : null));
         this.combatContext = combatContext;
         this.scope = scope;
+        this.localVariables = sharedLocalVariables != null ? sharedLocalVariables : new HashMap<>();
+        this.eventParameters = eventParameters != null ? new HashMap<>(eventParameters) : Collections.emptyMap();
+        this.staticVariables = new HashMap<>();
         if (staticVariables != null) {
             this.staticVariables.putAll(staticVariables);
         }
@@ -87,8 +122,35 @@ public class ScriptExecutionContext {
                 combatContext != null ? combatContext.weapon() : null,
                 combatContext != null ? combatContext.level() : null,
                 combatContext,
+                null,
+                combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
                 Collections.emptyMap(),
                 Collections.emptySet()
+        );
+    }
+
+    /**
+     * Creates a scoped execution view that shares local/static state while rebinding the active target subject.
+     *
+     * @param newSubject Entity to target inside an {@code at <param> { ... }} block.
+     * @return Scoped execution context sharing the same variable maps.
+     */
+    public ScriptExecutionContext withSubject(@Nullable Entity newSubject) {
+        CombatContext scopedCombat = this.combatContext != null
+                ? this.combatContext.withSubject(newSubject)
+                : new CombatContext(this.player, this.target, newSubject, this.weapon, null, this.eventParameters);
+        return new ScriptExecutionContext(
+                this.player,
+                this.target,
+                newSubject,
+                this.weapon,
+                this.level,
+                scopedCombat,
+                this.scope,
+                this.localVariables,
+                this.eventParameters,
+                this.staticVariables,
+                this.persistentVarNames
         );
     }
 
@@ -98,6 +160,11 @@ public class ScriptExecutionContext {
 
     public Entity target() {
         return this.target;
+    }
+
+    @Nullable
+    public Entity subject() {
+        return this.subject;
     }
 
     public ItemStack weapon() {
@@ -113,16 +180,56 @@ public class ScriptExecutionContext {
         return this.scope;
     }
 
+    public Map<String, Object> eventParameters() {
+        return Collections.unmodifiableMap(this.eventParameters);
+    }
+
     public CombatContext toCombatContext() {
         if (this.combatContext != null) {
-            return this.combatContext;
+            return this.combatContext.subject() == this.subject
+                    ? this.combatContext
+                    : this.combatContext.withSubject(this.subject);
         }
-        return new CombatContext(this.player, this.target, this.weapon, null);
+        return new CombatContext(this.player, this.target, this.subject, this.weapon, null, this.eventParameters);
+    }
+
+    /**
+     * Resolves an entity reference from event parameters or built-in context roles.
+     *
+     * @param paramName Parameter identifier (e.g. {@code defender}, {@code attacker}, {@code breaker}, {@code player}, {@code target}, {@code self}).
+     * @return Resolved {@link Entity}, or {@code null} if absent or not an entity.
+     */
+    @Nullable
+    public Entity resolveEntity(@Nullable String paramName) {
+        if (paramName == null || paramName.isBlank()) {
+            return null;
+        }
+        String key = paramName.trim();
+        if ("self".equalsIgnoreCase(key) || "subject".equalsIgnoreCase(key)) {
+            return this.subject != null ? this.subject : this.player;
+        }
+        Object direct = this.eventParameters.get(key);
+        if (direct instanceof Entity entity) {
+            return entity;
+        }
+        String lower = key.toLowerCase(Locale.ROOT);
+        for (Map.Entry<String, Object> entry : this.eventParameters.entrySet()) {
+            if (entry.getKey().toLowerCase(Locale.ROOT).equals(lower) && entry.getValue() instanceof Entity entity) {
+                return entity;
+            }
+        }
+        if ("player".equals(lower)) {
+            return this.player;
+        }
+        if ("target".equals(lower)) {
+            return this.target;
+        }
+        return null;
     }
 
     /**
      * Resolves a variable by name.
-     * Order: local runtime scope -> transient LivingEntity cache -> ItemStack custom data -> static script constants.
+     * Order: local runtime scope -> event parameters -> transient LivingEntity cache -> ItemStack custom data -> static script constants.
      *
      * @param name The variable identifier.
      * @return The variable value, or null if unset.
@@ -138,7 +245,12 @@ public class ScriptExecutionContext {
             return this.localVariables.get(name);
         }
 
-        // 2. Transient entity cache (LivingEntity)
+        // 2. Named event parameters
+        if (this.eventParameters.containsKey(name)) {
+            return this.eventParameters.get(name);
+        }
+
+        // 3. Transient entity cache (LivingEntity)
         if (this.player != null) {
             PlayerScriptData data = this.player.getData(ModDataAttachments.PLAYER_SCRIPT_DATA);
             if (data.hasVariable(this.scope, name)) {
@@ -146,7 +258,7 @@ public class ScriptExecutionContext {
             }
         }
 
-        // 3. Persistent ItemStack custom data (if weapon is active)
+        // 4. Persistent ItemStack custom data (if weapon is active)
         if (this.weapon != null && !this.weapon.isEmpty()) {
             Object weaponVal = ItemStackScriptHelper.getPersistentVariable(this.weapon, name);
             if (weaponVal != null) {
@@ -154,7 +266,7 @@ public class ScriptExecutionContext {
             }
         }
 
-        // 4. Static script constants
+        // 5. Static script constants
         if (this.staticVariables.containsKey(name)) {
             return this.staticVariables.get(name);
         }

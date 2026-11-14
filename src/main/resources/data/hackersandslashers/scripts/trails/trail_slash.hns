@@ -10,11 +10,11 @@ trail {
                     "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
                 ]
                 easeMode = "fade"
-                durationMultiplier = 1.0
+                durationMultiplier = 0.7
                 blendMode = "translucent"
                 distortion {
                     type = "motion"
-                    intensity = 2.0
+                    intensity = 3.0
                 }
                 opacity = 0.1
                 color {
@@ -35,7 +35,7 @@ trail {
                     durationMultiplier = 1.0
                 }
                 easeMode = "fade"
-                durationMultiplier = 0.5
+                durationMultiplier = 0.3
                 blendMode = "core_glow"
                 opacity = 0.8
                 color {
@@ -109,36 +109,4 @@ trail {
             }
         }
     ]
-
-    parryParticle {
-        id = "parry"
-        textures = [
-            "hackersandslashers:textures/vfx/parry_impact.png"
-        ]
-        blendMode = "additive"
-        opacity = 1.0
-        durationMultiplier = 0.125
-        easeMode = "fadeAndGrow"
-        scaleMultiplier = [3.0, 0.5]
-        sparks {
-            texture = "hackersandslashers:textures/particle/attack_spark.png"
-            blendMode = "additive"
-            count = 16
-            speed = 0.8
-            spread = 0.75
-            gravity = 0.05
-            damping = 0.86
-            length = [0.8, 1.6]
-            width = [0.06, 0.09]
-            lifetime = [8, 14]
-            color {
-                colorModifier {
-                    type = "HSL"
-                    modifiers = [
-                        [1.0, 1.25, 0.8]
-                    ]
-                }
-            }
-        }
-    }
 }

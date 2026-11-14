@@ -47,7 +47,7 @@ import net.dndats.hackersandslashers.events.HnSWeaponGrappleAttackEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponPowerAttackEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponUltimateAttackEvent;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.defense.DefenseManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour.CombatParkourManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
@@ -149,7 +149,7 @@ public class ComboManager {
                 }
 
                 if (PlayerHelper.isParrying(ClientUtils.getClientPlayer())) {
-                    ParryManager.cancel(ClientUtils.getClientPlayer());
+                    DefenseManager.cancel(ClientUtils.getClientPlayer());
                     ClientUtils.getClientPlayer().stopUsingItem();
                     
                     state.isNextAttackPowerAttack = false;

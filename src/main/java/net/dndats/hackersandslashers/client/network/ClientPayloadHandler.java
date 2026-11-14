@@ -1,9 +1,13 @@
 package net.dndats.hackersandslashers.client.network;
 
+import net.dndats.hackersandslashers.client.assets.AssetCache;
+import net.dndats.hackersandslashers.client.assets.VirtualSoundReloader;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
+import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.dndats.hackersandslashers.common.network.packets.*;
 import net.minecraft.client.Minecraft;
@@ -25,6 +29,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 
 import java.lang.reflect.Type;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import com.google.gson.Gson;
@@ -61,7 +66,6 @@ import net.dndats.hackersandslashers.assets.particles.critical.type.providers.Cr
 import net.dndats.hackersandslashers.assets.particles.effects.stun.instance.StaggerIndicator;
 import net.dndats.hackersandslashers.assets.particles.effects.stun.providers.StaggerIndicatorProvider;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
@@ -69,10 +73,7 @@ import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
-import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Vector3f;
 import net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 
@@ -479,42 +480,8 @@ public class ClientPayloadHandler {
         if (level == null) return;
 
         Entity entity = level.getEntity(message.entityId());
-        if (entity instanceof LivingEntity living) {
-            if (living instanceof Player player) {
-                ParryHitManager.onParrySuccess(player, message.attackerId());
-            }
-
-            ItemStack weapon = living.getMainHandItem();
-            boolean isLeftHand = false;
-            if (weapon.isEmpty() && !living.getOffhandItem().isEmpty()) {
-                weapon = living.getOffhandItem();
-                isLeftHand = true;
-            }
-
-            // Used to spawn the particle everytime on the crosshair when the parry lands
-            Vector3f hitPos = new Vector3f((float) living.getX(), (float) living.getEyeY(), (float) living.getZ())
-                    .add(living.getViewVector(1.0f).toVector3f().mul(1.15f));
-
-            Vector3f moveDir = living.getViewVector(1.0f).toVector3f();
-            if (moveDir.lengthSquared() < 0.0001f) {
-                moveDir.set(0, 0, 1);
-            } else {
-                moveDir.normalize();
-            }
-
-            WeaponTrailOverride trailOverride = null;
-            CombatItem preset = ItemHelper.resolveScriptStats(weapon);
-            if (preset != null && preset.parryParticle != null) {
-                trailOverride = preset.parryParticle;
-            }
-            if (trailOverride == null || trailOverride.base_trail == null) {
-                trailOverride = new WeaponTrailOverride();
-                trailOverride.base_trail = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_parry");
-            }
-
-            int color = (weapon != null && !weapon.isEmpty()) ? WeaponAnalyzerCache.getAnalysis(weapon).color : 0xFFFFFF;
-
-            TrailSystem.spawnParryParticle(living, weapon, hitPos, moveDir, 1.5f, color, false, isLeftHand, trailOverride);
+        if (entity instanceof Player player) {
+            ParryHitManager.onParrySuccess(player, message.attackerId());
         }
     }
 
@@ -576,11 +543,65 @@ public class ClientPayloadHandler {
         }
     }
 
+    private static final Map<ResourceLocation, byte[]> STAGED_SOUNDS = new HashMap<>();
+    private static final Map<ResourceLocation, byte[]> STAGED_TEXTURES = new HashMap<>();
+
     public static void handle(S2C_PacketSyncAssets message) {
-        if (message != null) {
-            net.dndats.hackersandslashers.client.assets.AssetCache.INSTANCE.populate(message.sounds(), message.textures());
-            HackersAndSlashers.LOGGER.info("Synchronized {} dynamic sounds and {} dynamic textures to AssetCache",
-                    message.sounds().size(), message.textures().size());
+        if (message == null) {
+            return;
+        }
+        if (message.batchIndex() <= 0) {
+            STAGED_SOUNDS.clear();
+            STAGED_TEXTURES.clear();
+        }
+        if (message.sounds() != null) {
+            STAGED_SOUNDS.putAll(message.sounds());
+        }
+        if (message.textures() != null) {
+            STAGED_TEXTURES.putAll(message.textures());
+        }
+        if (message.batchIndex() >= Math.max(0, message.totalBatches() - 1)) {
+            int totalSounds = STAGED_SOUNDS.size();
+            int totalTextures = STAGED_TEXTURES.size();
+            AssetCache.INSTANCE.populate(STAGED_SOUNDS, STAGED_TEXTURES);
+            VirtualSoundReloader.refreshSounds();
+            STAGED_SOUNDS.clear();
+            STAGED_TEXTURES.clear();
+            HackersAndSlashers.LOGGER.info("Synchronized {} dynamic sounds and {} dynamic textures to AssetCache (batches: {})",
+                    totalSounds, totalTextures, message.totalBatches());
+        }
+    }
+
+    public static void handle(S2C_PacketSyncHnsScripts message) {
+        if (message == null || Minecraft.getInstance().isSingleplayer()) {
+            return;
+        }
+        try {
+            ScriptSyncHelper.SyncBundle bundle = ScriptSyncHelper.decompressBundle(message.compressedBundle());
+            ScriptSyncHelper.applySyncedBundle(bundle);
+            if (Minecraft.getInstance().player != null) {
+                RuneManager.refreshPlayerRuneAttributes(Minecraft.getInstance().player);
+            }
+            HackersAndSlashers.LOGGER.info("Synchronized HnS script bundles from server ({} categories)",
+                    bundle.categories != null ? bundle.categories.size() : 0);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Failed to apply synchronized HnS scripts", e);
+        }
+    }
+
+    public static void handle(S2C_PacketTriggerClientScriptAction message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || message == null || message.actionName() == null || message.actionName().isBlank()) {
+            return;
+        }
+        try {
+            JsonObject params = (message.paramsJson() != null && !message.paramsJson().isBlank())
+                    ? JsonParser.parseString(message.paramsJson()).getAsJsonObject()
+                    : new JsonObject();
+            ActionExecutor.executeAction(player, null, message.actionName(), params);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Failed to execute server-forwarded client script action {}: {}",
+                    message.actionName(), e.getMessage());
         }
     }
 }

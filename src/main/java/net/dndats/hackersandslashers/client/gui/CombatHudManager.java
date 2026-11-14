@@ -2,10 +2,10 @@ package net.dndats.hackersandslashers.client.gui;
 
 import com.mojang.blaze3d.platform.Window;
 import net.dndats.hackersandslashers.config.ClientConfig;
-import net.dndats.hackersandslashers.handlers.keybinds.ParryKeybindHandler;
+import net.dndats.hackersandslashers.handlers.keybinds.DefenseKeybindHandler;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.defense.parry.ParryManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.defense.DefenseManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
@@ -85,8 +85,8 @@ public class CombatHudManager {
         }
 
         // 2. Resolve Parry Cooldown
-        int curParryCd = ParryKeybindHandler.getCurrentParryCooldown();
-        int maxParryCd = ParryManager.getCooldown(player, mainHand);
+        int curParryCd = DefenseKeybindHandler.getCurrentParryCooldown();
+        int maxParryCd = DefenseManager.getCooldown(player, mainHand);
         float parryProgress = maxParryCd <= 0 ? 1.0f : Math.clamp((float) curParryCd / maxParryCd, 0.0f, 1.0f);
 
         // 3. Resolve Ultimate

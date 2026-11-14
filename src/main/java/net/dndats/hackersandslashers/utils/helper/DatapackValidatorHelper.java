@@ -69,14 +69,6 @@ public class DatapackValidatorHelper {
                     validateComboSteps(presetId, actionName, "dualHanded", actionData.dualHanded, trailRegistry);
                 }
             }
-
-            if (preset.parryParticle != null && preset.parryParticle.base_trail != null && trailRegistry.isPresent()) {
-                if (!trailRegistry.get().containsKey(preset.parryParticle.base_trail)) {
-                    FancyLogger.recordDatapackWarn("PRESET", presetId.toString(),
-                            "Referenced parry trail '" + preset.parryParticle.base_trail + "' is not registered.",
-                            "Check trail definition in data/<namespace>/trail_definitions/.");
-                }
-            }
         }
     }
 

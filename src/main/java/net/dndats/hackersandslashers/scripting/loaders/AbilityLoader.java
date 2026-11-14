@@ -49,7 +49,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
     /**
      * Preloads built-in base ability scripts from mod resources to guarantee availability prior to world load.
      */
-    private void loadBuiltinFallbackAbilities() {
+    public void loadBuiltinFallbackAbilities() {
         preloadBuiltinEntry("ignition_strike", "ignition_strike");
         preloadBuiltinEntry("double_strike", "double_strike");
     }
@@ -174,7 +174,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
         HackersAndSlashers.LOGGER.info("Loaded {} abilities from datapacks", this.abilities.size());
     }
 
-    private static Ability createAbility(JsonObject jsonObj, ParsedHnsScript parsed, ResourceLocation fallbackId) {
+    public static Ability createAbility(JsonObject jsonObj, ParsedHnsScript parsed, ResourceLocation fallbackId) {
         String rootType = resolveFactoryType(jsonObj, parsed);
         Function<JsonObject, Ability> factory = ABILITY_FACTORIES.get(rootType);
         if (factory == null) {

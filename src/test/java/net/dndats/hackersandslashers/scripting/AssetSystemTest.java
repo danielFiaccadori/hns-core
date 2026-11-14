@@ -5,23 +5,40 @@ import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.client.assets.AssetCache;
 import net.dndats.hackersandslashers.client.assets.VirtualPackResources;
 import net.dndats.hackersandslashers.scripting.loaders.AssetLoader;
+import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.resources.IoSupplier;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.profiling.InactiveProfiler;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Base64;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 public class AssetSystemTest {
 
@@ -157,5 +174,137 @@ public class AssetSystemTest {
 
         loader.registerTexture(texId, texBytes);
         Assertions.assertArrayEquals(texBytes, loader.getTexture(texId));
+    }
+
+    @Test
+    @DisplayName("Verify that .ogg sounds placed in arbitrary datapack subfolders are discovered and resolvable")
+    public void testArbitraryFolderSoundDiscoveryAndResolution() throws Exception {
+        byte[] katanaOgg = "KATANA_OGG_BYTES".getBytes(StandardCharsets.UTF_8);
+        ResourceLocation datapackAudioFile = ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate.ogg");
+
+        PackLocationInfo info = new PackLocationInfo("mock_pack", Component.literal("Mock"), PackSource.BUILT_IN, Optional.empty());
+        VirtualPackResources mockSource = new VirtualPackResources(info);
+        Resource mockResource = new Resource(mockSource, () -> new ByteArrayInputStream(katanaOgg));
+
+        ResourceManager stubManager = new ResourceManager() {
+            @Override
+            public Set<String> getNamespaces() {
+                return Set.of("hackersandslashers");
+            }
+
+            @Override
+            public List<Resource> getResourceStack(ResourceLocation location) {
+                return Collections.emptyList();
+            }
+
+            @Override
+            public Map<ResourceLocation, Resource> listResources(String path, Predicate<ResourceLocation> filter) {
+                if ("ultimates".equals(path) && filter.test(datapackAudioFile)) {
+                    return Map.of(datapackAudioFile, mockResource);
+                }
+                return Collections.emptyMap();
+            }
+
+            @Override
+            public Map<ResourceLocation, List<Resource>> listResourceStacks(String path, Predicate<ResourceLocation> filter) {
+                return Collections.emptyMap();
+            }
+
+            @Override
+            public Stream<PackResources> listPacks() {
+                return Stream.empty();
+            }
+
+            @Override
+            public Optional<Resource> getResource(ResourceLocation location) {
+                return Optional.empty();
+            }
+        };
+
+        // 1. Scan via AssetLoader.prepare -> apply
+        TestableAssetLoader testableLoader = new TestableAssetLoader();
+        testableLoader.runReload(stubManager);
+
+        Assertions.assertArrayEquals(katanaOgg, testableLoader.getSound(ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate")));
+        Assertions.assertArrayEquals(katanaOgg, testableLoader.getSound(ResourceLocation.parse("hackersandslashers:katana_ultimate")));
+
+        // 2. Populate client AssetCache and verify synthetic sounds.json + VirtualPackResources lookup
+        AssetCache.INSTANCE.populate(testableLoader.getSoundAssets(), testableLoader.getTextureAssets());
+        byte[] soundsJsonBytes = AssetCache.INSTANCE.getSyntheticSoundsJson("hackersandslashers");
+        Assertions.assertNotNull(soundsJsonBytes);
+
+        JsonObject json = JsonParser.parseString(new String(soundsJsonBytes, StandardCharsets.UTF_8)).getAsJsonObject();
+        Assertions.assertTrue(json.has("katana_ultimate"));
+        Assertions.assertTrue(json.has("ultimates/katana_ultimate"));
+        Assertions.assertEquals(
+                "hackersandslashers:sounds/ultimates/katana_ultimate",
+                json.getAsJsonObject("katana_ultimate").getAsJsonArray("sounds").get(0).getAsString()
+        );
+
+        // 3. Verify nested Sound.SOUND_LISTER path resolution ("sounds/sounds/<path>.ogg")
+        VirtualPackResources pack = new VirtualPackResources(info);
+        Assertions.assertNotNull(pack.getResource(PackType.CLIENT_RESOURCES,
+                ResourceLocation.parse("hackersandslashers:sounds/sounds/ultimates/katana_ultimate.ogg")));
+
+        Map<ResourceLocation, Integer> listedPaths = new HashMap<>();
+        pack.listResources(PackType.CLIENT_RESOURCES, "hackersandslashers", "sounds", (loc, sup) -> listedPaths.put(loc, 1));
+        Assertions.assertTrue(listedPaths.containsKey(ResourceLocation.parse("hackersandslashers:sounds/ultimates/katana_ultimate.ogg")));
+        Assertions.assertTrue(listedPaths.containsKey(ResourceLocation.parse("hackersandslashers:sounds/sounds/ultimates/katana_ultimate.ogg")));
+
+        // 4. Verify ResourceHelper sound location path normalization
+        Assertions.assertEquals(
+                ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate"),
+                ResourceHelper.resolveSoundLocation("data/hackersandslashers/ultimates/katana_ultimate.ogg")
+        );
+        Assertions.assertEquals(
+                ResourceLocation.parse("hackersandslashers:katana_ultimate"),
+                ResourceHelper.resolveSoundLocation("hackersandslashers:katana_ultimate")
+        );
+        Assertions.assertEquals(
+                ResourceLocation.parse("minecraft:entity.player.attack.strong"),
+                ResourceHelper.resolveSoundLocation("entity.player.attack.strong")
+        );
+    }
+
+    @Test
+    @DisplayName("Verify real PathPackResources & MultiPackResourceManager discover katana_ultimate assets and arbitrary subfolders without Invalid path errors")
+    public void testRealPathPackResourcesDiscovery(@TempDir Path tempPackRoot) throws Exception {
+        byte[] customFx = "CUSTOM_FX_OGG".getBytes(StandardCharsets.UTF_8);
+        byte[] rootBeep = "ROOT_BEEP_OGG".getBytes(StandardCharsets.UTF_8);
+
+        Path customFolderFile = tempPackRoot.resolve("data/customns/arbitrary_fx/boom.ogg");
+        Files.createDirectories(customFolderFile.getParent());
+        Files.write(customFolderFile, customFx);
+
+        Path rootFile = tempPackRoot.resolve("data/customns/root_beep.ogg");
+        Files.write(rootFile, rootBeep);
+
+        PackLocationInfo modInfo = new PackLocationInfo("mod_resources", Component.literal("Mod"), PackSource.BUILT_IN, Optional.empty());
+        PackLocationInfo tempInfo = new PackLocationInfo("temp_datapack", Component.literal("Temp"), PackSource.WORLD, Optional.empty());
+
+        try (PathPackResources modPack = new PathPackResources(modInfo, Paths.get("src/main/resources"));
+             PathPackResources tempPack = new PathPackResources(tempInfo, tempPackRoot);
+             MultiPackResourceManager resourceManager = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(modPack, tempPack))) {
+
+            TestableAssetLoader testableLoader = new TestableAssetLoader();
+            testableLoader.runReload(resourceManager);
+
+            // Real mod asset in data/hackersandslashers/ultimates/
+            Assertions.assertNotNull(testableLoader.getSound(ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate")));
+            Assertions.assertNotNull(testableLoader.getSound(ResourceLocation.parse("hackersandslashers:katana_ultimate")));
+            Assertions.assertNotNull(testableLoader.getTexture(ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate")));
+
+            // Arbitrary non-standard subfolder & datapack root file
+            Assertions.assertArrayEquals(customFx, testableLoader.getSound(ResourceLocation.parse("customns:arbitrary_fx/boom")));
+            Assertions.assertArrayEquals(customFx, testableLoader.getSound(ResourceLocation.parse("customns:boom")));
+            Assertions.assertArrayEquals(rootBeep, testableLoader.getSound(ResourceLocation.parse("customns:root_beep")));
+        }
+    }
+
+    private static class TestableAssetLoader extends AssetLoader {
+        void runReload(ResourceManager resourceManager) {
+            PreparedAssets prepared = prepare(resourceManager, InactiveProfiler.INSTANCE);
+            apply(prepared, resourceManager, InactiveProfiler.INSTANCE);
+        }
     }
 }

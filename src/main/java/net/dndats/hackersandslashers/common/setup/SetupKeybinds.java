@@ -15,7 +15,7 @@ public class SetupKeybinds {
 
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
-        event.register(ModKeybinds.PARRY);
+        event.register(ModKeybinds.DEFENSE);
         event.register(ModKeybinds.ROLL);
         event.register(ModKeybinds.DASH);
         event.register(ModKeybinds.ULTIMATE);

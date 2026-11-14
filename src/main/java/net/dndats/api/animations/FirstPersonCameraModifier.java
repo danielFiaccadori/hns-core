@@ -81,6 +81,33 @@ public class FirstPersonCameraModifier extends AbstractModifier {
     private float smoothStrafe = 0.0f;
 
     /**
+     * Clears transient smoothing and camera delta history so starting a fresh animation
+     * (such as entering defense) does not inherit stale angular velocity from prior states.
+     */
+    public void reset() {
+        smoothYawDiffRad = 0.0f;
+        smoothPitchRad = 0.0f;
+        prevSmoothYawDiffRad = 0.0f;
+        prevSmoothPitchRad = 0.0f;
+        smoothCrouchOffset = 0.0f;
+        prevSmoothCrouchOffset = 0.0f;
+        targetPushbackBack = 0.0f;
+        targetPushbackInward = 0.0f;
+        smoothPushbackBack = 0.0f;
+        smoothPushbackInward = 0.0f;
+        prevSmoothPushbackBack = 0.0f;
+        prevSmoothPushbackInward = 0.0f;
+        lastTickCount = -1;
+        lastPartialTick = -1.0f;
+        lastCamYaw = 0.0f;
+        lastCamPitch = 0.0f;
+        hasInitializedCam = false;
+        smoothVelocityYaw = 0.0f;
+        smoothVelocityPitch = 0.0f;
+        smoothStrafe = 0.0f;
+    }
+
+    /**
      * Volumetric cross-raycast in front and to the side of the player:
      * - Resolves frontal obstacles even when looking up/down (Image 1 fix)
      * - Resolves side obstacles when walking past walls/pillars (Image 2 fix)

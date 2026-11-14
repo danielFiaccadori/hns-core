@@ -9,8 +9,8 @@ public class ModKeybinds {
      * This class creates the instances of keybinds
      */
 
-    public static final KeyMapping PARRY = new KeyMapping(
-            "key.hackersandslashers.parry",
+    public static final KeyMapping DEFENSE = new KeyMapping(
+            "key.hackersandslashers.defense",
             InputConstants.Type.MOUSE,
             InputConstants.MOUSE_BUTTON_RIGHT,
             "key.categories.hackersandslashers"

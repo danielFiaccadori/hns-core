@@ -12,8 +12,8 @@ public class WeaponTrail extends TrailDefinition {
 
     public WeaponTrail(List<TrailLayer> layers, List<TrailLayer> thicknessLayers,
                        List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles,
-                       List<TrailLayer> parryParticles, TrailUvMode uvMode, Float referenceLength) {
-        super(layers, thicknessLayers, impactParticles, terrainSliceParticles, parryParticles, uvMode, referenceLength);
+                       TrailUvMode uvMode, Float referenceLength) {
+        super(layers, thicknessLayers, impactParticles, terrainSliceParticles, uvMode, referenceLength);
     }
 }
 

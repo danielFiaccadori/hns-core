@@ -2,12 +2,34 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.FilePackResources;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.VanillaPackResources;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Base64;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * Common utility helper for resolving relative resource paths, detecting and cleaning
@@ -34,7 +56,7 @@ public class ResourceHelper {
         }
 
         String lower = trimmed.toLowerCase();
-        if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".json")) {
+        if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".json") || lower.endsWith(".ogg")) {
             return false;
         }
 
@@ -197,5 +219,374 @@ public class ResourceHelper {
             return Base64.getEncoder().encodeToString(bytes);
         }
         return null;
+    }
+
+    /**
+     * Resolves a sound identifier string into a SoundEvent ResourceLocation, supporting
+     * datapack paths (e.g. "data/modid/folder/sound.ogg") as well as canonical IDs
+     * (e.g. "modid:sound" or "modid:folder/sound").
+     *
+     * @param soundId Raw sound identifier or datapack path.
+     * @return Resolved ResourceLocation or null if invalid.
+     */
+    public static ResourceLocation resolveSoundLocation(String soundId) {
+        if (soundId == null || soundId.isBlank()) {
+            return null;
+        }
+        String trimmed = soundId.trim().replace('\\', '/');
+        if (trimmed.startsWith("data/") || trimmed.startsWith("assets/")) {
+            ResourceLocation resolved = resolvePath(null, trimmed);
+            if (resolved == null) {
+                return null;
+            }
+            String normalized = normalizeAssetPath(resolved.getPath(), ".ogg", "sounds/");
+            return ResourceLocation.tryBuild(resolved.getNamespace(), normalized);
+        }
+        if (trimmed.endsWith(".ogg")) {
+            trimmed = trimmed.substring(0, trimmed.length() - ".ogg".length());
+        }
+        return ResourceLocation.tryParse(trimmed);
+    }
+
+    /**
+     * Normalizes a raw asset path by stripping an optional trailing extension and any leading folder prefixes.
+     *
+     * @param path      Raw resource path.
+     * @param extension File extension to strip (e.g. ".ogg" or ".png").
+     * @param prefixes  Leading directory prefixes to strip repeatedly (e.g. "assets/sounds/", "assets/", "sounds/").
+     * @return Normalized canonical path.
+     */
+    public static String normalizeAssetPath(String path, String extension, String... prefixes) {
+        if (path == null) {
+            return "";
+        }
+        String normalized = path;
+        boolean stripped;
+        do {
+            stripped = false;
+            for (String prefix : prefixes) {
+                if (normalized.startsWith(prefix)) {
+                    normalized = normalized.substring(prefix.length());
+                    stripped = true;
+                    break;
+                }
+            }
+        } while (stripped);
+
+        if (extension != null && !extension.isEmpty() && normalized.endsWith(extension)) {
+            normalized = normalized.substring(0, normalized.length() - extension.length());
+        }
+        return normalized;
+    }
+
+    /**
+     * Extracts the simple filename without parent directories or extension from an asset path.
+     *
+     * @param normalizedPath Canonical asset path (extension already stripped).
+     * @return Simple name if the path contains a subdirectory, otherwise the input itself.
+     */
+    public static String extractSimpleAssetName(String normalizedPath) {
+        if (normalizedPath == null) {
+            return "";
+        }
+        int lastSlash = normalizedPath.lastIndexOf('/');
+        if (lastSlash >= 0 && lastSlash + 1 < normalizedPath.length()) {
+            return normalizedPath.substring(lastSlash + 1);
+        }
+        return normalizedPath;
+    }
+
+    /**
+     * Resolves asset bytes from a ResourceLocation-keyed map using direct match, extension/prefix
+     * stripping (handling nested prefixes such as "sounds/sounds/"), and same-namespace simple-name fallback.
+     *
+     * @param cache     Map of canonical ResourceLocation keys to raw bytes.
+     * @param location  Requested resource location.
+     * @param prefix    Directory prefix associated with this asset type (e.g. "sounds/" or "textures/").
+     * @param extension File extension associated with this asset type (e.g. ".ogg" or ".png").
+     * @return Asset byte array or null if not found.
+     */
+    public static byte[] lookupAssetBytes(Map<ResourceLocation, byte[]> cache,
+                                          ResourceLocation location,
+                                          String prefix,
+                                          String extension) {
+        if (cache == null || location == null) {
+            return null;
+        }
+
+        byte[] direct = cache.get(location);
+        if (direct != null) {
+            return direct;
+        }
+
+        String namespace = location.getNamespace();
+        String candidate = location.getPath();
+        if (extension != null && candidate.endsWith(extension)) {
+            candidate = candidate.substring(0, candidate.length() - extension.length());
+            byte[] withoutExt = cache.get(ResourceLocation.fromNamespaceAndPath(namespace, candidate));
+            if (withoutExt != null) {
+                return withoutExt;
+            }
+        }
+
+        // Repeatedly strip prefix (e.g. "sounds/sounds/<name>" -> "sounds/<name>" -> "<name>")
+        String stripped = candidate;
+        while (prefix != null && !prefix.isEmpty() && stripped.startsWith(prefix)) {
+            stripped = stripped.substring(prefix.length());
+            byte[] match = cache.get(ResourceLocation.fromNamespaceAndPath(namespace, stripped));
+            if (match != null) {
+                return match;
+            }
+            byte[] prefixedMatch = cache.get(ResourceLocation.fromNamespaceAndPath(namespace, prefix + stripped));
+            if (prefixedMatch != null) {
+                return prefixedMatch;
+            }
+        }
+
+        // Same-namespace simple filename fallback (e.g. "ns:katana_ultimate" -> "ns:ultimates/katana_ultimate")
+        if (!stripped.contains("/")) {
+            for (Map.Entry<ResourceLocation, byte[]> entry : cache.entrySet()) {
+                ResourceLocation key = entry.getKey();
+                if (!key.getNamespace().equals(namespace)) {
+                    continue;
+                }
+                String keyNormalized = normalizeAssetPath(key.getPath(), extension, prefix);
+                if (extractSimpleAssetName(keyNormalized).equals(stripped)) {
+                    return entry.getValue();
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static final List<String> DEFAULT_DATAPACK_SCAN_DIRS = List.of(
+            "assets", "sounds", "textures", "audio",
+            "ultimates", "ultimate", "abilities", "ability",
+            "basic_abilities", "passive_abilities", "augments",
+            "combat_items", "fightstyles", "moves", "trails", "envelopments",
+            "mob_modifiers", "scripting", "scripts", "vfx", "icons"
+    );
+
+    /**
+     * Lists resources across all datapack directories without invoking {@code ResourceManager.listResources("", ...)},
+     * which vanilla {@code PathPackResources}/{@code VanillaPackResources} reject via {@code FileUtil.decomposePath("")}.
+     * Discovers top-level directories and root files dynamically from all loaded packs, then delegates to
+     * {@link ResourceManager#listResources(String, Predicate)}.
+     *
+     * @param resourceManager Active server ResourceManager.
+     * @param filter          Predicate matching target resource locations.
+     * @return Aggregated map of discovered ResourceLocations to Resources.
+     */
+    public static Map<ResourceLocation, Resource> listResourcesAcrossAllFolders(
+            ResourceManager resourceManager,
+            Predicate<ResourceLocation> filter
+    ) {
+        Map<ResourceLocation, Resource> collected = new LinkedHashMap<>();
+        if (resourceManager == null || filter == null) {
+            return collected;
+        }
+
+        Set<String> directories = new LinkedHashSet<>(DEFAULT_DATAPACK_SCAN_DIRS);
+        Set<ResourceLocation> rootCandidateFiles = new LinkedHashSet<>();
+
+        Set<PackResources> visitedPacks = Collections.newSetFromMap(new IdentityHashMap<>());
+        try (Stream<PackResources> packStream = resourceManager.listPacks()) {
+            packStream.forEach(pack -> collectTopLevelEntries(pack, filter, directories, rootCandidateFiles, visitedPacks));
+        }
+
+        for (String dir : directories) {
+            if (isValidDirectorySegment(dir)) {
+                collected.putAll(resourceManager.listResources(dir, filter));
+            }
+        }
+
+        for (ResourceLocation rootLoc : rootCandidateFiles) {
+            if (!collected.containsKey(rootLoc)) {
+                resourceManager.getResource(rootLoc).ifPresent(res -> collected.put(rootLoc, res));
+            }
+        }
+
+        return collected;
+    }
+
+    private static void collectTopLevelEntries(
+            PackResources pack,
+            Predicate<ResourceLocation> filter,
+            Set<String> directories,
+            Set<ResourceLocation> rootCandidateFiles,
+            Set<PackResources> visitedPacks
+    ) {
+        if (pack == null || !visitedPacks.add(pack)) {
+            return;
+        }
+
+        if (pack instanceof PathPackResources pathPack) {
+            Path root = readFieldValue(pathPack, PathPackResources.class, "root", Path.class);
+            if (root != null) {
+                scanNioRoot(root, pack.getNamespaces(PackType.SERVER_DATA), filter, directories, rootCandidateFiles);
+            }
+            return;
+        }
+
+        if (pack instanceof VanillaPackResources vanillaPack) {
+            @SuppressWarnings("unchecked")
+            Map<PackType, List<Path>> pathsMap = readFieldValue(vanillaPack, VanillaPackResources.class, "pathsForType", Map.class);
+            if (pathsMap != null) {
+                List<Path> serverPaths = pathsMap.get(PackType.SERVER_DATA);
+                if (serverPaths != null) {
+                    for (Path serverPath : serverPaths) {
+                        scanDataFolderDirectories(serverPath, vanillaPack.getNamespaces(PackType.SERVER_DATA), filter, directories, rootCandidateFiles);
+                    }
+                }
+            }
+            return;
+        }
+
+        if (pack instanceof FilePackResources filePack) {
+            scanZipPack(filePack, filter, directories, rootCandidateFiles);
+            return;
+        }
+
+        // Unwrap composite or delegating packs (e.g. CompositePackResources, NeoForge DelegatingPackResources)
+        for (Class<?> clazz = pack.getClass(); clazz != null && clazz != Object.class; clazz = clazz.getSuperclass()) {
+            for (Field field : clazz.getDeclaredFields()) {
+                try {
+                    field.setAccessible(true);
+                    Object value = field.get(pack);
+                    if (value instanceof PackResources childPack) {
+                        collectTopLevelEntries(childPack, filter, directories, rootCandidateFiles, visitedPacks);
+                    } else if (value instanceof Collection<?> collection) {
+                        for (Object element : collection) {
+                            if (element instanceof PackResources childPack) {
+                                collectTopLevelEntries(childPack, filter, directories, rootCandidateFiles, visitedPacks);
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private static void scanNioRoot(
+            Path root,
+            Set<String> namespaces,
+            Predicate<ResourceLocation> filter,
+            Set<String> directories,
+            Set<ResourceLocation> rootCandidateFiles
+    ) {
+        Path dataDir = root.resolve(PackType.SERVER_DATA.getDirectory());
+        scanDataFolderDirectories(dataDir, namespaces, filter, directories, rootCandidateFiles);
+    }
+
+    private static void scanDataFolderDirectories(
+            Path dataDir,
+            Set<String> namespaces,
+            Predicate<ResourceLocation> filter,
+            Set<String> directories,
+            Set<ResourceLocation> rootCandidateFiles
+    ) {
+        if (dataDir == null || !Files.isDirectory(dataDir) || namespaces == null) {
+            return;
+        }
+
+        for (String namespace : namespaces) {
+            Path nsDir = dataDir.resolve(namespace);
+            if (!Files.isDirectory(nsDir)) {
+                continue;
+            }
+            try (Stream<Path> children = Files.list(nsDir)) {
+                children.forEach(child -> {
+                    String name = child.getFileName().toString();
+                    if (Files.isDirectory(child)) {
+                        if (isValidDirectorySegment(name)) {
+                            directories.add(name);
+                        }
+                    } else if (Files.isRegularFile(child)) {
+                        ResourceLocation loc = ResourceLocation.tryBuild(namespace, name);
+                        if (loc != null && filter.test(loc)) {
+                            rootCandidateFiles.add(loc);
+                        }
+                    }
+                });
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private static void scanZipPack(
+            FilePackResources filePack,
+            Predicate<ResourceLocation> filter,
+            Set<String> directories,
+            Set<ResourceLocation> rootCandidateFiles
+    ) {
+        try {
+            Object zipAccess = readFieldValue(filePack, FilePackResources.class, "zipFileAccess", Object.class);
+            if (zipAccess == null) {
+                return;
+            }
+            Method getZipMethod = zipAccess.getClass().getDeclaredMethod("getOrCreateZipFile");
+            getZipMethod.setAccessible(true);
+            ZipFile zipFile = (ZipFile) getZipMethod.invoke(zipAccess);
+            if (zipFile == null) {
+                return;
+            }
+
+            String prefix = readFieldValue(filePack, FilePackResources.class, "prefix", String.class);
+            String basePrefix = (prefix == null || prefix.isEmpty()) ? "data/" : (prefix.endsWith("/") ? prefix + "data/" : prefix + "/data/");
+
+            Enumeration<? extends ZipEntry> entries = zipFile.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                String entryName = entry.getName();
+                if (!entryName.startsWith(basePrefix)) {
+                    continue;
+                }
+                String afterData = entryName.substring(basePrefix.length());
+                int nsSlash = afterData.indexOf('/');
+                if (nsSlash <= 0) {
+                    continue;
+                }
+                String namespace = afterData.substring(0, nsSlash);
+                String remainder = afterData.substring(nsSlash + 1);
+                if (remainder.isEmpty()) {
+                    continue;
+                }
+                int dirSlash = remainder.indexOf('/');
+                if (dirSlash > 0) {
+                    String topDir = remainder.substring(0, dirSlash);
+                    if (isValidDirectorySegment(topDir)) {
+                        directories.add(topDir);
+                    }
+                } else if (!entry.isDirectory()) {
+                    ResourceLocation loc = ResourceLocation.tryBuild(namespace, remainder);
+                    if (loc != null && filter.test(loc)) {
+                        rootCandidateFiles.add(loc);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static <T> T readFieldValue(Object target, Class<?> owner, String fieldName, Class<T> expectedType) {
+        try {
+            Field field = owner.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            Object val = field.get(target);
+            return expectedType.isInstance(val) ? expectedType.cast(val) : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static boolean isValidDirectorySegment(String dir) {
+        return dir != null
+                && !dir.isEmpty()
+                && !".".equals(dir)
+                && !"..".equals(dir)
+                && !dir.endsWith("/")
+                && ResourceLocation.isValidPath(dir);
     }
 }

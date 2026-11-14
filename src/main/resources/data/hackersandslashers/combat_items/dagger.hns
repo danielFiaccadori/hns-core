@@ -1,4 +1,4 @@
-combat_item {
+﻿combat_item {
     setup {
         fightstyle = "hackersandslashers:dagger"
         weaponStyle = "DAGGER"
@@ -9,7 +9,6 @@ combat_item {
         itemCategory = "WEAPON"
     }
 
-    parryParticle = "hackersandslashers:trail_parry"
 
     attributes {
         "hackersandslashers:lethality" = 4.0

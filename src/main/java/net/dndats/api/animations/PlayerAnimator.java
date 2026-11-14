@@ -336,6 +336,9 @@ public class PlayerAnimator {
                 poseCtrl.resetJumpCycle();
             } else if (controller instanceof HnSPlayerFirstPersonPoseController fpPoseCtrl) {
                 fpPoseCtrl.currentPoseAnim = null;
+                fpPoseCtrl.setFirstPersonMode(FirstPersonMode.NONE);
+                fpPoseCtrl.stop();
+                return;
             }
 
             // Fade to idle.json (a 0.1s no-keyframe animation) for smooth visual transition.

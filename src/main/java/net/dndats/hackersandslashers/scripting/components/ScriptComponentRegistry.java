@@ -41,11 +41,6 @@ public final class ScriptComponentRegistry {
             objectExtractor(CombatItem.class, FightStyle.class, "progression_scaling", ProgressionScalingComponent::fromJson),
             elementExtractor(
                     owner -> owner instanceof CombatItem || owner instanceof FightStyle,
-                    ParryParticleComponent::fromJson,
-                    "parryParticle", "parryTrail"
-            ),
-            elementExtractor(
-                    owner -> owner instanceof CombatItem || owner instanceof FightStyle,
                     SpinTrailComponent::fromJson,
                     "spinTrail", "motionTrail"
             ),
@@ -74,7 +69,7 @@ public final class ScriptComponentRegistry {
             (owner, root) -> (owner instanceof TrailDefinition && hasAnyKey(root,
                     "thicknessLayers", "impactParticle", "impactParticles",
                     "terrainSliceParticle", "terrainSliceParticles",
-                    "parryParticle", "parryParticles", "uvMode", "referenceLength", "arcLength"))
+                    "uvMode", "referenceLength", "arcLength"))
                     ? TrailExtrasComponent.fromRootJson(root)
                     : null,
             (owner, root) -> (owner instanceof MobModifiersOverride && root.has("stances") && root.get("stances").isJsonObject())

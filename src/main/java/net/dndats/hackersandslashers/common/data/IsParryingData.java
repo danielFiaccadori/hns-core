@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.common.data;
 
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerParry;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetPlayerParry;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,31 +10,20 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
+/**
+ * Player data attachment storing active defense state and start timestamp.
+ */
 public class IsParryingData implements INBTSerializable<CompoundTag> {
 
-    /**
-     * This class stores the data related to the blocking mechanic, including the duration.
-     */
-
     private boolean isParrying = false;
-    private boolean isParryWindow = false;
-    private int guardHardCapEnd = 0;
-    private int duration = 0;
+    private long defenseStartTick = -1L;
 
-    public int getGuardHardCapEnd() {
-        return guardHardCapEnd;
+    public long getDefenseStartTick() {
+        return defenseStartTick;
     }
 
-    public void setGuardHardCapEnd(int guardHardCapEnd) {
-        this.guardHardCapEnd = guardHardCapEnd;
-    }
-
-    public boolean isParryWindow() {
-        return isParryWindow;
-    }
-
-    public void setParryWindow(boolean parryWindow) {
-        isParryWindow = parryWindow;
+    public void setDefenseStartTick(long defenseStartTick) {
+        this.defenseStartTick = defenseStartTick;
     }
 
     public boolean getIsParrying() {
@@ -45,34 +34,23 @@ public class IsParryingData implements INBTSerializable<CompoundTag> {
         this.isParrying = isParrying;
     }
 
-    public int getDuration() {
-        return duration;
-    }
-
-    public void setDuration(int duration) {
-        this.duration = duration;
-    }
-
     @Override
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("isParrying", isParrying);
-        tag.putBoolean("isParryWindow", isParryWindow);
-        tag.putInt("duration", duration);
+        tag.putLong("defenseStartTick", defenseStartTick);
         return tag;
     }
-
 
     @Override
     public void deserializeNBT(HolderLookup.@NotNull Provider provider, CompoundTag tag) {
         isParrying = tag.getBoolean("isParrying");
-        isParryWindow = tag.getBoolean("isParryWindow");
-        duration = tag.getInt("duration");
+        defenseStartTick = tag.contains("defenseStartTick") ? tag.getLong("defenseStartTick") : -1L;
     }
 
     public void syncData(Entity entity) {
         if (entity instanceof ServerPlayer serverPlayer) {
-            PacketDistributor.sendToPlayer(serverPlayer, new C2S_PacketTriggerPlayerParry(this, duration));
+            PacketDistributor.sendToPlayer(serverPlayer, new C2S_PacketSetPlayerParry(this));
         }
     }
 

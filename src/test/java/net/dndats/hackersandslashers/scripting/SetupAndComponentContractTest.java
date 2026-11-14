@@ -9,7 +9,6 @@ import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
 import net.dndats.hackersandslashers.scripting.components.MobCombatComponent;
 import net.dndats.hackersandslashers.scripting.components.MobPerceptionComponent;
 import net.dndats.hackersandslashers.scripting.components.MobStancesComponent;
-import net.dndats.hackersandslashers.scripting.components.ParryParticleComponent;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
 import net.dndats.hackersandslashers.scripting.components.UltimateConfigComponent;
@@ -217,7 +216,6 @@ public class SetupAndComponentContractTest {
                         hitboxStart = [0.0, 0.0, 0.0]
                         hitboxEnd = [0.0, 1.5, 0.0]
                     }
-                    parryParticle = "hackersandslashers:trail_parry"
                     attackSound = "minecraft:entity.player.attack.sweep"
                     scale_override = 1.4
                     offset_y = 0.25
@@ -229,7 +227,6 @@ public class SetupAndComponentContractTest {
         Assertions.assertTrue(item.hasComponent(WeaponAttributesComponent.class));
         Assertions.assertTrue(item.hasComponent(WeaponHandlingComponent.class));
         Assertions.assertTrue(item.hasComponent(HitboxComponent.class));
-        Assertions.assertTrue(item.hasComponent(ParryParticleComponent.class));
         Assertions.assertTrue(item.hasComponent(CombatSoundComponent.class));
         Assertions.assertTrue(item.hasComponent(VisualTransformComponent.class));
         Assertions.assertTrue(item.hasComponent(TooltipComponent.class));
@@ -285,16 +282,16 @@ public class SetupAndComponentContractTest {
         Assertions.assertEquals(90, ult.getComponent(UltimateConfigComponent.class).getRequiredStylePoints());
         Assertions.assertEquals(12, ((Number) ult.getComponent(AbilityPropertiesComponent.class).getProperties().get("customPower")).intValue());
 
-        // 4. Trail with loose parryParticle array (trail_parry.hns) and toJson/fromJson round-trip
-        String parryTrailRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/scripts/trails/trail_parry.hns"),
+        // 4. Trail with loose impactParticle array (trail_slash.hns) and toJson/fromJson round-trip
+        String slashTrailRaw = Files.readString(
+                Path.of("src/main/resources/data/hackersandslashers/scripts/trails/trail_slash.hns"),
                 StandardCharsets.UTF_8
         );
-        TrailDefinition parryTrail = TrailDefinition.fromJson(HnsExtensionInterpreter.interpret(parryTrailRaw, "trail_parry.hns"));
-        Assertions.assertTrue(parryTrail.hasComponent(TrailExtrasComponent.class));
-        Assertions.assertFalse(parryTrail.getParryParticles().isEmpty());
-        TrailDefinition roundTrippedTrail = TrailDefinition.fromJson(parryTrail.toJson());
-        Assertions.assertFalse(roundTrippedTrail.getParryParticles().isEmpty());
+        TrailDefinition slashTrail = TrailDefinition.fromJson(HnsExtensionInterpreter.interpret(slashTrailRaw, "trail_slash.hns"));
+        Assertions.assertTrue(slashTrail.hasComponent(TrailExtrasComponent.class));
+        Assertions.assertFalse(slashTrail.getImpactParticles().isEmpty());
+        TrailDefinition roundTrippedTrail = TrailDefinition.fromJson(slashTrail.toJson());
+        Assertions.assertFalse(roundTrippedTrail.getImpactParticles().isEmpty());
 
         // 5. MobModifiersOverride with setup + loose perception/combat/stances
         JsonObject mobJson = HnsExtensionInterpreter.interpret("""

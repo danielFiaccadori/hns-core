@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.scripting.parser;
 
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.BinaryExpression;
@@ -15,6 +16,8 @@ import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.AssignmentSta
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.ElseIfBranch;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.IfStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.SrsStatement;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.TargetScopeStatement;
+import net.dndats.hackersandslashers.scripting.events.ActionAudience;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -76,18 +79,7 @@ public final class ScriptStatementParser {
                 break;
             }
 
-            // Check statement type
-            if (isKeyword("if")) {
-                statements.add(parseIfStatement());
-            } else if (isKeyword("repeatWhile")) {
-                statements.add(parseSrsStatement());
-            } else if (isKeyword("afterTicks")) {
-                statements.add(parseAfterTicksStatement());
-            } else if (isKeyword("var") || isKeyword("local") || isKeyword("persistent") || isKeyword("static")) {
-                statements.add(parseVarDeclaration());
-            } else {
-                statements.add(parseAssignmentOrAction());
-            }
+            statements.add(parseSingleStatement());
 
             // Consume optional trailing semicolon
             skipWhitespaceAndComments();
@@ -97,6 +89,20 @@ public final class ScriptStatementParser {
         }
 
         return statements;
+    }
+
+    private ScriptStatement parseSingleStatement() throws HnsExtensionParser.HnsParseException {
+        if (isKeyword("if")) {
+            return parseIfStatement();
+        } else if (isKeyword("repeatWhile")) {
+            return parseSrsStatement();
+        } else if (isKeyword("afterTicks")) {
+            return parseAfterTicksStatement();
+        } else if (isKeyword("var") || isKeyword("local") || isKeyword("persistent") || isKeyword("static")) {
+            return parseVarDeclaration();
+        } else {
+            return parseAssignmentOrAction();
+        }
     }
 
     private ScriptStatement parseIfStatement() throws HnsExtensionParser.HnsParseException {
@@ -233,16 +239,8 @@ public final class ScriptStatementParser {
                 }
                 skipWhitespaceAndComments();
                 ticksExpr = parseExpression();
-            } else if (isKeyword("if")) {
-                statements.add(parseIfStatement());
-            } else if (isKeyword("repeatWhile")) {
-                statements.add(parseSrsStatement());
-            } else if (isKeyword("afterTicks")) {
-                statements.add(parseAfterTicksStatement());
-            } else if (isKeyword("var") || isKeyword("local") || isKeyword("persistent") || isKeyword("static")) {
-                statements.add(parseVarDeclaration());
             } else {
-                statements.add(parseAssignmentOrAction());
+                statements.add(parseSingleStatement());
             }
 
             skipWhitespaceAndComments();
@@ -310,7 +308,38 @@ public final class ScriptStatementParser {
             return new AssignmentStatement(identifier, expr);
         }
 
+        if ("at".equals(identifier) && pos < length && peek() != '{') {
+            String targetParam = readIdentifier();
+            skipWhitespaceAndComments();
+            if (pos >= length || peek() != '{') {
+                throw error("Expected '{' after 'at " + targetParam + "'");
+            }
+            advance(); // consume '{'
+            List<ScriptStatement> scopedStatements = parseStatementList(true);
+            if (pos >= length || peek() != '}') {
+                throw error("Unclosed '{' in 'at " + targetParam + "' block; expected '}'");
+            }
+            advance(); // consume '}'
+            return new TargetScopeStatement(targetParam, scopedStatements);
+        }
+
+        ActionAudience audience = null;
+        if (isKeyword("for")) {
+            advance(3); // consume "for"
+            skipWhitespaceAndComments();
+            String audienceToken = readIdentifier();
+            audience = ActionAudience.fromString(audienceToken);
+            if (audience == null) {
+                throw error("Unknown audience '" + audienceToken + "' after 'for'; expected 'self' or 'all'");
+            }
+            skipWhitespaceAndComments();
+        }
+
         if (pos < length && peek() == '{') {
+            if (audience != null && !ActionExecutor.supportsAudience(identifier)) {
+                throw error("Action '" + identifier + "' does not support 'for " + audience.id() + "' audience modifier");
+            }
+
             advance(); // consume '{'
             Map<String, ScriptExpression> params = new HashMap<>();
 
@@ -342,7 +371,7 @@ public final class ScriptStatementParser {
                 throw error("Unclosed '{' in action '" + identifier + "'; expected '}'");
             }
             advance(); // consume '}'
-            return new ActionStatement(identifier, params);
+            return new ActionStatement(identifier, params, audience);
         }
 
         throw error("Unexpected token after identifier '" + identifier + "'");

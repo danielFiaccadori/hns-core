@@ -6,7 +6,6 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
-import net.dndats.hackersandslashers.scripting.components.ParryParticleComponent;
 import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.components.SpinTrailComponent;
@@ -190,9 +189,6 @@ public class CombatItem extends ItemScriptableObject {
     /** Hitbox and visual trail override configuration. */
     public WeaponHitboxData hitboxData = null;
 
-    /** Parry particle trail override configuration. */
-    public WeaponTrailOverride parryParticle = null;
-
     /** Optional motion and spin trail override configuration. */
     public WeaponTrailOverride spinTrail = null;
 
@@ -325,9 +321,6 @@ public class CombatItem extends ItemScriptableObject {
         }
         if (this.progressionScaling != null) {
             addComponent(new ProgressionScalingComponent(this.progressionScaling));
-        }
-        if (this.parryParticle != null) {
-            addComponent(new ParryParticleComponent(this.parryParticle));
         }
         if (this.spinTrail != null) {
             addComponent(new SpinTrailComponent(this.spinTrail));

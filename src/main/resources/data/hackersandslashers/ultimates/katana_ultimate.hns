@@ -16,8 +16,8 @@ ultimate {
             }
 
             playSound {
-                sound = "hackersandslashers:katana_ultimate"
-                volume = 1.0
+                sound = "data/hackersandslashers/ultimates/katana_ultimate.ogg"
+                volume = 3.0
                 pitch = 1.0
             }
 

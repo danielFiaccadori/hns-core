@@ -254,7 +254,7 @@ public class VisualSuiteTest {
     @DisplayName("Verify that WeaponVisualEffect hierarchy polymorphism holds for trails and envelopments")
     public void testWeaponVisualHierarchyAndPolymorphism() {
         ResourceLocation trailId = ResourceLocation.parse("hackersandslashers:trail_slash");
-        TrailDefinition trailDef = new TrailDefinition(List.of(), List.of(), List.of(), List.of(), List.of());
+        TrailDefinition trailDef = new TrailDefinition(List.of(), List.of(), List.of(), List.of());
         trailDef.setId(trailId);
 
         ResourceLocation envelopmentId = ResourceLocation.parse("hackersandslashers:charge_glint");
@@ -283,7 +283,7 @@ public class VisualSuiteTest {
             trailFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
         }
 
-        Assertions.assertEquals(13, trailFiles.size(), "All 13 used trails must be present as .hns files");
+        Assertions.assertEquals(12, trailFiles.size(), "All 12 used trails must be present as .hns files");
 
         for (Path trailFile : trailFiles) {
             String content = Files.readString(trailFile);
@@ -385,7 +385,7 @@ public class VisualSuiteTest {
         Assertions.assertTrue(parsed.eventBlocks().containsKey("onAbilityCast"));
 
         ScriptEventBlock block = parsed.eventBlocks().get("onAbilityCast");
-        Assertions.assertEquals(2, block.getStatements().size());
-        Assertions.assertTrue(block.getStatements().get(1) instanceof ScriptStatement.AfterTicksStatement);
+        Assertions.assertEquals(3, block.getStatements().size());
+        Assertions.assertTrue(block.getStatements().get(2) instanceof ScriptStatement.AfterTicksStatement);
     }
 }

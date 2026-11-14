@@ -6,6 +6,10 @@ fightstyle {
         ultimate = null
 
         stances {
+                onIdle {
+                    third_person = "hackersandslashers:hns_axe_idle"
+                    first_person = "hackersandslashers:hns_axe_idle_fp"
+                }
                 onRoll = "hackersandslashers:roll_front"
                 mounted {
                     onIdle = "hackersandslashers:one_handed_mounted_idle"

@@ -108,7 +108,7 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
         this.addModifierLast(this.speedModifier);
         this.addModifierBefore(this.mirrorModifier);
 
-        this.addModifierLast(new BodyAlignmentModifier(player));
+        this.addModifierLast(new BodyAlignmentModifier(player, false));
         this.addModifierLast(new RidingLegModifier(player));
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
 
@@ -121,6 +121,9 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
         if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
             this.isCancelling = true;
         } else {
+            if (!this.isActive() || this.isCancelling) {
+                this.cameraModifier.reset();
+            }
             this.isCancelling = false;
             this.currentAnim = resourceLocation;
         }

@@ -15,6 +15,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -35,6 +36,8 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
     private final String expectedRootType;
     private final List<String> alternateDirectories;
     protected final Map<ResourceLocation, ParsedHnsScript> parsedScripts = new ConcurrentHashMap<>();
+    protected final Map<ResourceLocation, String> rawHnsSources = new ConcurrentHashMap<>();
+    protected final Map<ResourceLocation, String> rawJsonSources = new ConcurrentHashMap<>();
 
     protected HnsScriptReloadListener(String directory, String expectedRootType, String... alternateDirectories) {
         this.directory = directory;
@@ -63,10 +66,30 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         return this.parsedScripts.get(id);
     }
 
+    /**
+     * Returns an immutable snapshot of all raw {@code .hns} script sources loaded during the last prepare phase.
+     *
+     * @return Map of normalized script IDs to raw UTF-8 script source text.
+     */
+    public Map<ResourceLocation, String> getRawHnsSourcesSnapshot() {
+        return Map.copyOf(this.rawHnsSources);
+    }
+
+    /**
+     * Returns an immutable snapshot of all legacy {@code .json} script sources loaded during the last prepare phase.
+     *
+     * @return Map of normalized script IDs to raw UTF-8 JSON text.
+     */
+    public Map<ResourceLocation, String> getRawJsonSourcesSnapshot() {
+        return Map.copyOf(this.rawJsonSources);
+    }
+
     @Override
     protected @NotNull Map<ResourceLocation, JsonElement> prepare(@NotNull ResourceManager resourceManager,
                                                                    @NotNull ProfilerFiller profiler) {
         this.parsedScripts.clear();
+        this.rawHnsSources.clear();
+        this.rawJsonSources.clear();
         Map<ResourceLocation, JsonElement> result = new HashMap<>();
         Set<ResourceLocation> hnsLoadedIds = new HashSet<>();
 
@@ -89,7 +112,8 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
                     ResourceLocation cleanId = ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), simpleName);
 
                     try (InputStream stream = entry.getValue().open()) {
-                        ParsedHnsScript script = HnsExtensionInterpreter.interpretScript(stream, fileLocation.toString());
+                        String rawSource = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+                        ParsedHnsScript script = HnsExtensionInterpreter.interpretScript(rawSource, fileLocation.toString());
                         if (script != null && script.isType(this.expectedRootType)) {
                             if (hnsLoadedIds.contains(cleanId)) {
                                 FancyLogger.recordDatapackError("HNS_DUPLICATE_ID", cleanId.toString(),
@@ -98,6 +122,7 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
                             }
                             result.put(cleanId, script.rootObject());
                             this.parsedScripts.put(cleanId, script);
+                            this.rawHnsSources.put(cleanId, rawSource);
                             hnsLoadedIds.add(cleanId);
                         }
                     } catch (Exception e) {
@@ -130,9 +155,11 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
                 }
 
                 try (InputStream stream = entry.getValue().open()) {
-                    JsonObject json = HnsExtensionInterpreter.interpret(stream, fileLocation.toString());
+                    String rawJson = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+                    JsonObject json = HnsExtensionInterpreter.interpret(rawJson, fileLocation.toString());
                     if (json != null) {
                         result.put(cleanId, json);
+                        this.rawJsonSources.put(cleanId, rawJson);
                     }
                 } catch (Exception e) {
                     FancyLogger.recordDatapackError("HNS_RELOAD_ERROR", fileLocation.toString(),

@@ -22,44 +22,31 @@ public class TrailDefinition extends WeaponVisualEffect {
     private final List<TrailLayer> thicknessLayers;
     private final List<TrailLayer> impactParticles;
     private final List<TrailLayer> terrainSliceParticles;
-    private final List<TrailLayer> parryParticles;
-
-    /**
-     * Backwards-compatible constructor without parry particle layer.
-     */
-    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, TrailLayer impactParticle, TrailLayer terrainSliceParticle) {
-        this(layers, thicknessLayers,
-                impactParticle != null ? List.of(impactParticle) : List.of(),
-                terrainSliceParticle != null ? List.of(terrainSliceParticle) : List.of(),
-                List.of());
-    }
 
     /**
      * Backwards-compatible constructor with single particle layers.
      */
-    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, TrailLayer impactParticle, TrailLayer terrainSliceParticle, TrailLayer parryParticle) {
+    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, TrailLayer impactParticle, TrailLayer terrainSliceParticle) {
         this(layers, thicknessLayers,
                 impactParticle != null ? List.of(impactParticle) : List.of(),
-                terrainSliceParticle != null ? List.of(terrainSliceParticle) : List.of(),
-                parryParticle != null ? List.of(parryParticle) : List.of());
+                terrainSliceParticle != null ? List.of(terrainSliceParticle) : List.of());
     }
 
     /**
      * Backwards-compatible constructor with particle lists.
      */
-    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles, List<TrailLayer> parryParticles) {
-        this(layers, thicknessLayers, impactParticles, terrainSliceParticles, parryParticles, TrailUvMode.ARC_PROGRESS, null);
+    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles) {
+        this(layers, thicknessLayers, impactParticles, terrainSliceParticles, TrailUvMode.ARC_PROGRESS, null);
     }
 
     /**
      * Constructs a full trail definition including multi-layered particle effects, UV mode, and reference arc length.
      */
-    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles, List<TrailLayer> parryParticles, TrailUvMode uvMode, Float referenceLength) {
+    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles, TrailUvMode uvMode, Float referenceLength) {
         super(layers, uvMode, referenceLength);
         this.thicknessLayers = thicknessLayers != null ? thicknessLayers : List.of();
         this.impactParticles = impactParticles != null ? impactParticles : List.of();
         this.terrainSliceParticles = terrainSliceParticles != null ? terrainSliceParticles : List.of();
-        this.parryParticles = parryParticles != null ? parryParticles : List.of();
     }
 
     public static final Codec<TrailDefinition> CODEC = ExtraCodecs.JSON.xmap(
@@ -104,15 +91,6 @@ public class TrailDefinition extends WeaponVisualEffect {
                 JsonArray arr = new JsonArray();
                 for (TrailLayer l : terrainSliceParticles) arr.add(l.toJson());
                 obj.add("terrainSliceParticles", arr);
-            }
-        }
-        if (parryParticles != null && !parryParticles.isEmpty()) {
-            if (parryParticles.size() == 1) {
-                obj.add("parryParticle", parryParticles.get(0).toJson());
-            } else {
-                JsonArray arr = new JsonArray();
-                for (TrailLayer l : parryParticles) arr.add(l.toJson());
-                obj.add("parryParticles", arr);
             }
         }
         if (uvMode != null) {
@@ -160,20 +138,6 @@ public class TrailDefinition extends WeaponVisualEffect {
     }
 
     /**
-     * @return The parry reaction particle layer (first layer or null).
-     */
-    public TrailLayer getParryParticle() {
-        return parryParticles.isEmpty() ? null : parryParticles.get(0);
-    }
-
-    /**
-     * @return The parry reaction particle layers list.
-     */
-    public List<TrailLayer> getParryParticles() {
-        return parryParticles;
-    }
-
-    /**
      * @return The reference arc length (in meters) for calculating UV segment counts, or null if unconfigured.
      */
     @Override
@@ -206,7 +170,6 @@ public class TrailDefinition extends WeaponVisualEffect {
                 extras.getThicknessLayers(),
                 extras.getImpactParticles(),
                 extras.getTerrainSliceParticles(),
-                extras.getParryParticles(),
                 extras.getUvMode(),
                 extras.getReferenceLength()
         );

@@ -34,6 +34,11 @@ public class DummyVfxEntity extends Entity {
     private static final EntityDataAccessor<Float> ROLL =
             SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.FLOAT);
 
+    /**
+     * Marks a VFX instance spawned purely client-side (e.g. {@code for self}) so it self-discards on expiration.
+     */
+    private boolean clientLocal = false;
+
     public DummyVfxEntity(EntityType<? extends DummyVfxEntity> type, Level level) {
         super(type, level);
         this.noPhysics = true;
@@ -113,6 +118,14 @@ public class DummyVfxEntity extends Entity {
         return Math.min(1.0f, ((float) getAge() + partialTick) / (float) max);
     }
 
+    public void setClientLocal(boolean clientLocal) {
+        this.clientLocal = clientLocal;
+    }
+
+    public boolean isClientLocal() {
+        return this.clientLocal;
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -120,7 +133,7 @@ public class DummyVfxEntity extends Entity {
         int age = getAge() + 1;
         this.entityData.set(AGE, age);
 
-        if (!level().isClientSide()) {
+        if (!level().isClientSide() || this.clientLocal) {
             if (age >= getMaxLife()) {
                 this.discard();
             }

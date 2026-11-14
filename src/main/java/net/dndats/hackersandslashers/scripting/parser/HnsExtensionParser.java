@@ -70,6 +70,7 @@ public final class HnsExtensionParser {
     private final Map<String, Object> persistentVariables = new HashMap<>();
     private final Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
     private boolean inRawJson = false;
+    private int objectDepth = 0;
 
     private HnsExtensionParser(String input) {
         this.input = input != null ? input : "";
@@ -242,103 +243,110 @@ public final class HnsExtensionParser {
 
     private JsonObject parseObjectEntries(boolean expectClosingBrace, int openLine, int openCol) throws HnsParseException {
         JsonObject obj = new JsonObject();
-
-        while (pos < length) {
-            skipWhitespaceAndComments(true);
-            if (pos >= length) {
-                if (expectClosingBrace) {
-                    throw new HnsParseException("Unclosed '{' object block; expected '}'", openLine, openCol);
+        this.objectDepth++;
+        try {
+            while (pos < length) {
+                skipWhitespaceAndComments(true);
+                if (pos >= length) {
+                    if (expectClosingBrace) {
+                        throw new HnsParseException("Unclosed '{' object block; expected '}'", openLine, openCol);
+                    }
+                    break;
                 }
-                break;
-            }
 
-            char c = peek();
-            if (c == '}') {
-                if (!expectClosingBrace) {
-                    throw error("Unexpected '}' without matching '{'");
+                char c = peek();
+                if (c == '}') {
+                    if (!expectClosingBrace) {
+                        throw error("Unexpected '}' without matching '{'");
+                    }
+                    advance(); // consume '}'
+                    return obj;
                 }
-                advance(); // consume '}'
-                return obj;
-            }
 
-            // Check for variable declarations inside object
-            if (isKeyword("static") && isFollowedByKeyword(6, "var")) {
-                advance(6);
-                skipWhitespaceAndComments(false);
-                advance(3);
-                parseVariableInto(this.staticVariables);
-                continue;
-            }
-            if (isKeyword("local") && isFollowedByKeyword(5, "var")) {
-                advance(5);
-                skipWhitespaceAndComments(false);
-                advance(3);
-                parseVariableInto(this.initialLocalVariables);
-                continue;
-            }
-            if (isKeyword("persistent") && isFollowedByKeyword(10, "var")) {
-                advance(10);
-                skipWhitespaceAndComments(false);
-                advance(3);
-                parseVariableInto(this.persistentVariables);
-                continue;
-            }
-            if (isKeyword("var")) {
-                advance(3);
-                // Inside object scope, 'var' is inferred as local var
-                parseVariableInto(this.initialLocalVariables);
-                continue;
-            }
-
-            ParsedKey key = readKey();
-            skipWhitespaceAndComments(false);
-
-            if (!this.inRawJson && key.name().equalsIgnoreCase("events")) {
-                skipWhitespaceAndComments(false);
-                if (pos < length && (peek() == '=' || peek() == ':')) {
-                    advance();
+                // Check for variable declarations inside object
+                if (isKeyword("static") && isFollowedByKeyword(6, "var")) {
+                    advance(6);
                     skipWhitespaceAndComments(false);
+                    advance(3);
+                    parseVariableInto(this.staticVariables);
+                    continue;
                 }
-                if (pos >= length || peek() != '{') {
-                    throw error("Expected '{' block following 'events'");
+                if (isKeyword("local") && isFollowedByKeyword(5, "var")) {
+                    advance(5);
+                    skipWhitespaceAndComments(false);
+                    advance(3);
+                    parseVariableInto(this.initialLocalVariables);
+                    continue;
                 }
-                JsonObject eventsObj = parseEventsBlock();
-                obj.add("events", eventsObj);
-                continue;
-            }
+                if (isKeyword("persistent") && isFollowedByKeyword(10, "var")) {
+                    advance(10);
+                    skipWhitespaceAndComments(false);
+                    advance(3);
+                    parseVariableInto(this.persistentVariables);
+                    continue;
+                }
+                if (isKeyword("var")) {
+                    advance(3);
+                    // Inside object scope, 'var' is inferred as local var
+                    parseVariableInto(this.initialLocalVariables);
+                    continue;
+                }
 
-            if (pos >= length) {
-                throw error("Unexpected end of file after key '" + key.name() + "'");
-            }
-
-            char next = peek();
-            JsonElement value;
-            if (next == '=' || next == ':') {
-                advance(); // consume '=' or ':'
+                ParsedKey key = readKey();
                 skipWhitespaceAndComments(false);
-                value = readValue();
-            } else if (next == '{') {
-                value = readObjectBlock();
-            } else if (next == '[') {
-                value = readArrayBlock();
-            } else {
-                throw error("Expected '=', ':', or '{' after key '" + key.name() + "', but found '" + next + "'");
+
+                if (!this.inRawJson && key.name().equalsIgnoreCase("events")) {
+                    skipWhitespaceAndComments(false);
+                    if (pos < length && (peek() == '=' || peek() == ':')) {
+                        advance();
+                        skipWhitespaceAndComments(false);
+                    }
+                    if (pos >= length || peek() != '{') {
+                        throw error("Expected '{' block following 'events'");
+                    }
+                    // Only register top-level script events onto the root ScriptableObject;
+                    // nested combo step / power-attack events remain scoped to their step JSON.
+                    boolean registerRootBlocks = (this.objectDepth == 1);
+                    JsonObject eventsObj = parseEventsBlock(registerRootBlocks);
+                    obj.add("events", eventsObj);
+                    continue;
+                }
+
+                if (pos >= length) {
+                    throw error("Unexpected end of file after key '" + key.name() + "'");
+                }
+
+                char next = peek();
+                JsonElement value;
+                if (next == '=' || next == ':') {
+                    advance(); // consume '=' or ':'
+                    skipWhitespaceAndComments(false);
+                    value = readValue();
+                } else if (next == '{') {
+                    value = readObjectBlock();
+                } else if (next == '[') {
+                    value = readArrayBlock();
+                } else {
+                    throw error("Expected '=', ':', or '{' after key '" + key.name() + "', but found '" + next + "'");
+                }
+
+                // Consume optional trailing semicolon or comma
+                skipWhitespaceAndComments(false);
+                if (pos < length && (peek() == ';' || peek() == ',')) {
+                    advance();
+                }
+
+                HnsParserHelper.putValueWithDotPath(obj, key.name(), key.isQuoted(), value);
             }
 
-            // Consume optional trailing semicolon or comma
-            skipWhitespaceAndComments(false);
-            if (pos < length && (peek() == ';' || peek() == ',')) {
-                advance();
+            if (expectClosingBrace) {
+                throw new HnsParseException("Unclosed '{' object block; expected '}'", openLine, openCol);
             }
 
-            HnsParserHelper.putValueWithDotPath(obj, key.name(), key.isQuoted(), value);
+            return obj;
+        } finally {
+            this.objectDepth--;
         }
-
-        if (expectClosingBrace) {
-            throw new HnsParseException("Unclosed '{' object block; expected '}'", openLine, openCol);
-        }
-
-        return obj;
     }
 
     private void parseVariableInto(Map<String, Object> targetMap) throws HnsParseException {
@@ -365,7 +373,7 @@ public final class HnsExtensionParser {
         }
     }
 
-    private JsonObject parseEventsBlock() throws HnsParseException {
+    private JsonObject parseEventsBlock(boolean registerRootBlocks) throws HnsParseException {
         int openLine = line;
         int openCol = col;
         advance(); // consume '{'
@@ -394,7 +402,9 @@ public final class HnsExtensionParser {
 
             String blockContent = extractBalancedBracesContent();
             ScriptEventBlock scriptBlock = ScriptStatementParser.parseEventBlock(blockContent);
-            this.eventBlocks.put(eventKey.name(), scriptBlock);
+            if (registerRootBlocks) {
+                this.eventBlocks.put(eventKey.name(), scriptBlock);
+            }
 
             // Populate legacy actions JsonObject for backwards compatibility
             JsonObject legacyActions = new JsonObject();

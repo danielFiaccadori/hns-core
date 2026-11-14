@@ -303,7 +303,7 @@ Located at `data/<namespace>/combat_items/<name>.hns`. Defines the base archetyp
 *Extends `ItemScriptableObject` (inheriting `attributes`, `tooltipData`, `itemCategory`, `events`, and `staticVariables`).*
 
 > [!IMPORTANT]
-> **`setup` Constructor Contract:** A `setup { ... }` block is **mandatory**. It must declare non-empty `applyTo` (or `target`), `itemCategory`, `handedness`, and (whenever `itemCategory = "WEAPON"`) `fightstyle`. Optional loose components (`attributes`, `weaponAttributes`, `handling`, `hitboxData`, `scale_override`, `parryParticle`, `tooltipItemAbilities`, etc.) sit directly at the root level alongside `setup` and `events`.
+> **`setup` Constructor Contract:** A `setup { ... }` block is **mandatory**. It must declare non-empty `applyTo` (or `target`), `itemCategory`, `handedness`, and (whenever `itemCategory = "WEAPON"`) `fightstyle`. Optional loose components (`attributes`, `weaponAttributes`, `handling`, `hitboxData`, `scale_override`, `tooltipItemAbilities`, etc.) sit directly at the root level alongside `setup` and `events`.
 
 #### Constructor (`setup`) & Core Fields
 
@@ -329,7 +329,6 @@ Located at `data/<namespace>/combat_items/<name>.hns`. Defines the base archetyp
 | `progressionScaling` / `progression_scaling` | `ProgressionScalingComponent` | Weapon mastery level scaling parameters. | `{}` |
 | `handling` | `WeaponHandlingComponent` | First-person camera sway, tilt, and momentum tracking. | `{}` |
 | `hitboxData` | `HitboxComponent` | Weapon blade reach and trail anchor vectors. | `{}` |
-| `parryParticle` / `parryTrail` | `ParryParticleComponent` | Particle trail spawned when successfully parrying. | `{}` |
 | `spinTrail` / `motionTrail` | `SpinTrailComponent` | Motion/spin ribbon trail override. | `{}` |
 | `tooltipData` / `tooltipItemAbilities` / `tooltipItemDescription` | `TooltipComponent` | Custom item tooltip header, description, lore, and abilities. | `{}` |
 
@@ -452,7 +451,6 @@ Located at `data/<namespace>/scripts/trails/<name>.hns`. High-fidelity weapon sl
 | `thicknessLayers` | Root Component (`TrailExtrasComponent`) | `List<TrailLayer>` | Inner core ribbon layers for bloom and intensity. | `[]` |
 | `impactParticle(s)` | Root Component (`TrailExtrasComponent`) | `TrailLayer` / `List` | Particles emitted along the blade upon hitting a target. | `[]` |
 | `terrainSliceParticle(s)`| Root Component (`TrailExtrasComponent`) | `TrailLayer` / `List` | Sparks/debris emitted when the blade collides with blocks. | `[]` |
-| `parryParticle(s)` | Root Component (`TrailExtrasComponent`) | `TrailLayer` / `List` | Special particle burst emitted upon successful parries. | `[]` |
 | `uvMode` | Root Component (`TrailExtrasComponent`) | `TrailUvMode` | UV mapping technique: `ARC_PROGRESS`, `NORMALIZED_STEP`, `STRETCH`. | `ARC_PROGRESS` |
 | `referenceLength` | Root Component (`TrailExtrasComponent`) | `Float` | Reference arc length in blocks for texture wrapping. | Optional |
 
@@ -650,19 +648,18 @@ Syntax: on[Cadence][Chance][Domain][Phase]
 ### 5.1 Event Domains
 Registered in `CombatEventRegistry`:
 
-| Domain | Supported Phases | Common Aliases | Description |
-|---|---|---|---|
-| **`Attack`** | `Pre`, `During`, `Post`, `Hit`, `Crit` | `onAttackHit`, `onAttackRelease` | Standard weapon swings and melee combo attacks. |
-| **`Charge`** | `Pre`, `During`, `Post` | `onChargeStart`, `onCharging`, `onChargeRelease` | Heavy attack windups and held power charges. |
-| **`Parry`** | `Pre`, `During`, `Success`, `Fail` | `onParrySuccess`, `onParryFail` | Defensive parry attempts and weapon deflections. |
-| **`Block`** | `Pre`, `During`, `Post`, `Hit` | `onBlockHit` | Shield or blade guard states. |
-| **`Dodge`** | `Pre`, `During`, `Post` | `onDodge` | Ground evasive rolls. |
-| **`Dash`** | `Pre`, `During`, `Post` | `onDash` | Directional combat dashes. |
-| **`Grapple`** | `Pre`, `Hit`, `Pull`, `Post` | `onGrappleHit`, `onGrapplePull` | Grapple hook launches, enemy latches, and pulls. |
-| **`Riposte`** | `Pre`, `Hit`, `Post` | `onRiposteHit` | Counter-attack immediately following a parry. |
-| **`Posture`** | `Break`, `Recover` | `onPostureBreak` | Target stance breaks (stagger) and recovery. |
-| **`Kill`** | `Instant` | `onKill` | Direct execution / killing blow on an entity. |
-| **`Keybind`** | `Pre`, `During`, `Post` | `onKeyPress`, `onKeyRelease` | Special ability keybind triggers. |
+| Domain | Supported Phases | Default Subject | Execution Side | Common Aliases & Parameters |
+|---|---|---|---|---|
+| **`Attack`** | `Pre`, `During`, `Post`, `Hit`, `Crit` | `player` | `Server` (`Hit`/`Crit`), `Both` (`Pre`/`During`/`Post`) | `onAttackHit`, `onAttackCrit`, `onAttackRelease` — `player`, `attacker`, `target`, `damage`, `isCrit`, `critType` (`"riposte"`, `"sneak_attack"`, `"headshot"`, `"none"`), `critTypes`, `critMultiplier` |
+| **`Charge`** | `Pre`, `During`, `Post` | `player` | `Both` | `onChargeStart`, `onCharging`, `onChargeRelease` — `player`, `step`, `chargeTicks`, `chargeRatio` |
+| **`Defense`** | `Pre`, `Hit`, `Break`, `Post` | `defender` (`Hit`), `player` (`Pre`/`Break`/`Post`) | `Server` | `onDefenseStart`, `onDefenseHit`, `onDefenseBreak`, `onDefenseEnd` — `defender`, `attacker`, `breaker`, `damage`, `mitigatedDamage`, `defenseElapsedTicks`, `isProjectile` |
+| **`Dodge`** | `Pre`, `During`, `Post` | `player` | `Both` | `onDodge` — `player`, `direction` |
+| **`Dash`** | `Pre`, `During`, `Post` | `player` | `Both` | `onDash` — `player`, `distance` |
+| **`Grapple`** | `Pre`, `Hit`, `Pull`, `Post` | `player` | `Server` (`Hit`/`Pull`), `Both` (`Pre`/`Post`) | `onGrappleHit`, `onGrapplePull` — `player`, `target`, `distance` |
+| **`Posture`** | `Break`, `Recover` | `target` | `Server` | `onPostureBreak` — `target`, `attacker`, `posture` |
+| **`Kill`** | `Instant` | `attacker` | `Server` | `onKill` — `attacker`, `target`, `damage` |
+| **`Keybind`** | `Pre`, `During`, `Post` | `player` | `Both` | `onKeyPress`, `onKeyRelease` — `player`, `key` |
+| **`Ability`** | `Pre`, `During`, `Post`, `Success`, `Fail` | `player` | `Server` (`Pre`/`Post`/`Success`/`Fail`), `Both` (`During`) | `onAbilityStart`, `onAbilitySuccess` — `player`, `target`, `abilityId` |
 
 ---
 
@@ -670,12 +667,12 @@ Registered in `CombatEventRegistry`:
 - `Pre` (`Start`, `Press`, `Begin`, `Windup`): Initial trigger before execution starts.
 - `During` (`Active`, `Tick`, `Hold`, `Loop`): Continuous trigger during every tick of the action.
 - `Post` (`Release`, `End`, `Finish`, `Recovery`): Triggered when the action completes or is released.
-- `Hit` (`Impact`): Triggered when the weapon connects with a target entity.
+- `Hit` (`Impact`): Triggered when the weapon connects with a target entity (or when a defensive stance absorbs an incoming hit).
 - `Crit` (`Critical`): Triggered specifically when an attack lands as a critical strike.
-- `Success`: Triggered when an interaction succeeds (e.g. perfect parry).
-- `Fail` (`Failure`): Triggered when an interaction fails (e.g. mistimed parry).
+- `Success`: Triggered when an interaction succeeds (e.g. ability activation or parry-like window).
+- `Fail` (`Failure`): Triggered when an interaction fails.
 - `Pull`: Triggered when a grapple reel-in starts.
-- `Break`: Triggered when posture reaches 0, staggering the enemy.
+- `Break`: Triggered when posture reaches 0 or a defensive stance is broken.
 - `Recover`: Triggered when posture resets back to full.
 - `Instant`: Immediate trigger with no duration (e.g. kill).
 
@@ -687,7 +684,7 @@ You can prefix any event name with cadence numbers or random probability percent
 
 - **Cadence Prefix (`on<N>...` or `every<N>...`):**
   - `on3AttackHit` — Triggers on every 3rd attack hit (1st, 2nd hit do nothing; 3rd hit triggers and resets count).
-  - `every5ParrySuccess` — Triggers on every 5th successful parry.
+  - `every5DefenseHit` — Triggers on every 5th blocked/defended hit.
 - **Chance Prefix (`random<Pct>` or `chance<Pct>`):**
   - `on50RandomAttackHit` — Has a 50% probability to trigger on hit.
   - `onChance25Crit` — Has a 25% probability to trigger on critical strikes.
@@ -696,9 +693,42 @@ You can prefix any event name with cadence numbers or random probability percent
 
 ---
 
+### 5.4 Event Parameters & Target Scoping (`at <param> { ... }`)
+
+Every event injects its schema-defined parameters (such as `attacker`, `defender`, `target`, `player`, `damage`, `mitigatedDamage`, `defenseElapsedTicks`) into the script context:
+- Read scalar or entity properties in `if (...)` conditions (`if damage > 10 { ... }`).
+- Rebind the active entity subject for nested statements using lowercase **`at <param> { ... }`**:
+
+```hns
+onDefenseHit {
+    at attacker {
+        applyFlinch { duration = 20 }
+        knockback { strength = [0.0, 0.2, 1.0] }
+    }
+    at defender {
+        spawnVfxEntity for self {
+            model = "hackersandslashers:vfx/parry_flash"
+            duration = 12
+        }
+        playSound for all {
+            sound = "minecraft:item.shield.block"
+            volume = 1.0
+            pitch = 1.2
+        }
+    }
+}
+```
+
+---
+
 ## 6. Built-in Action Callbacks (Functions)
 
-Configured inside an event listener block. Handled by `ActionExecutor`:
+Configured inside an event listener block (or inside an `at <param> { ... }` scope). Handled by `ActionExecutor`.
+
+### Audience Scoping (`for self` / `for all`)
+Audiovisual actions that can either be broadcast globally or shown strictly to the local/owning player accept an optional lowercase **`for self`** or **`for all`** modifier before `{ ... }`:
+- **Supported (multi-audience):** `playSound`, `spawnParticle`, `spawnParticleShape`, `spawnSingleParticle`, `spawnVfxEntity`, `playAnimation` (defaults to `for all` when omitted).
+- **Disallowed:** Pure server gameplay mutations (`heal`, `healPlayer`, `knockback`, `applyFlinch`, `applyEffect`, `igniteTarget`, `applyImpulse`, `applySuspendedGravity`, `applyCollisionModifier`, `applyAttributeModifier`, `redirectFightstyle`, `resetFightstyle`) and inherently client-local actions (`replaceCrosshair`, `triggerAutoAttack`, `applyEnvelopment`) reject `for` at parse time.
 
 ### 6.1 `igniteTarget`
 Ignites the target entity in fire.
@@ -1434,18 +1464,100 @@ ultimate {
 
 ## 10 IDEIAS DE IMPLEMENTAÇÃO PARA O SISTEMA DE EVENTOS E INTEROPERABILIDADE E TESTE COM PARRY
 
-10.1 CLASSES PARA LANÇAMENTO DE EVENTOS (EVENT_EMITTER)
+10.1 REFATORAÇÃO DO PARRY E CRIAÇÃO DO SISTEMA DE DEFENSE
 
-por HnScript consistir em uma linguagem de escopo fechado (serve para gerenciar elementos "prontos", chamados ScriptableObjects), não é possível criar uma classe solta aberta. Dessa forma, para lançar eventos, usaríamos um tipo de objeto chamado event_emitter, que consiste em um objeto responsável apenas por lançar eventos.
+Atualmente, o parry é uma mecânica hardcoded, tendo toda a sua lógica exposta dentro de um ParryManager. A primeira fase de alteração consistiu em trocar o ParryManager e todas as referências de parry, incluindo as keybinds, para defense
 
-Os nomes dos eventos (seus ids) são strings, dessa forma, eles podem ser lançados dessa forma:
+Agora, a próxima fase será a implementação da nova lógica e a nova filosofia por trás do sistema de defense. Antes, o bloqueio era uma mecânica com parâmetros fixos: ao clicar com o botão direito, bloqueava com o item, e se o bloqueio fosse feito exatamente no momento do ataque inimigo (dentro de uma janela), o jogador recebia menos dano, e stunnava o alvo. Caso não fosse bloqueado dentro da janela definida, ele só reduzia o dano tomado.
+
+Agora, o sistema de defense vai realmente atuar como um bloqueio simples, vai reduzir o dano em 100% (bem simples, o oposto do ataque básico, isso conta como uma "defesa básica"), e consumir a energia do jogador baseado no dano tomado após os calculos de modificação de dano (como armadura e outras resistências no geral), caso o dano passe da quantidade de energia que o jogador possui, então o jogador recebe um efeito de guard break e é stunnado, sendo impossibilitado de executar ações. Ao soltar o botão de bloqueio, o jogador para de bloquear (o jogador precisa manter o botão pressionado para continuar bloqueando)
+
+Além disso, o defense possuía um hard cap de tempo. Agora ele não terá mais, será possível se defender infinitamente.
+
+A lógica de redução de dano, consumo de energia e TODAS as coisas do defense base, devem ser mantidas no código (por se tratarem de mecânicas base), com a possibilidade de alterarmos isso via .hns no futuro através de modificações de parÂmetros. Mas por enquanto, vamos manter sem a possibilidade de alterar os parâmetros numéricos
+
+O defense bloqueará apenas dano vindo de frente, danos atrás, em área, ou abaixo do jogador, não são bloqueáveis (inclusive dano de queda, não é bloqueável)
+
+A deflexão de projéteis agora se tornará um augment, posteriormente, portanto, não adicionar essa feature ainda
+
+O defense não tem distinção de damagesource mais. As pessoas podem se defender de qualquer coisa que venha da direção do ataque (fazendo com que, por exemplo, sonic boom seja bloqueável, mas dano de queda não)
+
+Esse sistema emitirá alguns eventos:
+
+- onDefenseStart: é chamado a partir do momento em que um jogador pressiona o botão de defense (precisamos registrar)
+- onDefenseHit: é chamado no momento que um jogador toma dano durate o bloqueio
+- onDefenseBreak: é chamado no momento em que um jogador possui a defesa interrompida, por um guard break ou algo assim
+- onDefenseEnd: é chamado quando o jogador solta o botão de bloquear
+
+
+Dessa forma, vamos criar uma Ability built-in(que vai servir tanto para alteração quanto para exemplo de implementação) para que o jogador consiga anexá-la dentro dos combat_items, contendo a implementação da mecânica de parry
+
+Para a Ability ser possível, teríamos que implementar um sistema de parâmetros dentro dos eventos. Por enquanto, podemos adicionar apenas os mais importantes:
+
+- onDefenseStart (possuirá apenas o parâmetro player)
+- onDefenseHit (possuirá o parâmetro defensor e attacker)
+- onDefesneBreak (possuirá apenas o parâmetro player e breaker)
+- onDefenseEnd (possuirá apenas o parãmetro player)
+
+Além disso, também precisaremos padronizar os eventos das habilidades, eu notei que agora temos alguns parâmetros hardcoded, como onAbilityCast, no caso, é melhor a gente usar qual dos dois? Fiquei confuso sobre por qual motivo devemos manter ambos eventos e por qual motivo usar qual. O parry então deve ser uma habilidade passiva ou ativa? Poruqe não usarmos o onAbilityCast? Precisamos discutir sobre esse ponto
+
+Mas eu pensei em usarmos um parâmetro com um prefixo, e um sulfixo, onde o prefixo seria para definir qual seria o alvo do evento, "doAt" e o sulfixo seria o alvo daquela ação, por exemplo, doAtPlayer, ou doAtAttacker:
+
+events {
+
+    onDefenseHit {
+        at defender {
+            heal [...]
+        }
+    }
+
+    // Também é possível executar coisas apenas para um ou vários jogadores
+
+    onDefenseHit {
+        playSound for all { ... }
+
+        at defender {
+            spawnVfxEntity for self {
+                
+            }
+        }
+    }
+
+
+}
+
+Para o parry, seria bem simples, usaríamos o sistema de loops e variáveis que temos para podermos construir uma lógica de repetição:
+
+local var isParryWindow = false
+
+events {
+    onDefenseStart {
+        isParryWindow = true
+    }
+
+    afterTicks {
+        ticks = 7 // Essa seria a janela de parry
+
+        isParryWindow = false
+    }
+
+    onDefenseHit {
+       if isParryWindow == true {
+              
+       }
+    }
+}
+
+10.2 EVENT_EMITTER
+
+por HnScript consistir em uma linguagem de escopo fechado (serve para gerenciar elementos "prontos", chamados ScriptableObjects), não é possível criar um objeto solto aberto. Dessa forma, para lançar eventos, usaríamos um tipo de objeto chamado event_emitter, que consiste em um objeto responsável apenas por lançar eventos sem ter um ScriptableObject em anexado.
 
 event_emitter {
 
-    // Para lançar eventos baseado em keys. Se um botão for pressionado, então o evento seria lançado
-    onPressKey {
-        key = mouse.LMB
-        namespace = "hackersandslashers:parry"
+    onAttack {
+        // Comportamento
     }
 
 }
+
+Dessa forma, comportamentos globais podem ser criados

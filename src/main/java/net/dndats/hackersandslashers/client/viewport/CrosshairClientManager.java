@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.client.viewport;
 
-import net.dndats.hackersandslashers.handlers.keybinds.ParryKeybindHandler;
+import net.dndats.hackersandslashers.handlers.keybinds.DefenseKeybindHandler;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.world.entity.player.Player;
@@ -56,7 +56,7 @@ public class CrosshairClientManager {
             return ComboManager.getBashCooldownPercent(player);
         }
         if ("$parry_cooldown".equalsIgnoreCase(source)) {
-            return ParryKeybindHandler.getCurrentParryCooldownPercent();
+            return DefenseKeybindHandler.getCurrentParryCooldownPercent();
         }
 
         return 100.0;

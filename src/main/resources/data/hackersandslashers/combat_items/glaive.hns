@@ -1,4 +1,4 @@
-combat_item {
+﻿combat_item {
     setup {
         fightstyle = "hackersandslashers:glaive"
         weaponStyle = "GLAIVE"
@@ -17,7 +17,6 @@ combat_item {
         }
     }
 
-    parryParticle = "hackersandslashers:trail_parry"
 
     handling {
         weight = 0.5

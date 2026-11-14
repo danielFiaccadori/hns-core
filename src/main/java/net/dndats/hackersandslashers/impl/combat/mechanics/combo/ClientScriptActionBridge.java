@@ -1,0 +1,93 @@
+package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
+
+import com.google.gson.JsonObject;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Bridge decoupling common {@link ActionExecutor} logic from {@code @OnlyIn(Dist.CLIENT)} classes.
+ * Registered only on the client during client setup, preventing dedicated server classloading failures.
+ */
+public interface ClientScriptActionBridge {
+
+    /**
+     * Checks whether movement-gated impulses should cancel for the local client player when no movement keys are pressed.
+     *
+     * @param player The executing player.
+     * @return {@code true} if execution should be aborted on client.
+     */
+    boolean shouldCancelMovementImpulse(Player player);
+
+    /**
+     * Applies client-side impulse dash VFX and combo pass-through state updates.
+     *
+     * @param player                The executing player.
+     * @param targetVelocity        Resulting velocity vector.
+     * @param canPassThroughTargets Whether impulse allows passing through entities.
+     */
+    void applyClientImpulseEffects(Player player, Vec3 targetVelocity, boolean canPassThroughTargets);
+
+    /**
+     * Triggers weapon texture envelopment overlays on client entities.
+     *
+     * @param player The player applying the envelopment.
+     * @param params Envelopment action parameters.
+     */
+    void triggerEnvelopment(Player player, JsonObject params);
+
+    /**
+     * Replaces the active client crosshair override profile.
+     *
+     * @param texture Texture path or asset identifier.
+     * @param track   Optional audio track identifier.
+     */
+    void replaceCrosshair(String texture, @Nullable String track);
+
+    /**
+     * Executes a custom inline combo step on the client combat state machine.
+     *
+     * @param player  The executing player.
+     * @param stepObj JSON object describing the combo step.
+     */
+    void triggerCustomAttackStep(Player player, JsonObject stepObj);
+
+    /**
+     * Triggers follow-up auto attacks on the client combo state machine.
+     *
+     * @param player        The executing player.
+     * @param count         Number of queued auto attacks.
+     * @param isPowerAttack Whether the step counts as a power attack.
+     * @param comboIndex    Optional combo index override (-1 to leave unchanged).
+     */
+    void triggerComboAutoAttack(Player player, int count, boolean isPowerAttack, int comboIndex);
+
+    /**
+     * Spawns a client-local {@code DummyVfxEntity} visible only to the local player (for {@code for self}).
+     *
+     * @param anchor Anchor entity whose coordinates and orientation seed the VFX.
+     * @param params VFX action parameters.
+     */
+    void spawnClientVfxEntity(Entity anchor, JsonObject params);
+
+    /**
+     * Registry holder storing the active client-side bridge instance when running on {@code Dist.CLIENT}.
+     */
+    final class Holder {
+        private static volatile ClientScriptActionBridge instance;
+
+        private Holder() {
+        }
+
+        public static void register(ClientScriptActionBridge bridge) {
+            instance = bridge;
+        }
+
+        @Nullable
+        public static ClientScriptActionBridge get() {
+            return instance;
+        }
+    }
+}
+

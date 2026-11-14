@@ -1,16 +1,16 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
-import net.dndats.api.assets.SoundEffects;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.IsParryingData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.impl.combat.mechanics.defense.DefenseManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -35,14 +35,8 @@ public record C2S_PacketSetPlayerParry(IsParryingData data) implements CustomPac
     public static void handleData(final C2S_PacketSetPlayerParry message, final IPayloadContext context) {
         if (context.flow().isServerbound() && message.data() != null) {
             context.enqueueWork(() -> {
-                context.player().getData(ModDataAttachments.IS_PARRYING).deserializeNBT(context.player().registryAccess(),
-                        message.data().serializeNBT(context.player().registryAccess()));
-                context.player().setData(ModDataAttachments.IS_PARRYING, message.data());
-                if (message.data.getIsParrying()) {
-                    SoundEffects.playParrySwingSound(context.player());
-                    PlayerHelper.addSpeedModifier(context.player(), context.player().getMainHandItem());
-                } else {
-                    PlayerHelper.removeSpeedModifier(context.player());
+                if (context.player() instanceof ServerPlayer serverPlayer) {
+                    DefenseManager.setDefendingServer(serverPlayer, message.data().getIsParrying());
                 }
             }).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));

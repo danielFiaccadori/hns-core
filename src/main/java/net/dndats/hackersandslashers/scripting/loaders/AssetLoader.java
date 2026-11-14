@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncAssets
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
+import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
@@ -21,19 +22,22 @@ import org.jetbrains.annotations.NotNull;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Server-side reload listener that scans datapack 'assets/' directories for raw audio (.ogg),
- * texture (.png), and JSON/HNS Base64 asset declarations.
+ * Server-side reload listener that scans datapack directories for raw audio (.ogg) and texture (.png) files,
+ * as well as 'assets/' JSON/HNS Base64 asset declarations.
  * Maintains the server asset registry and coordinates client synchronization via S2C_PacketSyncAssets.
  */
 public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.PreparedAssets> {
 
+    public static final int MAX_SYNC_BATCH_BYTES = 512 * 1024;
     public static final AssetLoader INSTANCE = new AssetLoader();
 
     private final Map<ResourceLocation, byte[]> soundAssets = new ConcurrentHashMap<>();
@@ -48,13 +52,11 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
     }
 
     public byte[] getSound(ResourceLocation id) {
-        if (id == null) return null;
-        return this.soundAssets.get(id);
+        return ResourceHelper.lookupAssetBytes(this.soundAssets, id, "sounds/", ".ogg");
     }
 
     public byte[] getTexture(ResourceLocation id) {
-        if (id == null) return null;
-        return this.textureAssets.get(id);
+        return ResourceHelper.lookupAssetBytes(this.textureAssets, id, "textures/", ".png");
     }
 
     public Map<ResourceLocation, byte[]> getSoundAssets() {
@@ -81,10 +83,14 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
     protected @NotNull PreparedAssets prepare(@NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
         PreparedAssets prepared = new PreparedAssets();
 
-        // 1. Scan raw audio (.ogg) and textures (.png) under 'assets/'
-        Map<ResourceLocation, Resource> rawResources = resourceManager.listResources("assets", path -> {
+        // Scan raw audio (.ogg) and textures (.png) across all datapack directories,
+        // and scan Base64 asset definitions (.json / .hns) under 'assets/'.
+        Map<ResourceLocation, Resource> rawResources = ResourceHelper.listResourcesAcrossAllFolders(resourceManager, path -> {
             String p = path.getPath();
-            return p.endsWith(".ogg") || p.endsWith(".png") || p.endsWith(".json") || HnsParserHelper.isHnsFile(p);
+            if (p.endsWith(".ogg") || p.endsWith(".png")) {
+                return true;
+            }
+            return p.startsWith("assets/") && (p.endsWith(".json") || HnsParserHelper.isHnsFile(p));
         });
 
         for (Map.Entry<ResourceLocation, Resource> entry : rawResources.entrySet()) {
@@ -94,11 +100,11 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
             try (InputStream stream = entry.getValue().open()) {
                 if (path.endsWith(".ogg")) {
                     byte[] bytes = stream.readAllBytes();
-                    registerRawSoundEntry(fileLoc, bytes, prepared);
+                    registerRawAssetEntry(fileLoc, bytes, prepared.sounds, ".ogg", "assets/sounds/", "assets/", "sounds/");
                 } else if (path.endsWith(".png")) {
                     byte[] bytes = stream.readAllBytes();
-                    registerRawTextureEntry(fileLoc, bytes, prepared);
-                } else if (path.endsWith(".json") || HnsParserHelper.isHnsFile(path)) {
+                    registerRawAssetEntry(fileLoc, bytes, prepared.textures, ".png", "assets/textures/", "assets/", "textures/");
+                } else if (path.startsWith("assets/") && (path.endsWith(".json") || HnsParserHelper.isHnsFile(path))) {
                     parseAssetDefinition(fileLoc, stream, prepared);
                 }
             } catch (Exception e) {
@@ -131,8 +137,9 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
      */
     public void syncToAll() {
         if (ServerLifecycleHooks.getCurrentServer() != null) {
-            S2C_PacketSyncAssets packet = new S2C_PacketSyncAssets(this.soundAssets, this.textureAssets);
-            PacketDistributor.sendToAllPlayers(packet);
+            for (S2C_PacketSyncAssets packet : createSyncPackets()) {
+                PacketDistributor.sendToAllPlayers(packet);
+            }
         }
     }
 
@@ -143,48 +150,92 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
      */
     public void syncToPlayer(ServerPlayer player) {
         if (player != null) {
-            S2C_PacketSyncAssets packet = new S2C_PacketSyncAssets(this.soundAssets, this.textureAssets);
-            PacketDistributor.sendToPlayer(player, packet);
+            for (S2C_PacketSyncAssets packet : createSyncPackets()) {
+                PacketDistributor.sendToPlayer(player, packet);
+            }
         }
     }
 
-    private void registerRawSoundEntry(ResourceLocation fileLoc, byte[] bytes, PreparedAssets prepared) {
-        String path = fileLoc.getPath();
-        String soundName = path;
-        if (soundName.startsWith("assets/sounds/")) {
-            soundName = soundName.substring("assets/sounds/".length());
-        } else if (soundName.startsWith("assets/")) {
-            soundName = soundName.substring("assets/".length());
-        }
-        if (soundName.endsWith(".ogg")) {
-            soundName = soundName.substring(0, soundName.length() - ".ogg".length());
-        }
-
-        ResourceLocation canonicalId = ResourceLocation.fromNamespaceAndPath(fileLoc.getNamespace(), soundName);
-        prepared.sounds.put(canonicalId, bytes);
-
-        // Also register with sounds/ prefix for direct resource lookups
-        ResourceLocation fullPathId = ResourceLocation.fromNamespaceAndPath(fileLoc.getNamespace(), "sounds/" + soundName);
-        prepared.sounds.put(fullPathId, bytes);
+    /**
+     * Splits the current server asset maps into sequential {@link S2C_PacketSyncAssets} batches
+     * within {@link #MAX_SYNC_BATCH_BYTES} to avoid network packet size limits on dedicated servers.
+     *
+     * @return Ordered list of asset sync batches (always containing at least 1 batch).
+     */
+    public List<S2C_PacketSyncAssets> createSyncPackets() {
+        return createSyncPackets(this.soundAssets, this.textureAssets, MAX_SYNC_BATCH_BYTES);
     }
 
-    private void registerRawTextureEntry(ResourceLocation fileLoc, byte[] bytes, PreparedAssets prepared) {
-        String path = fileLoc.getPath();
-        String texName = path;
-        if (texName.startsWith("assets/textures/")) {
-            texName = texName.substring("assets/textures/".length());
-        } else if (texName.startsWith("assets/")) {
-            texName = texName.substring("assets/".length());
-        }
-        if (texName.endsWith(".png")) {
-            texName = texName.substring(0, texName.length() - ".png".length());
+    /**
+     * Splits arbitrary sound and texture maps into size-bounded {@link S2C_PacketSyncAssets} batches.
+     *
+     * @param sounds            Sound byte map.
+     * @param textures          Texture byte map.
+     * @param maxBytesPerBatch  Soft byte threshold per batch.
+     * @return Ordered list of asset sync batches (always containing at least 1 batch).
+     */
+    public static List<S2C_PacketSyncAssets> createSyncPackets(Map<ResourceLocation, byte[]> sounds,
+                                                               Map<ResourceLocation, byte[]> textures,
+                                                               int maxBytesPerBatch) {
+        int safeLimit = Math.max(1024, maxBytesPerBatch);
+        List<Map<ResourceLocation, byte[]>> soundBatches = new ArrayList<>();
+        List<Map<ResourceLocation, byte[]>> textureBatches = new ArrayList<>();
+
+        Map<ResourceLocation, byte[]> currentSounds = new HashMap<>();
+        Map<ResourceLocation, byte[]> currentTextures = new HashMap<>();
+        int currentBytes = 0;
+
+        if (sounds != null) {
+            for (Map.Entry<ResourceLocation, byte[]> entry : sounds.entrySet()) {
+                byte[] data = entry.getValue() != null ? entry.getValue() : new byte[0];
+                if ((!currentSounds.isEmpty() || !currentTextures.isEmpty()) && currentBytes + data.length > safeLimit) {
+                    soundBatches.add(currentSounds);
+                    textureBatches.add(currentTextures);
+                    currentSounds = new HashMap<>();
+                    currentTextures = new HashMap<>();
+                    currentBytes = 0;
+                }
+                currentSounds.put(entry.getKey(), data);
+                currentBytes += data.length;
+            }
         }
 
-        ResourceLocation canonicalId = ResourceLocation.fromNamespaceAndPath(fileLoc.getNamespace(), texName);
-        prepared.textures.put(canonicalId, bytes);
+        if (textures != null) {
+            for (Map.Entry<ResourceLocation, byte[]> entry : textures.entrySet()) {
+                byte[] data = entry.getValue() != null ? entry.getValue() : new byte[0];
+                if ((!currentSounds.isEmpty() || !currentTextures.isEmpty()) && currentBytes + data.length > safeLimit) {
+                    soundBatches.add(currentSounds);
+                    textureBatches.add(currentTextures);
+                    currentSounds = new HashMap<>();
+                    currentTextures = new HashMap<>();
+                    currentBytes = 0;
+                }
+                currentTextures.put(entry.getKey(), data);
+                currentBytes += data.length;
+            }
+        }
 
-        ResourceLocation fullPathId = ResourceLocation.fromNamespaceAndPath(fileLoc.getNamespace(), "textures/" + texName);
-        prepared.textures.put(fullPathId, bytes);
+        if (!currentSounds.isEmpty() || !currentTextures.isEmpty() || soundBatches.isEmpty()) {
+            soundBatches.add(currentSounds);
+            textureBatches.add(currentTextures);
+        }
+
+        int totalBatches = soundBatches.size();
+        List<S2C_PacketSyncAssets> packets = new ArrayList<>(totalBatches);
+        for (int i = 0; i < totalBatches; i++) {
+            packets.add(new S2C_PacketSyncAssets(i, totalBatches, soundBatches.get(i), textureBatches.get(i)));
+        }
+        return packets;
+    }
+
+    private void registerRawAssetEntry(ResourceLocation fileLoc,
+                                       byte[] bytes,
+                                       Map<ResourceLocation, byte[]> target,
+                                       String extension,
+                                       String... prefixes) {
+        String canonicalName = ResourceHelper.normalizeAssetPath(fileLoc.getPath(), extension, prefixes);
+        ResourceLocation canonicalId = ResourceLocation.fromNamespaceAndPath(fileLoc.getNamespace(), canonicalName);
+        target.put(canonicalId, bytes);
     }
 
     private void parseAssetDefinition(ResourceLocation fileLoc, InputStream stream, PreparedAssets prepared) {

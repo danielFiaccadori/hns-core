@@ -1,0 +1,97 @@
+package net.dndats.hackersandslashers.client.scripting;
+
+import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
+import net.dndats.hackersandslashers.client.viewport.CrosshairClientManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.EnvelopmentManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Client-only implementation of {@link ClientScriptActionBridge} safely encapsulating all
+ * {@code @OnlyIn(Dist.CLIENT)} combat state, movement VFX, envelopment, and HUD calls.
+ */
+@OnlyIn(Dist.CLIENT)
+public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
+
+    private static final AtomicInteger NEXT_CLIENT_VFX_ID = new AtomicInteger(-100_000);
+
+    @Override
+    public void spawnClientVfxEntity(Entity anchor, JsonObject params) {
+        ClientLevel clientLevel = Minecraft.getInstance().level;
+        if (clientLevel == null || anchor == null) {
+            return;
+        }
+        DummyVfxEntity vfx = ActionExecutor.createVfxEntity(anchor, params);
+        if (vfx != null) {
+            vfx.setClientLocal(true);
+            vfx.setId(NEXT_CLIENT_VFX_ID.decrementAndGet());
+            clientLevel.addEntity(vfx);
+        }
+    }
+
+    @Override
+    public boolean shouldCancelMovementImpulse(Player player) {
+        if (player == ClientUtils.getClientPlayer()) {
+            return ClientUtils.getForwardImpulse() == 0 && ClientUtils.getLeftImpulse() == 0;
+        }
+        return player.getDeltaMovement().horizontalDistanceSqr() < 0.0001;
+    }
+
+    @Override
+    public void applyClientImpulseEffects(Player player, Vec3 targetVelocity, boolean canPassThroughTargets) {
+        ClientMovementHelper.applyDashEffects(player, targetVelocity, false, 0, true);
+        ClientCombatState state = ComboManager.getState(player);
+        if (state != null) {
+            state.canPassThroughTargets = canPassThroughTargets;
+            state.activeImpulseBrakeOnHit = !canPassThroughTargets;
+            state.impulseBrakingTicks = 0;
+        }
+    }
+
+    @Override
+    public void triggerEnvelopment(Player player, JsonObject params) {
+        EnvelopmentManager.triggerEnvelopment(player, params);
+    }
+
+    @Override
+    public void replaceCrosshair(String texture, @Nullable String track) {
+        CrosshairClientManager.setActiveProfile(texture, track);
+    }
+
+    @Override
+    public void triggerCustomAttackStep(Player player, JsonObject stepObj) {
+        try {
+            WeaponComboStep step = WeaponComboStep.fromJson(stepObj);
+            ComboManager.executeCustomAttackStep(player, step);
+        } catch (Exception e) {
+            HackersAndSlashers.LOGGER.error("Failed to parse custom attack step in triggerAutoAttack: {}", e.getMessage());
+        }
+    }
+
+    @Override
+    public void triggerComboAutoAttack(Player player, int count, boolean isPowerAttack, int comboIndex) {
+        if (comboIndex >= 0) {
+            PlayerHelper.setComboIndex(player, comboIndex);
+        }
+        ComboManager.triggerAutoAttack(player, count, isPowerAttack);
+    }
+}
+

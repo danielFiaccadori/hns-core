@@ -55,10 +55,25 @@ import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.util.Mth;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
 
 public class DamageManager {
 
     private static final float CRITICAL_MULTIPLIER_CAP = 100;
+
+    private record CriticalEvaluation(float totalMultiplier, List<String> critTypes) {
+        boolean isCritical() {
+            return this.totalMultiplier > 1.0f;
+        }
+
+        String primaryType() {
+            return this.critTypes.isEmpty() ? "none" : this.critTypes.get(0);
+        }
+    }
 
     public static void modifyIncomingDamage(LivingIncomingDamageEvent event) {
         boolean isCritical = false;
@@ -270,10 +285,10 @@ public class DamageManager {
                     // Finish calculation of combo multipliers
 
                     float mainScaledDamage = AttackContext.isIsPowerAttack() ? (event.getAmount()) * AttackContext.getPowerMultiplier() : event.getAmount() * comboMultiplier;
-                    float totalDamageMultiplier = Math.max(1, processCriticalHitMultiplier(event, player));
-                    boolean isCritical = totalDamageMultiplier > 1;
+                    CriticalEvaluation critEval = evaluateCriticalHits(event, player);
+                    boolean isCritical = critEval.isCritical();
 
-                    float desiredFinalDamage = mainScaledDamage * totalDamageMultiplier;
+                    float desiredFinalDamage = mainScaledDamage * critEval.totalMultiplier();
 
                     if (AttackContext.isDualHit()) {
                         float offhandDamage = calculateOffhandDamage(player, targetEntity, event, isCritical, comboMultiplier);
@@ -284,18 +299,10 @@ public class DamageManager {
                     injectArmorPenetrationModifier(event, player);
 
                     WeaponComboStep step = PlayerHelper.lastComboStep(player);
-                    if (AttackContext.isDualHit()) {
-                        CombatEventDispatcher.dispatch(player, targetEntity, player.getMainHandItem(), step, CombatEventRegistry.ATTACK, EventPhase.HIT);
-                        CombatEventDispatcher.dispatch(player, targetEntity, player.getOffhandItem(), step, CombatEventRegistry.ATTACK, EventPhase.HIT);
-                        if (isCritical) {
-                            CombatEventDispatcher.dispatch(player, targetEntity, player.getMainHandItem(), step, CombatEventRegistry.ATTACK, EventPhase.CRIT);
-                            CombatEventDispatcher.dispatch(player, targetEntity, player.getOffhandItem(), step, CombatEventRegistry.ATTACK, EventPhase.CRIT);
-                        }
-                    } else {
-                        CombatEventDispatcher.dispatch(player, targetEntity, weapon, step, CombatEventRegistry.ATTACK, EventPhase.HIT);
-                        if (isCritical) {
-                            CombatEventDispatcher.dispatch(player, targetEntity, weapon, step, CombatEventRegistry.ATTACK, EventPhase.CRIT);
-                        }
+                    Map<String, Object> attackParams = buildAttackEventParams(desiredFinalDamage, critEval);
+                    dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.HIT, attackParams);
+                    if (isCritical) {
+                        dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.CRIT, attackParams);
                     }
 
                     return isCritical;
@@ -486,9 +493,36 @@ public class DamageManager {
         return ServerConfig.ENABLE_HEADSHOT.get() || ServerConfig.ENABLE_RIPOSTE.get() || ServerConfig.ENABLE_SNEAK_ATTACK.get();
     }
 
-    private static float processCriticalHitMultiplier(LivingIncomingDamageEvent event, Player player) {
+    private static void dispatchAttackPhaseEvents(
+            Player player,
+            LivingEntity targetEntity,
+            ItemStack weapon,
+            WeaponComboStep step,
+            EventPhase phase,
+            Map<String, Object> attackParams
+    ) {
+        if (AttackContext.isDualHit()) {
+            CombatEventDispatcher.dispatch(player, targetEntity, player.getMainHandItem(), step, CombatEventRegistry.ATTACK, phase, attackParams);
+            CombatEventDispatcher.dispatch(player, targetEntity, player.getOffhandItem(), step, CombatEventRegistry.ATTACK, phase, attackParams);
+        } else {
+            CombatEventDispatcher.dispatch(player, targetEntity, weapon, step, CombatEventRegistry.ATTACK, phase, attackParams);
+        }
+    }
+
+    private static Map<String, Object> buildAttackEventParams(float damage, CriticalEvaluation critEval) {
+        return Map.of(
+                "damage", (double) damage,
+                "isCrit", critEval.isCritical(),
+                "critType", critEval.primaryType(),
+                "critTypes", Collections.unmodifiableList(critEval.critTypes()),
+                "critMultiplier", (double) critEval.totalMultiplier()
+        );
+    }
+
+    private static CriticalEvaluation evaluateCriticalHits(LivingIncomingDamageEvent event, Player player) {
         float totalDamageMultiplier = 0;
-        
+        List<String> appliedCritTypes = new ArrayList<>();
+
         ItemStack weapon;
         if (event.getSource().getDirectEntity() instanceof Projectile) {
             weapon = player.getMainHandItem();
@@ -526,10 +560,18 @@ public class DamageManager {
             if (triggeredEvent.isCanceled()) continue;
 
             totalDamageMultiplier += triggeredEvent.getMultiplier();
+            ResourceLocation critKey = criticalRegistry.getKey(criticalHit);
+            if (critKey != null) {
+                String path = critKey.getPath();
+                if (!appliedCritTypes.contains(path)) {
+                    appliedCritTypes.add(path);
+                }
+            }
             criticalHit.applyOnHitFunction(event);
         }
 
-        return Math.min(totalDamageMultiplier, CRITICAL_MULTIPLIER_CAP);
+        float clampedMultiplier = Math.max(1.0f, Math.min(totalDamageMultiplier, CRITICAL_MULTIPLIER_CAP));
+        return new CriticalEvaluation(clampedMultiplier, appliedCritTypes);
     }
 
     private static LivingAttackCriticalEvent triggerCriticalEvent(Player sourceEntity,

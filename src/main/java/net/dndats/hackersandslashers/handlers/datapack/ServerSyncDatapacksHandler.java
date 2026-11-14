@@ -4,8 +4,10 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCombatData;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncHnsScripts;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
+import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
@@ -74,14 +76,19 @@ public class ServerSyncDatapacksHandler {
         String runesJsonStr = GSON.toJson(stringRunes);
 
         S2C_PacketSyncCombatData packet = new S2C_PacketSyncCombatData(weaponsJsonStr, movesJsonStr, trailsJsonStr, runesJsonStr);
+        byte[] compressedScripts = ScriptSyncHelper.compressBundle(ScriptSyncHelper.captureServerBundle());
+        S2C_PacketSyncHnsScripts scriptPacket = new S2C_PacketSyncHnsScripts(compressedScripts);
 
         if (event.getPlayer() != null) {
-            PacketDistributor.sendToPlayer((ServerPlayer) event.getPlayer(), packet);
-            event.getPlayer().getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(event.getPlayer());
-            RuneManager.refreshPlayerRuneAttributes(event.getPlayer());
+            ServerPlayer player = (ServerPlayer) event.getPlayer();
+            PacketDistributor.sendToPlayer(player, packet);
+            PacketDistributor.sendToPlayer(player, scriptPacket);
+            player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
+            RuneManager.refreshPlayerRuneAttributes(player);
         } else if (event.getPlayerList() != null) {
             for (ServerPlayer player : event.getPlayerList().getPlayers()) {
                 PacketDistributor.sendToPlayer(player, packet);
+                PacketDistributor.sendToPlayer(player, scriptPacket);
                 player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
                 RuneManager.refreshPlayerRuneAttributes(player);
             }

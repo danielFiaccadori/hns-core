@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.assets;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
 import net.minecraft.resources.ResourceLocation;
 
 import java.nio.charset.StandardCharsets;
@@ -62,19 +63,7 @@ public class AssetCache {
      * @return Raw audio bytes or null if absent.
      */
     public byte[] getSound(ResourceLocation location) {
-        if (location == null) return null;
-
-        byte[] direct = this.soundCache.get(location);
-        if (direct != null) return direct;
-
-        String path = location.getPath();
-        if (path.startsWith("sounds/") && path.endsWith(".ogg")) {
-            String stripped = path.substring("sounds/".length(), path.length() - ".ogg".length());
-            ResourceLocation canonical = ResourceLocation.fromNamespaceAndPath(location.getNamespace(), stripped);
-            return this.soundCache.get(canonical);
-        }
-
-        return null;
+        return ResourceHelper.lookupAssetBytes(this.soundCache, location, "sounds/", ".ogg");
     }
 
     /**
@@ -84,19 +73,7 @@ public class AssetCache {
      * @return Raw image bytes or null if absent.
      */
     public byte[] getTexture(ResourceLocation location) {
-        if (location == null) return null;
-
-        byte[] direct = this.textureCache.get(location);
-        if (direct != null) return direct;
-
-        String path = location.getPath();
-        if (path.startsWith("textures/") && path.endsWith(".png")) {
-            String stripped = path.substring("textures/".length(), path.length() - ".png".length());
-            ResourceLocation canonical = ResourceLocation.fromNamespaceAndPath(location.getNamespace(), stripped);
-            return this.textureCache.get(canonical);
-        }
-
-        return null;
+        return ResourceHelper.lookupAssetBytes(this.textureCache, location, "textures/", ".png");
     }
 
     public boolean hasSound(ResourceLocation location) {
@@ -147,20 +124,14 @@ public class AssetCache {
         for (ResourceLocation soundId : this.soundCache.keySet()) {
             if (soundId.getNamespace().equalsIgnoreCase(namespace)) {
                 hasSounds = true;
-                String soundName = soundId.getPath();
-                if (soundName.startsWith("sounds/")) {
-                    soundName = soundName.substring("sounds/".length());
-                }
-                if (soundName.endsWith(".ogg")) {
-                    soundName = soundName.substring(0, soundName.length() - ".ogg".length());
-                }
-
-                JsonObject soundDef = new JsonObject();
-                JsonArray soundList = new JsonArray();
-                soundList.add(soundId.getNamespace() + ":sounds/" + soundName);
-                soundDef.add("sounds", soundList);
-
+                String soundName = ResourceHelper.normalizeAssetPath(soundId.getPath(), ".ogg", "sounds/");
+                JsonObject soundDef = createSoundDefinition(soundId.getNamespace(), soundName);
                 root.add(soundName, soundDef);
+
+                String simpleName = ResourceHelper.extractSimpleAssetName(soundName);
+                if (!simpleName.equals(soundName) && !root.has(simpleName)) {
+                    root.add(simpleName, createSoundDefinition(soundId.getNamespace(), soundName));
+                }
             }
         }
 
@@ -169,6 +140,14 @@ public class AssetCache {
         }
 
         return root.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static JsonObject createSoundDefinition(String namespace, String canonicalSoundName) {
+        JsonObject soundDef = new JsonObject();
+        JsonArray soundList = new JsonArray();
+        soundList.add(namespace + ":sounds/" + canonicalSoundName);
+        soundDef.add("sounds", soundList);
+        return soundDef;
     }
 
     public void clear() {
