@@ -52,6 +52,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
     public void loadBuiltinFallbackAbilities() {
         preloadBuiltinEntry("ignition_strike", "ignition_strike");
         preloadBuiltinEntry("double_strike", "double_strike");
+        preloadBuiltinEntry("parry", "parry");
     }
 
     private void preloadBuiltinEntry(String subPath, String idName) {

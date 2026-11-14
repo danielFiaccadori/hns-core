@@ -261,7 +261,7 @@ public class DamageManager {
                     float haste;
 
                     var attackAction = override != null && override.moveset != null ? override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event") : null;
-                    if (attackAction == null || !attackAction.hasAnySteps()) {
+                    if ((attackAction == null || !attackAction.hasAnySteps()) && !AttackContext.isHitboxAttack()) {
                         comboMultiplier = 1;
                     } else {
                         WeaponComboStep step = PlayerHelper.lastComboStep(player);

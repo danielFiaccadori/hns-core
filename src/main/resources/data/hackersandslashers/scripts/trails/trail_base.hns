@@ -6,10 +6,12 @@ trail {
                 textures = [
                     "hackersandslashers:textures/vfx/trail_motion.png"
                 ]
-                colorMultiplier = "#FFFFFF"
-                blendMode = "translucent"
                 durationMultiplier = 1.2
-                opacity = 1.0
+                renderParameters {
+                    color = "#FFFFFF"
+                    blendMode = "translucent"
+                    opacity = 1.0
+                }
             },
             {
                 id = "base"
@@ -18,36 +20,42 @@ trail {
                     "hackersandslashers:textures/vfx/trail_base2.png",
                     "hackersandslashers:textures/vfx/trail_base3.png"
                 ]
-                blendMode = "translucent"
-                opacity = 1.0
+                renderParameters {
+                    blendMode = "translucent"
+                    opacity = 1.0
+                }
             },
             {
                 id = "sharpness"
                 textures = [
                     "hackersandslashers:textures/vfx/trail_particle.png"
                 ]
-                blendMode = "additive"
-                easeMode = "fade"
                 durationMultiplier = 2.0
                 condition = "minecraft:sharpness"
+                renderParameters {
+                    blendMode = "additive"
+                    easeMode = "fade"
+                }
             },
             {
                 id = "fire_aspect"
                 textures = [
                     "hackersandslashers:textures/vfx/trail_fire.png"
                 ]
-                blendMode = "additive"
-                easeMode = "fade"
                 durationMultiplier = 3.0
-                color {
-                    colors = [
-                        "#ffdfa8",
-                        "#ff9a36",
-                        "#bd0000"
-                    ]
-                    gradientRotation = 0.0
-                }
                 condition = "minecraft:fire_aspect"
+                renderParameters {
+                    blendMode = "additive"
+                    easeMode = "fade"
+                    color {
+                        colors = [
+                            "#ffdfa8",
+                            "#ff9a36",
+                            "#bd0000"
+                        ]
+                        gradientRotation = 0.0
+                    }
+                }
             }
         ]
     }

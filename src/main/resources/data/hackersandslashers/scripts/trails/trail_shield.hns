@@ -6,13 +6,10 @@ trail {
     impactParticle = [
         {
             id = "impact1"
-            blendMode = "additive"
-            opacity = 1.0
             textures = [
                 "hackersandslashers:textures/vfx/slash_impact1.png"
             ]
             durationMultiplier = 0.35
-            easeMode = "fade"
             scaleMultiplier = 1.5
             animation {
                 columns = 3
@@ -20,23 +17,30 @@ trail {
                 totalFrames = 6
                 interpolate = true
             }
+            renderParameters {
+                blendMode = "additive"
+                easeMode = "fade"
+                opacity = 1.0
+            }
         },
         {
             id = "impact2"
-            blendMode = "additive"
-            opacity = 1.0
             textures = [
                 "hackersandslashers:textures/vfx/slash_impact1.png"
             ]
             durationMultiplier = 0.25
-            color = "#fff45c"
-            easeMode = "fade"
             scaleMultiplier = 0.75
             animation {
                 columns = 3
                 rows = 2
                 totalFrames = 6
                 interpolate = true
+            }
+            renderParameters {
+                blendMode = "additive"
+                easeMode = "fade"
+                opacity = 1.0
+                color = "#fff45c"
             }
         }
     ]

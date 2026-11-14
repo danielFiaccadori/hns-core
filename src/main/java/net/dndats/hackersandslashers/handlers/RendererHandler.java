@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.handlers;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.layers.DamageFlashLayer;
 import net.dndats.hackersandslashers.client.effects.layers.MarkedTargetLayer;
+import net.dndats.hackersandslashers.client.effects.layers.PlayerVfxLayer;
 import net.dndats.hackersandslashers.compat.geckolib.GeckolibCompatHandler;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
@@ -28,6 +29,7 @@ public class RendererHandler {
             LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> renderer = event.getSkin(model);
             if (renderer != null) {
                 addGenericLayersToRenderer(renderer);
+                renderer.addLayer(new PlayerVfxLayer(renderer));
             }
         }
 

@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.ParryHitManager;
 import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
+import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
@@ -543,6 +544,7 @@ public class ClientHandler {
         EnergyManager.updateStaggerTimer();
         ParryHitManager.tick();
         EnvelopmentManager.tickClient();
+        PlayerVfxManager.tick();
     }
 
     private static boolean wasOnGround = true;

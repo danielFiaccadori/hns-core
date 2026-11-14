@@ -6,43 +6,51 @@ trail {
                 textures = [
                     "hackersandslashers:textures/vfx/trail_thrust_wave.png"
                 ]
-                blendMode = "additive"
-                easeMode = "momentum_fade"
                 durationMultiplier = 1.0
                 scaleMultiplier = [1.5, 1.0]
-                opacity = 0.5
+                renderParameters {
+                    blendMode = "additive"
+                    easeMode = "momentum_fade"
+                    opacity = 0.5
+                }
             },
             {
                 id = "base"
                 textures = [
                     "hackersandslashers:textures/vfx/trail_thrust.png"
                 ]
-                blendMode = "additive"
-                easeMode = "momentum_fade"
                 durationMultiplier = 0.5
                 scaleMultiplier = [1.5, 1.0]
-                opacity = 1.0
+                renderParameters {
+                    blendMode = "additive"
+                    easeMode = "momentum_fade"
+                    opacity = 1.0
+                }
             }
         ]
     }
 
     impactParticle {
         id = "impact"
-        blendMode = "additive"
-        opacity = 1.0
+        renderParameters {
+            blendMode = "additive"
+            opacity = 1.0
+        }
         variants = [
             {
                 textures = [
                     "hackersandslashers:textures/vfx/slash_impact1.png"
                 ]
                 durationMultiplier = 0.35
-                easeMode = "fade"
                 scaleMultiplier = 1.25
                 animation {
                     columns = 3
                     rows = 2
                     totalFrames = 6
                     interpolate = true
+                }
+                renderParameters {
+                    easeMode = "fade"
                 }
             }
         ]

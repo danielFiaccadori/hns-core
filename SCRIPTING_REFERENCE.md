@@ -652,7 +652,7 @@ Registered in `CombatEventRegistry`:
 |---|---|---|---|---|
 | **`Attack`** | `Pre`, `During`, `Post`, `Hit`, `Crit` | `player` | `Server` (`Hit`/`Crit`), `Both` (`Pre`/`During`/`Post`) | `onAttackHit`, `onAttackCrit`, `onAttackRelease` — `player`, `attacker`, `target`, `damage`, `isCrit`, `critType` (`"riposte"`, `"sneak_attack"`, `"headshot"`, `"none"`), `critTypes`, `critMultiplier` |
 | **`Charge`** | `Pre`, `During`, `Post` | `player` | `Both` | `onChargeStart`, `onCharging`, `onChargeRelease` — `player`, `step`, `chargeTicks`, `chargeRatio` |
-| **`Defense`** | `Pre`, `Hit`, `Break`, `Post` | `defender` (`Hit`), `player` (`Pre`/`Break`/`Post`) | `Server` | `onDefenseStart`, `onDefenseHit`, `onDefenseBreak`, `onDefenseEnd` — `defender`, `attacker`, `breaker`, `damage`, `mitigatedDamage`, `defenseElapsedTicks`, `isProjectile` |
+| **`Defense`** | `Pre`, `Hit`, `Break`, `Post` | `defender` (`Hit`), `player` (`Pre`/`Break`/`Post`) | `Server` | `onDefenseStart`, `onDefenseHit`, `onDefenseBreak`, `onDefenseEnd` — `defender`, `attacker`, `breaker`, `damage`, `mitigatedDamage`, `defenseElapsedTicks`, `isProjectile`, `isMelee` |
 | **`Dodge`** | `Pre`, `During`, `Post` | `player` | `Both` | `onDodge` — `player`, `direction` |
 | **`Dash`** | `Pre`, `During`, `Post` | `player` | `Both` | `onDash` — `player`, `distance` |
 | **`Grapple`** | `Pre`, `Hit`, `Pull`, `Post` | `player` | `Server` (`Hit`/`Pull`), `Both` (`Pre`/`Post`) | `onGrappleHit`, `onGrapplePull` — `player`, `target`, `distance` |
@@ -693,27 +693,30 @@ You can prefix any event name with cadence numbers or random probability percent
 
 ---
 
-### 5.4 Event Parameters & Target Scoping (`at <param> { ... }`)
+### 5.4 Event Parameters (`event.<param>`) & Target Scoping (`at <param> { ... }`)
 
-Every event injects its schema-defined parameters (such as `attacker`, `defender`, `target`, `player`, `damage`, `mitigatedDamage`, `defenseElapsedTicks`) into the script context:
-- Read scalar or entity properties in `if (...)` conditions (`if damage > 10 { ... }`).
-- Rebind the active entity subject for nested statements using lowercase **`at <param> { ... }`**:
+Every event injects its schema-defined parameters (such as `attacker`, `defender`, `target`, `player`, `damage`, `mitigatedDamage`, `defenseElapsedTicks`, `isMelee`, `isProjectile`) into a dedicated read-only **`event`** namespace validated against `CombatEventRegistry` at parse time:
+- Always read event parameters with the **`event.<param>`** prefix inside expressions and conditions (e.g., `if event.isMelee && event.damage > 10 { ... }`). Unprefixed names resolve strictly as script variables (`local`, `persistent`, or `static`).
+- Assigning to `event.*` (such as `event.damage = 0`) or referencing an unknown `event.<param>` for that event fails at parse time.
+- Rebind the active entity subject for nested statements using lowercase **`at <param> { ... }`** or **`at event.<param> { ... }`** (validates at parse time that `<param>` is an entity target on that event, or `self`/`subject`):
 
 ```hns
 onDefenseHit {
-    at attacker {
-        applyFlinch { duration = 20 }
-        knockback { strength = [0.0, 0.2, 1.0] }
-    }
-    at defender {
-        spawnVfxEntity for self {
-            model = "hackersandslashers:vfx/parry_flash"
-            duration = 12
+    if event.isMelee && event.defenseElapsedTicks <= 10 && event.attacker {
+        at attacker {
+            applyFlinch { duration = 20 }
+            knockback { strength = [0.0, 0.2, 1.0] }
         }
-        playSound for all {
-            sound = "minecraft:item.shield.block"
-            volume = 1.0
-            pitch = 1.2
+        at defender {
+            spawnVfxEntity for self {
+                model = "hackersandslashers:vfx/parry_flash"
+                duration = 12
+            }
+            playSound for all {
+                sound = "minecraft:item.shield.block"
+                volume = 1.0
+                pitch = 1.2
+            }
         }
     }
 }

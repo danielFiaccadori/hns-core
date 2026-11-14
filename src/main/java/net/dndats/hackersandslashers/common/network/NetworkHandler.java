@@ -37,7 +37,6 @@ public class NetworkHandler {
         addPayload(S2C_PacketPlayCameraShake.TYPE, S2C_PacketPlayCameraShake.STREAM_CODEC, S2C_PacketPlayCameraShake::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketPlayAnimationAtPlayer.TYPE, S2C_PacketPlayAnimationAtPlayer.STREAM_CODEC, S2C_PacketPlayAnimationAtPlayer::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSetPlayerVisibility.TYPE, S2C_PacketSetPlayerVisibility.STREAM_CODEC, S2C_PacketSetPlayerVisibility::handleData, NetworkDirection.TO_CLIENT);
-        addPayload(S2C_PacketSpawnStaggerParticle.TYPE, S2C_PacketSpawnStaggerParticle.STREAM_CODEC, S2C_PacketSpawnStaggerParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnDetectionIndicatorParticle.TYPE, S2C_PacketSpawnDetectionIndicatorParticle.STREAM_CODEC, S2C_PacketSpawnDetectionIndicatorParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketUpdateClientTargetData.TYPE, S2C_PacketUpdateClientTargetData.STREAM_CODEC, S2C_PacketUpdateClientTargetData::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnCritParticle.TYPE, S2C_PacketSpawnCritParticle.STREAM_CODEC, S2C_PacketSpawnCritParticle::handleData, NetworkDirection.TO_CLIENT);

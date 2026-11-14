@@ -66,6 +66,7 @@ public class CombatEventRegistry {
             .phaseParam(EventPhase.HIT, "mitigatedDamage", Double.class, "Incoming damage after armor and resistance reduction")
             .phaseParam(EventPhase.HIT, "defenseElapsedTicks", Integer.class, "Ticks elapsed since defense began")
             .phaseParam(EventPhase.HIT, "isProjectile", Boolean.class, "Whether the blocked hit originated from a projectile")
+            .phaseParam(EventPhase.HIT, "isMelee", Boolean.class, "Whether the blocked hit was a direct melee strike")
             .phaseDefaultSubject(EventPhase.HIT, "defender")
             .phaseEntityParam(EventPhase.BREAK, "player", "Player whose guard was broken")
             .phaseEntityParam(EventPhase.BREAK, "breaker", "Entity that broke the player's guard, if present")

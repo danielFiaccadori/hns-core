@@ -143,7 +143,8 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
 
         for (String prefix : jsonDirectories) {
             Map<ResourceLocation, Resource> jsonResources = resourceManager.listResources(prefix,
-                    path -> HnsParserHelper.isJsonFile(path.getPath()));
+                    path -> HnsParserHelper.isJsonFile(path.getPath())
+                            && !HnsParserHelper.isBedrockAssetFile(path.getPath()));
 
             for (Map.Entry<ResourceLocation, Resource> entry : jsonResources.entrySet()) {
                 ResourceLocation fileLocation = entry.getKey();

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
+import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailPoint;
@@ -492,7 +493,7 @@ public class TrailRenderingHelper {
 
             float alpha = 1.0f - agePercent;
             alpha = alpha * alpha;
-            if (!layer.hasDistortion() && !"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
+            if (!layer.hasDistortion()) {
                 alpha *= layer.opacity();
             }
             if (alpha <= 0.001f) continue;
@@ -508,7 +509,8 @@ public class TrailRenderingHelper {
             Vector3f renderBase = new Vector3f(instance.base);
             Vector3f renderTip = new Vector3f(instance.base).add(new Vector3f(forward).mul(length * layer.scaleMultiplierZ()));
 
-            if ("momentum_fade".equals(layer.easeMode())) {
+            VfxEaseMode easeMode = layer.easeModeEnum();
+            if (easeMode.hasForwardMomentum()) {
                 if (forward.lengthSquared() > 1e-6f) {
                     float momentumProgress = 1.0f - (1.0f - agePercent) * (1.0f - agePercent);
                     float momentumDist = 0.25f * momentumProgress;
@@ -517,9 +519,9 @@ public class TrailRenderingHelper {
                     renderTip.add(offset);
                 }
                 halfWidth *= (1.0f - agePercent * 0.1f);
-            } else if ("shrink_and_fade".equals(layer.easeMode()) || "fadeAndShrink".equals(layer.easeMode())) {
+            } else if (easeMode == VfxEaseMode.SHRINK_AND_FADE || easeMode == VfxEaseMode.FADE_AND_SHRINK) {
                 halfWidth *= (1.0f - agePercent * 0.5f);
-            } else if ("fadeAndGrow".equals(layer.easeMode())) {
+            } else if (easeMode == VfxEaseMode.FADE_AND_GROW) {
                 halfWidth *= (1.0f + agePercent * 0.3f);
             }
 
@@ -553,7 +555,7 @@ public class TrailRenderingHelper {
             float g_3 = ((c3 >> 8) & 0xFF) / 255.0f;
             float b3 = (c3 & 0xFF) / 255.0f;
 
-            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity(), layer.distortion());
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.renderParameters());
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
                 if (recordDirect) {
@@ -720,7 +722,7 @@ public class TrailRenderingHelper {
         }
         for (int i = 0; i < layers.size(); i++) {
             TrailSystem.LayerState layer = layers.get(i);
-            if (layer.hasDistortion() || ModRenderTypes.isDistortionBlendMode(layer.blendMode())) {
+            if (layer.hasDistortion()) {
                 return i;
             }
         }

@@ -8,25 +8,29 @@ trail {
                     "hackersandslashers:textures/vfx/trail_motion2.png",
                     "hackersandslashers:textures/vfx/trail_motion3.png"
                 ]
-                blendMode = "additive"
-                easeMode = "fade"
-                color = ["#2c5e39"]
                 durationMultiplier = 0.5
-                opacity = 0.5
+                renderParameters {
+                    blendMode = "additive"
+                    easeMode = "fade"
+                    opacity = 0.5
+                    color = ["#2c5e39"]
+                }
             }
         ]
     }
 
     impactParticle {
         id = "impact"
-        blendMode = "additive"
-        opacity = 1.0
         textures = [
             "hackersandslashers:textures/vfx/scratch_impact.png"
         ]
         durationMultiplier = 0.25
-        color = ["#2c5e39"]
-        easeMode = "fade"
         scaleMultiplier = 2.0
+        renderParameters {
+            blendMode = "additive"
+            easeMode = "fade"
+            opacity = 1.0
+            color = ["#2c5e39"]
+        }
     }
 }

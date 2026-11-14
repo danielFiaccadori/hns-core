@@ -72,6 +72,14 @@ public interface ClientScriptActionBridge {
     void spawnClientVfxEntity(Entity anchor, JsonObject params);
 
     /**
+     * Attaches a client-side Blockbench {@code .geo.json} VFX mesh onto an anchor entity.
+     *
+     * @param anchor Anchor entity receiving the attached VFX layer.
+     * @param params Action parameters specifying model, texture, animation, duration, and styling.
+     */
+    void attachPlayerVfx(Entity anchor, JsonObject params);
+
+    /**
      * Registry holder storing the active client-side bridge instance when running on {@code Dist.CLIENT}.
      */
     final class Holder {

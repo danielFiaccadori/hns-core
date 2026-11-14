@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.network;
 
 import net.dndats.hackersandslashers.client.assets.AssetCache;
 import net.dndats.hackersandslashers.client.assets.VirtualSoundReloader;
+import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
@@ -63,8 +64,6 @@ import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.assets.VisualEffects;
 import net.dndats.hackersandslashers.assets.particles.critical.type.instance.CritGeneric;
 import net.dndats.hackersandslashers.assets.particles.critical.type.providers.CritGenericProvider;
-import net.dndats.hackersandslashers.assets.particles.effects.stun.instance.StaggerIndicator;
-import net.dndats.hackersandslashers.assets.particles.effects.stun.providers.StaggerIndicatorProvider;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
@@ -240,26 +239,6 @@ public class ClientPayloadHandler {
 
         // Spawn filled ground blast distortion field extending past the particle ring
         ShockwaveDistortionHelper.spawn(x, y, z, radius);
-    }
-
-    public static void handle(S2C_PacketSpawnStaggerParticle message) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return;
-
-        Entity entity = level.getEntity(message.entityId());
-        if (entity instanceof LivingEntity livingEntity) {
-            livingEntity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, message.duration(), 0, false, false));
-            VisualEffects.spawnParticles(
-                    entity,
-                    (thisLevel, ent) -> new StaggerIndicator(
-                            thisLevel,
-                            ent.getX(), ent.getY(), ent.getZ(),
-                            0, 0, 0,
-                            StaggerIndicatorProvider.SPRITE_SET,
-                            ent
-                    )
-            );
-        }
     }
 
     public static void handle(S2C_PacketStyleSync message) {
@@ -545,6 +524,7 @@ public class ClientPayloadHandler {
 
     private static final Map<ResourceLocation, byte[]> STAGED_SOUNDS = new HashMap<>();
     private static final Map<ResourceLocation, byte[]> STAGED_TEXTURES = new HashMap<>();
+    private static final Map<ResourceLocation, byte[]> STAGED_MODELS = new HashMap<>();
 
     public static void handle(S2C_PacketSyncAssets message) {
         if (message == null) {
@@ -553,6 +533,7 @@ public class ClientPayloadHandler {
         if (message.batchIndex() <= 0) {
             STAGED_SOUNDS.clear();
             STAGED_TEXTURES.clear();
+            STAGED_MODELS.clear();
         }
         if (message.sounds() != null) {
             STAGED_SOUNDS.putAll(message.sounds());
@@ -560,15 +541,21 @@ public class ClientPayloadHandler {
         if (message.textures() != null) {
             STAGED_TEXTURES.putAll(message.textures());
         }
+        if (message.models() != null) {
+            STAGED_MODELS.putAll(message.models());
+        }
         if (message.batchIndex() >= Math.max(0, message.totalBatches() - 1)) {
             int totalSounds = STAGED_SOUNDS.size();
             int totalTextures = STAGED_TEXTURES.size();
-            AssetCache.INSTANCE.populate(STAGED_SOUNDS, STAGED_TEXTURES);
+            int totalModels = STAGED_MODELS.size();
+            AssetCache.INSTANCE.populate(STAGED_SOUNDS, STAGED_TEXTURES, STAGED_MODELS);
+            PlayerVfxManager.clearCaches();
             VirtualSoundReloader.refreshSounds();
             STAGED_SOUNDS.clear();
             STAGED_TEXTURES.clear();
-            HackersAndSlashers.LOGGER.info("Synchronized {} dynamic sounds and {} dynamic textures to AssetCache (batches: {})",
-                    totalSounds, totalTextures, message.totalBatches());
+            STAGED_MODELS.clear();
+            HackersAndSlashers.LOGGER.info("Synchronized {} dynamic sounds, {} dynamic textures, and {} dynamic models to AssetCache (batches: {})",
+                    totalSounds, totalTextures, totalModels, message.totalBatches());
         }
     }
 

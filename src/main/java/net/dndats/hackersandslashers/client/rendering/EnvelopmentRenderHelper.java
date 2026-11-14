@@ -52,10 +52,9 @@ public class EnvelopmentRenderHelper {
                 ? instance.layer.getTextures().get(0)
                 : FALLBACK_TEXTURE;
 
-        boolean isAdditive = "additive".equalsIgnoreCase(instance.layer.getBlendMode());
-        RenderType envelopmentRenderType = isAdditive
-                ? ModRenderTypes.envelopmentAdditive(texture)
-                : ModRenderTypes.envelopmentTranslucent(texture);
+        RenderType envelopmentRenderType = ModRenderTypes.getEnvelopmentRenderType(
+                texture, instance.layer.getBlendModeEnum()
+        );
 
         int r = 255;
         int g = 255;

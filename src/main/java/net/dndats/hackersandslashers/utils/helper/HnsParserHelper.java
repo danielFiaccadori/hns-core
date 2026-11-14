@@ -62,6 +62,21 @@ public final class HnsParserHelper {
     }
 
     /**
+     * Checks if the given path represents a Bedrock geometry or animation JSON asset
+     * (.geo.json or .animation.json) that should not be parsed as an HnS domain script.
+     *
+     * @param path The file path or resource path.
+     * @return True if the path ends with .geo.json or .animation.json (case-insensitive).
+     */
+    public static boolean isBedrockAssetFile(String path) {
+        if (path == null) {
+            return false;
+        }
+        String lower = path.toLowerCase();
+        return lower.endsWith(".geo.json") || lower.endsWith(".animation.json");
+    }
+
+    /**
      * Checks if the given path is a supported HnS script file (.hns or .json).
      *
      * @param path The file path or resource path.

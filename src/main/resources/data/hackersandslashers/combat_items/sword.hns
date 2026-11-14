@@ -1,4 +1,4 @@
-﻿combat_item {
+combat_item {
     setup {
         fightstyle = "hackersandslashers:sword"
         weaponStyle = "SWORD"
@@ -8,6 +8,10 @@
         handedness = "ONE_HANDED"
         itemCategory = "WEAPON"
     }
+
+    abilities = [
+        "hackersandslashers:parry"
+    ]
 
     attributes {
         "hackersandslashers:critical_multiplier" = 1.5

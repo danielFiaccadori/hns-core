@@ -115,6 +115,14 @@ public class VirtualPackResources implements PackResources {
             }
         }
 
+        // 4. Dynamic Bedrock model / animation JSON stream
+        if (path.endsWith(".geo.json") || path.endsWith(".animation.json")) {
+            byte[] modelBytes = AssetCache.INSTANCE.getModelData(location, "");
+            if (modelBytes != null) {
+                return () -> new ByteArrayInputStream(modelBytes);
+            }
+        }
+
         return null;
     }
 

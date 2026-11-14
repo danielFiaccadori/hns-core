@@ -1500,7 +1500,10 @@ public class ComboManager {
         state.pendingDashImpulse = null;
         state.pendingJumpImpulse = null;
 
-        BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, isPower, state.currentPowerAttackMultiplier > 0 ? state.currentPowerAttackMultiplier : 1.0f, impactSounds);
+        float attackDamageMultiplier = state.currentPowerAttackMultiplier > 0.0f
+                ? state.currentPowerAttackMultiplier
+                : (step != null && step.damageMultiplier != null ? step.damageMultiplier : 1.0f);
+        BladeTracker.startAttackWindow(localPlayer, hitType, rangeMultiplier, isPower, attackDamageMultiplier, impactSounds);
 
         if (hitType == HitType.ON_HIT) {
             HitResult hit = Minecraft.getInstance().hitResult;
@@ -1517,7 +1520,7 @@ public class ComboManager {
                 
                 if (distanceToHit <= maxRange) {
                     PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
-                        target.getId(), isPower, state.currentPowerAttackMultiplier > 0 ? state.currentPowerAttackMultiplier : 1.0f,
+                        target.getId(), isPower, attackDamageMultiplier,
                         true, hitPos.x, hitPos.y, hitPos.z, hitType, 0, 0, 0, impactSounds
                     ));
 
@@ -1832,7 +1835,15 @@ public class ComboManager {
         }
 
         state.pendingTarget = Minecraft.getInstance().hitResult;
-        ItemStack attackItem = player.getMainHandItem();
+
+        boolean useLeft = step.usedHand == UsedHand.LEFT;
+        ItemStack attackItem = useLeft && !player.getOffhandItem().isEmpty()
+                ? player.getOffhandItem()
+                : player.getMainHandItem();
+
+        PlayerHelper.setLastHandLeft(player, useLeft);
+        PlayerHelper.setLastStep(player, step);
+        PlayerHelper.setLastAttackItem(player, attackItem);
 
         String chosenMoveId = step.moveId != null ? step.moveId : "";
 
@@ -1855,8 +1866,6 @@ public class ComboManager {
         if (soundsToPlay == null || soundsToPlay.isEmpty()) {
             soundsToPlay = CombatSoundHelper.getFallbackSwingSounds(player, attackItem, move, chosenMoveId);
         }
-
-        boolean useLeft = (step.usedHand != null && step.usedHand == UsedHand.LEFT);
 
         if (animToPlay != null && !animToPlay.isEmpty()) {
             AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);

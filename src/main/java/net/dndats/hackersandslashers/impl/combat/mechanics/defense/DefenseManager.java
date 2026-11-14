@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -91,6 +92,7 @@ public class DefenseManager {
 
         Entity attacker = resolveAttacker(source);
         boolean isProjectile = source.is(DamageTypeTags.IS_PROJECTILE) || source.getDirectEntity() instanceof Projectile;
+        boolean isMelee = isMeleeAttack(source);
 
         if (player.isCreative() || EnergyHelper.tryConsume(player, mitigatedDamage)) {
             event.setCanceled(true);
@@ -98,7 +100,7 @@ public class DefenseManager {
             ItemHelper.damageBlockWeapon(player, Math.max(1, Math.round(mitigatedDamage)));
 
             Map<String, Object> hitParams = buildDefenseHitParams(
-                    player, attacker, rawDamage, mitigatedDamage, elapsedTicks, isProjectile
+                    player, attacker, rawDamage, mitigatedDamage, elapsedTicks, isProjectile, isMelee
             );
             CombatEventDispatcher.dispatch(
                     player, attacker, player.getMainHandItem(), null,
@@ -388,7 +390,8 @@ public class DefenseManager {
             float rawDamage,
             float mitigatedDamage,
             int elapsedTicks,
-            boolean isProjectile
+            boolean isProjectile,
+            boolean isMelee
     ) {
         Map<String, Object> params = new HashMap<>();
         params.put("defender", defender);
@@ -399,7 +402,28 @@ public class DefenseManager {
         params.put("mitigatedDamage", (double) mitigatedDamage);
         params.put("defenseElapsedTicks", elapsedTicks);
         params.put("isProjectile", isProjectile);
+        params.put("isMelee", isMelee);
         return params;
+    }
+
+    /**
+     * Checks whether a damage source represents a direct melee strike from a living attacker
+     * rather than a projectile, explosion, sonic boom, fire, or indirect hazard.
+     */
+    public static boolean isMeleeAttack(@Nullable DamageSource source) {
+        if (source == null || !source.isDirect()) {
+            return false;
+        }
+        if (source.is(DamageTypeTags.IS_PROJECTILE)
+                || source.is(DamageTypeTags.IS_EXPLOSION)
+                || source.is(DamageTypeTags.IS_FIRE)
+                || source.is(DamageTypeTags.IS_LIGHTNING)
+                || source.is(DamageTypeTags.IS_FALL)
+                || source.is(DamageTypes.SONIC_BOOM)) {
+            return false;
+        }
+        Entity direct = source.getDirectEntity();
+        return direct instanceof LivingEntity && !(direct instanceof Projectile);
     }
 
     @Nullable

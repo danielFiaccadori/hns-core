@@ -2,9 +2,12 @@ package net.dndats.hackersandslashers.scripting.loaders;
 
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.scripting.enums.VfxBlendMode;
+import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
 import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailColor;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
+import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -94,19 +97,21 @@ public class EnvelopmentDefinitionLoader extends HnsScriptReloadListener {
         TrailColor color = new TrailColor(List.of(-1), 0.0f, null, null, null);
         ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/sharpness_envelopment.png");
 
+        VfxRenderParameters renderParams = new VfxRenderParameters(
+                VfxBlendMode.ADDITIVE, VfxEaseMode.FADE, 0.8f, true, false,
+                0.0f, -1.0f, 1.0f, 1.0f, color, null
+        );
         TrailLayer layer = new TrailLayer(
                 "sharpness_fallback",
                 List.of(tex),
-                "additive",
-                color,
-                "fade",
+                renderParams,
                 1.0f,
                 null,
-                0.8f,
                 1.0f,
                 1.0f,
                 null,
-                anim
+                anim,
+                0.0f
         );
 
         return new EnvelopmentDefinition(id, List.of(layer));

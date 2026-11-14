@@ -18,14 +18,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
@@ -71,10 +68,6 @@ public class VanillaEventHandler {
             if (!entity.level().isClientSide && entity.hasEffect(ModMobEffects.FLINCH) && entity.horizontalCollision) {
                 entity.removeEffect(ModMobEffects.FLINCH);
                 entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, 30, 0, false, false));
-                
-                if (entity.level() instanceof ServerLevel serverLevel) {
-                    PacketDistributor.sendToPlayersInDimension(serverLevel, new S2C_PacketSpawnStaggerParticle(entity.getId(), 30));
-                }
                 entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.0f, 1.0f);
             }
 

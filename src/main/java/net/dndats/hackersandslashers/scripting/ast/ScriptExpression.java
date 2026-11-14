@@ -1,7 +1,9 @@
 package net.dndats.hackersandslashers.scripting.ast;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -44,12 +46,37 @@ public interface ScriptExpression {
     }
 
     /**
+     * Key-value block / object expression representing nested structured parameters {@code { key = expr; sub { ... } }}.
+     */
+    record ObjectExpression(Map<String, ScriptExpression> entries) implements ScriptExpression {
+        @Override
+        public Object evaluate(ScriptExecutionContext context) {
+            Map<String, Object> result = new LinkedHashMap<>(this.entries.size());
+            for (Map.Entry<String, ScriptExpression> entry : this.entries.entrySet()) {
+                result.put(entry.getKey(), entry.getValue().evaluate(context));
+            }
+            return result;
+        }
+    }
+
+    /**
      * Variable reference expression resolving a named variable from the execution context.
      */
     record VariableExpression(String variableName) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
             return context.getVariable(this.variableName);
+        }
+    }
+
+    /**
+     * Event parameter reference expression resolving a read-only parameter emitted by the
+     * active combat event (written as {@code event.<param>} in HnScript).
+     */
+    record EventParameterExpression(String parameterName) implements ScriptExpression {
+        @Override
+        public Object evaluate(ScriptExecutionContext context) {
+            return context.getEventParameter(this.parameterName);
         }
     }
 

@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.dndats.hackersandslashers.scripting.enums.VfxBlendMode;
+import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -129,34 +131,28 @@ public class TrailLayer {
      */
     public static class TrailParticleConfig {
         public final ResourceLocation texture;
-        public final String blendMode;
-        public final String easeMode;
+        public final VfxRenderParameters renderParameters;
         public final float durationMultiplier;
-        public final float opacity;
         public final float scaleMultiplier;
         public final float density;
-        public final TrailColor color;
         public final TrailAnimationConfig animation;
 
         /**
-         * Backwards-compatible constructor without animation config.
+         * Constructs a particle emitter configuration backed by shared {@link VfxRenderParameters}.
          */
-        public TrailParticleConfig(ResourceLocation texture, String blendMode, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, float density, TrailColor color) {
-            this(texture, blendMode, easeMode, durationMultiplier, opacity, scaleMultiplier, density, color, null);
-        }
-
-        /**
-         * Constructs a new particle emitter configuration with optional spritesheet animation.
-         */
-        public TrailParticleConfig(ResourceLocation texture, String blendMode, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, float density, TrailColor color, TrailAnimationConfig animation) {
+        public TrailParticleConfig(
+                ResourceLocation texture,
+                VfxRenderParameters renderParameters,
+                float durationMultiplier,
+                float scaleMultiplier,
+                float density,
+                TrailAnimationConfig animation
+        ) {
             this.texture = texture;
-            this.blendMode = blendMode;
-            this.easeMode = easeMode;
+            this.renderParameters = renderParameters != null ? renderParameters : VfxRenderParameters.defaults();
             this.durationMultiplier = durationMultiplier;
-            this.opacity = opacity;
             this.scaleMultiplier = scaleMultiplier;
             this.density = density;
-            this.color = color;
             this.animation = animation;
         }
 
@@ -168,15 +164,19 @@ public class TrailLayer {
         public JsonObject toJson() {
             JsonObject obj = new JsonObject();
             if (texture != null) obj.addProperty("texture", texture.toString());
-            if (blendMode != null) obj.addProperty("blendMode", blendMode);
-            if (easeMode != null) obj.addProperty("easeMode", easeMode);
+            obj.add("renderParameters", renderParameters.toJson());
             obj.addProperty("durationMultiplier", durationMultiplier);
-            obj.addProperty("opacity", opacity);
             obj.addProperty("scaleMultiplier", scaleMultiplier);
             obj.addProperty("density", density);
-            if (color != null) obj.add("color", color.toJson());
             if (animation != null) obj.add("animation", animation.toJson());
             return obj;
+        }
+
+        /**
+         * @return The shared render parameters for spawned particles.
+         */
+        public VfxRenderParameters getRenderParameters() {
+            return renderParameters;
         }
 
         /**
@@ -187,18 +187,23 @@ public class TrailLayer {
         }
 
         /**
-         * Deserializes particle emitter configuration from JSON, inheriting missing values from parent layer.
+         * Deserializes particle emitter configuration from JSON, inheriting missing {@link VfxRenderParameters}
+         * values from parent layer.
          *
          * @param obj The JSON object representing the particle settings.
          * @param parent The enclosing trail layer for fallback values.
          * @return The parsed {@link TrailParticleConfig}.
          */
         public static TrailParticleConfig fromJson(JsonObject obj, TrailLayer parent) {
-            ResourceLocation texture = obj.has("texture") ? ResourceLocation.parse(obj.get("texture").getAsString()) : (parent.getTextures() != null && !parent.getTextures().isEmpty() ? parent.getTextures().get(0) : ResourceLocation.parse("minecraft:textures/particle/crit.png"));
-            String blendMode = obj.has("blendMode") ? obj.get("blendMode").getAsString() : parent.getBlendMode();
-            String easeMode = obj.has("easeMode") ? obj.get("easeMode").getAsString() : parent.getEaseMode();
-            float durationMultiplier = obj.has("durationMultiplier") ? obj.get("durationMultiplier").getAsFloat() : parent.getDurationMultiplier();
-            float opacity = obj.has("opacity") ? obj.get("opacity").getAsFloat() : parent.getOpacity();
+            ResourceLocation texture = obj.has("texture")
+                    ? ResourceLocation.parse(obj.get("texture").getAsString())
+                    : (parent.getTextures() != null && !parent.getTextures().isEmpty()
+                            ? parent.getTextures().get(0)
+                            : ResourceLocation.parse("minecraft:textures/particle/crit.png"));
+            VfxRenderParameters renderParams = VfxRenderParameters.fromContainerJson(obj, parent.getRenderParameters());
+            float durationMultiplier = obj.has("durationMultiplier")
+                    ? obj.get("durationMultiplier").getAsFloat()
+                    : parent.getDurationMultiplier();
             float scaleMultiplier = parent.getScaleMultiplierX();
             if (obj.has("scaleMultiplier")) {
                 JsonElement scaleEl = obj.get("scaleMultiplier");
@@ -209,20 +214,18 @@ public class TrailLayer {
                 }
             }
             float density = obj.has("density") ? obj.get("density").getAsFloat() : 1.0f;
-            TrailColor color = obj.has("color") ? TrailColor.fromJson(obj.get("color")) : parent.getColor();
-            TrailAnimationConfig animation = obj.has("animation") ? TrailAnimationConfig.fromJson(obj.getAsJsonObject("animation")) : (parent != null ? parent.getAnimation() : null);
-            return new TrailParticleConfig(texture, blendMode, easeMode, durationMultiplier, opacity, scaleMultiplier, density, color, animation);
+            TrailAnimationConfig animation = obj.has("animation")
+                    ? TrailAnimationConfig.fromJson(obj.getAsJsonObject("animation"))
+                    : parent.getAnimation();
+            return new TrailParticleConfig(texture, renderParams, durationMultiplier, scaleMultiplier, density, animation);
         }
     }
 
     private final String id;
     private final List<ResourceLocation> textures;
-    private final String blendMode;
-    private final TrailColor color;
-    private final String easeMode;
+    private VfxRenderParameters renderParameters;
     private final float durationMultiplier;
     private final String condition;
-    private final float opacity;
     private final float scaleMultiplierX;
     private final float scaleMultiplierZ;
     private final List<TrailLayer> variants;
@@ -230,30 +233,27 @@ public class TrailLayer {
     private final float airResistance;
     private TrailParticleConfig particles;
     private TrailSparkConfig sparks;
-    private TrailDistortionConfig distortion;
     private TrailLayer firstPersonOverride;
 
-    public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplier, List<TrailLayer> variants) {
-        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplier, scaleMultiplier, variants, null, 0.0f);
-    }
-
-    public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplierX, float scaleMultiplierZ, List<TrailLayer> variants) {
-        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, null, 0.0f);
-    }
-
-    public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplierX, float scaleMultiplierZ, List<TrailLayer> variants, TrailAnimationConfig animation) {
-        this(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, animation, 0.0f);
-    }
-
-    public TrailLayer(String id, List<ResourceLocation> textures, String blendMode, TrailColor color, String easeMode, float durationMultiplier, String condition, float opacity, float scaleMultiplierX, float scaleMultiplierZ, List<TrailLayer> variants, TrailAnimationConfig animation, float airResistance) {
+    public TrailLayer(
+            String id,
+            List<ResourceLocation> textures,
+            VfxRenderParameters renderParameters,
+            float durationMultiplier,
+            String condition,
+            float scaleMultiplierX,
+            float scaleMultiplierZ,
+            List<TrailLayer> variants,
+            TrailAnimationConfig animation,
+            float airResistance
+    ) {
         this.id = id;
         this.textures = textures;
-        this.blendMode = blendMode;
-        this.color = color;
-        this.easeMode = easeMode;
+        this.renderParameters = renderParameters != null
+                ? renderParameters
+                : VfxRenderParameters.defaults(VfxEaseMode.SHRINK_AND_FADE);
         this.durationMultiplier = durationMultiplier;
         this.condition = condition;
-        this.opacity = opacity;
         this.scaleMultiplierX = scaleMultiplierX;
         this.scaleMultiplierZ = scaleMultiplierZ;
         this.variants = variants;
@@ -274,12 +274,9 @@ public class TrailLayer {
             for (ResourceLocation tex : textures) texArray.add(tex.toString());
             obj.add("textures", texArray);
         }
-        if (blendMode != null) obj.addProperty("blendMode", blendMode);
-        if (color != null) obj.add("color", color.toJson());
-        if (easeMode != null) obj.addProperty("easeMode", easeMode);
+        obj.add("renderParameters", renderParameters.toJson());
         obj.addProperty("durationMultiplier", durationMultiplier);
         if (condition != null) obj.addProperty("condition", condition);
-        obj.addProperty("opacity", opacity);
         if (scaleMultiplierX == scaleMultiplierZ) {
             obj.addProperty("scaleMultiplier", scaleMultiplierX);
         } else {
@@ -302,9 +299,6 @@ public class TrailLayer {
         if (sparks != null) {
             obj.add("sparks", sparks.toJson());
         }
-        if (distortion != null) {
-            obj.add("distortion", distortion.toJson());
-        }
         if (firstPersonOverride != null) {
             obj.add("firstPerson", firstPersonOverride.toJson());
         }
@@ -313,26 +307,33 @@ public class TrailLayer {
     }
 
     /**
-     * Attaches distortion settings to this layer.
+     * @return The shared render parameters block for this layer.
+     */
+    public VfxRenderParameters getRenderParameters() {
+        return renderParameters;
+    }
+
+    /**
+     * Attaches distortion settings to this layer's {@link VfxRenderParameters}.
      *
      * @param distortion The distortion configuration.
      */
     public void setDistortion(TrailDistortionConfig distortion) {
-        this.distortion = distortion;
+        this.renderParameters = this.renderParameters.withDistortion(distortion);
     }
 
     /**
      * @return The distortion configuration, or null if none defined.
      */
     public TrailDistortionConfig getDistortion() {
-        return distortion;
+        return renderParameters.getDistortion();
     }
 
     /**
      * @return True if this layer has an active distortion configuration.
      */
     public boolean hasDistortion() {
-        return distortion != null;
+        return renderParameters.hasDistortion();
     }
 
     /**
@@ -418,24 +419,38 @@ public class TrailLayer {
     }
 
     /**
-     * @return The blend mode for rendering this layer.
+     * @return The blend mode string for rendering this layer.
      */
     public String getBlendMode() {
-        return blendMode;
+        return renderParameters.getBlendMode().getId();
+    }
+
+    /**
+     * @return The strongly-typed blend mode enum for this layer.
+     */
+    public VfxBlendMode getBlendModeEnum() {
+        return renderParameters.getBlendMode();
     }
 
     /**
      * @return The color tint descriptor.
      */
     public TrailColor getColor() {
-        return color;
+        return renderParameters.getEffectiveColor();
     }
 
     /**
-     * @return The easing animation profile.
+     * @return The easing animation profile identifier.
      */
     public String getEaseMode() {
-        return easeMode;
+        return renderParameters.getEaseMode().getId();
+    }
+
+    /**
+     * @return The strongly-typed easing animation curve.
+     */
+    public VfxEaseMode getEaseModeEnum() {
+        return renderParameters.getEaseMode();
     }
 
     /**
@@ -456,7 +471,7 @@ public class TrailLayer {
      * @return The base opacity.
      */
     public float getOpacity() {
-        return opacity;
+        return renderParameters.getOpacity();
     }
 
     /**
@@ -568,24 +583,9 @@ public class TrailLayer {
             }
         }
 
-        String blendMode = obj.has("blendMode") ? obj.get("blendMode").getAsString() : "translucent";
-        
-        TrailDistortionConfig distortion = null;
-        if (obj.has("distortion")) {
-            distortion = TrailDistortionConfig.fromJson(obj.getAsJsonObject("distortion"));
-        } else if ("distortion".equalsIgnoreCase(blendMode) || "refraction".equalsIgnoreCase(blendMode)) {
-            // Backward-compatibility: auto-migrate legacy distortion blend mode to distortion parameter block
-            distortion = new TrailDistortionConfig("haze", 1.0f);
-            blendMode = "translucent";
-        }
-        
-        JsonElement colorElement = obj.has("color") ? obj.get("color") : (obj.has("colorMultiplier") ? obj.get("colorMultiplier") : null);
-        TrailColor color = colorElement != null ? TrailColor.fromJson(colorElement) : new TrailColor(List.of(-1), 0f, null, null, null);
-        
-        String easeMode = obj.has("easeMode") ? obj.get("easeMode").getAsString() : "shrink_and_fade";
+        VfxRenderParameters renderParameters = VfxRenderParameters.fromContainerJson(obj, VfxEaseMode.SHRINK_AND_FADE);
         float durationMultiplier = obj.has("durationMultiplier") ? obj.get("durationMultiplier").getAsFloat() : 1.0f;
         String condition = obj.has("condition") ? obj.get("condition").getAsString() : null;
-        float opacity = obj.has("opacity") ? obj.get("opacity").getAsFloat() : 1.0f;
 
         float scaleMultiplierX = 1.0f;
         float scaleMultiplierZ = 1.0f;
@@ -612,43 +612,33 @@ public class TrailLayer {
             variants = new ArrayList<>();
             JsonArray varArray = obj.getAsJsonArray("variants");
             for (JsonElement element : varArray) {
-                JsonObject varObj = element.getAsJsonObject();
-                JsonObject merged = new JsonObject();
-                // Inherit properties from base object
-                for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
-                    if (!entry.getKey().equals("variants") && !entry.getKey().equals("condition")) {
-                        merged.add(entry.getKey(), entry.getValue());
-                    }
-                }
-                // Override with variant properties
-                for (Map.Entry<String, JsonElement> entry : varObj.entrySet()) {
-                    merged.add(entry.getKey(), entry.getValue());
-                }
+                JsonObject merged = VfxRenderParameters.mergeLayerContainers(
+                        obj, element.getAsJsonObject(), "variants", "condition"
+                );
                 variants.add(TrailLayer.fromJson(merged));
             }
         }
 
         TrailLayer firstPersonOverride = null;
         if (obj.has("firstPerson") && obj.get("firstPerson").isJsonObject()) {
-            JsonObject fpObj = obj.getAsJsonObject("firstPerson");
-            JsonObject mergedFp = new JsonObject();
-            // Inherit properties from base object (excluding firstPerson and variants to avoid recursion)
-            for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
-                if (!entry.getKey().equals("firstPerson") && !entry.getKey().equals("variants")) {
-                    mergedFp.add(entry.getKey(), entry.getValue());
-                }
-            }
-            // Override with firstPerson properties
-            for (Map.Entry<String, JsonElement> entry : fpObj.entrySet()) {
-                mergedFp.add(entry.getKey(), entry.getValue());
-            }
+            JsonObject mergedFp = VfxRenderParameters.mergeLayerContainers(
+                    obj, obj.getAsJsonObject("firstPerson"), "firstPerson", "variants"
+            );
             firstPersonOverride = TrailLayer.fromJson(mergedFp);
         }
 
-        TrailLayer layer = new TrailLayer(id, textures, blendMode, color, easeMode, durationMultiplier, condition, opacity, scaleMultiplierX, scaleMultiplierZ, variants, animation, airResistance);
-        if (distortion != null) {
-            layer.setDistortion(distortion);
-        }
+        TrailLayer layer = new TrailLayer(
+                id,
+                textures,
+                renderParameters,
+                durationMultiplier,
+                condition,
+                scaleMultiplierX,
+                scaleMultiplierZ,
+                variants,
+                animation,
+                airResistance
+        );
         if (obj.has("particles")) {
             layer.setParticles(TrailParticleConfig.fromJson(obj.getAsJsonObject("particles"), layer));
         }

@@ -284,11 +284,34 @@ public class TrailColor {
         ColorModifier colorModifier = null;
 
         if (element.isJsonPrimitive()) {
-            parsedColors.add(parseColor(element.getAsString()));
+            var prim = element.getAsJsonPrimitive();
+            if (prim.isNumber()) {
+                parsedColors.add(prim.getAsInt() & 0xFFFFFF);
+            } else {
+                parsedColors.add(parseColor(prim.getAsString()));
+            }
         } else if (element.isJsonArray()) {
             JsonArray array = element.getAsJsonArray();
-            for (JsonElement e : array) {
-                parsedColors.add(parseColor(e.getAsString()));
+            if (array.size() >= 3 && array.size() <= 4
+                    && array.get(0).isJsonPrimitive() && array.get(0).getAsJsonPrimitive().isNumber()
+                    && array.get(1).isJsonPrimitive() && array.get(1).getAsJsonPrimitive().isNumber()
+                    && array.get(2).isJsonPrimitive() && array.get(2).getAsJsonPrimitive().isNumber()) {
+                float r = array.get(0).getAsFloat();
+                float g = array.get(1).getAsFloat();
+                float b = array.get(2).getAsFloat();
+                if (r > 1.0f || g > 1.0f || b > 1.0f) {
+                    r /= 255.0f;
+                    g /= 255.0f;
+                    b /= 255.0f;
+                }
+                int ir = Math.clamp((int) (r * 255.0f), 0, 255);
+                int ig = Math.clamp((int) (g * 255.0f), 0, 255);
+                int ib = Math.clamp((int) (b * 255.0f), 0, 255);
+                parsedColors.add((ir << 16) | (ig << 8) | ib);
+            } else {
+                for (JsonElement e : array) {
+                    parsedColors.add(parseColor(e.getAsString()));
+                }
             }
         } else if (element.isJsonObject()) {
             JsonObject obj = element.getAsJsonObject();

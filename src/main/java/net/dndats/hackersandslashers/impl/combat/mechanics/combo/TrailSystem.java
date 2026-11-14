@@ -12,10 +12,13 @@ import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
+import net.dndats.hackersandslashers.scripting.enums.VfxBlendMode;
+import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailColor;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailSparkConfig;
+import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
 import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -129,45 +132,85 @@ public class TrailSystem {
 
     public record LayerState(
             ResourceLocation texture,
-            String blendMode,
-            TrailColor color,
-            String easeMode,
+            VfxRenderParameters renderParameters,
             float durationMultiplier,
-            float opacity,
             float scaleMultiplierX,
             float scaleMultiplierZ,
             TrailLayer.TrailParticleConfig particles,
             TrailLayer.TrailAnimationConfig animation,
             float airResistance,
-            TrailSparkConfig sparks,
-            TrailLayer.TrailDistortionConfig distortion
+            TrailSparkConfig sparks
     ) {
-        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation, float airResistance, TrailSparkConfig sparks) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, airResistance, sparks, null);
+        /**
+         * Creates a resolved {@link LayerState} from a {@link TrailLayer} with color and opacity overrides.
+         */
+        public static LayerState fromLayer(
+                ResourceLocation texture,
+                TrailLayer layer,
+                TrailColor resolvedColor,
+                float durationMultiplier,
+                float resolvedOpacity,
+                float scaleMultiplierX,
+                float scaleMultiplierZ
+        ) {
+            VfxRenderParameters resolvedRender = layer.getRenderParameters()
+                    .withColorAndOpacity(resolvedColor, resolvedOpacity);
+            return new LayerState(
+                    texture,
+                    resolvedRender,
+                    durationMultiplier,
+                    scaleMultiplierX,
+                    scaleMultiplierZ,
+                    layer.getParticles(),
+                    layer.getAnimation(),
+                    layer.getAirResistance(),
+                    layer.getSparks()
+            );
         }
 
-        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation, float airResistance) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, airResistance, null, null);
+        /**
+         * Creates a {@link LayerState} for secondary emitted trail particles.
+         */
+        public static LayerState fromParticle(TrailLayer.TrailParticleConfig particleConfig) {
+            return new LayerState(
+                    particleConfig.texture,
+                    particleConfig.getRenderParameters(),
+                    particleConfig.durationMultiplier,
+                    particleConfig.scaleMultiplier,
+                    particleConfig.scaleMultiplier,
+                    null,
+                    particleConfig.getAnimation(),
+                    0.0f,
+                    null
+            );
         }
 
-        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, null, 0.0f, null, null);
+        public String blendMode() {
+            return renderParameters.getBlendMode().getId();
         }
 
-        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, 0.0f, null, null);
+        public VfxBlendMode blendModeEnum() {
+            return renderParameters.getBlendMode();
         }
 
-        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplier, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation, float airResistance) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplier, scaleMultiplier, particles, animation, airResistance, null, null);
+        public TrailColor color() {
+            return renderParameters.getEffectiveColor();
         }
 
-        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, null, 0.0f, null, null);
+        public String easeMode() {
+            return renderParameters.getEaseMode().getId();
         }
 
-        public LayerState(ResourceLocation texture, String blendMode, TrailColor color, String easeMode, float durationMultiplier, float opacity, float scaleMultiplierX, float scaleMultiplierZ, TrailLayer.TrailParticleConfig particles, TrailLayer.TrailAnimationConfig animation) {
-            this(texture, blendMode, color, easeMode, durationMultiplier, opacity, scaleMultiplierX, scaleMultiplierZ, particles, animation, 0.0f, null, null);
+        public VfxEaseMode easeModeEnum() {
+            return renderParameters.getEaseMode();
+        }
+
+        public float opacity() {
+            return renderParameters.getOpacity();
+        }
+
+        public TrailLayer.TrailDistortionConfig distortion() {
+            return renderParameters.getDistortion();
         }
 
         public float scaleMultiplier() {
@@ -175,7 +218,7 @@ public class TrailSystem {
         }
 
         public boolean hasDistortion() {
-            return distortion != null;
+            return renderParameters.hasDistortion();
         }
     }
 
@@ -685,7 +728,7 @@ public class TrailSystem {
 
             if (opacity <= 0.01f) continue;
 
-            LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, layer.getParticles(), layer.getAnimation(), layer.getAirResistance());
+            LayerState state = LayerState.fromLayer(tex, layer, layerColor, duration, opacity, layerScaleX, layerScaleZ);
             layerStates.add(state);
         }
 
@@ -779,7 +822,7 @@ public class TrailSystem {
                     if (lOverride.opacity != null) opacity = lOverride.opacity;
                 }
 
-                LayerState state = new LayerState(tex, impactLayer.getBlendMode(), layerColor, impactLayer.getEaseMode(), duration, opacity, layerScaleX, layerScaleZ, impactLayer.getParticles(), impactLayer.getAnimation(), impactLayer.getAirResistance(), impactLayer.getSparks());
+                LayerState state = LayerState.fromLayer(tex, impactLayer, layerColor, duration, opacity, layerScaleX, layerScaleZ);
                 impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
 
                 if (impactLayer.getSparks() != null) {
@@ -793,7 +836,7 @@ public class TrailSystem {
                         particlesToSpawn++;
                     }
                     if (particlesToSpawn > 0) {
-                        LayerState pState = new LayerState(impactLayer.getParticles().texture, impactLayer.getParticles().blendMode, impactLayer.getParticles().color, impactLayer.getParticles().easeMode, impactLayer.getParticles().durationMultiplier, impactLayer.getParticles().opacity, impactLayer.getParticles().scaleMultiplier, null, impactLayer.getParticles().getAnimation());
+                        LayerState pState = LayerState.fromParticle(impactLayer.getParticles());
                         long now = Util.getMillis();
                         for (int i = 0; i < particlesToSpawn; i++) {
                             Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
@@ -968,7 +1011,15 @@ public class TrailSystem {
                     baseColor = layerColor.getColors().get(0);
                 }
 
-                LayerState state = new LayerState(tex, sliceLayer.getBlendMode(), layerColor != null ? layerColor : new TrailColor(List.of(0x000000), 0f, null, null, null), sliceLayer.getEaseMode(), duration, sliceLayer.getOpacity(), scale, sliceLayer.getParticles(), sliceLayer.getAnimation(), sliceLayer.getAirResistance());
+                LayerState state = LayerState.fromLayer(
+                        tex,
+                        sliceLayer,
+                        layerColor != null ? layerColor : new TrailColor(List.of(0x000000), 0f, null, null, null),
+                        duration,
+                        opacity,
+                        scale,
+                        scale
+                );
 
                 SurfaceTrailInstance trail = new SurfaceTrailInstance(sliceThickness, state, tex, baseColor);
                 activeSurfaceTrails.add(trail);
@@ -993,7 +1044,7 @@ public class TrailSystem {
                     }
 
                     if (particlesToSpawn > 0) {
-                        LayerState pState = new LayerState(activeTrail.layer.particles().texture, activeTrail.layer.particles().blendMode, activeTrail.layer.particles().color, activeTrail.layer.particles().easeMode, activeTrail.layer.particles().durationMultiplier, activeTrail.layer.particles().opacity, activeTrail.layer.particles().scaleMultiplier, null);
+                        LayerState pState = LayerState.fromParticle(activeTrail.layer.particles());
                         long now = Util.getMillis();
                         for (int i = 0; i < particlesToSpawn; i++) {
                             float t = (player != null) ? player.getRandom().nextFloat() : (float) Math.random();
@@ -1129,7 +1180,7 @@ public class TrailSystem {
 
             if (opacity <= 0.01f) continue;
 
-            LayerState state = new LayerState(tex, layer.getBlendMode(), layerColor, layer.getEaseMode(), duration, opacity, layerScale, layerScale, layer.getParticles(), layer.getAnimation(), layer.getAirResistance(), layer.getSparks(), layer.getDistortion());
+            LayerState state = LayerState.fromLayer(tex, layer, layerColor, duration, opacity, layerScale, layerScale);
             states.add(0, state);
         }
         return states;
@@ -1735,7 +1786,7 @@ public class TrailSystem {
                             }
                             
                             if (particlesToSpawn > 0) {
-                                LayerState pState = new LayerState(layer.particles().texture, layer.particles().blendMode, layer.particles().color, layer.particles().easeMode, layer.particles().durationMultiplier, layer.particles().opacity, layer.particles().scaleMultiplier, null);
+                                LayerState pState = LayerState.fromParticle(layer.particles());
                                 for (int i = 0; i < particlesToSpawn; i++) {
                                     float t = (living != null) ? living.getRandom().nextFloat() : (float) Math.random();
                                     Vector3f baseLerp = new Vector3f(lastRelBase).lerp(currentRelBase, t);
@@ -1802,7 +1853,7 @@ public class TrailSystem {
             for (TrailInstance instance : list) {
                 if (instance.layers != null) {
                     for (LayerState layer : instance.layers) {
-                        if (layer.hasDistortion() || "distortion".equalsIgnoreCase(layer.blendMode()) || "refraction".equalsIgnoreCase(layer.blendMode())) {
+                        if (layer.hasDistortion()) {
                             return true;
                         }
                     }
@@ -1810,19 +1861,19 @@ public class TrailSystem {
             }
         }
         for (ImpactParticleInstance p : impactParticles) {
-            if (p.layer != null && (p.layer.hasDistortion() || "distortion".equalsIgnoreCase(p.layer.blendMode()) || "refraction".equalsIgnoreCase(p.layer.blendMode()))) {
+            if (p.layer != null && p.layer.hasDistortion()) {
                 return true;
             }
         }
         for (SurfaceTrailInstance s : surfaceTrailInstances) {
-            if (s.layer != null && (s.layer.hasDistortion() || "distortion".equalsIgnoreCase(s.layer.blendMode()) || "refraction".equalsIgnoreCase(s.layer.blendMode()))) {
+            if (s.layer != null && s.layer.hasDistortion()) {
                 return true;
             }
         }
         for (ThrustTrailInstance t : thrustTrails) {
             if (t.layers != null) {
                 for (LayerState layer : t.layers) {
-                    if (layer.hasDistortion() || "distortion".equalsIgnoreCase(layer.blendMode()) || "refraction".equalsIgnoreCase(layer.blendMode())) {
+                    if (layer.hasDistortion()) {
                         return true;
                     }
                 }
@@ -2134,38 +2185,29 @@ public class TrailSystem {
                                 tip2 = TrailRenderingHelper.applyAirResistance(globalTip2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
                             }
                             
-                            if ("shrink_and_fade".equals(layer.easeMode()) || "fadeAndShrink".equals(layer.easeMode())) {
-                                float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
+                            float taper1 = layer.easeModeEnum().computeRibbonTaper(Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f));
+                            if (taper1 != 0.0f) {
                                 Vector3f center1 = new Vector3f(base1).add(tip1).mul(0.5f);
-                                base1.lerp(center1, taper1 * 0.9f);
-                                tip1.lerp(center1, taper1 * 0.9f);
-
-                                float taper2 = Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
-                                Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
-                                base2.lerp(center2, taper2 * 0.9f);
-                                tip2.lerp(center2, taper2 * 0.9f);
-                            } else if ("fadeAndGrow".equals(layer.easeMode())) {
-                                float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
-                                Vector3f center1 = new Vector3f(base1).add(tip1).mul(0.5f);
-                                base1.lerp(center1, -taper1 * 0.5f);
-                                tip1.lerp(center1, -taper1 * 0.5f);
-
-                                float taper2 = Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
-                                Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
-                                base2.lerp(center2, -taper2 * 0.5f);
-                                tip2.lerp(center2, -taper2 * 0.5f);
+                                base1.lerp(center1, taper1);
+                                tip1.lerp(center1, taper1);
                             }
-                            
+                            float taper2 = layer.easeModeEnum().computeRibbonTaper(Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f));
+                            if (taper2 != 0.0f) {
+                                Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
+                                base2.lerp(center2, taper2);
+                                tip2.lerp(center2, taper2);
+                            }
+
                             float pointAlpha1 = Mth.lerp(t, p1.alpha(), p2.alpha());
                             float pointAlpha2 = Mth.lerp(tNext, p1.alpha(), p2.alpha());
 
                             float alpha1 = (1.0f - Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f)) * pointAlpha1;
                             float alpha2 = (1.0f - Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f)) * pointAlpha2;
-                            
+
                             alpha1 = alpha1 * alpha1;
                             alpha2 = alpha2 * alpha2;
-                            
-                            if (!layer.hasDistortion() && !"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
+
+                            if (!layer.hasDistortion()) {
                                 alpha1 *= layer.opacity();
                                 alpha2 *= layer.opacity();
                             }
@@ -2173,7 +2215,7 @@ public class TrailSystem {
                             if (alpha1 <= 0 && alpha2 <= 0) continue;
 
                             float thickness = instance.thickness != null ? instance.thickness : 0.0f;
-                            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity(), layer.distortion());
+                            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.renderParameters());
                             for (RenderType renderType : renderTypes) {
                                 VertexConsumer consumer;
                                 if (recordDirect) {
@@ -2320,40 +2362,31 @@ public class TrailSystem {
                                     tip2 = TrailRenderingHelper.applyAirResistance(globalTip2, interpOrigin2, interpYaw2, currentEntityOrigin, currentEntityYaw, layer.airResistance(), followYaw);
                                 }
                                 
-                                if ("shrink_and_fade".equals(layer.easeMode()) || "fadeAndShrink".equals(layer.easeMode())) {
-                                    float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
+                                float taper1 = layer.easeModeEnum().computeRibbonTaper(Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f));
+                                if (taper1 != 0.0f) {
                                     Vector3f center1 = new Vector3f(base1).add(tip1).mul(0.5f);
-                                    base1.lerp(center1, taper1 * 0.9f);
-                                    tip1.lerp(center1, taper1 * 0.9f);
-
-                                    float taper2 = Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
-                                    Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
-                                    base2.lerp(center2, taper2 * 0.9f);
-                                    tip2.lerp(center2, taper2 * 0.9f);
-                                } else if ("fadeAndGrow".equals(layer.easeMode())) {
-                                    float taper1 = Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
-                                    Vector3f center1 = new Vector3f(base1).add(tip1).mul(0.5f);
-                                    base1.lerp(center1, -taper1 * 0.5f);
-                                    tip1.lerp(center1, -taper1 * 0.5f);
-
-                                    float taper2 = Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
-                                    Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
-                                    base2.lerp(center2, -taper2 * 0.5f);
-                                    tip2.lerp(center2, -taper2 * 0.5f);
+                                    base1.lerp(center1, taper1);
+                                    tip1.lerp(center1, taper1);
                                 }
-                                
+                                float taper2 = layer.easeModeEnum().computeRibbonTaper(Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f));
+                                if (taper2 != 0.0f) {
+                                    Vector3f center2 = new Vector3f(base2).add(tip2).mul(0.5f);
+                                    base2.lerp(center2, taper2);
+                                    tip2.lerp(center2, taper2);
+                                }
+
                                 float alpha1 = 1.0f - Math.clamp(currentAge1 / layerLifetime, 0.0f, 1.0f);
                                 float alpha2 = 1.0f - Math.clamp(currentAge2 / layerLifetime, 0.0f, 1.0f);
                                 alpha1 = alpha1 * alpha1;
                                 alpha2 = alpha2 * alpha2;
-                                if (!layer.hasDistortion() && !"distortion".equalsIgnoreCase(layer.blendMode()) && !"refraction".equalsIgnoreCase(layer.blendMode())) {
+                                if (!layer.hasDistortion()) {
                                     alpha1 *= layer.opacity();
                                     alpha2 *= layer.opacity();
                                 }
 
                                 if (alpha1 <= 0 && alpha2 <= 0) continue;
 
-                                List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity(), layer.distortion());
+                                List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.renderParameters());
                                 for (RenderType renderType : renderTypes) {
                                     VertexConsumer consumer;
                                     if (shadersActive && (layer.hasDistortion() || ModRenderTypes.isDistortionBlendMode(layer.blendMode()))) {
@@ -2415,16 +2448,8 @@ public class TrailSystem {
             float age = now - particle.startTime;
             
             float progress = Math.clamp(age / (float)lifetime, 0.0f, 1.0f);
-            float alpha = 1.0f;
-            
-            if ("fade".equals(particle.layer.easeMode())) {
-                alpha = 1.0f - (progress * progress); // Stays opaque longer, then fades
-            } else if ("shrink_and_fade".equals(particle.layer.easeMode()) || "fadeAndShrink".equals(particle.layer.easeMode()) || "fadeAndGrow".equals(particle.layer.easeMode())) {
-                alpha = 1.0f - (progress * progress);
-            } else {
-                alpha = 1.0f - progress;
-            }
-            if (!particle.layer.hasDistortion() && !"distortion".equalsIgnoreCase(particle.layer.blendMode()) && !"refraction".equalsIgnoreCase(particle.layer.blendMode())) {
+            float alpha = particle.layer.easeModeEnum().computeAlpha(progress);
+            if (!particle.layer.hasDistortion()) {
                 alpha *= particle.layer.opacity();
             }
             if (alpha <= 0) continue;
@@ -2471,18 +2496,9 @@ public class TrailSystem {
             float g4 = ((c4 >> 8) & 0xFF) / 255.0f;
             float b4 = (c4 & 0xFF) / 255.0f;
 
-            float sizeX = particle.size * 0.5f * particle.layer.scaleMultiplierX();
-            float sizeY = particle.size * 0.5f * particle.layer.scaleMultiplierZ();
-            if ("shrink_and_fade".equals(particle.layer.easeMode())) {
-                sizeX *= (1.0f - progress * 0.5f);
-                sizeY *= (1.0f - progress * 0.5f);
-            } else if ("fadeAndShrink".equals(particle.layer.easeMode())) {
-                sizeX *= (1.0f - progress);
-                sizeY *= (1.0f - progress);
-            } else if ("fadeAndGrow".equals(particle.layer.easeMode())) {
-                sizeX *= (0.5f + progress * 1.5f);
-                sizeY *= (0.5f + progress * 1.5f);
-            }
+            float easeScale = particle.layer.easeModeEnum().computeScaleMultiplier(progress);
+            float sizeX = particle.size * 0.5f * particle.layer.scaleMultiplierX() * easeScale;
+            float sizeY = particle.size * 0.5f * particle.layer.scaleMultiplierZ() * easeScale;
 
             Vector3f viewDir = new Vector3f(particle.pos).sub(new Vector3f((float)cameraPos.x, (float)cameraPos.y, (float)cameraPos.z));
             if (viewDir.lengthSquared() < 0.0001f) {
@@ -2528,10 +2544,10 @@ public class TrailSystem {
             Vector3f p3 = new Vector3f(particle.pos).add(new Vector3f(right).mul(sizeX)).add(new Vector3f(up).mul(sizeY));
             Vector3f p4 = new Vector3f(particle.pos).add(new Vector3f(right).mul(-sizeX)).add(new Vector3f(up).mul(sizeY));
 
-            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity(), particle.layer.distortion());
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.renderParameters());
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
-                if (shadersActive && (particle.layer.hasDistortion() || ModRenderTypes.isDistortionBlendMode(particle.layer.blendMode()))) {
+                if (shadersActive && particle.layer.hasDistortion()) {
                     consumer = DistortionDirectMeshHelper.createRecordingConsumer(particle.texture, particle.layer.opacity(), particle.layer.blendMode(), particle.layer.distortion());
                 } else {
                     usedRenderTypes.add(renderType);
@@ -2648,23 +2664,17 @@ public class TrailSystem {
 
             float alpha = 1.0f;
             if (particle.sealTime != -1) {
-                if ("fade".equals(particle.layer.easeMode())) {
-                    alpha = 1.0f - (progress * progress);
-                } else if ("shrink_and_fade".equals(particle.layer.easeMode()) || "fadeAndShrink".equals(particle.layer.easeMode()) || "fadeAndGrow".equals(particle.layer.easeMode())) {
-                    alpha = 1.0f - (progress * progress);
-                } else {
-                    alpha = 1.0f - progress;
-                }
+                alpha = particle.layer.easeModeEnum().computeAlpha(progress);
             }
-            if (!particle.layer.hasDistortion() && !"distortion".equalsIgnoreCase(particle.layer.blendMode()) && !"refraction".equalsIgnoreCase(particle.layer.blendMode())) {
+            if (!particle.layer.hasDistortion()) {
                 alpha *= particle.layer.opacity();
             }
             if (alpha <= 0) continue;
 
-            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.blendMode(), particle.layer.opacity(), particle.layer.distortion());
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.renderParameters());
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
-                if (shadersActive && (particle.layer.hasDistortion() || ModRenderTypes.isDistortionBlendMode(particle.layer.blendMode()))) {
+                if (shadersActive && particle.layer.hasDistortion()) {
                     consumer = DistortionDirectMeshHelper.createRecordingConsumer(particle.texture, particle.layer.opacity(), particle.layer.blendMode(), particle.layer.distortion());
                 } else {
                     usedRenderTypes.add(renderType);
@@ -2685,10 +2695,9 @@ public class TrailSystem {
                     float halfThickness = particle.sliceThickness * 0.5f * particle.layer.scaleMultiplier();
 
                     if (particle.sealTime != -1) {
-                        if ("fadeAndShrink".equals(particle.layer.easeMode())) {
-                            halfThickness *= (1.0f - progress);
-                        } else if ("fadeAndGrow".equals(particle.layer.easeMode())) {
-                            halfThickness *= (0.5f + progress * 1.5f);
+                        if (particle.layer.easeModeEnum() == VfxEaseMode.FADE_AND_SHRINK
+                                || particle.layer.easeModeEnum() == VfxEaseMode.FADE_AND_GROW) {
+                            halfThickness *= particle.layer.easeModeEnum().computeScaleMultiplier(progress);
                         }
                     }
 

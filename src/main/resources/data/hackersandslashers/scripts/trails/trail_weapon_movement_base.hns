@@ -6,10 +6,12 @@ trail {
                 textures = [
                     "hackersandslashers:textures/vfx/trail_weapon_movement_base.png"
                 ]
-                blendMode = "translucent"
-                easeMode = "fade"
                 durationMultiplier = 0.75
-                opacity = 0.35
+                renderParameters {
+                    blendMode = "translucent"
+                    easeMode = "fade"
+                    opacity = 0.35
+                }
             },
             {
                 id = "base"
@@ -17,11 +19,13 @@ trail {
                     "hackersandslashers:textures/vfx/trail_weapon_movement_base.png"
                 ]
                 durationMultiplier = 0.5
-                blendMode = "translucent"
-                opacity = 0.125
-                distortion {
-                    type = "blur"
-                    intensity = 1.0
+                renderParameters {
+                    blendMode = "translucent"
+                    opacity = 0.125
+                    distortion {
+                        type = "blur"
+                        intensity = 1.0
+                    }
                 }
             }
         ]

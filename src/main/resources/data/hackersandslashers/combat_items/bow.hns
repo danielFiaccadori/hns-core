@@ -9,6 +9,10 @@ combat_item {
         itemCategory = "WEAPON"
     }
 
+    abilities = [
+        "hackersandslashers:parry"
+    ]
+
     scale_override = 1.5
 
     handling {

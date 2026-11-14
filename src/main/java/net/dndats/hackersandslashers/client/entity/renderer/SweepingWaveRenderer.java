@@ -72,7 +72,7 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
             List<Integer> colors = layer.color().getColors();
             int weaponColor = 0xFFFFFF;
 
-            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.blendMode(), layer.opacity());
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.renderParameters());
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer = buffer.getBuffer(renderType);
 

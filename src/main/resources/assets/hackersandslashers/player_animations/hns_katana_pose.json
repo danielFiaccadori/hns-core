@@ -495,7 +495,7 @@
 			},
 			"timeline": {
 				"0.0": "unsheathe_start;",
-				"1.3": "unsheathe_end;",
+				"2.0": "unsheathe_end;",
 				"3.2": "sheathe_start;",
 				"4.2": "sheathe_end;"
 			}

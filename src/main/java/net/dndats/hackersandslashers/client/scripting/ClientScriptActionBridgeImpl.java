@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.scripting;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.viewport.CrosshairClientManager;
@@ -92,6 +93,11 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
             PlayerHelper.setComboIndex(player, comboIndex);
         }
         ComboManager.triggerAutoAttack(player, count, isPowerAttack);
+    }
+
+    @Override
+    public void attachPlayerVfx(Entity anchor, JsonObject params) {
+        PlayerVfxManager.spawn(anchor, params);
     }
 }
 

@@ -2,12 +2,15 @@ package net.dndats.hackersandslashers.scripting.parser;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
+import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 
 import java.math.BigDecimal;
@@ -401,7 +404,8 @@ public final class HnsExtensionParser {
             }
 
             String blockContent = extractBalancedBracesContent();
-            ScriptEventBlock scriptBlock = ScriptStatementParser.parseEventBlock(blockContent);
+            CombatEventTrigger eventTrigger = CombatEventParser.parse(eventKey.name());
+            ScriptEventBlock scriptBlock = ScriptStatementParser.parseEventBlock(blockContent, eventTrigger);
             if (registerRootBlocks) {
                 this.eventBlocks.put(eventKey.name(), scriptBlock);
             }
@@ -412,29 +416,9 @@ public final class HnsExtensionParser {
                 if (statement instanceof ScriptStatement.ActionStatement action) {
                     JsonObject actionParams = new JsonObject();
                     for (Map.Entry<String, ScriptExpression> entry : action.parameters().entrySet()) {
-                        if (entry.getValue() instanceof ScriptExpression.LiteralExpression lit) {
-                            Object litVal = lit.value();
-                            if (litVal instanceof Number n) actionParams.addProperty(entry.getKey(), n);
-                            else if (litVal instanceof Boolean b) actionParams.addProperty(entry.getKey(), b);
-                            else if (litVal != null) actionParams.addProperty(entry.getKey(), String.valueOf(litVal));
-                        } else if (entry.getValue() instanceof ScriptExpression.VariableExpression varExpr) {
-                            if (this.staticVariables.containsKey(varExpr.variableName())) {
-                                Object staticVal = this.staticVariables.get(varExpr.variableName());
-                                if (staticVal instanceof Number n) actionParams.addProperty(entry.getKey(), n);
-                                else if (staticVal instanceof Boolean b) actionParams.addProperty(entry.getKey(), b);
-                                else if (staticVal != null) actionParams.addProperty(entry.getKey(), String.valueOf(staticVal));
-                            }
-                        } else if (entry.getValue() instanceof ScriptExpression.ArrayExpression arrExpr) {
-                            JsonArray arr = new JsonArray();
-                            for (ScriptExpression elem : arrExpr.elements()) {
-                                if (elem instanceof ScriptExpression.LiteralExpression lit) {
-                                    Object litVal = lit.value();
-                                    if (litVal instanceof Number n) arr.add(n);
-                                    else if (litVal instanceof Boolean b) arr.add(b);
-                                    else if (litVal != null) arr.add(String.valueOf(litVal));
-                                }
-                            }
-                            actionParams.add(entry.getKey(), arr);
+                        JsonElement evaluated = evaluateStaticExpression(entry.getValue());
+                        if (evaluated != null && !evaluated.isJsonNull()) {
+                            actionParams.add(entry.getKey(), evaluated);
                         }
                     }
                     legacyActions.add(action.actionName(), actionParams);
@@ -456,6 +440,36 @@ public final class HnsExtensionParser {
         }
 
         throw new HnsParseException("Unclosed '{' in 'events' block; expected '}'", openLine, openCol);
+    }
+
+    private JsonElement evaluateStaticExpression(ScriptExpression expression) {
+        if (expression instanceof ScriptExpression.LiteralExpression lit) {
+            return ScriptStatement.ActionStatement.toJsonElement(lit.value());
+        }
+        if (expression instanceof ScriptExpression.VariableExpression varExpr) {
+            return ScriptStatement.ActionStatement.toJsonElement(this.staticVariables.get(varExpr.variableName()));
+        }
+        if (expression instanceof ScriptExpression.ArrayExpression arrExpr) {
+            JsonArray arr = new JsonArray();
+            for (ScriptExpression elem : arrExpr.elements()) {
+                JsonElement child = evaluateStaticExpression(elem);
+                if (!child.isJsonNull()) {
+                    arr.add(child);
+                }
+            }
+            return arr;
+        }
+        if (expression instanceof ScriptExpression.ObjectExpression objExpr) {
+            JsonObject obj = new JsonObject();
+            for (Map.Entry<String, ScriptExpression> entry : objExpr.entries().entrySet()) {
+                JsonElement child = evaluateStaticExpression(entry.getValue());
+                if (!child.isJsonNull()) {
+                    obj.add(entry.getKey(), child);
+                }
+            }
+            return obj;
+        }
+        return JsonNull.INSTANCE;
     }
 
     private String extractBalancedBracesContent() throws HnsParseException {

@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.scripting;
 
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
@@ -15,7 +16,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Collection;
+import java.util.List;
+import java.util.stream.Stream;
 
 public class AbilityHierarchyTest {
 
@@ -135,15 +142,39 @@ public class AbilityHierarchyTest {
     }
 
     @Test
-    @DisplayName("Verify AbilityLoader preloads built-in ignition_strike and double_strike PassiveAbilities")
-    public void testAbilityLoaderPreloadsBuiltinPassives() {
+    @DisplayName("Verify AbilityLoader preloads built-in ignition_strike, double_strike, and parry PassiveAbilities")
+    public void testAbilityLoaderPreloadsBuiltinPassives() throws Exception {
         Ability ignition = AbilityLoader.INSTANCE.getAbility("hackersandslashers:ignition_strike");
         Ability echo = AbilityLoader.INSTANCE.getAbility("double_strike");
+        Ability parry = AbilityLoader.INSTANCE.getAbility("hackersandslashers:parry");
 
         Assertions.assertInstanceOf(PassiveAbility.class, ignition);
         Assertions.assertInstanceOf(PassiveAbility.class, echo);
+        Assertions.assertInstanceOf(PassiveAbility.class, parry);
         Assertions.assertTrue(ignition.hasEventBlocks());
         Assertions.assertTrue(echo.hasEventBlocks());
+        Assertions.assertTrue(parry.hasEventBlocks());
+        Assertions.assertNotNull(parry.getEventBlocks().get("onDefenseHit"));
+        Assertions.assertEquals(10.0, ((Number) parry.getStaticVariables().get("parry_window_ticks")).doubleValue());
+        Assertions.assertEquals(40.0, ((Number) parry.getStaticVariables().get("stagger_duration_ticks")).doubleValue());
+
+        Path combatItemsDir = Paths.get("src/main/resources/data/hackersandslashers/combat_items");
+        List<Path> combatItemFiles;
+        try (Stream<Path> stream = Files.list(combatItemsDir)) {
+            combatItemFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
+        }
+        Assertions.assertFalse(combatItemFiles.isEmpty());
+        ResourceLocation parryId = ResourceLocation.parse("hackersandslashers:parry");
+        for (Path file : combatItemFiles) {
+            String raw = Files.readString(file, StandardCharsets.UTF_8);
+            ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(raw, file.getFileName().toString());
+            Assertions.assertNotNull(parsed, "Failed to parse " + file.getFileName());
+            CombatItem item = CombatItem.fromJson(parsed.rootObject());
+            Assertions.assertTrue(
+                    item.getAttachedAbilityIds().contains(parryId),
+                    "Base combat_item " + file.getFileName() + " should attach hackersandslashers:parry"
+            );
+        }
     }
 }
 

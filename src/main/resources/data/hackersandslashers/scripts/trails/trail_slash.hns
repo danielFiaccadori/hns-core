@@ -9,20 +9,22 @@ trail {
                 textures = [
                     "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
                 ]
-                easeMode = "fade"
                 durationMultiplier = 0.7
-                blendMode = "translucent"
-                distortion {
-                    type = "motion"
-                    intensity = 3.0
-                }
-                opacity = 0.1
-                color {
-                    colorModifier {
-                        type = "HSL"
-                        modifiers = [
-                            [1.0, 1.0, 0.40]
-                        ]
+                renderParameters {
+                    easeMode = "fade"
+                    blendMode = "translucent"
+                    opacity = 0.1
+                    distortion {
+                        type = "motion"
+                        intensity = 3.0
+                    }
+                    color {
+                        colorModifier {
+                            type = "HSL"
+                            modifiers = [
+                                [1.0, 1.0, 0.40]
+                            ]
+                        }
                     }
                 }
             },
@@ -34,19 +36,21 @@ trail {
                 firstPerson {
                     durationMultiplier = 1.0
                 }
-                easeMode = "fade"
                 durationMultiplier = 0.3
-                blendMode = "core_glow"
-                opacity = 0.8
-                color {
-                    gradientRotation = 0.0
-                    colorModifier {
-                        type = "HSL"
-                        modifiers = [
-                            [1.0, 1.3, 0.1, 0.0],
-                            [1.0, 2.0, 0.9, 0.75],
-                            [1.0, 2.0, 1.5, 1.0]
-                        ]
+                renderParameters {
+                    easeMode = "fade"
+                    blendMode = "core_glow"
+                    opacity = 0.8
+                    color {
+                        gradientRotation = 0.0
+                        colorModifier {
+                            type = "HSL"
+                            modifiers = [
+                                [1.0, 1.3, 0.1, 0.0],
+                                [1.0, 2.0, 0.9, 0.75],
+                                [1.0, 2.0, 1.5, 1.0]
+                            ]
+                        }
                     }
                 }
             }
@@ -58,31 +62,22 @@ trail {
         textures = [
             "hackersandslashers:textures/vfx/terrain_slice.png"
         ]
-        blendMode = "translucent"
-        easeMode = "fade"
         durationMultiplier = 1.0
-        opacity = 1.0
         scaleMultiplier = 3.0
+        renderParameters {
+            blendMode = "translucent"
+            easeMode = "fade"
+            opacity = 1.0
+        }
     }
 
     impactParticle = [
         {
             id = "impact2"
-            blendMode = "additive"
-            opacity = 1.0
             textures = [
                 "hackersandslashers:textures/vfx/slash_impact1_inner.png"
             ]
-            color {
-                colorModifier {
-                    type = "HSL"
-                    modifiers = [
-                        [1.0, 1.15, 0.5]
-                    ]
-                }
-            }
             durationMultiplier = 0.25
-            easeMode = "fade"
             scaleMultiplier = 0.75
             animation {
                 columns = 3
@@ -90,22 +85,37 @@ trail {
                 totalFrames = 6
                 interpolate = true
             }
+            renderParameters {
+                blendMode = "additive"
+                easeMode = "fade"
+                opacity = 1.0
+                color {
+                    colorModifier {
+                        type = "HSL"
+                        modifiers = [
+                            [1.0, 1.15, 0.5]
+                        ]
+                    }
+                }
+            }
         },
         {
             id = "impact1"
-            blendMode = "additive"
-            opacity = 1.0
             textures = [
                 "hackersandslashers:textures/vfx/slash_impact1.png"
             ]
             durationMultiplier = 0.35
-            easeMode = "fade"
             scaleMultiplier = 1.5
             animation {
                 columns = 3
                 rows = 2
                 totalFrames = 6
                 interpolate = true
+            }
+            renderParameters {
+                blendMode = "additive"
+                easeMode = "fade"
+                opacity = 1.0
             }
         }
     ]

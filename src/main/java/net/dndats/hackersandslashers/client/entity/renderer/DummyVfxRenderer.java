@@ -4,7 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
+import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -13,6 +15,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
+
+import java.util.List;
 
 /**
  * Client-side renderer for DummyVfxEntity.
@@ -32,11 +36,18 @@ public class DummyVfxRenderer extends EntityRenderer<DummyVfxEntity> {
     @Override
     public void render(@NotNull DummyVfxEntity entity, float entityYaw, float partialTick,
                        @NotNull PoseStack poseStack, @NotNull MultiBufferSource buffer, int packedLight) {
+        VfxRenderParameters renderParams = entity.getRenderParameters();
+        float lifeRatio = entity.getLifeRatio(partialTick);
+        float ageTicks = entity.getAge() + partialTick;
+        float alpha = renderParams.computeTickAlpha(ageTicks, Math.max(1, entity.getMaxLife()));
+        if (alpha <= 0.001f) {
+            super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+            return;
+        }
+
         poseStack.pushPose();
 
-        float scale = entity.getVfxScale();
-        float lifeRatio = entity.getLifeRatio(partialTick);
-        float alpha = Math.max(0.0f, Math.min(1.0f, 1.0f - lifeRatio));
+        float scale = entity.getVfxScale() * renderParams.computeModelScale(lifeRatio);
 
         // Center on entity position
         poseStack.translate(0.0, 0.05, 0.0);
@@ -64,17 +75,24 @@ public class DummyVfxRenderer extends EntityRenderer<DummyVfxEntity> {
         poseStack.scale(scale, scale, scale);
 
         ResourceLocation texture = getTextureLocation(entity);
-        VertexConsumer vertexConsumer = buffer.getBuffer(RenderType.entityTranslucent(texture));
         Matrix4f pose = poseStack.last().pose();
 
+        int colorRgb = ClientVfxRenderHelper.sampleColorRgb(renderParams, lifeRatio, 0.5f, 0xFFFFFF);
         int a = (int) (alpha * 255.0f);
-        int r = 255, g = 255, b = 255;
+        int r = (colorRgb >> 16) & 0xFF;
+        int g = (colorRgb >> 8) & 0xFF;
+        int b = colorRgb & 0xFF;
+        int renderLight = ClientVfxRenderHelper.resolvePackedLight(renderParams, packedLight);
 
-        // Render quad [-1, -1] to [1, 1]
-        vertex(vertexConsumer, pose, -1.0f, -1.0f, 0.0f, 0.0f, 0.0f, r, g, b, a, packedLight);
-        vertex(vertexConsumer, pose, 1.0f, -1.0f, 0.0f, 1.0f, 0.0f, r, g, b, a, packedLight);
-        vertex(vertexConsumer, pose, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, r, g, b, a, packedLight);
-        vertex(vertexConsumer, pose, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, r, g, b, a, packedLight);
+        List<RenderType> renderTypes = ClientVfxRenderHelper.resolveRenderTypes(texture, renderParams);
+        for (RenderType renderType : renderTypes) {
+            VertexConsumer vertexConsumer = buffer.getBuffer(renderType);
+            // Render quad [-1, -1] to [1, 1]
+            vertex(vertexConsumer, pose, -1.0f, -1.0f, 0.0f, 0.0f, 0.0f, r, g, b, a, renderLight);
+            vertex(vertexConsumer, pose, 1.0f, -1.0f, 0.0f, 1.0f, 0.0f, r, g, b, a, renderLight);
+            vertex(vertexConsumer, pose, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, r, g, b, a, renderLight);
+            vertex(vertexConsumer, pose, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, r, g, b, a, renderLight);
+        }
 
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);

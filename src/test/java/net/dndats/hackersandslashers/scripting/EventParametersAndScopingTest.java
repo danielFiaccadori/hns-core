@@ -61,6 +61,7 @@ public class EventParametersAndScopingTest {
         Assertions.assertEquals(Double.class, hitParams.get("mitigatedDamage").type());
         Assertions.assertEquals(Integer.class, hitParams.get("defenseElapsedTicks").type());
         Assertions.assertEquals(Boolean.class, hitParams.get("isProjectile").type());
+        Assertions.assertEquals(Boolean.class, hitParams.get("isMelee").type());
 
         CombatEventTrigger startTrigger = CombatEventParser.parse("onDefenseStart");
         CombatEventTrigger hitTrigger = CombatEventParser.parse("onDefenseHit");
@@ -92,7 +93,7 @@ public class EventParametersAndScopingTest {
                 combat_item {
                     events {
                         onDefenseHit {
-                            if (damage > 5 && isProjectile == false) {
+                            if (event.damage > 5 && event.isProjectile == false) {
                                 at attacker {
                                     applyFlinch { duration = 20 }
                                     knockback { strength = [0.0, 0.2, 1.0] }
@@ -175,9 +176,14 @@ public class EventParametersAndScopingTest {
 
         Assertions.assertFalse(ActionExecutor.supportsAudience("heal"));
         Assertions.assertFalse(ActionExecutor.supportsAudience("healPlayer"));
+        Assertions.assertFalse(ActionExecutor.supportsAudience("restoreEnergy"));
+        Assertions.assertFalse(ActionExecutor.supportsAudience("consumeEnergy"));
         Assertions.assertFalse(ActionExecutor.supportsAudience("knockback"));
         Assertions.assertFalse(ActionExecutor.supportsAudience("replaceCrosshair"));
         Assertions.assertFalse(ActionExecutor.supportsAudience("applyFlinch"));
+
+        Assertions.assertTrue(ActionExecutor.isRegistered("restoreEnergy"));
+        Assertions.assertTrue(ActionExecutor.isRegistered("consumeEnergy"));
 
         String disallowedActionAudience = """
                 combat_item {
@@ -229,7 +235,7 @@ public class EventParametersAndScopingTest {
                 combat_item {
                     events {
                         onDefenseHit {
-                            if (damage >= 10 && defenseElapsedTicks <= 7) {
+                            if (event.damage >= 10 && event.defenseElapsedTicks <= 7) {
                                 result = "parry"
                             } else {
                                 result = "block"
@@ -274,9 +280,9 @@ public class EventParametersAndScopingTest {
                 combat_item {
                     events {
                         onAttackCrit {
-                            if (critType == "riposte") {
+                            if (event.critType == "riposte") {
                                 matchedCrit = "riposte_branch"
-                            } else if (critType == "headshot") {
+                            } else if (event.critType == "headshot") {
                                 matchedCrit = "headshot_branch"
                             } else {
                                 matchedCrit = "other_crit"
@@ -298,6 +304,120 @@ public class EventParametersAndScopingTest {
         ScriptExecutionContext headshotCtx = new ScriptExecutionContext(null, null, null, null, null, "test", headshotParams, null, null);
         critBlock.execute(headshotCtx);
         Assertions.assertEquals("headshot_branch", headshotCtx.getVariable("matchedCrit"));
+    }
+
+    @Test
+    @DisplayName("Strict event.<param> namespace rejects unknown/read-only misuse and isolates bare variables")
+    public void testEventNamespaceValidationAndIsolation() {
+        String isolationScript = """
+                combat_item {
+                    events {
+                        onDefenseHit {
+                            if (damage > 5) {
+                                bareResolved = true
+                            } else {
+                                bareResolved = false
+                            }
+                            if (event.isMelee && event.damage > 5) {
+                                prefixedResolved = true
+                            } else {
+                                prefixedResolved = false
+                            }
+                        }
+                    }
+                }
+                """;
+
+        ParsedHnsScript parsedIsolation = HnsExtensionInterpreter.interpretScript(isolationScript, "event_isolation_test.hns");
+        Assertions.assertNotNull(parsedIsolation);
+        ScriptEventBlock block = parsedIsolation.eventBlocks().get("onDefenseHit");
+
+        Map<String, Object> params = Map.of("damage", 15.0, "isMelee", true);
+        ScriptExecutionContext ctx = new ScriptExecutionContext(null, null, null, null, null, "test", params, null, null);
+        block.execute(ctx);
+        Assertions.assertEquals(false, ctx.getVariable("bareResolved"), "Unprefixed variable must NOT read event parameters");
+        Assertions.assertEquals(true, ctx.getVariable("prefixedResolved"), "Prefixed event.<param> must read event parameters");
+
+        String atEventPrefixScript = """
+                passive_ability {
+                    events {
+                        onDefenseHit {
+                            at event.defender {
+                                playSound { sound = "hackersandslashers:player_parry" }
+                            }
+                        }
+                    }
+                }
+                """;
+        ParsedHnsScript parsedAtEvent = HnsExtensionInterpreter.interpretScript(atEventPrefixScript, "at_event_prefix.hns");
+        Assertions.assertNotNull(parsedAtEvent);
+        ScriptStatement.TargetScopeStatement scopeStmt = Assertions.assertInstanceOf(
+                ScriptStatement.TargetScopeStatement.class,
+                parsedAtEvent.eventBlocks().get("onDefenseHit").getStatements().get(0)
+        );
+        Assertions.assertEquals("defender", scopeStmt.targetParam());
+
+        String unknownEventParam = """
+                combat_item {
+                    events {
+                        onDefenseHit {
+                            if (event.nonExistentParam) {
+                                flag = true
+                            }
+                        }
+                    }
+                }
+                """;
+        Assertions.assertNull(
+                HnsExtensionInterpreter.interpretScript(unknownEventParam, "unknown_event_param.hns"),
+                "Unknown event.<param> on a registered event must fail at parse time"
+        );
+
+        String nonEntityTarget = """
+                combat_item {
+                    events {
+                        onDefenseHit {
+                            at event.damage {
+                                applyFlinch { duration = 10 }
+                            }
+                        }
+                    }
+                }
+                """;
+        Assertions.assertNull(
+                HnsExtensionInterpreter.interpretScript(nonEntityTarget, "non_entity_target.hns"),
+                "Non-entity parameter in 'at' scope must fail at parse time"
+        );
+
+        String unknownTarget = """
+                combat_item {
+                    events {
+                        onDefenseHit {
+                            at nonexistentTarget {
+                                applyFlinch { duration = 10 }
+                            }
+                        }
+                    }
+                }
+                """;
+        Assertions.assertNull(
+                HnsExtensionInterpreter.interpretScript(unknownTarget, "unknown_target.hns"),
+                "Unknown target parameter in 'at' scope must fail at parse time"
+        );
+
+        String writeToEventParam = """
+                combat_item {
+                    events {
+                        onDefenseHit {
+                            event.damage = 0
+                        }
+                    }
+                }
+                """;
+        Assertions.assertNull(
+                HnsExtensionInterpreter.interpretScript(writeToEventParam, "readonly_event_write.hns"),
+                "Assigning to read-only event.* namespace must fail at parse time"
+        );
     }
 }
 

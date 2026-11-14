@@ -8,34 +8,40 @@ trail {
                     "hackersandslashers:textures/vfx/trail_motion2.png",
                     "hackersandslashers:textures/vfx/trail_motion3.png"
                 ]
-                blendMode = "additive"
-                easeMode = "fade"
                 durationMultiplier = 0.5
-                opacity = 1.0
+                renderParameters {
+                    blendMode = "additive"
+                    easeMode = "fade"
+                    opacity = 1.0
+                }
             },
             {
                 id = "base1"
                 textures = [
                     "hackersandslashers:textures/vfx/trail_slash_pole.png"
                 ]
-                easeMode = "fade"
                 durationMultiplier = 0.5
-                blendMode = "translucent"
-                opacity = 1.0
+                renderParameters {
+                    easeMode = "fade"
+                    blendMode = "translucent"
+                    opacity = 1.0
+                }
             },
             {
                 id = "base2"
                 textures = [
                     "hackersandslashers:textures/vfx/trail_smash.png"
                 ]
-                easeMode = "fade"
                 durationMultiplier = 0.5
-                blendMode = "translucent"
-                distortion {
-                    type = "haze"
-                    intensity = 1.0
+                renderParameters {
+                    easeMode = "fade"
+                    blendMode = "translucent"
+                    opacity = 0.25
+                    distortion {
+                        type = "haze"
+                        intensity = 1.0
+                    }
                 }
-                opacity = 0.25
             }
         ]
     }
@@ -45,45 +51,53 @@ trail {
         textures = [
             "hackersandslashers:textures/vfx/terrain_slice.png"
         ]
-        blendMode = "translucent"
-        easeMode = "fade"
         durationMultiplier = 1.0
-        opacity = 0.6
         scaleMultiplier = 3.0
+        renderParameters {
+            blendMode = "translucent"
+            easeMode = "fade"
+            opacity = 0.6
+        }
     }
 
     impactParticle {
         id = "impact"
-        blendMode = "additive"
-        opacity = 1.0
+        renderParameters {
+            blendMode = "additive"
+            opacity = 1.0
+        }
         variants = [
             {
                 condition = "minecraft:sharpness"
                 textures = [
                     "hackersandslashers:textures/vfx/sharpness_slice.png"
                 ]
-                color = [
-                    "#ffffff",
-                    "#8fb0ff",
-                    "#004bff"
-                ]
-                blendMode = "additive"
                 durationMultiplier = 0.25
-                easeMode = "fade"
                 scaleMultiplier = 1.0
+                renderParameters {
+                    blendMode = "additive"
+                    easeMode = "fade"
+                    color = [
+                        "#ffffff",
+                        "#8fb0ff",
+                        "#004bff"
+                    ]
+                }
             },
             {
                 textures = [
                     "hackersandslashers:textures/vfx/slash_impact1.png"
                 ]
                 durationMultiplier = 0.35
-                easeMode = "fade"
                 scaleMultiplier = 1.25
                 animation {
                     columns = 3
                     rows = 2
                     totalFrames = 6
                     interpolate = true
+                }
+                renderParameters {
+                    easeMode = "fade"
                 }
             }
         ]

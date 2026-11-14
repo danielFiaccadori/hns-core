@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.data.MobNeuralController;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnDetectionIndicatorParticle;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnStaggerParticle;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
@@ -11,7 +10,6 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -40,11 +38,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 
 import java.util.*;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayMobAnimation;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncMobSightLevel;
-import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
-import net.minecraft.core.registries.BuiltInRegistries;
 
 public class EntityHelper {
 
@@ -254,20 +248,7 @@ public class EntityHelper {
         if (entity == null) {
             throw new IllegalArgumentException("Entity cannot be null.");
         }
-        PacketDistributor.sendToPlayersInDimension((ServerLevel) source.level(), new S2C_PacketSpawnStaggerParticle(entity.getId(), duration));
-        entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false));
-        
-        if (entity instanceof Mob mob && !mob.level().isClientSide) {
-            ResourceLocation mobId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-            MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(mobId);
-            if (override != null && override.stances.containsKey("onStaggered")) {
-                ResourceLocation animId = ResourceLocation.parse(override.stances.get("onStaggered"));
-                PacketDistributor.sendToPlayersTrackingEntity(
-                    mob, 
-                    new S2C_PacketPlayMobAnimation(mob.getId(), animId, 1.0f)
-                );
-            }
-        }
+        entity.addEffect(new MobEffectInstance(ModMobEffects.STAGGER, duration, 0, false, false), source);
     }
 
     // General

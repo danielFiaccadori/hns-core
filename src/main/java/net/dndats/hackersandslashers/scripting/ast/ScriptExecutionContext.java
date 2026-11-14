@@ -205,6 +205,9 @@ public class ScriptExecutionContext {
             return null;
         }
         String key = paramName.trim();
+        if (key.startsWith("event.")) {
+            key = key.substring("event.".length()).trim();
+        }
         if ("self".equalsIgnoreCase(key) || "subject".equalsIgnoreCase(key)) {
             return this.subject != null ? this.subject : this.player;
         }
@@ -228,8 +231,31 @@ public class ScriptExecutionContext {
     }
 
     /**
-     * Resolves a variable by name.
-     * Order: local runtime scope -> event parameters -> transient LivingEntity cache -> ItemStack custom data -> static script constants.
+     * Resolves a read-only event parameter emitted by the active combat event ({@code event.<param>}).
+     *
+     * @param name The parameter name without the {@code event.} prefix.
+     * @return The parameter value, or null if absent.
+     */
+    @Nullable
+    public Object getEventParameter(@Nullable String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        if (this.eventParameters.containsKey(name)) {
+            return this.eventParameters.get(name);
+        }
+        if ("player".equals(name)) {
+            return this.player;
+        }
+        if ("target".equals(name)) {
+            return this.target;
+        }
+        return null;
+    }
+
+    /**
+     * Resolves a script variable by name.
+     * Order: local runtime scope -> transient LivingEntity cache -> ItemStack custom data -> static script constants.
      *
      * @param name The variable identifier.
      * @return The variable value, or null if unset.
@@ -245,12 +271,7 @@ public class ScriptExecutionContext {
             return this.localVariables.get(name);
         }
 
-        // 2. Named event parameters
-        if (this.eventParameters.containsKey(name)) {
-            return this.eventParameters.get(name);
-        }
-
-        // 3. Transient entity cache (LivingEntity)
+        // 2. Transient entity cache (LivingEntity)
         if (this.player != null) {
             PlayerScriptData data = this.player.getData(ModDataAttachments.PLAYER_SCRIPT_DATA);
             if (data.hasVariable(this.scope, name)) {

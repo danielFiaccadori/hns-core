@@ -1,4 +1,4 @@
-﻿combat_item {
+combat_item {
     setup {
         fightstyle = "hackersandslashers:dagger"
         weaponStyle = "DAGGER"
@@ -8,6 +8,10 @@
         handedness = "ONE_HANDED"
         itemCategory = "WEAPON"
     }
+
+    abilities = [
+        "hackersandslashers:parry"
+    ]
 
 
     attributes {

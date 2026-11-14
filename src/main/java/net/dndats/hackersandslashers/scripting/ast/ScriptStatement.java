@@ -1,7 +1,10 @@
 package net.dndats.hackersandslashers.scripting.ast;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.scripting.events.ActionAudience;
@@ -54,21 +57,9 @@ public interface ScriptStatement {
         public void execute(ScriptExecutionContext context) {
             JsonObject paramsObj = new JsonObject();
             for (Map.Entry<String, ScriptExpression> entry : this.parameters.entrySet()) {
-                Object val = entry.getValue().evaluate(context);
-                if (val instanceof Number n) {
-                    paramsObj.addProperty(entry.getKey(), n);
-                } else if (val instanceof Boolean b) {
-                    paramsObj.addProperty(entry.getKey(), b);
-                } else if (val instanceof List<?> list) {
-                    JsonArray arr = new JsonArray();
-                    for (Object item : list) {
-                        if (item instanceof Number n) arr.add(n);
-                        else if (item instanceof Boolean b) arr.add(b);
-                        else if (item != null) arr.add(String.valueOf(item));
-                    }
-                    paramsObj.add(entry.getKey(), arr);
-                } else if (val != null) {
-                    paramsObj.addProperty(entry.getKey(), String.valueOf(val));
+                JsonElement jsonVal = toJsonElement(entry.getValue().evaluate(context));
+                if (jsonVal != null && !jsonVal.isJsonNull()) {
+                    paramsObj.add(entry.getKey(), jsonVal);
                 }
             }
             if (this.audience != null && !paramsObj.has("audience")) {
@@ -76,6 +67,52 @@ public interface ScriptStatement {
             }
             CombatContext combatCtx = context.toCombatContext();
             ActionExecutor.executeAction(combatCtx, this.actionName, paramsObj);
+        }
+
+        /**
+         * Recursively converts an evaluated {@link ScriptExpression} value into a {@link JsonElement}.
+         * Supports primitives, lists ({@link JsonArray}), and nested parameter maps ({@link JsonObject}).
+         *
+         * @param value Evaluated script value.
+         * @return Converted JSON element, or {@link JsonNull#INSTANCE} if null.
+         */
+        public static JsonElement toJsonElement(@Nullable Object value) {
+            if (value == null) {
+                return JsonNull.INSTANCE;
+            }
+            if (value instanceof JsonElement existing) {
+                return existing;
+            }
+            if (value instanceof Number n) {
+                return new JsonPrimitive(n);
+            }
+            if (value instanceof Boolean b) {
+                return new JsonPrimitive(b);
+            }
+            if (value instanceof Map<?, ?> map) {
+                JsonObject obj = new JsonObject();
+                for (Map.Entry<?, ?> entry : map.entrySet()) {
+                    if (entry.getKey() == null) {
+                        continue;
+                    }
+                    JsonElement child = toJsonElement(entry.getValue());
+                    if (!child.isJsonNull()) {
+                        obj.add(String.valueOf(entry.getKey()), child);
+                    }
+                }
+                return obj;
+            }
+            if (value instanceof List<?> list) {
+                JsonArray arr = new JsonArray();
+                for (Object item : list) {
+                    JsonElement child = toJsonElement(item);
+                    if (!child.isJsonNull()) {
+                        arr.add(child);
+                    }
+                }
+                return arr;
+            }
+            return new JsonPrimitive(String.valueOf(value));
         }
     }
 

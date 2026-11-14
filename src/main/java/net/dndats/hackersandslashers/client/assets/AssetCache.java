@@ -22,6 +22,7 @@ public class AssetCache {
 
     private final Map<ResourceLocation, byte[]> soundCache = new ConcurrentHashMap<>();
     private final Map<ResourceLocation, byte[]> textureCache = new ConcurrentHashMap<>();
+    private final Map<ResourceLocation, byte[]> modelCache = new ConcurrentHashMap<>();
 
     private AssetCache() {
     }
@@ -33,14 +34,31 @@ public class AssetCache {
      * @param textures Map of texture identifiers to raw image bytes.
      */
     public void populate(Map<ResourceLocation, byte[]> sounds, Map<ResourceLocation, byte[]> textures) {
+        populate(sounds, textures, Map.of());
+    }
+
+    /**
+     * Replaces the local asset cache with synchronized server sound, texture, and Bedrock model/animation data.
+     *
+     * @param sounds   Map of sound identifiers to raw audio bytes.
+     * @param textures Map of texture identifiers to raw image bytes.
+     * @param models   Map of Bedrock geometry/animation identifiers to raw JSON bytes.
+     */
+    public void populate(Map<ResourceLocation, byte[]> sounds,
+                         Map<ResourceLocation, byte[]> textures,
+                         Map<ResourceLocation, byte[]> models) {
         this.soundCache.clear();
         this.textureCache.clear();
+        this.modelCache.clear();
 
         if (sounds != null) {
             this.soundCache.putAll(sounds);
         }
         if (textures != null) {
             this.textureCache.putAll(textures);
+        }
+        if (models != null) {
+            this.modelCache.putAll(models);
         }
     }
 
@@ -53,6 +71,12 @@ public class AssetCache {
     public void putTexture(ResourceLocation id, byte[] bytes) {
         if (id != null && bytes != null) {
             this.textureCache.put(id, bytes);
+        }
+    }
+
+    public void putModel(ResourceLocation id, byte[] bytes) {
+        if (id != null && bytes != null) {
+            this.modelCache.put(id, bytes);
         }
     }
 
@@ -93,7 +117,35 @@ public class AssetCache {
     }
 
     /**
-     * Retrieves all namespaces that declare at least one dynamic sound or texture.
+     * Resolves Bedrock model or animation JSON bytes by location identifier,
+     * checking canonical paths, relative filenames, and optional extension suffixes.
+     *
+     * @param location         The resource location to resolve.
+     * @param defaultExtension Optional fallback extension (e.g. ".geo.json" or ".animation.json").
+     * @return Raw JSON bytes or null if absent.
+     */
+    public byte[] getModelData(ResourceLocation location, String defaultExtension) {
+        if (location == null) {
+            return null;
+        }
+        byte[] direct = ResourceHelper.lookupAssetBytes(this.modelCache, location, "", "");
+        if (direct != null) {
+            return direct;
+        }
+        if (defaultExtension != null && !defaultExtension.isEmpty() && !location.getPath().endsWith(defaultExtension)) {
+            ResourceLocation withExt = ResourceLocation.fromNamespaceAndPath(
+                    location.getNamespace(), location.getPath() + defaultExtension);
+            return ResourceHelper.lookupAssetBytes(this.modelCache, withExt, "", "");
+        }
+        return null;
+    }
+
+    public Map<ResourceLocation, byte[]> getAllModels() {
+        return Collections.unmodifiableMap(this.modelCache);
+    }
+
+    /**
+     * Retrieves all namespaces that declare at least one dynamic sound, texture, or model asset.
      *
      * @return Set of unique namespace strings.
      */
@@ -103,6 +155,9 @@ public class AssetCache {
             namespaces.add(loc.getNamespace());
         }
         for (ResourceLocation loc : this.textureCache.keySet()) {
+            namespaces.add(loc.getNamespace());
+        }
+        for (ResourceLocation loc : this.modelCache.keySet()) {
             namespaces.add(loc.getNamespace());
         }
         return namespaces;
@@ -153,6 +208,7 @@ public class AssetCache {
     public void clear() {
         this.soundCache.clear();
         this.textureCache.clear();
+        this.modelCache.clear();
     }
 }
 

@@ -1,6 +1,9 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.vfx;
 
+import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
+import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
+import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -33,6 +36,11 @@ public class DummyVfxEntity extends Entity {
             SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> ROLL =
             SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<String> RENDER_PARAMS =
+            SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.STRING);
+
+    private String cachedRenderParamsJson = null;
+    private VfxRenderParameters cachedRenderParams = null;
 
     /**
      * Marks a VFX instance spawned purely client-side (e.g. {@code for self}) so it self-discards on expiration.
@@ -66,6 +74,7 @@ public class DummyVfxEntity extends Entity {
         builder.define(ORIENTATION, "ground");
         builder.define(PITCH, 0.0f);
         builder.define(ROLL, 0.0f);
+        builder.define(RENDER_PARAMS, "{}");
     }
 
     public String getModelId() {
@@ -112,6 +121,47 @@ public class DummyVfxEntity extends Entity {
         this.entityData.set(ROLL, roll);
     }
 
+    /**
+     * @return Serialized JSON string of the synchronized {@link VfxRenderParameters}.
+     */
+    public String getRenderParametersJson() {
+        return this.entityData.get(RENDER_PARAMS);
+    }
+
+    /**
+     * Sets and synchronizes the shared {@link VfxRenderParameters} for this VFX entity.
+     */
+    public void setRenderParameters(VfxRenderParameters params) {
+        VfxRenderParameters safe = params != null ? params : VfxRenderParameters.defaults(VfxEaseMode.LINEAR);
+        String json = safe.toJson().toString();
+        this.entityData.set(RENDER_PARAMS, json);
+        this.cachedRenderParamsJson = json;
+        this.cachedRenderParams = safe;
+    }
+
+    /**
+     * Resolves and caches the shared {@link VfxRenderParameters} for rendering.
+     */
+    public VfxRenderParameters getRenderParameters() {
+        String raw = getRenderParametersJson();
+        if (this.cachedRenderParams != null && raw.equals(this.cachedRenderParamsJson)) {
+            return this.cachedRenderParams;
+        }
+        try {
+            if (raw != null && !raw.isBlank()) {
+                var parsed = JsonParser.parseString(raw);
+                if (parsed.isJsonObject()) {
+                    this.cachedRenderParams = VfxRenderParameters.fromBlockJson(parsed.getAsJsonObject(), VfxEaseMode.LINEAR);
+                    this.cachedRenderParamsJson = raw;
+                    return this.cachedRenderParams;
+                }
+            }
+        } catch (Exception ignored) {}
+        this.cachedRenderParams = VfxRenderParameters.defaults(VfxEaseMode.LINEAR);
+        this.cachedRenderParamsJson = raw;
+        return this.cachedRenderParams;
+    }
+
     public float getLifeRatio(float partialTick) {
         int max = getMaxLife();
         if (max <= 0) return 1.0f;
@@ -150,6 +200,10 @@ public class DummyVfxEntity extends Entity {
         if (tag.contains("Orientation")) this.entityData.set(ORIENTATION, tag.getString("Orientation"));
         if (tag.contains("Pitch")) this.entityData.set(PITCH, tag.getFloat("Pitch"));
         if (tag.contains("Roll")) this.entityData.set(ROLL, tag.getFloat("Roll"));
+        if (tag.contains("RenderParams")) {
+            this.entityData.set(RENDER_PARAMS, tag.getString("RenderParams"));
+            this.cachedRenderParams = null;
+        }
     }
 
     @Override
@@ -162,6 +216,7 @@ public class DummyVfxEntity extends Entity {
         tag.putString("Orientation", getOrientation());
         tag.putFloat("Pitch", getVfxPitch());
         tag.putFloat("Roll", getVfxRoll());
+        tag.putString("RenderParams", getRenderParametersJson());
     }
 }
 

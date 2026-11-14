@@ -30,6 +30,26 @@ ultimate {
                     duration = 60
                     scale = 3.0
                     offset = [0.0, 0.0, 0.0]
+
+                    renderParameters {
+                        blendMode = "translucent"
+                        easeMode = "linear"
+                        emissive = true
+                    }
+                }
+
+                attachPlayerVfx {
+                    model = "data/hackersandslashers/ultimates/katana_ultimate_slash.geo.json"
+                    texture = "data/hackersandslashers/ultimates/katana_ultimate_slash.png"
+                    duration = 5
+                    scale = 2.0
+
+                    renderParameters {
+                        blendMode = "translucent"
+                        easeMode = "none"
+                        fadeOut = 2
+                        emissive = true
+                    }
                 }
             }
             

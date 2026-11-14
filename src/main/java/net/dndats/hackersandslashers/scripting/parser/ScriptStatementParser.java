@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.BinaryExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.BinaryOp;
+import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.EventParameterExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.LiteralExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.UnaryExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.UnaryOp;
@@ -18,9 +19,13 @@ import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.IfStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.SrsStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.TargetScopeStatement;
 import net.dndats.hackersandslashers.scripting.events.ActionAudience;
+import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
+import net.dndats.hackersandslashers.scripting.events.EventParameterSpec;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -30,15 +35,20 @@ import java.util.Map;
  */
 public final class ScriptStatementParser {
 
+    private static final String EVENT_NAMESPACE_PREFIX = "event.";
+
     private final String input;
     private final int length;
+    @Nullable
+    private final CombatEventTrigger eventTrigger;
     private int pos = 0;
     private int line = 1;
     private int col = 1;
 
-    private ScriptStatementParser(String input) {
+    private ScriptStatementParser(String input, @Nullable CombatEventTrigger eventTrigger) {
         this.input = input != null ? input : "";
         this.length = this.input.length();
+        this.eventTrigger = eventTrigger;
     }
 
     /**
@@ -49,7 +59,24 @@ public final class ScriptStatementParser {
      * @throws HnsExtensionParser.HnsParseException If a syntax error is encountered.
      */
     public static ScriptEventBlock parseEventBlock(String scriptBody) throws HnsExtensionParser.HnsParseException {
-        ScriptStatementParser parser = new ScriptStatementParser(scriptBody);
+        return parseEventBlock(scriptBody, null);
+    }
+
+    /**
+     * Parses a block of procedural statements into an executable ScriptEventBlock, validating
+     * {@code event.<param>} references and {@code at <target>} scopes against the enclosing
+     * event's registered schema when provided.
+     *
+     * @param scriptBody   The string containing statement code.
+     * @param eventTrigger Optional resolved event domain/phase trigger for schema validation.
+     * @return Compiled ScriptEventBlock.
+     * @throws HnsExtensionParser.HnsParseException If a syntax or schema error is encountered.
+     */
+    public static ScriptEventBlock parseEventBlock(
+            String scriptBody,
+            @Nullable CombatEventTrigger eventTrigger
+    ) throws HnsExtensionParser.HnsParseException {
+        ScriptStatementParser parser = new ScriptStatementParser(scriptBody, eventTrigger);
         List<ScriptStatement> statements = parser.parseStatementList(false);
         return new ScriptEventBlock(statements);
     }
@@ -62,7 +89,7 @@ public final class ScriptStatementParser {
      * @throws HnsExtensionParser.HnsParseException If a syntax error is encountered.
      */
     public static ScriptExpression parseExpression(String expressionString) throws HnsExtensionParser.HnsParseException {
-        ScriptStatementParser parser = new ScriptStatementParser(expressionString);
+        ScriptStatementParser parser = new ScriptStatementParser(expressionString, null);
         return parser.parseExpression();
     }
 
@@ -285,6 +312,7 @@ public final class ScriptStatementParser {
         skipWhitespaceAndComments();
 
         String varName = readIdentifier();
+        validateWritableIdentifier(varName);
         skipWhitespaceAndComments();
 
         if (pos >= length || (peek() != '=' && peek() != ':')) {
@@ -302,6 +330,7 @@ public final class ScriptStatementParser {
         skipWhitespaceAndComments();
 
         if (pos < length && (peek() == '=' || peek() == ':')) {
+            validateWritableIdentifier(identifier);
             advance(); // consume '='
             skipWhitespaceAndComments();
             ScriptExpression expr = parseExpression();
@@ -309,15 +338,16 @@ public final class ScriptStatementParser {
         }
 
         if ("at".equals(identifier) && pos < length && peek() != '{') {
-            String targetParam = readIdentifier();
+            String rawTargetParam = readIdentifier();
+            String targetParam = normalizeAndValidateTargetParam(rawTargetParam);
             skipWhitespaceAndComments();
             if (pos >= length || peek() != '{') {
-                throw error("Expected '{' after 'at " + targetParam + "'");
+                throw error("Expected '{' after 'at " + rawTargetParam + "'");
             }
             advance(); // consume '{'
             List<ScriptStatement> scopedStatements = parseStatementList(true);
             if (pos >= length || peek() != '}') {
-                throw error("Unclosed '{' in 'at " + targetParam + "' block; expected '}'");
+                throw error("Unclosed '{' in 'at " + rawTargetParam + "' block; expected '}'");
             }
             advance(); // consume '}'
             return new TargetScopeStatement(targetParam, scopedStatements);
@@ -341,35 +371,7 @@ public final class ScriptStatementParser {
             }
 
             advance(); // consume '{'
-            Map<String, ScriptExpression> params = new HashMap<>();
-
-            while (pos < length) {
-                skipWhitespaceAndComments();
-                if (pos >= length || peek() == '}') {
-                    break;
-                }
-
-                String paramKey = readIdentifier();
-                skipWhitespaceAndComments();
-
-                if (pos >= length || (peek() != '=' && peek() != ':')) {
-                    throw error("Expected '=' after parameter key '" + paramKey + "'");
-                }
-                advance(); // consume '='
-                skipWhitespaceAndComments();
-
-                ScriptExpression paramVal = parseExpression();
-                params.put(paramKey, paramVal);
-
-                skipWhitespaceAndComments();
-                if (pos < length && (peek() == ';' || peek() == ',')) {
-                    advance();
-                }
-            }
-
-            if (pos >= length || peek() != '}') {
-                throw error("Unclosed '{' in action '" + identifier + "'; expected '}'");
-            }
+            Map<String, ScriptExpression> params = parseObjectBlockEntries("action '" + identifier + "'");
             advance(); // consume '}'
             return new ActionStatement(identifier, params, audience);
         }
@@ -542,6 +544,11 @@ public final class ScriptStatementParser {
             return parseArrayLiteral();
         }
 
+        // Object / nested parameter block literal
+        if (c == '{') {
+            return parseObjectLiteral();
+        }
+
         // Parentheses
         if (c == '(') {
             advance();
@@ -564,13 +571,17 @@ public final class ScriptStatementParser {
             return new LiteralExpression(readNumberLiteral());
         }
 
-        // Identifier, keyword, or boolean
+        // Identifier, keyword, event.<param>, or boolean
         String ident = readIdentifier();
         if (ident.equalsIgnoreCase("true")) {
             return new LiteralExpression(true);
         }
         if (ident.equalsIgnoreCase("false")) {
             return new LiteralExpression(false);
+        }
+        if ("event".equals(ident) || ident.startsWith(EVENT_NAMESPACE_PREFIX)) {
+            String paramName = parseAndValidateEventParameterName(ident);
+            return new EventParameterExpression(paramName);
         }
 
         return new VariableExpression(ident);
@@ -595,6 +606,45 @@ public final class ScriptStatementParser {
             }
         }
         throw error("Unclosed '[' in array literal; expected ']'");
+    }
+
+    private ScriptExpression parseObjectLiteral() throws HnsExtensionParser.HnsParseException {
+        advance(); // consume '{'
+        Map<String, ScriptExpression> entries = parseObjectBlockEntries("block literal");
+        advance(); // consume '}'
+        return new ScriptExpression.ObjectExpression(entries);
+    }
+
+    private Map<String, ScriptExpression> parseObjectBlockEntries(String contextLabel) throws HnsExtensionParser.HnsParseException {
+        Map<String, ScriptExpression> entries = new LinkedHashMap<>();
+        while (pos < length) {
+            skipWhitespaceAndComments();
+            if (pos >= length) {
+                throw error("Unclosed '{' in " + contextLabel + "; expected '}'");
+            }
+            if (peek() == '}') {
+                return entries;
+            }
+
+            String paramKey = readIdentifier();
+            skipWhitespaceAndComments();
+
+            if (pos < length && peek() == '{') {
+                entries.put(paramKey, parseObjectLiteral());
+            } else if (pos < length && (peek() == '=' || peek() == ':')) {
+                advance(); // consume '=' or ':'
+                skipWhitespaceAndComments();
+                entries.put(paramKey, parseExpression());
+            } else {
+                throw error("Expected '=' or '{' after parameter key '" + paramKey + "'");
+            }
+
+            skipWhitespaceAndComments();
+            if (pos < length && (peek() == ';' || peek() == ',')) {
+                advance();
+            }
+        }
+        throw error("Unclosed '{' in " + contextLabel + "; expected '}'");
     }
 
     private double readNumberLiteral() {
@@ -716,6 +766,61 @@ public final class ScriptStatementParser {
         for (int i = 0; i < count; i++) {
             advance();
         }
+    }
+
+    private void validateWritableIdentifier(String identifier) throws HnsExtensionParser.HnsParseException {
+        if ("event".equals(identifier) || identifier.startsWith(EVENT_NAMESPACE_PREFIX)) {
+            throw error("Cannot assign to reserved read-only event namespace '" + identifier + "'");
+        }
+    }
+
+    private String parseAndValidateEventParameterName(String ident) throws HnsExtensionParser.HnsParseException {
+        if ("event".equals(ident) || EVENT_NAMESPACE_PREFIX.equals(ident)) {
+            throw error("Expected parameter name after 'event.' (e.g., 'event.isMelee')");
+        }
+        String paramName = ident.substring(EVENT_NAMESPACE_PREFIX.length());
+        if (paramName.isEmpty() || paramName.contains(".")) {
+            throw error("Invalid event parameter reference '" + ident + "'");
+        }
+        if (this.eventTrigger != null && !this.eventTrigger.domain().hasParameter(this.eventTrigger.phase(), paramName)) {
+            throw error("Unknown event parameter '" + ident + "' for event '" + formatEventName()
+                    + "'. Available parameters: " + this.eventTrigger.domain().getParameters(this.eventTrigger.phase()).keySet());
+        }
+        return paramName;
+    }
+
+    private String normalizeAndValidateTargetParam(String rawTargetParam) throws HnsExtensionParser.HnsParseException {
+        String normalized = rawTargetParam;
+        if ("event".equals(rawTargetParam) || EVENT_NAMESPACE_PREFIX.equals(rawTargetParam)) {
+            throw error("Expected target parameter name after 'event.' in 'at' block");
+        }
+        if (rawTargetParam.startsWith(EVENT_NAMESPACE_PREFIX)) {
+            normalized = rawTargetParam.substring(EVENT_NAMESPACE_PREFIX.length());
+            if (normalized.isEmpty() || normalized.contains(".")) {
+                throw error("Invalid target parameter reference '" + rawTargetParam + "' in 'at' block");
+            }
+        }
+        if (this.eventTrigger != null
+                && !"self".equalsIgnoreCase(normalized)
+                && !"subject".equalsIgnoreCase(normalized)) {
+            EventParameterSpec spec = this.eventTrigger.domain().getParameters(this.eventTrigger.phase()).get(normalized);
+            if (spec == null) {
+                throw error("Unknown target '" + rawTargetParam + "' for event '" + formatEventName()
+                        + "'. Available parameters: " + this.eventTrigger.domain().getParameters(this.eventTrigger.phase()).keySet());
+            }
+            if (!spec.entityTarget()) {
+                throw error("Event parameter '" + rawTargetParam + "' on '" + formatEventName()
+                        + "' is not an entity target (" + spec.type().getSimpleName() + ")");
+            }
+        }
+        return normalized;
+    }
+
+    private String formatEventName() {
+        if (this.eventTrigger == null) {
+            return "unknown";
+        }
+        return this.eventTrigger.domain().getName() + "." + this.eventTrigger.phase().name();
     }
 
     private HnsExtensionParser.HnsParseException error(String message) {

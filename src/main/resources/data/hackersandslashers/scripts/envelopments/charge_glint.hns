@@ -6,25 +6,26 @@ envelopment {
                 textures = [
                     "hackersandslashers:textures/vfx/sharpness_envelopment.png"
                 ]
-                blendMode = "additive"
                 durationMultiplier = 1.0
-                opacity = 1.0
                 animation {
                     columns = 5
                     rows = 4
                     totalFrames = 19
                     interpolate = false
                 }
-                color {
-                    colorModifier {
-                        type = "HSL"
-                        modifiers = [
-                            [1.0, 1.0, 1.0]
-                        ]
+                renderParameters {
+                    blendMode = "additive"
+                    opacity = 1.0
+                    color {
+                        colorModifier {
+                            type = "HSL"
+                            modifiers = [
+                                [1.0, 1.0, 1.0]
+                            ]
+                        }
                     }
                 }
             }
         ]
     }
 }
-

@@ -12,10 +12,13 @@ import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerAut
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerClientScriptAction;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
 import net.dndats.hackersandslashers.scripting.events.ActionAudience;
+import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
+import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
@@ -77,6 +80,7 @@ public class ActionExecutor {
             "spawnParticleShape",
             "spawnSingleParticle",
             "spawnVfxEntity",
+            "attachPlayerVfx",
             "playAnimation"
     );
 
@@ -92,6 +96,16 @@ public class ActionExecutor {
      */
     public static boolean supportsAudience(@Nullable String actionName) {
         return actionName != null && MULTI_AUDIENCE_ACTIONS.contains(actionName);
+    }
+
+    /**
+     * Returns whether an HnScript action identifier is registered in the action executor.
+     *
+     * @param actionName The script action identifier.
+     * @return {@code true} if the action callback exists.
+     */
+    public static boolean isRegistered(@Nullable String actionName) {
+        return actionName != null && REGISTRY.containsKey(actionName);
     }
 
     /**
@@ -353,30 +367,50 @@ public class ActionExecutor {
         register("heal", healAction);
         register("healPlayer", healAction);
 
+        register("restoreEnergy", (context, params) -> {
+            Player player = resolvePlayerActor(context);
+            if (player == null || player.level().isClientSide()) return;
+
+            float amount = params.has("amount") ? params.get("amount").getAsFloat() : 1.0f;
+            if (amount > 0.0f) {
+                EnergyHelper.restoreAdditionalEnergy(player, amount);
+            }
+        });
+
+        register("consumeEnergy", (context, params) -> {
+            Player player = resolvePlayerActor(context);
+            if (player == null || player.level().isClientSide()) return;
+
+            boolean ignoreCreative = params.has("ignoreCreative") && params.get("ignoreCreative").getAsBoolean();
+            if (!ignoreCreative && player.isCreative()) return;
+
+            float amount = params.has("amount") ? params.get("amount").getAsFloat() : 1.0f;
+            if (amount > 0.0f) {
+                EnergyHelper.consumeAdditionalEnergy(player, amount);
+            }
+        });
+
         register("applyEffect", (context, params) -> {
             if (!params.has("effect")) return;
 
             ResourceLocation effectLoc = ResourceLocation.parse(params.get("effect").getAsString());
             Holder<MobEffect> effectHolder = BuiltInRegistries.MOB_EFFECT.getHolder(effectLoc).orElse(null);
-            if (effectHolder != null) {
-                int duration = params.has("duration") ? params.get("duration").getAsInt() : 60;
-                int amplifier = params.has("amplifier") ? params.get("amplifier").getAsInt() : 0;
+            if (effectHolder == null) return;
 
-                if (context.hasExplicitSubject() && !params.has("target")) {
-                    if (context.subject() instanceof LivingEntity living) {
-                        living.addEffect(new MobEffectInstance(effectHolder, duration, amplifier));
-                    }
-                    return;
+            if (context.hasExplicitSubject() && !params.has("target")) {
+                if (context.subject() instanceof LivingEntity living) {
+                    living.addEffect(createEffectInstance(effectHolder, params));
                 }
+                return;
+            }
 
-                String targetType = params.has("target") ? params.get("target").getAsString().toUpperCase() : "TARGET";
+            String targetType = params.has("target") ? params.get("target").getAsString().toUpperCase() : "TARGET";
 
-                if ((targetType.equals("TARGET") || targetType.equals("BOTH")) && context.target() instanceof LivingEntity living) {
-                    living.addEffect(new MobEffectInstance(effectHolder, duration, amplifier));
-                }
-                if ((targetType.equals("PLAYER") || targetType.equals("BOTH")) && context.player() != null) {
-                    context.player().addEffect(new MobEffectInstance(effectHolder, duration, amplifier));
-                }
+            if ((targetType.equals("TARGET") || targetType.equals("BOTH")) && context.target() instanceof LivingEntity living) {
+                living.addEffect(createEffectInstance(effectHolder, params));
+            }
+            if ((targetType.equals("PLAYER") || targetType.equals("BOTH")) && context.player() != null) {
+                context.player().addEffect(createEffectInstance(effectHolder, params));
             }
         });
 
@@ -671,6 +705,33 @@ public class ActionExecutor {
             }
         });
 
+        register("attachPlayerVfx", (context, params) -> {
+            Entity anchor = resolveAnchorEntity(context, params);
+            if (anchor == null || anchor.level() == null) return;
+
+            if (anchor.level().isClientSide()) {
+                ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
+                if (bridge != null) {
+                    bridge.attachPlayerVfx(anchor, params);
+                }
+                return;
+            }
+
+            ActionAudience audience = resolveAudience(params);
+            JsonObject clientParams = buildClientForwardParams(anchor, params);
+            S2C_PacketTriggerClientScriptAction packet = new S2C_PacketTriggerClientScriptAction(
+                    "attachPlayerVfx", clientParams.toString()
+            );
+            if (audience == ActionAudience.SELF) {
+                ServerPlayer self = resolveSelfRecipient(context, anchor);
+                if (self != null) {
+                    PacketDistributor.sendToPlayer(self, packet);
+                }
+            } else {
+                PacketDistributor.sendToPlayersTrackingEntityAndSelf(anchor, packet);
+            }
+        });
+
         register("redirectFightstyle", (context, params) -> {
             Player player = resolvePlayerActor(context);
             if (player == null || !params.has("style")) return;
@@ -739,6 +800,7 @@ public class ActionExecutor {
         vfx.setOrientation(orientation);
         vfx.setVfxPitch(pitch);
         vfx.setVfxRoll(roll);
+        vfx.setRenderParameters(VfxRenderParameters.fromContainerJson(params, VfxEaseMode.LINEAR));
         return vfx;
     }
 
@@ -747,6 +809,15 @@ public class ActionExecutor {
             return ActionAudience.ALL;
         }
         return ActionAudience.fromString(params.get("audience").getAsString());
+    }
+
+    private static MobEffectInstance createEffectInstance(Holder<MobEffect> effectHolder, JsonObject params) {
+        int duration = params.has("duration") ? params.get("duration").getAsInt() : 60;
+        int amplifier = params.has("amplifier") ? params.get("amplifier").getAsInt() : 0;
+        boolean ambient = params.has("ambient") && params.get("ambient").getAsBoolean();
+        boolean visible = !params.has("visible") || params.get("visible").getAsBoolean();
+        boolean showIcon = params.has("showIcon") ? params.get("showIcon").getAsBoolean() : visible;
+        return new MobEffectInstance(effectHolder, duration, amplifier, ambient, visible, showIcon);
     }
 
     @Nullable

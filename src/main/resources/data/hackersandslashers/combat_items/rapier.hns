@@ -1,4 +1,4 @@
-﻿combat_item {
+combat_item {
     setup {
         fightstyle = "hackersandslashers:rapier"
         weaponStyle = "RAPIER"
@@ -8,6 +8,10 @@
         handedness = "TWO_HANDED"
         itemCategory = "WEAPON"
     }
+
+    abilities = [
+        "hackersandslashers:parry"
+    ]
 
     attributes {
         "hackersandslashers:armor_penetration" = 20.0

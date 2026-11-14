@@ -42,10 +42,12 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
 
     private final Map<ResourceLocation, byte[]> soundAssets = new ConcurrentHashMap<>();
     private final Map<ResourceLocation, byte[]> textureAssets = new ConcurrentHashMap<>();
+    private final Map<ResourceLocation, byte[]> modelAssets = new ConcurrentHashMap<>();
 
     public static class PreparedAssets {
         final Map<ResourceLocation, byte[]> sounds = new HashMap<>();
         final Map<ResourceLocation, byte[]> textures = new HashMap<>();
+        final Map<ResourceLocation, byte[]> models = new HashMap<>();
     }
 
     public AssetLoader() {
@@ -59,12 +61,26 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
         return ResourceHelper.lookupAssetBytes(this.textureAssets, id, "textures/", ".png");
     }
 
+    /**
+     * Resolves synchronized Bedrock geometry or animation JSON bytes from the server asset registry.
+     *
+     * @param id Target resource identifier.
+     * @return Raw JSON bytes or {@code null} if absent.
+     */
+    public byte[] getModel(ResourceLocation id) {
+        return ResourceHelper.lookupAssetBytes(this.modelAssets, id, "", "");
+    }
+
     public Map<ResourceLocation, byte[]> getSoundAssets() {
         return Collections.unmodifiableMap(this.soundAssets);
     }
 
     public Map<ResourceLocation, byte[]> getTextureAssets() {
         return Collections.unmodifiableMap(this.textureAssets);
+    }
+
+    public Map<ResourceLocation, byte[]> getModelAssets() {
+        return Collections.unmodifiableMap(this.modelAssets);
     }
 
     public void registerSound(ResourceLocation id, byte[] bytes) {
@@ -83,11 +99,11 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
     protected @NotNull PreparedAssets prepare(@NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
         PreparedAssets prepared = new PreparedAssets();
 
-        // Scan raw audio (.ogg) and textures (.png) across all datapack directories,
+        // Scan raw audio (.ogg), textures (.png), and Bedrock models/animations (.geo.json, .animation.json) across all datapack directories,
         // and scan Base64 asset definitions (.json / .hns) under 'assets/'.
         Map<ResourceLocation, Resource> rawResources = ResourceHelper.listResourcesAcrossAllFolders(resourceManager, path -> {
             String p = path.getPath();
-            if (p.endsWith(".ogg") || p.endsWith(".png")) {
+            if (p.endsWith(".ogg") || p.endsWith(".png") || HnsParserHelper.isBedrockAssetFile(p)) {
                 return true;
             }
             return p.startsWith("assets/") && (p.endsWith(".json") || HnsParserHelper.isHnsFile(p));
@@ -104,6 +120,9 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
                 } else if (path.endsWith(".png")) {
                     byte[] bytes = stream.readAllBytes();
                     registerRawAssetEntry(fileLoc, bytes, prepared.textures, ".png", "assets/textures/", "assets/", "textures/");
+                } else if (HnsParserHelper.isBedrockAssetFile(path)) {
+                    byte[] bytes = stream.readAllBytes();
+                    registerRawAssetEntry(fileLoc, bytes, prepared.models, "", "assets/");
                 } else if (path.startsWith("assets/") && (path.endsWith(".json") || HnsParserHelper.isHnsFile(path))) {
                     parseAssetDefinition(fileLoc, stream, prepared);
                 }
@@ -122,12 +141,14 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
                          @NotNull ProfilerFiller profiler) {
         this.soundAssets.clear();
         this.textureAssets.clear();
+        this.modelAssets.clear();
 
         this.soundAssets.putAll(prepared.sounds);
         this.textureAssets.putAll(prepared.textures);
+        this.modelAssets.putAll(prepared.models);
 
-        HackersAndSlashers.LOGGER.info("Loaded {} sound assets and {} texture assets from datapacks",
-                this.soundAssets.size(), this.textureAssets.size());
+        HackersAndSlashers.LOGGER.info("Loaded {} sound assets, {} texture assets, and {} model/animation assets from datapacks",
+                this.soundAssets.size(), this.textureAssets.size(), this.modelAssets.size());
 
         syncToAll();
     }
@@ -163,69 +184,97 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
      * @return Ordered list of asset sync batches (always containing at least 1 batch).
      */
     public List<S2C_PacketSyncAssets> createSyncPackets() {
-        return createSyncPackets(this.soundAssets, this.textureAssets, MAX_SYNC_BATCH_BYTES);
+        return createSyncPackets(this.soundAssets, this.textureAssets, this.modelAssets, MAX_SYNC_BATCH_BYTES);
     }
 
     /**
      * Splits arbitrary sound and texture maps into size-bounded {@link S2C_PacketSyncAssets} batches.
      *
-     * @param sounds            Sound byte map.
-     * @param textures          Texture byte map.
-     * @param maxBytesPerBatch  Soft byte threshold per batch.
+     * @param sounds           Sound byte map.
+     * @param textures         Texture byte map.
+     * @param maxBytesPerBatch Soft byte threshold per batch.
      * @return Ordered list of asset sync batches (always containing at least 1 batch).
      */
     public static List<S2C_PacketSyncAssets> createSyncPackets(Map<ResourceLocation, byte[]> sounds,
                                                                Map<ResourceLocation, byte[]> textures,
                                                                int maxBytesPerBatch) {
+        return createSyncPackets(sounds, textures, Map.of(), maxBytesPerBatch);
+    }
+
+    /**
+     * Splits sound, texture, and model/animation maps into size-bounded {@link S2C_PacketSyncAssets} batches.
+     *
+     * @param sounds           Sound byte map.
+     * @param textures         Texture byte map.
+     * @param models           Bedrock geometry and animation JSON byte map.
+     * @param maxBytesPerBatch Soft byte threshold per batch.
+     * @return Ordered list of asset sync batches (always containing at least 1 batch).
+     */
+    public static List<S2C_PacketSyncAssets> createSyncPackets(Map<ResourceLocation, byte[]> sounds,
+                                                               Map<ResourceLocation, byte[]> textures,
+                                                               Map<ResourceLocation, byte[]> models,
+                                                               int maxBytesPerBatch) {
         int safeLimit = Math.max(1024, maxBytesPerBatch);
         List<Map<ResourceLocation, byte[]>> soundBatches = new ArrayList<>();
         List<Map<ResourceLocation, byte[]>> textureBatches = new ArrayList<>();
+        List<Map<ResourceLocation, byte[]>> modelBatches = new ArrayList<>();
 
         Map<ResourceLocation, byte[]> currentSounds = new HashMap<>();
         Map<ResourceLocation, byte[]> currentTextures = new HashMap<>();
-        int currentBytes = 0;
+        Map<ResourceLocation, byte[]> currentModels = new HashMap<>();
+        int[] currentBytes = new int[]{0};
 
-        if (sounds != null) {
-            for (Map.Entry<ResourceLocation, byte[]> entry : sounds.entrySet()) {
-                byte[] data = entry.getValue() != null ? entry.getValue() : new byte[0];
-                if ((!currentSounds.isEmpty() || !currentTextures.isEmpty()) && currentBytes + data.length > safeLimit) {
-                    soundBatches.add(currentSounds);
-                    textureBatches.add(currentTextures);
-                    currentSounds = new HashMap<>();
-                    currentTextures = new HashMap<>();
-                    currentBytes = 0;
-                }
-                currentSounds.put(entry.getKey(), data);
-                currentBytes += data.length;
-            }
-        }
+        appendAssetCategoryToBatches(sounds, soundBatches, textureBatches, modelBatches,
+                currentSounds, currentTextures, currentModels, currentSounds, currentBytes, safeLimit);
+        appendAssetCategoryToBatches(textures, soundBatches, textureBatches, modelBatches,
+                currentSounds, currentTextures, currentModels, currentTextures, currentBytes, safeLimit);
+        appendAssetCategoryToBatches(models, soundBatches, textureBatches, modelBatches,
+                currentSounds, currentTextures, currentModels, currentModels, currentBytes, safeLimit);
 
-        if (textures != null) {
-            for (Map.Entry<ResourceLocation, byte[]> entry : textures.entrySet()) {
-                byte[] data = entry.getValue() != null ? entry.getValue() : new byte[0];
-                if ((!currentSounds.isEmpty() || !currentTextures.isEmpty()) && currentBytes + data.length > safeLimit) {
-                    soundBatches.add(currentSounds);
-                    textureBatches.add(currentTextures);
-                    currentSounds = new HashMap<>();
-                    currentTextures = new HashMap<>();
-                    currentBytes = 0;
-                }
-                currentTextures.put(entry.getKey(), data);
-                currentBytes += data.length;
-            }
-        }
-
-        if (!currentSounds.isEmpty() || !currentTextures.isEmpty() || soundBatches.isEmpty()) {
+        if (!currentSounds.isEmpty() || !currentTextures.isEmpty() || !currentModels.isEmpty() || soundBatches.isEmpty()) {
             soundBatches.add(currentSounds);
             textureBatches.add(currentTextures);
+            modelBatches.add(currentModels);
         }
 
         int totalBatches = soundBatches.size();
         List<S2C_PacketSyncAssets> packets = new ArrayList<>(totalBatches);
         for (int i = 0; i < totalBatches; i++) {
-            packets.add(new S2C_PacketSyncAssets(i, totalBatches, soundBatches.get(i), textureBatches.get(i)));
+            packets.add(new S2C_PacketSyncAssets(i, totalBatches, soundBatches.get(i), textureBatches.get(i), modelBatches.get(i)));
         }
         return packets;
+    }
+
+    private static void appendAssetCategoryToBatches(
+            Map<ResourceLocation, byte[]> source,
+            List<Map<ResourceLocation, byte[]>> soundBatches,
+            List<Map<ResourceLocation, byte[]>> textureBatches,
+            List<Map<ResourceLocation, byte[]>> modelBatches,
+            Map<ResourceLocation, byte[]> currentSounds,
+            Map<ResourceLocation, byte[]> currentTextures,
+            Map<ResourceLocation, byte[]> currentModels,
+            Map<ResourceLocation, byte[]> targetCurrent,
+            int[] currentBytes,
+            int safeLimit
+    ) {
+        if (source == null) {
+            return;
+        }
+        for (Map.Entry<ResourceLocation, byte[]> entry : source.entrySet()) {
+            byte[] data = entry.getValue() != null ? entry.getValue() : new byte[0];
+            boolean batchHasContent = !currentSounds.isEmpty() || !currentTextures.isEmpty() || !currentModels.isEmpty();
+            if (batchHasContent && currentBytes[0] + data.length > safeLimit) {
+                soundBatches.add(new HashMap<>(currentSounds));
+                textureBatches.add(new HashMap<>(currentTextures));
+                modelBatches.add(new HashMap<>(currentModels));
+                currentSounds.clear();
+                currentTextures.clear();
+                currentModels.clear();
+                currentBytes[0] = 0;
+            }
+            targetCurrent.put(entry.getKey(), data);
+            currentBytes[0] += data.length;
+        }
     }
 
     private void registerRawAssetEntry(ResourceLocation fileLoc,

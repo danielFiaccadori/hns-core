@@ -25,9 +25,9 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
         this.quadSize *= 2F;
 
         if (entity instanceof LivingEntity livingEntity
-                && livingEntity.hasEffect(ModMobEffects.STAGGER)
                 && livingEntity.getEffect(ModMobEffects.STAGGER) != null) {
-            this.lifetime = livingEntity.getEffect(ModMobEffects.STAGGER).getDuration();
+            var stagger = livingEntity.getEffect(ModMobEffects.STAGGER);
+            this.lifetime = stagger.isInfiniteDuration() ? 72000 : Math.max(1, stagger.getDuration());
         } else {
             this.lifetime = 40;
         }
@@ -72,21 +72,25 @@ public class StaggerIndicator extends EntityAttachedSheetParticle {
             this.setPos(entity.getX(), entity.getY() + (entity.getBbHeight() + 0.5), entity.getZ());
         }
 
+        int remainingTicks = 0;
+        boolean infiniteDuration = false;
         if (entity instanceof LivingEntity livingEntity) {
-            if (!livingEntity.isAlive() || !livingEntity.hasEffect(ModMobEffects.STAGGER)) {
+            var stagger = livingEntity.getEffect(ModMobEffects.STAGGER);
+            if (!livingEntity.isAlive() || stagger == null) {
                 this.remove();
+                return;
             }
+            infiniteDuration = stagger.isInfiniteDuration();
+            remainingTicks = stagger.getDuration();
+            this.lifetime = infiniteDuration ? this.age + 40 : Math.max(this.age + remainingTicks, 1);
         }
 
         float baseSize = 0.2F;
         baseSize += entity == null ? 0.2F : entity.getBbWidth() / 4;
 
-        int shrinkStartTicks = 30;
-
-        if (this.age >= this.lifetime - shrinkStartTicks) {
-            float fadeProgress = (float)(this.age - (this.lifetime - shrinkStartTicks)) / shrinkStartTicks;
-
-            this.alpha = 1.0f - fadeProgress;
+        int fadeWindowTicks = 10;
+        if (!infiniteDuration && remainingTicks <= fadeWindowTicks) {
+            this.alpha = Math.max(0.0f, Math.min(1.0f, (float) remainingTicks / fadeWindowTicks));
         } else {
             this.alpha = 1.0f;
         }

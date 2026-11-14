@@ -1,0 +1,38 @@
+# =====================================
+# Hackers & Slashers - Parry (Passive Ability)
+# =====================================
+
+static var parry_window_ticks = 10
+static var stagger_duration_ticks = 40
+
+passive_ability {
+    setup {
+        id = "hackersandslashers:parry"
+    }
+
+    events {
+        onDefenseHit {
+            if event.isMelee && event.defenseElapsedTicks <= parry_window_ticks && event.attacker {
+                at defender {
+                    playSound {
+                        sound = "hackersandslashers:player_parry"
+                        volume = 1.0
+                        pitch = 1.0
+                    }
+                }
+
+                at attacker {
+                    applyEffect {
+                        effect = "hackersandslashers:stagger"
+                        duration = stagger_duration_ticks
+                        visible = false
+                    }
+                    knockback {
+                        strength = [0.0, 0.1, 0.35]
+                    }
+                }
+            }
+        }
+    }
+}
+
