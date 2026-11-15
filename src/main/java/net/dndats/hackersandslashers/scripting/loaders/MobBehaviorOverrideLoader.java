@@ -14,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading and resolving prioritized mob behavior overrides from datapacks.
@@ -22,7 +23,7 @@ public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener 
 
     public static final Gson GSON = new GsonBuilder().create();
     public static final MobBehaviorOverrideLoader INSTANCE = new MobBehaviorOverrideLoader();
-    private final Map<ResourceLocation, MobModifiersOverride> finalOverrides = new HashMap<>();
+    private final Map<ResourceLocation, MobModifiersOverride> finalOverrides = new ConcurrentHashMap<>();
 
     public MobBehaviorOverrideLoader() {
         super(GSON, "mob_behavior_override");
@@ -57,8 +58,7 @@ public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener 
             }
         });
 
-        this.finalOverrides.clear();
-        this.finalOverrides.putAll(candidates);
+        HnsScriptReloadListener.replaceMapContents(this.finalOverrides, candidates);
 
         HackersAndSlashers.LOGGER.info("Loaded {} prioritized mob behavior overrides.", this.finalOverrides.size());
     }

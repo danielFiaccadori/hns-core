@@ -8,8 +8,7 @@ trail {
                 ]
                 durationMultiplier = 1.5
                 renderParameters {
-                    easeMode = "fade"
-                    blendMode = "translucent"
+                    channels = "hackersandslashers:fade_out"
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -44,17 +43,16 @@ trail {
                     "hackersandslashers:textures/vfx/trail_smash.png"
                 ]
                 durationMultiplier = 1.0
-                particles {
+                    particles {
                     texture = "minecraft:textures/particle/generic_0.png"
                     scaleMultiplier = 0.5
                     density = 10
                     renderParameters {
-                        blendMode = "additive"
+                        channels = "hackersandslashers:additive_fade_out"
                     }
                 }
                 renderParameters {
-                    easeMode = "fade"
-                    blendMode = "additive"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -94,8 +92,7 @@ trail {
             ]
             durationMultiplier = 1.5
             renderParameters {
-                easeMode = "fade"
-                blendMode = "translucent"
+                channels = "hackersandslashers:fade_out"
                 opacity = 1.0
                 color {
                     time = 0.0
@@ -131,8 +128,7 @@ trail {
             ]
             durationMultiplier = 1.0
             renderParameters {
-                easeMode = "fade"
-                blendMode = "additive"
+                channels = "hackersandslashers:additive_fade_out"
                 opacity = 1.0
                 color {
                     time = 0.0

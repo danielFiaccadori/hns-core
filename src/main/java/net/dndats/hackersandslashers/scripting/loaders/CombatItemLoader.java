@@ -74,8 +74,7 @@ public class CombatItemLoader extends HnsScriptReloadListener {
             }
         });
 
-        items.clear();
-        items.putAll(newItems);
+        replaceMapContents(items, newItems);
         ItemHelper.clearScriptCache();
         HackersAndSlashers.LOGGER.info("Loaded {} combat items from datapacks", items.size());
     }

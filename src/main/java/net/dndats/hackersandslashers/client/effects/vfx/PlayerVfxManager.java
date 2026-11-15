@@ -16,7 +16,7 @@ import net.dndats.hackersandslashers.client.effects.vfx.model.BedrockGeoModel;
 import net.dndats.hackersandslashers.client.effects.vfx.model.BedrockGeoModelParser;
 import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
 import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
-import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
+import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
 import net.minecraft.client.Minecraft;
@@ -25,7 +25,6 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.Mth;
@@ -105,7 +104,7 @@ public final class PlayerVfxManager {
         float[] baseScale = readScaleVec(params);
         float[] offset = readVec3(params, "offset");
         float[] rotation = readVec3(params, "rotation");
-        VfxRenderParameters renderParameters = VfxRenderParameters.fromContainerJson(params, VfxEaseMode.NONE);
+        VfxRenderParameters renderParameters = VfxRenderParameters.fromContainerJson(params, AnimatableChannelLoader.DEFAULT_STEADY_ID);
 
         ActivePlayerVfx instance = new ActivePlayerVfx(
                 model,
@@ -220,15 +219,18 @@ public final class PlayerVfxManager {
             float r = ((colorRgb >> 16) & 0xFF) / 255.0f;
             float g = ((colorRgb >> 8) & 0xFF) / 255.0f;
             float b = (colorRgb & 0xFF) / 255.0f;
-            int renderLight = ClientVfxRenderHelper.resolvePackedLight(vfx.renderParameters, packedLight);
+            float sampledAdditive = vfx.renderParameters.sampleAdditive(lifeProgress);
+            float sampledGlow = vfx.renderParameters.sampleGlow(lifeProgress);
+            int renderLight = ClientVfxRenderHelper.resolvePackedLight(sampledAdditive, sampledGlow, packedLight);
 
-            for (RenderType renderType : ClientVfxRenderHelper.resolveRenderTypes(vfx.texture, vfx.renderParameters)) {
+            for (RenderType renderType : ClientVfxRenderHelper.resolveRenderTypes(vfx.texture, vfx.renderParameters, sampledAdditive, sampledGlow)) {
                 VertexConsumer consumer = bufferSource.getBuffer(renderType);
+                int packedOverlay = ClientVfxRenderHelper.resolvePackedOverlay(renderType, sampledAdditive, sampledGlow);
                 vfx.model.render(
                         poseStack,
                         consumer,
                         renderLight,
-                        OverlayTexture.NO_OVERLAY,
+                        packedOverlay,
                         r,
                         g,
                         b,

@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 public class ModShaders {
 
     private static ShaderInstance trailDistortionShader;
-    private static ShaderInstance trailCoreGlowShader;
+    private static ShaderInstance vfxDynamicShader;
 
     public static void setTrailDistortionShader(ShaderInstance shader) {
         trailDistortionShader = shader;
@@ -23,13 +23,13 @@ public class ModShaders {
         return trailDistortionShader;
     }
 
-    public static void setTrailCoreGlowShader(ShaderInstance shader) {
-        trailCoreGlowShader = shader;
+    public static void setVfxDynamicShader(ShaderInstance shader) {
+        vfxDynamicShader = shader;
     }
 
     @Nullable
-    public static ShaderInstance getTrailCoreGlowShader() {
-        return trailCoreGlowShader;
+    public static ShaderInstance getVfxDynamicShader() {
+        return vfxDynamicShader;
     }
 
     private static ShaderInstance shockwaveDistortionShader;

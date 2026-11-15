@@ -8,8 +8,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
 import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
-import net.dndats.hackersandslashers.scripting.enums.VfxBlendMode;
-import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
+import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -19,6 +18,8 @@ import net.minecraft.resources.ResourceLocation;
 
 import net.minecraft.Util;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 public class ModRenderTypes extends RenderType {
@@ -39,6 +40,16 @@ public class ModRenderTypes extends RenderType {
             }
     );
 
+    private static final Set<RenderType> DYNAMIC_UV1_RENDER_TYPES = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Returns true when the given {@link RenderType} reads per-vertex {@code additive}/{@code glow}
+     * channel values packed into vertex {@code UV1} instead of standard Minecraft overlay coordinates.
+     */
+    public static boolean usesVfxChannelUv1(RenderType renderType) {
+        return renderType != null && DYNAMIC_UV1_RENDER_TYPES.contains(renderType);
+    }
+
     private record TrailSurfaceKey(ResourceLocation texture, boolean cull) {}
 
     private static RenderType buildVfxSurfaceRenderType(
@@ -47,6 +58,22 @@ public class ModRenderTypes extends RenderType {
             RenderStateShard.ShaderStateShard shader,
             RenderStateShard.TransparencyStateShard transparency
     ) {
+        return buildVfxSurfaceRenderType(prefix, key, shader, null, transparency);
+    }
+
+    private static RenderType buildVfxSurfaceRenderType(
+            String prefix,
+            TrailSurfaceKey key,
+            RenderStateShard.ShaderStateShard shader,
+            RenderStateShard.TexturingStateShard texturing,
+            RenderStateShard.TransparencyStateShard transparency
+    ) {
+        RenderType.CompositeState.CompositeStateBuilder builder = RenderType.CompositeState.builder()
+                .setShaderState(shader)
+                .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false));
+        if (texturing != null) {
+            builder.setTexturingState(texturing);
+        }
         return RenderType.create(
                 prefix + "_" + key.texture().getPath().replace('/', '_').replace('.', '_') + (key.cull() ? "_cull" : ""),
                 DefaultVertexFormat.NEW_ENTITY,
@@ -54,9 +81,7 @@ public class ModRenderTypes extends RenderType {
                 256,
                 false,
                 true,
-                RenderType.CompositeState.builder()
-                        .setShaderState(shader)
-                        .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false))
+                builder
                         .setTransparencyState(transparency)
                         .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
                         .setWriteMaskState(RenderType.COLOR_WRITE)
@@ -64,6 +89,30 @@ public class ModRenderTypes extends RenderType {
                         .setLightmapState(RenderType.LIGHTMAP)
                         .setOverlayState(RenderType.OVERLAY)
                         .createCompositeState(false)
+        );
+    }
+
+    private static RenderStateShard.TexturingStateShard vfxDynamicUniformState(String name) {
+        return new RenderStateShard.TexturingStateShard(
+                name,
+                () -> {
+                    var shader = ModShaders.getVfxDynamicShader();
+                    if (shader != null) {
+                        var paramsUniform = shader.safeGetUniform("VfxParams");
+                        if (paramsUniform != null) {
+                            paramsUniform.set(0.0f, 0.0f, 1.0f, 0.0f);
+                        }
+                    }
+                },
+                () -> {
+                    var shader = ModShaders.getVfxDynamicShader();
+                    if (shader != null) {
+                        var paramsUniform = shader.safeGetUniform("VfxParams");
+                        if (paramsUniform != null) {
+                            paramsUniform.set(0.0f, 0.0f, 0.0f, 0.0f);
+                        }
+                    }
+                }
         );
     }
 
@@ -85,14 +134,17 @@ public class ModRenderTypes extends RenderType {
             )
     );
 
-    private static final Function<TrailSurfaceKey, RenderType> TRAIL_RENDER_TYPE_CORE_GLOW = Util.memoize((key) ->
-            buildVfxSurfaceRenderType(
-                    "weapon_trail_core_glow",
-                    key,
-                    new RenderStateShard.ShaderStateShard(ModShaders::getTrailCoreGlowShader),
-                    PREMULTIPLIED_TRANSPARENCY
-            )
-    );
+    private static final Function<TrailSurfaceKey, RenderType> TRAIL_RENDER_TYPE_DYNAMIC = Util.memoize((key) -> {
+        RenderType rt = buildVfxSurfaceRenderType(
+                "weapon_trail_dynamic",
+                key,
+                new RenderStateShard.ShaderStateShard(ModShaders::getVfxDynamicShader),
+                vfxDynamicUniformState("vfx_dynamic_per_vertex"),
+                PREMULTIPLIED_TRANSPARENCY
+        );
+        DYNAMIC_UV1_RENDER_TYPES.add(rt);
+        return rt;
+    });
 
     private static final Function<ResourceLocation, RenderType> AFTERIMAGE_RENDER_TYPE_GLOW = Util.memoize((texture) ->
             RenderType.create(
@@ -154,70 +206,79 @@ public class ModRenderTypes extends RenderType {
         return GHOST_RENDER_TYPE_TRANSLUCENT.apply(texture);
     }
 
-    public record DistortionKey(ResourceLocation texture, String blendMode, String distortionType, float intensity, float opacity, boolean cull) {
-        public DistortionKey(ResourceLocation texture, String blendMode, String distortionType, float intensity, float opacity) {
-            this(texture, blendMode, distortionType, intensity, opacity, false);
+    public record DistortionKey(ResourceLocation texture, VfxTransparencyModifier transparencyModifier, float opacity, boolean cull) {
+        public DistortionKey(ResourceLocation texture, VfxTransparencyModifier transparencyModifier, float opacity) {
+            this(texture, transparencyModifier != null ? transparencyModifier : VfxTransparencyModifier.HAZE, opacity, false);
         }
 
         public DistortionKey(ResourceLocation texture, float opacity) {
-            this(texture, "translucent", "haze", 1.0f, opacity, false);
+            this(texture, VfxTransparencyModifier.HAZE, opacity, false);
         }
     }
 
-    private static final Function<DistortionKey, RenderType> TRAIL_RENDER_TYPE_DISTORTION = Util.memoize((key) ->
-            RenderType.create(
-                    "weapon_trail_distortion_" + key.texture().getPath().replace('/', '_').replace('.', '_')
-                            + "_" + key.distortionType()
-                            + "_" + (int)(key.intensity() * 100)
-                            + "_" + key.blendMode()
-                            + "_" + (int)(key.opacity() * 100)
-                            + (key.cull() ? "_cull" : ""),
-                    DefaultVertexFormat.NEW_ENTITY,
-                    VertexFormat.Mode.QUADS,
-                    256,
-                    false,
-                    true,
-                    RenderType.CompositeState.builder()
-                            .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getTrailDistortionShader))
-                            .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false))
-                            .setTexturingState(new RenderStateShard.TexturingStateShard(
-                                    "distortion_screen_texture",
-                                    () -> {
-                                        RenderSystem.setShaderTexture(1, DistortionFrameBufferHelper.getCapturedTextureId());
-                                        RenderSystem.setShaderTexture(2, DistortionFrameBufferHelper.getCapturedDepthTextureId());
-                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
-                                        var shader = ModShaders.getTrailDistortionShader();
-                                        if (shader != null) {
-                                            if (shader.SCREEN_SIZE != null) {
-                                                var window = Minecraft.getInstance().getWindow();
-                                                shader.SCREEN_SIZE.set((float)window.getWidth(), (float)window.getHeight());
-                                            }
-                                            var cfgUniform = shader.safeGetUniform("DistortionConfig");
-                                            if (cfgUniform != null) {
-                                                cfgUniform.set(
-                                                        toDistortionTypeVal(key.distortionType()),
-                                                        key.intensity(),
-                                                        toBlendModeVal(key.blendMode()),
-                                                        0.0f
-                                                );
-                                            }
+    private static final Function<DistortionKey, RenderType> TRAIL_RENDER_TYPE_DISTORTION = Util.memoize((key) -> {
+        VfxTransparencyModifier mod = key.transparencyModifier() != null && key.transparencyModifier().isActive()
+                ? key.transparencyModifier()
+                : VfxTransparencyModifier.HAZE;
+        RenderType rt = RenderType.create(
+                "weapon_trail_distortion_" + key.texture().getPath().replace('/', '_').replace('.', '_')
+                        + "_" + mod.getShaderTypeName()
+                        + "_" + (int) (key.opacity() * 100)
+                        + (key.cull() ? "_cull" : ""),
+                DefaultVertexFormat.NEW_ENTITY,
+                VertexFormat.Mode.QUADS,
+                256,
+                false,
+                true,
+                RenderType.CompositeState.builder()
+                        .setShaderState(new RenderStateShard.ShaderStateShard(ModShaders::getTrailDistortionShader))
+                        .setTextureState(new RenderStateShard.TextureStateShard(key.texture(), true, false))
+                        .setTexturingState(new RenderStateShard.TexturingStateShard(
+                                "distortion_screen_texture",
+                                () -> {
+                                    RenderSystem.setShaderTexture(1, DistortionFrameBufferHelper.getCapturedTextureId());
+                                    RenderSystem.setShaderTexture(2, DistortionFrameBufferHelper.getCapturedDepthTextureId());
+                                    RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());
+                                    var shader = ModShaders.getTrailDistortionShader();
+                                    if (shader != null) {
+                                        if (shader.SCREEN_SIZE != null) {
+                                            var window = Minecraft.getInstance().getWindow();
+                                            shader.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
                                         }
-                                    },
-                                    () -> {
-                                        RenderSystem.setShaderTexture(1, 0);
-                                        RenderSystem.setShaderTexture(2, 0);
-                                        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                                        var cfgUniform = shader.safeGetUniform("DistortionConfig");
+                                        if (cfgUniform != null) {
+                                            cfgUniform.set(mod.getShaderTypeVal(), mod.getFixedIntensity(), 0.0f, 0.0f);
+                                        }
+                                        var paramsUniform = shader.safeGetUniform("VfxParams");
+                                        if (paramsUniform != null) {
+                                            paramsUniform.set(0.0f, 0.0f, 1.0f, 0.0f);
+                                        }
                                     }
-                            ))
-                            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
-                            .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
-                            .setWriteMaskState(RenderType.COLOR_WRITE)
-                            .setCullState(key.cull() ? RenderType.CULL : RenderType.NO_CULL)
-                            .setLightmapState(RenderType.LIGHTMAP)
-                            .setOverlayState(RenderType.OVERLAY)
-                            .createCompositeState(false)
-            )
-    );
+                                },
+                                () -> {
+                                    RenderSystem.setShaderTexture(1, 0);
+                                    RenderSystem.setShaderTexture(2, 0);
+                                    RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                                    var shader = ModShaders.getTrailDistortionShader();
+                                    if (shader != null) {
+                                        var paramsUniform = shader.safeGetUniform("VfxParams");
+                                        if (paramsUniform != null) {
+                                            paramsUniform.set(0.0f, 0.0f, 0.0f, 0.0f);
+                                        }
+                                    }
+                                }
+                        ))
+                        .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+                        .setDepthTestState(RenderType.LEQUAL_DEPTH_TEST)
+                        .setWriteMaskState(RenderType.COLOR_WRITE)
+                        .setCullState(key.cull() ? RenderType.CULL : RenderType.NO_CULL)
+                        .setLightmapState(RenderType.LIGHTMAP)
+                        .setOverlayState(RenderType.OVERLAY)
+                        .createCompositeState(false)
+        );
+        DYNAMIC_UV1_RENDER_TYPES.add(rt);
+        return rt;
+    });
 
     public static final Function<DistortionKey, RenderType> SHOCKWAVE_RENDER_TYPE_DISTORTION = Util.memoize((key) ->
             RenderType.create(
@@ -327,173 +388,83 @@ public class ModRenderTypes extends RenderType {
      * @param blendMode The configured blend mode.
      * @return True if the blend mode requires refraction.
      */
-    public static boolean isDistortionBlendMode(String blendMode) {
-        return "distortion".equalsIgnoreCase(blendMode) || "refraction".equalsIgnoreCase(blendMode);
+    /**
+     * Returns the dedicated distortion {@link RenderType} for the given texture, transparency modifier, opacity, and culling.
+     */
+    public static RenderType getDistortionRenderType(ResourceLocation texture, VfxTransparencyModifier modifier, float opacity, boolean cull) {
+        return TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, modifier, opacity, cull));
     }
 
     /**
-     * Checks if a blend mode string represents a stylized hot-core emissive glow.
-     *
-     * @param blendMode The configured blend mode.
-     * @return True if the blend mode is core_glow or its aliases.
+     * Resolves a single {@link RenderType} for the given texture and transparency modifier.
      */
-    public static boolean isCoreGlowBlendMode(String blendMode) {
-        if (blendMode == null) return false;
-        return "core_glow".equalsIgnoreCase(blendMode)
-                || "coreglow".equalsIgnoreCase(blendMode)
-                || "energy".equalsIgnoreCase(blendMode);
-    }
-
-    /**
-     * Converts a distortion type name to its corresponding shader uniform float index.
-     *
-     * @param type The distortion type name ("haze", "blur", "motion_blur").
-     * @return 0.0f for haze, 1.0f for blur, 2.0f for motion_blur.
-     */
-    public static float toDistortionTypeVal(String type) {
-        if (type == null) return 0.0f;
-        if ("blur".equalsIgnoreCase(type)) return 1.0f;
-        if ("motion_blur".equalsIgnoreCase(type) || "motionblur".equalsIgnoreCase(type)) return 2.0f;
-        return 0.0f;
-    }
-
-    /**
-     * Converts a layer blend mode string to its corresponding shader uniform float index.
-     *
-     * @param blendMode The configured blend mode.
-     * @return 0.0f for translucent, 1.0f for additive, 2.0f for core_glow.
-     */
-    public static float toBlendModeVal(String blendMode) {
-        if (blendMode == null) return 0.0f;
-        if ("additive".equalsIgnoreCase(blendMode)) return 1.0f;
-        if (isCoreGlowBlendMode(blendMode)) return 2.0f;
-        return 0.0f;
-    }
-
-    public static RenderType getDistortionRenderType(ResourceLocation texture, String blendMode, String distortionType, float intensity, float opacity, boolean cull) {
-        return TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, blendMode, distortionType, intensity, opacity, cull));
-    }
-
-    /**
-     * Returns the dedicated distortion RenderType for the given texture, blend mode, type, intensity, and opacity.
-     */
-    public static RenderType getDistortionRenderType(ResourceLocation texture, String blendMode, String distortionType, float intensity, float opacity) {
-        return getDistortionRenderType(texture, blendMode, distortionType, intensity, opacity, false);
-    }
-
-    /**
-     * Returns the dedicated distortion RenderType with default haze refraction settings.
-     */
-    public static RenderType getDistortionRenderType(ResourceLocation texture, float opacity) {
-        return getDistortionRenderType(texture, "translucent", "haze", 1.0f, opacity, false);
-    }
-
-    public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode) {
-        return getTrailRenderType(texture, blendMode, 1.0f, null, false);
-    }
-
-    public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode, float opacity) {
-        return getTrailRenderType(texture, blendMode, opacity, null, false);
-    }
-
-    public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode, float opacity, TrailLayer.TrailDistortionConfig distortion) {
-        return getTrailRenderType(texture, blendMode, opacity, distortion, false);
-    }
-
-    public static RenderType getTrailRenderType(ResourceLocation texture, String blendMode, float opacity, TrailLayer.TrailDistortionConfig distortion, boolean cull) {
-        if (distortion != null && ModShaders.getTrailDistortionShader() != null) {
-            return getDistortionRenderType(texture, blendMode, distortion.getType(), distortion.getIntensity(), opacity, cull);
+    public static RenderType getTrailRenderType(ResourceLocation texture, VfxTransparencyModifier modifier,
+                                                float opacity, float sampledAdditive, float sampledGlow, boolean cull) {
+        if (modifier != null && modifier.isActive()
+                && !DistortionFrameBufferHelper.isExternalShaderPackActive()
+                && ModShaders.getTrailDistortionShader() != null) {
+            return getDistortionRenderType(texture, modifier, opacity, cull);
         }
         TrailSurfaceKey surfaceKey = new TrailSurfaceKey(texture, cull);
-        if ("additive".equalsIgnoreCase(blendMode)) {
-            return TRAIL_RENDER_TYPE_ADDITIVE.apply(surfaceKey);
+        if (!DistortionFrameBufferHelper.isExternalShaderPackActive() && ModShaders.getVfxDynamicShader() != null) {
+            return TRAIL_RENDER_TYPE_DYNAMIC.apply(surfaceKey);
         }
-        if (isCoreGlowBlendMode(blendMode)) {
-            if (ModShaders.getTrailCoreGlowShader() != null) {
-                return TRAIL_RENDER_TYPE_CORE_GLOW.apply(surfaceKey);
-            }
+        if (sampledAdditive >= 0.5f || sampledGlow > 0.1f) {
             return TRAIL_RENDER_TYPE_ADDITIVE.apply(surfaceKey);
-        }
-        if (isDistortionBlendMode(blendMode)) {
-            if (ModShaders.getTrailDistortionShader() != null) {
-                return getDistortionRenderType(texture, "translucent", "haze", 1.0f, opacity, cull);
-            }
         }
         return TRAIL_RENDER_TYPE_TRANSLUCENT.apply(surfaceKey);
     }
 
     /**
-     * Resolves the ordered list of render types for any shared {@link VfxRenderParameters} block.
-     *
-     * @param texture The target texture resource location.
-     * @param renderParams Shared rendering parameters controlling blend mode, opacity, distortion, and culling.
-     * @return List of render types to execute in order.
+     * Resolves the ordered list of render types for any shared {@link VfxRenderParameters} block,
+     * sampling channels at the start of lifetime.
      */
     public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, VfxRenderParameters renderParams) {
         VfxRenderParameters safe = renderParams != null ? renderParams : VfxRenderParameters.defaults();
-        return getTrailRenderTypes(texture, safe.getBlendMode().getId(), safe.getOpacity(), safe.getDistortion(), safe.isCull());
-    }
-
-    public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, String blendMode, float opacity, TrailLayer.TrailDistortionConfig distortion) {
-        return getTrailRenderTypes(texture, blendMode, opacity, distortion, false);
+        return getTrailRenderTypes(texture, safe, safe.sampleAdditive(0.0f), safe.sampleGlow(0.0f));
     }
 
     /**
-     * Resolves the list of render types to use for rendering a trail layer with optional distortion and culling.
-     * When blendMode is additive and opacity is at least 1.0, returns both translucent and additive
-     * passes to provide an opaque backing with an additive emissive glow.
-     *
-     * @param texture The texture resource location.
-     * @param blendMode The configured blend mode.
-     * @param opacity The configured opacity value.
-     * @param distortion Optional distortion parameter block.
-     * @param cull Whether backface culling is enabled.
-     * @return List of render types to execute in order.
+     * Resolves the ordered list of render types for a texture, {@link VfxRenderParameters}, and sampled channel values.
+     * Falls back cleanly to standard additive/translucent passes when Iris/Oculus external shader packs are active.
      */
-    public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, String blendMode, float opacity, TrailLayer.TrailDistortionConfig distortion, boolean cull) {
-        if (distortion != null && ModShaders.getTrailDistortionShader() != null) {
-            return List.of(getDistortionRenderType(texture, blendMode, distortion.getType(), distortion.getIntensity(), opacity, cull));
+    public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, VfxRenderParameters renderParams,
+                                                       float sampledAdditive, float sampledGlow) {
+        VfxRenderParameters safe = renderParams != null ? renderParams : VfxRenderParameters.defaults();
+        VfxTransparencyModifier modifier = safe.getTransparencyModifier();
+        boolean cull = safe.isCull();
+        if (modifier.isActive()
+                && !DistortionFrameBufferHelper.isExternalShaderPackActive()
+                && ModShaders.getTrailDistortionShader() != null) {
+            return List.of(getDistortionRenderType(texture, modifier, safe.getOpacity(), cull));
         }
         TrailSurfaceKey surfaceKey = new TrailSurfaceKey(texture, cull);
-        if ("additive".equalsIgnoreCase(blendMode)) {
-            if (opacity >= 1.0f && !DistortionFrameBufferHelper.isExternalShaderPackActive()) {
-                return List.of(
-                        TRAIL_RENDER_TYPE_TRANSLUCENT.apply(surfaceKey),
-                        TRAIL_RENDER_TYPE_ADDITIVE.apply(surfaceKey)
-                );
-            }
-            return List.of(TRAIL_RENDER_TYPE_ADDITIVE.apply(surfaceKey));
+        if (!DistortionFrameBufferHelper.isExternalShaderPackActive() && ModShaders.getVfxDynamicShader() != null) {
+            return List.of(TRAIL_RENDER_TYPE_DYNAMIC.apply(surfaceKey));
         }
-        if (isCoreGlowBlendMode(blendMode)) {
-            if (ModShaders.getTrailCoreGlowShader() != null) {
-                return List.of(TRAIL_RENDER_TYPE_CORE_GLOW.apply(surfaceKey));
-            }
+        if (sampledAdditive >= 0.5f || sampledGlow > 0.1f) {
             return List.of(TRAIL_RENDER_TYPE_ADDITIVE.apply(surfaceKey));
-        }
-        if (isDistortionBlendMode(blendMode)) {
-            if (ModShaders.getTrailDistortionShader() != null) {
-                return List.of(getDistortionRenderType(texture, "translucent", "haze", 1.0f, opacity, cull));
-            }
         }
         return List.of(TRAIL_RENDER_TYPE_TRANSLUCENT.apply(surfaceKey));
     }
 
     /**
-     * Resolves the weapon envelopment RenderType matching the given {@link VfxBlendMode}.
+     * Resolves the weapon envelopment {@link RenderType} matching the configured {@link VfxRenderParameters} and sampled progress.
      */
-    public static RenderType getEnvelopmentRenderType(ResourceLocation texture, VfxBlendMode blendMode) {
-        return blendMode == VfxBlendMode.ADDITIVE || blendMode == VfxBlendMode.CORE_GLOW
-                ? envelopmentAdditive(texture)
-                : envelopmentTranslucent(texture);
+    public static RenderType getEnvelopmentRenderType(ResourceLocation texture, VfxRenderParameters renderParams, float progress) {
+        VfxRenderParameters safe = renderParams != null ? renderParams : VfxRenderParameters.defaults();
+        if (!DistortionFrameBufferHelper.isExternalShaderPackActive() && ModShaders.getVfxDynamicShader() != null) {
+            return ENVELOPMENT_DYNAMIC.apply(texture);
+        }
+        boolean emissive = safe.sampleAdditive(progress) >= 0.5f || safe.sampleGlow(progress) > 0.1f;
+        return emissive ? envelopmentAdditive(texture) : envelopmentTranslucent(texture);
     }
 
-    public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, String blendMode, float opacity) {
-        return getTrailRenderTypes(texture, blendMode, opacity, null);
-    }
-
-    public static final RenderType TRAIL_TRANSLUCENT = getTrailRenderType(TrailSystem.TRAIL_TEXTURE, "translucent");
+    public static final RenderType TRAIL_TRANSLUCENT = getTrailRenderType(
+            TrailSystem.TRAIL_TEXTURE, VfxTransparencyModifier.NONE, 1.0f, 0.0f, 0.0f, false);
     public static final ResourceLocation ROLL_SPIKES_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/roll_spikes.png");
-    public static final RenderType ROLL_SPIKES = getTrailRenderType(ROLL_SPIKES_TEXTURE, "translucent");
+    public static final RenderType ROLL_SPIKES = getTrailRenderType(
+            ROLL_SPIKES_TEXTURE, VfxTransparencyModifier.NONE, 1.0f, 0.0f, 0.0f, false);
 
     public static final RenderType PROJECTILE_TRAIL = RenderType.create(
             "projectile_trail",
@@ -665,6 +636,30 @@ public class ModRenderTypes extends RenderType {
                             .createCompositeState(false)
             )
     );
+
+    private static final Function<ResourceLocation, RenderType> ENVELOPMENT_DYNAMIC = Util.memoize((texture) -> {
+        RenderType rt = create(
+                "weapon_envelopment_dynamic_" + texture.getPath().replace('/', '_').replace('.', '_'),
+                DefaultVertexFormat.NEW_ENTITY,
+                VertexFormat.Mode.QUADS,
+                256,
+                false,
+                false,
+                CompositeState.builder()
+                        .setShaderState(new ShaderStateShard(ModShaders::getVfxDynamicShader))
+                        .setTextureState(new TextureStateShard(texture, false, false))
+                        .setTexturingState(vfxDynamicUniformState("envelopment_dynamic_per_vertex"))
+                        .setCullState(NO_CULL)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setDepthTestState(EQUAL_DEPTH_TEST)
+                        .setTransparencyState(PREMULTIPLIED_TRANSPARENCY)
+                        .createCompositeState(false)
+        );
+        DYNAMIC_UV1_RENDER_TYPES.add(rt);
+        return rt;
+    });
 
     public static RenderType envelopmentAdditive(ResourceLocation texture) {
         return ENVELOPMENT_ADDITIVE.apply(texture);

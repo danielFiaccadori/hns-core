@@ -8,8 +8,7 @@ trail {
                 ]
                 durationMultiplier = 3.0
                 renderParameters {
-                    blendMode = "translucent"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:fade_out"
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -47,8 +46,7 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                 }
             },
@@ -59,8 +57,7 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 renderParameters {
-                    easeMode = "fade"
-                    blendMode = "additive"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                 }
             },
@@ -74,8 +71,7 @@ trail {
                 ]
                 durationMultiplier = 1.0
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -117,8 +113,7 @@ trail {
         durationMultiplier = 0.1
         scaleMultiplier = 1.0
         renderParameters {
-            blendMode = "additive"
-            easeMode = "fadeAndGrow"
+            channels = "hackersandslashers:additive_grow_fade"
             opacity = 1.0
         }
     }

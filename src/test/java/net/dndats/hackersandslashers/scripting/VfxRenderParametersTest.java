@@ -6,13 +6,16 @@ import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
-import net.dndats.hackersandslashers.scripting.enums.VfxBlendMode;
-import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
+import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
+import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailSparkConfig;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
+import net.dndats.hackersandslashers.utils.helper.EasingHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,46 +24,96 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
- * Unit tests covering the unified {@link VfxRenderParameters}, polymorphic {@link VfxBlendMode}
- * and {@link VfxEaseMode}, nested {@code renderParameters { ... }} block parsing in procedural actions,
- * and deep inheritance across trail variants and first-person overrides.
+ * Unit tests covering {@link EasingHelper}, {@link VfxTransparencyModifier},
+ * {@link AnimatableChannelProfile}, {@link AnimatableChannelLoader}, {@link VfxRenderParameters},
+ * nested {@code renderParameters { ... }} parsing, and migrated {@code .hns} VFX scripts.
  */
 public class VfxRenderParametersTest {
 
     @Test
-    @DisplayName("Verify VfxBlendMode and VfxEaseMode aliases and polymorphic curves")
-    public void testBlendAndEaseModePolymorphism() {
-        Assertions.assertEquals(VfxBlendMode.CORE_GLOW, VfxBlendMode.fromString("energy"));
-        Assertions.assertEquals(VfxBlendMode.CORE_GLOW, VfxBlendMode.fromString("core_glow"));
-        Assertions.assertEquals(VfxBlendMode.DISTORTION, VfxBlendMode.fromString("refraction"));
-        Assertions.assertEquals(VfxBlendMode.ADDITIVE, VfxBlendMode.fromString("additive"));
-        Assertions.assertEquals(VfxBlendMode.TRANSLUCENT, VfxBlendMode.fromString("unknown", VfxBlendMode.TRANSLUCENT));
+    @DisplayName("Verify EasingHelper curves and VfxTransparencyModifier parsing and fixed intensities")
+    public void testEasingHelperAndTransparencyModifiers() {
+        Assertions.assertEquals(0.5f, EasingHelper.evaluate("linear", 0.5f), 0.0001f);
+        Assertions.assertEquals(0.75f, EasingHelper.evaluate("easeOutQuad", 0.5f), 0.0001f);
+        Assertions.assertEquals(0.125f, EasingHelper.evaluate("easeInCubic", 0.5f), 0.0001f);
+        Assertions.assertEquals(0.0f, EasingHelper.evaluate("step", 0.5f), 0.0001f);
+        Assertions.assertEquals(1.0f, EasingHelper.evaluate("linear", 2.0f), 0.0001f);
 
-        Assertions.assertEquals(VfxEaseMode.LINEAR, VfxEaseMode.fromString("fadeOut"));
-        Assertions.assertEquals(VfxEaseMode.FADE, VfxEaseMode.fromString("fade"));
-        Assertions.assertEquals(VfxEaseMode.SHRINK_AND_FADE, VfxEaseMode.fromString("shrink_and_fade"));
-        Assertions.assertEquals(VfxEaseMode.FADE_AND_GROW, VfxEaseMode.fromString("fadeAndGrow"));
-        Assertions.assertEquals(VfxEaseMode.MOMENTUM_FADE, VfxEaseMode.fromString("momentum_fade"));
-        Assertions.assertEquals(VfxEaseMode.FADE_IN_OUT, VfxEaseMode.fromString("fadeInOut"));
+        Assertions.assertEquals(VfxTransparencyModifier.NONE, VfxTransparencyModifier.fromString("none"));
+        Assertions.assertEquals(VfxTransparencyModifier.HAZE, VfxTransparencyModifier.fromString("refraction"));
+        Assertions.assertEquals(VfxTransparencyModifier.BLUR, VfxTransparencyModifier.fromString("blur"));
+        Assertions.assertEquals(VfxTransparencyModifier.MOTION_BLUR, VfxTransparencyModifier.fromString("motionBlur"));
+        Assertions.assertEquals(VfxTransparencyModifier.MOTION_BLUR, VfxTransparencyModifier.fromString("motion"));
+        Assertions.assertEquals(VfxTransparencyModifier.HAZE, VfxTransparencyModifier.fromString("unknown", VfxTransparencyModifier.HAZE));
 
-        Assertions.assertEquals(1.0f, VfxEaseMode.NONE.computeAlpha(0.75f), 0.0001f);
-        Assertions.assertEquals(0.25f, VfxEaseMode.LINEAR.computeAlpha(0.75f), 0.0001f);
-        Assertions.assertEquals(0.75f, VfxEaseMode.FADE.computeAlpha(0.5f), 0.0001f);
-        Assertions.assertEquals(1.0f, VfxEaseMode.FADE_IN_OUT.computeAlpha(0.5f), 0.001f);
-        Assertions.assertEquals(2.0f, VfxEaseMode.FADE_AND_GROW.computeScaleMultiplier(1.0f), 0.0001f);
-        Assertions.assertTrue(VfxEaseMode.MOMENTUM_FADE.hasForwardMomentum());
+        Assertions.assertFalse(VfxTransparencyModifier.NONE.isActive());
+        Assertions.assertTrue(VfxTransparencyModifier.HAZE.isActive());
+        Assertions.assertEquals(1.0f, VfxTransparencyModifier.HAZE.getFixedIntensity(), 0.0001f);
+        Assertions.assertEquals(1.0f, VfxTransparencyModifier.BLUR.getFixedIntensity(), 0.0001f);
+        Assertions.assertEquals(3.0f, VfxTransparencyModifier.MOTION_BLUR.getFixedIntensity(), 0.0001f);
+        Assertions.assertEquals(2.0f, VfxTransparencyModifier.MOTION_BLUR.getShaderTypeVal(), 0.0001f);
     }
 
     @Test
-    @DisplayName("Verify VfxRenderParameters JSON round-trip, tick alpha, and scale interpolation")
+    @DisplayName("Verify AnimatableChannelProfile sampling, mergeWith, and built-in presets")
+    public void testAnimatableChannelProfileAndBuiltins() throws Exception {
+        AnimatableChannelProfile fadeOut = AnimatableChannelLoader.get(AnimatableChannelLoader.DEFAULT_FADE_OUT_ID);
+        Assertions.assertNotNull(fadeOut);
+        Assertions.assertEquals(1.0f, fadeOut.sampleAlpha(0.0f), 0.0001f);
+        Assertions.assertEquals(0.25f, fadeOut.sampleAlpha(0.5f), 0.0001f);
+        Assertions.assertEquals(0.0f, fadeOut.sampleAlpha(1.0f), 0.0001f);
+        Assertions.assertFalse(fadeOut.hasAnyEmissive());
+
+        AnimatableChannelProfile brightFadeOut = AnimatableChannelLoader.get(AnimatableChannelLoader.DEFAULT_BRIGHT_FADE_OUT_ID);
+        Assertions.assertNotNull(brightFadeOut);
+        Assertions.assertTrue(brightFadeOut.hasAnyEmissive());
+        Assertions.assertTrue(brightFadeOut.sampleAdditive(0.0f) >= 0.8f);
+        Assertions.assertTrue(brightFadeOut.sampleGlow(0.0f) >= 0.8f);
+        Assertions.assertEquals(0.0f, brightFadeOut.sampleAdditive(1.0f), 0.0001f);
+        Assertions.assertEquals(0.0f, brightFadeOut.sampleGlow(1.0f), 0.0001f);
+        Assertions.assertEquals(0.0f, brightFadeOut.sampleAlpha(1.0f), 0.0001f);
+
+        String channelScript = """
+                vfx_channel {
+                    id = "test:custom_emissive"
+                    channels {
+                        alpha = [
+                            { at = 0.0, value = 1.0 },
+                            { at = 1.0, value = 0.0, easing = "linear" }
+                        ]
+                        additive = [
+                            { at = 0.0, value = 1.0 },
+                            { at = 0.5, value = 0.0, easing = "easeOutQuad" }
+                        ]
+                        scale = [
+                            { at = 0.0, value = 0.5 },
+                            { at = 1.0, value = 1.5, easing = "linear" }
+                        ]
+                    }
+                }
+                """;
+        ParsedHnsScript parsed = HnsExtensionParser.parseScript(channelScript, "custom_emissive.hns");
+        AnimatableChannelProfile custom = AnimatableChannelProfile.fromJson(parsed.rootObject());
+        Assertions.assertEquals(0.5f, custom.sampleAlpha(0.5f), 0.0001f);
+        Assertions.assertEquals(0.0f, custom.sampleAdditive(0.5f), 0.0001f);
+        Assertions.assertEquals(1.0f, custom.sampleScale(0.5f), 0.0001f);
+        Assertions.assertTrue(custom.hasAnyEmissive());
+
+        AnimatableChannelProfile roundTripped = AnimatableChannelProfile.fromJson(custom.toJson());
+        Assertions.assertEquals(0.5f, roundTripped.sampleAlpha(0.5f), 0.0001f);
+        Assertions.assertEquals(1.0f, roundTripped.sampleScale(0.5f), 0.0001f);
+    }
+
+    @Test
+    @DisplayName("Verify VfxRenderParameters JSON round-trip, channels evaluation, and lifecycle math")
     public void testRenderParametersRoundTripAndLifecycleMath() {
         JsonObject block = new JsonObject();
-        block.addProperty("blendMode", "additive");
-        block.addProperty("easeMode", "none");
+        block.addProperty("channels", "hackersandslashers:additive_steady");
+        block.addProperty("transparencyModifier", "blur");
         block.addProperty("opacity", 0.8f);
-        block.addProperty("emissive", false);
         block.addProperty("cull", true);
         block.addProperty("fadeIn", 2.0f);
         block.addProperty("fadeOut", 4.0f);
@@ -69,24 +122,32 @@ public class VfxRenderParametersTest {
         block.addProperty("color", "#ff8000");
 
         VfxRenderParameters parsed = VfxRenderParameters.fromBlockJson(block);
-        Assertions.assertEquals(VfxBlendMode.ADDITIVE, parsed.getBlendMode());
-        Assertions.assertEquals(VfxEaseMode.NONE, parsed.getEaseMode());
+        Assertions.assertEquals("hackersandslashers:additive_steady", parsed.getChannelsId());
+        Assertions.assertEquals(VfxTransparencyModifier.BLUR, parsed.getTransparencyModifier());
+        Assertions.assertTrue(parsed.hasTransparencyModifier());
         Assertions.assertEquals(0.8f, parsed.getOpacity(), 0.0001f);
-        Assertions.assertFalse(parsed.isEmissive());
         Assertions.assertTrue(parsed.isCull());
         Assertions.assertEquals(1.0f, parsed.computeModelScale(0.5f), 0.0001f);
+        Assertions.assertEquals(1.0f, parsed.sampleAdditive(0.5f), 0.0001f);
+        Assertions.assertTrue(parsed.hasAnyEmissive());
 
-        // At tick 1/2 fadeIn -> 0.5 * opacity (0.8) = 0.4
-        Assertions.assertEquals(0.4f, parsed.computeTickAlpha(1.0f, 10.0f), 0.0001f);
-        // At tick 5 (plateau) -> 1.0 * opacity (0.8) = 0.8
-        Assertions.assertEquals(0.8f, parsed.computeTickAlpha(5.0f, 10.0f), 0.0001f);
-        // At tick 8 (remaining 2/4 fadeOut) -> 0.5 * opacity (0.8) = 0.4
-        Assertions.assertEquals(0.4f, parsed.computeTickAlpha(8.0f, 10.0f), 0.0001f);
+        // Active transparencyModifier skips opacity scaling in computeTickAlpha (used to tint surface overlay instead)
+        Assertions.assertEquals(0.5f, parsed.computeTickAlpha(1.0f, 10.0f), 0.0001f);
+        Assertions.assertEquals(1.0f, parsed.computeTickAlpha(5.0f, 10.0f), 0.0001f);
+        Assertions.assertEquals(0.5f, parsed.computeTickAlpha(8.0f, 10.0f), 0.0001f);
+
+        // Standard (none) modifier applies opacity factor directly
+        JsonObject standardBlock = block.deepCopy();
+        standardBlock.remove("transparencyModifier");
+        VfxRenderParameters standardParams = VfxRenderParameters.fromBlockJson(standardBlock);
+        Assertions.assertEquals(0.4f, standardParams.computeTickAlpha(1.0f, 10.0f), 0.0001f);
+        Assertions.assertEquals(0.8f, standardParams.computeTickAlpha(5.0f, 10.0f), 0.0001f);
+        Assertions.assertEquals(0.4f, standardParams.computeTickAlpha(8.0f, 10.0f), 0.0001f);
 
         VfxRenderParameters roundTripped = VfxRenderParameters.fromBlockJson(parsed.toJson());
-        Assertions.assertEquals(VfxBlendMode.ADDITIVE, roundTripped.getBlendMode());
+        Assertions.assertEquals("hackersandslashers:additive_steady", roundTripped.getChannelsId());
+        Assertions.assertEquals(VfxTransparencyModifier.BLUR, roundTripped.getTransparencyModifier());
         Assertions.assertEquals(0.8f, roundTripped.getOpacity(), 0.0001f);
-        Assertions.assertFalse(roundTripped.isEmissive());
         Assertions.assertTrue(roundTripped.isCull());
         Assertions.assertEquals(0xFF8000, roundTripped.getEffectiveColor().getColors().get(0));
     }
@@ -108,18 +169,13 @@ public class VfxRenderParametersTest {
                                 scale = 2.0
 
                                 renderParameters {
-                                    blendMode = "additive"
-                                    easeMode = "fadeOut"
+                                    channels = "hackersandslashers:additive_linear_fade_out"
+                                    transparencyModifier = "haze"
                                     opacity = 0.9
-                                    emissive = true
                                     cull = true
                                     fadeOut = 2
                                     color {
                                         colors = ["#ffffff", "#00aaff"]
-                                    }
-                                    distortion {
-                                        type = "haze"
-                                        intensity = 1.5
                                     }
                                 }
                             }
@@ -128,8 +184,17 @@ public class VfxRenderParametersTest {
                                 model = "test:ground"
                                 duration = 30
                                 renderParameters = {
-                                    blendMode = "core_glow"
-                                    easeMode = "fadeInOut"
+                                    channels {
+                                        alpha = [
+                                            { at = 0.0, value = 0.0 },
+                                            { at = 0.5, value = 1.0, easing = "linear" },
+                                            { at = 1.0, value = 0.0, easing = "linear" }
+                                        ]
+                                        glow = [
+                                            { at = 0.0, value = 1.0 },
+                                            { at = 1.0, value = 0.0, easing = "easeOutQuad" }
+                                        ]
+                                    }
                                     color = [1.0, 0.5, 0.0]
                                 }
                             }
@@ -158,30 +223,57 @@ public class VfxRenderParametersTest {
         );
         Assertions.assertTrue(attachJsonEl.isJsonObject());
         VfxRenderParameters attachParams = VfxRenderParameters.fromBlockJson(attachJsonEl.getAsJsonObject());
-        Assertions.assertEquals(VfxBlendMode.ADDITIVE, attachParams.getBlendMode());
-        Assertions.assertEquals(VfxEaseMode.LINEAR, attachParams.getEaseMode());
+        Assertions.assertEquals("hackersandslashers:additive_linear_fade_out", attachParams.getChannelsId());
+        Assertions.assertEquals(VfxTransparencyModifier.HAZE, attachParams.getTransparencyModifier());
         Assertions.assertEquals(0.9f, attachParams.getOpacity(), 0.0001f);
         Assertions.assertTrue(attachParams.isCull());
         Assertions.assertEquals(2.0f, attachParams.getFadeOut(), 0.0001f);
-        Assertions.assertNotNull(attachParams.getDistortion());
-        Assertions.assertEquals("haze", attachParams.getDistortion().getType());
-        Assertions.assertEquals(1.5f, attachParams.getDistortion().getIntensity(), 0.0001f);
         Assertions.assertEquals(2, attachParams.getEffectiveColor().getColors().size());
 
-        // 2. spawnVfxEntity with renderParameters = { ... } and numeric [1.0, 0.5, 0.0] color
+        // 2. spawnVfxEntity with inline channels block and numeric [1.0, 0.5, 0.0] color
         ScriptStatement.ActionStatement spawn = actions.get(1);
         JsonElement spawnJsonEl = ScriptStatement.ActionStatement.toJsonElement(
                 spawn.parameters().get("renderParameters").evaluate(ctx)
         );
         VfxRenderParameters spawnParams = VfxRenderParameters.fromBlockJson(spawnJsonEl.getAsJsonObject());
-        Assertions.assertEquals(VfxBlendMode.CORE_GLOW, spawnParams.getBlendMode());
-        Assertions.assertEquals(VfxEaseMode.FADE_IN_OUT, spawnParams.getEaseMode());
+        Assertions.assertNotNull(spawnParams.getInlineChannels());
+        Assertions.assertEquals(1.0f, spawnParams.computeProgressAlpha(0.5f), 0.001f);
+        Assertions.assertEquals(0.25f, spawnParams.sampleGlow(0.5f), 0.001f);
         Assertions.assertEquals(0xFF7F00, spawnParams.getEffectiveColor().getColors().get(0));
     }
 
     @Test
-    @DisplayName("Verify trail variant and katana_ultimate renderParameters deep-merge and round-trip")
-    public void testTrailVariantDeepMergeAndKatanaUltimateRenderParameters() throws Exception {
+    @DisplayName("Verify trail_slash bright_fade_out + motionBlur, trail variants, momentum, and all .hns VFX files")
+    public void testAllMigratedHnsScriptsAndPresets() throws Exception {
+        // Parse all preset scripts in data/hackersandslashers/vfx_channels
+        Path channelDir = Path.of("src/main/resources/data/hackersandslashers/vfx_channels");
+        try (Stream<Path> paths = Files.list(channelDir)) {
+            List<Path> channelFiles = paths.filter(p -> p.toString().endsWith(".hns")).toList();
+            Assertions.assertFalse(channelFiles.isEmpty());
+            for (Path file : channelFiles) {
+                String raw = Files.readString(file, StandardCharsets.UTF_8);
+                ParsedHnsScript parsed = HnsExtensionParser.parseScript(raw, file.getFileName().toString());
+                AnimatableChannelProfile profile = AnimatableChannelProfile.fromJson(parsed.rootObject());
+                Assertions.assertNotNull(profile);
+            }
+        }
+
+        // Verify trail_slash.hns applies bright_fade_out on base and motionBlur on base_translucent
+        String slashRaw = Files.readString(
+                Path.of("src/main/resources/data/hackersandslashers/scripts/trails/trail_slash.hns"),
+                StandardCharsets.UTF_8
+        );
+        TrailDefinition slash = TrailDefinition.fromJson(HnsExtensionParser.parseScript(slashRaw, "trail_slash.hns").rootObject());
+        TrailLayer baseDistortion = slash.getLayers().get(0);
+        Assertions.assertEquals("base_distortion", baseDistortion.getId());
+        Assertions.assertEquals(VfxTransparencyModifier.MOTION_BLUR, baseDistortion.getTransparencyModifier());
+        Assertions.assertEquals("hackersandslashers:fade_out", baseDistortion.getRenderParameters().getChannelsId());
+
+        TrailLayer baseBright = slash.getLayers().get(1);
+        Assertions.assertEquals("base", baseBright.getId());
+        Assertions.assertEquals("hackersandslashers:bright_fade_out", baseBright.getRenderParameters().getChannelsId());
+
+        // Verify trail_slash_pole.hns variant inheritance and trail_thrust.hns forward momentum flag
         String poleRaw = Files.readString(
                 Path.of("src/main/resources/data/hackersandslashers/scripts/trails/trail_slash_pole.hns"),
                 StandardCharsets.UTF_8
@@ -190,14 +282,36 @@ public class VfxRenderParametersTest {
         TrailLayer impact = pole.getImpactParticle();
         Assertions.assertNotNull(impact);
         Assertions.assertEquals(2, impact.getVariants().size());
-
-        // Variant 2 only specifies renderParameters { easeMode = "fade" }, so it must inherit blendMode="additive" and opacity=1.0
         TrailLayer secondVariant = impact.getVariants().get(1);
-        Assertions.assertEquals(VfxBlendMode.ADDITIVE, secondVariant.getBlendModeEnum());
-        Assertions.assertEquals(1.0f, secondVariant.getOpacity(), 0.0001f);
-        Assertions.assertEquals(VfxEaseMode.FADE, secondVariant.getEaseModeEnum());
+        Assertions.assertEquals("hackersandslashers:additive_fade_out", secondVariant.getRenderParameters().getChannelsId());
+        Assertions.assertEquals(1.0f, secondVariant.getRenderParameters().getOpacity(), 0.0001f);
 
-        // Verify katana_ultimate.hns attachPlayerVfx exposes renderParameters
+        String thrustRaw = Files.readString(
+                Path.of("src/main/resources/data/hackersandslashers/scripts/trails/trail_thrust.hns"),
+                StandardCharsets.UTF_8
+        );
+        TrailDefinition thrust = TrailDefinition.fromJson(HnsExtensionParser.parseScript(thrustRaw, "trail_thrust.hns").rootObject());
+        Assertions.assertTrue(thrust.getLayers().get(0).hasForwardMomentum());
+
+        JsonObject sparkJson = new JsonObject();
+        sparkJson.addProperty("count", 4);
+        JsonObject sparkRp = new JsonObject();
+        sparkRp.addProperty("channels", "hackersandslashers:bright_fade_out");
+        sparkJson.add("renderParameters", sparkRp);
+        TrailSparkConfig sparkCfg = TrailSparkConfig.fromJson(sparkJson, baseBright);
+        Assertions.assertEquals("hackersandslashers:bright_fade_out", sparkCfg.renderParameters.getChannelsId());
+
+        // Parse every migrated trail script cleanly
+        Path trailsDir = Path.of("src/main/resources/data/hackersandslashers/scripts/trails");
+        try (Stream<Path> paths = Files.list(trailsDir)) {
+            for (Path file : paths.filter(p -> p.toString().endsWith(".hns")).toList()) {
+                String raw = Files.readString(file, StandardCharsets.UTF_8);
+                TrailDefinition def = TrailDefinition.fromJson(HnsExtensionParser.parseScript(raw, file.getFileName().toString()).rootObject());
+                Assertions.assertNotNull(def);
+            }
+        }
+
+        // Verify katana_ultimate.hns attachPlayerVfx exposes renderParameters with channels
         String katanaRaw = Files.readString(
                 Path.of("src/main/resources/data/hackersandslashers/ultimates/katana_ultimate.hns"),
                 StandardCharsets.UTF_8

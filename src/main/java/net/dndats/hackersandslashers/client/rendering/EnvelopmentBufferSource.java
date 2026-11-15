@@ -28,11 +28,14 @@ public class EnvelopmentBufferSource implements MultiBufferSource {
     private final int g;
     private final int b;
     private final int a;
+    private final int packedChannelOverlay;
+    private final boolean fullBright;
 
     public EnvelopmentBufferSource(MultiBufferSource delegate, RenderType envelopmentRenderType,
                                    TrailRenderingHelper.SpriteSheetUV uvCoords,
                                    float spriteU0, float spriteU1, float spriteV0, float spriteV1,
-                                   int r, int g, int b, int a) {
+                                   int r, int g, int b, int a,
+                                   int packedChannelOverlay, boolean fullBright) {
         this.delegate = delegate;
         this.envelopmentRenderType = envelopmentRenderType;
         this.uvCoords = uvCoords;
@@ -44,6 +47,8 @@ public class EnvelopmentBufferSource implements MultiBufferSource {
         this.g = g;
         this.b = b;
         this.a = a;
+        this.packedChannelOverlay = packedChannelOverlay;
+        this.fullBright = fullBright;
 
         ensureFixedBuffer(delegate, envelopmentRenderType);
     }
@@ -82,7 +87,7 @@ public class EnvelopmentBufferSource implements MultiBufferSource {
             String name = type.toString().toLowerCase();
             if (!name.contains("glint") && !name.contains("envelopment") && !name.contains("crumbling")) {
                 VertexConsumer overlay = delegate.getBuffer(envelopmentRenderType);
-                return new EnvelopmentVertexConsumer(base, overlay, uvCoords, spriteU0, spriteU1, spriteV0, spriteV1, r, g, b, a);
+                return new EnvelopmentVertexConsumer(base, overlay, uvCoords, spriteU0, spriteU1, spriteV0, spriteV1, r, g, b, a, packedChannelOverlay, fullBright);
             }
         }
 

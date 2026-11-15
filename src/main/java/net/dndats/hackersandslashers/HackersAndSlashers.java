@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.config.ClientConfig;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
@@ -104,6 +105,7 @@ public class HackersAndSlashers {
 
     @SubscribeEvent
     public void onAddReloadListeners(AddReloadListenerEvent event) {
+        event.addListener(AnimatableChannelLoader.INSTANCE);
         event.addListener(CombatItemLoader.INSTANCE);
         event.addListener(MobBehaviorOverrideLoader.INSTANCE);
         event.addListener(MoveDefinitionLoader.INSTANCE);

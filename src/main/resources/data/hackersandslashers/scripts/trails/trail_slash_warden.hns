@@ -8,13 +8,9 @@ trail {
                 ]
                 durationMultiplier = 1.5
                 renderParameters {
-                    easeMode = "fade"
-                    blendMode = "translucent"
+                    channels = "hackersandslashers:fade_out"
+                    transparencyModifier = "haze"
                     opacity = 0.75
-                    distortion {
-                        type = "haze"
-                        intensity = 1.0
-                    }
                     color {
                         time = 0.0
                         colors = [
@@ -49,8 +45,7 @@ trail {
                 ]
                 durationMultiplier = 1.0
                 renderParameters {
-                    easeMode = "fade"
-                    blendMode = "additive"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -90,13 +85,9 @@ trail {
             ]
             durationMultiplier = 1.5
             renderParameters {
-                easeMode = "fade"
-                blendMode = "translucent"
+                channels = "hackersandslashers:fade_out"
+                transparencyModifier = "haze"
                 opacity = 0.75
-                distortion {
-                    type = "haze"
-                    intensity = 1.0
-                }
                 color {
                     time = 0.0
                     colors = [
@@ -131,8 +122,7 @@ trail {
             ]
             durationMultiplier = 1.0
             renderParameters {
-                easeMode = "fade"
-                blendMode = "additive"
+                channels = "hackersandslashers:additive_fade_out"
                 opacity = 1.0
                 color {
                     time = 0.0

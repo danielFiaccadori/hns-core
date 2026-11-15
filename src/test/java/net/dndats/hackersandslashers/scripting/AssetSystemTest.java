@@ -5,8 +5,12 @@ import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.client.assets.AssetCache;
 import net.dndats.hackersandslashers.client.assets.VirtualPackResources;
 import net.dndats.hackersandslashers.scripting.loaders.AssetLoader;
+import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
+import net.dndats.hackersandslashers.scripting.loaders.HnsScriptReloadListener;
+import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
@@ -33,10 +37,14 @@ import java.nio.file.Paths;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -299,6 +307,102 @@ public class AssetSystemTest {
             Assertions.assertArrayEquals(customFx, testableLoader.getSound(ResourceLocation.parse("customns:boom")));
             Assertions.assertArrayEquals(rootBeep, testableLoader.getSound(ResourceLocation.parse("customns:root_beep")));
         }
+    }
+
+    @Test
+    @DisplayName("Verify VirtualPackResources.listResources filters strictly by directory prefix during atlas/sound scans")
+    public void testVirtualPackResourcesDirectoryFilteringPreventsAtlasSliceCrash() {
+        AssetCache.INSTANCE.populate(
+                Map.of(ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate"), new byte[]{1}),
+                Map.of(
+                        ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate"), new byte[]{2},
+                        ResourceLocation.parse("hackersandslashers:entity/chest/custom_chest"), new byte[]{3}
+                )
+        );
+
+        PackLocationInfo info = new PackLocationInfo("vpack", Component.literal("VPack"), PackSource.BUILT_IN, Optional.empty());
+        VirtualPackResources pack = new VirtualPackResources(info);
+
+        // Vanilla armor trim palette query must NEVER receive textures/ultimates/* (previously caused StringIndexOutOfBoundsException in FileToIdConverter)
+        Set<ResourceLocation> trimResults = new HashSet<>();
+        pack.listResources(PackType.CLIENT_RESOURCES, "hackersandslashers", "textures/trims/color_palettes",
+                (loc, supplier) -> trimResults.add(loc));
+        Assertions.assertTrue(trimResults.isEmpty(), "Foreign atlas directory must not receive unrelated virtual textures");
+
+        // Vanilla chest entity atlas query must only receive textures/entity/chest/*, never textures/ultimates/*
+        Set<ResourceLocation> chestResults = new HashSet<>();
+        pack.listResources(PackType.CLIENT_RESOURCES, "hackersandslashers", "textures/entity/chest",
+                (loc, supplier) -> chestResults.add(loc));
+        Assertions.assertEquals(Set.of(ResourceLocation.parse("hackersandslashers:textures/entity/chest/custom_chest.png")), chestResults);
+
+        // FileToIdConverter sanity check: slicing every returned entry must succeed without StringIndexOutOfBoundsException
+        FileToIdConverter trimLister = new FileToIdConverter("textures/trims/color_palettes", ".png");
+        for (ResourceLocation loc : trimResults) {
+            Assertions.assertDoesNotThrow(() -> trimLister.fileToId(loc));
+        }
+
+        // Exact texture subfolder query and broad textures query work as expected
+        Set<ResourceLocation> ultimatesTex = new HashSet<>();
+        pack.listResources(PackType.CLIENT_RESOURCES, "hackersandslashers", "textures/ultimates",
+                (loc, supplier) -> ultimatesTex.add(loc));
+        Assertions.assertEquals(Set.of(ResourceLocation.parse("hackersandslashers:textures/ultimates/katana_ultimate.png")), ultimatesTex);
+
+        // Sound directory filtering
+        Set<ResourceLocation> soundsAll = new HashSet<>();
+        pack.listResources(PackType.CLIENT_RESOURCES, "hackersandslashers", "sounds",
+                (loc, supplier) -> soundsAll.add(loc));
+        Assertions.assertTrue(soundsAll.contains(ResourceLocation.parse("hackersandslashers:sounds/ultimates/katana_ultimate.ogg")));
+
+        Set<ResourceLocation> soundsAmbient = new HashSet<>();
+        pack.listResources(PackType.CLIENT_RESOURCES, "hackersandslashers", "sounds/ambient",
+                (loc, supplier) -> soundsAmbient.add(loc));
+        Assertions.assertTrue(soundsAmbient.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Verify FightStyleLoader concurrent map reconciliation does not throw ConcurrentModificationException during reload")
+    public void testConcurrentReloadSafetyDuringMapIteration() throws Exception {
+        FightStyleLoader loader = FightStyleLoader.INSTANCE;
+        ResourceLocation idA = ResourceLocation.parse("test:style_a");
+        ResourceLocation idB = ResourceLocation.parse("test:style_b");
+        FightStyle styleA = new FightStyle();
+        styleA.setId(idA);
+        FightStyle styleB = new FightStyle();
+        styleB.setId(idB);
+
+        HnsScriptReloadListener.replaceMapContents(loader.fightStyles, Map.of(idA, styleA, idB, styleB));
+
+        CountDownLatch started = new CountDownLatch(1);
+        AtomicReference<Throwable> readerError = new AtomicReference<>();
+
+        Thread readerThread = new Thread(() -> {
+            started.countDown();
+            for (int i = 0; i < 2000; i++) {
+                try {
+                    for (FightStyle s : loader.fightStyles.values()) {
+                        Assertions.assertNotNull(s.getId());
+                    }
+                } catch (Throwable t) {
+                    readerError.set(t);
+                    break;
+                }
+            }
+        }, "test-render-reader");
+        readerThread.start();
+        Assertions.assertTrue(started.await(2, TimeUnit.SECONDS));
+
+        for (int i = 0; i < 300; i++) {
+            Map<ResourceLocation, FightStyle> next = new HashMap<>();
+            next.put(idA, styleA);
+            if ((i & 1) == 0) {
+                next.put(idB, styleB);
+            }
+            HnsScriptReloadListener.replaceMapContents(loader.fightStyles, next);
+        }
+
+        readerThread.join(5000);
+        Assertions.assertNull(readerError.get(), "Concurrent iteration + reload must never throw ConcurrentModificationException");
+        HnsScriptReloadListener.replaceMapContents(loader.fightStyles, Map.of());
     }
 
     private static class TestableAssetLoader extends AssetLoader {

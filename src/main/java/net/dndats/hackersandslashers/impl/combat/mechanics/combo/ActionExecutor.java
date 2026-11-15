@@ -16,7 +16,7 @@ import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
 import net.dndats.hackersandslashers.scripting.events.ActionAudience;
-import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
+import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
@@ -800,7 +800,7 @@ public class ActionExecutor {
         vfx.setOrientation(orientation);
         vfx.setVfxPitch(pitch);
         vfx.setVfxRoll(roll);
-        vfx.setRenderParameters(VfxRenderParameters.fromContainerJson(params, VfxEaseMode.LINEAR));
+        vfx.setRenderParameters(VfxRenderParameters.fromContainerJson(params, AnimatableChannelLoader.DEFAULT_LINEAR_FADE_OUT_ID));
         return vfx;
     }
 

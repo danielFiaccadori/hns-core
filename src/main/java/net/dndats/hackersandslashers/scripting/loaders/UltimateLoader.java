@@ -14,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for discovering, compiling, and registering UltimateAbility definitions from datapacks.
@@ -23,7 +24,7 @@ public class UltimateLoader extends HnsScriptReloadListener {
 
     public static final UltimateLoader INSTANCE = new UltimateLoader();
 
-    public final Map<ResourceLocation, UltimateAbility> ultimates = new HashMap<>();
+    public final Map<ResourceLocation, UltimateAbility> ultimates = new ConcurrentHashMap<>();
 
     public UltimateLoader() {
         super("ultimates", "ultimate", "scripting/ultimates", "scripting");
@@ -52,7 +53,7 @@ public class UltimateLoader extends HnsScriptReloadListener {
     protected void apply(@NotNull Map<ResourceLocation, JsonElement> map,
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
-        ultimates.clear();
+        Map<ResourceLocation, UltimateAbility> loaded = new HashMap<>();
 
         map.forEach((rawId, json) -> {
             try {
@@ -75,12 +76,13 @@ public class UltimateLoader extends HnsScriptReloadListener {
                         ability.populateFromParsedScript(parsed);
                     }
 
-                    ultimates.put(cleanId, ability);
+                    loaded.put(cleanId, ability);
                 }
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("ULTIMATE_PARSE", rawId.toString(), "Ultimate parsing error: " + e.getMessage(), "Check ultimate script syntax.");
             }
         });
+        replaceMapContents(ultimates, loaded);
         HackersAndSlashers.LOGGER.info("Loaded {} ultimate abilities from datapacks", ultimates.size());
     }
 }

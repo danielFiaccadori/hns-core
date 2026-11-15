@@ -1,0 +1,9 @@
+vfx_channel {
+    id = "hackersandslashers:additive_steady"
+
+    channels {
+        alpha = 1.0
+        additive = 1.0
+    }
+}
+

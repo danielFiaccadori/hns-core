@@ -48,7 +48,7 @@ combat_item {
     tooltipItemAbilities = [
         {
             icon = "data/hackersandslashers/ultimates/katana_ultimate.png"
-            abilityTitle = "&cUltimate"
+            abilityTitle = "&bUltimate"
             abilityDescription = "&7Unleash a dash slash dealing &c3.5x&7 damage\npushing enemies on the path."
         }
     ]

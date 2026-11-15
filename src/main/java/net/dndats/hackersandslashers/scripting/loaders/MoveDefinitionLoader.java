@@ -15,6 +15,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading and registering custom move definitions from datapacks.
@@ -24,7 +25,7 @@ public class MoveDefinitionLoader extends SimpleJsonResourceReloadListener {
     public static final Gson GSON = new GsonBuilder().create();
     public static final MoveDefinitionLoader INSTANCE = new MoveDefinitionLoader();
 
-    public final Map<ResourceLocation, MoveDefinition> moves = new HashMap<>();
+    public final Map<ResourceLocation, MoveDefinition> moves = new ConcurrentHashMap<>();
 
     public MoveDefinitionLoader() {
         super(GSON, "moves");
@@ -57,17 +58,18 @@ public class MoveDefinitionLoader extends SimpleJsonResourceReloadListener {
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
 
-        moves.clear();
+        Map<ResourceLocation, MoveDefinition> loaded = new HashMap<>();
 
         map.forEach((id, json) -> {
             try {
                 MoveDefinition move = MoveDefinition.fromJson(json.getAsJsonObject());
-                moves.put(id, move);
+                loaded.put(id, move);
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("MOVE_PARSE", id.toString(), "JSON parsing error: " + e.getMessage(), "Check JSON syntax and field types.");
             }
         });
 
+        HnsScriptReloadListener.replaceMapContents(moves, loaded);
         HackersAndSlashers.LOGGER.info("Loaded {} custom moves.", moves.size());
     }
 }

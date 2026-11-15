@@ -92,6 +92,7 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         this.rawJsonSources.clear();
         Map<ResourceLocation, JsonElement> result = new HashMap<>();
         Set<ResourceLocation> hnsLoadedIds = new HashSet<>();
+        Set<ResourceLocation> seenFileLocations = new HashSet<>();
 
         // 1. Scan for .hns files in primary directory, alternate directories, and "scripts" if an expectedRootType is declared
         if (this.expectedRootType != null) {
@@ -108,6 +109,9 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
 
                 for (Map.Entry<ResourceLocation, Resource> entry : hnsResources.entrySet()) {
                     ResourceLocation fileLocation = entry.getKey();
+                    if (!seenFileLocations.add(fileLocation)) {
+                        continue;
+                    }
                     String simpleName = HnsParserHelper.extractSimpleFileName(fileLocation.getPath());
                     ResourceLocation cleanId = ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), simpleName);
 
@@ -171,5 +175,17 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         }
 
         return result;
+    }
+
+    /**
+     * Atomically reconciles a concurrent target map with newly loaded entries without clearing it first,
+     * preventing readers on other threads from observing an empty window during datapack reloads.
+     *
+     * @param target   Concurrent map exposed to runtime/render callers.
+     * @param incoming Newly prepared entries from the reload phase.
+     */
+    public static <K, V> void replaceMapContents(Map<K, V> target, Map<K, V> incoming) {
+        target.putAll(incoming);
+        target.keySet().retainAll(incoming.keySet());
     }
 }

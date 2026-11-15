@@ -1,0 +1,19 @@
+vfx_channel {
+    id = "hackersandslashers:shrink_fade_out"
+
+    channels {
+        alpha {
+            keyframes = [
+                { at = 0.0, value = 1.0, easing = "linear" },
+                { at = 1.0, value = 0.0, easing = "EASE_OUT_QUAD" }
+            ]
+        }
+        scale {
+            keyframes = [
+                { at = 0.0, value = 1.0, easing = "linear" },
+                { at = 1.0, value = 0.5, easing = "LINEAR" }
+            ]
+        }
+    }
+}
+

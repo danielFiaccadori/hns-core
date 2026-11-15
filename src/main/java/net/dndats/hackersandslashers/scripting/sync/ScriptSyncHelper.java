@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
@@ -13,6 +14,7 @@ import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
+import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
@@ -45,6 +47,7 @@ public final class ScriptSyncHelper {
     public static final String CATEGORY_ABILITIES = "abilities";
     public static final String CATEGORY_ENVELOPMENTS = "envelopments";
     public static final String CATEGORY_RUNES = "runes";
+    public static final String CATEGORY_VFX_CHANNELS = "vfx_channels";
 
     private static final Gson GSON = new Gson();
 
@@ -88,6 +91,7 @@ public final class ScriptSyncHelper {
      */
     public static SyncBundle captureServerBundle() {
         SyncBundle bundle = new SyncBundle();
+        bundle.categories.put(CATEGORY_VFX_CHANNELS, captureLoader(AnimatableChannelLoader.INSTANCE));
         bundle.categories.put(CATEGORY_COMBAT_ITEMS, captureLoader(CombatItemLoader.INSTANCE));
         bundle.categories.put(CATEGORY_FIGHT_STYLES, captureLoader(FightStyleLoader.INSTANCE));
         bundle.categories.put(CATEGORY_ULTIMATES, captureLoader(UltimateLoader.INSTANCE));
@@ -154,6 +158,7 @@ public final class ScriptSyncHelper {
             return;
         }
 
+        applyVfxChannels(bundle.categories.get(CATEGORY_VFX_CHANNELS));
         applyCombatItems(bundle.categories.get(CATEGORY_COMBAT_ITEMS));
         applyFightStyles(bundle.categories.get(CATEGORY_FIGHT_STYLES));
         applyUltimates(bundle.categories.get(CATEGORY_ULTIMATES));
@@ -263,6 +268,30 @@ public final class ScriptSyncHelper {
                 RuneDefinitionLoader.INSTANCE.runes.put(id, def);
             }
         });
+    }
+
+    private static void applyVfxChannels(CategorySyncData data) {
+        Map<ResourceLocation, AnimatableChannelProfile> loaded = new HashMap<>();
+        AnimatableChannelLoader.preloadBuiltins(loaded);
+        if (data != null) {
+            forEachEntry(data, (id, parsed) -> {
+                JsonObject obj = parsed.rootObject();
+                ResourceLocation profileId = AnimatableChannelLoader.resolveProfileId(id, obj);
+                AnimatableChannelProfile profile = AnimatableChannelProfile.fromJson(obj);
+                AnimatableChannelProfile withId = profile.getId() != null
+                        ? profile
+                        : new AnimatableChannelProfile(profileId.toString(), profile.getTracks());
+                loaded.put(profileId, withId);
+            }, (id, json) -> {
+                ResourceLocation profileId = AnimatableChannelLoader.resolveProfileId(id, json);
+                AnimatableChannelProfile profile = AnimatableChannelProfile.fromJson(json);
+                AnimatableChannelProfile withId = profile.getId() != null
+                        ? profile
+                        : new AnimatableChannelProfile(profileId.toString(), profile.getTracks());
+                loaded.put(profileId, withId);
+            });
+        }
+        HnsScriptReloadListener.replaceMapContents(AnimatableChannelLoader.INSTANCE.profiles, loaded);
     }
 
     private static void forEachEntry(CategorySyncData data,

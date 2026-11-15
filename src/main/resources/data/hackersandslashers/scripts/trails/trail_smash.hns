@@ -8,8 +8,7 @@ trail {
                 ]
                 durationMultiplier = 0.75
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                     color {
                         colorModifier {
@@ -31,13 +30,9 @@ trail {
                 ]
                 durationMultiplier = 0.75
                 renderParameters {
-                    blendMode = "translucent"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:fade_out"
+                    transparencyModifier = "haze"
                     opacity = 0.25
-                    distortion {
-                        type = "haze"
-                        intensity = 1.0
-                    }
                     color {
                         colorModifier {
                             type = "HSL"
@@ -56,7 +51,7 @@ trail {
     impactParticle {
         id = "impact"
         renderParameters {
-            blendMode = "additive"
+            channels = "hackersandslashers:additive_steady"
             opacity = 1.0
         }
         variants = [
@@ -68,8 +63,7 @@ trail {
                 durationMultiplier = 0.25
                 scaleMultiplier = 1.0
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     color = [
                         "#ffffff",
                         "#8fb0ff",
@@ -90,7 +84,7 @@ trail {
                     interpolate = true
                 }
                 renderParameters {
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                 }
             }
         ]

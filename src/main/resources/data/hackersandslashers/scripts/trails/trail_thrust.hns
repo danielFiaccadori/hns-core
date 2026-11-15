@@ -8,9 +8,9 @@ trail {
                 ]
                 durationMultiplier = 1.0
                 scaleMultiplier = [1.5, 1.0]
+                momentum = true
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "momentum_fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 0.5
                 }
             },
@@ -21,9 +21,9 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 scaleMultiplier = [1.5, 1.0]
+                momentum = true
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "momentum_fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                 }
             }
@@ -33,7 +33,7 @@ trail {
     impactParticle {
         id = "impact"
         renderParameters {
-            blendMode = "additive"
+            channels = "hackersandslashers:additive_steady"
             opacity = 1.0
         }
         variants = [
@@ -50,7 +50,7 @@ trail {
                     interpolate = true
                 }
                 renderParameters {
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                 }
             }
         ]

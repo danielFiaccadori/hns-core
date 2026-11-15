@@ -2,8 +2,7 @@ package net.dndats.hackersandslashers.scripting.loaders;
 
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.scripting.enums.VfxBlendMode;
-import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
+import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailColor;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
@@ -17,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading weapon envelopment definitions from .hns scripts or legacy .json files.
@@ -26,7 +26,7 @@ public class EnvelopmentDefinitionLoader extends HnsScriptReloadListener {
 
     public static final EnvelopmentDefinitionLoader INSTANCE = new EnvelopmentDefinitionLoader();
 
-    public final Map<ResourceLocation, EnvelopmentDefinition> envelopments = new HashMap<>();
+    public final Map<ResourceLocation, EnvelopmentDefinition> envelopments = new ConcurrentHashMap<>();
 
     public EnvelopmentDefinitionLoader() {
         super("envelopments", "envelopment", "scripts/envelopments", "scripting/envelopments");
@@ -74,14 +74,14 @@ public class EnvelopmentDefinitionLoader extends HnsScriptReloadListener {
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
 
-        envelopments.clear();
+        Map<ResourceLocation, EnvelopmentDefinition> loaded = new HashMap<>();
 
         map.forEach((id, json) -> {
             try {
                 if (json.isJsonObject()) {
                     EnvelopmentDefinition def = EnvelopmentDefinition.fromJson(id, json.getAsJsonObject());
                     def.setId(id);
-                    envelopments.put(id, def);
+                    loaded.put(id, def);
                 }
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("ENVELOPMENT_PARSE", id.toString(),
@@ -89,6 +89,7 @@ public class EnvelopmentDefinitionLoader extends HnsScriptReloadListener {
             }
         });
 
+        replaceMapContents(envelopments, loaded);
         HackersAndSlashers.LOGGER.info("Loaded {} weapon envelopment definitions", envelopments.size());
     }
 
@@ -98,8 +99,8 @@ public class EnvelopmentDefinitionLoader extends HnsScriptReloadListener {
         ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/sharpness_envelopment.png");
 
         VfxRenderParameters renderParams = new VfxRenderParameters(
-                VfxBlendMode.ADDITIVE, VfxEaseMode.FADE, 0.8f, true, false,
-                0.0f, -1.0f, 1.0f, 1.0f, color, null
+                "hackersandslashers:additive_fade_out", null, VfxTransparencyModifier.NONE, 0.8f, false,
+                0.0f, -1.0f, 1.0f, 1.0f, color
         );
         TrailLayer layer = new TrailLayer(
                 "sharpness_fallback",

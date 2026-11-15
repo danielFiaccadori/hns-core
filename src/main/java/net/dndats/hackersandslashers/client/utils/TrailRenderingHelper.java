@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
-import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailPoint;
@@ -14,7 +13,6 @@ import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -481,9 +479,8 @@ public class TrailRenderingHelper {
         for (int layerIdx = 0; layerIdx < instance.layers.size(); layerIdx++) {
             TrailSystem.LayerState layer = instance.layers.get(layerIdx);
             boolean recordDirect = shadersActive
-                    && (layer.hasDistortion()
-                    || ModRenderTypes.isDistortionBlendMode(layer.blendMode())
-                    || ModRenderTypes.isCoreGlowBlendMode(layer.blendMode())
+                    && (layer.hasTransparencyModifier()
+                    || layer.hasAnyEmissive()
                     || layerIdx > firstDistortionLayer);
             float layerLifetime = instance.lifetime * layer.durationMultiplier();
             float age = now - instance.startTime;
@@ -491,14 +488,10 @@ public class TrailRenderingHelper {
 
             float agePercent = Mth.clamp(age / layerLifetime, 0.0f, 1.0f);
 
-            float alpha = 1.0f - agePercent;
-            alpha = alpha * alpha;
-            if (!layer.hasDistortion()) {
-                alpha *= layer.opacity();
-            }
+            float alpha = layer.renderParameters().computeProgressAlpha(agePercent);
             if (alpha <= 0.001f) continue;
 
-            float halfWidth = instance.radius * layer.scaleMultiplierX();
+            float halfWidth = instance.radius * layer.scaleMultiplierX() * layer.renderParameters().computeModelScale(agePercent);
 
             Vector3f forward = new Vector3f(instance.tip).sub(instance.base);
             float length = forward.length();
@@ -509,20 +502,12 @@ public class TrailRenderingHelper {
             Vector3f renderBase = new Vector3f(instance.base);
             Vector3f renderTip = new Vector3f(instance.base).add(new Vector3f(forward).mul(length * layer.scaleMultiplierZ()));
 
-            VfxEaseMode easeMode = layer.easeModeEnum();
-            if (easeMode.hasForwardMomentum()) {
-                if (forward.lengthSquared() > 1e-6f) {
-                    float momentumProgress = 1.0f - (1.0f - agePercent) * (1.0f - agePercent);
-                    float momentumDist = 0.25f * momentumProgress;
-                    Vector3f offset = new Vector3f(forward).mul(momentumDist);
-                    renderBase.add(offset);
-                    renderTip.add(offset);
-                }
-                halfWidth *= (1.0f - agePercent * 0.1f);
-            } else if (easeMode == VfxEaseMode.SHRINK_AND_FADE || easeMode == VfxEaseMode.FADE_AND_SHRINK) {
-                halfWidth *= (1.0f - agePercent * 0.5f);
-            } else if (easeMode == VfxEaseMode.FADE_AND_GROW) {
-                halfWidth *= (1.0f + agePercent * 0.3f);
+            if (layer.hasForwardMomentum() && forward.lengthSquared() > 1e-6f) {
+                float momentumProgress = 1.0f - (1.0f - agePercent) * (1.0f - agePercent);
+                float momentumDist = 0.25f * momentumProgress;
+                Vector3f offset = new Vector3f(forward).mul(momentumDist);
+                renderBase.add(offset);
+                renderTip.add(offset);
             }
 
             Vector3f[] quad = CollisionCapsuleMathHelper.calculateThrustQuadVertices(renderBase, renderTip, halfWidth);
@@ -555,41 +540,46 @@ public class TrailRenderingHelper {
             float g_3 = ((c3 >> 8) & 0xFF) / 255.0f;
             float b3 = (c3 & 0xFF) / 255.0f;
 
-            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.renderParameters());
+            float sampledAdditive = layer.renderParameters().sampleAdditive(agePercent);
+            float sampledGlow = layer.renderParameters().sampleGlow(agePercent);
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.renderParameters(), sampledAdditive, sampledGlow);
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
+                int packedOverlay;
                 if (recordDirect) {
-                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.blendMode(), layer.distortion());
+                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.transparencyModifier());
+                    packedOverlay = ClientVfxRenderHelper.encodeChannelOverlay(sampledAdditive, sampledGlow);
                 } else {
                     usedRenderTypes.add(renderType);
                     consumer = bufferSource.getBuffer(renderType);
+                    packedOverlay = ClientVfxRenderHelper.resolvePackedOverlay(renderType, sampledAdditive, sampledGlow);
                 }
 
                 consumer.addVertex(poseStack.last().pose(), quad[0].x - camX, quad[0].y - camY, quad[0].z - camZ)
                         .setColor(r0, g_0, b0, alpha)
                         .setUv(0.0f, 1.0f)
-                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setOverlay(packedOverlay)
                         .setLight(15728880)
                         .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                 consumer.addVertex(poseStack.last().pose(), quad[1].x - camX, quad[1].y - camY, quad[1].z - camZ)
                         .setColor(r1, g_1, b1, alpha)
                         .setUv(1.0f, 1.0f)
-                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setOverlay(packedOverlay)
                         .setLight(15728880)
                         .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                 consumer.addVertex(poseStack.last().pose(), quad[2].x - camX, quad[2].y - camY, quad[2].z - camZ)
                         .setColor(r2, g_2, b2, alpha)
                         .setUv(1.0f, 0.0f)
-                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setOverlay(packedOverlay)
                         .setLight(15728880)
                         .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                 consumer.addVertex(poseStack.last().pose(), quad[3].x - camX, quad[3].y - camY, quad[3].z - camZ)
                         .setColor(r3, g_3, b3, alpha)
                         .setUv(0.0f, 0.0f)
-                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setOverlay(packedOverlay)
                         .setLight(15728880)
                         .setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
             }
@@ -722,11 +712,30 @@ public class TrailRenderingHelper {
         }
         for (int i = 0; i < layers.size(); i++) {
             TrailSystem.LayerState layer = layers.get(i);
-            if (layer.hasDistortion()) {
+            if (layer.hasTransparencyModifier()) {
                 return i;
             }
         }
         return Integer.MAX_VALUE;
+    }
+
+    /**
+     * Scales a trail ribbon cross-section ({@code base} to {@code tip}) uniformly around its midpoint.
+     * Supports both tapering down to zero ({@code scale < 1}) and expanding outward ({@code scale > 1}).
+     */
+    public static void scaleRibbonCrossSection(Vector3f base, Vector3f tip, float scale) {
+        if (Math.abs(scale - 1.0f) <= 1e-4f) {
+            return;
+        }
+        float centerX = (base.x + tip.x) * 0.5f;
+        float centerY = (base.y + tip.y) * 0.5f;
+        float centerZ = (base.z + tip.z) * 0.5f;
+        base.x = centerX + (base.x - centerX) * scale;
+        base.y = centerY + (base.y - centerY) * scale;
+        base.z = centerZ + (base.z - centerZ) * scale;
+        tip.x = centerX + (tip.x - centerX) * scale;
+        tip.y = centerY + (tip.y - centerY) * scale;
+        tip.z = centerZ + (tip.z - centerZ) * scale;
     }
 
     /**

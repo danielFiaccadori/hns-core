@@ -11,6 +11,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading weapon trail definitions from .hns scripts or legacy .json files.
@@ -20,7 +21,7 @@ public class TrailDefinitionLoader extends HnsScriptReloadListener {
 
     public static final TrailDefinitionLoader INSTANCE = new TrailDefinitionLoader();
 
-    public final Map<ResourceLocation, TrailDefinition> trails = new HashMap<>();
+    public final Map<ResourceLocation, TrailDefinition> trails = new ConcurrentHashMap<>();
 
     public TrailDefinitionLoader() {
         super("trails", "trail", "scripts/trails", "hackersandslashers/trails", "scripting/trails");
@@ -39,14 +40,14 @@ public class TrailDefinitionLoader extends HnsScriptReloadListener {
     protected void apply(@NotNull Map<ResourceLocation, JsonElement> map,
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
-        trails.clear();
+        Map<ResourceLocation, TrailDefinition> loaded = new HashMap<>();
 
         map.forEach((id, json) -> {
             try {
                 if (json.isJsonObject()) {
                     TrailDefinition def = TrailDefinition.fromJson(json.getAsJsonObject());
                     def.setId(id);
-                    trails.put(id, def);
+                    loaded.put(id, def);
                 }
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("TRAIL_PARSE", id.toString(),
@@ -54,6 +55,7 @@ public class TrailDefinitionLoader extends HnsScriptReloadListener {
             }
         });
 
+        replaceMapContents(trails, loaded);
         HackersAndSlashers.LOGGER.info("Loaded {} weapon trail definitions from datapacks", trails.size());
     }
 }

@@ -12,12 +12,13 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class FightStyleLoader extends HnsScriptReloadListener {
 
     public static final FightStyleLoader INSTANCE = new FightStyleLoader();
 
-    public final Map<ResourceLocation, FightStyle> fightStyles = new HashMap<>();
+    public final Map<ResourceLocation, FightStyle> fightStyles = new ConcurrentHashMap<>();
 
     public FightStyleLoader() {
         super("fightstyles", "fightstyle");
@@ -31,19 +32,21 @@ public class FightStyleLoader extends HnsScriptReloadListener {
     protected void apply(@NotNull Map<ResourceLocation, JsonElement> map,
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
-        ItemHelper.clearScriptCache();
-        fightStyles.clear();
+        Map<ResourceLocation, FightStyle> loaded = new HashMap<>();
 
         map.forEach((id, json) -> {
             try {
                 FightStyle style = FightStyle.fromJson(json.getAsJsonObject());
                 style.setId(id);
                 style.populateFromParsedScript(getParsedScript(id));
-                fightStyles.put(id, style);
+                loaded.put(id, style);
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("FIGHT_STYLE_PARSE", id.toString(), "Script parsing error: " + e.getMessage(), "Check fight style syntax.");
             }
         });
+
+        replaceMapContents(fightStyles, loaded);
+        ItemHelper.clearScriptCache();
         HackersAndSlashers.LOGGER.info("Loaded {} fight styles from datapacks", fightStyles.size());
     }
 }

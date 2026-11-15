@@ -9,7 +9,7 @@ trail {
                 durationMultiplier = 1.2
                 renderParameters {
                     color = "#FFFFFF"
-                    blendMode = "translucent"
+                    channels = "hackersandslashers:fade_out"
                     opacity = 1.0
                 }
             },
@@ -21,7 +21,7 @@ trail {
                     "hackersandslashers:textures/vfx/trail_base3.png"
                 ]
                 renderParameters {
-                    blendMode = "translucent"
+                    channels = "hackersandslashers:fade_out"
                     opacity = 1.0
                 }
             },
@@ -33,8 +33,7 @@ trail {
                 durationMultiplier = 2.0
                 condition = "minecraft:sharpness"
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                 }
             },
             {
@@ -45,8 +44,7 @@ trail {
                 durationMultiplier = 3.0
                 condition = "minecraft:fire_aspect"
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     color {
                         colors = [
                             "#ffdfa8",

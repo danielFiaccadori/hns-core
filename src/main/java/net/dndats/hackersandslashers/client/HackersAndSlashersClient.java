@@ -139,16 +139,16 @@ public class HackersAndSlashersClient {
             event.registerShader(
                     new ShaderInstance(
                             event.getResourceProvider(),
-                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_core_glow"),
+                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "vfx_dynamic"),
                             DefaultVertexFormat.NEW_ENTITY
                     ),
                     (shader) -> {
-                        ModShaders.setTrailCoreGlowShader(shader);
-                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered trail_core_glow shader: {}", shader.getName());
+                        ModShaders.setVfxDynamicShader(shader);
+                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered vfx_dynamic shader: {}", shader.getName());
                     }
             );
         } catch (IOException e) {
-            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register trail_core_glow shader", e);
+            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register vfx_dynamic shader", e);
         }
 
         try {

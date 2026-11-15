@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.vfx;
 
 import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
-import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
+import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -132,7 +132,7 @@ public class DummyVfxEntity extends Entity {
      * Sets and synchronizes the shared {@link VfxRenderParameters} for this VFX entity.
      */
     public void setRenderParameters(VfxRenderParameters params) {
-        VfxRenderParameters safe = params != null ? params : VfxRenderParameters.defaults(VfxEaseMode.LINEAR);
+        VfxRenderParameters safe = params != null ? params : VfxRenderParameters.defaults(AnimatableChannelLoader.DEFAULT_LINEAR_FADE_OUT_ID);
         String json = safe.toJson().toString();
         this.entityData.set(RENDER_PARAMS, json);
         this.cachedRenderParamsJson = json;
@@ -151,13 +151,13 @@ public class DummyVfxEntity extends Entity {
             if (raw != null && !raw.isBlank()) {
                 var parsed = JsonParser.parseString(raw);
                 if (parsed.isJsonObject()) {
-                    this.cachedRenderParams = VfxRenderParameters.fromBlockJson(parsed.getAsJsonObject(), VfxEaseMode.LINEAR);
+                    this.cachedRenderParams = VfxRenderParameters.fromBlockJson(parsed.getAsJsonObject(), AnimatableChannelLoader.DEFAULT_LINEAR_FADE_OUT_ID);
                     this.cachedRenderParamsJson = raw;
                     return this.cachedRenderParams;
                 }
             }
         } catch (Exception ignored) {}
-        this.cachedRenderParams = VfxRenderParameters.defaults(VfxEaseMode.LINEAR);
+        this.cachedRenderParams = VfxRenderParameters.defaults(AnimatableChannelLoader.DEFAULT_LINEAR_FADE_OUT_ID);
         this.cachedRenderParamsJson = raw;
         return this.cachedRenderParams;
     }

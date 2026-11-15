@@ -13,14 +13,15 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class HealthbarConfigLoader extends SimpleJsonResourceReloadListener {
 
     public static final Gson GSON = new GsonBuilder().create();
     public static final HealthbarConfigLoader INSTANCE = new HealthbarConfigLoader();
 
-    private final Map<ResourceLocation, ResourceLocation> effectIcons = new HashMap<>();
-    private final Map<ResourceLocation, ResourceLocation> featureIcons = new HashMap<>();
+    private final Map<ResourceLocation, ResourceLocation> effectIcons = new ConcurrentHashMap<>();
+    private final Map<ResourceLocation, ResourceLocation> featureIcons = new ConcurrentHashMap<>();
 
     public HealthbarConfigLoader() {
         super(GSON, "healthbar");
@@ -67,11 +68,8 @@ public class HealthbarConfigLoader extends SimpleJsonResourceReloadListener {
             }
         });
 
-        this.effectIcons.clear();
-        this.effectIcons.putAll(newEffects);
-
-        this.featureIcons.clear();
-        this.featureIcons.putAll(newFeatures);
+        HnsScriptReloadListener.replaceMapContents(this.effectIcons, newEffects);
+        HnsScriptReloadListener.replaceMapContents(this.featureIcons, newFeatures);
 
         HackersAndSlashers.LOGGER.info("Loaded {} healthbar assets, and {} healthbar features.", effectIcons.size(), featureIcons.size());
     }

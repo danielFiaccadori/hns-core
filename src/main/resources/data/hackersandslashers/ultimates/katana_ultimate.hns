@@ -32,9 +32,7 @@ ultimate {
                     offset = [0.0, 0.0, 0.0]
 
                     renderParameters {
-                        blendMode = "translucent"
-                        easeMode = "linear"
-                        emissive = true
+                        channels = "hackersandslashers:additive_linear_fade_out"
                     }
                 }
 
@@ -45,10 +43,8 @@ ultimate {
                     scale = 2.0
 
                     renderParameters {
-                        blendMode = "translucent"
-                        easeMode = "none"
+                        channels = "hackersandslashers:additive_steady"
                         fadeOut = 2
-                        emissive = true
                     }
                 }
             }

@@ -10,8 +10,7 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                 }
             },
@@ -22,8 +21,7 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 renderParameters {
-                    easeMode = "fade"
-                    blendMode = "translucent"
+                    channels = "hackersandslashers:fade_out"
                     opacity = 1.0
                 }
             },
@@ -34,13 +32,9 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 renderParameters {
-                    easeMode = "fade"
-                    blendMode = "translucent"
+                    channels = "hackersandslashers:fade_out"
+                    transparencyModifier = "haze"
                     opacity = 0.25
-                    distortion {
-                        type = "haze"
-                        intensity = 1.0
-                    }
                 }
             }
         ]
@@ -54,8 +48,7 @@ trail {
         durationMultiplier = 1.0
         scaleMultiplier = 3.0
         renderParameters {
-            blendMode = "translucent"
-            easeMode = "fade"
+            channels = "hackersandslashers:fade_out"
             opacity = 0.6
         }
     }
@@ -63,7 +56,7 @@ trail {
     impactParticle {
         id = "impact"
         renderParameters {
-            blendMode = "additive"
+            channels = "hackersandslashers:additive_steady"
             opacity = 1.0
         }
         variants = [
@@ -75,8 +68,7 @@ trail {
                 durationMultiplier = 0.25
                 scaleMultiplier = 1.0
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     color = [
                         "#ffffff",
                         "#8fb0ff",
@@ -97,7 +89,7 @@ trail {
                     interpolate = true
                 }
                 renderParameters {
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                 }
             }
         ]

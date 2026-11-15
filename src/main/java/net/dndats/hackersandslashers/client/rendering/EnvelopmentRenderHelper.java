@@ -2,8 +2,10 @@ package net.dndats.hackersandslashers.client.rendering;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.EnvelopmentManager;
+import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -52,24 +54,21 @@ public class EnvelopmentRenderHelper {
                 ? instance.layer.getTextures().get(0)
                 : FALLBACK_TEXTURE;
 
+        VfxRenderParameters renderParams = instance.layer.getRenderParameters();
         RenderType envelopmentRenderType = ModRenderTypes.getEnvelopmentRenderType(
-                texture, instance.layer.getBlendModeEnum()
+                texture, renderParams, progress
         );
 
-        int r = 255;
-        int g = 255;
-        int b = 255;
+        int colorRgb = ClientVfxRenderHelper.sampleColorRgb(renderParams, progress, 0.5f, 0xFFFFFF);
+        int r = (colorRgb >> 16) & 0xFF;
+        int g = (colorRgb >> 8) & 0xFF;
+        int b = colorRgb & 0xFF;
+        int a = (int) (Mth.clamp(renderParams.computeProgressAlpha(progress), 0.0f, 1.0f) * 255);
 
-        if (instance.layer.getColor() != null && instance.layer.getColor().getColors() != null && !instance.layer.getColor().getColors().isEmpty()) {
-            int col = instance.layer.getColor().getColors().get(0);
-            if (col != -1) {
-                r = (col >> 16) & 0xFF;
-                g = (col >> 8) & 0xFF;
-                b = col & 0xFF;
-            }
-        }
-
-        int a = (int) (Mth.clamp(instance.layer.getOpacity(), 0.0f, 1.0f) * 255);
+        float sampledAdditive = renderParams.sampleAdditive(progress);
+        float sampledGlow = renderParams.sampleGlow(progress);
+        int packedChannelOverlay = ClientVfxRenderHelper.resolvePackedOverlay(envelopmentRenderType, sampledAdditive, sampledGlow);
+        boolean fullBright = Math.max(sampledAdditive, sampledGlow) > 0.1f;
 
         BakedModel model = mc.getItemRenderer().getModel(stack, entity.level(), entity, 0);
         TextureAtlasSprite sprite = model != null ? model.getParticleIcon() : null;
@@ -79,7 +78,9 @@ public class EnvelopmentRenderHelper {
         float spriteV1 = (sprite != null) ? sprite.getV1() : 1.0f;
 
         return new EnvelopmentBufferSource(
-                originalBuffer, envelopmentRenderType, uvCoords, spriteU0, spriteU1, spriteV0, spriteV1, r, g, b, a
+                originalBuffer, envelopmentRenderType, uvCoords,
+                spriteU0, spriteU1, spriteV0, spriteV1,
+                r, g, b, a, packedChannelOverlay, fullBright
         );
     }
 

@@ -1551,7 +1551,7 @@ events {
     }
 }
 
-10.2 EVENT_EMITTER
+10.3 EVENT_EMITTER
 
 por HnScript consistir em uma linguagem de escopo fechado (serve para gerenciar elementos "prontos", chamados ScriptableObjects), não é possível criar um objeto solto aberto. Dessa forma, para lançar eventos, usaríamos um tipo de objeto chamado event_emitter, que consiste em um objeto responsável apenas por lançar eventos sem ter um ScriptableObject em anexado.
 

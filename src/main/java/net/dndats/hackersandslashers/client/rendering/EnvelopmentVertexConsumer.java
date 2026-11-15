@@ -22,11 +22,16 @@ public class EnvelopmentVertexConsumer implements VertexConsumer {
     private final int g;
     private final int b;
     private final int a;
+    private final int packedChannelOverlay;
+    private final int uv1U;
+    private final int uv1V;
+    private final boolean fullBright;
 
     public EnvelopmentVertexConsumer(VertexConsumer delegate, VertexConsumer overlay,
                                      TrailRenderingHelper.SpriteSheetUV uvCoords,
                                      float spriteU0, float spriteU1, float spriteV0, float spriteV1,
-                                     int r, int g, int b, int a) {
+                                     int r, int g, int b, int a,
+                                     int packedChannelOverlay, boolean fullBright) {
         this.delegate = delegate;
         this.overlay = overlay;
         this.uvCoords = uvCoords;
@@ -38,6 +43,10 @@ public class EnvelopmentVertexConsumer implements VertexConsumer {
         this.g = g;
         this.b = b;
         this.a = a;
+        this.packedChannelOverlay = packedChannelOverlay;
+        this.uv1U = packedChannelOverlay & 0xFFFF;
+        this.uv1V = (packedChannelOverlay >>> 16) & 0xFFFF;
+        this.fullBright = fullBright;
     }
 
     private float mapU(float u) {
@@ -82,8 +91,8 @@ public class EnvelopmentVertexConsumer implements VertexConsumer {
         int finalA = (this.a * origA) / 255;
         int finalColor = (finalA << 24) | (finalR << 16) | (finalG << 8) | finalB;
 
-        // Full bright emissive light (block 15, sky 15 = 15728880 / 0x00F000F0)
-        this.overlay.addVertex(x, y, z, finalColor, mappedU, mappedV, overlay, 15728880, normalX, normalY, normalZ);
+        int targetLight = this.fullBright ? 15728880 : light;
+        this.overlay.addVertex(x, y, z, finalColor, mappedU, mappedV, this.packedChannelOverlay, targetLight, normalX, normalY, normalZ);
     }
 
     @Override
@@ -114,15 +123,18 @@ public class EnvelopmentVertexConsumer implements VertexConsumer {
     @Override
     public @NotNull VertexConsumer setUv1(int u, int v) {
         delegate.setUv1(u, v);
-        overlay.setUv1(u, v);
+        overlay.setUv1(this.uv1U, this.uv1V);
         return this;
     }
 
     @Override
     public @NotNull VertexConsumer setUv2(int u, int v) {
         delegate.setUv2(u, v);
-        // Full bright emissive glow for weapon overlays (block 15, sky 15)
-        overlay.setUv2(240, 240);
+        if (this.fullBright) {
+            overlay.setUv2(240, 240);
+        } else {
+            overlay.setUv2(u, v);
+        }
         return this;
     }
 

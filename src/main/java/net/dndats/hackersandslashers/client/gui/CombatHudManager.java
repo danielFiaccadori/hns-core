@@ -168,8 +168,8 @@ public class CombatHudManager {
         CombatHudHelper.renderSlot(guiGraphics, hudX + 42, hudY - 3, 15,
                 CombatHudHelper.ABILITY_BG, CombatHudHelper.ABILITY_RING, blockIcon, parryProgress);
 
-        // Ultimate Slot (21x21, rendered on top so its metallic ring cleanly frames over the tray)
-        CombatHudHelper.renderSlot(guiGraphics, hudX, hudY - 2, 21,
+        // Ultimate Slot (21x21, vertically centered with the 15x15 ability slots)
+        CombatHudHelper.renderSlot(guiGraphics, hudX, hudY - 6, 21,
                 CombatHudHelper.ULTIMATE_BG, CombatHudHelper.ULTIMATE_RING, ultIcon, ultimateProgress);
     }
 }

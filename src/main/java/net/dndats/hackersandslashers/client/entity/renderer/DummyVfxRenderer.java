@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
@@ -82,16 +81,19 @@ public class DummyVfxRenderer extends EntityRenderer<DummyVfxEntity> {
         int r = (colorRgb >> 16) & 0xFF;
         int g = (colorRgb >> 8) & 0xFF;
         int b = colorRgb & 0xFF;
-        int renderLight = ClientVfxRenderHelper.resolvePackedLight(renderParams, packedLight);
+        float sampledAdditive = renderParams.sampleAdditive(lifeRatio);
+        float sampledGlow = renderParams.sampleGlow(lifeRatio);
+        int renderLight = ClientVfxRenderHelper.resolvePackedLight(sampledAdditive, sampledGlow, packedLight);
 
-        List<RenderType> renderTypes = ClientVfxRenderHelper.resolveRenderTypes(texture, renderParams);
+        List<RenderType> renderTypes = ClientVfxRenderHelper.resolveRenderTypes(texture, renderParams, sampledAdditive, sampledGlow);
         for (RenderType renderType : renderTypes) {
             VertexConsumer vertexConsumer = buffer.getBuffer(renderType);
+            int packedOverlay = ClientVfxRenderHelper.resolvePackedOverlay(renderType, sampledAdditive, sampledGlow);
             // Render quad [-1, -1] to [1, 1]
-            vertex(vertexConsumer, pose, -1.0f, -1.0f, 0.0f, 0.0f, 0.0f, r, g, b, a, renderLight);
-            vertex(vertexConsumer, pose, 1.0f, -1.0f, 0.0f, 1.0f, 0.0f, r, g, b, a, renderLight);
-            vertex(vertexConsumer, pose, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, r, g, b, a, renderLight);
-            vertex(vertexConsumer, pose, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, r, g, b, a, renderLight);
+            vertex(vertexConsumer, pose, -1.0f, -1.0f, 0.0f, 0.0f, 0.0f, r, g, b, a, packedOverlay, renderLight);
+            vertex(vertexConsumer, pose, 1.0f, -1.0f, 0.0f, 1.0f, 0.0f, r, g, b, a, packedOverlay, renderLight);
+            vertex(vertexConsumer, pose, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, r, g, b, a, packedOverlay, renderLight);
+            vertex(vertexConsumer, pose, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, r, g, b, a, packedOverlay, renderLight);
         }
 
         poseStack.popPose();
@@ -99,11 +101,11 @@ public class DummyVfxRenderer extends EntityRenderer<DummyVfxEntity> {
     }
 
     private void vertex(VertexConsumer consumer, Matrix4f pose, float x, float y, float z,
-                        float u, float v, int r, int g, int b, int a, int packedLight) {
+                        float u, float v, int r, int g, int b, int a, int packedOverlay, int packedLight) {
         consumer.addVertex(pose, x, y, z)
                 .setColor(r, g, b, a)
                 .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setOverlay(packedOverlay)
                 .setLight(packedLight)
                 .setNormal(0.0f, 0.0f, 1.0f);
     }

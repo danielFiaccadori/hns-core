@@ -20,6 +20,7 @@ import java.io.InputStream;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading and caching custom augment (rune and fragment) definitions from datapacks.
@@ -30,24 +31,24 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     public static final Gson GSON = new GsonBuilder().create();
     public static final RuneDefinitionLoader INSTANCE = new RuneDefinitionLoader();
 
-    public final Map<ResourceLocation, RuneDefinition> runes = new HashMap<>();
+    public final Map<ResourceLocation, RuneDefinition> runes = new ConcurrentHashMap<>();
 
     public RuneDefinitionLoader() {
         super("augments", "augment");
-        loadBuiltinFallbackRunes();
+        loadBuiltinFallbackRunes(this.runes);
     }
 
     /**
      * Attempts to preload built-in runes and fragments from mod resources to ensure availability prior to world load.
      */
-    private void loadBuiltinFallbackRunes() {
-        preloadBuiltinEntry("runes/fire_rune", "fire_rune");
-        preloadBuiltinEntry("runes/echo_rune", "echo_rune");
-        preloadBuiltinEntry("fragments/fury_fragment", "fury_fragment");
-        preloadBuiltinEntry("fragments/precision_fragment", "precision_fragment");
+    private void loadBuiltinFallbackRunes(Map<ResourceLocation, RuneDefinition> target) {
+        preloadBuiltinEntry("runes/fire_rune", "fire_rune", target);
+        preloadBuiltinEntry("runes/echo_rune", "echo_rune", target);
+        preloadBuiltinEntry("fragments/fury_fragment", "fury_fragment", target);
+        preloadBuiltinEntry("fragments/precision_fragment", "precision_fragment", target);
     }
 
-    private void preloadBuiltinEntry(String subPath, String idName) {
+    private void preloadBuiltinEntry(String subPath, String idName, Map<ResourceLocation, RuneDefinition> target) {
         InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/" + subPath + ".hns");
         if (rawStream == null) {
             rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/" + subPath + ".json");
@@ -86,7 +87,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
 
                     def.setItemTexture(itemTex);
                     def.setRuneTooltipNameDecorator(decorator);
-                    runes.put(id, def);
+                    target.put(id, def);
                 }
             } catch (Exception e) {
                 HackersAndSlashers.LOGGER.debug("Could not preload built-in {}: {}", idName, e.getMessage());
@@ -143,7 +144,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
         CombatEventParser.clearCache();
-        runes.clear();
+        Map<ResourceLocation, RuneDefinition> loaded = new HashMap<>();
 
         map.forEach((rawId, json) -> {
             try {
@@ -189,7 +190,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
 
                     def.setItemTexture(itemTex);
                     def.setRuneTooltipNameDecorator(decorator);
-                    runes.put(id, def);
+                    loaded.put(id, def);
                 }
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("RUNE_PARSE", rawId.toString(),
@@ -197,11 +198,12 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
             }
         });
 
-        if (runes.isEmpty()) {
+        if (loaded.isEmpty()) {
             HackersAndSlashers.LOGGER.warn("No augment definitions found in datapacks; reloading built-in fallbacks.");
-            loadBuiltinFallbackRunes();
+            loadBuiltinFallbackRunes(loaded);
         }
 
+        replaceMapContents(runes, loaded);
         HackersAndSlashers.LOGGER.info("Loaded {} augment definitions from datapacks", runes.size());
     }
 

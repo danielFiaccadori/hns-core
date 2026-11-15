@@ -10,8 +10,7 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 0.5
                     color = ["#2c5e39"]
                 }
@@ -27,8 +26,7 @@ trail {
         durationMultiplier = 0.25
         scaleMultiplier = 2.0
         renderParameters {
-            blendMode = "additive"
-            easeMode = "fade"
+            channels = "hackersandslashers:additive_fade_out"
             opacity = 1.0
             color = ["#2c5e39"]
         }

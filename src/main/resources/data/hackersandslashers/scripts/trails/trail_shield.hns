@@ -18,8 +18,7 @@ trail {
                 interpolate = true
             }
             renderParameters {
-                blendMode = "additive"
-                easeMode = "fade"
+                channels = "hackersandslashers:additive_fade_out"
                 opacity = 1.0
             }
         },
@@ -37,8 +36,7 @@ trail {
                 interpolate = true
             }
             renderParameters {
-                blendMode = "additive"
-                easeMode = "fade"
+                channels = "hackersandslashers:additive_fade_out"
                 opacity = 1.0
                 color = "#fff45c"
             }

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -10,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class TrailSparkConfig {
     public final ResourceLocation texture;
-    public final String blendMode;
     public final int count;
     public final float speed;
     public final float spread;
@@ -22,15 +22,13 @@ public class TrailSparkConfig {
     public final float maxWidth;
     public final long minLifetimeMs;
     public final long maxLifetimeMs;
-    public final TrailColor color;
-    public final String easeMode;
+    public final VfxRenderParameters renderParameters;
 
     /**
-     * Constructs a full spark emission configuration.
+     * Constructs a full spark emission configuration backed by shared {@link VfxRenderParameters}.
      */
     public TrailSparkConfig(
             ResourceLocation texture,
-            String blendMode,
             int count,
             float speed,
             float spread,
@@ -42,11 +40,9 @@ public class TrailSparkConfig {
             float maxWidth,
             long minLifetimeMs,
             long maxLifetimeMs,
-            TrailColor color,
-            String easeMode
+            VfxRenderParameters renderParameters
     ) {
         this.texture = texture;
-        this.blendMode = blendMode;
         this.count = count;
         this.speed = speed;
         this.spread = spread;
@@ -58,19 +54,17 @@ public class TrailSparkConfig {
         this.maxWidth = maxWidth;
         this.minLifetimeMs = minLifetimeMs;
         this.maxLifetimeMs = maxLifetimeMs;
-        this.color = color;
-        this.easeMode = easeMode;
+        this.renderParameters = renderParameters != null
+                ? renderParameters
+                : VfxRenderParameters.defaults(AnimatableChannelLoader.DEFAULT_FADE_OUT_ID);
     }
 
     /**
      * Serializes this spark configuration to JSON.
-     *
-     * @return The serialized {@link JsonObject}.
      */
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
         if (texture != null) obj.addProperty("texture", texture.toString());
-        if (blendMode != null) obj.addProperty("blendMode", blendMode);
         obj.addProperty("count", count);
         obj.addProperty("speed", speed);
         obj.addProperty("spread", spread);
@@ -100,24 +94,18 @@ public class TrailSparkConfig {
         lifeArr.add(maxLifetimeMs / 50.0f);
         obj.add("lifetime", lifeArr);
 
-        if (color != null) obj.add("color", color.toJson());
-        if (easeMode != null) obj.addProperty("easeMode", easeMode);
+        obj.add("renderParameters", renderParameters.toJson());
         return obj;
     }
 
     /**
-     * Deserializes spark emitter configuration from JSON, inheriting missing values from the parent layer.
-     *
-     * @param obj The JSON object representing the spark settings.
-     * @param parent The enclosing trail layer for fallback values.
-     * @return The parsed {@link TrailSparkConfig}.
+     * Deserializes spark emitter configuration from JSON, inheriting {@link VfxRenderParameters} from parent layer.
      */
     public static TrailSparkConfig fromJson(JsonObject obj, TrailLayer parent) {
         ResourceLocation texture = obj.has("texture")
                 ? ResourceLocation.parse(obj.get("texture").getAsString())
                 : ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/particle/attack_spark.png");
 
-        String blendMode = obj.has("blendMode") ? obj.get("blendMode").getAsString() : "additive";
         int count = obj.has("count") ? obj.get("count").getAsInt() : 12;
         float speed = obj.has("speed") ? obj.get("speed").getAsFloat() : 0.6f;
         float spread = obj.has("spread") ? obj.get("spread").getAsFloat() : 0.6f;
@@ -166,15 +154,13 @@ public class TrailSparkConfig {
             }
         }
 
-        TrailColor color = obj.has("color")
-                ? TrailColor.fromJson(obj.get("color"))
-                : (parent != null ? parent.getColor() : null);
-
-        String easeMode = obj.has("easeMode") ? obj.get("easeMode").getAsString() : "fade";
+        VfxRenderParameters parentParams = parent != null
+                ? parent.getRenderParameters()
+                : VfxRenderParameters.defaults("hackersandslashers:additive_fade_out");
+        VfxRenderParameters renderParams = VfxRenderParameters.fromContainerJson(obj, parentParams);
 
         return new TrailSparkConfig(
                 texture,
-                blendMode,
                 count,
                 speed,
                 spread,
@@ -186,8 +172,7 @@ public class TrailSparkConfig {
                 maxWid,
                 minLife,
                 maxLife,
-                color,
-                easeMode
+                renderParams
         );
     }
 }

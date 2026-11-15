@@ -10,6 +10,7 @@ uniform vec4 DistortionConfig;
 
 in vec4 vertexColor;
 in vec2 texCoord0;
+in vec2 vfxChannel;
 
 out vec4 fragColor;
 
@@ -42,11 +43,12 @@ void main() {
 
     // DistortionConfig:
     // x: type (0.0 = haze, 1.0 = blur, 2.0 = motion_blur)
-    // y: intensity multiplier (default 1.0)
-    // z: blendMode (0.0 = translucent, 1.0 = additive, 2.0 = core_glow)
+    // y: intensity multiplier
     int distType = int(DistortionConfig.x + 0.5);
     float intensity = max(0.0, DistortionConfig.y);
-    int blendMode = int(DistortionConfig.z + 0.5);
+    float additive = clamp(vfxChannel.x, 0.0, 1.0);
+    float glow = max(0.0, vfxChannel.y);
+    float glowWeight = clamp(glow, 0.0, 1.0);
 
     vec2 screenUV = gl_FragCoord.xy / ScreenSize;
     float fragZ = gl_FragCoord.z;
@@ -132,22 +134,27 @@ void main() {
         sceneColor = sampleGuardedScene(screenUV + distortion, screenUV, fragZ);
     }
 
-    // 3. Layer surface color
+    // 3. Layer surface color with optional core glow
     bool isNormalMap = (abs(tex.r - tex.g) > 0.05 || abs(tex.g - tex.b) > 0.05);
-    vec3 layerColor = isNormalMap ? vertexColor.rgb : (tex.rgb * vertexColor.rgb);
+    vec3 tint = vertexColor.rgb * ColorModulator.rgb;
+    vec3 baseLayerColor = isNormalMap ? tint : (tex.rgb * tint);
 
-    // 4. Surface Blend Mode Compositing over Refracted Scene
-    vec3 finalRgb;
-    if (blendMode == 1) {
-        // Additive: Emissive light composed on top of refracted background
-        finalRgb = sceneColor + layerColor * colorOpacity;
-    } else if (blendMode == 2) {
-        // Core Glow: Intense core luminosity
-        finalRgb = sceneColor + layerColor * (colorOpacity * 1.5);
-    } else {
-        // Translucent: Standard alpha blend
-        finalRgb = mix(sceneColor, layerColor, colorOpacity);
+    vec3 layerColor = baseLayerColor;
+    if (glow > 0.001) {
+        float luma = max(tex.r, max(tex.g, tex.b));
+        float coreFactor = smoothstep(0.35, 0.92, luma);
+        float tintLuma = max(tint.r, max(tint.g, tint.b));
+        float tintMask = smoothstep(0.12, 0.45, tintLuma);
+        float whiteCoreWeight = coreFactor * 0.92 * tintMask * glowWeight;
+        vec3 coreColor = mix(baseLayerColor, vec3(1.0, 1.0, 1.0), whiteCoreWeight);
+        float emissiveIntensity = 1.0 + pow(coreFactor, 2.0) * 1.8 * glow * tintMask;
+        layerColor = mix(baseLayerColor, coreColor * emissiveIntensity, glowWeight);
     }
+
+    // 4. Dynamic Surface Compositing over Refracted Scene
+    vec3 translucentRgb = mix(sceneColor, layerColor, colorOpacity);
+    vec3 additiveRgb = sceneColor + layerColor * colorOpacity;
+    vec3 finalRgb = mix(translucentRgb, additiveRgb, additive);
 
     // 5. Output final color with smooth lifetime fade
     fragColor = vec4(finalRgb, effectAlpha);

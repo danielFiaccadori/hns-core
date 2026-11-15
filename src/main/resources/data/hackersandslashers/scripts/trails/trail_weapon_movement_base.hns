@@ -8,8 +8,7 @@ trail {
                 ]
                 durationMultiplier = 0.75
                 renderParameters {
-                    blendMode = "translucent"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:fade_out"
                     opacity = 0.35
                 }
             },
@@ -20,12 +19,9 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 renderParameters {
-                    blendMode = "translucent"
+                    channels = "hackersandslashers:steady"
+                    transparencyModifier = "blur"
                     opacity = 0.125
-                    distortion {
-                        type = "blur"
-                        intensity = 1.0
-                    }
                 }
             }
         ]

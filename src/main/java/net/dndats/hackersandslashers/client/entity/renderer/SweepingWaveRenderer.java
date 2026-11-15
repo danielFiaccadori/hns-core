@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.client.entity.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailPoint;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.impl.extras.rework.sweeping.SweepingWaveEntity;
@@ -19,7 +20,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.player.Player;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
@@ -69,12 +69,15 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
 
         for (TrailSystem.LayerState layer : trail.layers) {
             float rot = layer.color().getGradientRotation();
-            List<Integer> colors = layer.color().getColors();
             int weaponColor = 0xFFFFFF;
+            float sampledAdditive = layer.renderParameters().sampleAdditive(lifeRatio);
+            float sampledGlow = layer.renderParameters().sampleGlow(lifeRatio);
+            int renderLight = ClientVfxRenderHelper.resolvePackedLight(sampledAdditive, sampledGlow, packedLight);
 
-            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.renderParameters());
+            List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.renderParameters(), sampledAdditive, sampledGlow);
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer = buffer.getBuffer(renderType);
+                int packedOverlay = ClientVfxRenderHelper.resolvePackedOverlay(renderType, sampledAdditive, sampledGlow);
 
                 for (int i = 0; i < points.size() - 1; i++) {
                     TrailPoint p1 = points.get(i);
@@ -128,19 +131,19 @@ public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
 
                     consumer.addVertex(poseStack.last().pose(), b1x, b1y, b1z)
                             .setColor(r1_base, g_c1_base, b1_base, alpha)
-                            .setUv(u1, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                            .setUv(u1, vBase).setOverlay(packedOverlay).setLight(renderLight).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                     consumer.addVertex(poseStack.last().pose(), t1x, t1y, t1z)
                             .setColor(r1_tip, g_c1_tip, b1_tip, alpha)
-                            .setUv(u1, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                            .setUv(u1, vTip).setOverlay(packedOverlay).setLight(renderLight).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                     consumer.addVertex(poseStack.last().pose(), t2x, t2y, t2z)
                             .setColor(r2_tip, g_c2_tip, b2_tip, alpha)
-                            .setUv(u2, vTip).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                            .setUv(u2, vTip).setOverlay(packedOverlay).setLight(renderLight).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
 
                     consumer.addVertex(poseStack.last().pose(), b2x, b2y, b2z)
                             .setColor(r2_base, g_c2_base, b2_base, alpha)
-                            .setUv(u2, vBase).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
+                            .setUv(u2, vBase).setOverlay(packedOverlay).setLight(renderLight).setNormal(poseStack.last(), 0.0f, 1.0f, 0.0f);
                 }
             }
         }

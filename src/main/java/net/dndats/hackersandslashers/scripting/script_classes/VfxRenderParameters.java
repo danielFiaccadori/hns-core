@@ -2,26 +2,31 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.scripting.enums.VfxBlendMode;
-import net.dndats.hackersandslashers.scripting.enums.VfxEaseMode;
+import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
+import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
+import net.minecraft.util.Mth;
 
 import javax.annotation.Nullable;
-import java.util.List;
 import java.util.Map;
 
 /**
  * Shared visual rendering configuration centralized inside {@code renderParameters { ... }} blocks
  * across trails, envelopments, world VFX entities, and player-attached Blockbench VFX models.
- * Keeps effect-specific lifecycle and transform settings separate from pipeline/shading properties.
+ * <p>
+ * Blending and emission are driven dynamically over each effect's normalized lifetime by an
+ * {@link AnimatableChannelProfile} ({@code alpha}, {@code additive}, {@code glow}, {@code scale}),
+ * while {@link VfxTransparencyModifier} controls optional screen-space refraction or blur passes.
  */
 public class VfxRenderParameters {
 
-    private static final TrailColor NEUTRAL_COLOR = new TrailColor(List.of(-1), 0.0f, null, null, null);
+    private static final TrailColor NEUTRAL_COLOR = new TrailColor(java.util.List.of(-1), 0.0f, null, null, null);
 
-    private final VfxBlendMode blendMode;
-    private final VfxEaseMode easeMode;
+    @Nullable
+    private final String channelsId;
+    @Nullable
+    private final AnimatableChannelProfile inlineChannels;
+    private final VfxTransparencyModifier transparencyModifier;
     private final float opacity;
-    private final boolean emissive;
     private final boolean cull;
     private final float fadeIn;
     private final float fadeOut;
@@ -29,83 +34,73 @@ public class VfxRenderParameters {
     private final float endScale;
     @Nullable
     private final TrailColor color;
-    @Nullable
-    private final TrailLayer.TrailDistortionConfig distortion;
 
     /**
      * Constructs an immutable {@link VfxRenderParameters} instance.
      */
     public VfxRenderParameters(
-            VfxBlendMode blendMode,
-            VfxEaseMode easeMode,
+            @Nullable String channelsId,
+            @Nullable AnimatableChannelProfile inlineChannels,
+            VfxTransparencyModifier transparencyModifier,
             float opacity,
-            boolean emissive,
             boolean cull,
             float fadeIn,
             float fadeOut,
             float startScale,
             float endScale,
-            @Nullable TrailColor color,
-            @Nullable TrailLayer.TrailDistortionConfig distortion
+            @Nullable TrailColor color
     ) {
-        this.blendMode = blendMode != null ? blendMode : VfxBlendMode.TRANSLUCENT;
-        this.easeMode = easeMode != null ? easeMode : VfxEaseMode.FADE;
+        this.channelsId = (channelsId != null && !channelsId.isBlank()) ? channelsId.trim() : null;
+        this.inlineChannels = (inlineChannels != null && !inlineChannels.isEmpty()) ? inlineChannels : null;
+        this.transparencyModifier = transparencyModifier != null ? transparencyModifier : VfxTransparencyModifier.NONE;
         this.opacity = Math.max(0.0f, Math.min(1.0f, opacity));
-        this.emissive = emissive;
         this.cull = cull;
         this.fadeIn = Math.max(0.0f, fadeIn);
         this.fadeOut = fadeOut;
         this.startScale = startScale;
         this.endScale = endScale;
         this.color = color;
-        this.distortion = distortion;
     }
 
     /**
-     * Returns default render parameters using the specified fallback ease curve.
+     * Returns default render parameters referencing the specified built-in or datapack channel preset ID.
      */
-    public static VfxRenderParameters defaults(VfxEaseMode defaultEaseMode) {
+    public static VfxRenderParameters defaults(@Nullable String defaultChannelsId) {
+        String resolvedId = (defaultChannelsId != null && !defaultChannelsId.isBlank())
+                ? defaultChannelsId
+                : AnimatableChannelLoader.DEFAULT_FADE_OUT_ID;
         return new VfxRenderParameters(
-                VfxBlendMode.TRANSLUCENT,
-                defaultEaseMode != null ? defaultEaseMode : VfxEaseMode.FADE,
+                resolvedId,
+                null,
+                VfxTransparencyModifier.NONE,
                 1.0f,
-                true,
                 false,
                 0.0f,
                 -1.0f,
                 1.0f,
                 1.0f,
-                null,
                 null
         );
     }
 
     /**
-     * Returns default render parameters with {@link VfxEaseMode#FADE}.
+     * Returns default render parameters with {@link AnimatableChannelLoader#DEFAULT_FADE_OUT_ID}.
      */
     public static VfxRenderParameters defaults() {
-        return defaults(VfxEaseMode.FADE);
-    }
-
-    /**
-     * Extracts and parses a {@code renderParameters { ... }} child block from a parent JSON object
-     * (such as a trail layer definition or VFX action payload).
-     *
-     * @param container Enclosing JSON object expected to contain {@code renderParameters}.
-     * @param defaultEaseMode Ease curve used when {@code easeMode} is omitted.
-     * @return Parsed render parameters, or defaults if no {@code renderParameters} block exists.
-     */
-    public static VfxRenderParameters fromContainerJson(@Nullable JsonObject container, VfxEaseMode defaultEaseMode) {
-        return fromContainerJson(container, defaults(defaultEaseMode));
+        return defaults(AnimatableChannelLoader.DEFAULT_FADE_OUT_ID);
     }
 
     /**
      * Extracts and parses a {@code renderParameters { ... }} child block from a parent JSON object,
-     * inheriting any unspecified properties from {@code parentDefaults}.
-     *
-     * @param container Enclosing JSON object.
-     * @param parentDefaults Parent defaults to inherit when keys are omitted.
-     * @return Parsed render parameters.
+     * falling back to {@code defaultChannelsId} when {@code channels} is omitted.
+     */
+    public static VfxRenderParameters fromContainerJson(@Nullable JsonObject container, @Nullable String defaultChannelsId) {
+        return fromContainerJson(container, defaults(defaultChannelsId));
+    }
+
+    /**
+     * Extracts and parses a {@code renderParameters { ... }} child block from a parent JSON object,
+     * inheriting unspecified fields from {@code parentDefaults}.
      */
     public static VfxRenderParameters fromContainerJson(@Nullable JsonObject container, VfxRenderParameters parentDefaults) {
         VfxRenderParameters base = parentDefaults != null ? parentDefaults : defaults();
@@ -116,32 +111,21 @@ public class VfxRenderParameters {
     }
 
     /**
-     * Parses a standalone {@code renderParameters} JSON object using {@link VfxEaseMode#FADE} as fallback ease mode.
-     *
-     * @param obj The {@code renderParameters} JSON object.
-     * @return Parsed render parameters.
+     * Parses a standalone {@code renderParameters} JSON object using {@link #defaults()}.
      */
     public static VfxRenderParameters fromBlockJson(@Nullable JsonObject obj) {
         return fromBlockJson(obj, defaults());
     }
 
     /**
-     * Parses a standalone {@code renderParameters} JSON object using {@code defaultEaseMode} as fallback.
-     *
-     * @param obj The {@code renderParameters} JSON object.
-     * @param defaultEaseMode Ease curve used when {@code easeMode} is omitted.
-     * @return Parsed render parameters.
+     * Parses a standalone {@code renderParameters} JSON object using {@code defaultChannelsId} as fallback.
      */
-    public static VfxRenderParameters fromBlockJson(@Nullable JsonObject obj, VfxEaseMode defaultEaseMode) {
-        return fromBlockJson(obj, defaults(defaultEaseMode));
+    public static VfxRenderParameters fromBlockJson(@Nullable JsonObject obj, @Nullable String defaultChannelsId) {
+        return fromBlockJson(obj, defaults(defaultChannelsId));
     }
 
     /**
      * Parses a standalone {@code renderParameters} JSON object, inheriting unspecified fields from {@code base}.
-     *
-     * @param obj The {@code renderParameters} JSON object.
-     * @param base Inherited base values.
-     * @return Parsed render parameters.
      */
     public static VfxRenderParameters fromBlockJson(@Nullable JsonObject obj, VfxRenderParameters base) {
         VfxRenderParameters fallback = base != null ? base : defaults();
@@ -149,21 +133,27 @@ public class VfxRenderParameters {
             return fallback;
         }
 
-        VfxBlendMode blendMode = obj.has("blendMode") && obj.get("blendMode").isJsonPrimitive()
-                ? VfxBlendMode.fromString(obj.get("blendMode").getAsString(), fallback.blendMode)
-                : fallback.blendMode;
-
-        TrailLayer.TrailDistortionConfig distortion = fallback.distortion;
-        if (obj.has("distortion") && obj.get("distortion").isJsonObject()) {
-            distortion = TrailLayer.TrailDistortionConfig.fromJson(obj.getAsJsonObject("distortion"));
-        } else if (blendMode.isDistortion() && distortion == null) {
-            distortion = new TrailLayer.TrailDistortionConfig("haze", 1.0f);
-            blendMode = VfxBlendMode.TRANSLUCENT;
+        String channelsId = fallback.channelsId;
+        AnimatableChannelProfile inlineChannels = fallback.inlineChannels;
+        if (obj.has("channels")) {
+            JsonElement chEl = obj.get("channels");
+            if (chEl.isJsonPrimitive()) {
+                channelsId = chEl.getAsString();
+                inlineChannels = null;
+            } else if (chEl.isJsonObject()) {
+                AnimatableChannelProfile parsedInline = AnimatableChannelProfile.fromJson(chEl.getAsJsonObject());
+                inlineChannels = fallback.inlineChannels != null
+                        ? fallback.inlineChannels.mergeWith(parsedInline)
+                        : parsedInline;
+            }
         }
 
-        VfxEaseMode easeMode = obj.has("easeMode") && obj.get("easeMode").isJsonPrimitive()
-                ? VfxEaseMode.fromString(obj.get("easeMode").getAsString(), fallback.easeMode)
-                : fallback.easeMode;
+        VfxTransparencyModifier modifier = fallback.transparencyModifier;
+        if (obj.has("transparencyModifier") && obj.get("transparencyModifier").isJsonPrimitive()) {
+            modifier = VfxTransparencyModifier.fromString(
+                    obj.get("transparencyModifier").getAsString(), fallback.transparencyModifier
+            );
+        }
 
         float opacity = fallback.opacity;
         if (obj.has("opacity") && obj.get("opacity").isJsonPrimitive()) {
@@ -171,10 +161,6 @@ public class VfxRenderParameters {
         } else if (obj.has("alpha") && obj.get("alpha").isJsonPrimitive()) {
             opacity = obj.get("alpha").getAsFloat();
         }
-
-        boolean emissive = obj.has("emissive") && obj.get("emissive").isJsonPrimitive()
-                ? obj.get("emissive").getAsBoolean()
-                : fallback.emissive;
 
         boolean cull = obj.has("cull") && obj.get("cull").isJsonPrimitive()
                 ? obj.get("cull").getAsBoolean()
@@ -201,18 +187,13 @@ public class VfxRenderParameters {
                 : fallback.color;
 
         return new VfxRenderParameters(
-                blendMode, easeMode, opacity, emissive, cull, fadeIn, fadeOut, startScale, endScale, color, distortion
+                channelsId, inlineChannels, modifier, opacity, cull, fadeIn, fadeOut, startScale, endScale, color
         );
     }
 
     /**
      * Deep-merges two raw JSON objects representing parent and child containers that may both define
-     * a nested {@code renderParameters} block (such as trail layer variants or first-person overrides).
-     *
-     * @param baseObj Parent JSON container.
-     * @param overrideObj Child override JSON container.
-     * @param excludedBaseKeys Keys on the parent to skip (e.g. {@code "variants"}, {@code "firstPerson"}).
-     * @return Merged JSON object with child keys overriding parent keys and {@code renderParameters} deep-merged.
+     * a nested {@code renderParameters} block (and optionally nested {@code channels} objects).
      */
     public static JsonObject mergeLayerContainers(
             JsonObject baseObj,
@@ -232,7 +213,17 @@ public class VfxRenderParameters {
                     && merged.has("renderParameters") && merged.get("renderParameters").isJsonObject()) {
                 JsonObject mergedRender = merged.getAsJsonObject("renderParameters");
                 for (Map.Entry<String, JsonElement> rpEntry : val.getAsJsonObject().entrySet()) {
-                    mergedRender.add(rpEntry.getKey(), rpEntry.getValue().deepCopy());
+                    String rpKey = rpEntry.getKey();
+                    JsonElement rpVal = rpEntry.getValue();
+                    if ("channels".equals(rpKey) && rpVal.isJsonObject()
+                            && mergedRender.has("channels") && mergedRender.get("channels").isJsonObject()) {
+                        JsonObject mergedChannels = mergedRender.getAsJsonObject("channels");
+                        for (Map.Entry<String, JsonElement> chEntry : rpVal.getAsJsonObject().entrySet()) {
+                            mergedChannels.add(chEntry.getKey(), chEntry.getValue().deepCopy());
+                        }
+                    } else {
+                        mergedRender.add(rpKey, rpVal.deepCopy());
+                    }
                 }
             } else {
                 merged.add(key, val.deepCopy());
@@ -258,12 +249,18 @@ public class VfxRenderParameters {
      */
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
-        obj.addProperty("blendMode", this.blendMode.getId());
-        obj.addProperty("easeMode", this.easeMode.getId());
-        obj.addProperty("opacity", this.opacity);
-        if (!this.emissive) {
-            obj.addProperty("emissive", false);
+        if (this.channelsId != null && this.inlineChannels == null) {
+            obj.addProperty("channels", this.channelsId);
+        } else if (this.inlineChannels != null && this.channelsId == null) {
+            obj.add("channels", this.inlineChannels.toChannelsJson());
+        } else if (this.channelsId != null) {
+            // Merge resolved channels when both a base ID and inline overrides were specified
+            obj.add("channels", resolveChannels().toChannelsJson());
         }
+        if (this.transparencyModifier.isActive()) {
+            obj.addProperty("transparencyModifier", this.transparencyModifier.getId());
+        }
+        obj.addProperty("opacity", this.opacity);
         if (this.cull) {
             obj.addProperty("cull", true);
         }
@@ -282,20 +279,7 @@ public class VfxRenderParameters {
         if (this.color != null) {
             obj.add("color", this.color.toJson());
         }
-        if (this.distortion != null) {
-            obj.add("distortion", this.distortion.toJson());
-        }
         return obj;
-    }
-
-    /**
-     * Returns a copy of these parameters with the specified distortion config applied.
-     */
-    public VfxRenderParameters withDistortion(@Nullable TrailLayer.TrailDistortionConfig distortion) {
-        return new VfxRenderParameters(
-                this.blendMode, this.easeMode, this.opacity, this.emissive, this.cull,
-                this.fadeIn, this.fadeOut, this.startScale, this.endScale, this.color, distortion
-        );
     }
 
     /**
@@ -303,67 +287,116 @@ public class VfxRenderParameters {
      */
     public VfxRenderParameters withColorAndOpacity(@Nullable TrailColor color, float opacity) {
         return new VfxRenderParameters(
-                this.blendMode, this.easeMode, opacity, this.emissive, this.cull,
-                this.fadeIn, this.fadeOut, this.startScale, this.endScale, color, this.distortion
+                this.channelsId, this.inlineChannels, this.transparencyModifier, opacity, this.cull,
+                this.fadeIn, this.fadeOut, this.startScale, this.endScale, color
         );
     }
 
     /**
-     * Computes tick-aware alpha modulation combining {@link #fadeIn}, {@link #fadeOut}, {@link #easeMode},
-     * and {@link #opacity} (skipped for distortion passes unless handled in alpha blending).
-     *
-     * @param ageTicks Current age in fractional ticks.
-     * @param durationTicks Total lifetime in ticks.
-     * @return Final clamped alpha factor in [0.0, 1.0].
+     * Resolves the effective {@link AnimatableChannelProfile} dynamically from {@link AnimatableChannelLoader}
+     * (supporting live hot-reload) merged with any inline channel track overrides.
+     */
+    public AnimatableChannelProfile resolveChannels() {
+        AnimatableChannelProfile base = this.channelsId != null
+                ? AnimatableChannelLoader.get(this.channelsId)
+                : null;
+        if (base == null && this.inlineChannels == null) {
+            base = AnimatableChannelLoader.get(AnimatableChannelLoader.DEFAULT_FADE_OUT_ID);
+        }
+        if (base == null) {
+            base = AnimatableChannelProfile.EMPTY;
+        }
+        return this.inlineChannels != null ? base.mergeWith(this.inlineChannels) : base;
+    }
+
+    /**
+     * Samples the normalized lifetime alpha factor from channels (applying {@link #opacity} for non-refraction passes).
+     */
+    public float computeProgressAlpha(float progress) {
+        float clamped = Mth.clamp(progress, 0.0f, 1.0f);
+        float alpha = resolveChannels().sampleAlpha(clamped);
+        if (!this.transparencyModifier.isActive()) {
+            alpha *= this.opacity;
+        }
+        return Mth.clamp(alpha, 0.0f, 1.0f);
+    }
+
+    /**
+     * Computes tick-aware alpha modulation combining channel alpha, optional tick-based {@link #fadeIn}/{@link #fadeOut},
+     * and {@link #opacity} (skipped for active {@link VfxTransparencyModifier} passes whose opacity tints surface overlay).
      */
     public float computeTickAlpha(float ageTicks, float durationTicks) {
         float safeDuration = Math.max(1.0f, durationTicks);
-        float progress = Math.max(0.0f, Math.min(1.0f, ageTicks / safeDuration));
+        float progress = Mth.clamp(ageTicks / safeDuration, 0.0f, 1.0f);
 
-        float alpha = this.easeMode.computeAlpha(progress);
+        float alpha = resolveChannels().sampleAlpha(progress);
 
         if (this.fadeIn > 0.0f && ageTicks < this.fadeIn) {
-            alpha *= Math.max(0.0f, Math.min(1.0f, ageTicks / this.fadeIn));
+            alpha *= Mth.clamp(ageTicks / this.fadeIn, 0.0f, 1.0f);
         }
         if (this.fadeOut > 0.0f) {
             float remaining = safeDuration - ageTicks;
             if (remaining < this.fadeOut) {
-                alpha *= Math.max(0.0f, Math.min(1.0f, remaining / this.fadeOut));
+                alpha *= Mth.clamp(remaining / this.fadeOut, 0.0f, 1.0f);
             }
         } else if (this.fadeOut == 0.0f && ageTicks >= safeDuration) {
             alpha = 0.0f;
         }
 
-        if (!hasDistortion()) {
+        if (!this.transparencyModifier.isActive()) {
             alpha *= this.opacity;
         }
-        return Math.max(0.0f, Math.min(1.0f, alpha));
+        return Mth.clamp(alpha, 0.0f, 1.0f);
+    }
+
+    /**
+     * Samples the additive blending factor [0.0, 1.0] at normalized lifetime {@code progress}.
+     */
+    public float sampleAdditive(float progress) {
+        return resolveChannels().sampleAdditive(progress);
+    }
+
+    /**
+     * Samples the incandescent core-glow intensity {@code >= 0.0} at normalized lifetime {@code progress}.
+     */
+    public float sampleGlow(float progress) {
+        return resolveChannels().sampleGlow(progress);
     }
 
     /**
      * Computes the effective uniform scale factor at normalized lifetime {@code progress}, combining
-     * linear {@code startScale -> endScale} interpolation with {@link VfxEaseMode#computeScaleMultiplier(float)}.
+     * linear {@code startScale -> endScale} interpolation with the animated {@code scale} channel.
      */
     public float computeModelScale(float progress) {
-        float clamped = Math.max(0.0f, Math.min(1.0f, progress));
+        float clamped = Mth.clamp(progress, 0.0f, 1.0f);
         float lerped = this.startScale + (this.endScale - this.startScale) * clamped;
-        return lerped * this.easeMode.computeScaleMultiplier(clamped);
+        return lerped * resolveChannels().sampleScale(clamped);
     }
 
-    public VfxBlendMode getBlendMode() {
-        return this.blendMode;
+    @Nullable
+    public String getChannelsId() {
+        return this.channelsId;
     }
 
-    public VfxEaseMode getEaseMode() {
-        return this.easeMode;
+    @Nullable
+    public AnimatableChannelProfile getInlineChannels() {
+        return this.inlineChannels;
+    }
+
+    public VfxTransparencyModifier getTransparencyModifier() {
+        return this.transparencyModifier;
+    }
+
+    public boolean hasTransparencyModifier() {
+        return this.transparencyModifier.isActive();
+    }
+
+    public boolean hasAnyEmissive() {
+        return resolveChannels().hasAnyEmissive();
     }
 
     public float getOpacity() {
         return this.opacity;
-    }
-
-    public boolean isEmissive() {
-        return this.emissive;
     }
 
     public boolean isCull() {
@@ -397,17 +430,4 @@ public class VfxRenderParameters {
     public TrailColor getEffectiveColor() {
         return this.color != null ? this.color : NEUTRAL_COLOR;
     }
-
-    @Nullable
-    public TrailLayer.TrailDistortionConfig getDistortion() {
-        return this.distortion;
-    }
-
-    /**
-     * @return True when distortion settings or a distortion blend mode are active.
-     */
-    public boolean hasDistortion() {
-        return this.distortion != null || this.blendMode.isDistortion();
-    }
 }
-

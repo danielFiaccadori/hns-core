@@ -135,8 +135,10 @@ public class VirtualPackResources implements PackResources {
             return;
         }
 
+        String normalizedDir = normalizeDirectoryPath(path);
+
         // List sounds.json
-        if (path.isEmpty() || "sounds.json".equals(path)) {
+        if (normalizedDir.isEmpty() || "sounds.json".equals(normalizedDir)) {
             byte[] soundsJson = AssetCache.INSTANCE.getSyntheticSoundsJson(namespace);
             if (soundsJson != null) {
                 resourceOutput.accept(
@@ -146,27 +148,32 @@ public class VirtualPackResources implements PackResources {
             }
         }
 
-        // List dynamic sounds
-        if (path.isEmpty() || path.startsWith("sounds")) {
+        // List dynamic sounds only within the requested directory prefix
+        if (normalizedDir.isEmpty() || "sounds".equals(normalizedDir) || normalizedDir.startsWith("sounds/")) {
             for (Map.Entry<ResourceLocation, byte[]> entry : AssetCache.INSTANCE.getAllSounds().entrySet()) {
                 ResourceLocation id = entry.getKey();
                 if (id.getNamespace().equalsIgnoreCase(namespace)) {
                     String cleanSubPath = ResourceHelper.normalizeAssetPath(id.getPath(), ".ogg", "sounds/") + ".ogg";
                     byte[] bytes = entry.getValue();
 
-                    // Canonical sounds/ path
-                    ResourceLocation resolvedLoc = ResourceLocation.fromNamespaceAndPath(namespace, "sounds/" + cleanSubPath);
-                    resourceOutput.accept(resolvedLoc, () -> new ByteArrayInputStream(bytes));
+                    String canonicalPath = "sounds/" + cleanSubPath;
+                    if (matchesDirectory(canonicalPath, normalizedDir)) {
+                        ResourceLocation resolvedLoc = ResourceLocation.fromNamespaceAndPath(namespace, canonicalPath);
+                        resourceOutput.accept(resolvedLoc, () -> new ByteArrayInputStream(bytes));
+                    }
 
                     // Nested sounds/sounds/ path expected by Sound.SOUND_LISTER for synthetic sounds.json entries
-                    ResourceLocation nestedLoc = ResourceLocation.fromNamespaceAndPath(namespace, "sounds/sounds/" + cleanSubPath);
-                    resourceOutput.accept(nestedLoc, () -> new ByteArrayInputStream(bytes));
+                    String nestedPath = "sounds/sounds/" + cleanSubPath;
+                    if (matchesDirectory(nestedPath, normalizedDir)) {
+                        ResourceLocation nestedLoc = ResourceLocation.fromNamespaceAndPath(namespace, nestedPath);
+                        resourceOutput.accept(nestedLoc, () -> new ByteArrayInputStream(bytes));
+                    }
                 }
             }
         }
 
-        // List dynamic textures
-        if (path.isEmpty() || path.startsWith("textures")) {
+        // List dynamic textures only within the requested directory prefix so DirectoryLister never slices foreign paths
+        if (normalizedDir.isEmpty() || "textures".equals(normalizedDir) || normalizedDir.startsWith("textures/")) {
             for (Map.Entry<ResourceLocation, byte[]> entry : AssetCache.INSTANCE.getAllTextures().entrySet()) {
                 ResourceLocation id = entry.getKey();
                 if (id.getNamespace().equalsIgnoreCase(namespace)) {
@@ -177,12 +184,35 @@ public class VirtualPackResources implements PackResources {
                     if (!subPath.endsWith(".png")) {
                         subPath = subPath + ".png";
                     }
-                    byte[] bytes = entry.getValue();
-                    ResourceLocation resolvedLoc = ResourceLocation.fromNamespaceAndPath(namespace, subPath);
-                    resourceOutput.accept(resolvedLoc, () -> new ByteArrayInputStream(bytes));
+                    if (matchesDirectory(subPath, normalizedDir)) {
+                        byte[] bytes = entry.getValue();
+                        ResourceLocation resolvedLoc = ResourceLocation.fromNamespaceAndPath(namespace, subPath);
+                        resourceOutput.accept(resolvedLoc, () -> new ByteArrayInputStream(bytes));
+                    }
                 }
             }
         }
+    }
+
+    private static String normalizeDirectoryPath(@Nullable String path) {
+        if (path == null || path.isEmpty()) {
+            return "";
+        }
+        String trimmed = path;
+        while (trimmed.startsWith("/")) {
+            trimmed = trimmed.substring(1);
+        }
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed;
+    }
+
+    private static boolean matchesDirectory(String candidatePath, String normalizedDir) {
+        if (normalizedDir.isEmpty()) {
+            return true;
+        }
+        return candidatePath.startsWith(normalizedDir + "/") || candidatePath.equals(normalizedDir);
     }
 
     @Override

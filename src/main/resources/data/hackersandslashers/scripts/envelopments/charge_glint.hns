@@ -14,7 +14,7 @@ envelopment {
                     interpolate = false
                 }
                 renderParameters {
-                    blendMode = "additive"
+                    channels = "hackersandslashers:additive_steady"
                     opacity = 1.0
                     color {
                         colorModifier {

@@ -9,8 +9,7 @@ trail {
                 durationMultiplier = 0.5
                 condition = "minecraft:sharpness"
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -47,8 +46,7 @@ trail {
                 durationMultiplier = 5.0
                 condition = "minecraft:fire_aspect"
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     color {
                         time = 0.0
                         colors = [
@@ -83,8 +81,7 @@ trail {
                 ]
                 durationMultiplier = 3.0
                 renderParameters {
-                    easeMode = "fade"
-                    blendMode = "additive"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                 }
             },
@@ -96,8 +93,7 @@ trail {
                 ]
                 durationMultiplier = 1.0
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -137,8 +133,7 @@ trail {
         durationMultiplier = 1.0
         scaleMultiplier = 3.0
         renderParameters {
-            blendMode = "translucent"
-            easeMode = "fade"
+            channels = "hackersandslashers:fade_out"
             opacity = 0.6
         }
     }
@@ -146,7 +141,7 @@ trail {
     impactParticle {
         id = "impact"
         renderParameters {
-            blendMode = "additive"
+            channels = "hackersandslashers:additive_steady"
             opacity = 1.0
         }
         variants = [
@@ -158,8 +153,7 @@ trail {
                 durationMultiplier = 0.25
                 scaleMultiplier = 1.0
                 renderParameters {
-                    blendMode = "additive"
-                    easeMode = "fade"
+                    channels = "hackersandslashers:additive_fade_out"
                     color = [
                         "#ffffff",
                         "#8fb0ff",
@@ -176,7 +170,7 @@ trail {
                 durationMultiplier = 0.1
                 scaleMultiplier = 1.0
                 renderParameters {
-                    easeMode = "fadeAndGrow"
+                    channels = "hackersandslashers:additive_grow_fade"
                 }
             }
         ]

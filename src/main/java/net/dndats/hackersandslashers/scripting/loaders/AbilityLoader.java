@@ -19,6 +19,7 @@ import java.io.InputStream;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
@@ -39,23 +40,27 @@ public class AbilityLoader extends HnsScriptReloadListener {
 
     public static final AbilityLoader INSTANCE = new AbilityLoader();
 
-    public final Map<ResourceLocation, Ability> abilities = new HashMap<>();
+    public final Map<ResourceLocation, Ability> abilities = new ConcurrentHashMap<>();
 
     public AbilityLoader() {
         super("abilities", "ability", "passive_abilities", "basic_abilities");
-        loadBuiltinFallbackAbilities();
+        loadBuiltinFallbackAbilities(this.abilities);
     }
 
     /**
      * Preloads built-in base ability scripts from mod resources to guarantee availability prior to world load.
      */
     public void loadBuiltinFallbackAbilities() {
-        preloadBuiltinEntry("ignition_strike", "ignition_strike");
-        preloadBuiltinEntry("double_strike", "double_strike");
-        preloadBuiltinEntry("parry", "parry");
+        loadBuiltinFallbackAbilities(this.abilities);
     }
 
-    private void preloadBuiltinEntry(String subPath, String idName) {
+    private void loadBuiltinFallbackAbilities(Map<ResourceLocation, Ability> target) {
+        preloadBuiltinEntry("ignition_strike", "ignition_strike", target);
+        preloadBuiltinEntry("double_strike", "double_strike", target);
+        preloadBuiltinEntry("parry", "parry", target);
+    }
+
+    private void preloadBuiltinEntry(String subPath, String idName, Map<ResourceLocation, Ability> target) {
         InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/abilities/" + subPath + ".hns");
         if (rawStream == null) {
             rawStream = getClass().getResourceAsStream("/data/hackersandslashers/abilities/" + subPath + ".json");
@@ -68,8 +73,8 @@ public class AbilityLoader extends HnsScriptReloadListener {
             if (parsed != null) {
                 ResourceLocation fallbackId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idName);
                 Ability ability = createAbility(parsed.rootObject(), parsed, fallbackId);
-                if (ability != null) {
-                    registerAbility(ability);
+                if (ability != null && ability.getId() != null) {
+                    target.put(ability.getId(), ability);
                 }
             }
         } catch (Exception e) {
@@ -140,8 +145,8 @@ public class AbilityLoader extends HnsScriptReloadListener {
     protected void apply(@NotNull Map<ResourceLocation, JsonElement> map,
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
-        this.abilities.clear();
-        loadBuiltinFallbackAbilities();
+        Map<ResourceLocation, Ability> loaded = new HashMap<>();
+        loadBuiltinFallbackAbilities(loaded);
 
         map.forEach((rawId, json) -> {
             try {
@@ -165,13 +170,16 @@ public class AbilityLoader extends HnsScriptReloadListener {
                     if (ability.getId() == null) {
                         ability.setId(cleanId);
                     }
-                    registerAbility(ability);
+                    if (ability.getId() != null) {
+                        loaded.put(ability.getId(), ability);
+                    }
                 }
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("ABILITY_PARSE", rawId.toString(), "Ability parsing error: " + e.getMessage(), "Check ability script syntax.");
             }
         });
 
+        replaceMapContents(this.abilities, loaded);
         HackersAndSlashers.LOGGER.info("Loaded {} abilities from datapacks", this.abilities.size());
     }
 

@@ -1,0 +1,14 @@
+vfx_channel {
+    id = "hackersandslashers:fade_in_out"
+
+    channels {
+        alpha {
+            keyframes = [
+                { at = 0.0, value = 0.0, easing = "linear" },
+                { at = 0.5, value = 1.0, easing = "EASE_IN_OUT_SINE" },
+                { at = 1.0, value = 0.0, easing = "EASE_IN_OUT_SINE" }
+            ]
+        }
+    }
+}
+

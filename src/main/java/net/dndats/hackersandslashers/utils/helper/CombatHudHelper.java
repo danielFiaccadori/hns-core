@@ -248,7 +248,7 @@ public class CombatHudHelper {
 
         renderSlot(guiGraphics, hudX + 24, hudY - 3, 15, ABILITY_BG, ABILITY_RING, powerAttackIcon, 1.0f);
         renderSlot(guiGraphics, hudX + 42, hudY - 3, 15, ABILITY_BG, ABILITY_RING, blockIcon, 1.0f);
-        renderSlot(guiGraphics, hudX, hudY - 2, 21, ULTIMATE_BG, ULTIMATE_RING, ultIcon, 1.0f);
+        renderSlot(guiGraphics, hudX, hudY - 6, 21, ULTIMATE_BG, ULTIMATE_RING, ultIcon, 1.0f);
     }
 
     /**
