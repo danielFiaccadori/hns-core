@@ -17,6 +17,7 @@ import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
+import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AssetLoader;
@@ -105,6 +106,7 @@ public class HackersAndSlashers {
 
     @SubscribeEvent
     public void onAddReloadListeners(AddReloadListenerEvent event) {
+        event.addListener(ScriptLibraryLoader.INSTANCE);
         event.addListener(AnimatableChannelLoader.INSTANCE);
         event.addListener(CombatItemLoader.INSTANCE);
         event.addListener(MobBehaviorOverrideLoader.INSTANCE);

@@ -65,6 +65,7 @@ public class WeaponComboStep {
     public Float dashImpulseStrength;
     public Float jumpImpulseStrength;
     public Boolean isRootMotion = null;
+    public Boolean rootMotionFollowCamera = null;
     public static class MovespeedReductionData {
         public float preAttack = 0.0f;
         public float duringAttack = 0.0f;
@@ -93,6 +94,8 @@ public class WeaponComboStep {
     public MovespeedReductionData attackMovespeedReduction;
     public Boolean autoKickoff;
     public Float energyCost;
+    public String tag;
+    public Boolean respectCooldown;
     public Map<String, Map<String, JsonObject>> events = new HashMap<>();
     
     public WeaponComboStep onPowerAttack;
@@ -107,14 +110,20 @@ public class WeaponComboStep {
         } else if (obj.has("hit_type")) {
             step.hitType = HitType.fromString(obj.get("hit_type").getAsString());
         }
-        if (obj.has("attack_sound")) {
-            List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new ArrayList<>());
-            swingSounds.add(new SoundLayer(obj.get("attack_sound").getAsString(), 1.0f, 1.0f));
+        if (obj.has("attack_sound") && obj.get("attack_sound").isJsonPrimitive()) {
+            String swingSound = obj.get("attack_sound").getAsString();
+            if (swingSound != null && !swingSound.isBlank()) {
+                List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new ArrayList<>());
+                swingSounds.add(new SoundLayer(swingSound.trim(), 1.0f, 1.0f));
+            }
         }
-        
-        if (obj.has("impact_sound")) {
-            List<SoundLayer> impactSounds = step.sounds.computeIfAbsent("impact", k -> new ArrayList<>());
-            impactSounds.add(new SoundLayer(obj.get("impact_sound").getAsString(), 1.0f, 1.0f));
+
+        if (obj.has("impact_sound") && obj.get("impact_sound").isJsonPrimitive()) {
+            String impactSound = obj.get("impact_sound").getAsString();
+            if (impactSound != null && !impactSound.isBlank()) {
+                List<SoundLayer> impactSounds = step.sounds.computeIfAbsent("impact", k -> new ArrayList<>());
+                impactSounds.add(new SoundLayer(impactSound.trim(), 1.0f, 1.0f));
+            }
         }
 
         if (obj.has("sounds")) {
@@ -176,9 +185,20 @@ public class WeaponComboStep {
         } else if (obj.has("root_motion")) {
             step.isRootMotion = obj.get("root_motion").getAsBoolean();
         }
+        if (obj.has("rootMotionFollowCamera")) {
+            step.rootMotionFollowCamera = obj.get("rootMotionFollowCamera").getAsBoolean();
+        } else if (obj.has("root_motion_follow_camera")) {
+            step.rootMotionFollowCamera = obj.get("root_motion_follow_camera").getAsBoolean();
+        }
         if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = MovespeedReductionData.fromJson(obj.get("attackMovespeedReduction"));
         if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
         if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();
+        if (obj.has("tag") && obj.get("tag").isJsonPrimitive()) step.tag = obj.get("tag").getAsString();
+        if (obj.has("respectCooldown") && obj.get("respectCooldown").isJsonPrimitive()) {
+            step.respectCooldown = obj.get("respectCooldown").getAsBoolean();
+        } else if (obj.has("respect_cooldown") && obj.get("respect_cooldown").isJsonPrimitive()) {
+            step.respectCooldown = obj.get("respect_cooldown").getAsBoolean();
+        }
         
         if (obj.has("events")) {
             JsonObject eventsObj = obj.getAsJsonObject("events");

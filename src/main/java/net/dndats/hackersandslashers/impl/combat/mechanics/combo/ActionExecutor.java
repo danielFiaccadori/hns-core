@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerAutoAttack;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerClientScriptAction;
@@ -81,11 +82,35 @@ public class ActionExecutor {
             "spawnSingleParticle",
             "spawnVfxEntity",
             "attachPlayerVfx",
-            "playAnimation"
+            "playAnimation",
+            "cameraShake"
+    );
+
+    private static final Set<String> VISUAL_SAFE_ACTIONS = Set.of(
+            "playSound",
+            "spawnParticle",
+            "spawnParticleShape",
+            "spawnSingleParticle",
+            "spawnVfxEntity",
+            "attachPlayerVfx",
+            "applyEnvelopment",
+            "cameraShake",
+            "replaceCrosshair"
     );
 
     static {
         registerDefaults();
+    }
+
+    /**
+     * Returns whether an HnScript action is strictly audiovisual and safe inside
+     * {@code VISUAL_ONLY} scripts.
+     *
+     * @param actionName The script action identifier.
+     * @return {@code true} if the action does not mutate server combat gameplay.
+     */
+    public static boolean isVisualSafeAction(@Nullable String actionName) {
+        return actionName != null && VISUAL_SAFE_ACTIONS.contains(actionName);
     }
 
     /**
@@ -422,10 +447,11 @@ public class ActionExecutor {
             if (particleType instanceof ParticleOptions options) {
                 Entity targetSubject = resolveTargetSubject(context);
                 Entity anchor = targetSubject != null ? targetSubject : context.player();
-                if (anchor != null) {
-                    double x = anchor.getX();
-                    double y = anchor.getY() + anchor.getBbHeight() / 2.0;
-                    double z = anchor.getZ();
+                Vec3 explicitPos = parseVector3Param(params, "position");
+                if (anchor != null || explicitPos != null) {
+                    double x = explicitPos != null ? explicitPos.x : anchor.getX();
+                    double y = explicitPos != null ? explicitPos.y : anchor.getY() + anchor.getBbHeight() / 2.0;
+                    double z = explicitPos != null ? explicitPos.z : anchor.getZ();
                     int count = params.has("count") ? params.get("count").getAsInt() : 5;
                     double speed = params.has("speed") ? params.get("speed").getAsDouble() : 0.1;
 
@@ -456,34 +482,11 @@ public class ActionExecutor {
         });
 
         register("triggerAutoAttack", (context, params) -> {
-            Player player = resolvePlayerActor(context);
-            if (player == null) return;
+            executeCustomAttackOrTrigger(context, params, false);
+        });
 
-            int count = params.has("count") ? params.get("count").getAsInt() : 1;
-            boolean isPowerAttack = params.has("power") && params.get("power").getAsBoolean();
-            int comboIndex = params.has("index") ? params.get("index").getAsInt() : (params.has("comboIndex") ? params.get("comboIndex").getAsInt() : -1);
-
-            String customStepJson = "";
-            if (params.has("attack") || params.has("step") || params.has("hitType") || params.has("hit_type")) {
-                JsonObject stepObj = params.has("step") && params.get("step").isJsonObject()
-                        ? params.getAsJsonObject("step")
-                        : params;
-                customStepJson = stepObj.toString();
-            }
-
-            if (player instanceof ServerPlayer sp) {
-                PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerAutoAttack(count, isPowerAttack, comboIndex, customStepJson));
-            } else if (player.level().isClientSide()) {
-                ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
-                if (bridge == null) {
-                    return;
-                }
-                if (!customStepJson.isEmpty()) {
-                    bridge.triggerCustomAttackStep(player, JsonParser.parseString(customStepJson).getAsJsonObject());
-                    return;
-                }
-                bridge.triggerComboAutoAttack(player, count, isPowerAttack, comboIndex);
-            }
+        register("performAttack", (context, params) -> {
+            executeCustomAttackOrTrigger(context, params, true);
         });
 
         register("applyAttributeModifier", (context, params) -> {
@@ -617,9 +620,10 @@ public class ActionExecutor {
             if (!(particleType instanceof ParticleOptions options)) return;
 
             Entity anchor = resolveActorSubject(context);
-            if (anchor == null) return;
+            Vec3 explicitPos = parseVector3Param(params, "position");
+            if (anchor == null && explicitPos == null) return;
 
-            double ox = 0, oy = 0.5, oz = 0;
+            double ox = 0, oy = explicitPos != null ? 0.0 : 0.5, oz = 0;
             if (params.has("offset") && params.get("offset").isJsonArray()) {
                 JsonArray off = params.getAsJsonArray("offset");
                 if (off.size() >= 1) ox = off.get(0).getAsDouble();
@@ -638,15 +642,19 @@ public class ActionExecutor {
             double speed = params.has("speed") ? params.get("speed").getAsDouble() : 0.0;
             int count = params.has("count") ? params.get("count").getAsInt() : 1;
 
-            float yaw = params.has("yaw") ? params.get("yaw").getAsFloat() : anchor.getYRot();
+            float yaw = params.has("yaw") ? params.get("yaw").getAsFloat() : (anchor != null ? anchor.getYRot() : 0.0f);
             float yawRad = (float) Math.toRadians(-yaw);
 
             Vec3 localOffset = new Vec3(ox, oy, oz).yRot(yawRad);
             Vec3 localVel = new Vec3(vx, vy, vz).yRot(yawRad);
 
-            double px = anchor.getX() + localOffset.x;
-            double py = anchor.getY() + localOffset.y;
-            double pz = anchor.getZ() + localOffset.z;
+            double baseX = explicitPos != null ? explicitPos.x : anchor.getX();
+            double baseY = explicitPos != null ? explicitPos.y : anchor.getY();
+            double baseZ = explicitPos != null ? explicitPos.z : anchor.getZ();
+
+            double px = baseX + localOffset.x;
+            double py = baseY + localOffset.y;
+            double pz = baseZ + localOffset.z;
 
             if (params.has("snapToGround") && params.get("snapToGround").getAsBoolean()) {
                 py = findGroundY(context.level(), px, py, pz) + oy;
@@ -748,6 +756,45 @@ public class ActionExecutor {
                 FightStyleManager.clearRedirectedStyle(player);
             }
         });
+
+        register("cameraShake", (context, params) -> {
+            Entity anchor = resolveActorSubject(context);
+            if (anchor == null || anchor.level() == null) return;
+
+            int duration = params.has("duration") ? Math.max(1, params.get("duration").getAsInt()) : 10;
+            float intensity = params.has("intensity") ? params.get("intensity").getAsFloat() : 1.0f;
+            ActionAudience audience = params.has("audience") ? resolveAudience(params) : ActionAudience.SELF;
+
+            if (anchor.level().isClientSide()) {
+                ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
+                if (bridge != null) {
+                    bridge.playCameraShake(duration, intensity);
+                }
+                return;
+            }
+
+            S2C_PacketPlayCameraShake packet = new S2C_PacketPlayCameraShake(duration, intensity);
+            if (audience == ActionAudience.SELF) {
+                ServerPlayer self = resolveSelfRecipient(context, anchor);
+                if (self != null) {
+                    PacketDistributor.sendToPlayer(self, packet);
+                }
+            } else {
+                PacketDistributor.sendToPlayersTrackingEntityAndSelf(anchor, packet);
+            }
+        });
+    }
+
+    @Nullable
+    private static Vec3 parseVector3Param(JsonObject params, String key) {
+        if (params == null || !params.has(key) || !params.get(key).isJsonArray()) {
+            return null;
+        }
+        JsonArray arr = params.getAsJsonArray(key);
+        if (arr.size() < 3) {
+            return null;
+        }
+        return new Vec3(arr.get(0).getAsDouble(), arr.get(1).getAsDouble(), arr.get(2).getAsDouble());
     }
 
     /**
@@ -783,14 +830,18 @@ public class ActionExecutor {
         float pitch = params.has("pitch") ? params.get("pitch").getAsFloat() : 0.0f;
         float roll = params.has("roll") ? params.get("roll").getAsFloat() : 0.0f;
 
+        Vec3 explicitPos = parseVector3Param(params, "position");
         Vec3 localOffset = new Vec3(ox, oy, oz).yRot(yawRad);
-        double spawnX = anchor.getX() + localOffset.x;
-        double spawnY = anchor.getY() + localOffset.y;
-        double spawnZ = anchor.getZ() + localOffset.z;
+        double baseX = explicitPos != null ? explicitPos.x : anchor.getX();
+        double baseY = explicitPos != null ? explicitPos.y : anchor.getY();
+        double baseZ = explicitPos != null ? explicitPos.z : anchor.getZ();
+        double spawnX = baseX + localOffset.x;
+        double spawnY = baseY + localOffset.y;
+        double spawnZ = baseZ + localOffset.z;
 
         boolean snapToGround = params.has("snapToGround")
                 ? params.get("snapToGround").getAsBoolean()
-                : "ground".equalsIgnoreCase(orientation);
+                : (explicitPos == null && "ground".equalsIgnoreCase(orientation));
 
         if (snapToGround) {
             spawnY = findGroundY(anchor.level(), spawnX, spawnY, spawnZ);
@@ -977,6 +1028,51 @@ public class ActionExecutor {
             return Math.max(1, params.get("duration").getAsInt());
         }
         return 20;
+    }
+
+    private static void executeCustomAttackOrTrigger(CombatContext context, JsonObject params, boolean consumeInputOnSuccess) {
+        Player player = resolvePlayerActor(context);
+        if (player == null) {
+            return;
+        }
+
+        int count = params.has("count") ? params.get("count").getAsInt() : 1;
+        boolean isPowerAttack = params.has("power") && params.get("power").getAsBoolean();
+        int comboIndex = params.has("index") ? params.get("index").getAsInt()
+                : (params.has("comboIndex") ? params.get("comboIndex").getAsInt() : -1);
+
+        JsonObject stepObj = null;
+        if (params.has("attack") || params.has("step") || params.has("hitType") || params.has("hit_type")) {
+            JsonObject rawStep = params.has("step") && params.get("step").isJsonObject()
+                    ? params.getAsJsonObject("step")
+                    : params;
+            stepObj = rawStep.deepCopy();
+            if (consumeInputOnSuccess && !stepObj.has("respectCooldown") && !stepObj.has("respect_cooldown")) {
+                stepObj.addProperty("respectCooldown", true);
+            }
+        }
+
+        String customStepJson = stepObj != null ? stepObj.toString() : "";
+
+        if (player instanceof ServerPlayer sp) {
+            PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerAutoAttack(count, isPowerAttack, comboIndex, customStepJson));
+        } else if (player.level().isClientSide()) {
+            ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
+            if (bridge == null) {
+                return;
+            }
+            if (stepObj != null) {
+                boolean started = bridge.triggerCustomAttackStep(player, stepObj);
+                if (started && consumeInputOnSuccess) {
+                    CombatEventDispatcher.consumeCurrentAttackInput();
+                }
+                return;
+            }
+            bridge.triggerComboAutoAttack(player, count, isPowerAttack, comboIndex);
+            if (consumeInputOnSuccess) {
+                CombatEventDispatcher.consumeCurrentAttackInput();
+            }
+        }
     }
 
     /**

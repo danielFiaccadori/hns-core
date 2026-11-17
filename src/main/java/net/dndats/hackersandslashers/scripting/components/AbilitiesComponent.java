@@ -2,33 +2,88 @@ package net.dndats.hackersandslashers.scripting.components;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
- * Component attaching a collection of {@link ResourceLocation} ability IDs (passive or basic)
- * to any {@link ScriptableObject} such as runes, weapons, or fighting styles.
+ * Component attaching a collection of {@link ResourceLocation} ability entries (with optional
+ * {@code param var} overrides) to any {@link ScriptableObject} such as runes, weapons, or fighting styles.
  */
 public class AbilitiesComponent implements ScriptComponent {
 
+    /**
+     * Represents a single attached ability along with per-instance parameter overrides.
+     */
+    public record AbilityEntry(ResourceLocation abilityId, Map<String, Object> parameters) {
+        public AbilityEntry {
+            parameters = parameters != null && !parameters.isEmpty()
+                    ? Collections.unmodifiableMap(new LinkedHashMap<>(parameters))
+                    : Collections.emptyMap();
+        }
+    }
+
+    private final List<AbilityEntry> entries;
     private final List<ResourceLocation> abilityIds;
 
     public AbilitiesComponent(Collection<ResourceLocation> abilityIds) {
-        Set<ResourceLocation> deduplicated = new LinkedHashSet<>();
-        if (abilityIds != null) {
-            for (ResourceLocation id : abilityIds) {
-                if (id != null) {
-                    deduplicated.add(id);
+        this(buildPlainEntries(abilityIds), true);
+    }
+
+    private AbilitiesComponent(List<AbilityEntry> rawEntries, boolean deduplicate) {
+        Map<ResourceLocation, AbilityEntry> ordered = new LinkedHashMap<>();
+        if (rawEntries != null) {
+            for (AbilityEntry entry : rawEntries) {
+                if (entry == null || entry.abilityId() == null) {
+                    continue;
+                }
+                if (!deduplicate) {
+                    ordered.put(entry.abilityId(), entry);
+                } else {
+                    ordered.merge(entry.abilityId(), entry, AbilitiesComponent::mergeEntries);
                 }
             }
         }
-        this.abilityIds = Collections.unmodifiableList(new ArrayList<>(deduplicated));
+        this.entries = Collections.unmodifiableList(new ArrayList<>(ordered.values()));
+        List<ResourceLocation> ids = new ArrayList<>(this.entries.size());
+        for (AbilityEntry entry : this.entries) {
+            ids.add(entry.abilityId());
+        }
+        this.abilityIds = Collections.unmodifiableList(ids);
+    }
+
+    public static AbilitiesComponent ofEntries(Collection<AbilityEntry> entries) {
+        return new AbilitiesComponent(entries != null ? new ArrayList<>(entries) : List.of(), true);
+    }
+
+    private static List<AbilityEntry> buildPlainEntries(@Nullable Collection<ResourceLocation> abilityIds) {
+        if (abilityIds == null || abilityIds.isEmpty()) {
+            return List.of();
+        }
+        List<AbilityEntry> list = new ArrayList<>(abilityIds.size());
+        for (ResourceLocation id : abilityIds) {
+            if (id != null) {
+                list.add(new AbilityEntry(id, Collections.emptyMap()));
+            }
+        }
+        return list;
+    }
+
+    private static AbilityEntry mergeEntries(AbilityEntry base, AbilityEntry override) {
+        if (override.parameters().isEmpty() && base.parameters().isEmpty()) {
+            return override;
+        }
+        Map<String, Object> mergedParams = new LinkedHashMap<>(base.parameters());
+        mergedParams.putAll(override.parameters());
+        return new AbilityEntry(override.abilityId(), mergedParams);
     }
 
     @Override
@@ -46,53 +101,116 @@ public class AbilitiesComponent implements ScriptComponent {
     }
 
     /**
-     * Serializes the attached ability identifiers into a {@link JsonArray} for network sync.
+     * Returns the immutable ordered list of attached ability entries including any parameter overrides.
      *
-     * @return JSON array containing string representations of each ability ID.
+     * @return List of {@link AbilityEntry} items.
+     */
+    public List<AbilityEntry> getEntries() {
+        return this.entries;
+    }
+
+    /**
+     * Merges abilities from a fallback parent (e.g. a {@code FightStyle}) underneath this component's
+     * entries, overriding parameters whenever the same ability ID appears in both.
+     *
+     * @param fallback Fallback parent abilities component.
+     * @return Combined {@link AbilitiesComponent}.
+     */
+    public AbilitiesComponent mergeWith(@Nullable AbilitiesComponent fallback) {
+        if (fallback == null || fallback.entries.isEmpty()) {
+            return this;
+        }
+        List<AbilityEntry> combined = new ArrayList<>(fallback.entries.size() + this.entries.size());
+        combined.addAll(fallback.entries);
+        combined.addAll(this.entries);
+        return new AbilitiesComponent(combined, true);
+    }
+
+    /**
+     * Serializes the attached ability entries into a {@link JsonArray} for network sync.
+     * Plain abilities serialize as strings; parameterized abilities serialize as JSON objects with {@code id}.
+     *
+     * @return JSON array containing string IDs or configured parameter objects.
      */
     public JsonArray toJsonArray() {
         JsonArray array = new JsonArray();
-        for (ResourceLocation id : this.abilityIds) {
-            array.add(id.toString());
+        for (AbilityEntry entry : this.entries) {
+            if (entry.parameters().isEmpty()) {
+                array.add(entry.abilityId().toString());
+            } else {
+                JsonObject obj = new JsonObject();
+                obj.addProperty("id", entry.abilityId().toString());
+                for (Map.Entry<String, Object> param : entry.parameters().entrySet()) {
+                    obj.add(param.getKey(), HnsParserHelper.javaObjectToJsonElement(param.getValue()));
+                }
+                array.add(obj);
+            }
         }
         return array;
     }
 
     /**
-     * Parses an {@link AbilitiesComponent} from a JSON array of ability IDs or a single string ID.
+     * Parses an {@link AbilitiesComponent} from a JSON array of string IDs and/or
+     * parameterized entry objects ({@code "id" { param = value }}), or a single entry.
      *
      * @param element The JSON element representing attached abilities.
-     * @return Populated {@link AbilitiesComponent}, or null if no valid IDs were present.
+     * @return Populated {@link AbilitiesComponent}, or null if no valid entries were present.
      */
     public static AbilitiesComponent fromJson(JsonElement element) {
         if (element == null || element.isJsonNull()) {
             return null;
         }
 
-        List<ResourceLocation> parsedIds = new ArrayList<>();
+        List<AbilityEntry> parsedEntries = new ArrayList<>();
         if (element.isJsonArray()) {
             JsonArray arr = element.getAsJsonArray();
             for (JsonElement item : arr) {
-                addIfValidId(item, parsedIds);
+                addIfValidEntry(item, parsedEntries);
             }
-        } else if (element.isJsonPrimitive()) {
-            addIfValidId(element, parsedIds);
+        } else {
+            addIfValidEntry(element, parsedEntries);
         }
 
-        return parsedIds.isEmpty() ? null : new AbilitiesComponent(parsedIds);
+        return parsedEntries.isEmpty() ? null : new AbilitiesComponent(parsedEntries, true);
     }
 
-    private static void addIfValidId(JsonElement item, List<ResourceLocation> accumulator) {
-        if (item == null || !item.isJsonPrimitive()) {
+    private static void addIfValidEntry(JsonElement item, List<AbilityEntry> accumulator) {
+        if (item == null || item.isJsonNull()) {
             return;
         }
-        String raw = item.getAsString();
+        if (item.isJsonPrimitive()) {
+            String raw = item.getAsString();
+            ResourceLocation id = parseAbilityId(raw);
+            if (id != null) {
+                accumulator.add(new AbilityEntry(id, Collections.emptyMap()));
+            }
+            return;
+        }
+        if (item.isJsonObject()) {
+            JsonObject obj = item.getAsJsonObject();
+            if (!obj.has("id") || !obj.get("id").isJsonPrimitive()) {
+                return;
+            }
+            ResourceLocation id = parseAbilityId(obj.get("id").getAsString());
+            if (id == null) {
+                return;
+            }
+            Map<String, Object> params = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                if ("id".equals(entry.getKey())) {
+                    continue;
+                }
+                params.put(entry.getKey(), HnsParserHelper.jsonElementToJavaObject(entry.getValue()));
+            }
+            accumulator.add(new AbilityEntry(id, params));
+        }
+    }
+
+    @Nullable
+    private static ResourceLocation parseAbilityId(@Nullable String raw) {
         if (raw == null || raw.isBlank()) {
-            return;
+            return null;
         }
-        ResourceLocation id = ResourceLocation.tryParse(raw.trim());
-        if (id != null) {
-            accumulator.add(id);
-        }
+        return ResourceLocation.tryParse(raw.trim());
     }
 }

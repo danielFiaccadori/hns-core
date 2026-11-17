@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +42,11 @@ public class MobModifiersOverride extends ScriptableObject {
     public Map<String, String> stances = new HashMap<>();
 
     public List<String> modifiers = new ArrayList<>();
+
+    @Override
+    public ScriptEventCapability getEventCapability() {
+        return ScriptEventCapability.NONE;
+    }
 
     public static class CombatConfig {
         public Float attackRange = null;

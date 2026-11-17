@@ -4,21 +4,27 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
 import net.dndats.hackersandslashers.scripting.events.EventDomain;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
+import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -27,10 +33,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +50,62 @@ import java.util.Set;
  * Executes both legacy JSON action configurations and compiled procedural ScriptEventBlocks.
  */
 public class CombatEventDispatcher {
+
+    private static final ThreadLocal<Boolean> CONSUMED_INPUT = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /**
+     * Marks the active {@code onAttackInput} dispatch cycle as consumed so subsequent input handlers
+     * and the fallback basic combo do not also trigger.
+     */
+    public static void consumeCurrentAttackInput() {
+        CONSUMED_INPUT.set(Boolean.TRUE);
+    }
+
+    public static boolean isCurrentInputConsumed() {
+        return Boolean.TRUE.equals(CONSUMED_INPUT.get());
+    }
+
+    /**
+     * Dispatches an {@code Attack.INPUT} ({@code onAttackInput}) event across the player's equipped
+     * main-hand weapon, fighting style, attached abilities, socketed runes, and (when unconsumed) off-hand item.
+     *
+     * @param player        The acting player.
+     * @param mainWeapon    Main-hand weapon stack.
+     * @param offhandWeapon Off-hand weapon/shield stack (may be empty).
+     * @param inputParams   Client-synced input parameters ({@code isJumping}, {@code isMounted}, etc.).
+     * @return {@code true} if a listener handled and consumed the attack input.
+     */
+    public static boolean dispatchAttackInput(
+            Player player,
+            ItemStack mainWeapon,
+            ItemStack offhandWeapon,
+            Map<String, Object> inputParams
+    ) {
+        if (player == null) {
+            return false;
+        }
+        boolean previousState = isCurrentInputConsumed();
+        CONSUMED_INPUT.set(Boolean.FALSE);
+        try {
+            ItemStack activeMain = resolveActiveWeapon(player, mainWeapon);
+            Map<String, Object> mergedParams = buildEventParameters(player, null, null, inputParams);
+            CombatContext mainCtx = new CombatContext(player, null, null, activeMain, null, mergedParams);
+
+            dispatchForWeaponAndRunes(player, null, activeMain, null, CombatEventRegistry.ATTACK, EventPhase.INPUT, mainCtx, true);
+
+            if (!isCurrentInputConsumed()
+                    && offhandWeapon != null
+                    && !offhandWeapon.isEmpty()
+                    && !Boolean.TRUE.equals(inputParams.get("isMounted"))) {
+                CombatContext offCtx = new CombatContext(player, null, null, offhandWeapon, null, mergedParams);
+                dispatchWeaponSourcesOnly(player, null, offhandWeapon, null, CombatEventRegistry.ATTACK, EventPhase.INPUT, offCtx, true);
+            }
+
+            return isCurrentInputConsumed();
+        } finally {
+            CONSUMED_INPUT.set(previousState);
+        }
+    }
 
     /**
      * Dispatches a combat event across the weapon step actions and attached rune actions.
@@ -91,6 +155,84 @@ public class CombatEventDispatcher {
     }
 
     /**
+     * Dispatches a unified blade/weapon impact event ({@code CombatEventRegistry.IMPACT} / {@code onImpact})
+     * across the player's equipped combat items, fighting style, attached abilities, active ultimate,
+     * socketed runes, and the active weapon trail resolved for the strike.
+     *
+     * @param player          The acting player.
+     * @param target          The struck entity when {@code impactType == "entity"}, or {@code null} for terrain.
+     * @param weapon          The striking weapon stack.
+     * @param step            The active combo step (may be null).
+     * @param trailOverrideId Optional explicit trail resource ID from the active swing/override.
+     * @param impactParams    Typed {@code event.*} impact parameters ({@code impactType}, {@code hitPos}, {@code tipPos}, etc.).
+     */
+    public static void dispatchImpact(
+            Player player,
+            @Nullable Entity target,
+            ItemStack weapon,
+            @Nullable WeaponComboStep step,
+            @Nullable ResourceLocation trailOverrideId,
+            Map<String, Object> impactParams
+    ) {
+        if (player == null) {
+            return;
+        }
+        ItemStack activeWeapon = resolveActiveWeapon(player, weapon);
+        Map<String, Object> mergedParams = buildEventParameters(player, target, step, impactParams);
+        CombatContext context = new CombatContext(player, target, null, activeWeapon, step, mergedParams);
+
+        dispatch(player, target, activeWeapon, step, CombatEventRegistry.IMPACT, EventPhase.INSTANT, impactParams);
+
+        ResourceLocation effectiveTrailId = resolveEffectiveTrailId(player, activeWeapon, step, trailOverrideId);
+        if (effectiveTrailId != null) {
+            TrailDefinition trail = TrailDefinitionLoader.INSTANCE.getTrail(effectiveTrailId);
+            if (trail != null) {
+                dispatchSingleScriptableOwner(
+                        player,
+                        target,
+                        activeWeapon,
+                        context,
+                        "trail_" + effectiveTrailId,
+                        trail,
+                        null,
+                        CombatEventRegistry.IMPACT,
+                        EventPhase.INSTANT,
+                        false
+                );
+            }
+        }
+    }
+
+    @Nullable
+    private static ResourceLocation resolveEffectiveTrailId(
+            Player player,
+            ItemStack weapon,
+            @Nullable WeaponComboStep step,
+            @Nullable ResourceLocation trailOverrideId
+    ) {
+        if (trailOverrideId != null) {
+            return trailOverrideId;
+        }
+        if (step != null && step.trailParticle != null && step.trailParticle.base_trail != null) {
+            return step.trailParticle.base_trail;
+        }
+        if (weapon != null && !weapon.isEmpty()) {
+            CombatItem weaponItem = ItemHelper.resolveScriptStats(weapon, player);
+            if (weaponItem != null) {
+                if (weaponItem.spinTrail != null && weaponItem.spinTrail.base_trail != null) {
+                    return weaponItem.spinTrail.base_trail;
+                }
+                if (weaponItem.handling != null
+                        && weaponItem.handling.trailParticle != null
+                        && weaponItem.handling.trailParticle.base_trail != null) {
+                    return weaponItem.handling.trailParticle.base_trail;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * Dispatches a lifecycle combat event on a standalone ScriptableObject (such as an Ability or UltimateAbility).
      */
     public static void dispatchScriptableObject(
@@ -118,7 +260,7 @@ public class CombatEventDispatcher {
             EventPhase phase,
             Map<String, Object> eventParams
     ) {
-        if (object == null || domain == null || phase == null) {
+        if (object == null || domain == null || phase == null || !object.getEventCapability().allowsDomain(domain)) {
             return;
         }
 
@@ -166,58 +308,149 @@ public class CombatEventDispatcher {
             EventPhase phase,
             CombatContext context
     ) {
-        if (player != null) {
-            for (ResolvedWeaponSource weaponSource : resolveEquippedWeaponObjects(player, weapon)) {
-                ScriptableObject owner = weaponSource.object();
-                if (owner.hasEventBlocks()) {
-                    executeMatchingBlocks(
-                            player,
-                            target,
-                            weapon,
-                            context,
-                            weaponSource.sourceKey(),
-                            owner.getEventBlocks(),
-                            owner.getStaticVariables(),
-                            owner.getInitialLocalVariables(),
-                            owner.getPersistentVariables().keySet(),
-                            domain,
-                            phase
-                    );
-                }
-                dispatchAttachedAbilities(player, target, weapon, context, weaponSource.sourceKey(), owner, domain, phase);
-            }
+        dispatchForWeaponAndRunes(player, target, weapon, step, domain, phase, context, false);
+    }
 
-            PlayerRuneData data = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
-            if (data != null) {
-                List<ItemStack> runes = data.getAllRunes();
-                for (int i = 0; i < runes.size(); i++) {
-                    ItemStack runeStack = runes.get(i);
-                    if (!runeStack.isEmpty()) {
-                        RuneDefinition rune = RuneManager.getRuneDefinition(runeStack);
-                        if (rune != null) {
-                            String runeId = (rune.id() != null) ? rune.id().toString() : "unknown";
-                            String baseSourceKey = "rune_slot_" + i + "_" + runeId;
-                            if (rune.hasEventBlocks()) {
-                                executeMatchingBlocks(
-                                        player,
-                                        target,
-                                        weapon,
-                                        context,
-                                        baseSourceKey,
-                                        rune.eventBlocks(),
-                                        rune.staticVariables(),
-                                        rune.initialLocalVariables(),
-                                        rune.persistentVariables().keySet(),
-                                        domain,
-                                        phase
-                                );
-                            }
-                            dispatchAttachedAbilities(player, target, weapon, context, baseSourceKey, rune, domain, phase);
+    private static void dispatchForWeaponAndRunes(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            WeaponComboStep step,
+            EventDomain domain,
+            EventPhase phase,
+            CombatContext context,
+            boolean stopOnConsumed
+    ) {
+        if (player == null) {
+            return;
+        }
+
+        dispatchWeaponSourcesOnly(player, target, weapon, step, domain, phase, context, stopOnConsumed);
+        if (stopOnConsumed && isCurrentInputConsumed()) {
+            return;
+        }
+
+        UltimateAbility activeUltimate = UltimateManager.getActiveUltimate(player);
+        if (activeUltimate != null) {
+            dispatchSingleScriptableOwner(
+                    player,
+                    target,
+                    weapon,
+                    context,
+                    "ultimate_" + activeUltimate.getId(),
+                    activeUltimate,
+                    null,
+                    domain,
+                    phase,
+                    stopOnConsumed
+            );
+            if (stopOnConsumed && isCurrentInputConsumed()) {
+                return;
+            }
+        }
+
+        PlayerRuneData data = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
+        if (data != null) {
+            List<ItemStack> runes = data.getAllRunes();
+            for (int i = 0; i < runes.size(); i++) {
+                if (stopOnConsumed && isCurrentInputConsumed()) {
+                    return;
+                }
+                ItemStack runeStack = runes.get(i);
+                if (!runeStack.isEmpty()) {
+                    RuneDefinition rune = RuneManager.getRuneDefinition(runeStack);
+                    if (rune != null) {
+                        String runeId = (rune.id() != null) ? rune.id().toString() : "unknown";
+                        String baseSourceKey = "rune_slot_" + i + "_" + runeId;
+                        if (rune.hasEventBlocks() && rune.getEventCapability().allowsDomain(domain)) {
+                            executeMatchingBlocks(
+                                    player,
+                                    target,
+                                    weapon,
+                                    context,
+                                    baseSourceKey,
+                                    rune.eventBlocks(),
+                                    rune.staticVariables(),
+                                    rune.initialLocalVariables(),
+                                    rune.persistentVariables().keySet(),
+                                    domain,
+                                    phase
+                            );
                         }
+                        if (stopOnConsumed && isCurrentInputConsumed()) {
+                            return;
+                        }
+                        dispatchAttachedAbilities(player, target, weapon, context, baseSourceKey, rune, null, domain, phase, stopOnConsumed);
                     }
                 }
             }
         }
+    }
+
+    private static void dispatchWeaponSourcesOnly(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            WeaponComboStep step,
+            EventDomain domain,
+            EventPhase phase,
+            CombatContext context,
+            boolean stopOnConsumed
+    ) {
+        Set<ResourceLocation> dispatchedAbilityIds = new HashSet<>();
+        for (ResolvedWeaponSource weaponSource : resolveEquippedWeaponObjects(player, weapon)) {
+            if (stopOnConsumed && isCurrentInputConsumed()) {
+                return;
+            }
+            dispatchSingleScriptableOwner(
+                    player,
+                    target,
+                    weapon,
+                    context,
+                    weaponSource.sourceKey(),
+                    weaponSource.object(),
+                    dispatchedAbilityIds,
+                    domain,
+                    phase,
+                    stopOnConsumed
+            );
+        }
+    }
+
+    private static void dispatchSingleScriptableOwner(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            CombatContext context,
+            String sourceKey,
+            ScriptableObject owner,
+            @Nullable Set<ResourceLocation> dispatchedAbilityIds,
+            EventDomain domain,
+            EventPhase phase,
+            boolean stopOnConsumed
+    ) {
+        if (owner == null || !owner.getEventCapability().allowsDomain(domain)) {
+            return;
+        }
+        if (owner.hasEventBlocks()) {
+            executeMatchingBlocks(
+                    player,
+                    target,
+                    weapon,
+                    context,
+                    sourceKey,
+                    owner.getEventBlocks(),
+                    owner.getStaticVariables(),
+                    owner.getInitialLocalVariables(),
+                    owner.getPersistentVariables().keySet(),
+                    domain,
+                    phase
+            );
+        }
+        if (stopOnConsumed && isCurrentInputConsumed()) {
+            return;
+        }
+        dispatchAttachedAbilities(player, target, weapon, context, sourceKey, owner, dispatchedAbilityIds, domain, phase, stopOnConsumed);
     }
 
     /**
@@ -230,13 +463,23 @@ public class CombatEventDispatcher {
             CombatContext context,
             String baseSourceKey,
             ScriptableObject owner,
+            @Nullable Set<ResourceLocation> dispatchedAbilityIds,
             EventDomain domain,
-            EventPhase phase
+            EventPhase phase,
+            boolean stopOnConsumed
     ) {
-        for (ResourceLocation abilityId : owner.getAttachedAbilityIds()) {
+        for (AbilitiesComponent.AbilityEntry entry : owner.getAttachedAbilityEntries()) {
+            if (stopOnConsumed && isCurrentInputConsumed()) {
+                return;
+            }
+            ResourceLocation abilityId = entry.abilityId();
+            if (dispatchedAbilityIds != null && !dispatchedAbilityIds.add(abilityId)) {
+                continue;
+            }
             Ability ability = AbilityLoader.INSTANCE.getAbility(abilityId);
             if (ability != null && ability.hasEventBlocks()) {
                 String abilitySourceKey = baseSourceKey + ":" + abilityId;
+                Map<String, Object> effectiveStatics = buildAbilityInstanceStatics(ability, entry);
                 executeMatchingBlocks(
                         player,
                         target,
@@ -244,7 +487,7 @@ public class CombatEventDispatcher {
                         context,
                         abilitySourceKey,
                         ability.getEventBlocks(),
-                        ability.getStaticVariables(),
+                        effectiveStatics,
                         ability.getInitialLocalVariables(),
                         ability.getPersistentVariables().keySet(),
                         domain,
@@ -252,6 +495,21 @@ public class CombatEventDispatcher {
                 );
             }
         }
+    }
+
+    private static Map<String, Object> buildAbilityInstanceStatics(
+            Ability ability,
+            AbilitiesComponent.AbilityEntry entry
+    ) {
+        Map<String, Object> statics = new HashMap<>(ability.getStaticVariables());
+        Map<String, Object> declaredParams = ability.getDeclaredParameters();
+        if (declaredParams != null && !declaredParams.isEmpty()) {
+            statics.putAll(declaredParams);
+        }
+        if (entry != null && entry.parameters() != null && !entry.parameters().isEmpty()) {
+            statics.putAll(entry.parameters());
+        }
+        return statics;
     }
 
     /**

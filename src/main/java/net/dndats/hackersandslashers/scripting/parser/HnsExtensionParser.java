@@ -8,14 +8,19 @@ import com.google.gson.JsonPrimitive;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression;
+import net.dndats.hackersandslashers.scripting.ast.ScriptLibraryFunction;
+import net.dndats.hackersandslashers.scripting.ast.ScriptParameter;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
+import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
+import org.jetbrains.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -61,6 +66,7 @@ public final class HnsExtensionParser {
     private static final Set<String> BASIC_ABILITY_TYPES = Set.of("basic_ability", "basic_abilities", "ability", "abilities");
     private static final Set<String> PASSIVE_ABILITY_TYPES = Set.of("passive_ability", "passive_abilities", "passive");
     private static final Set<String> ANIMATABLE_CHANNEL_TYPES = Set.of("animatablechannel", "animatable_channel", "vfx_channel", "vfx_channels", "channel_profile");
+    private static final Set<String> LIBRARY_TYPES = Set.of("library", "libraries", "script_library", "script_libraries", "utils");
     private static final Pattern INTERPOLATION_PATTERN = Pattern.compile("\\$\\{([^}]+)\\}");
 
     private final String input;
@@ -73,6 +79,10 @@ public final class HnsExtensionParser {
     private final Map<String, Object> initialLocalVariables = new HashMap<>();
     private final Map<String, Object> persistentVariables = new HashMap<>();
     private final Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
+    private final Map<String, ScriptLibraryFunction> libraryFunctions = new LinkedHashMap<>();
+    private final Map<String, Object> abilityParameters = new LinkedHashMap<>();
+    private String currentRootType = null;
+    private boolean insideAbilitySetup = false;
     private boolean inRawJson = false;
     private int objectDepth = 0;
 
@@ -103,6 +113,7 @@ public final class HnsExtensionParser {
         if (BASIC_ABILITY_TYPES.contains(normalized)) return "basic_ability";
         if (PASSIVE_ABILITY_TYPES.contains(normalized)) return "passive_ability";
         if (ANIMATABLE_CHANNEL_TYPES.contains(normalized)) return "animatable_channel";
+        if (LIBRARY_TYPES.contains(normalized)) return "library";
         return null;
     }
 
@@ -181,8 +192,8 @@ public final class HnsExtensionParser {
                 advance(3);
                 parseVariableInto(this.staticVariables);
                 continue;
-            } else if (isKeyword("local") || isKeyword("persistent")) {
-                throw error("Cannot declare 'local var' or 'persistent var' in file root scope. Only 'static var' or 'var' are allowed outside root objects.");
+            } else if (isKeyword("local") || isKeyword("persistent") || isKeyword("param")) {
+                throw error("Cannot declare 'local var', 'persistent var', or 'param var' in file root scope. Only 'static var' or 'var' are allowed outside root objects.");
             }
 
             // If not a var statement and we already have a root object, disallow multiple declarations
@@ -197,7 +208,7 @@ public final class HnsExtensionParser {
             String canonicalType = canonicalizeRootType(rawType);
 
             if (canonicalType == null) {
-                throw new HnsParseException("Unknown root object type '" + rawType + "'. Supported types: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail, ultimate, basic_ability, passive_ability, animatableChannel.", declLine, declCol);
+                throw new HnsParseException("Unknown root object type '" + rawType + "'. Supported types: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail, ultimate, basic_ability, passive_ability, animatableChannel, library.", declLine, declCol);
             }
 
             skipWhitespaceAndComments(false);
@@ -210,6 +221,7 @@ public final class HnsExtensionParser {
                 throw error("Expected '{' block following root object declaration '" + rawType + "', but found '" + (pos < length ? peek() : "EOF") + "'");
             }
 
+            this.currentRootType = canonicalType;
             declaredRootObject = readObjectBlock();
             declaredRootType = canonicalType;
 
@@ -221,7 +233,7 @@ public final class HnsExtensionParser {
         }
 
         if (declaredRootObject == null) {
-            throw new HnsParseException("No scriptable root object block declared in script (expected one of: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail, ultimate, basic_ability, passive_ability, animatableChannel)", 1, 1);
+            throw new HnsParseException("No scriptable root object block declared in script (expected one of: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail, ultimate, basic_ability, passive_ability, animatableChannel, library)", 1, 1);
         }
 
         return new ParsedHnsScript(
@@ -231,8 +243,16 @@ public final class HnsExtensionParser {
                 this.staticVariables,
                 this.initialLocalVariables,
                 this.persistentVariables,
-                this.eventBlocks
+                this.eventBlocks,
+                this.libraryFunctions,
+                this.abilityParameters
         );
+    }
+
+    private static boolean isAbilityRootType(@Nullable String canonicalType) {
+        return "passive_ability".equals(canonicalType)
+                || "basic_ability".equals(canonicalType)
+                || "ultimate".equals(canonicalType);
     }
 
     private JsonObject readObjectBlock() throws HnsParseException {
@@ -296,11 +316,45 @@ public final class HnsExtensionParser {
                     parseVariableInto(this.initialLocalVariables);
                     continue;
                 }
+                if (isKeyword("param")) {
+                    if (!this.insideAbilitySetup) {
+                        throw error("'param var' outside library actions is only allowed inside an ability 'setup' block");
+                    }
+                    advance(5);
+                    skipWhitespaceAndComments(false);
+                    if (!isKeyword("var")) {
+                        throw error("Expected 'var' after 'param'");
+                    }
+                    advance(3);
+                    parseAbilityParamInto();
+                    continue;
+                }
+                if (!this.inRawJson && this.objectDepth == 1 && "library".equals(this.currentRootType)) {
+                    if (isKeyword("action")) {
+                        advance(6);
+                        parseLibraryActionInto(obj);
+                        continue;
+                    }
+                    if (isKeyword("function")) {
+                        advance(8);
+                        parseLibraryActionInto(obj);
+                        continue;
+                    }
+                    if (isKeyword("func")) {
+                        advance(4);
+                        parseLibraryActionInto(obj);
+                        continue;
+                    }
+                }
 
                 ParsedKey key = readKey();
                 skipWhitespaceAndComments(false);
 
                 if (!this.inRawJson && key.name().equalsIgnoreCase("events")) {
+                    ScriptEventCapability rootCapability = ScriptEventCapability.forRootType(this.currentRootType);
+                    if (this.objectDepth == 1 && !rootCapability.supportsEvents()) {
+                        throw error("'events' blocks are not allowed inside '" + this.currentRootType + "' definitions");
+                    }
                     skipWhitespaceAndComments(false);
                     if (pos < length && (peek() == '=' || peek() == ':')) {
                         advance();
@@ -312,7 +366,8 @@ public final class HnsExtensionParser {
                     // Only register top-level script events onto the root ScriptableObject;
                     // nested combo step / power-attack events remain scoped to their step JSON.
                     boolean registerRootBlocks = (this.objectDepth == 1);
-                    JsonObject eventsObj = parseEventsBlock(registerRootBlocks);
+                    ScriptEventCapability blockCapability = this.objectDepth == 1 ? rootCapability : ScriptEventCapability.COMBAT_AND_VISUAL;
+                    JsonObject eventsObj = parseEventsBlock(registerRootBlocks, blockCapability);
                     obj.add("events", eventsObj);
                     continue;
                 }
@@ -328,7 +383,19 @@ public final class HnsExtensionParser {
                     skipWhitespaceAndComments(false);
                     value = readValue();
                 } else if (next == '{') {
-                    value = readObjectBlock();
+                    boolean enteringAbilitySetup = !this.inRawJson
+                            && this.objectDepth == 1
+                            && isAbilityRootType(this.currentRootType)
+                            && "setup".equalsIgnoreCase(key.name());
+                    boolean previousAbilitySetup = this.insideAbilitySetup;
+                    if (enteringAbilitySetup) {
+                        this.insideAbilitySetup = true;
+                    }
+                    try {
+                        value = readObjectBlock();
+                    } finally {
+                        this.insideAbilitySetup = previousAbilitySetup;
+                    }
                 } else if (next == '[') {
                     value = readArrayBlock();
                 } else {
@@ -378,7 +445,73 @@ public final class HnsExtensionParser {
         }
     }
 
-    private JsonObject parseEventsBlock(boolean registerRootBlocks) throws HnsParseException {
+    private void parseAbilityParamInto() throws HnsParseException {
+        skipWhitespaceAndComments(false);
+        ParsedKey paramKey = readKey();
+        String paramName = paramKey.name();
+        if ("id".equals(paramName) || "event".equals(paramName) || paramName.startsWith("event.")) {
+            throw error("Reserved identifier '" + paramName + "' cannot be declared as 'param var'");
+        }
+        if (paramName.contains(".") || paramName.contains(":")) {
+            throw error("Ability parameter name '" + paramName + "' cannot contain '.' or ':'");
+        }
+        if (this.abilityParameters.containsKey(paramName)) {
+            throw error("Duplicate ability parameter '" + paramName + "'");
+        }
+
+        skipWhitespaceAndComments(false);
+        Object defaultValue = null;
+        if (pos < length && (peek() == '=' || peek() == ':')) {
+            advance(); // consume '=' or ':'
+            skipWhitespaceAndComments(false);
+            JsonElement defaultElement = readValue();
+            defaultValue = HnsParserHelper.jsonElementToJavaObject(defaultElement);
+            skipWhitespaceAndComments(false);
+        }
+        if (pos < length && (peek() == ';' || peek() == ',')) {
+            advance();
+        }
+        this.abilityParameters.put(paramName, defaultValue);
+    }
+
+    private void parseLibraryActionInto(JsonObject libraryObj) throws HnsParseException {
+        skipWhitespaceAndComments(false);
+        ParsedKey fnKey = readKey();
+        String fnName = fnKey.name();
+        if (fnName.contains(".") || fnName.contains(":")) {
+            throw error("Library action name '" + fnName + "' cannot contain '.' or ':'");
+        }
+
+        skipWhitespaceAndComments(false);
+        if (pos < length && (peek() == '=' || peek() == ':')) {
+            advance(); // consume optional '=' or ':'
+            skipWhitespaceAndComments(false);
+        }
+
+        String bodyContent = extractBalancedBracesContent();
+        ScriptLibraryFunction fn = ScriptStatementParser.parseLibraryFunction(fnName, bodyContent);
+        if (this.libraryFunctions.containsKey(fnName)) {
+            throw error("Duplicate library action '" + fnName + "'");
+        }
+        this.libraryFunctions.put(fnName, fn);
+
+        JsonObject fnMeta = libraryObj.has("actions") && libraryObj.get("actions").isJsonObject()
+                ? libraryObj.getAsJsonObject("actions")
+                : new JsonObject();
+        JsonArray paramNames = new JsonArray();
+        for (ScriptParameter param : fn.getParameters()) {
+            paramNames.add(param.name());
+        }
+        fnMeta.add(fnName, paramNames);
+        libraryObj.add("actions", fnMeta);
+
+        skipWhitespaceAndComments(false);
+        if (pos < length && (peek() == ';' || peek() == ',')) {
+            advance();
+        }
+    }
+
+    private JsonObject parseEventsBlock(boolean registerRootBlocks, ScriptEventCapability capability) throws HnsParseException {
         int openLine = line;
         int openCol = col;
         advance(); // consume '{'
@@ -407,7 +540,11 @@ public final class HnsExtensionParser {
 
             String blockContent = extractBalancedBracesContent();
             CombatEventTrigger eventTrigger = CombatEventParser.parse(eventKey.name());
-            ScriptEventBlock scriptBlock = ScriptStatementParser.parseEventBlock(blockContent, eventTrigger);
+            if (capability == ScriptEventCapability.VISUAL_ONLY
+                    && (eventTrigger == null || !capability.allowsDomain(eventTrigger.domain()))) {
+                throw error("Event '" + eventKey.name() + "' is not allowed inside visual-only '" + this.currentRootType + "' definitions");
+            }
+            ScriptEventBlock scriptBlock = ScriptStatementParser.parseEventBlock(blockContent, eventTrigger, capability);
             if (registerRootBlocks) {
                 this.eventBlocks.put(eventKey.name(), scriptBlock);
             }
@@ -565,7 +702,17 @@ public final class HnsExtensionParser {
             return readArrayBlock();
         }
         if (c == '"' || c == '\'') {
-            return new JsonPrimitive(interpolateString(readQuotedString()));
+            String strVal = interpolateString(readQuotedString());
+            skipWhitespaceAndComments(false);
+            if (!this.inRawJson && pos < length && peek() == '{') {
+                JsonObject prefixedObj = readObjectBlock();
+                if (prefixedObj.has("id")) {
+                    throw error("Cannot redeclare 'id' inside parameterized block for '" + strVal + "'");
+                }
+                prefixedObj.addProperty("id", strVal);
+                return prefixedObj;
+            }
+            return new JsonPrimitive(strVal);
         }
 
         String raw = readUnquotedValue();

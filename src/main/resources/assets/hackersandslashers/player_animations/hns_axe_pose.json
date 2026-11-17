@@ -198,7 +198,7 @@
 			},
 			"timeline": {
 				"0.3": "attack_window_start;",
-				"0.9": "attack_window_end;"
+				"0.7": "attack_window_end;"
 			}
 		},
 		"hns_axe_idle": {

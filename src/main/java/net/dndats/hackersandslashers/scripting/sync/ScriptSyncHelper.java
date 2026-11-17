@@ -11,6 +11,7 @@ import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoad
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
@@ -19,6 +20,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
 import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -41,6 +43,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class ScriptSyncHelper {
 
+    public static final String CATEGORY_LIBRARIES = "libraries";
     public static final String CATEGORY_COMBAT_ITEMS = "combat_items";
     public static final String CATEGORY_FIGHT_STYLES = "fightstyles";
     public static final String CATEGORY_ULTIMATES = "ultimates";
@@ -91,6 +94,7 @@ public final class ScriptSyncHelper {
      */
     public static SyncBundle captureServerBundle() {
         SyncBundle bundle = new SyncBundle();
+        bundle.categories.put(CATEGORY_LIBRARIES, captureLoader(ScriptLibraryLoader.INSTANCE));
         bundle.categories.put(CATEGORY_VFX_CHANNELS, captureLoader(AnimatableChannelLoader.INSTANCE));
         bundle.categories.put(CATEGORY_COMBAT_ITEMS, captureLoader(CombatItemLoader.INSTANCE));
         bundle.categories.put(CATEGORY_FIGHT_STYLES, captureLoader(FightStyleLoader.INSTANCE));
@@ -158,6 +162,7 @@ public final class ScriptSyncHelper {
             return;
         }
 
+        applyLibraries(bundle.categories.get(CATEGORY_LIBRARIES));
         applyVfxChannels(bundle.categories.get(CATEGORY_VFX_CHANNELS));
         applyCombatItems(bundle.categories.get(CATEGORY_COMBAT_ITEMS));
         applyFightStyles(bundle.categories.get(CATEGORY_FIGHT_STYLES));
@@ -268,6 +273,20 @@ public final class ScriptSyncHelper {
                 RuneDefinitionLoader.INSTANCE.runes.put(id, def);
             }
         });
+    }
+
+    private static void applyLibraries(CategorySyncData data) {
+        Map<ResourceLocation, ScriptLibrary> loaded = new HashMap<>();
+        if (data != null) {
+            forEachEntry(data, (id, parsed) -> {
+                ScriptLibrary library = ScriptLibrary.fromParsedScript(parsed, id);
+                loaded.put(library.getId(), library);
+            }, (id, json) -> {
+                ScriptLibrary library = ScriptLibrary.fromJson(json, id);
+                loaded.put(library.getId(), library);
+            });
+        }
+        ScriptLibraryLoader.INSTANCE.replaceAll(loaded);
     }
 
     private static void applyVfxChannels(CategorySyncData data) {

@@ -74,6 +74,7 @@ public class NetworkHandler {
         addPayload(C2S_PacketSetSneakSprintModifier.TYPE, C2S_PacketSetSneakSprintModifier.STREAM_CODEC, C2S_PacketSetSneakSprintModifier::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSpawnShockwave.TYPE, C2S_PacketSpawnShockwave.STREAM_CODEC, C2S_PacketSpawnShockwave::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketTriggerGroundSlam.TYPE, C2S_PacketTriggerGroundSlam.STREAM_CODEC, C2S_PacketTriggerGroundSlam::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketTriggerTrailImpact.TYPE, C2S_PacketTriggerTrailImpact.STREAM_CODEC, C2S_PacketTriggerTrailImpact::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketTriggerSweepAttack.TYPE, C2S_PacketTriggerSweepAttack.STREAM_CODEC, C2S_PacketTriggerSweepAttack::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketBroadcastAttackTrail.TYPE, C2S_PacketBroadcastAttackTrail.STREAM_CODEC, C2S_PacketBroadcastAttackTrail::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketChargeState.TYPE, C2S_PacketChargeState.STREAM_CODEC,  C2S_PacketChargeState::handleData, NetworkDirection.TO_SERVER);

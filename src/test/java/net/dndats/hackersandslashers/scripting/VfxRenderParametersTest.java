@@ -266,7 +266,7 @@ public class VfxRenderParametersTest {
         TrailDefinition slash = TrailDefinition.fromJson(HnsExtensionParser.parseScript(slashRaw, "trail_slash.hns").rootObject());
         TrailLayer baseDistortion = slash.getLayers().get(0);
         Assertions.assertEquals("base_distortion", baseDistortion.getId());
-        Assertions.assertEquals(VfxTransparencyModifier.MOTION_BLUR, baseDistortion.getTransparencyModifier());
+        Assertions.assertEquals(VfxTransparencyModifier.HAZE, baseDistortion.getTransparencyModifier());
         Assertions.assertEquals("hackersandslashers:fade_out", baseDistortion.getRenderParameters().getChannelsId());
 
         TrailLayer baseBright = slash.getLayers().get(1);

@@ -39,7 +39,7 @@ public class CameraMixin {
         if (!thirdPerson) {
             float yOffset = CameraEffects.getCurrentAnimYOffset();
             float zOffsetLocal = CameraEffects.getCurrentAnimZOffset();
-            float xOffsetLocal = CameraEffects.getCurrentLeanXOffset();
+            float xOffsetLocal = CameraEffects.getCurrentLeanXOffset() + CameraEffects.getCurrentAnimXOffset();
             
             if (yOffset != 0f || zOffsetLocal != 0f || xOffsetLocal != 0f) {
                 Camera camera = (Camera) (Object) this;

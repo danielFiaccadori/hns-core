@@ -58,6 +58,9 @@ public class AttackContext {
         powerAttackMultiplier = 1.0f;
         hasExactHitPos = false;
         hitX = 0; hitY = 0; hitZ = 0;
+        hasBladePositions = false;
+        tipX = 0; tipY = 0; tipZ = 0;
+        baseX = 0; baseY = 0; baseZ = 0;
         currentHitType = HitType.NONE;
         currentImpactSounds = null;
         moveDirX = 0; moveDirY = 0; moveDirZ = 0;
@@ -106,6 +109,35 @@ public class AttackContext {
     
     public static double getHitZ() { return hitZ; }
     public static void setHitZ(double value) { hitZ = value; }
+
+    private static boolean hasBladePositions = false;
+    private static double tipX = 0;
+    private static double tipY = 0;
+    private static double tipZ = 0;
+    private static double baseX = 0;
+    private static double baseY = 0;
+    private static double baseZ = 0;
+
+    public static boolean hasBladePositions() { return hasBladePositions; }
+    public static void setHasBladePositions(boolean value) { hasBladePositions = value; }
+
+    public static double getTipX() { return tipX; }
+    public static void setTipX(double value) { tipX = value; }
+
+    public static double getTipY() { return tipY; }
+    public static void setTipY(double value) { tipY = value; }
+
+    public static double getTipZ() { return tipZ; }
+    public static void setTipZ(double value) { tipZ = value; }
+
+    public static double getBaseX() { return baseX; }
+    public static void setBaseX(double value) { baseX = value; }
+
+    public static double getBaseY() { return baseY; }
+    public static void setBaseY(double value) { baseY = value; }
+
+    public static double getBaseZ() { return baseZ; }
+    public static void setBaseZ(double value) { baseZ = value; }
 
     public static HitType getCurrentHitType() { return currentHitType; }
     public static void setCurrentHitType(HitType type) { currentHitType = type; }

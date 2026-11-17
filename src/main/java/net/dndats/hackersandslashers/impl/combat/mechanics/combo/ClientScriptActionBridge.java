@@ -50,8 +50,9 @@ public interface ClientScriptActionBridge {
      *
      * @param player  The executing player.
      * @param stepObj JSON object describing the combo step.
+     * @return {@code true} if the attack step started execution, {@code false} if skipped or invalid.
      */
-    void triggerCustomAttackStep(Player player, JsonObject stepObj);
+    boolean triggerCustomAttackStep(Player player, JsonObject stepObj);
 
     /**
      * Triggers follow-up auto attacks on the client combo state machine.
@@ -78,6 +79,14 @@ public interface ClientScriptActionBridge {
      * @param params Action parameters specifying model, texture, animation, duration, and styling.
      */
     void attachPlayerVfx(Entity anchor, JsonObject params);
+
+    /**
+     * Triggers a client-side viewport camera shake for the local player.
+     *
+     * @param duration  Shake duration in ticks.
+     * @param intensity Peak camera shake intensity.
+     */
+    void playCameraShake(int duration, float intensity);
 
     /**
      * Registry holder storing the active client-side bridge instance when running on {@code Dist.CLIENT}.

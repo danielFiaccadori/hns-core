@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
+import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -46,6 +47,11 @@ public abstract class WeaponVisualEffect extends ScriptableObject {
 
     public Float getReferenceLength() {
         return referenceLength;
+    }
+
+    @Override
+    public ScriptEventCapability getEventCapability() {
+        return ScriptEventCapability.NONE;
     }
 }
 

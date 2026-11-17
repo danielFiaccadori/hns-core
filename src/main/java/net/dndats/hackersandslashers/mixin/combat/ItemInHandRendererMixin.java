@@ -382,13 +382,14 @@ public class ItemInHandRendererMixin {
                         && !ShaderHelper.isShadowPass()
                         && (Minecraft.getInstance().options.getCameraType().isFirstPerson() || FirstPersonMode.isFirstPersonPass())
                         && !BladeTracker.isDetached);
+                boolean isViewSpace = isCameraSpace && !FirstPersonMode.isFirstPersonPass() && displayContext.firstPerson();
 
                 Vector3f effectiveTrailStart = isCameraSpace ? new Vector3f(startRel.x, startRel.y, startRel.z) : worldTrailStart;
                 Vector3f effectiveTrailEnd = isCameraSpace ? new Vector3f(endRel.x, endRel.y, endRel.z) : worldTrailEnd;
 
                 // Trail uses blade-only positions (or generated dynamic line if detached)
                 Float thickness = hitboxData != null ? hitboxData.getTrailThickness() : null;
-                TrailSystem.recordPoint(entity.getId(), effectiveTrailStart, effectiveTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride, thickness, attackShape, isCameraSpace, analysis.colorProfile);
+                TrailSystem.recordPoint(entity.getId(), effectiveTrailStart, effectiveTrailEnd, weaponColor, isTrailMirrored, isLeftHand, dynamicLifetime, trailOverride, thickness, attackShape, isCameraSpace, isViewSpace, analysis.colorProfile);
                 
                 // Hitbox uses full weapon positions
                 if (entity == Minecraft.getInstance().player) {

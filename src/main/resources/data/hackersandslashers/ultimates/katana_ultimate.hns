@@ -13,6 +13,7 @@ ultimate {
                 damage_multiplier = 3.5
                 haste = 1.0
                 trailParticle = "hackersandslashers:trail_slash"
+                rootMotionFollowCamera = false
             }
 
             playSound {
@@ -22,7 +23,7 @@ ultimate {
             }
 
             afterTicks {
-                ticks = 10
+                ticks = 13
 
                 spawnVfxEntity {
                     model = "hackersandslashers:vfx/ground_burn"
@@ -43,8 +44,7 @@ ultimate {
                     scale = 2.0
 
                     renderParameters {
-                        channels = "hackersandslashers:additive_steady"
-                        fadeOut = 2
+                        channels = "hackersandslashers:fade_out"
                     }
                 }
             }

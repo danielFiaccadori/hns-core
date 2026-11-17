@@ -14,23 +14,27 @@ import java.lang.invoke.MethodType;
 public final class ShaderHelper {
 
     private static final MethodHandle IS_RENDERING_SHADOW_PASS;
+    private static final MethodHandle IS_SHADER_PACK_IN_USE;
     private static final Object IRIS_INSTANCE;
 
     static {
-        MethodHandle methodHandle = null;
+        MethodHandle shadowHandle = null;
+        MethodHandle packHandle = null;
         Object instance = null;
         try {
             Class<?> irisApiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
             Object api = irisApiClass.getMethod("getInstance").invoke(null);
             if (api != null) {
                 MethodHandles.Lookup lookup = MethodHandles.publicLookup();
-                methodHandle = lookup.findVirtual(irisApiClass, "isRenderingShadowPass", MethodType.methodType(boolean.class));
+                shadowHandle = lookup.findVirtual(irisApiClass, "isRenderingShadowPass", MethodType.methodType(boolean.class));
+                packHandle = lookup.findVirtual(irisApiClass, "isShaderPackInUse", MethodType.methodType(boolean.class));
                 instance = api;
             }
         } catch (Throwable ignored) {
             // Iris / Oculus is not present on the classpath
         }
-        IS_RENDERING_SHADOW_PASS = methodHandle;
+        IS_RENDERING_SHADOW_PASS = shadowHandle;
+        IS_SHADER_PACK_IN_USE = packHandle;
         IRIS_INSTANCE = instance;
     }
 
@@ -45,6 +49,22 @@ public final class ShaderHelper {
         if (IS_RENDERING_SHADOW_PASS != null && IRIS_INSTANCE != null) {
             try {
                 return (boolean) IS_RENDERING_SHADOW_PASS.invoke(IRIS_INSTANCE);
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks whether an external shader pack (Iris / Oculus) is currently active.
+     *
+     * @return true if a shader pack is active, false otherwise.
+     */
+    public static boolean isShaderPackInUse() {
+        if (IS_SHADER_PACK_IN_USE != null && IRIS_INSTANCE != null) {
+            try {
+                return (boolean) IS_SHADER_PACK_IN_USE.invoke(IRIS_INSTANCE);
             } catch (Throwable ignored) {
                 return false;
             }

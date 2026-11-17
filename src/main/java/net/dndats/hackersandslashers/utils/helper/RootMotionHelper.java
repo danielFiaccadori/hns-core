@@ -128,6 +128,21 @@ public final class RootMotionHelper {
             float currTimeSeconds,
             float referenceYawDegrees
     ) {
+        return computeWorldDelta(timeline, prevTimeSeconds, currTimeSeconds, referenceYawDegrees, 0.0f, false);
+    }
+
+    /**
+     * Computes world-space incremental root motion delta between two timestamps,
+     * optionally pitching local translation along the locked camera pitch before rotating by yaw.
+     */
+    public static Vec3 computeWorldDelta(
+            TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
+            float prevTimeSeconds,
+            float currTimeSeconds,
+            float referenceYawDegrees,
+            float referencePitchDegrees,
+            boolean followCameraPitch
+    ) {
         if (timeline == null || timeline.isEmpty() || currTimeSeconds <= prevTimeSeconds) {
             return Vec3.ZERO;
         }
@@ -137,7 +152,10 @@ public final class RootMotionHelper {
         if (localDelta.lengthSqr() < 1.0E-8) {
             return Vec3.ZERO;
         }
-        return localDelta.yRot((float) Math.toRadians(-referenceYawDegrees));
+        Vec3 pitchedDelta = (followCameraPitch && Math.abs(referencePitchDegrees) > 1.0E-4f)
+                ? localDelta.xRot((float) Math.toRadians(-referencePitchDegrees))
+                : localDelta;
+        return pitchedDelta.yRot((float) Math.toRadians(-referenceYawDegrees));
     }
 
     /**

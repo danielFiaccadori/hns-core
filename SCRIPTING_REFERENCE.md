@@ -456,6 +456,50 @@ Located at `data/<namespace>/scripts/trails/<name>.hns`. High-fidelity weapon sl
 
 ---
 
+### 3.8 `ScriptLibrary` (`library` / `utils`)
+Located at `data/<namespace>/libraries/<name>.hns`. Exports reusable parameterized procedural actions (`action` / `func`) using `param var` inputs with optional default values.
+
+```hns
+static var default_pitch = 1.0
+
+library {
+    setup {
+        id = "combatUtils"
+    }
+
+    action burstFlash {
+        param var soundId = "hackersandslashers:player_parry"
+        param var volume = 1.0
+        local var effectivePitch = default_pitch * 1.1
+
+        playSound for all {
+            sound = soundId
+            volume = volume
+            pitch = effectivePitch
+        }
+    }
+}
+```
+
+Invoke exported actions inside any `events { ... }` block using named key-value arguments (`{ ... }`, omitting optional params to use defaults) or positional arguments (`(...)`):
+
+```hns
+events {
+    onDefenseHit {
+        combatUtils.burstFlash { volume = 0.8 }
+        // Or positional: combatUtils.burstFlash("hackersandslashers:player_parry", 0.8)
+    }
+}
+```
+
+| Rule | Description |
+|---|---|
+| `setup.id` (Required) | Lookup identifier / alias used before `.` in calls (e.g. `combatUtils`). Reserved `event` namespace cannot be used. |
+| `param var name [= default]` | Allowed only at top level of a library `action`/`func`. Bound per call in an isolated local frame. |
+| Inherited Context | Library functions inherit the caller's read-only `event.*` parameters and active `at <target>` subject. |
+
+---
+
 ## 4. Embedded Components & Data Models
 
 ### 4.1 `WeaponComboStep`
@@ -650,7 +694,7 @@ Registered in `CombatEventRegistry`:
 
 | Domain | Supported Phases | Default Subject | Execution Side | Common Aliases & Parameters |
 |---|---|---|---|---|
-| **`Attack`** | `Pre`, `During`, `Post`, `Hit`, `Crit` | `player` | `Server` (`Hit`/`Crit`), `Both` (`Pre`/`During`/`Post`) | `onAttackHit`, `onAttackCrit`, `onAttackRelease` — `player`, `attacker`, `target`, `damage`, `isCrit`, `critType` (`"riposte"`, `"sneak_attack"`, `"headshot"`, `"none"`), `critTypes`, `critMultiplier` |
+| **`Attack`** | `Input`, `Pre`, `During`, `Post`, `Hit`, `Crit` | `player` | `Client` (`Input`), `Server` (`Hit`/`Crit`), `Both` (`Pre`/`During`/`Post`) | `onAttackInput` (`isJumping`, `onGround`, `isMounted`, `isGuarding`, `isSprinting`, `isCrouching`, `isInWater`, `isGrappling`, `isDualWielding`, `weaponStyle`, `handedness`, `energy`, `comboIndex`); `onAttackHit`, `onAttackCrit`, `onAttackRelease` (`player`, `attacker`, `target`, `damage`, `isCrit`, `critType`, `critTypes`, `critMultiplier`, `attackTag`) |
 | **`Charge`** | `Pre`, `During`, `Post` | `player` | `Both` | `onChargeStart`, `onCharging`, `onChargeRelease` — `player`, `step`, `chargeTicks`, `chargeRatio` |
 | **`Defense`** | `Pre`, `Hit`, `Break`, `Post` | `defender` (`Hit`), `player` (`Pre`/`Break`/`Post`) | `Server` | `onDefenseStart`, `onDefenseHit`, `onDefenseBreak`, `onDefenseEnd` — `defender`, `attacker`, `breaker`, `damage`, `mitigatedDamage`, `defenseElapsedTicks`, `isProjectile`, `isMelee` |
 | **`Dodge`** | `Pre`, `During`, `Post` | `player` | `Both` | `onDodge` — `player`, `direction` |
@@ -672,9 +716,36 @@ Registered in `CombatEventRegistry`:
 - `Success`: Triggered when an interaction succeeds (e.g. ability activation or parry-like window).
 - `Fail` (`Failure`): Triggered when an interaction fails.
 - `Pull`: Triggered when a grapple reel-in starts.
-- `Break`: Triggered when posture reaches 0 or a defensive stance is broken.
+- `Break`: Triggered when posture resets or a defensive stance is broken.
 - `Recover`: Triggered when posture resets back to full.
 - `Instant`: Immediate trigger with no duration (e.g. kill).
+- `Input`: Triggered immediately on combat attack input before selecting the base combo sequence (`onAttackInput`). Using `performAttack { ... }` inside `onAttackInput` starts the custom step (if its animation exists and resources/cooldown allow) and consumes the input so the base combo does not execute underneath.
+
+### Parameterized Abilities (`param var` in `setup` & `"id" { ... }`)
+`passive_ability`, `basic_ability`, and `ultimate` may declare default input parameters inside `setup { ... }` using `param var name [= defaultValue]`:
+
+```hns
+passive_ability {
+    setup {
+        id = "hackersandslashers:jump_attack"
+        param var attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
+        param var haste = 1.0
+    }
+    // ...
+}
+```
+
+When attaching abilities to a `fightstyle`, `combat_item`, or `augment`, pass overrides cleanly using `"id" { ... }` (keeping `id` outside braces as an immutable identifier):
+
+```hns
+abilities = [
+    "hackersandslashers:parry",
+    "hackersandslashers:jump_attack" {
+        haste = 1.5
+        trailParticle = "hackersandslashers:trail_smash"
+    }
+]
+```
 
 ---
 

@@ -40,6 +40,7 @@ public class MoveDefinition {
     public Float attackWindowEnd;
     public HitType hitType = HitType.SLASH;
     public boolean isRootMotion = false;
+    public boolean rootMotionFollowCamera = false;
     public WeaponTrailOverride trailParticle;
     public List<String> trailBones = new ArrayList<>();
     public WeaponHitboxData visuals;
@@ -85,6 +86,11 @@ public class MoveDefinition {
             move.isRootMotion = json.get("rootMotion").getAsBoolean();
         } else if (json.has("root_motion")) {
             move.isRootMotion = json.get("root_motion").getAsBoolean();
+        }
+        if (json.has("rootMotionFollowCamera")) {
+            move.rootMotionFollowCamera = json.get("rootMotionFollowCamera").getAsBoolean();
+        } else if (json.has("root_motion_follow_camera")) {
+            move.rootMotionFollowCamera = json.get("root_motion_follow_camera").getAsBoolean();
         }
         if (json.has("trailParticle")) {
             move.trailParticle = WeaponTrailOverride.fromJson(json.get("trailParticle"));

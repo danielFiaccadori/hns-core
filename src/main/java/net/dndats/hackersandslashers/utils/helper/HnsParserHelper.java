@@ -1,11 +1,15 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -263,5 +267,73 @@ public final class HnsParserHelper {
             return String.format("[%s at line %d]: %s", sourceName, line, detail);
         }
         return String.format("[%s]: %s", sourceName, detail);
+    }
+
+    /**
+     * Converts a {@link JsonElement} into a standard script runtime Java value
+     * ({@code Boolean}, {@code Number}, {@code String}, {@code List}, {@code Map}, or {@code null}).
+     */
+    public static Object jsonElementToJavaObject(JsonElement element) {
+        if (element == null || element.isJsonNull()) {
+            return null;
+        }
+        if (element.isJsonPrimitive()) {
+            JsonPrimitive prim = element.getAsJsonPrimitive();
+            if (prim.isBoolean()) return prim.getAsBoolean();
+            if (prim.isNumber()) return prim.getAsNumber();
+            return prim.getAsString();
+        }
+        if (element.isJsonArray()) {
+            JsonArray arr = element.getAsJsonArray();
+            List<Object> list = new ArrayList<>(arr.size());
+            for (JsonElement item : arr) {
+                list.add(jsonElementToJavaObject(item));
+            }
+            return list;
+        }
+        if (element.isJsonObject()) {
+            JsonObject obj = element.getAsJsonObject();
+            Map<String, Object> map = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                map.put(entry.getKey(), jsonElementToJavaObject(entry.getValue()));
+            }
+            return map;
+        }
+        return null;
+    }
+
+    /**
+     * Converts a standard Java value into a {@link JsonElement}.
+     */
+    public static JsonElement javaObjectToJsonElement(Object value) {
+        if (value == null) {
+            return JsonNull.INSTANCE;
+        }
+        if (value instanceof JsonElement element) {
+            return element;
+        }
+        if (value instanceof Boolean b) {
+            return new JsonPrimitive(b);
+        }
+        if (value instanceof Number n) {
+            return new JsonPrimitive(n);
+        }
+        if (value instanceof List<?> list) {
+            JsonArray arr = new JsonArray();
+            for (Object item : list) {
+                arr.add(javaObjectToJsonElement(item));
+            }
+            return arr;
+        }
+        if (value instanceof Map<?, ?> map) {
+            JsonObject obj = new JsonObject();
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (entry.getKey() != null) {
+                    obj.add(String.valueOf(entry.getKey()), javaObjectToJsonElement(entry.getValue()));
+                }
+            }
+            return obj;
+        }
+        return new JsonPrimitive(String.valueOf(value));
     }
 }

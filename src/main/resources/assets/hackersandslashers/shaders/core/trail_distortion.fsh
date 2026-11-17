@@ -30,15 +30,20 @@ vec3 sampleGuardedScene(vec2 targetUV, vec2 fallbackUV, float fragZ) {
 void main() {
     vec4 tex = texture(Sampler0, texCoord0);
 
-    // 1. Lifetime fade of the entire effect over time
+    // 1. Lifetime fade and effect strength (drives distortion/blur radius instead of double-exposure alpha)
     float lifetimeFade = vertexColor.a;
-    float effectAlpha = lifetimeFade * tex.a;
+    float effectAlpha = clamp(lifetimeFade * tex.a, 0.0, 1.0);
     if (effectAlpha < 0.005) {
         discard;
     }
 
+    // Smoothly ramp coverage to opaque once inside the active mask so the blurred/distorted buffer
+    // replaces the sharp background instead of blending semi-transparently over it.
+    float surfaceCoverage = smoothstep(0.005, 0.18, effectAlpha);
+    float strengthFactor = sqrt(effectAlpha);
+
     // 2. Uniform extraction
-    // ColorModulator.a: Surface color opacity (0.0 = pure distortion, 1.0 = solid surface)
+    // ColorModulator.a: Surface color tint opacity (0.0 = pure distortion, 1.0 = solid surface tint)
     float colorOpacity = clamp(ColorModulator.a, 0.0, 1.0);
 
     // DistortionConfig:
@@ -57,7 +62,7 @@ void main() {
 
     if (distType == 1) {
         // --- TYPE 1: BLUR (Isotropic Radial Multi-Tap Background Blur) ---
-        float blurRadius = (5.0 * intensity * lifetimeFade) / min(ScreenSize.x, ScreenSize.y);
+        vec2 blurRadiusUV = vec2(6.5 * intensity * strengthFactor) / ScreenSize;
         vec3 accum = vec3(0.0);
         float totalWeight = 0.0;
 
@@ -72,36 +77,44 @@ void main() {
         totalWeight += 2.0;
 
         for (int i = 0; i < 8; i++) {
-            vec2 tapUV = screenUV + offsets[i] * blurRadius;
+            vec2 tapUV = screenUV + offsets[i] * blurRadiusUV;
             accum += sampleGuardedScene(tapUV, screenUV, fragZ);
             totalWeight += 1.0;
         }
         sceneColor = accum / totalWeight;
 
     } else if (distType == 2) {
-        // --- TYPE 2: MOTION BLUR (Directional Multi-Tap along blade movement arc) ---
+        // --- TYPE 2: MOTION BLUR (Directional Multi-Tap along true screen-space U tangent) ---
         vec2 dUV_x = dFdx(texCoord0);
         vec2 dUV_y = dFdy(texCoord0);
-        // Motion runs along the U coordinate of the trail mesh ribbon
-        vec2 motionDir = vec2(dUV_x.x, dUV_y.x);
+        // True screen-space tangent along constant V is proportional to (dFdy(v), -dFdx(v)) from the inverse 2x2 UV Jacobian
+        vec2 motionDir = vec2(dUV_y.y, -dUV_x.y);
         float motionLen = length(motionDir);
-        if (motionLen > 1e-5) {
+        if (motionLen > 1e-6) {
             motionDir /= motionLen;
         } else {
-            motionDir = vec2(1.0, 0.0);
+            vec2 fallbackDir = vec2(dUV_x.x, dUV_y.x);
+            float fbLen = length(fallbackDir);
+            motionDir = fbLen > 1e-6 ? (fallbackDir / fbLen) : vec2(1.0, 0.0);
         }
 
-        float stepDist = (9.0 * intensity * lifetimeFade) / min(ScreenSize.x, ScreenSize.y);
+        // Interleaved gradient noise breaks multi-tap banding into a continuous smear
+        float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        float jitter = ign - 0.5;
+
+        float maxHalfSpanPx = 14.0 * intensity * strengthFactor;
+        vec2 stepUV = (motionDir * (maxHalfSpanPx / 6.0)) / ScreenSize;
         vec3 accum = vec3(0.0);
         float totalWeight = 0.0;
 
-        for (int i = -3; i <= 3; i++) {
-            float weight = 1.0 - (abs(float(i)) / 4.0);
-            vec2 tapUV = screenUV + motionDir * (float(i) * stepDist);
+        for (int i = -6; i <= 6; i++) {
+            float offsetIndex = float(i) + jitter;
+            float weight = 1.0 - (abs(offsetIndex) / 7.0);
+            vec2 tapUV = screenUV + stepUV * offsetIndex;
             accum += sampleGuardedScene(tapUV, screenUV, fragZ) * weight;
             totalWeight += weight;
         }
-        sceneColor = accum / totalWeight;
+        sceneColor = accum / max(totalWeight, 0.0001);
 
     } else {
         // --- TYPE 0: HAZE (Refractive Slope / Normal Map Optical Displacement) ---
@@ -129,8 +142,8 @@ void main() {
             }
         }
 
-        float baseStrength = 0.06 * intensity;
-        vec2 distortion = dispDir * baseStrength * lifetimeFade;
+        float baseStrength = 0.025 * intensity;
+        vec2 distortion = dispDir * baseStrength * effectAlpha;
         sceneColor = sampleGuardedScene(screenUV + distortion, screenUV, fragZ);
     }
 
@@ -152,10 +165,11 @@ void main() {
     }
 
     // 4. Dynamic Surface Compositing over Refracted Scene
-    vec3 translucentRgb = mix(sceneColor, layerColor, colorOpacity);
-    vec3 additiveRgb = sceneColor + layerColor * colorOpacity;
+    float tintFactor = colorOpacity * effectAlpha;
+    vec3 translucentRgb = mix(sceneColor, layerColor, tintFactor);
+    vec3 additiveRgb = sceneColor + layerColor * tintFactor;
     vec3 finalRgb = mix(translucentRgb, additiveRgb, additive);
 
-    // 5. Output final color with smooth lifetime fade
-    fragColor = vec4(finalRgb, effectAlpha);
+    // 5. Output final color with full coverage in effect core and soft alpha edge
+    fragColor = vec4(finalRgb, surfaceCoverage);
 }

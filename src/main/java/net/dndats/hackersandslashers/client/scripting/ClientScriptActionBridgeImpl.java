@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
+import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.client.viewport.CrosshairClientManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
@@ -78,12 +79,13 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
     }
 
     @Override
-    public void triggerCustomAttackStep(Player player, JsonObject stepObj) {
+    public boolean triggerCustomAttackStep(Player player, JsonObject stepObj) {
         try {
             WeaponComboStep step = WeaponComboStep.fromJson(stepObj);
-            ComboManager.executeCustomAttackStep(player, step);
+            return ComboManager.executeCustomAttackStep(player, step);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Failed to parse custom attack step in triggerAutoAttack: {}", e.getMessage());
+            return false;
         }
     }
 
@@ -98,6 +100,11 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
     @Override
     public void attachPlayerVfx(Entity anchor, JsonObject params) {
         PlayerVfxManager.spawn(anchor, params);
+    }
+
+    @Override
+    public void playCameraShake(int duration, float intensity) {
+        CameraEffects.triggerCameraShake(duration, intensity);
     }
 }
 

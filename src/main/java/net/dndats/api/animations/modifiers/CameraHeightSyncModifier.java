@@ -52,6 +52,9 @@ public class CameraHeightSyncModifier extends AbstractModifier {
             float rotZOffset = (float) (Math.sin(pitch) * distanceToHead);
 
             if (state != null) {
+                if (state.fpCameraBoneActive) {
+                    return bone;
+                }
                 if (state.currentRootMotionAnim != null) {
                     // Physical Root Motion is ACTIVE: ignore Visual Camera Sync to prevent double jump
                     state.currentCameraYOffset = 0f;

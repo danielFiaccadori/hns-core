@@ -27,10 +27,17 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
 
     public static final AnimationTimelineCache INSTANCE = new AnimationTimelineCache();
 
+    public static final String FIRST_PERSON_CAMERA_BONE = "first_person_camera";
+
+    public record FirstPersonCameraMeta(boolean hasCameraBone, boolean hasPositionKeyframes) {
+        public static final FirstPersonCameraMeta NONE = new FirstPersonCameraMeta(false, false);
+    }
+
     private static final Map<String, TreeMap<Float, String>> TIMELINE_CACHE = new HashMap<>();
     private static final Map<String, Float> LENGTH_CACHE = new HashMap<>();
     private static final Map<String, TreeMap<Integer, RootMotionData>> ROOT_MOTION_CACHE = new HashMap<>();
     private static final Map<String, TreeMap<Float, RootMotionData>> ROOT_MOTION_TIMELINE_CACHE = new HashMap<>();
+    private static final Map<String, FirstPersonCameraMeta> FIRST_PERSON_CAMERA_META_CACHE = new HashMap<>();
     private static final Gson GSON = new Gson();
     private static final String[] DIRS_TO_SCAN = {"player_animations", "mob_animations"};
 
@@ -225,6 +232,82 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
     }
 
     /**
+     * Returns metadata describing whether the animation defines a first_person_camera bone
+     * and whether that bone has position keyframes.
+     */
+    public static FirstPersonCameraMeta getFirstPersonCameraMeta(String animId) {
+        String cleanId = sanitizeId(animId);
+        if (cleanId.isEmpty()) {
+            return FirstPersonCameraMeta.NONE;
+        }
+        if (!FIRST_PERSON_CAMERA_META_CACHE.containsKey(cleanId)) {
+            loadAnimationData(cleanId);
+        }
+        return FIRST_PERSON_CAMERA_META_CACHE.getOrDefault(cleanId, FirstPersonCameraMeta.NONE);
+    }
+
+    /**
+     * Parses first_person_camera metadata from a loaded animation JSON document (Bedrock or EmoteCraft format).
+     */
+    public static FirstPersonCameraMeta parseFirstPersonCameraMeta(JsonObject root, String animId) {
+        if (root == null || animId == null || animId.isEmpty()) {
+            return FirstPersonCameraMeta.NONE;
+        }
+
+        if (root.has("animations") && root.get("animations").isJsonObject()) {
+            JsonObject anims = root.getAsJsonObject("animations");
+            if (anims.has(animId) && anims.get(animId).isJsonObject()) {
+                JsonObject anim = anims.getAsJsonObject(animId);
+                if (anim.has("bones") && anim.get("bones").isJsonObject()) {
+                    JsonObject bones = anim.getAsJsonObject("bones");
+                    if (bones.has(FIRST_PERSON_CAMERA_BONE) && bones.get(FIRST_PERSON_CAMERA_BONE).isJsonObject()) {
+                        JsonObject camBone = bones.getAsJsonObject(FIRST_PERSON_CAMERA_BONE);
+                        boolean hasPos = hasNonEmptyKeyframeChannel(camBone.get("position"));
+                        return new FirstPersonCameraMeta(true, hasPos);
+                    }
+                }
+            }
+        }
+
+        if (root.has("emote") && root.get("emote").isJsonObject()) {
+            JsonObject emote = root.getAsJsonObject("emote");
+            if (emote.has("moves") && emote.get("moves").isJsonArray()) {
+                boolean hasBone = false;
+                boolean hasPos = false;
+                for (JsonElement elem : emote.getAsJsonArray("moves")) {
+                    if (!elem.isJsonObject()) continue;
+                    JsonObject move = elem.getAsJsonObject();
+                    if (move.has(FIRST_PERSON_CAMERA_BONE) && move.get(FIRST_PERSON_CAMERA_BONE).isJsonObject()) {
+                        hasBone = true;
+                        JsonObject camMove = move.getAsJsonObject(FIRST_PERSON_CAMERA_BONE);
+                        if (camMove.has("x") || camMove.has("y") || camMove.has("z")) {
+                            hasPos = true;
+                        }
+                    }
+                }
+                if (hasBone) {
+                    return new FirstPersonCameraMeta(true, hasPos);
+                }
+            }
+        }
+
+        return FirstPersonCameraMeta.NONE;
+    }
+
+    private static boolean hasNonEmptyKeyframeChannel(JsonElement channelEl) {
+        if (channelEl == null || channelEl.isJsonNull()) {
+            return false;
+        }
+        if (channelEl.isJsonObject()) {
+            return !channelEl.getAsJsonObject().isEmpty();
+        }
+        if (channelEl.isJsonArray()) {
+            return !channelEl.getAsJsonArray().isEmpty();
+        }
+        return true;
+    }
+
+    /**
      * Strips namespace prefixes from the animation identifier so it matches the JSON animation key.
      */
     private static String sanitizeId(String animId) {
@@ -289,11 +372,13 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         TreeMap<Integer, RootMotionData> rootMotion = new TreeMap<>();
         TreeMap<Float, RootMotionData> rootMotionTimeline = new TreeMap<>();
         float length = 1.0f;
+        FirstPersonCameraMeta fpCameraMeta = FirstPersonCameraMeta.NONE;
 
         try {
             JsonObject root = findAnimationJson(animId);
 
             if (root != null) {
+                fpCameraMeta = parseFirstPersonCameraMeta(root, animId);
                 JsonObject timelineObj = null;
 
                 if (root.has("animations")) {
@@ -497,6 +582,7 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         }
         ROOT_MOTION_CACHE.put(animId, rootMotion);
         ROOT_MOTION_TIMELINE_CACHE.put(animId, rootMotionTimeline);
+        FIRST_PERSON_CAMERA_META_CACHE.put(animId, fpCameraMeta);
     }
 
     /**
@@ -624,5 +710,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         LENGTH_CACHE.clear();
         ROOT_MOTION_CACHE.clear();
         ROOT_MOTION_TIMELINE_CACHE.clear();
+        FIRST_PERSON_CAMERA_META_CACHE.clear();
     }
 }

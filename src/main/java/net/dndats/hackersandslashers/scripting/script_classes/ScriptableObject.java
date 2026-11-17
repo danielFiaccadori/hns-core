@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.ScriptComponent;
 import net.dndats.hackersandslashers.scripting.components.ScriptComponentRegistry;
+import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.minecraft.resources.ResourceLocation;
 
@@ -12,6 +13,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -312,6 +314,15 @@ public abstract class ScriptableObject {
     }
 
     /**
+     * Returns the immutable ordered list of attached {@link AbilitiesComponent.AbilityEntry} items
+     * including per-instance parameter overrides.
+     */
+    public List<AbilitiesComponent.AbilityEntry> getAttachedAbilityEntries() {
+        AbilitiesComponent comp = getComponent(AbilitiesComponent.class);
+        return comp != null ? comp.getEntries() : Collections.emptyList();
+    }
+
+    /**
      * Returns an unmodifiable view of all components attached to this object.
      *
      * @return Collection of attached {@link ScriptComponent}s.
@@ -341,5 +352,13 @@ public abstract class ScriptableObject {
      */
     protected void populateLooseComponents(JsonObject rootJson) {
         ScriptComponentRegistry.populateLooseComponents(this, rootJson);
+    }
+
+    /**
+     * Returns the event capability badge declaring which event domains and actions
+     * this scriptable object supports.
+     */
+    public ScriptEventCapability getEventCapability() {
+        return ScriptEventCapability.COMBAT_AND_VISUAL;
     }
 }

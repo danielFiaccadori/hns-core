@@ -35,10 +35,6 @@ fightstyle {
             }
 
         moveset {
-                "hackersandslashers:hns_weapon_grapple_attack_event" {
-                    oneHanded = []
-                    dualHanded = []
-                }
                 "hackersandslashers:hns_weapon_attack_event" {
                     oneHanded = []
                     dualHanded = []

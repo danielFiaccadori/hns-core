@@ -39,6 +39,7 @@ import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -57,6 +58,7 @@ import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -299,11 +301,12 @@ public class DamageManager {
                     injectArmorPenetrationModifier(event, player);
 
                     WeaponComboStep step = PlayerHelper.lastComboStep(player);
-                    Map<String, Object> attackParams = buildAttackEventParams(desiredFinalDamage, critEval);
+                    Map<String, Object> attackParams = buildAttackEventParams(desiredFinalDamage, critEval, step);
                     dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.HIT, attackParams);
                     if (isCritical) {
                         dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.CRIT, attackParams);
                     }
+                    dispatchEntityImpactEvents(player, targetEntity, weapon, step);
 
                     return isCritical;
                 }
@@ -509,13 +512,97 @@ public class DamageManager {
         }
     }
 
-    private static Map<String, Object> buildAttackEventParams(float damage, CriticalEvaluation critEval) {
+    private static void dispatchEntityImpactEvents(
+            Player player,
+            LivingEntity targetEntity,
+            ItemStack weapon,
+            WeaponComboStep step
+    ) {
+        if (player == null || targetEntity == null) {
+            return;
+        }
+        String attackTag = step != null && step.tag != null ? step.tag : "";
+        boolean isJumpAttack = "jump_attack".equalsIgnoreCase(attackTag) || (!player.onGround() && player.fallDistance > 0.0f);
+
+        List<Double> hitPos = AttackContext.hasExactHitPos()
+                ? List.of(AttackContext.getHitX(), AttackContext.getHitY(), AttackContext.getHitZ())
+                : List.of(targetEntity.getX(), targetEntity.getY() + targetEntity.getBbHeight() * 0.5, targetEntity.getZ());
+        List<Double> tipPos = AttackContext.hasBladePositions()
+                ? List.of(AttackContext.getTipX(), AttackContext.getTipY(), AttackContext.getTipZ())
+                : hitPos;
+        List<Double> basePos = AttackContext.hasBladePositions()
+                ? List.of(AttackContext.getBaseX(), AttackContext.getBaseY(), AttackContext.getBaseZ())
+                : List.of(player.getX(), player.getEyeY(), player.getZ());
+
+        Vec3 moveVec = new Vec3(AttackContext.getMoveDirX(), AttackContext.getMoveDirY(), AttackContext.getMoveDirZ());
+        if (moveVec.lengthSqr() < 1.0E-6) {
+            moveVec = new Vec3(
+                    hitPos.get(0) - player.getX(),
+                    hitPos.get(1) - player.getEyeY(),
+                    hitPos.get(2) - player.getZ()
+            );
+        }
+        moveVec = moveVec.lengthSqr() >= 1.0E-6 ? moveVec.normalize() : new Vec3(0.0, 0.0, 1.0);
+        List<Double> moveDir = List.of(moveVec.x, moveVec.y, moveVec.z);
+        List<Double> hitNormal = List.of(-moveVec.x, -moveVec.y, -moveVec.z);
+        String hitType = AttackContext.getCurrentHitType() != null ? AttackContext.getCurrentHitType().name() : HitType.NONE.name();
+
+        if (AttackContext.isDualHit()) {
+            dispatchSingleHandEntityImpact(player, targetEntity, player.getMainHandItem(), step,
+                    player.getMainArm() == HumanoidArm.LEFT, hitPos, tipPos, basePos, moveDir, hitNormal,
+                    hitType, isJumpAttack, attackTag);
+            dispatchSingleHandEntityImpact(player, targetEntity, player.getOffhandItem(), step,
+                    player.getMainArm() != HumanoidArm.LEFT, hitPos, tipPos, basePos, moveDir, hitNormal,
+                    hitType, isJumpAttack, attackTag);
+        } else {
+            boolean isLeftHand = AttackContext.isOffhand()
+                    ? (player.getMainArm() != HumanoidArm.LEFT)
+                    : (player.getMainArm() == HumanoidArm.LEFT);
+            dispatchSingleHandEntityImpact(player, targetEntity, weapon, step,
+                    isLeftHand, hitPos, tipPos, basePos, moveDir, hitNormal,
+                    hitType, isJumpAttack, attackTag);
+        }
+    }
+
+    private static void dispatchSingleHandEntityImpact(
+            Player player,
+            LivingEntity targetEntity,
+            ItemStack weapon,
+            WeaponComboStep step,
+            boolean isLeftHand,
+            List<Double> hitPos,
+            List<Double> tipPos,
+            List<Double> basePos,
+            List<Double> moveDir,
+            List<Double> hitNormal,
+            String hitType,
+            boolean isJumpAttack,
+            String attackTag
+    ) {
+        Map<String, Object> impactParams = new HashMap<>();
+        impactParams.put("impactType", "entity");
+        impactParams.put("hitPos", hitPos);
+        impactParams.put("tipPos", tipPos);
+        impactParams.put("basePos", basePos);
+        impactParams.put("moveDir", moveDir);
+        impactParams.put("hitNormal", hitNormal);
+        impactParams.put("hitType", hitType);
+        impactParams.put("isJumpAttack", isJumpAttack);
+        impactParams.put("dropHeight", (double) player.fallDistance);
+        impactParams.put("attackTag", attackTag);
+        impactParams.put("isLeftHand", isLeftHand);
+        CombatEventDispatcher.dispatchImpact(player, targetEntity, weapon, step, null, impactParams);
+    }
+
+    private static Map<String, Object> buildAttackEventParams(float damage, CriticalEvaluation critEval, WeaponComboStep step) {
+        String attackTag = step != null && step.tag != null ? step.tag : "";
         return Map.of(
                 "damage", (double) damage,
                 "isCrit", critEval.isCritical(),
                 "critType", critEval.primaryType(),
                 "critTypes", Collections.unmodifiableList(critEval.critTypes()),
-                "critMultiplier", (double) critEval.totalMultiplier()
+                "critMultiplier", (double) critEval.totalMultiplier(),
+                "attackTag", attackTag
         );
     }
 

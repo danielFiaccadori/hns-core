@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
+import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.google.gson.JsonObject;
 import java.util.TreeMap;
 import java.util.function.Function;
@@ -7,6 +8,7 @@ import net.dndats.api.animations.DynamicAnimationHandler;
 import net.dndats.api.animations.HnSPlayerAttackController;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.api.helper.AnimationHelper;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.utils.SpamTracker;
@@ -43,7 +45,6 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverrid
 import org.joml.Vector3f;
 import net.dndats.hackersandslashers.events.HnSWeaponAttackEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponEvent;
-import net.dndats.hackersandslashers.events.HnSWeaponGrappleAttackEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponPowerAttackEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponUltimateAttackEvent;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
@@ -63,7 +64,9 @@ import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -80,6 +83,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -395,7 +399,7 @@ public class ComboManager {
 
             String animToPlay = (move != null && move.animation != null) ? move.animation : powerAnim;
             AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
-            initializeRootMotion(player, state, animToPlay);
+            initializeRootMotion(player, state, animToPlay, powerStep, move);
 
             List<SoundLayer> releaseSounds = null;
             if (powerStep.sounds != null && powerStep.sounds.containsKey("release") && !powerStep.sounds.get("release").isEmpty()) {
@@ -452,18 +456,21 @@ public class ComboManager {
 
         boolean isGrappling = state.grappledEntity != null;
         boolean isMounted = PlayerHelper.isMounted(player);
-
-        if (isGrappling && mainOverride != null && mainOverride.moveset != null) {
-            var grappleAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event");
-            if (grappleAction == null || (grappleAction.oneHanded.isEmpty() && grappleAction.dualHanded.isEmpty())) {
-                return;
-            }
-        }
-
         boolean isUltimate = UltimateManager.isUltimateActive(player);
         boolean isGuarding = PlayerHelper.isGuarding(player);
         boolean isJumping = state.hasJumpedFromGround && !player.onGround() && !PlayerHelper.isFlying(player) && !player.isInWater() && !player.onClimbable() && !player.isPassenger();
-        
+
+        Map<String, Object> attackInputParams = buildAttackInputParams(
+                player, mainOverride, offOverride, isGrappling, isMounted, isGuarding, isJumping
+        );
+        if (CombatEventDispatcher.dispatchAttackInput(player, player.getMainHandItem(), player.getOffhandItem(), attackInputParams)) {
+            return;
+        }
+
+        if (isGrappling) {
+            return;
+        }
+
         String eventKey = "hackersandslashers:hns_weapon_attack_event";
         boolean isBash = false;
         if (isGuarding) {
@@ -472,12 +479,8 @@ public class ComboManager {
             if (getBashCooldownPercent(player) < 100.0) {
                 return;
             }
-        }
-        
-        else if (isMounted) eventKey = "hackersandslashers:hns_weapon_mounted_attack_event";
-        else if (isGrappling) eventKey = "hackersandslashers:hns_weapon_grapple_attack_event";
-        else if (isJumping) {
-            eventKey = "hackersandslashers:hns_weapon_jump_attack_event";
+        } else if (isMounted) {
+            eventKey = "hackersandslashers:hns_weapon_mounted_attack_event";
         }
 
         MovesetActionData mainRawAction = (mainOverride != null && mainOverride.moveset != null) ? mainOverride.moveset.actions.get(eventKey) : null;
@@ -504,7 +507,7 @@ public class ComboManager {
 
         if (!hasMain && (!isMounted && !isOffhandMultiHanded && !isMainhandMultiHanded || !hasOff) && !forceOffhand) return;
 
-        state.isJumpAttack = eventKey.equals("hackersandslashers:hns_weapon_jump_attack_event") && (mainHasEvent || offHasEvent);
+        state.isJumpAttack = false;
 
         boolean sameStyle = hasOff && mainOverride != null && mainOverride.weaponStyle != null && mainOverride.weaponStyle == offOverride.weaponStyle;
         boolean hasSpecialDualCombo = sameStyle && mainAction != null && !mainAction.dualHanded.isEmpty();
@@ -652,17 +655,45 @@ public class ComboManager {
             }
         }
 
+        boolean hasMoveCritCandidate = step.moveCritId != null;
+        String resolvedMoveId = step.moveId;
+        if (hasMoveCritCandidate) {
+            double range = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
+            WeaponStatsData stats = ItemHelper.getOrCalculateWeaponStats(attackItem, player);
+            double attackRange = range * (stats != null ? stats.rangeMultiplier() : 1.0);
+
+            AABB sweepBox = player.getBoundingBox().inflate(attackRange);
+            List<LivingEntity> nearbyEntities = player.level().getEntitiesOfClass(LivingEntity.class, sweepBox, e -> e != player && e.isAlive() && !e.isSpectator());
+
+            for (LivingEntity livingTarget : nearbyEntities) {
+                if (player.hasLineOfSight(livingTarget) && StealthHelper.isOnFov(player, livingTarget, 180)) {
+                    if (ModCriticalHits.RIPOSTE.get().canBeApplied(player, livingTarget)
+                            || ModCriticalHits.SNEAK_ATTACK.get().canBeApplied(player, livingTarget)) {
+                        resolvedMoveId = step.moveCritId;
+
+                        // Consume Stagger effect locally to prevent infinite client-side crit loops
+                        if (livingTarget.level().isClientSide && livingTarget.hasEffect(ModMobEffects.STAGGER)) {
+                            livingTarget.removeEffect(ModMobEffects.STAGGER);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        MoveDefinition move = MoveDefinitionLoader.getMove(resolvedMoveId);
+        String animToPlay = (move != null && move.animation != null) ? move.animation : resolvedMoveId;
+        if (!hasRegisteredAnimation(animToPlay)) {
+            HackersAndSlashers.LOGGER.warn("Skipping attack step '{}': animation '{}' does not exist", resolvedMoveId, animToPlay);
+            return;
+        }
+
         state.lastAttackClickMs = now;
         state.flurryClickCount = 0;
 
-        HnSWeaponEvent attackEvent;
-        if (isGrappling) {
-            attackEvent = new HnSWeaponGrappleAttackEvent(player, attackItem);
-        } else if (isUltimate) {
-            attackEvent = new HnSWeaponUltimateAttackEvent(player, attackItem);
-        } else {
-            attackEvent = new HnSWeaponAttackEvent(player, attackItem);
-        }
+        HnSWeaponEvent attackEvent = isUltimate
+                ? new HnSWeaponUltimateAttackEvent(player, attackItem)
+                : new HnSWeaponAttackEvent(player, attackItem);
 
         if (NeoForge.EVENT_BUS.post(attackEvent).isCanceled()) {
             return;
@@ -675,65 +706,30 @@ public class ComboManager {
         PlayerHelper.setLastHandLeft(player, useLeft);
         PlayerHelper.setLastStep(player, step);
         PlayerHelper.setLastAttackItem(player, attackItem);
-        if (state.isJumpAttack) {
-            state.hasJumpedFromGround = false;
-        }
 
         // Cache impulse values — they will be applied on attack window start
         state.pendingDashImpulse = step.dashImpulseStrength;
         state.pendingJumpImpulse = step.jumpImpulseStrength;
         state.pendingImpulseRequiresForward = true;
 
-        String chosenMoveId = step.moveId;
-        if (step.moveCritId != null) {
-            double range = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
-            WeaponStatsData stats = ItemHelper.getOrCalculateWeaponStats(attackItem, player);
-            double attackRange = range * (stats != null ? stats.rangeMultiplier() : 1.0);
-            
-            AABB sweepBox = player.getBoundingBox().inflate(attackRange);
-            List<LivingEntity> nearbyEntities = player.level().getEntitiesOfClass(LivingEntity.class, sweepBox, e -> e != player && e.isAlive() && !e.isSpectator());
-            
-            for (LivingEntity livingTarget : nearbyEntities) {
-                if (player.hasLineOfSight(livingTarget) && StealthHelper.isOnFov(player, livingTarget, 180)) {
-                    if (ModCriticalHits.RIPOSTE.get().canBeApplied(player, livingTarget) || 
-                        ModCriticalHits.SNEAK_ATTACK.get().canBeApplied(player, livingTarget)) {
-                        chosenMoveId = step.moveCritId;
-                        
-                        // Consume Stagger effect locally to prevent infinite client-side crit loops
-                        if (livingTarget.level().isClientSide && livingTarget.hasEffect(ModMobEffects.STAGGER)) {
-                            livingTarget.removeEffect(ModMobEffects.STAGGER);
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-
-        MoveDefinition move = MoveDefinitionLoader.getMove(chosenMoveId);
         WeaponTrailOverride trailOverride = step.trailParticle != null ? step.trailParticle : (move != null ? move.trailParticle : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
         float finalAnimSpeed = calculateClampedSpeed(player, step, move, isBash, isBasicAttack);
         ActionExecutor.executeEvent(player, null, step, "onAttackStart");
 
-        if (!state.isJumpAttack) {
-            int next = comboIndex + 1;
-            if (next >= maxComboLength) {
-                next = 0;
-            }
-
-            if (isUltimate) {
-                boolean isLast = (next == 0);
-                PacketDistributor.sendToServer(new C2S_PacketConsumeUltimateAttack(maxComboLength, isLast));
-            }
-
-            PlayerHelper.setComboIndex(player, next);
+        int next = comboIndex + 1;
+        if (next >= maxComboLength) {
+            next = 0;
         }
-        if (isGrappling) {
-            state.grappleBasicAttackCount++;
+
+        if (isUltimate) {
+            boolean isLast = (next == 0);
+            PacketDistributor.sendToServer(new C2S_PacketConsumeUltimateAttack(maxComboLength, isLast));
         }
+
+        PlayerHelper.setComboIndex(player, next);
         state.currentLastAttackComboTicker = 0;
 
-        String animToPlay = (move != null && move.animation != null) ? move.animation : chosenMoveId;
         List<SoundLayer> soundsToPlay = null;
         if (move != null && move.sounds != null && move.sounds.containsKey("swing") && !move.sounds.get("swing").isEmpty()) {
             soundsToPlay = move.sounds.get("swing");
@@ -742,19 +738,17 @@ public class ComboManager {
         }
 
         if (soundsToPlay == null || soundsToPlay.isEmpty()) {
-            soundsToPlay = CombatSoundHelper.getFallbackSwingSounds(player, attackItem, move, chosenMoveId);
+            soundsToPlay = CombatSoundHelper.getFallbackSwingSounds(player, attackItem, move, resolvedMoveId);
         }
 
-        if (animToPlay != null && !animToPlay.isEmpty()) {
-            AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
-            initializeRootMotion(player, state, animToPlay);
-        }
+        AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
+        initializeRootMotion(player, state, animToPlay, step, move);
 
         state.pendingAttackSounds.clear();
         state.pendingAttackSounds.addAll(soundsToPlay);
         float basePitch = Math.clamp(step.haste != null ? step.haste : 1.0f, 0.9F, 3F) + (player.getRandom().nextFloat() - 0.5F) * 0.2F;
 
-        state.currentMoveId = chosenMoveId;
+        state.currentMoveId = resolvedMoveId;
         state.currentAttackAnimSpeed = finalAnimSpeed;
         state.currentPowerAttackMultiplier = 0.0f;
         state.currentAttackMovespeedReduction = step.attackMovespeedReduction != null ? step.attackMovespeedReduction : WeaponComboStep.MovespeedReductionData.defaultReduction();
@@ -839,6 +833,7 @@ public class ComboManager {
                         float motionStartTime = RootMotionHelper.getMotionStartTime(rmTimeline);
                         if (!state.hasRootMotionLockedYaw) {
                             state.rootMotionStartYaw = player.getYRot();
+                            state.rootMotionStartPitch = player.getXRot();
                             if (currTimeSec >= motionStartTime) {
                                 state.hasRootMotionLockedYaw = true;
                             }
@@ -873,9 +868,18 @@ public class ComboManager {
                             }
 
                             if (state.hasRootMotionLockedYaw) {
-                                Vec3 worldDelta = RootMotionHelper.computeWorldDelta(rmTimeline, prevTimeSec, sampleTimeSec, state.rootMotionStartYaw);
+                                Vec3 worldDelta = RootMotionHelper.computeWorldDelta(
+                                        rmTimeline,
+                                        prevTimeSec,
+                                        sampleTimeSec,
+                                        state.rootMotionStartYaw,
+                                        state.rootMotionStartPitch,
+                                        state.rootMotionFollowCamera
+                                );
                                 Vec3 currLocal = RootMotionHelper.sampleLocalTranslation(rmTimeline, sampleTimeSec);
-                                boolean activeVertical = hasVerticalJump || Math.abs(currLocal.y - originY) > 0.05;
+                                boolean activeVertical = hasVerticalJump
+                                        || Math.abs(currLocal.y - originY) > 0.05
+                                        || (state.rootMotionFollowCamera && Math.abs(worldDelta.y) > 1.0E-4);
 
                                 double requiredVelX = worldDelta.x;
                                 double requiredVelY = activeVertical ? worldDelta.y : player.getDeltaMovement().y;
@@ -1816,17 +1820,96 @@ public class ComboManager {
     }
 
     /**
+     * Checks whether a resolved animation ID is actually loaded in Player Animation Library (PAL),
+     * preventing broken attack steps from triggering ghost hitboxes when no animation exists.
+     */
+    @OnlyIn(Dist.CLIENT)
+    public static boolean hasRegisteredAnimation(@Nullable String animationId) {
+        if (animationId == null || animationId.isBlank()) {
+            return false;
+        }
+        String trimmed = animationId.trim();
+        ResourceLocation animLoc = trimmed.contains(":")
+                ? ResourceLocation.tryParse(trimmed)
+                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, trimmed);
+        return animLoc != null && PlayerAnimResources.getAnimation(animLoc) != null;
+    }
+
+    private static Map<String, Object> buildAttackInputParams(
+            Player player,
+            @Nullable CombatItem mainOverride,
+            @Nullable CombatItem offOverride,
+            boolean isGrappling,
+            boolean isMounted,
+            boolean isGuarding,
+            boolean isJumping
+    ) {
+        boolean sameStyle = mainOverride != null && offOverride != null
+                && mainOverride.weaponStyle != null && mainOverride.weaponStyle.equalsIgnoreCase(offOverride.weaponStyle);
+        Map<String, Object> params = new HashMap<>();
+        params.put("player", player);
+        params.put("isJumping", isJumping);
+        params.put("onGround", player.onGround());
+        params.put("isMounted", isMounted);
+        params.put("isGuarding", isGuarding);
+        params.put("isSprinting", player.isSprinting());
+        params.put("isCrouching", player.isCrouching());
+        params.put("isInWater", player.isInWater());
+        params.put("isGrappling", isGrappling);
+        params.put("isDualWielding", sameStyle);
+        params.put("weaponStyle", mainOverride != null && mainOverride.weaponStyle != null ? mainOverride.weaponStyle : "");
+        params.put("handedness", mainOverride != null && mainOverride.handedness != null ? mainOverride.handedness.name() : "");
+        params.put("energy", (double) EnergyManager.getCurrentEnergy());
+        params.put("comboIndex", PlayerHelper.getComboIndex(player));
+        return params;
+    }
+
+    /**
      * Executes a specific custom WeaponComboStep directly on the client,
      * triggering animation, blade visual trails, attack logic, and network damage packets.
      *
      * @param player The acting player.
      * @param step   The custom combo step definition.
+     * @return {@code true} if the step started successfully, or {@code false} if blocked or missing its animation.
      */
     @OnlyIn(Dist.CLIENT)
-    public static void executeCustomAttackStep(Player player, WeaponComboStep step) {
-        if (player == null || step == null) return;
+    public static boolean executeCustomAttackStep(Player player, WeaponComboStep step) {
+        if (player == null || step == null) return false;
         ClientCombatState state = getState(player);
-        if (state == null) return;
+        if (state == null) return false;
+
+        boolean useLeft = step.usedHand == UsedHand.LEFT;
+        ItemStack attackItem = useLeft && !player.getOffhandItem().isEmpty()
+                ? player.getOffhandItem()
+                : player.getMainHandItem();
+
+        String chosenMoveId = step.moveId != null ? step.moveId : "";
+        MoveDefinition move = MoveDefinitionLoader.getMove(chosenMoveId);
+        String animToPlay = (move != null && move.animation != null) ? move.animation : chosenMoveId;
+        if (!hasRegisteredAnimation(animToPlay)) {
+            HackersAndSlashers.LOGGER.warn("Skipping custom attack step '{}': animation '{}' does not exist", chosenMoveId, animToPlay);
+            return false;
+        }
+
+        float cost = step.energyCost != null ? step.energyCost : 0.0f;
+        if (cost > 0 && EnergyManager.getCurrentEnergy() < cost) {
+            return false;
+        }
+
+        long now = System.currentTimeMillis();
+        if (Boolean.TRUE.equals(step.respectCooldown)) {
+            boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
+            if (state.currentMoveId != null && !hasEnded) {
+                return false;
+            }
+            float rawSpeed = ItemHelper.getBaseWeaponAttackSpeed(attackItem, player);
+            float hasteFactor = step.haste != null ? step.haste : 1.0f;
+            float effectiveSpeed = rawSpeed * hasteFactor;
+            long minCooldownMs = (long) (1000.0f / Math.max(1.0f, effectiveSpeed));
+            if (now - state.lastAttackClickMs < minCooldownMs) {
+                return false;
+            }
+        }
 
         Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
@@ -1836,18 +1919,21 @@ public class ComboManager {
 
         state.pendingTarget = Minecraft.getInstance().hitResult;
 
-        boolean useLeft = step.usedHand == UsedHand.LEFT;
-        ItemStack attackItem = useLeft && !player.getOffhandItem().isEmpty()
-                ? player.getOffhandItem()
-                : player.getMainHandItem();
+        if (cost > 0) {
+            EnergyManager.consumeEnergy(cost);
+        }
+        if (Boolean.TRUE.equals(step.respectCooldown)) {
+            state.lastAttackClickMs = now;
+        }
+        state.isJumpAttack = "jump_attack".equalsIgnoreCase(step.tag);
+        if (state.isJumpAttack) {
+            state.hasJumpedFromGround = false;
+        }
 
         PlayerHelper.setLastHandLeft(player, useLeft);
         PlayerHelper.setLastStep(player, step);
         PlayerHelper.setLastAttackItem(player, attackItem);
 
-        String chosenMoveId = step.moveId != null ? step.moveId : "";
-
-        MoveDefinition move = MoveDefinitionLoader.getMove(chosenMoveId);
         WeaponTrailOverride trailOverride = step.trailParticle != null ? step.trailParticle : (move != null ? move.trailParticle : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
 
@@ -1855,7 +1941,6 @@ public class ComboManager {
         ActionExecutor.executeEvent(player, null, step, "onAttackStart");
 
         state.currentLastAttackComboTicker = 0;
-        String animToPlay = (move != null && move.animation != null) ? move.animation : chosenMoveId;
         List<SoundLayer> soundsToPlay = null;
         if (move != null && move.sounds != null && move.sounds.containsKey("swing") && !move.sounds.get("swing").isEmpty()) {
             soundsToPlay = move.sounds.get("swing");
@@ -1867,10 +1952,8 @@ public class ComboManager {
             soundsToPlay = CombatSoundHelper.getFallbackSwingSounds(player, attackItem, move, chosenMoveId);
         }
 
-        if (animToPlay != null && !animToPlay.isEmpty()) {
-            AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
-            initializeRootMotion(player, state, animToPlay);
-        }
+        AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
+        initializeRootMotion(player, state, animToPlay, step, move);
 
         state.pendingAttackSounds.clear();
         state.pendingAttackSounds.addAll(soundsToPlay);
@@ -1883,18 +1966,30 @@ public class ComboManager {
         state.firedInstructions.clear();
         state.powerComboOffset = 0;
         handleAttackLogic(player, step, move, finalAnimSpeed, state, false);
+        return true;
     }
 
     /**
      * Initializes or clears root motion state on the player based on whether the animation defines a root_motion bone.
      */
-    private static void initializeRootMotion(Player player, ClientCombatState state, String animToPlay) {
+    private static void initializeRootMotion(
+            Player player,
+            ClientCombatState state,
+            String animToPlay,
+            WeaponComboStep step,
+            MoveDefinition move
+    ) {
         if (animToPlay != null && AnimationTimelineCache.hasRootMotion(animToPlay)) {
+            boolean followCamera = (step != null && step.rootMotionFollowCamera != null)
+                    ? step.rootMotionFollowCamera
+                    : (move != null && move.rootMotionFollowCamera);
             state.currentRootMotionAnim = animToPlay;
             state.rootMotionStartX = player.getX();
             state.rootMotionStartY = player.getY();
             state.rootMotionStartZ = player.getZ();
             state.rootMotionStartYaw = player.getYRot();
+            state.rootMotionStartPitch = player.getXRot();
+            state.rootMotionFollowCamera = followCamera;
             state.prevRootMotionTimeSeconds = 0.0f;
             state.hasRootMotionLockedYaw = false;
         } else {
@@ -1910,6 +2005,7 @@ public class ComboManager {
             state.currentRootMotionAnim = null;
             state.prevRootMotionTimeSeconds = 0.0f;
             state.hasRootMotionLockedYaw = false;
+            state.rootMotionFollowCamera = false;
             if (player != null) {
                 player.setNoGravity(false);
                 player.fallDistance = 0f;
@@ -1918,6 +2014,7 @@ public class ComboManager {
         } else {
             state.prevRootMotionTimeSeconds = 0.0f;
             state.hasRootMotionLockedYaw = false;
+            state.rootMotionFollowCamera = false;
         }
     }
 }

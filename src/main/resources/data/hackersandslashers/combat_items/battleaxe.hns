@@ -10,7 +10,10 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry"
+        "hackersandslashers:parry",
+        "hackersandslashers:jump_attack" {
+            usedHand = "BOTH"
+        }
     ]
 
     attributes {

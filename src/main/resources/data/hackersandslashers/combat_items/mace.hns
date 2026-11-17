@@ -10,14 +10,19 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry"
+        "hackersandslashers:parry",
+        "hackersandslashers:jump_attack" {
+            haste = 1.5
+            trailParticle = "hackersandslashers:trail_smash"
+            impactSound = "hackersandslashers:mace_impact"
+        }
     ]
 
     attributes {
         "hackersandslashers:critical_multiplier" = 1.15
 
         "generic.attack_speed" {
-            amount = 0.7
+            amount = 1
             operation = "set"
         }
     }

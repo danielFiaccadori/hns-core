@@ -32,39 +32,6 @@ fightstyle {
             }
 
         moveset {
-                "hackersandslashers:hns_weapon_grapple_attack_event" {
-                    oneHanded = []
-                    dualHanded = []
-                }
-                "hackersandslashers:hns_weapon_jump_attack_event" {
-                    oneHanded = [
-                        {
-                            attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
-                            hitType = "SLAM"
-                            damage_multiplier = 1.5
-                            haste = 1.0
-                            used_hand = "BOTH"
-                            trailParticle = "hackersandslashers:trail_slash"
-                            events {
-                                onAttackHit {
-                                    knockback {
-                                        strength = [0.0, -0.65, 0.05]
-                                    }
-                                }
-                            }
-                            sounds {
-                                impact = [
-                                    {
-                                        sound = "hackersandslashers:impact"
-                                        pitch = 1.0
-                                        volume = 1.0
-                                    }
-                                ]
-                            }
-                        }
-                    ]
-                    dualHanded = []
-                }
                 "hackersandslashers:hns_weapon_attack_event" {
                     oneHanded = [
                         {

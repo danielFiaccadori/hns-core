@@ -156,12 +156,15 @@ public class DistortionDirectMeshHelper {
     }
 
     /**
-     * Creates a recorder whose pass is resolved from the optional {@link VfxTransparencyModifier} and camera-space mode.
+     * Creates a recorder whose pass is resolved from the optional {@link VfxTransparencyModifier} and view-space mode.
+     *
+     * @param viewSpace True only when vertices are already in view space (skipping {@code FRAME_MODEL_VIEW});
+     *                  false for world-relative or camera-relative world coordinates (including {@code THIRD_PERSON_MODEL}).
      */
-    public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, VfxTransparencyModifier transparencyModifier, boolean cameraSpace) {
+    public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, VfxTransparencyModifier transparencyModifier, boolean viewSpace) {
         VfxTransparencyModifier resolved = transparencyModifier != null ? transparencyModifier : VfxTransparencyModifier.NONE;
         Pass pass = resolved.isActive() ? Pass.DISTORTION : Pass.VFX_DYNAMIC;
-        return new RecordingConsumer(pass, texture, opacity, snapshotProjection(), resolved, cameraSpace);
+        return new RecordingConsumer(pass, texture, opacity, snapshotProjection(), resolved, viewSpace);
     }
 
     /**
@@ -449,15 +452,15 @@ public class DistortionDirectMeshHelper {
         private int curUv1U = OverlayTexture.NO_OVERLAY & 0xFFFF;
         private int curUv1V = (OverlayTexture.NO_OVERLAY >>> 16) & 0xFFFF;
 
-        private final boolean cameraSpace;
+        private final boolean viewSpace;
 
-        public RecordingConsumer(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection, VfxTransparencyModifier transparencyModifier, boolean cameraSpace) {
+        public RecordingConsumer(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection, VfxTransparencyModifier transparencyModifier, boolean viewSpace) {
             this.pass = pass;
             this.texture = texture;
             this.opacity = opacity;
             this.projection = projection;
             this.transparencyModifier = transparencyModifier != null ? transparencyModifier : VfxTransparencyModifier.NONE;
-            this.cameraSpace = cameraSpace;
+            this.viewSpace = viewSpace;
         }
 
         public RecordingConsumer(Pass pass, ResourceLocation texture, float opacity, Matrix4f projection) {
@@ -467,7 +470,7 @@ public class DistortionDirectMeshHelper {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             commitPendingVertex();
-            if (this.cameraSpace) {
+            if (this.viewSpace) {
                 this.curX = x;
                 this.curY = y;
                 this.curZ = z;

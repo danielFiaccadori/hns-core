@@ -18,6 +18,7 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 
 import net.dndats.api.animations.modifiers.BodyAlignmentModifier;
+import net.dndats.api.animations.modifiers.FirstPersonBoneCameraModifier;
 import net.dndats.api.animations.modifiers.RidingLegModifier;
 
 /**
@@ -110,6 +111,7 @@ public class HnSPlayerDefenseController extends PlayerAnimationController {
 
         this.addModifierLast(new BodyAlignmentModifier(player, false));
         this.addModifierLast(new RidingLegModifier(player));
+        FirstPersonBoneCameraModifier.attachTo(this, player, () -> this.currentAnim, () -> this.mirrorModifier.enabled);
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
 
         this.cameraModifier = new FirstPersonCameraModifier();

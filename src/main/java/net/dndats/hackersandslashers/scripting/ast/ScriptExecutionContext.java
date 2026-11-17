@@ -23,6 +23,8 @@ import java.util.Set;
  */
 public class ScriptExecutionContext {
 
+    public static final int MAX_CALL_DEPTH = 32;
+
     private final Player player;
     private final Entity target;
     @Nullable
@@ -36,6 +38,7 @@ public class ScriptExecutionContext {
     private final Map<String, Object> eventParameters;
     private final Map<String, Object> staticVariables;
     private final Set<String> persistentVarNames;
+    private final int callDepth;
 
     public ScriptExecutionContext(
             @Nullable Player player,
@@ -48,7 +51,7 @@ public class ScriptExecutionContext {
     ) {
         this(player, target, null, weapon, level, combatContext, null,
                 new HashMap<>(), combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
-                staticVariables, persistentVarNames);
+                staticVariables, persistentVarNames, 0);
     }
 
     public ScriptExecutionContext(
@@ -63,7 +66,7 @@ public class ScriptExecutionContext {
     ) {
         this(player, target, null, weapon, level, combatContext, scope,
                 new HashMap<>(), combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
-                staticVariables, persistentVarNames);
+                staticVariables, persistentVarNames, 0);
     }
 
     public ScriptExecutionContext(
@@ -79,7 +82,7 @@ public class ScriptExecutionContext {
     ) {
         this(player, target, combatContext != null ? combatContext.subject() : null,
                 weapon, level, combatContext, scope,
-                new HashMap<>(), eventParameters, staticVariables, persistentVarNames);
+                new HashMap<>(), eventParameters, staticVariables, persistentVarNames, 0);
     }
 
     private ScriptExecutionContext(
@@ -93,7 +96,8 @@ public class ScriptExecutionContext {
             Map<String, Object> sharedLocalVariables,
             @Nullable Map<String, Object> eventParameters,
             @Nullable Map<String, Object> staticVariables,
-            @Nullable Set<String> persistentVarNames
+            @Nullable Set<String> persistentVarNames,
+            int callDepth
     ) {
         this.player = player;
         this.target = target;
@@ -109,6 +113,7 @@ public class ScriptExecutionContext {
             this.staticVariables.putAll(staticVariables);
         }
         this.persistentVarNames = persistentVarNames != null ? persistentVarNames : Collections.emptySet();
+        this.callDepth = callDepth;
     }
 
     public ScriptExecutionContext(@Nullable Player player, @Nullable Entity target, @Nullable ItemStack weapon, @Nullable Level level) {
@@ -126,6 +131,42 @@ public class ScriptExecutionContext {
                 combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
                 Collections.emptyMap(),
                 Collections.emptySet()
+        );
+    }
+
+    /**
+     * Checks whether another nested library invocation can proceed without exceeding {@link #MAX_CALL_DEPTH}.
+     */
+    public boolean canDescendCallStack() {
+        return this.callDepth < MAX_CALL_DEPTH;
+    }
+
+    /**
+     * Creates an isolated child execution frame for a {@code library} function invocation.
+     * Local variables belong solely to the frame while preserving the caller's target subject,
+     * active combat context, and read-only event parameters.
+     *
+     * @param frameLocals       Mutable frame-local map receiving {@code param var} bindings and local declarations.
+     * @param libraryStaticVars Static variables declared by the invoked library.
+     * @return Isolated frame execution context.
+     */
+    public ScriptExecutionContext enterLibraryFrame(
+            Map<String, Object> frameLocals,
+            @Nullable Map<String, Object> libraryStaticVars
+    ) {
+        return new ScriptExecutionContext(
+                this.player,
+                this.target,
+                this.subject,
+                this.weapon,
+                this.level,
+                this.combatContext,
+                this.scope,
+                frameLocals,
+                this.eventParameters,
+                libraryStaticVars,
+                Collections.emptySet(),
+                this.callDepth + 1
         );
     }
 
@@ -150,7 +191,8 @@ public class ScriptExecutionContext {
                 this.localVariables,
                 this.eventParameters,
                 this.staticVariables,
-                this.persistentVarNames
+                this.persistentVarNames,
+                this.callDepth
         );
     }
 

@@ -10,7 +10,11 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry"
+        "hackersandslashers:parry",
+        "hackersandslashers:jump_attack" {
+            dualAttack = "hackersandslashers:hnsattack_double_dagger_stab"
+            knockback = [0.0, 0.0, 0.0]
+        }
     ]
 
 

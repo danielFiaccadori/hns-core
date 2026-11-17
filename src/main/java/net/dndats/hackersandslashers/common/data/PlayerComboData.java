@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.common.data;
 
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayerComboData;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.client.player.LocalPlayer;
@@ -156,6 +157,12 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
             stepTag.putFloat("damageMultiplier", lastStep.damageMultiplier != null ? lastStep.damageMultiplier : 1.0f);
             stepTag.putFloat("knockbackMultiplier", lastStep.knockbackMultiplier != null ? lastStep.knockbackMultiplier : 1.0f);
             stepTag.putFloat("haste", lastStep.haste != null ? lastStep.haste : 1.0f);
+            if (lastStep.hitType != null) {
+                stepTag.putString("hitType", lastStep.hitType.name());
+            }
+            if (lastStep.tag != null && !lastStep.tag.isEmpty()) {
+                stepTag.putString("tag", lastStep.tag);
+            }
             tag.put("lastStep", stepTag);
         }
 
@@ -190,6 +197,12 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
             step.damageMultiplier = stepTag.getFloat("damageMultiplier");
             step.knockbackMultiplier = stepTag.contains("knockbackMultiplier") ? stepTag.getFloat("knockbackMultiplier") : null;
             step.haste = stepTag.getFloat("haste");
+            if (stepTag.contains("hitType")) {
+                step.hitType = HitType.fromString(stepTag.getString("hitType"));
+            }
+            if (stepTag.contains("tag")) {
+                step.tag = stepTag.getString("tag");
+            }
             lastStep = step;
         } else {
             lastStep = null;

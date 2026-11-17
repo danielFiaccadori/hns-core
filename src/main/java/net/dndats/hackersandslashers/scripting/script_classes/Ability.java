@@ -3,10 +3,13 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -29,6 +32,7 @@ public abstract class Ability extends ScriptableObject {
     @Nullable
     protected String keybind = null;
     protected final Map<String, Object> properties = new HashMap<>();
+    protected final Map<String, Object> declaredParameters = new LinkedHashMap<>();
 
     public Ability() {
         super();
@@ -165,6 +169,23 @@ public abstract class Ability extends ScriptableObject {
      */
     public Map<String, Object> properties() {
         return this.properties;
+    }
+
+    /**
+     * Returns declared {@code param var} parameter defaults configured in this ability's {@code setup} block.
+     *
+     * @return Unmodifiable map of parameter names to default values.
+     */
+    public Map<String, Object> getDeclaredParameters() {
+        return Collections.unmodifiableMap(this.declaredParameters);
+    }
+
+    @Override
+    public void populateFromParsedScript(ParsedHnsScript script) {
+        super.populateFromParsedScript(script);
+        if (script != null && script.abilityParameters() != null) {
+            this.declaredParameters.putAll(script.abilityParameters());
+        }
     }
 
     /**

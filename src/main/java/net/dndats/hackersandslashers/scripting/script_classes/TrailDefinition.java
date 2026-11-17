@@ -9,6 +9,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
+import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -176,5 +177,10 @@ public class TrailDefinition extends WeaponVisualEffect {
         trail.populateLooseComponents(obj);
         trail.parseEventsFromJson(obj);
         return trail;
+    }
+
+    @Override
+    public ScriptEventCapability getEventCapability() {
+        return ScriptEventCapability.VISUAL_ONLY;
     }
 }

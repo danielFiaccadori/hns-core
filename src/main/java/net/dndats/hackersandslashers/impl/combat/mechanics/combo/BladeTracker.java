@@ -2,15 +2,12 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
-import net.dndats.hackersandslashers.client.utils.ShockwaveDistortionHelper;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
-import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketBroadcastAttackTrail;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketCutCobweb;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPerformAttack;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSpawnShockwave;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerGroundSlam;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerSweepAttack;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerTrailImpact;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
@@ -21,7 +18,9 @@ import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -483,20 +482,8 @@ public class BladeTracker {
                 victim.invulnerableTime = 0;
                 Vec3 hitPos = mainContact.hitPos();
 
-                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
-                        victim.getId(),
-                        isCurrentAttackPower,
-                        currentPowerAttackMultiplier,
-                        true,
-                        hitPos.x,
-                        hitPos.y,
-                        hitPos.z,
-                        currentShape,
-                        0, 0, 0,
-                        currentImpactSounds,
-                        true,
-                        false
-                ));
+                sendEntityHitPacket(victim.getId(), isCurrentAttackPower, currentPowerAttackMultiplier,
+                        hitPos, currentShape, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), true, false);
 
                 TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false);
                 TrailRenderingHelper.renderImpactTrail(player, victim, offContact.hitPos(), offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), true);
@@ -506,20 +493,8 @@ public class BladeTracker {
                 victim.invulnerableTime = 0;
                 Vec3 hitPos = mainContact.hitPos();
 
-                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
-                        victim.getId(),
-                        isCurrentAttackPower,
-                        currentPowerAttackMultiplier,
-                        true,
-                        hitPos.x,
-                        hitPos.y,
-                        hitPos.z,
-                        currentShape,
-                        0, 0, 0,
-                        currentImpactSounds,
-                        false,
-                        false
-                ));
+                sendEntityHitPacket(victim.getId(), isCurrentAttackPower, currentPowerAttackMultiplier,
+                        hitPos, currentShape, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false, false);
 
                 TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false);
             } else if (offContact != null) {
@@ -528,20 +503,8 @@ public class BladeTracker {
                 victim.invulnerableTime = 0;
                 Vec3 hitPos = offContact.hitPos();
 
-                PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
-                        victim.getId(),
-                        isCurrentAttackPower,
-                        currentPowerAttackMultiplier,
-                        true,
-                        hitPos.x,
-                        hitPos.y,
-                        hitPos.z,
-                        currentShape,
-                        0, 0, 0,
-                        currentImpactSounds,
-                        false,
-                        true
-                ));
+                sendEntityHitPacket(victim.getId(), isCurrentAttackPower, currentPowerAttackMultiplier,
+                        hitPos, currentShape, offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), false, true);
 
                 TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), true);
             }
@@ -804,7 +767,14 @@ public class BladeTracker {
                         lookVec.z,
                         currentImpactSounds,
                         false,
-                        isLeftHand
+                        isLeftHand,
+                        true,
+                        currentTip.x,
+                        currentTip.y,
+                        currentTip.z,
+                        currentBase.x,
+                        currentBase.y,
+                        currentBase.z
                 ));
 
                 TrailRenderingHelper.renderImpactTrail(player, candidate, hitPos, lastTip, currentBase, currentTip, isLeftHand);
@@ -907,33 +877,18 @@ public class BladeTracker {
                         if (!hasHitGround) {
                             hasHitGround = true;
 
-                            BlockPos shockwavePos = new BlockPos((int) center.x, y, (int) center.z);
-                            
-                            double finalX = exactHitPos.x;
-                            double finalY = exactHitPos.y;
-                            double finalZ = exactHitPos.z;
-
                             ClientCombatState combatState = ComboManager.getState(player);
                             boolean isJumpAttack = combatState != null && combatState.isJumpAttack;
+                            double dropHeight = Math.max((double) player.fallDistance, Math.max(0.0, startY - player.getY()));
 
                             if (currentShape == HitType.SMASH || currentShape == HitType.SLAM || isJumpAttack) {
                                 player.setDeltaMovement(player.getDeltaMovement().x, 0.1, player.getDeltaMovement().z);
-
-                                double dropHeight = Math.max((double) player.fallDistance, Math.max(0.0, startY - player.getY()));
-                                float radius = Math.min(7.5f, 1.8f + (float) dropHeight * 0.55f);
-
-                                // Trigger dynamic ground slam screen shake capped within comfortable limits
-                                float shakeIntensity = Math.min(3.5f, 1.2f + (float) dropHeight * 0.20f);
-                                int shakeDuration = Math.min(14, 6 + (int) (dropHeight * 0.40f));
-                                CameraEffects.triggerCameraShake(shakeDuration, shakeIntensity);
-
-                                // Trigger zero-latency ground shockwave distortion field for local player
-                                ShockwaveDistortionHelper.spawn(finalX, finalY, finalZ, radius);
-
-                                PacketDistributor.sendToServer(new C2S_PacketSpawnShockwave(finalX, finalY, finalZ, radius, currentImpactSounds));
-                                PacketDistributor.sendToServer(new C2S_PacketTriggerGroundSlam(shockwavePos));
                             }
-                            
+
+                            dispatchTerrainImpact(
+                                    player, isLeftHand, currentShape, exactHitPos, blockAABB,
+                                    lastTip, currentBase, currentTip, dropHeight, isJumpAttack
+                            );
                             break;
                         }
                     }
@@ -945,6 +900,100 @@ public class BladeTracker {
             Vector3f[] sweepQuad = new Vector3f[]{lastBase, lastTip, currentTip, currentBase};
             TrailRenderingHelper.spawnTerrainSlice(player, isLeftHand, frameHits, sweepQuad);
         }
+    }
+
+    private static void sendEntityHitPacket(
+            int targetId,
+            boolean isPowerAttack,
+            float damageMultiplier,
+            Vec3 hitPos,
+            HitType shape,
+            Vector3f lastTip,
+            Vector3f currentBase,
+            Vector3f currentTip,
+            boolean isDualHit,
+            boolean isOffhand
+    ) {
+        Vector3f moveDir = computeSwingMoveDir(lastTip, currentBase, currentTip);
+        PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
+                targetId,
+                isPowerAttack,
+                damageMultiplier,
+                true,
+                hitPos.x,
+                hitPos.y,
+                hitPos.z,
+                shape,
+                moveDir.x,
+                moveDir.y,
+                moveDir.z,
+                currentImpactSounds,
+                isDualHit,
+                isOffhand,
+                true,
+                currentTip.x,
+                currentTip.y,
+                currentTip.z,
+                currentBase.x,
+                currentBase.y,
+                currentBase.z
+        ));
+    }
+
+    private static void dispatchTerrainImpact(
+            Player player,
+            boolean isLeftHand,
+            HitType shape,
+            Vec3 exactHitPos,
+            AABB blockAABB,
+            Vector3f lastTip,
+            Vector3f currentBase,
+            Vector3f currentTip,
+            double dropHeight,
+            boolean isJumpAttack
+    ) {
+        Vector3f moveDir = computeSwingMoveDir(lastTip, currentBase, currentTip);
+        Direction hitFace = TrailRenderingHelper.determineFace(exactHitPos, blockAABB);
+        double normalX = hitFace != null ? hitFace.getStepX() : 0.0;
+        double normalY = hitFace != null ? hitFace.getStepY() : 1.0;
+        double normalZ = hitFace != null ? hitFace.getStepZ() : 0.0;
+
+        WeaponTrailOverride trailOverride = TrailRenderingHelper.getActiveTrailOverride(player);
+        ResourceLocation trailId = trailOverride != null ? trailOverride.base_trail : null;
+
+        PacketDistributor.sendToServer(new C2S_PacketTriggerTrailImpact(
+                exactHitPos.x,
+                exactHitPos.y,
+                exactHitPos.z,
+                currentTip.x,
+                currentTip.y,
+                currentTip.z,
+                currentBase.x,
+                currentBase.y,
+                currentBase.z,
+                moveDir.x,
+                moveDir.y,
+                moveDir.z,
+                normalX,
+                normalY,
+                normalZ,
+                shape,
+                dropHeight,
+                isJumpAttack,
+                isLeftHand,
+                trailId
+        ));
+    }
+
+    private static Vector3f computeSwingMoveDir(Vector3f lastTip, Vector3f currentBase, Vector3f currentTip) {
+        Vector3f dir = new Vector3f(currentTip).sub(lastTip);
+        if (dir.lengthSquared() < 0.0001f) {
+            dir = new Vector3f(currentTip).sub(currentBase);
+        }
+        if (dir.lengthSquared() < 0.0001f) {
+            return new Vector3f(0.0f, 0.0f, 1.0f);
+        }
+        return dir.normalize();
     }
 
     /**

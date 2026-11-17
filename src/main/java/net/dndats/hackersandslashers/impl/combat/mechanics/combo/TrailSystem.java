@@ -6,10 +6,11 @@ import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
 import net.dndats.hackersandslashers.client.utils.DistortionDirectMeshHelper;
 import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
+import net.dndats.hackersandslashers.client.utils.FirstPersonFovHelper;
 import net.dndats.hackersandslashers.client.utils.ShockwaveDistortionHelper;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
-import net.dndats.hackersandslashers.config.ClientConfig;
+import net.dndats.hackersandslashers.mixin.accessor.GameRendererAccessor;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
@@ -494,7 +495,8 @@ public class TrailSystem {
         public float totalAccumulatedDistance = 0.0f;
         public boolean sealed = false; // When true, no new points are accepted (trail just fades out)
         public boolean isMotionTrail = false; // Whether this trail is a non-attack dynamic motion/spin trail
-        public boolean isCameraSpace = false; // When true, trail is rendered directly in Camera/View Space (screen-locked)
+        public boolean isCameraSpace = false; // When true, trail is rendered relative to camera origin rather than world origin
+        public boolean isViewSpace = false; // When true, trail vertices are already in view space (e.g. Iris HandRenderer)
 
         public TrailInstance(int color, boolean isMirrored, boolean isLeftHand, long startTime, long lifetime, List<LayerState> layers, List<LayerState> thicknessLayers, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, TrailUvMode uvMode, float expectedArcLength, boolean isMotionTrail, WeaponAnalyzerCache.BladeColorProfile colorProfile) {
             this.color = color;
@@ -540,6 +542,7 @@ public class TrailSystem {
             if (inst.isLeftHand == isLeftHand) {
                 TrailInstance clone = new TrailInstance(inst.color, inst.isMirrored, inst.isLeftHand, inst.startTime, inst.lifetime, new ArrayList<>(inst.layers), inst.thicknessLayers != null ? new ArrayList<>(inst.thicknessLayers) : new ArrayList<>(), inst.trailOverride, inst.thickness, inst.hitType, inst.uvMode, inst.expectedArcLength, inst.isMotionTrail, inst.colorProfile);
                 clone.isCameraSpace = inst.isCameraSpace;
+                clone.isViewSpace = inst.isViewSpace;
                 clone.totalAccumulatedDistance = inst.totalAccumulatedDistance;
                 for (TrailPoint p : inst.points) {
                     clone.points.addLast(new TrailPoint(new Vector3f(p.base()), new Vector3f(p.tip()), p.timestamp(), p.entityOrigin() != null ? new Vector3f(p.entityOrigin()) : null, p.entityYaw(), p.arcDistance(), p.alpha()));
@@ -1396,7 +1399,14 @@ public class TrailSystem {
      * Records a weapon trail segment between the blade base and tip, with color profile and optional camera-space locking.
      */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, boolean isCameraSpace, WeaponAnalyzerCache.BladeColorProfile colorProfile) {
-        recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, null, 0.0f, -1.0f, null, null, 1.0f, false, isCameraSpace, colorProfile);
+        recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, isCameraSpace, false, colorProfile);
+    }
+
+    /**
+     * Records a weapon trail segment between the blade base and tip, with color profile, camera-space, and view-space flags.
+     */
+    public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, boolean isCameraSpace, boolean isViewSpace, WeaponAnalyzerCache.BladeColorProfile colorProfile) {
+        recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, null, 0.0f, -1.0f, null, null, 1.0f, false, isCameraSpace, isViewSpace, colorProfile);
     }
 
     /**
@@ -1593,6 +1603,36 @@ public class TrailSystem {
             boolean isCameraSpace,
             WeaponAnalyzerCache.BladeColorProfile colorProfile
     ) {
+        recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, customOrigin, customYaw, customEyeHeight, customPivot, spinBlend, pointAlpha, isMotionTrail, isCameraSpace, false, colorProfile);
+    }
+
+    /**
+     * Records a generic weapon trail segment with customizable rotation pivot,
+     * adaptive spin/linear interpolation blending, dynamic point opacity, motion trail separation,
+     * color profile, camera-space locking, and view-space tagging.
+     */
+    public static void recordGenericPoint(
+            int entityId,
+            Vector3f baseWorldPos,
+            Vector3f tipWorldPos,
+            int weaponColor,
+            boolean isMirrored,
+            boolean isLeftHand,
+            long lifetimeMs,
+            WeaponTrailOverride trailOverride,
+            Float thickness,
+            HitType hitType,
+            Vector3f customOrigin,
+            float customYaw,
+            float customEyeHeight,
+            Vector3f customPivot,
+            Float spinBlend,
+            float pointAlpha,
+            boolean isMotionTrail,
+            boolean isCameraSpace,
+            boolean isViewSpace,
+            WeaponAnalyzerCache.BladeColorProfile colorProfile
+    ) {
         String key = entityId + "_" + isLeftHand;
         int lastFrame = lastRecordFrame.getOrDefault(key, -1);
         if (lastFrame == currentRenderFrame) {
@@ -1651,6 +1691,7 @@ public class TrailSystem {
                 currentInstance.hitType != resolvedHitType ||
                 currentInstance.isMotionTrail != isMotionTrail ||
                 currentInstance.isCameraSpace != isCameraSpace ||
+                currentInstance.isViewSpace != isViewSpace ||
                 !Objects.equals(currentInstance.trailOverride, trailOverride))) {
             currentInstance = null;
         }
@@ -1729,6 +1770,7 @@ public class TrailSystem {
 
             currentInstance = new TrailInstance(weaponColor, isMirrored, isLeftHand, now, lifetimeMs, layerStates, thicknessLayerStates, trailOverride, thickness, resolvedHitType, uvMode, initialExpectedArc, isMotionTrail, colorProfile);
             currentInstance.isCameraSpace = isCameraSpace;
+            currentInstance.isViewSpace = isViewSpace;
             instances.addLast(currentInstance);
         }
 
@@ -1865,10 +1907,7 @@ public class TrailSystem {
                 }
             }
         }
-        if (ShockwaveDistortionHelper.hasActiveDistortion()) {
-            return true;
-        }
-        return false;
+        return ShockwaveDistortionHelper.hasActiveDistortion();
     }
 
     @SubscribeEvent
@@ -1949,9 +1988,9 @@ public class TrailSystem {
                 }
                 usedRenderTypes.clear();
 
-                savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
-                double fpFov = ClientConfig.FIRST_PERSON_ANIMATION_FOV.get();
-                mc.gameRenderer.resetProjectionMatrix(mc.gameRenderer.getProjectionMatrix(fpFov));
+                savedProjection = FirstPersonFovHelper.pushProjection(
+                        mc, FirstPersonFovHelper.getTargetAnimationFov(), 1.0f
+                );
             }
 
             boolean freezeEntityTrails = false;
@@ -2066,6 +2105,21 @@ public class TrailSystem {
                 float cOffX = instance.isCameraSpace ? 0.0f : (float) cameraPos.x;
                 float cOffY = instance.isCameraSpace ? 0.0f : (float) cameraPos.y;
                 float cOffZ = instance.isCameraSpace ? 0.0f : (float) cameraPos.z;
+
+                boolean pushedViewSpace = false;
+                if (isLocalPlayerFp && instance.isViewSpace) {
+                    for (RenderType rt : usedRenderTypes) {
+                        bufferSource.endBatch(rt);
+                    }
+                    usedRenderTypes.clear();
+                    double handFov = ((GameRendererAccessor) mc.gameRenderer).hackersandslashers$invokeGetFov(mc.gameRenderer.getMainCamera(), pt, false);
+                    float zScale = shadersActive ? 0.125f : 1.0f;
+                    FirstPersonFovHelper.applyProjection(mc, handFov, zScale);
+                    RenderSystem.getModelViewStack().pushMatrix();
+                    RenderSystem.getModelViewStack().identity();
+                    RenderSystem.applyModelViewMatrix();
+                    pushedViewSpace = true;
+                }
 
                 for (int i = 0; i < pointList.size() - 3; i++) {
                     TrailPoint p0 = pointList.get(i);
@@ -2198,7 +2252,7 @@ public class TrailSystem {
                                 int overlay1;
                                 int overlay2;
                                 if (recordDirect) {
-                                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.transparencyModifier(), instance.isCameraSpace);
+                                    consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.transparencyModifier(), instance.isViewSpace);
                                     overlay1 = ClientVfxRenderHelper.encodeChannelOverlay(add1, glow1);
                                     overlay2 = ClientVfxRenderHelper.encodeChannelOverlay(add2, glow2);
                                 } else {
@@ -2248,7 +2302,7 @@ public class TrailSystem {
                                         int edgeOverlay1;
                                         int edgeOverlay2;
                                         if (recordDirect) {
-                                            edgeConsumer = DistortionDirectMeshHelper.createRecordingConsumer(fallbackTex, layer.opacity(), layer.transparencyModifier(), instance.isCameraSpace);
+                                            edgeConsumer = DistortionDirectMeshHelper.createRecordingConsumer(fallbackTex, layer.opacity(), layer.transparencyModifier(), instance.isViewSpace);
                                             edgeOverlay1 = overlay1;
                                             edgeOverlay2 = overlay2;
                                         } else {
@@ -2376,7 +2430,7 @@ public class TrailSystem {
                                     int overlay1;
                                     int overlay2;
                                     if (recordThickDirect) {
-                                        consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.transparencyModifier(), instance.isCameraSpace);
+                                        consumer = DistortionDirectMeshHelper.createRecordingConsumer(layer.texture(), layer.opacity(), layer.transparencyModifier(), instance.isViewSpace);
                                         overlay1 = ClientVfxRenderHelper.encodeChannelOverlay(add1, glow1);
                                         overlay2 = ClientVfxRenderHelper.encodeChannelOverlay(add2, glow2);
                                     } else {
@@ -2413,6 +2467,15 @@ public class TrailSystem {
                         }
                     }
                 }
+                if (pushedViewSpace) {
+                    for (RenderType rt : usedRenderTypes) {
+                        bufferSource.endBatch(rt);
+                    }
+                    usedRenderTypes.clear();
+                    RenderSystem.getModelViewStack().popMatrix();
+                    RenderSystem.applyModelViewMatrix();
+                    FirstPersonFovHelper.applyProjection(mc, FirstPersonFovHelper.getTargetAnimationFov(), 1.0f);
+                }
             }
 
             if (isLocalPlayerFp) {
@@ -2421,9 +2484,7 @@ public class TrailSystem {
                 }
                 usedRenderTypes.clear();
 
-                if (savedProjection != null) {
-                    mc.gameRenderer.resetProjectionMatrix(savedProjection);
-                }
+                FirstPersonFovHelper.popProjection(mc, savedProjection);
             }
 
             // If the entity has no active trails left, remove it from the main map

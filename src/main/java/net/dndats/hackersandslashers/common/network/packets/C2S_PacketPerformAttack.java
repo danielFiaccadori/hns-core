@@ -36,7 +36,14 @@ public record C2S_PacketPerformAttack(
         double moveDirZ,
         List<SoundLayer> impactSounds,
         boolean isDualHit,
-        boolean isOffhand
+        boolean isOffhand,
+        boolean hasBladePositions,
+        double tipX,
+        double tipY,
+        double tipZ,
+        double baseX,
+        double baseY,
+        double baseZ
 ) implements CustomPacketPayload {
 
     public C2S_PacketPerformAttack(
@@ -53,7 +60,26 @@ public record C2S_PacketPerformAttack(
             double moveDirZ,
             List<SoundLayer> impactSounds
     ) {
-        this(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSounds, false, false);
+        this(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSounds, false, false, false, 0, 0, 0, 0, 0, 0);
+    }
+
+    public C2S_PacketPerformAttack(
+            int targetId,
+            boolean isPowerAttack,
+            float damageMultiplier,
+            boolean hasExactHitPos,
+            double hitX,
+            double hitY,
+            double hitZ,
+            HitType hitType,
+            double moveDirX,
+            double moveDirY,
+            double moveDirZ,
+            List<SoundLayer> impactSounds,
+            boolean isDualHit,
+            boolean isOffhand
+    ) {
+        this(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSounds, isDualHit, isOffhand, false, 0, 0, 0, 0, 0, 0);
     }
 
     public static final Type<C2S_PacketPerformAttack> TYPE =
@@ -83,6 +109,15 @@ public record C2S_PacketPerformAttack(
                         }
                         buf.writeBoolean(msg.isDualHit);
                         buf.writeBoolean(msg.isOffhand);
+                        buf.writeBoolean(msg.hasBladePositions);
+                        if (msg.hasBladePositions) {
+                            buf.writeDouble(msg.tipX);
+                            buf.writeDouble(msg.tipY);
+                            buf.writeDouble(msg.tipZ);
+                            buf.writeDouble(msg.baseX);
+                            buf.writeDouble(msg.baseY);
+                            buf.writeDouble(msg.baseZ);
+                        }
                     },
                     (buf) -> {
                         int targetId = buf.readVarInt();
@@ -106,7 +141,23 @@ public record C2S_PacketPerformAttack(
                         }
                         boolean isDualHit = buf.readBoolean();
                         boolean isOffhand = buf.readBoolean();
-                        return new C2S_PacketPerformAttack(targetId, isPowerAttack, damageMultiplier, hasExactHitPos, hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ, impactSounds, isDualHit, isOffhand);
+                        boolean hasBladePositions = buf.readBoolean();
+                        double tipX = 0, tipY = 0, tipZ = 0;
+                        double baseX = 0, baseY = 0, baseZ = 0;
+                        if (hasBladePositions) {
+                            tipX = buf.readDouble();
+                            tipY = buf.readDouble();
+                            tipZ = buf.readDouble();
+                            baseX = buf.readDouble();
+                            baseY = buf.readDouble();
+                            baseZ = buf.readDouble();
+                        }
+                        return new C2S_PacketPerformAttack(
+                                targetId, isPowerAttack, damageMultiplier, hasExactHitPos,
+                                hitX, hitY, hitZ, hitType, moveDirX, moveDirY, moveDirZ,
+                                impactSounds, isDualHit, isOffhand,
+                                hasBladePositions, tipX, tipY, tipZ, baseX, baseY, baseZ
+                        );
                     }
             );
 
@@ -135,6 +186,14 @@ public record C2S_PacketPerformAttack(
                 AttackContext.setHitX(message.hitX());
                 AttackContext.setHitY(message.hitY());
                 AttackContext.setHitZ(message.hitZ());
+
+                AttackContext.setHasBladePositions(message.hasBladePositions());
+                AttackContext.setTipX(message.tipX());
+                AttackContext.setTipY(message.tipY());
+                AttackContext.setTipZ(message.tipZ());
+                AttackContext.setBaseX(message.baseX());
+                AttackContext.setBaseY(message.baseY());
+                AttackContext.setBaseZ(message.baseZ());
                 
                 AttackContext.setCurrentHitType(message.hitType());
                 AttackContext.setMoveDirX(message.moveDirX());

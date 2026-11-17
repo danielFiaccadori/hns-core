@@ -55,17 +55,26 @@ public class ClientCombatState {
 
     public float currentWeaponReachScale = 0.0f;
 
+    public float currentCameraXOffset = 0.0f;
     public float currentCameraYOffset = 0.0f;
     public float currentCameraZOffset = 0.0f;
     public float fpCameraYOffset = 0.0f;
     public int lastCameraOffsetUpdateTick = -1;
+    public boolean fpCameraBoneActive = false;
+    public boolean fpCameraBoneHasPosition = false;
+    public float targetCameraPitchOffset = 0.0f;
+    public float targetCameraYawOffset = 0.0f;
+    public float targetCameraRollOffset = 0.0f;
+    public int lastFpCameraBoneUpdateTick = -1;
 
     public double rootMotionStartX = 0.0;
     public double rootMotionStartY = 0.0;
     public double rootMotionStartZ = 0.0;
     public float rootMotionStartYaw = 0.0f;
+    public float rootMotionStartPitch = 0.0f;
     public float prevRootMotionTimeSeconds = 0.0f;
     public boolean hasRootMotionLockedYaw = false;
+    public boolean rootMotionFollowCamera = false;
     public String currentRootMotionAnim = null;
 
     public float currentAnimationTimeSeconds = 0.0f;

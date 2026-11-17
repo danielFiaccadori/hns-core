@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
@@ -294,6 +295,11 @@ public class CombatItem extends ItemScriptableObject {
 
         merged.copyComponentsFrom(fallback);
         merged.copyComponentsFrom(this);
+        AbilitiesComponent fallbackAbilities = fallback.getComponent(AbilitiesComponent.class);
+        AbilitiesComponent selfAbilities = this.getComponent(AbilitiesComponent.class);
+        if (fallbackAbilities != null && selfAbilities != null) {
+            merged.addComponent(selfAbilities.mergeWith(fallbackAbilities));
+        }
         merged.rebuildComponents();
 
         return merged;

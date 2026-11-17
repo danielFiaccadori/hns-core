@@ -10,7 +10,12 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry"
+        "hackersandslashers:parry",
+        "hackersandslashers:jump_attack" {
+            usedHand = "BOTH"
+            trailParticle = "hackersandslashers:trail_slash_pole"
+            swingSound = "hackersandslashers:staff_swing2"
+        }
     ]
 
     attributes {

@@ -25,6 +25,7 @@ public class EventDomain {
     private final Map<EventPhase, String> phaseDefaultSubjects;
     private final Map<EventPhase, ExecutionSide> phaseExecutionSides;
     private ExecutionSide executionSide = ExecutionSide.SERVER;
+    private boolean visualEvent = false;
     private String defaultSubject = "player";
 
     public EventDomain(String name) {
@@ -73,6 +74,19 @@ public class EventDomain {
             this.executionSide = side;
         }
         return this;
+    }
+
+    /**
+     * Marks this domain as a visual-oriented event permitted inside {@link ScriptEventCapability#VISUAL_ONLY}
+     * definitions such as weapon trails.
+     */
+    public EventDomain visualEvent() {
+        this.visualEvent = true;
+        return this;
+    }
+
+    public boolean isVisualEvent() {
+        return this.visualEvent;
     }
 
     /**

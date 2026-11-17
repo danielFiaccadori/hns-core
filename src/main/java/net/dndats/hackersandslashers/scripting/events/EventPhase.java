@@ -16,7 +16,8 @@ public enum EventPhase {
     PULL,
     BREAK,
     RECOVER,
-    INSTANT;
+    INSTANT,
+    INPUT;
 
     /**
      * Resolves an EventPhase from a string identifier, supporting common synonyms.
@@ -42,6 +43,7 @@ public enum EventPhase {
             case "BREAK" -> BREAK;
             case "RECOVER", "RECOVERYPHASE" -> RECOVER;
             case "INSTANT", "ANY" -> INSTANT;
+            case "INPUT" -> INPUT;
             default -> {
                 try {
                     yield EventPhase.valueOf(normalized);

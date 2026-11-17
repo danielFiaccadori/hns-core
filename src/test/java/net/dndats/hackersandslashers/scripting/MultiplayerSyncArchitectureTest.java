@@ -12,12 +12,14 @@ import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
 import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -43,6 +45,7 @@ public class MultiplayerSyncArchitectureTest {
     private Map<ResourceLocation, Ability> savedAbilities;
     private Map<ResourceLocation, EnvelopmentDefinition> savedEnvelopments;
     private Map<ResourceLocation, RuneDefinition> savedRunes;
+    private Map<ResourceLocation, ScriptLibrary> savedLibraries;
 
     @BeforeEach
     public void resetState() {
@@ -52,6 +55,7 @@ public class MultiplayerSyncArchitectureTest {
         savedAbilities = new HashMap<>(AbilityLoader.INSTANCE.abilities);
         savedEnvelopments = new HashMap<>(EnvelopmentDefinitionLoader.INSTANCE.envelopments);
         savedRunes = new HashMap<>(RuneDefinitionLoader.INSTANCE.runes);
+        savedLibraries = new HashMap<>(ScriptLibraryLoader.INSTANCE.getAllLibraries());
 
         AssetCache.INSTANCE.clear();
         ClientScriptActionBridge.Holder.register(null);
@@ -71,6 +75,7 @@ public class MultiplayerSyncArchitectureTest {
         EnvelopmentDefinitionLoader.INSTANCE.envelopments.putAll(savedEnvelopments);
         RuneDefinitionLoader.INSTANCE.runes.clear();
         RuneDefinitionLoader.INSTANCE.runes.putAll(savedRunes);
+        ScriptLibraryLoader.INSTANCE.replaceAll(savedLibraries);
         ClientScriptActionBridge.Holder.register(null);
     }
 

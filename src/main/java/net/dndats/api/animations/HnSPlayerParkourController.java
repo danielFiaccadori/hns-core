@@ -7,6 +7,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 
+import net.dndats.api.animations.modifiers.FirstPersonBoneCameraModifier;
 import net.dndats.api.animations.modifiers.RollAngleWrapModifier;
 import net.dndats.api.animations.modifiers.ProceduralDashLegModifier;
 
@@ -29,6 +30,7 @@ public class HnSPlayerParkourController extends PlayerAnimationController {
         this.addModifierBefore(this.mirrorModifier);
         this.addModifierLast(new RollAngleWrapModifier());
         this.addModifierLast(new ProceduralDashLegModifier(player));
+        FirstPersonBoneCameraModifier.attachTo(this, player, () -> this.currentAnim, () -> this.mirrorModifier.enabled);
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> 1.0f));
     }
 

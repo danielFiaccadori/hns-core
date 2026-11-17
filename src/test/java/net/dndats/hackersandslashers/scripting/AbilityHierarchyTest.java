@@ -147,16 +147,21 @@ public class AbilityHierarchyTest {
         Ability ignition = AbilityLoader.INSTANCE.getAbility("hackersandslashers:ignition_strike");
         Ability echo = AbilityLoader.INSTANCE.getAbility("double_strike");
         Ability parry = AbilityLoader.INSTANCE.getAbility("hackersandslashers:parry");
+        Ability jumpAttack = AbilityLoader.INSTANCE.getAbility("hackersandslashers:jump_attack");
 
         Assertions.assertInstanceOf(PassiveAbility.class, ignition);
         Assertions.assertInstanceOf(PassiveAbility.class, echo);
         Assertions.assertInstanceOf(PassiveAbility.class, parry);
+        Assertions.assertInstanceOf(PassiveAbility.class, jumpAttack);
         Assertions.assertTrue(ignition.hasEventBlocks());
         Assertions.assertTrue(echo.hasEventBlocks());
         Assertions.assertTrue(parry.hasEventBlocks());
+        Assertions.assertTrue(jumpAttack.hasEventBlocks());
         Assertions.assertNotNull(parry.getEventBlocks().get("onDefenseHit"));
+        Assertions.assertNotNull(jumpAttack.getEventBlocks().get("onAttackInput"));
         Assertions.assertEquals(10.0, ((Number) parry.getStaticVariables().get("parry_window_ticks")).doubleValue());
         Assertions.assertEquals(40.0, ((Number) parry.getStaticVariables().get("stagger_duration_ticks")).doubleValue());
+        Assertions.assertEquals("hackersandslashers:hnsattack_one_handed_mace_slam", jumpAttack.getDeclaredParameters().get("attack"));
 
         Path combatItemsDir = Paths.get("src/main/resources/data/hackersandslashers/combat_items");
         List<Path> combatItemFiles;

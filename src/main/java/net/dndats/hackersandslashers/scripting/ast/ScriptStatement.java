@@ -8,6 +8,8 @@ import com.google.gson.JsonPrimitive;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.scripting.events.ActionAudience;
+import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.TickScheduler;
 import net.minecraft.world.entity.Entity;
@@ -271,6 +273,45 @@ public interface ScriptStatement {
                     stmt.execute(context);
                 }
             }
+        }
+    }
+
+    /**
+     * Invocation statement calling a reusable function inside a registered {@link ScriptLibrary}:
+     * {@code libraryId.functionName { param = expr }} or {@code libraryId.functionName(arg1, arg2)}.
+     */
+    record LibraryCallStatement(
+            String libraryId,
+            String functionName,
+            Map<String, ScriptExpression> namedArguments,
+            List<ScriptExpression> positionalArguments
+    ) implements ScriptStatement {
+
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            ScriptLibrary library = ScriptLibraryLoader.INSTANCE.getLibrary(this.libraryId);
+            if (library == null) {
+                FancyLogger.recordDatapackError(
+                        "LIBRARY_NOT_FOUND",
+                        this.libraryId + "." + this.functionName,
+                        "Referenced script library '" + this.libraryId + "' is not registered.",
+                        "Ensure a library with setup.id = \"" + this.libraryId + "\" exists under data/<namespace>/libraries/."
+                );
+                return;
+            }
+
+            ScriptLibraryFunction fn = library.getFunction(this.functionName);
+            if (fn == null) {
+                FancyLogger.recordDatapackError(
+                        "LIBRARY_FUNCTION_NOT_FOUND",
+                        this.libraryId + "." + this.functionName,
+                        "Library '" + library.getCallAlias() + "' does not declare action '" + this.functionName + "'.",
+                        "Available actions: " + library.getFunctions().keySet()
+                );
+                return;
+            }
+
+            fn.execute(context, library, this.namedArguments, this.positionalArguments);
         }
     }
 }

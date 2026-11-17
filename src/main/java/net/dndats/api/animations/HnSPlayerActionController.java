@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
+import net.dndats.api.animations.modifiers.FirstPersonBoneCameraModifier;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 
@@ -145,6 +146,7 @@ public class HnSPlayerActionController extends PlayerAnimationController {
         this.addModifierBefore(this.mirrorModifier);
 
         this.addModifierLast(new RidingLegBlocker(player));
+        FirstPersonBoneCameraModifier.attachTo(this, player, () -> this.currentAnim, () -> this.mirrorModifier.enabled);
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 

@@ -58,6 +58,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
         preloadBuiltinEntry("ignition_strike", "ignition_strike", target);
         preloadBuiltinEntry("double_strike", "double_strike", target);
         preloadBuiltinEntry("parry", "parry", target);
+        preloadBuiltinEntry("jump_attack", "jump_attack", target);
     }
 
     private void preloadBuiltinEntry(String subPath, String idName, Map<ResourceLocation, Ability> target) {

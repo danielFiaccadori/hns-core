@@ -294,22 +294,18 @@
 				},
 				"right_leg": {
 					"rotation": {
-						"vector": [-5, 0, 0],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					},
 					"position": {
-						"vector": [0, 0, -2],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					}
 				},
 				"left_leg": {
 					"rotation": {
-						"vector": [12.4164, -36.7413, -9.1511],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					},
 					"position": {
-						"vector": [0, -0.25, 0.5],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					}
 				},
 				"right_item": {
@@ -348,12 +344,10 @@
 				},
 				"left_item": {
 					"rotation": {
-						"vector": [0, -82.5, 0],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					},
 					"position": {
-						"vector": [-5, 0, 0],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					}
 				},
 				"head": {
@@ -388,8 +382,8 @@
 				}
 			},
 			"timeline": {
-				"0.5": "attack_window_start;",
-				"1.0": "attack_window_end;"
+				"0.4": "attack_window_start;",
+				"0.8": "attack_window_end;"
 			}
 		},
 		"hnsattack_scythe_leftswing": {
@@ -398,8 +392,7 @@
 			"bones": {
 				"torso": {
 					"rotation": {
-						"vector": [0, -25, 0],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					}
 				},
 				"right_arm": {
@@ -470,22 +463,18 @@
 				},
 				"right_leg": {
 					"rotation": {
-						"vector": [-5, 0, 0],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					},
 					"position": {
-						"vector": [0, 0, -2],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					}
 				},
 				"left_leg": {
 					"rotation": {
-						"vector": [12.4164, -36.7413, -9.1511],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					},
 					"position": {
-						"vector": [0, -0.25, 0.5],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					}
 				},
 				"right_item": {
@@ -526,12 +515,10 @@
 				},
 				"left_item": {
 					"rotation": {
-						"vector": [0, -82.5, 0],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					},
 					"position": {
-						"vector": [-5, 0, 0],
-						"easing": "easeOutBack"
+						"vector": ["easeOutBack", "easeOutBack", "easeOutBack"]
 					}
 				},
 				"head": {
@@ -568,8 +555,8 @@
 				}
 			},
 			"timeline": {
-				"0.5": "attack_window_start;",
-				"1.0": "attack_window_end;"
+				"0.3": "attack_window_start;",
+				"0.9": "attack_window_end;"
 			}
 		}
 	}

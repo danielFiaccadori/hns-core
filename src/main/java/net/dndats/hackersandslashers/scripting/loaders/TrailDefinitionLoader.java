@@ -47,6 +47,7 @@ public class TrailDefinitionLoader extends HnsScriptReloadListener {
                 if (json.isJsonObject()) {
                     TrailDefinition def = TrailDefinition.fromJson(json.getAsJsonObject());
                     def.setId(id);
+                    def.populateFromParsedScript(getParsedScript(id));
                     loaded.put(id, def);
                 }
             } catch (Exception e) {

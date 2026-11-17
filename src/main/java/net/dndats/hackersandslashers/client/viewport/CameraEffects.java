@@ -91,8 +91,18 @@ public class CameraEffects {
     // Synchronizes camera height and depth with attack animations.
     private static final float ANIM_Y_SMOOTH_SPEED = 0.12f;
     private static final float ANIM_Z_SMOOTH_SPEED = 0.18f;
+    private static final float CAMERA_BONE_SMOOTH_SPEED = 0.65f;
+    private static final float CAMERA_BONE_DECAY_SPEED = 0.25f;
+    private static float currentAnimXOffset = 0f;
     private static float currentAnimYOffset = 0f;
     private static float currentAnimZOffset = 0f;
+    private static float currentAnimPitchOffset = 0f;
+    private static float currentAnimYawOffset = 0f;
+    private static float currentAnimRollOffset = 0f;
+
+    public static float getCurrentAnimXOffset() {
+        return currentAnimXOffset;
+    }
 
     public static float getCurrentAnimYOffset() {
         return currentAnimYOffset;
@@ -339,8 +349,17 @@ public class CameraEffects {
         if (state != null) {
             // If the animation stopped updating the offset (more than 3 ticks elapsed)
             if (player.tickCount - state.lastCameraOffsetUpdateTick > 3) {
+                state.currentCameraXOffset = 0f;
                 state.currentCameraYOffset = 0f; // Force decay
                 state.currentCameraZOffset = 0f;
+            }
+            if (state.fpCameraBoneActive && player.tickCount - state.lastFpCameraBoneUpdateTick > 3) {
+                state.fpCameraBoneActive = false;
+                state.fpCameraBoneHasPosition = false;
+                state.currentCameraXOffset = 0f;
+                state.targetCameraPitchOffset = 0f;
+                state.targetCameraYawOffset = 0f;
+                state.targetCameraRollOffset = 0f;
             }
 
             lastGrappleRoll = currentGrappleRoll;
@@ -419,31 +438,66 @@ public class CameraEffects {
             }
         }
 
-        // 4. Height Sync (Anim Body Y and Z Offset) & Lean Sync
+        // 4. Height Sync (Anim Body Y and Z Offset), First-Person Camera Bone & Lean Sync
         if (mc.options.getCameraType().isFirstPerson()) {
             ClientCombatState state = ComboManager.getState(mc.player);
             if (state != null) {
+                float targetX = state.currentCameraXOffset;
                 float targetY = state.currentCameraYOffset;
                 float targetZ = state.currentCameraZOffset;
+                float targetPitch = state.fpCameraBoneActive ? state.targetCameraPitchOffset : 0.0f;
+                float targetYaw = state.fpCameraBoneActive ? state.targetCameraYawOffset : 0.0f;
+                float targetRoll = state.fpCameraBoneActive ? state.targetCameraRollOffset : 0.0f;
                 float targetLeanX = state.targetLeanX;
 
+                if (Float.isNaN(targetX) || Float.isInfinite(targetX)) targetX = 0.0f;
                 if (Float.isNaN(targetY) || Float.isInfinite(targetY)) targetY = 0.0f;
                 if (Float.isNaN(targetZ) || Float.isInfinite(targetZ)) targetZ = 0.0f;
+                if (Float.isNaN(targetPitch) || Float.isInfinite(targetPitch)) targetPitch = 0.0f;
+                if (Float.isNaN(targetYaw) || Float.isInfinite(targetYaw)) targetYaw = 0.0f;
+                if (Float.isNaN(targetRoll) || Float.isInfinite(targetRoll)) targetRoll = 0.0f;
                 if (Float.isNaN(targetLeanX) || Float.isInfinite(targetLeanX)) targetLeanX = 0.0f;
 
+                if (Float.isNaN(currentAnimXOffset) || Float.isInfinite(currentAnimXOffset)) currentAnimXOffset = 0.0f;
                 if (Float.isNaN(currentAnimYOffset) || Float.isInfinite(currentAnimYOffset)) currentAnimYOffset = 0.0f;
                 if (Float.isNaN(currentAnimZOffset) || Float.isInfinite(currentAnimZOffset)) currentAnimZOffset = 0.0f;
+                if (Float.isNaN(currentAnimPitchOffset) || Float.isInfinite(currentAnimPitchOffset)) currentAnimPitchOffset = 0.0f;
+                if (Float.isNaN(currentAnimYawOffset) || Float.isInfinite(currentAnimYawOffset)) currentAnimYawOffset = 0.0f;
+                if (Float.isNaN(currentAnimRollOffset) || Float.isInfinite(currentAnimRollOffset)) currentAnimRollOffset = 0.0f;
                 if (Float.isNaN(currentLeanXOffset) || Float.isInfinite(currentLeanXOffset)) currentLeanXOffset = 0.0f;
 
-                currentAnimYOffset = Mth.lerp(ANIM_Y_SMOOTH_SPEED, currentAnimYOffset, targetY);
-                currentAnimZOffset = Mth.lerp(ANIM_Z_SMOOTH_SPEED, currentAnimZOffset, targetZ);
+                float boneSpeed = state.fpCameraBoneActive ? CAMERA_BONE_SMOOTH_SPEED : CAMERA_BONE_DECAY_SPEED;
+                currentAnimXOffset = Mth.lerp(boneSpeed, currentAnimXOffset, targetX);
+                currentAnimYOffset = Mth.lerp(state.fpCameraBoneActive ? boneSpeed : ANIM_Y_SMOOTH_SPEED, currentAnimYOffset, targetY);
+                currentAnimZOffset = Mth.lerp(state.fpCameraBoneActive ? boneSpeed : ANIM_Z_SMOOTH_SPEED, currentAnimZOffset, targetZ);
+                currentAnimPitchOffset = Mth.lerp(boneSpeed, currentAnimPitchOffset, targetPitch);
+                currentAnimYawOffset = Mth.lerp(boneSpeed, currentAnimYawOffset, targetYaw);
+                currentAnimRollOffset = Mth.lerp(boneSpeed, currentAnimRollOffset, targetRoll);
                 currentLeanXOffset = Mth.lerp(0.20f, currentLeanXOffset, targetLeanX);
 
+                if (Math.abs(currentAnimXOffset) < 1.0E-3f && Math.abs(targetX) < 1.0E-3f) currentAnimXOffset = 0.0f;
+                if (Math.abs(currentAnimPitchOffset) < 1.0E-3f && Math.abs(targetPitch) < 1.0E-3f) currentAnimPitchOffset = 0.0f;
+                if (Math.abs(currentAnimYawOffset) < 1.0E-3f && Math.abs(targetYaw) < 1.0E-3f) currentAnimYawOffset = 0.0f;
+                if (Math.abs(currentAnimRollOffset) < 1.0E-3f && Math.abs(targetRoll) < 1.0E-3f) currentAnimRollOffset = 0.0f;
                 if (Math.abs(currentLeanXOffset) < 0.005f) {
                     currentLeanXOffset = 0.0f;
                 }
             } else {
+                currentAnimXOffset = 0.0f;
+                currentAnimPitchOffset = 0.0f;
+                currentAnimYawOffset = 0.0f;
+                currentAnimRollOffset = 0.0f;
                 currentLeanXOffset = 0.0f;
+            }
+
+            if (currentAnimPitchOffset != 0f) {
+                event.setPitch(event.getPitch() + currentAnimPitchOffset);
+            }
+            if (currentAnimYawOffset != 0f) {
+                event.setYaw(event.getYaw() + currentAnimYawOffset);
+            }
+            if (currentAnimRollOffset != 0f) {
+                event.setRoll(event.getRoll() + currentAnimRollOffset);
             }
 
             float leanRoll = (currentLeanXOffset / 0.45f) * 2.5f;
@@ -451,12 +505,19 @@ public class CameraEffects {
                 event.setRoll(event.getRoll() + leanRoll);
             }
         } else {
+            currentAnimXOffset = 0.0f;
+            currentAnimPitchOffset = 0.0f;
+            currentAnimYawOffset = 0.0f;
+            currentAnimRollOffset = 0.0f;
             currentLeanXOffset = 0.0f;
         }
 
     }
 
     public static void applyFovEffects(ViewportEvent.ComputeFov event) {
+        if (!event.usedConfiguredFov()) {
+            return;
+        }
         if (parryFovTicks > 0) {
             float progress = getParryFovProgress((float) Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
             
