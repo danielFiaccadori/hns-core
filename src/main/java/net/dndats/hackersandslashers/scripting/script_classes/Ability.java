@@ -2,7 +2,9 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -13,13 +15,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Abstract base ScriptableObject representing an activatable, passive, or ultimate combat ability.
- * Defines the polymorphic HUD/activation contract, optional keybind identifier, duration ticks, and custom properties.
+ * Unified {@link ScriptableObject} representing all player combat abilities ({@code PASSIVE}, {@code ACTIVE},
+ * and {@code ULTIMATE}). Behavioral differences are driven polymorphically by {@link AbilityType} and
+ * {@link AbilityActivationComponent}.
  */
-public abstract class Ability extends ScriptableObject {
+public class Ability extends ScriptableObject {
 
     /**
-     * Defines the HUD slot frame style associated with an ability subtype.
+     * Defines the HUD slot frame style associated with an ability type.
      */
     public enum AbilityHudFrame {
         NONE,
@@ -27,10 +30,16 @@ public abstract class Ability extends ScriptableObject {
         ULTIMATE
     }
 
+    protected AbilityType abilityType = AbilityType.PASSIVE;
     protected String icon = null;
     protected int durationTicks = 0;
     @Nullable
     protected String keybind = null;
+    protected int cooldownTicks = 0;
+    protected int requiredStylePoints = 0;
+    protected boolean consumeAllStyle = false;
+    protected boolean freezeEnergyDecay = false;
+    protected double energyCost = 0.0;
     protected final Map<String, Object> properties = new HashMap<>();
     protected final Map<String, Object> declaredParameters = new LinkedHashMap<>();
 
@@ -43,130 +52,195 @@ public abstract class Ability extends ScriptableObject {
     }
 
     /**
-     * Returns the canonical script type identifier for this ability subtype.
+     * Constructs an ability configured with an explicit {@link AbilityType}.
+     * Ultimates default to keybind {@code "ultimate"}, 100 required Style Points,
+     * consuming all style, and freezing energy decay during execution.
      *
-     * @return Canonical ability type name (e.g., "ultimate", "basic_ability", "passive_ability").
+     * @param id          Ability registry ID.
+     * @param abilityType Activation classification.
      */
-    public abstract String getAbilityType();
+    public Ability(ResourceLocation id, AbilityType abilityType) {
+        super(id);
+        setAbilityType(abilityType);
+    }
+
+    /**
+     * Returns the {@link AbilityType} classification of this ability.
+     *
+     * @return Active {@link AbilityType}.
+     */
+    public AbilityType getType() {
+        return this.abilityType;
+    }
+
+    /**
+     * Configures the {@link AbilityType} classification and seeds sensible defaults when switching to {@code ULTIMATE}.
+     *
+     * @param abilityType Target type (null defaults to {@link AbilityType#PASSIVE}).
+     */
+    public void setAbilityType(@Nullable AbilityType abilityType) {
+        this.abilityType = abilityType != null ? abilityType : AbilityType.PASSIVE;
+        if (this.abilityType == AbilityType.PASSIVE) {
+            this.keybind = null;
+        } else if (this.abilityType == AbilityType.ULTIMATE) {
+            if (this.keybind == null) {
+                this.keybind = "ultimate";
+            }
+            if (this.requiredStylePoints == 0) {
+                this.requiredStylePoints = 100;
+            }
+            this.consumeAllStyle = true;
+            this.freezeEnergyDecay = true;
+        }
+    }
+
+    /**
+     * Returns the canonical ability type string ({@code "passive"}, {@code "active"}, or {@code "ultimate"}).
+     *
+     * @return Canonical ability type name.
+     */
+    public String getAbilityType() {
+        return this.abilityType.canonicalName();
+    }
 
     /**
      * Returns the HUD frame style used when rendering this ability.
      *
      * @return The target {@link AbilityHudFrame}.
      */
-    public abstract AbilityHudFrame getHudFrame();
+    public AbilityHudFrame getHudFrame() {
+        return this.abilityType.defaultHudFrame();
+    }
 
     /**
      * Indicates whether this ability occupies a visible slot on the Combat HUD.
      *
      * @return {@code true} if the ability renders in the HUD.
      */
-    public abstract boolean hasHudSlot();
+    public boolean hasHudSlot() {
+        return this.abilityType.hasHudSlot(this.icon);
+    }
 
     /**
      * Indicates whether this ability can be actively triggered via player input.
      *
      * @return {@code true} for active/ultimate abilities, {@code false} for passives.
      */
-    public abstract boolean isActiveTriggerable();
+    public boolean isActiveTriggerable() {
+        return this.abilityType.isActiveTriggerable();
+    }
 
-    /**
-     * Gets the optional logical keybind identifier for activating this ability (null for passives).
-     *
-     * @return The keybind identifier, or null if not bound.
-     */
+    public boolean isPassive() {
+        return this.abilityType == AbilityType.PASSIVE;
+    }
+
+    public boolean isActive() {
+        return this.abilityType == AbilityType.ACTIVE;
+    }
+
+    public boolean isUltimate() {
+        return this.abilityType == AbilityType.ULTIMATE;
+    }
+
     @Nullable
     public String getKeybind() {
         return this.keybind;
     }
 
     /**
-     * Sets the logical keybind identifier for activating this ability.
+     * Sets the logical keybind identifier for activating this ability (ignored for {@link AbilityType#PASSIVE}).
      *
      * @param keybind Keybind identifier, or null if not actively bound.
      */
     public void setKeybind(@Nullable String keybind) {
+        if (this.abilityType == AbilityType.PASSIVE) {
+            this.keybind = null;
+            return;
+        }
         this.keybind = (keybind != null && !keybind.isBlank()) ? keybind.trim() : null;
     }
 
-    /**
-     * Record-style accessor for the keybind identifier.
-     *
-     * @return The keybind identifier, or null if not bound.
-     */
     @Nullable
     public String keybind() {
         return this.keybind;
     }
 
-    /**
-     * Gets the icon texture path or Base64 payload for this ability.
-     *
-     * @return The raw icon string or null if not defined.
-     */
     public String getIcon() {
         return this.icon;
     }
 
-    /**
-     * Sets the icon texture path or Base64 payload for this ability.
-     *
-     * @param icon The raw icon string or Base64 payload.
-     */
     public void setIcon(String icon) {
         this.icon = icon;
     }
 
-    /**
-     * Record-style accessor for the icon string.
-     *
-     * @return The raw icon string or null if not defined.
-     */
     public String icon() {
         return this.icon;
     }
 
-    /**
-     * Gets the active duration of the ability in game ticks.
-     *
-     * @return Duration in ticks.
-     */
     public int getDurationTicks() {
         return this.durationTicks;
     }
 
-    /**
-     * Sets the active duration of the ability in game ticks.
-     *
-     * @param durationTicks Duration in ticks.
-     */
     public void setDurationTicks(int durationTicks) {
         this.durationTicks = durationTicks;
     }
 
-    /**
-     * Record-style accessor for duration ticks.
-     *
-     * @return Duration in ticks.
-     */
     public int durationTicks() {
         return this.durationTicks;
     }
 
-    /**
-     * Gets the procedural property map of the ability.
-     *
-     * @return Property map.
-     */
+    public int getCooldownTicks() {
+        return this.cooldownTicks;
+    }
+
+    public void setCooldownTicks(int cooldownTicks) {
+        this.cooldownTicks = Math.max(0, cooldownTicks);
+    }
+
+    public int cooldownTicks() {
+        return this.cooldownTicks;
+    }
+
+    public int getRequiredStylePoints() {
+        return this.requiredStylePoints;
+    }
+
+    public void setRequiredStylePoints(int requiredStylePoints) {
+        this.requiredStylePoints = Math.max(0, requiredStylePoints);
+    }
+
+    public int requiredStylePoints() {
+        return this.requiredStylePoints;
+    }
+
+    public boolean isConsumeAllStyle() {
+        return this.consumeAllStyle;
+    }
+
+    public void setConsumeAllStyle(boolean consumeAllStyle) {
+        this.consumeAllStyle = consumeAllStyle;
+    }
+
+    public boolean isFreezeEnergyDecay() {
+        return this.freezeEnergyDecay;
+    }
+
+    public void setFreezeEnergyDecay(boolean freezeEnergyDecay) {
+        this.freezeEnergyDecay = freezeEnergyDecay;
+    }
+
+    public double getEnergyCost() {
+        return this.energyCost;
+    }
+
+    public void setEnergyCost(double energyCost) {
+        this.energyCost = Math.max(0.0, energyCost);
+    }
+
     public Map<String, Object> getProperties() {
         return this.properties;
     }
 
-    /**
-     * Record-style accessor for procedural properties.
-     *
-     * @return Property map.
-     */
     public Map<String, Object> properties() {
         return this.properties;
     }
@@ -189,41 +263,28 @@ public abstract class Ability extends ScriptableObject {
     }
 
     /**
-     * Populates common Ability fields from a JSON representation with configurable field requirements.
+     * Deserializes a unified {@link Ability} from a root {@link JsonObject}.
+     * Requires a {@code setup} block with a non-blank {@code id}, resolves or infers {@link AbilityType},
+     * and extracts activation cost/cooldown components and combat events.
      *
-     * @param ability         Target ability instance.
-     * @param json            JsonObject containing serialized fields.
-     * @param requireIcon     Whether the {@code icon} field is mandatory in {@code setup}.
-     * @param requireDuration Whether the {@code duration} field is mandatory in {@code setup}.
+     * @param json Root JSON representation.
+     * @return Populated {@link Ability} instance.
      */
-    protected static void populateAbilityFromJson(
-            Ability ability,
-            JsonObject json,
-            boolean requireIcon,
-            boolean requireDuration
-    ) {
-        String typeLabel = ability.getAbilityType();
-        JsonObject setup = SetupValidator.requireSetupBlock(json, typeLabel);
+    public static Ability fromJson(JsonObject json) {
+        JsonObject setup = SetupValidator.requireSetupBlock(json, "ability");
+        String rawId = SetupValidator.requireNonBlankString(setup, "id", "ability");
 
-        String rawId = SetupValidator.requireNonBlankString(setup, "id", typeLabel);
-        ability.setId(ResourceLocation.parse(rawId));
+        AbilityType resolvedType = resolveAbilityType(setup, json);
+        Ability ability = new Ability(ResourceLocation.parse(rawId), resolvedType);
 
-        if (requireIcon) {
-            String rawIcon = SetupValidator.requireAnyNonBlankString(setup, typeLabel, "icon", "abilityIcon");
-            ability.setIcon(rawIcon);
-        } else {
-            String optionalIcon = readOptionalString(setup, json, "icon", "abilityIcon");
-            ability.setIcon(optionalIcon);
+        String icon = readOptionalString(setup, json, "icon", "abilityIcon");
+        if (icon != null) {
+            ability.setIcon(icon);
         }
 
-        if (requireDuration) {
-            String durationKey = setup.has("duration") ? "duration" : "durationTicks";
-            ability.setDurationTicks(SetupValidator.requireInt(setup, durationKey, typeLabel));
-        } else {
-            Integer optionalDuration = readOptionalInt(setup, json, "duration", "durationTicks");
-            if (optionalDuration != null) {
-                ability.setDurationTicks(optionalDuration);
-            }
+        Integer duration = readOptionalInt(setup, json, "duration", "durationTicks");
+        if (duration != null) {
+            ability.setDurationTicks(duration);
         }
 
         String configuredKeybind = readOptionalString(setup, json, "keybind", "defaultKeybind");
@@ -231,28 +292,58 @@ public abstract class Ability extends ScriptableObject {
             ability.setKeybind(configuredKeybind);
         }
 
+        Integer cooldown = readOptionalInt(setup, json, "cooldown", "cooldownTicks", "cooldown_ticks");
+        if (cooldown != null) {
+            ability.setCooldownTicks(cooldown);
+        }
+
         ability.populateLooseComponents(json);
         ability.parseEventsFromJson(json);
+        return ability;
     }
 
     /**
-     * Populates common Ability fields requiring icon and duration (legacy default behavior).
+     * Builds and populates a unified {@link Ability} from a compiled {@link ParsedHnsScript}.
      *
-     * @param ability Target ability instance.
-     * @param json    JsonObject containing serialized fields.
+     * @param parsed Parsed HnScript AST container.
+     * @return Populated {@link Ability}, or {@code null} if {@code parsed} is null.
      */
-    protected static void populateAbilityFromJson(Ability ability, JsonObject json) {
-        populateAbilityFromJson(ability, json, true, true);
+    @Nullable
+    public static Ability fromParsedScript(@Nullable ParsedHnsScript parsed) {
+        if (parsed == null) {
+            return null;
+        }
+        Ability ability = fromJson(parsed.rootObject());
+        ability.populateFromParsedScript(parsed);
+        return ability;
     }
 
-    /**
-     * Reads an optional non-blank string field from {@code setup} first, then falls back to {@code root}.
-     *
-     * @param setup The setup JSON object.
-     * @param root  The root JSON object.
-     * @param keys  Candidate key names.
-     * @return The trimmed string value, or {@code null} if not declared or null.
-     */
+    private static AbilityType resolveAbilityType(JsonObject setup, JsonObject root) {
+        String declared = readOptionalString(setup, root, "type", "activation", "abilityType");
+        AbilityType explicit = AbilityType.fromString(declared);
+        if (explicit != null) {
+            return explicit;
+        }
+
+        boolean hasCostOrStyle = (root != null && root.has("cost") && root.get("cost").isJsonObject())
+                || getPresentElement(setup, root, "requiredStylePoints") != null
+                || getPresentElement(setup, root, "required_style_points") != null
+                || getPresentElement(setup, root, "stylePoints") != null
+                || getPresentElement(setup, root, "consumeAllStyle") != null
+                || getPresentElement(setup, root, "freezeEnergyDecay") != null;
+        if (hasCostOrStyle) {
+            return AbilityType.ULTIMATE;
+        }
+
+        boolean hasActiveTriggers = getPresentElement(setup, root, "keybind") != null
+                || getPresentElement(setup, root, "defaultKeybind") != null
+                || getPresentElement(setup, root, "cooldown") != null
+                || getPresentElement(setup, root, "cooldownTicks") != null
+                || getPresentElement(setup, root, "cooldown_ticks") != null
+                || getPresentElement(setup, root, "energyCost") != null;
+        return hasActiveTriggers ? AbilityType.ACTIVE : AbilityType.PASSIVE;
+    }
+
     @Nullable
     protected static String readOptionalString(JsonObject setup, JsonObject root, String... keys) {
         for (String key : keys) {
@@ -267,14 +358,6 @@ public abstract class Ability extends ScriptableObject {
         return null;
     }
 
-    /**
-     * Reads an optional integer field from {@code setup} first, then falls back to {@code root}.
-     *
-     * @param setup The setup JSON object.
-     * @param root  The root JSON object.
-     * @param keys  Candidate key names.
-     * @return The integer value, or {@code null} if absent or non-numeric.
-     */
     @Nullable
     protected static Integer readOptionalInt(JsonObject setup, JsonObject root, String... keys) {
         for (String key : keys) {
@@ -297,4 +380,3 @@ public abstract class Ability extends ScriptableObject {
         return null;
     }
 }
-

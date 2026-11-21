@@ -17,7 +17,6 @@ import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.scripting.script_classes.PassiveAbility;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
@@ -58,9 +57,10 @@ public class ParameterizedAbilityAndAttackInputTest {
     @DisplayName("Ability setup declares param var defaults and attaches via prefixed '\"id\" { ... }' blocks")
     public void testParameterizedAbilitySetupAndAttachmentSyntax() throws Exception {
         String customAbilityHns = """
-                passive_ability {
+                ability {
                     setup {
                         id = "hackersandslashers:test_param_slam"
+                        type = "PASSIVE"
                         param var attack = "hackersandslashers:default_slam"
                         param var damageMultiplier = 1.5
                         param var knockback = [0.0, -0.5, 0.2]
@@ -80,7 +80,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                 """;
 
         ParsedHnsScript parsedAbility = HnsExtensionParser.parseScript(customAbilityHns, "test_param_slam.hns");
-        PassiveAbility ability = PassiveAbility.fromParsedScript(parsedAbility);
+        Ability ability = Ability.fromParsedScript(parsedAbility);
 
         Assertions.assertEquals("hackersandslashers:default_slam", ability.getDeclaredParameters().get("attack"));
         Assertions.assertEquals(1.5, ((Number) ability.getDeclaredParameters().get("damageMultiplier")).doubleValue(), 0.001);
@@ -130,9 +130,10 @@ public class ParameterizedAbilityAndAttackInputTest {
 
         // Reject param var declared outside ability setup / library action
         Assertions.assertNull(HnsExtensionInterpreter.interpretScript("""
-                passive_ability {
+                ability {
                     setup {
                         id = "hackersandslashers:bad_param_place"
+                        type = "PASSIVE"
                     }
                     events {
                         onAttackHit {
@@ -236,9 +237,10 @@ public class ParameterizedAbilityAndAttackInputTest {
         });
 
         ParsedHnsScript customPassive = HnsExtensionParser.parseScript("""
-                passive_ability {
+                ability {
                     setup {
                         id = "hackersandslashers:custom_aerial"
+                        type = "PASSIVE"
                         param var attack = "hackersandslashers:default_air"
                         param var damageMultiplier = 1.5
                     }
@@ -254,7 +256,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     }
                 }
                 """, "custom_aerial.hns");
-        PassiveAbility ability = PassiveAbility.fromParsedScript(customPassive);
+        Ability ability = Ability.fromParsedScript(customPassive);
         AbilityLoader.INSTANCE.registerAbility(ability);
 
         // Build two distinct ScriptableObjects attaching different overrides for the SAME ability

@@ -65,7 +65,7 @@ public class BodyAlignmentModifier extends AbstractModifier {
             return bone;
 
         HitType activeHitType = CombatHelper.resolveActiveAttackHitType(player);
-        if (activeHitType == HitType.SLAM || activeHitType == HitType.SMASH) {
+        if (activeHitType == HitType.SLAM) {
             return bone;
         }
 

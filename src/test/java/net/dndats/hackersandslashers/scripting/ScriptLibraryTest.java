@@ -111,7 +111,7 @@ public class ScriptLibraryTest {
     @DisplayName("param var declarations outside top-level library actions and invalid library calls are rejected")
     public void testParamValidationAndNamespaceSafety() {
         String paramInAbility = """
-                passive_ability {
+                ability {
                     setup {
                         id = "hackersandslashers:invalid_param"
                     }
@@ -202,6 +202,7 @@ public class ScriptLibraryTest {
 
         String callerScript = """
                 combat_item {
+                    local var callerPreserved = 0
                     events {
                         onDefenseHit {
                             local var localTemp = 999
@@ -279,6 +280,7 @@ public class ScriptLibraryTest {
 
         String caller = """
                 combat_item {
+                    local var survived = false
                     events {
                         onAttackHit {
                             loopUtils.pingLoop(1)

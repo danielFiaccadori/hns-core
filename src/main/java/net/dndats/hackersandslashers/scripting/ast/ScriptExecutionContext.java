@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -24,6 +25,7 @@ import java.util.Set;
 public class ScriptExecutionContext {
 
     public static final int MAX_CALL_DEPTH = 32;
+    private static final Object MISSING_CACHE_ENTRY = new Object();
 
     private final Player player;
     private final Entity target;
@@ -35,6 +37,10 @@ public class ScriptExecutionContext {
     private final String scope;
 
     private final Map<String, Object> localVariables;
+    private final Set<String> frameLocalVarNames;
+    private final Map<String, Object> persistentCache;
+    private final Set<String> dirtyPersistentVars;
+    private final boolean[] returnFlag;
     private final Map<String, Object> eventParameters;
     private final Map<String, Object> staticVariables;
     private final Set<String> persistentVarNames;
@@ -50,7 +56,8 @@ public class ScriptExecutionContext {
             @Nullable Set<String> persistentVarNames
     ) {
         this(player, target, null, weapon, level, combatContext, null,
-                new HashMap<>(), combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
+                new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashSet<>(), new boolean[]{false},
+                combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
                 staticVariables, persistentVarNames, 0);
     }
 
@@ -65,7 +72,8 @@ public class ScriptExecutionContext {
             @Nullable Set<String> persistentVarNames
     ) {
         this(player, target, null, weapon, level, combatContext, scope,
-                new HashMap<>(), combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
+                new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashSet<>(), new boolean[]{false},
+                combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
                 staticVariables, persistentVarNames, 0);
     }
 
@@ -82,7 +90,8 @@ public class ScriptExecutionContext {
     ) {
         this(player, target, combatContext != null ? combatContext.subject() : null,
                 weapon, level, combatContext, scope,
-                new HashMap<>(), eventParameters, staticVariables, persistentVarNames, 0);
+                new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashSet<>(), new boolean[]{false},
+                eventParameters, staticVariables, persistentVarNames, 0);
     }
 
     private ScriptExecutionContext(
@@ -94,6 +103,10 @@ public class ScriptExecutionContext {
             @Nullable CombatContext combatContext,
             @Nullable String scope,
             Map<String, Object> sharedLocalVariables,
+            @Nullable Set<String> frameLocalVarNames,
+            @Nullable Map<String, Object> persistentCache,
+            @Nullable Set<String> dirtyPersistentVars,
+            @Nullable boolean[] returnFlag,
             @Nullable Map<String, Object> eventParameters,
             @Nullable Map<String, Object> staticVariables,
             @Nullable Set<String> persistentVarNames,
@@ -107,6 +120,10 @@ public class ScriptExecutionContext {
         this.combatContext = combatContext;
         this.scope = scope;
         this.localVariables = sharedLocalVariables != null ? sharedLocalVariables : new HashMap<>();
+        this.frameLocalVarNames = frameLocalVarNames != null ? frameLocalVarNames : new HashSet<>();
+        this.persistentCache = persistentCache != null ? persistentCache : new HashMap<>();
+        this.dirtyPersistentVars = dirtyPersistentVars != null ? dirtyPersistentVars : new HashSet<>();
+        this.returnFlag = returnFlag != null ? returnFlag : new boolean[]{false};
         this.eventParameters = eventParameters != null ? new HashMap<>(eventParameters) : Collections.emptyMap();
         this.staticVariables = new HashMap<>();
         if (staticVariables != null) {
@@ -154,6 +171,10 @@ public class ScriptExecutionContext {
             Map<String, Object> frameLocals,
             @Nullable Map<String, Object> libraryStaticVars
     ) {
+        Set<String> frameNames = new HashSet<>();
+        if (frameLocals != null) {
+            frameNames.addAll(frameLocals.keySet());
+        }
         return new ScriptExecutionContext(
                 this.player,
                 this.target,
@@ -163,11 +184,29 @@ public class ScriptExecutionContext {
                 this.combatContext,
                 this.scope,
                 frameLocals,
+                frameNames,
+                new HashMap<>(),
+                new HashSet<>(),
+                new boolean[]{false},
                 this.eventParameters,
                 libraryStaticVars,
                 Collections.emptySet(),
                 this.callDepth + 1
         );
+    }
+
+    /**
+     * Signals an early exit ({@code return}) from the current event block or library function frame.
+     */
+    public void requestReturn() {
+        this.returnFlag[0] = true;
+    }
+
+    /**
+     * Checks whether an early {@code return} has been triggered inside the current execution frame.
+     */
+    public boolean isReturned() {
+        return this.returnFlag[0];
     }
 
     /**
@@ -189,6 +228,10 @@ public class ScriptExecutionContext {
                 scopedCombat,
                 this.scope,
                 this.localVariables,
+                this.frameLocalVarNames,
+                this.persistentCache,
+                this.dirtyPersistentVars,
+                this.returnFlag,
                 this.eventParameters,
                 this.staticVariables,
                 this.persistentVarNames,
@@ -296,8 +339,24 @@ public class ScriptExecutionContext {
     }
 
     /**
+     * Binds a block-scoped local variable exclusively to the current execution frame
+     * without writing to persistent {@code ItemStack} or entity {@code PlayerScriptData} caches.
+     *
+     * @param name  The variable identifier.
+     * @param value The initial value.
+     */
+    public void declareFrameVariable(@Nullable String name, @Nullable Object value) {
+        if (name == null) {
+            return;
+        }
+        this.frameLocalVarNames.add(name);
+        this.localVariables.put(name, value);
+    }
+
+    /**
      * Resolves a script variable by name.
-     * Order: local runtime scope -> transient LivingEntity cache -> ItemStack custom data -> static script constants.
+     * Frame-local declarations are isolated strictly to {@code localVariables}; object-scoped
+     * variables resolve via local frame -> transient LivingEntity cache -> ItemStack custom data -> static constants.
      *
      * @param name The variable identifier.
      * @return The variable value, or null if unset.
@@ -306,6 +365,10 @@ public class ScriptExecutionContext {
     public Object getVariable(String name) {
         if (name == null) {
             return null;
+        }
+
+        if (this.frameLocalVarNames.contains(name)) {
+            return this.localVariables.get(name);
         }
 
         // 1. Local execution scope
@@ -321,15 +384,23 @@ public class ScriptExecutionContext {
             }
         }
 
-        // 4. Persistent ItemStack custom data (if weapon is active)
+        // 3. Cached persistent ItemStack custom data (if weapon is active)
         if (this.weapon != null && !this.weapon.isEmpty()) {
-            Object weaponVal = ItemStackScriptHelper.getPersistentVariable(this.weapon, name);
-            if (weaponVal != null) {
-                return weaponVal;
+            if (this.persistentCache.containsKey(name)) {
+                Object cached = this.persistentCache.get(name);
+                if (cached != MISSING_CACHE_ENTRY) {
+                    return cached;
+                }
+            } else {
+                Object weaponVal = ItemStackScriptHelper.getPersistentVariable(this.weapon, this.scope, name);
+                this.persistentCache.put(name, weaponVal != null ? weaponVal : MISSING_CACHE_ENTRY);
+                if (weaponVal != null) {
+                    return weaponVal;
+                }
             }
         }
 
-        // 5. Static script constants
+        // 4. Static script constants
         if (this.staticVariables.containsKey(name)) {
             return this.staticVariables.get(name);
         }
@@ -339,8 +410,8 @@ public class ScriptExecutionContext {
 
     /**
      * Sets a variable value according to its scoping rule.
-     * Persistent variables for items are saved to the active ItemStack.
-     * Transient local variables are cached in memory on the LivingEntity.
+     * Frame-local declarations remain isolated in memory for the current execution;
+     * persistent object variables update an in-memory cache flushed to ItemStack NBT on completion.
      *
      * @param name  The variable identifier.
      * @param value The value to store.
@@ -351,11 +422,15 @@ public class ScriptExecutionContext {
         }
 
         this.localVariables.put(name, value);
+        if (this.frameLocalVarNames.contains(name)) {
+            return;
+        }
 
         boolean isPersistent = this.persistentVarNames.contains(name);
 
         if (isPersistent && this.weapon != null && !this.weapon.isEmpty()) {
-            ItemStackScriptHelper.setPersistentVariable(this.weapon, name, value);
+            this.persistentCache.put(name, value != null ? value : MISSING_CACHE_ENTRY);
+            this.dirtyPersistentVars.add(name);
         } else if (this.player != null) {
             PlayerScriptData data = this.player.getData(ModDataAttachments.PLAYER_SCRIPT_DATA);
             if (isPersistent) {
@@ -364,6 +439,23 @@ public class ScriptExecutionContext {
                 data.setTransientVariable(this.scope, name, value);
             }
         }
+    }
+
+    /**
+     * Flushes any modified {@code persistent var} values cached for the active weapon {@link ItemStack}
+     * into item custom data in a single pass.
+     */
+    public void flushPersistentVariables() {
+        if (this.dirtyPersistentVars.isEmpty() || this.weapon == null || this.weapon.isEmpty()) {
+            this.dirtyPersistentVars.clear();
+            return;
+        }
+        for (String name : this.dirtyPersistentVars) {
+            Object cached = this.persistentCache.get(name);
+            Object valToWrite = (cached == MISSING_CACHE_ENTRY) ? null : cached;
+            ItemStackScriptHelper.setPersistentVariable(this.weapon, this.scope, name, valToWrite);
+        }
+        this.dirtyPersistentVars.clear();
     }
 
     /**

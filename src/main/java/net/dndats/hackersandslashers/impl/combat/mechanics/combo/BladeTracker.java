@@ -881,7 +881,7 @@ public class BladeTracker {
                             boolean isJumpAttack = combatState != null && combatState.isJumpAttack;
                             double dropHeight = Math.max((double) player.fallDistance, Math.max(0.0, startY - player.getY()));
 
-                            if (currentShape == HitType.SMASH || currentShape == HitType.SLAM || isJumpAttack) {
+                            if (currentShape == HitType.SLAM || isJumpAttack) {
                                 player.setDeltaMovement(player.getDeltaMovement().x, 0.1, player.getDeltaMovement().z);
                             }
 

@@ -8,29 +8,37 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateMana
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
+import net.dndats.hackersandslashers.scripting.ast.ActionParams;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
 import net.dndats.hackersandslashers.scripting.events.EventDomain;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.loaders.EventEmitterLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
+import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.scripting.script_classes.EventEmitterDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -101,6 +109,10 @@ public class CombatEventDispatcher {
                 dispatchWeaponSourcesOnly(player, null, offhandWeapon, null, CombatEventRegistry.ATTACK, EventPhase.INPUT, offCtx, true);
             }
 
+            if (!isCurrentInputConsumed()) {
+                dispatchEventEmitters(player, null, activeMain, mainCtx, CombatEventRegistry.ATTACK, EventPhase.INPUT, true);
+            }
+
             return isCurrentInputConsumed();
         } finally {
             CONSUMED_INPUT.set(previousState);
@@ -152,6 +164,9 @@ public class CombatEventDispatcher {
 
         // 2. Dispatch compiled procedural ScriptEventBlocks
         executeScriptEventBlocks(player, target, activeWeapon, step, domain, phase, context);
+
+        // 3. Dispatch global datapack event emitters
+        dispatchEventEmitters(player, target, activeWeapon, context, domain, phase, false);
     }
 
     /**
@@ -229,7 +244,7 @@ public class CombatEventDispatcher {
     }
 
     /**
-     * Dispatches a lifecycle combat event on a standalone ScriptableObject (such as an Ability or UltimateAbility).
+     * Dispatches a lifecycle combat event on a standalone ScriptableObject (such as a unified Ability).
      */
     public static void dispatchScriptableObject(
             Player player,
@@ -285,9 +300,44 @@ public class CombatEventDispatcher {
                     object.getEventBlocks(),
                     object.getStaticVariables(),
                     object.getInitialLocalVariables(),
-                    object.getPersistentVariables().keySet(),
+                    object.getPersistentVariables(),
                     domain,
                     phase
+            );
+        }
+
+        dispatchEventEmitters(player, target, activeWeapon, context, domain, phase, false);
+    }
+
+    private static void dispatchEventEmitters(
+            @Nullable Player player,
+            @Nullable Entity target,
+            ItemStack weapon,
+            CombatContext context,
+            EventDomain domain,
+            EventPhase phase,
+            boolean stopOnConsumed
+    ) {
+        List<EventEmitterDefinition> emitters = EventEmitterLoader.INSTANCE.getOrderedEmitters();
+        if (emitters.isEmpty()) {
+            return;
+        }
+        for (EventEmitterDefinition emitter : emitters) {
+            if (stopOnConsumed && isCurrentInputConsumed()) {
+                return;
+            }
+            String emitterKey = "emitter_" + (emitter.getId() != null ? emitter.getId() : "unknown");
+            dispatchSingleScriptableOwner(
+                    player,
+                    target,
+                    weapon,
+                    context,
+                    emitterKey,
+                    emitter,
+                    null,
+                    domain,
+                    phase,
+                    stopOnConsumed
             );
         }
     }
@@ -321,12 +371,40 @@ public class CombatEventDispatcher {
             return;
         }
 
+        if (step != null && step.hasEventBlocks()) {
+            dispatchComboStepBlocks(player, target, weapon, step, context, domain, phase);
+            if (stopOnConsumed && isCurrentInputConsumed()) {
+                return;
+            }
+        }
+
+        if (step != null && step.moveId != null) {
+            MoveDefinition registeredMove = MoveDefinitionLoader.getRegisteredMove(step.moveId);
+            if (registeredMove != null && registeredMove.hasEventBlocks()) {
+                dispatchSingleScriptableOwner(
+                        player,
+                        target,
+                        weapon,
+                        context,
+                        "move_" + step.moveId,
+                        registeredMove,
+                        null,
+                        domain,
+                        phase,
+                        stopOnConsumed
+                );
+                if (stopOnConsumed && isCurrentInputConsumed()) {
+                    return;
+                }
+            }
+        }
+
         dispatchWeaponSourcesOnly(player, target, weapon, step, domain, phase, context, stopOnConsumed);
         if (stopOnConsumed && isCurrentInputConsumed()) {
             return;
         }
 
-        UltimateAbility activeUltimate = UltimateManager.getActiveUltimate(player);
+        Ability activeUltimate = UltimateManager.getActiveUltimate(player);
         if (activeUltimate != null) {
             dispatchSingleScriptableOwner(
                     player,
@@ -368,7 +446,7 @@ public class CombatEventDispatcher {
                                     rune.eventBlocks(),
                                     rune.staticVariables(),
                                     rune.initialLocalVariables(),
-                                    rune.persistentVariables().keySet(),
+                                    rune.persistentVariables(),
                                     domain,
                                     phase
                             );
@@ -381,6 +459,42 @@ public class CombatEventDispatcher {
                 }
             }
         }
+    }
+
+    private static void dispatchComboStepBlocks(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            WeaponComboStep step,
+            CombatContext context,
+            EventDomain domain,
+            EventPhase phase
+    ) {
+        Map<String, Object> stepStatics = collectEquippedWeaponStatics(player, weapon);
+        String stepKey = "step_" + (step.moveId != null ? step.moveId : "default");
+        executeMatchingBlocks(
+                player,
+                target,
+                weapon,
+                context,
+                stepKey,
+                step.getEventBlocks(),
+                stepStatics,
+                Collections.emptyMap(),
+                Collections.emptyMap(),
+                domain,
+                phase
+        );
+    }
+
+    private static Map<String, Object> collectEquippedWeaponStatics(Player player, ItemStack weapon) {
+        Map<String, Object> statics = new HashMap<>();
+        for (ResolvedWeaponSource source : resolveEquippedWeaponObjects(player, weapon)) {
+            if (source.object().getStaticVariables() != null) {
+                statics.putAll(source.object().getStaticVariables());
+            }
+        }
+        return statics;
     }
 
     private static void dispatchWeaponSourcesOnly(
@@ -438,7 +552,7 @@ public class CombatEventDispatcher {
                     owner.getEventBlocks(),
                     owner.getStaticVariables(),
                     owner.getInitialLocalVariables(),
-                    owner.getPersistentVariables().keySet(),
+                    owner.getPersistentVariables(),
                     domain,
                     phase
             );
@@ -485,7 +599,7 @@ public class CombatEventDispatcher {
                         ability.getEventBlocks(),
                         effectiveStatics,
                         ability.getInitialLocalVariables(),
-                        ability.getPersistentVariables().keySet(),
+                        ability.getPersistentVariables(),
                         domain,
                         phase
                 );
@@ -528,6 +642,114 @@ public class CombatEventDispatcher {
     }
 
     /**
+     * Dispatches continuous {@code Charge.DURING} ({@code onCharging}) actions and AST blocks
+     * for an active charging power attack step, respecting per-action {@code intervalTicks} timers.
+     *
+     * @param player       The charging player.
+     * @param weapon       Active weapon stack.
+     * @param step         The charging {@link WeaponComboStep}.
+     * @param actionTimers Mutable map tracking per-action interval countdowns.
+     * @param chargeTicks  Elapsed ticks spent charging.
+     * @param isInitial    {@code true} when charge begins (fires immediately and seeds timers), {@code false} on subsequent ticks.
+     */
+    public static void dispatchChargingTick(
+            Player player,
+            ItemStack weapon,
+            @Nullable WeaponComboStep step,
+            Map<String, Integer> actionTimers,
+            int chargeTicks,
+            boolean isInitial
+    ) {
+        if (player == null || step == null || actionTimers == null) {
+            return;
+        }
+        ItemStack activeWeapon = resolveActiveWeapon(player, weapon);
+
+        // 1. Legacy JSON charging actions (when step has no compiled AST blocks)
+        Map<String, JsonObject> legacyActions = resolveActions(player, step, activeWeapon, CombatEventRegistry.CHARGE, EventPhase.DURING);
+        if (!legacyActions.isEmpty()) {
+            for (Map.Entry<String, JsonObject> entry : legacyActions.entrySet()) {
+                String actionName = entry.getKey();
+                JsonObject params = entry.getValue();
+                if (isInitial) {
+                    ActionExecutor.executeAction(player, null, actionName, params);
+                    actionTimers.put(actionName, ActionExecutor.resolveActionInterval(params));
+                } else {
+                    int timer = actionTimers.getOrDefault(actionName, 0) - 1;
+                    if (timer <= 0) {
+                        ActionExecutor.executeAction(player, null, actionName, params);
+                        timer = ActionExecutor.resolveActionInterval(params);
+                    }
+                    actionTimers.put(actionName, timer);
+                }
+            }
+        }
+
+        // 2. Compiled procedural AST blocks on the charging step
+        if (!step.hasEventBlocks()) {
+            return;
+        }
+
+        Map<String, Object> extraParams = Map.of("chargeTicks", Math.max(0, chargeTicks));
+        Map<String, Object> mergedParams = buildEventParameters(player, null, step, extraParams);
+        CombatContext combatContext = new CombatContext(player, null, null, activeWeapon, step, mergedParams);
+        Map<String, Object> stepStatics = collectEquippedWeaponStatics(player, activeWeapon);
+        String stepKey = "step_" + (step.moveId != null ? step.moveId : "default");
+
+        for (Map.Entry<String, ScriptEventBlock> entry : step.getEventBlocks().entrySet()) {
+            String eventKey = entry.getKey();
+            CombatEventTrigger trigger = CombatEventParser.parse(eventKey);
+            if (trigger == null || !trigger.matches(CombatEventRegistry.CHARGE, EventPhase.DURING)) {
+                continue;
+            }
+            if (!CombatCadenceManager.testAndAdvance(player, stepKey + ":" + eventKey, trigger.everyCount(), trigger.chance())) {
+                continue;
+            }
+
+            ScriptExecutionContext scriptContext = new ScriptExecutionContext(
+                    player,
+                    null,
+                    activeWeapon,
+                    player.level(),
+                    combatContext,
+                    stepKey,
+                    mergedParams,
+                    stepStatics,
+                    Collections.emptySet()
+            );
+
+            try {
+                List<ScriptStatement> statements = entry.getValue().getStatements();
+                for (int i = 0; i < statements.size(); i++) {
+                    if (scriptContext.isReturned()) {
+                        break;
+                    }
+                    ScriptStatement stmt = statements.get(i);
+                    if (stmt instanceof ScriptStatement.ActionStatement action) {
+                        ActionParams actionParams = action.evaluateParams(scriptContext);
+                        String timerKey = "ast:" + eventKey + ":" + i + ":" + action.actionName();
+                        if (isInitial) {
+                            ActionExecutor.executeAction(combatContext, action.actionName(), actionParams);
+                            actionTimers.put(timerKey, ActionExecutor.resolveActionInterval(actionParams));
+                        } else {
+                            int timer = actionTimers.getOrDefault(timerKey, 0) - 1;
+                            if (timer <= 0) {
+                                ActionExecutor.executeAction(combatContext, action.actionName(), actionParams);
+                                timer = ActionExecutor.resolveActionInterval(actionParams);
+                            }
+                            actionTimers.put(timerKey, timer);
+                        }
+                    } else {
+                        stmt.execute(scriptContext);
+                    }
+                }
+            } finally {
+                scriptContext.flushPersistentVariables();
+            }
+        }
+    }
+
+    /**
      * Matches event triggers against active combat domain and phase, checking cadences and executing statements.
      */
     private static void executeMatchingBlocks(
@@ -539,13 +761,15 @@ public class CombatEventDispatcher {
             Map<String, ScriptEventBlock> blocksMap,
             Map<String, Object> staticVars,
             Map<String, Object> initialVars,
-            Set<String> persistentVarNames,
+            Map<String, Object> persistentDefaults,
             EventDomain domain,
             EventPhase phase
     ) {
         if (blocksMap == null || blocksMap.isEmpty()) {
             return;
         }
+
+        Set<String> persistentVarNames = persistentDefaults != null ? persistentDefaults.keySet() : Collections.emptySet();
 
         for (Map.Entry<String, ScriptEventBlock> entry : blocksMap.entrySet()) {
             String eventKey = entry.getKey();
@@ -573,6 +797,14 @@ public class CombatEventDispatcher {
                         }
                     }
 
+                    if (persistentDefaults != null) {
+                        for (Map.Entry<String, Object> persistEntry : persistentDefaults.entrySet()) {
+                            if (scriptContext.getVariable(persistEntry.getKey()) == null) {
+                                scriptContext.setVariable(persistEntry.getKey(), persistEntry.getValue());
+                            }
+                        }
+                    }
+
                     entry.getValue().execute(scriptContext);
                 }
             }
@@ -593,7 +825,7 @@ public class CombatEventDispatcher {
     public static Map<String, JsonObject> resolveActions(Player player, WeaponComboStep step, ItemStack weapon, EventDomain domain, EventPhase phase) {
         Map<String, JsonObject> result = new HashMap<>();
 
-        if (step != null && step.events != null) {
+        if (step != null && step.events != null && !step.hasEventBlocks()) {
             String stepKey = "step_" + (step.moveId != null ? step.moveId : "default");
             collectMatchingActions(player, stepKey, step.events, domain, phase, result);
         }
@@ -617,7 +849,7 @@ public class CombatEventDispatcher {
                         if (rune != null) {
                             String runeId = (rune.id() != null) ? rune.id().toString() : "unknown";
                             String baseSourceKey = "rune_slot_" + i + "_" + runeId;
-                            if (rune.events() != null) {
+                            if (rune.events() != null && !rune.hasEventBlocks()) {
                                 collectMatchingActions(player, baseSourceKey, rune.events(), domain, phase, result);
                             }
                             collectAttachedAbilityActions(player, baseSourceKey, rune, domain, phase, result);
@@ -700,9 +932,22 @@ public class CombatEventDispatcher {
         if (player != null) {
             params.put("player", player);
             params.put("attacker", player);
+            params.put("fallDistance", (double) player.fallDistance);
+            params.put("onGround", player.onGround());
+            params.put("isJumping", !player.onGround());
+            params.put("distanceToGround", CombatHelper.getDistanceToGround(player, 32.0));
+            params.put("comboIndex", PlayerHelper.getComboIndex(player));
         }
         if (target != null) {
             params.put("target", target);
+            if (target instanceof LivingEntity living) {
+                double health = living.getHealth();
+                double maxHealth = Math.max(1.0, living.getMaxHealth());
+                double missingPct = Math.max(0.0, Math.min(1.0, (maxHealth - health) / maxHealth));
+                params.put("targetHealth", health);
+                params.put("targetMaxHealth", maxHealth);
+                params.put("targetMissingHealthPct", missingPct);
+            }
         }
         if (step != null) {
             params.put("step", step);

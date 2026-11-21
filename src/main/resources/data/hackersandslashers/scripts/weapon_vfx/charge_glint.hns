@@ -1,6 +1,7 @@
-envelopment {
+weapon_vfx {
     setup {
-        layers = [
+        layers = []
+        envelopmentLayers = [
             {
                 id = "glint_overlay"
                 textures = [
@@ -29,3 +30,4 @@ envelopment {
         ]
     }
 }
+

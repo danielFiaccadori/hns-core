@@ -18,7 +18,6 @@ import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.scripting.script_classes.PassiveAbility;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -151,7 +150,8 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertTrue(fireRune.hasComponent(AbilitiesComponent.class), "fire_rune should attach abilities via AbilitiesComponent");
 
         Ability ignitionStrike = AbilityLoader.INSTANCE.getAbility("hackersandslashers:ignition_strike");
-        Assertions.assertInstanceOf(PassiveAbility.class, ignitionStrike, "ignition_strike should be preloaded as PassiveAbility");
+        Assertions.assertNotNull(ignitionStrike, "ignition_strike should be preloaded");
+        Assertions.assertTrue(ignitionStrike.isPassive(), "ignition_strike should be preloaded as PASSIVE Ability");
         Assertions.assertTrue(ignitionStrike.hasEvents(), "events should be parsed on ignition_strike");
         Assertions.assertTrue(ignitionStrike.hasEventBlocks(), "eventBlocks should be compiled on ignition_strike");
         Assertions.assertNotNull(ignitionStrike.getEventBlock("onAttackHit"), "onAttackHit block should exist on ignition_strike");
@@ -363,7 +363,8 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertTrue(abilitiesComp.getAbilityIds().contains(ignitionId), "fire_rune must attach ignition_strike");
 
         Ability loadedAbility = AbilityLoader.INSTANCE.getAbility(ignitionId);
-        Assertions.assertInstanceOf(PassiveAbility.class, loadedAbility, "ignition_strike must load as PassiveAbility");
+        Assertions.assertNotNull(loadedAbility, "ignition_strike must be loaded");
+        Assertions.assertTrue(loadedAbility.isPassive(), "ignition_strike must load as PASSIVE Ability");
         Assertions.assertTrue(loadedAbility.hasEventBlocks(), "ignition_strike must have compiled event blocks");
         ScriptEventBlock hitBlock = loadedAbility.getEventBlock("onAttackHit");
         Assertions.assertNotNull(hitBlock, "onAttackHit block must be compiled");
@@ -620,10 +621,11 @@ public class HnsExtensionInterpreterTest {
                 "double_strike"
         );
         Assertions.assertNotNull(parsedPassive);
-        Assertions.assertEquals("passive_ability", parsedPassive.rootType());
+        Assertions.assertEquals("ability", parsedPassive.rootType());
 
-        PassiveAbility passive = PassiveAbility.fromParsedScript(parsedPassive);
+        Ability passive = Ability.fromParsedScript(parsedPassive);
         Assertions.assertNotNull(passive);
+        Assertions.assertTrue(passive.isPassive());
         Assertions.assertTrue(passive.hasEventBlocks());
         ScriptEventBlock releaseBlock = passive.getEventBlock("onAttackRelease");
         Assertions.assertNotNull(releaseBlock);

@@ -150,14 +150,21 @@ weapon_vfx {
                     duration = 10
                     intensity = 2.0
                 }
+
+                playSound {
+                    sound = "data/hackersandslashers/ultimates/greatsword/greatsword_ultimate.ogg"
+                    volume = 3.0
+                    pitch = 0.75
+                }
+
                 spawnVfxEntity for all {
-                    model = "hackersandslashers:ultimates/greatsword_ultimate_impact.geo.json"
+                    model = "hackersandslashers:ultimates/greatsword/greatsword_ultimate_impact.geo.json"
                     rootBone = "root"
-                    texture = "hackersandslashers:ultimates/greatsword_ultimate_impact.png"
-                    animation = "hackersandslashers:ultimates/greatsword_ultimate_impact_animation.animation.json"
+                    texture = "hackersandslashers:ultimates/greatsword/greatsword_ultimate_impact.png"
+                    animation = "hackersandslashers:ultimates/greatsword/greatsword_ultimate_impact_animation.animation.json"
                     animationName = "greatsword_ultimate_impact_animation"
                     position = event.hitPos
-                    duration = 20
+                    duration = 10
                     scale = 3
                     renderParameters {
                         textureSmoothing = false

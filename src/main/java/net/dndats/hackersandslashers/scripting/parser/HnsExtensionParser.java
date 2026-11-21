@@ -13,19 +13,19 @@ import net.dndats.hackersandslashers.scripting.ast.ScriptParameter;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
 import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
+import net.dndats.hackersandslashers.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
+import net.dndats.hackersandslashers.utils.helper.HnsStringHelper;
 import org.jetbrains.annotations.Nullable;
 
-import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Dedicated pure-Java recursive descent parser for the .hns and .json script formats.
@@ -55,19 +55,12 @@ public final class HnsExtensionParser {
 
     private record ParsedKey(String name, boolean isQuoted) {}
 
-    private static final Set<String> COMBAT_ITEM_TYPES = Set.of("combat_item", "combat_items", "combat_script", "weapon_stat", "preset", "combat_scripts");
-    private static final Set<String> AUGMENT_TYPES = Set.of("augment", "rune", "fragment", "soul_gem", "augments");
-    private static final Set<String> FIGHTSTYLE_TYPES = Set.of("fightstyle", "fight_style", "fightstyles");
-    private static final Set<String> MOVE_TYPES = Set.of("move", "move_definition", "moves");
-    private static final Set<String> MOB_MODIFIERS_TYPES = Set.of("mob_modifiers", "mob_modifier", "mob_behavior");
-    private static final Set<String> ENVELOPMENT_TYPES = Set.of("envelopment", "envelopments");
-    private static final Set<String> WEAPON_VFX_TYPES = Set.of("weapon_vfx");
-    private static final Set<String> ULTIMATE_TYPES = Set.of("ultimate", "ultimate_ability", "ultimates");
-    private static final Set<String> BASIC_ABILITY_TYPES = Set.of("basic_ability", "basic_abilities", "ability", "abilities");
-    private static final Set<String> PASSIVE_ABILITY_TYPES = Set.of("passive_ability", "passive_abilities", "passive");
-    private static final Set<String> ANIMATABLE_CHANNEL_TYPES = Set.of("animatablechannel", "animatable_channel", "vfx_channel", "vfx_channels", "channel_profile");
-    private static final Set<String> LIBRARY_TYPES = Set.of("library", "libraries", "script_library", "script_libraries", "utils");
-    private static final Pattern INTERPOLATION_PATTERN = Pattern.compile("\\$\\{([^}]+)\\}");
+    private record ExtractedBlock(String content, int startLine, int startCol) {}
+
+    public static final String HNS_EVENT_SOURCE_KEY = "__hns_source";
+    public static final String HNS_EVENT_LINE_KEY = "__hns_line";
+    public static final String HNS_EVENT_COL_KEY = "__hns_col";
+    public static final String HNS_EVENT_SYMBOLS_KEY = "__hns_symbols";
 
     private final String input;
     private final int length;
@@ -98,23 +91,7 @@ public final class HnsExtensionParser {
      * @return Canonical type name, or null if unrecognized.
      */
     public static String canonicalizeRootType(String rawType) {
-        if (rawType == null) {
-            return null;
-        }
-        String normalized = rawType.toLowerCase(Locale.ROOT);
-        if (COMBAT_ITEM_TYPES.contains(normalized)) return "combat_item";
-        if (AUGMENT_TYPES.contains(normalized)) return "augment";
-        if (FIGHTSTYLE_TYPES.contains(normalized)) return "fightstyle";
-        if (MOVE_TYPES.contains(normalized)) return "move";
-        if (MOB_MODIFIERS_TYPES.contains(normalized)) return "mob_modifiers";
-        if (ENVELOPMENT_TYPES.contains(normalized)) return "envelopment";
-        if (WEAPON_VFX_TYPES.contains(normalized)) return "weapon_vfx";
-        if (ULTIMATE_TYPES.contains(normalized)) return "ultimate";
-        if (BASIC_ABILITY_TYPES.contains(normalized)) return "basic_ability";
-        if (PASSIVE_ABILITY_TYPES.contains(normalized)) return "passive_ability";
-        if (ANIMATABLE_CHANNEL_TYPES.contains(normalized)) return "animatable_channel";
-        if (LIBRARY_TYPES.contains(normalized)) return "library";
-        return null;
+        return ScriptDomainRegistry.canonicalizeRootType(rawType);
     }
 
     /**
@@ -186,11 +163,11 @@ public final class HnsExtensionParser {
                 advance(6);
                 skipWhitespaceAndComments(false);
                 advance(3);
-                parseVariableInto(this.staticVariables);
+                parseVariableInto(this.staticVariables, true);
                 continue;
             } else if (isKeyword("var")) {
                 advance(3);
-                parseVariableInto(this.staticVariables);
+                parseVariableInto(this.staticVariables, true);
                 continue;
             } else if (isKeyword("local") || isKeyword("persistent") || isKeyword("param")) {
                 throw error("Cannot declare 'local var', 'persistent var', or 'param var' in file root scope. Only 'static var' or 'var' are allowed outside root objects.");
@@ -208,7 +185,7 @@ public final class HnsExtensionParser {
             String canonicalType = canonicalizeRootType(rawType);
 
             if (canonicalType == null) {
-                throw new HnsParseException("Unknown root object type '" + rawType + "'. Supported types: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail, ultimate, basic_ability, passive_ability, animatableChannel, library.", declLine, declCol);
+                throw new HnsParseException("Unknown root object type '" + rawType + "'. Supported types: " + ScriptDomainRegistry.formatSupportedRootTypes() + ".", declLine, declCol);
             }
 
             skipWhitespaceAndComments(false);
@@ -233,7 +210,7 @@ public final class HnsExtensionParser {
         }
 
         if (declaredRootObject == null) {
-            throw new HnsParseException("No scriptable root object block declared in script (expected one of: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, weapon_vfx, ultimate, basic_ability, passive_ability, animatableChannel, library)", 1, 1);
+            throw new HnsParseException("No scriptable root object block declared in script (expected one of: " + ScriptDomainRegistry.formatSupportedRootTypes() + ")", 1, 1);
         }
 
         return new ParsedHnsScript(
@@ -249,10 +226,11 @@ public final class HnsExtensionParser {
         );
     }
 
-    private static boolean isAbilityRootType(@Nullable String canonicalType) {
-        return "passive_ability".equals(canonicalType)
-                || "basic_ability".equals(canonicalType)
-                || "ultimate".equals(canonicalType);
+    private static boolean isParameterizedSetupRootType(@Nullable String canonicalType) {
+        return "ability".equals(canonicalType)
+                || "weapon_vfx".equals(canonicalType)
+                || "player_vfx".equals(canonicalType)
+                || "world_vfx".equals(canonicalType);
     }
 
     private JsonObject readObjectBlock() throws HnsParseException {
@@ -290,30 +268,33 @@ public final class HnsExtensionParser {
 
                 // Check for variable declarations inside object
                 if (isKeyword("static") && isFollowedByKeyword(6, "var")) {
+                    if (this.objectDepth > 1) {
+                        throw error("'static var' must be declared at the top level of the file or root object, not inside nested blocks");
+                    }
                     advance(6);
                     skipWhitespaceAndComments(false);
                     advance(3);
-                    parseVariableInto(this.staticVariables);
+                    parseVariableInto(this.staticVariables, true);
                     continue;
                 }
                 if (isKeyword("local") && isFollowedByKeyword(5, "var")) {
                     advance(5);
                     skipWhitespaceAndComments(false);
                     advance(3);
-                    parseVariableInto(this.initialLocalVariables);
+                    parseVariableInto(this.initialLocalVariables, false);
                     continue;
                 }
                 if (isKeyword("persistent") && isFollowedByKeyword(10, "var")) {
                     advance(10);
                     skipWhitespaceAndComments(false);
                     advance(3);
-                    parseVariableInto(this.persistentVariables);
+                    parseVariableInto(this.persistentVariables, false);
                     continue;
                 }
                 if (isKeyword("var")) {
                     advance(3);
                     // Inside object scope, 'var' is inferred as local var
-                    parseVariableInto(this.initialLocalVariables);
+                    parseVariableInto(this.initialLocalVariables, false);
                     continue;
                 }
                 if (isKeyword("param")) {
@@ -385,7 +366,7 @@ public final class HnsExtensionParser {
                 } else if (next == '{') {
                     boolean enteringAbilitySetup = !this.inRawJson
                             && this.objectDepth == 1
-                            && isAbilityRootType(this.currentRootType)
+                            && isParameterizedSetupRootType(this.currentRootType)
                             && "setup".equalsIgnoreCase(key.name());
                     boolean previousAbilitySetup = this.insideAbilitySetup;
                     if (enteringAbilitySetup) {
@@ -421,27 +402,37 @@ public final class HnsExtensionParser {
         }
     }
 
-    private void parseVariableInto(Map<String, Object> targetMap) throws HnsParseException {
+    private void parseVariableInto(Map<String, Object> targetMap, boolean staticOnly) throws HnsParseException {
         skipWhitespaceAndComments(false);
         ParsedKey varKey = readKey();
+        String varName = varKey.name();
+        if ("event".equals(varName) || varName.startsWith("event.")) {
+            throw error("Reserved identifier '" + varName + "' cannot be declared as a variable");
+        }
         skipWhitespaceAndComments(false);
         if (pos >= length || (peek() != '=' && peek() != ':')) {
-            throw error("Expected '=' after variable name '" + varKey.name() + "'");
+            throw error("Expected '=' after variable name '" + varName + "'");
         }
         advance(); // consume '=' or ':'
         skipWhitespaceAndComments(false);
-        JsonElement varVal = readValue();
+
+        int exprLine = this.line;
+        int exprCol = this.col;
+        String exprSource = readExpressionSource();
+        if (exprSource.isEmpty()) {
+            throw error("Expected initializer expression for variable '" + varName + "'");
+        }
+
+        ScriptSymbolTable symTable = staticOnly
+                ? ScriptSymbolTable.fromObjectVariables(this.staticVariables, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap())
+                : buildCurrentSymbolTable();
+        ScriptExpression expr = ScriptStatementParser.parseExpression(exprSource, exprLine, exprCol, null, symTable);
+        Object evaluated = HnsStringHelper.normalizeConstantValue(expr.evaluate(createCompileTimeContext(!staticOnly)), exprSource);
+        targetMap.put(varName, evaluated);
+
         skipWhitespaceAndComments(false);
         if (pos < length && (peek() == ';' || peek() == ',')) {
             advance();
-        }
-        if (varVal.isJsonPrimitive()) {
-            JsonPrimitive p = varVal.getAsJsonPrimitive();
-            if (p.isBoolean()) targetMap.put(varKey.name(), p.getAsBoolean());
-            else if (p.isNumber()) targetMap.put(varKey.name(), p.getAsNumber());
-            else targetMap.put(varKey.name(), p.getAsString());
-        } else {
-            targetMap.put(varKey.name(), varVal.toString());
         }
     }
 
@@ -464,8 +455,16 @@ public final class HnsExtensionParser {
         if (pos < length && (peek() == '=' || peek() == ':')) {
             advance(); // consume '=' or ':'
             skipWhitespaceAndComments(false);
-            JsonElement defaultElement = readValue();
-            defaultValue = HnsParserHelper.jsonElementToJavaObject(defaultElement);
+            int exprLine = this.line;
+            int exprCol = this.col;
+            String exprSource = readExpressionSource();
+            if (exprSource.isEmpty()) {
+                throw error("Expected default expression after '=' for parameter '" + paramName + "'");
+            }
+            ScriptExpression expr = ScriptStatementParser.parseExpression(
+                    exprSource, exprLine, exprCol, null, buildCurrentSymbolTable()
+            );
+            defaultValue = HnsStringHelper.normalizeConstantValue(expr.evaluate(createCompileTimeContext(true)), exprSource);
             skipWhitespaceAndComments(false);
         }
         if (pos < length && (peek() == ';' || peek() == ',')) {
@@ -488,8 +487,14 @@ public final class HnsExtensionParser {
             skipWhitespaceAndComments(false);
         }
 
-        String bodyContent = extractBalancedBracesContent();
-        ScriptLibraryFunction fn = ScriptStatementParser.parseLibraryFunction(fnName, bodyContent);
+        ExtractedBlock bodyBlock = extractBalancedBracesContent();
+        ScriptLibraryFunction fn = ScriptStatementParser.parseLibraryFunction(
+                fnName,
+                bodyBlock.content(),
+                bodyBlock.startLine(),
+                bodyBlock.startCol(),
+                buildCurrentSymbolTable()
+        );
         if (this.libraryFunctions.containsKey(fnName)) {
             throw error("Duplicate library action '" + fnName + "'");
         }
@@ -538,19 +543,38 @@ public final class HnsExtensionParser {
                 throw error("Expected '{' block after event name '" + eventKey.name() + "'");
             }
 
-            String blockContent = extractBalancedBracesContent();
+            ExtractedBlock eventBlock = extractBalancedBracesContent();
             CombatEventTrigger eventTrigger = CombatEventParser.parse(eventKey.name());
             if (capability == ScriptEventCapability.VISUAL_ONLY
                     && (eventTrigger == null || !capability.allowsDomain(eventTrigger.domain()))) {
                 throw error("Event '" + eventKey.name() + "' is not allowed inside visual-only '" + this.currentRootType + "' definitions");
             }
-            ScriptEventBlock scriptBlock = ScriptStatementParser.parseEventBlock(blockContent, eventTrigger, capability);
+
+            ScriptSymbolTable symbolTable = buildCurrentSymbolTable();
+            ScriptEventBlock scriptBlock = ScriptStatementParser.parseEventBlock(
+                    eventBlock.content(),
+                    eventBlock.startLine(),
+                    eventBlock.startCol(),
+                    eventTrigger,
+                    capability,
+                    symbolTable
+            );
             if (registerRootBlocks) {
                 this.eventBlocks.put(eventKey.name(), scriptBlock);
             }
 
-            // Populate legacy actions JsonObject for backwards compatibility
+            // Populate legacy actions JsonObject for backwards compatibility and nested combo step recompilation
             JsonObject legacyActions = new JsonObject();
+            if (!registerRootBlocks) {
+                legacyActions.addProperty(HNS_EVENT_SOURCE_KEY, eventBlock.content());
+                legacyActions.addProperty(HNS_EVENT_LINE_KEY, eventBlock.startLine());
+                legacyActions.addProperty(HNS_EVENT_COL_KEY, eventBlock.startCol());
+                JsonObject symbolsObj = new JsonObject();
+                for (Map.Entry<String, String> symEntry : symbolTable.serializeVisibleKinds().entrySet()) {
+                    symbolsObj.addProperty(symEntry.getKey(), symEntry.getValue());
+                }
+                legacyActions.add(HNS_EVENT_SYMBOLS_KEY, symbolsObj);
+            }
             for (ScriptStatement statement : scriptBlock.getStatements()) {
                 if (statement instanceof ScriptStatement.ActionStatement action) {
                     JsonObject actionParams = new JsonObject();
@@ -608,29 +632,37 @@ public final class HnsExtensionParser {
             }
             return obj;
         }
+        if (expression instanceof ScriptExpression.InterpolatedStringExpression
+                || expression instanceof ScriptExpression.BinaryExpression
+                || expression instanceof ScriptExpression.UnaryExpression) {
+            try {
+                Object val = expression.evaluate(createCompileTimeContext(false));
+                return ScriptStatement.ActionStatement.toJsonElement(val);
+            } catch (Exception ignored) {
+                return JsonNull.INSTANCE;
+            }
+        }
         return JsonNull.INSTANCE;
     }
 
-    private String extractBalancedBracesContent() throws HnsParseException {
+    private ExtractedBlock extractBalancedBracesContent() throws HnsParseException {
         skipWhitespaceAndComments(true);
         if (pos >= length || peek() != '{') {
             throw error("Expected '{' to start block, found '" + (pos < length ? peek() : "EOF") + "'");
         }
         advance(); // consume opening '{'
         int startPos = pos;
-        int depth = 1;
         int openLine = line;
         int openCol = col;
+        int depth = 1;
 
         while (pos < length && depth > 0) {
             char c = peek();
             if (c == '"' || c == '\'') {
-                char quote = advance();
-                while (pos < length && peek() != quote) {
-                    if (peek() == '\\') advance();
-                    advance();
-                }
-                if (pos < length) advance(); // consume closing quote
+                HnsStringHelper.QuotedStringResult strResult = HnsStringHelper.readQuotedString(this.input, this.pos, this.line, this.col);
+                this.pos = strResult.nextPos();
+                this.line = strResult.nextLine();
+                this.col = strResult.nextCol();
             } else if (c == '/' && peek(1) == '/') {
                 skipSingleLineComment();
             } else if (c == '#' && peek(1) != '#') {
@@ -645,7 +677,7 @@ public final class HnsExtensionParser {
                 if (depth == 0) {
                     String content = input.substring(startPos, pos);
                     advance(); // consume closing '}'
-                    return content;
+                    return new ExtractedBlock(content, openLine, openCol);
                 }
                 advance();
             } else {
@@ -653,10 +685,7 @@ public final class HnsExtensionParser {
             }
         }
 
-        if (depth > 0) {
-            throw new HnsParseException("Unclosed '{' block; expected '}'", openLine, openCol);
-        }
-        return "";
+        throw new HnsParseException("Unclosed '{' block; expected '}'", openLine, openCol);
     }
 
     private JsonArray readArrayBlock() throws HnsParseException {
@@ -702,7 +731,9 @@ public final class HnsExtensionParser {
             return readArrayBlock();
         }
         if (c == '"' || c == '\'') {
-            String strVal = interpolateString(readQuotedString());
+            int strLine = this.line;
+            int strCol = this.col;
+            String strVal = interpolateString(readQuotedString(), strLine, strCol);
             skipWhitespaceAndComments(false);
             if (!this.inRawJson && pos < length && peek() == '{') {
                 JsonObject prefixedObj = readObjectBlock();
@@ -722,14 +753,7 @@ public final class HnsExtensionParser {
 
         // Static variable substitution
         if (staticVariables.containsKey(raw)) {
-            Object val = staticVariables.get(raw);
-            if (val instanceof Number n) {
-                return new JsonPrimitive(n);
-            } else if (val instanceof Boolean b) {
-                return new JsonPrimitive(b);
-            } else {
-                return new JsonPrimitive(String.valueOf(val));
-            }
+            return HnsParserHelper.javaObjectToJsonElement(staticVariables.get(raw));
         }
 
         return HnsParserHelper.parsePrimitiveValue(raw);
@@ -778,132 +802,113 @@ public final class HnsExtensionParser {
         return sb.toString().trim();
     }
 
-    private String readQuotedString() throws HnsParseException {
-        int startLine = line;
-        int startCol = col;
-        char quoteChar = advance(); // consume opening quote
+    private String readExpressionSource() throws HnsParseException {
+        int startPos = this.pos;
+        int parenDepth = 0;
+        int bracketDepth = 0;
+        int braceDepth = 0;
 
-        // Check for triple-quoted multi-line string """..."""
-        if (quoteChar == '"' && peek() == '"' && peek(1) == '"') {
-            advance();
-            advance();
-            StringBuilder multi = new StringBuilder();
-            while (pos < length) {
-                if (peek() == '"' && peek(1) == '"' && peek(2) == '"') {
-                    advance();
-                    advance();
-                    advance();
-                    return multi.toString();
-                }
-                multi.append(advance());
-            }
-            throw new HnsParseException("Unclosed triple-quoted string literal", startLine, startCol);
-        }
-
-        StringBuilder sb = new StringBuilder();
         while (pos < length) {
-            char c = advance();
-            if (c == quoteChar) {
-                return sb.toString();
+            char c = peek();
+            if (c == '"' || c == '\'') {
+                HnsStringHelper.QuotedStringResult strResult = HnsStringHelper.readQuotedString(this.input, this.pos, this.line, this.col);
+                this.pos = strResult.nextPos();
+                this.line = strResult.nextLine();
+                this.col = strResult.nextCol();
+                continue;
             }
-            if (c == '\n' || c == '\r') {
-                throw new HnsParseException("Unclosed string literal before end of line", startLine, startCol);
+            if (c == '/' && peek(1) == '*') {
+                skipMultiLineComment();
+                continue;
             }
-            if (c == '\\') {
-                if (pos >= length) {
-                    throw new HnsParseException("Unterminated escape sequence", line, col);
+            if (parenDepth == 0 && bracketDepth == 0 && braceDepth == 0) {
+                if (c == '\n' || c == '\r' || c == ';' || c == ',' || c == '}' || c == ']' || c == '#'
+                        || (c == '/' && peek(1) == '/')) {
+                    break;
                 }
-                char esc = advance();
-                switch (esc) {
-                    case 'n' -> sb.append('\n');
-                    case 'r' -> sb.append('\r');
-                    case 't' -> sb.append('\t');
-                    case 'b' -> sb.append('\b');
-                    case 'f' -> sb.append('\f');
-                    case '"' -> sb.append('"');
-                    case '\'' -> sb.append('\'');
-                    case '\\' -> sb.append('\\');
-                    case 'u' -> {
-                        if (pos + 4 > length) {
-                            throw new HnsParseException("Incomplete unicode escape sequence", line, col);
-                        }
-                        String hex = input.substring(pos, pos + 4);
-                        pos += 4;
-                        col += 4;
-                        try {
-                            sb.append((char) Integer.parseInt(hex, 16));
-                        } catch (NumberFormatException e) {
-                            throw new HnsParseException("Invalid unicode escape: \\u" + hex, line, col);
-                        }
-                    }
-                    default -> sb.append(esc);
-                }
-            } else {
-                sb.append(c);
             }
+            if (c == '(') {
+                parenDepth++;
+            } else if (c == ')' && parenDepth > 0) {
+                parenDepth--;
+            } else if (c == '[') {
+                bracketDepth++;
+            } else if (c == ']' && bracketDepth > 0) {
+                bracketDepth--;
+            } else if (c == '{') {
+                braceDepth++;
+            } else if (c == '}' && braceDepth > 0) {
+                braceDepth--;
+            }
+            advance();
         }
+        return input.substring(startPos, pos).trim();
+    }
 
-        throw new HnsParseException("Unclosed string literal", startLine, startCol);
+    private ScriptSymbolTable buildCurrentSymbolTable() {
+        return ScriptSymbolTable.fromObjectVariables(
+                this.staticVariables,
+                this.initialLocalVariables,
+                this.persistentVariables,
+                this.abilityParameters
+        );
+    }
+
+    private ScriptExecutionContext createCompileTimeContext(boolean includeObjectVars) {
+        Map<String, Object> env = new HashMap<>(this.staticVariables);
+        if (includeObjectVars) {
+            env.putAll(this.abilityParameters);
+            env.putAll(this.persistentVariables);
+            env.putAll(this.initialLocalVariables);
+        }
+        return new ScriptExecutionContext(
+                null, null, null, null, null, env, Collections.emptySet()
+        );
+    }
+
+    private String readQuotedString() throws HnsParseException {
+        HnsStringHelper.QuotedStringResult result = HnsStringHelper.readQuotedString(this.input, this.pos, this.line, this.col);
+        this.pos = result.nextPos();
+        this.line = result.nextLine();
+        this.col = result.nextCol();
+        return result.value();
     }
 
     /**
-     * Interpolates ${expression} embedded blocks inside a string literal using the current static variables.
-     * Evaluates expressions through the ScriptStatementParser engine.
+     * Interpolates {@code ${expression}} blocks inside a declarative string literal using declared
+     * compile-time variables and validating expressions against the current symbol table.
      *
-     * @param text The raw string literal text.
+     * @param text      The raw string literal text.
+     * @param startLine 1-based line where the string literal started.
+     * @param startCol  1-based column where the string literal started.
      * @return Interpolated string with evaluated expression results substituted.
+     * @throws HnsParseException If an embedded interpolation expression fails syntax or symbol checks.
      */
-    private String interpolateString(String text) {
-        if (text == null || !text.contains("${")) {
-            return text;
-        }
-        Matcher matcher = INTERPOLATION_PATTERN.matcher(text);
-        if (!matcher.find()) {
+    private String interpolateString(String text, int startLine, int startCol) throws HnsParseException {
+        if (!HnsStringHelper.containsInterpolation(text)) {
             return text;
         }
 
-        ScriptExecutionContext context = new ScriptExecutionContext(
-                null, null, null, null, null, this.staticVariables, Collections.emptySet()
-        );
+        List<HnsStringHelper.InterpolationSegment> segments = HnsStringHelper.splitInterpolation(text);
+        ScriptSymbolTable symTable = buildCurrentSymbolTable();
+        ScriptExecutionContext context = createCompileTimeContext(true);
 
         StringBuilder sb = new StringBuilder();
-        int lastEnd = 0;
-        matcher.reset();
-        while (matcher.find()) {
-            sb.append(text, lastEnd, matcher.start());
-            String exprString = matcher.group(1).trim();
-            try {
-                ScriptExpression expr = ScriptStatementParser.parseExpression(exprString);
-                Object evaluated = expr.evaluate(context);
-                sb.append(formatInterpolatedValue(evaluated));
-            } catch (Exception e) {
-                // On evaluation failure, preserve raw ${...} pattern
-                sb.append(matcher.group(0));
+        for (HnsStringHelper.InterpolationSegment segment : segments) {
+            if (!segment.isExpression()) {
+                sb.append(segment.content());
+                continue;
             }
-            lastEnd = matcher.end();
+            int segLine = startLine + segment.lineOffset();
+            int segCol = segment.lineOffset() == 0
+                    ? (startCol + 1 + segment.colOffset())
+                    : (segment.colOffset() + 1);
+            ScriptExpression expr = ScriptStatementParser.parseExpression(
+                    segment.content(), segLine, segCol, null, symTable
+            );
+            sb.append(HnsStringHelper.formatInterpolatedValue(expr.evaluate(context)));
         }
-        sb.append(text, lastEnd, text.length());
         return sb.toString();
-    }
-
-    private static String formatInterpolatedValue(Object val) {
-        if (val == null) {
-            return "";
-        }
-        if (val instanceof Number n) {
-            double d = n.doubleValue();
-            if (Double.isNaN(d) || Double.isInfinite(d)) {
-                return String.valueOf(d);
-            }
-            if (d == 0.0) {
-                return "0";
-            }
-            if (Math.floor(d) == d) {
-                return String.valueOf((long) d);
-            }
-            return BigDecimal.valueOf(d).stripTrailingZeros().toPlainString();
-        }
-        return String.valueOf(val);
     }
 
     private void skipWhitespaceAndComments(boolean allowNewlines) throws HnsParseException {

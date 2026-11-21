@@ -3,30 +3,59 @@ package net.dndats.hackersandslashers.scripting.enums;
 import java.util.Locale;
 
 public enum HitType {
-    SLASH(3.0, 1.0, 1.5, 1.0),
-    THRUST(0.5, 0.5, 3.0, 2.0),
-    SMASH(0.7, 0.7, 2.0, 1.5),
-    SLAM(0.7, 0.7, 2.0, 1.5),
-    BLUNT(0.7, 0.7, 2.0, 1.5),
-    ON_HIT(0, 0, 0, 0),
-    NONE(0, 0, 0, 0);
+    SLASH(3.0, 1.0, 1.5, 1.0, RootMotionBehavior.CAMERA_RELATIVE),
+    THRUST(0.5, 0.5, 3.0, 2.0, RootMotionBehavior.CAMERA_RELATIVE),
+    SLAM(0.7, 0.7, 2.0, 1.5, RootMotionBehavior.GROUNDED_REALISTIC),
+    ON_HIT(0, 0, 0, 0, RootMotionBehavior.CAMERA_RELATIVE),
+    NONE(0, 0, 0, 0, RootMotionBehavior.NONE);
+
+    /**
+     * Defines how root motion behaves during attacks of a given {@link HitType}.
+     */
+    public enum RootMotionBehavior {
+        /** Rotates translation with both camera yaw and pitch and allows free airborne root-motion jumps. */
+        CAMERA_RELATIVE,
+        /** Ignores camera pitch and adapts vertical jumps/descents realistically against the ground below. */
+        GROUNDED_REALISTIC,
+        NONE
+    }
 
     public final double width;
     public final double height;
     public final double depth;
     public final double forwardOffset;
+    public final RootMotionBehavior rootMotionBehavior;
 
-    HitType(double width, double height, double depth, double forwardOffset) {
+    HitType(double width, double height, double depth, double forwardOffset, RootMotionBehavior rootMotionBehavior) {
         this.width = width;
         this.height = height;
         this.depth = depth;
         this.forwardOffset = forwardOffset;
+        this.rootMotionBehavior = rootMotionBehavior;
+    }
+
+    /**
+     * Returns whether root motion for this hit type pitches vertically with the player's camera view.
+     */
+    public boolean followsCameraPitch() {
+        return this.rootMotionBehavior == RootMotionBehavior.CAMERA_RELATIVE;
+    }
+
+    /**
+     * Returns whether vertical root motion for this hit type adapts realistically to jumps, falls, and ground height.
+     */
+    public boolean usesGroundedJumpPhysics() {
+        return this.rootMotionBehavior == RootMotionBehavior.GROUNDED_REALISTIC;
     }
 
     public static HitType fromString(String hitTypeStr) {
         if (hitTypeStr == null) return SLASH;
+        String upper = hitTypeStr.toUpperCase(Locale.ROOT).trim();
+        if ("SMASH".equals(upper) || "BLUNT".equals(upper)) {
+            return SLAM;
+        }
         try {
-            return valueOf(hitTypeStr.toUpperCase(Locale.ROOT));
+            return valueOf(upper);
         } catch (IllegalArgumentException e) {
             return SLASH;
         }
@@ -45,14 +74,8 @@ public enum HitType {
         if (lower.contains("thrust") || lower.contains("stab") || lower.contains("pierce")) {
             return THRUST;
         }
-        if (lower.contains("slam")) {
+        if (lower.contains("slam") || lower.contains("smash") || lower.contains("bash") || lower.contains("blunt")) {
             return SLAM;
-        }
-        if (lower.contains("smash")) {
-            return SMASH;
-        }
-        if (lower.contains("bash") || lower.contains("blunt")) {
-            return BLUNT;
         }
         if (lower.contains("fist") || lower.contains("punch") || lower.contains("shield") || lower.contains("kick") || lower.contains("jab")) {
             return ON_HIT;

@@ -13,14 +13,14 @@ import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.utils.TickScheduler;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
-import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.VisualEffectDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.scripting.script_classes.WeaponEnvelopment;
-import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrail;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponVisualEffect;
+import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -78,7 +78,7 @@ public class VisualSuiteTest {
     @DisplayName("Verify that HnScript parses visual suite actions and redirection statements")
     public void testParseVisualSuiteStatements() throws Exception {
         String script = """
-                ultimate {
+                ability {
                     id = "fannamod:fate_sealed"
                     duration = 80
                     
@@ -114,7 +114,7 @@ public class VisualSuiteTest {
 
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "fate_sealed.hns");
         Assertions.assertNotNull(parsed);
-        Assertions.assertEquals("ultimate", parsed.rootType());
+        Assertions.assertEquals("ability", parsed.rootType());
         Assertions.assertTrue(parsed.eventBlocks().containsKey("onAbilityCast"));
         Assertions.assertTrue(parsed.eventBlocks().containsKey("onAbilityEnd"));
 
@@ -131,7 +131,7 @@ public class VisualSuiteTest {
     @DisplayName("Verify that katana_ultimate.hns with inline combo step auto-attack parses correctly")
     public void testParseKatanaUltimateWithAttackStep() throws Exception {
         String script = """
-                ultimate {
+                ability {
                     id = "hackersandslashers:katana_ultimate"
                     duration = 0
 
@@ -169,7 +169,7 @@ public class VisualSuiteTest {
 
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "katana_ultimate.hns");
         Assertions.assertNotNull(parsed);
-        Assertions.assertEquals("ultimate", parsed.rootType());
+        Assertions.assertEquals("ability", parsed.rootType());
         Assertions.assertTrue(parsed.eventBlocks().containsKey("onAbilityCast"));
 
         ScriptEventBlock castBlock = parsed.eventBlocks().get("onAbilityCast");
@@ -255,25 +255,29 @@ public class VisualSuiteTest {
     }
 
     @Test
-    @DisplayName("Verify that WeaponVisualEffect hierarchy polymorphism holds for trails and envelopments")
+    @DisplayName("Verify that VisualEffectDefinition hierarchy polymorphism holds across weapon_vfx, player_vfx, and world_vfx")
     public void testWeaponVisualHierarchyAndPolymorphism() {
         ResourceLocation trailId = ResourceLocation.parse("hackersandslashers:trail_slash");
         TrailDefinition trailDef = new TrailDefinition(List.of(), List.of(), List.of(), List.of());
         trailDef.setId(trailId);
 
-        ResourceLocation envelopmentId = ResourceLocation.parse("hackersandslashers:charge_glint");
-        EnvelopmentDefinition envelopmentDef = new EnvelopmentDefinition(envelopmentId, List.of());
+        ResourceLocation playerId = ResourceLocation.parse("hackersandslashers:player_aura");
+        PlayerVfxDefinition playerDef = new PlayerVfxDefinition(playerId, new JsonObject());
 
-        // Both must be instances of WeaponVisualEffect and ScriptableObject
+        ResourceLocation worldId = ResourceLocation.parse("hackersandslashers:ground_burn");
+        WorldVfxDefinition worldDef = new WorldVfxDefinition(worldId, new JsonObject());
+
         Assertions.assertTrue(trailDef instanceof WeaponVisualEffect);
+        Assertions.assertTrue(trailDef instanceof VisualEffectDefinition);
         Assertions.assertTrue(trailDef instanceof ScriptableObject);
-        Assertions.assertTrue(envelopmentDef instanceof WeaponVisualEffect);
-        Assertions.assertTrue(envelopmentDef instanceof ScriptableObject);
+        Assertions.assertTrue(playerDef instanceof VisualEffectDefinition);
+        Assertions.assertTrue(worldDef instanceof VisualEffectDefinition);
 
-        List<WeaponVisualEffect> effects = List.of(trailDef, envelopmentDef);
-        Assertions.assertEquals(2, effects.size());
+        List<VisualEffectDefinition> effects = List.of(trailDef, playerDef, worldDef);
+        Assertions.assertEquals(3, effects.size());
         Assertions.assertEquals(trailId, effects.get(0).getId());
-        Assertions.assertEquals(envelopmentId, effects.get(1).getId());
+        Assertions.assertEquals(playerId, effects.get(1).getId());
+        Assertions.assertEquals(worldId, effects.get(2).getId());
     }
 
     @Test
@@ -287,7 +291,7 @@ public class VisualSuiteTest {
             trailFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
         }
 
-        Assertions.assertEquals(13, trailFiles.size(), "All 13 used weapon_vfx must be present as .hns files");
+        Assertions.assertEquals(14, trailFiles.size(), "All 14 used weapon_vfx (13 trails + charge_glint) must be present as .hns files");
 
         Assertions.assertEquals("weapon_vfx", TrailDefinitionLoader.INSTANCE.getDirectory(),
                 "TrailDefinitionLoader primary directory must be 'weapon_vfx'");
@@ -313,28 +317,30 @@ public class VisualSuiteTest {
     }
 
     @Test
-    @DisplayName("Verify that converted charge_glint.hns parses into valid EnvelopmentDefinition")
+    @DisplayName("Verify that migrated weapon_vfx/charge_glint.hns parses into unified TrailDefinition with envelopmentLayers")
     public void testDatapackScriptsEnvelopmentsParseSuccessfully() throws Exception {
-        Path envelopmentFile = Paths.get("src/main/resources/data/hackersandslashers/scripts/envelopments/charge_glint.hns");
-        Assertions.assertTrue(Files.exists(envelopmentFile), "charge_glint.hns must exist");
+        Path envelopmentFile = Paths.get("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/charge_glint.hns");
+        Assertions.assertTrue(Files.exists(envelopmentFile), "weapon_vfx/charge_glint.hns must exist");
 
         String content = Files.readString(envelopmentFile);
         ParsedHnsScript script = HnsExtensionParser.parseScript(content, "charge_glint.hns");
         Assertions.assertNotNull(script);
-        Assertions.assertTrue(script.isType("envelopment"), "Script root type must be 'envelopment'");
+        Assertions.assertTrue(script.isType("weapon_vfx"), "Script root type must be 'weapon_vfx'");
 
-        ResourceLocation id = ResourceLocation.parse("hackersandslashers:charge_glint");
-        EnvelopmentDefinition def = EnvelopmentDefinition.fromJson(id, script.rootObject());
+        TrailDefinition def = TrailDefinition.fromJson(script.rootObject());
+        def.setId(ResourceLocation.parse("hackersandslashers:charge_glint"));
+        def.populateFromParsedScript(script);
         Assertions.assertNotNull(def);
-        Assertions.assertEquals(1, def.getLayers().size());
-        Assertions.assertEquals("glint_overlay", def.getLayers().get(0).getId());
+        Assertions.assertTrue(def.getLayers().isEmpty());
+        Assertions.assertEquals(1, def.getEffectiveEnvelopmentLayers().size());
+        Assertions.assertEquals("glint_overlay", def.getEffectiveEnvelopmentLayers().get(0).getId());
     }
 
     @Test
     @DisplayName("Verify that afterTicks statement parses, wraps statements, and schedules correctly")
     public void testAfterTicksStatementParsingAndExecution() throws Exception {
         String script = """
-                ultimate {
+                ability {
                     id = "test:after_ticks_demo"
                     duration = 0
 

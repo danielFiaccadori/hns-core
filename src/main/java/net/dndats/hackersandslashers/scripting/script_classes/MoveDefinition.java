@@ -32,7 +32,7 @@ import java.util.Map;
  * }
  * </pre>
  */
-public class MoveDefinition {
+public class MoveDefinition extends ScriptableObject {
     public String animation;
     public Map<String, List<SoundLayer>> sounds = new HashMap<>();
     public Float durationSeconds;
@@ -40,7 +40,6 @@ public class MoveDefinition {
     public Float attackWindowEnd;
     public HitType hitType = HitType.SLASH;
     public boolean isRootMotion = false;
-    public boolean rootMotionFollowCamera = false;
     public WeaponTrailOverride weaponVfx;
     public List<String> trailBones = new ArrayList<>();
     public WeaponHitboxData visuals;
@@ -87,11 +86,6 @@ public class MoveDefinition {
         } else if (json.has("root_motion")) {
             move.isRootMotion = json.get("root_motion").getAsBoolean();
         }
-        if (json.has("rootMotionFollowCamera")) {
-            move.rootMotionFollowCamera = json.get("rootMotionFollowCamera").getAsBoolean();
-        } else if (json.has("root_motion_follow_camera")) {
-            move.rootMotionFollowCamera = json.get("root_motion_follow_camera").getAsBoolean();
-        }
         if (json.has("weaponVfx")) {
             move.weaponVfx = WeaponTrailOverride.fromJson(json.get("weaponVfx"));
         }
@@ -114,6 +108,8 @@ public class MoveDefinition {
         if (json.has("visuals")) {
             move.visuals = WeaponHitboxData.fromJson(json.getAsJsonObject("visuals"));
         }
+        move.populateLooseComponents(json);
+        move.parseEventsFromJson(json);
         return move;
     }
 }

@@ -20,7 +20,7 @@ fightstyle {
             "hackersandslashers:hns_weapon_attack_event" {
                 oneHanded = [
                     {
-                        attack = "hackersandslashers:hnsattack_fist_attack"
+                        attack = "hackersandslashers:hnsattack_punch"
                         hitType = "ON_HIT"
                         knockback_multiplier = 0.8
                         attack_range = 1.8
@@ -34,7 +34,7 @@ fightstyle {
                         }
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_fist_power_jab"
+                            attack = "hackersandslashers:hnsattack_punch"
                             hitType = "ON_HIT"
                             knockback_multiplier = 1.5
                             damage_multiplier = 2
@@ -62,7 +62,7 @@ fightstyle {
                 ]
                 dualHanded = [
                     {
-                        attack = "hackersandslashers:hnsattack_fist_attack"
+                        attack = "hackersandslashers:hnsattack_punch"
                         hitType = "ON_HIT"
                         knockback_multiplier = 0.8
                         attack_range = 1.8
@@ -76,11 +76,11 @@ fightstyle {
                         }
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_fist_power_jab"
+                            attack = "hackersandslashers:hnsattack_punch"
                             hitType = "ON_HIT"
                             knockback_multiplier = 1.5
                             damage_multiplier = 2
-                            charge_animation = "hackersandslashers:hns_fist_power_jab_charge"
+                            charge_animation = "hackersandslashers:hnsattack_punch"
                             used_hand = "RIGHT"
                             attack_range = 2.5
                             events {
@@ -102,7 +102,7 @@ fightstyle {
                         }
                     }
                     {
-                        attack = "hackersandslashers:hnsattack_fist_attack"
+                        attack = "hackersandslashers:hnsattack_punch"
                         hitType = "ON_HIT"
                         knockback_multiplier = 0.8
                         attack_range = 2.5
@@ -116,7 +116,7 @@ fightstyle {
                         }
                         onPowerAttack {
                             energyCost = 2.0
-                            attack = "hackersandslashers:hnsattack_fist_power_jab"
+                            attack = "hackersandslashers:hnsattack_punch"
                             hitType = "ON_HIT"
                             knockback_multiplier = 1.5
                             damage_multiplier = 2

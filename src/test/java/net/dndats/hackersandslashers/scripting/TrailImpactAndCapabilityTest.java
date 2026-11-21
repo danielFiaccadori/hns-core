@@ -14,15 +14,16 @@ import net.dndats.hackersandslashers.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hackersandslashers.scripting.enums.AbilityType;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
-import net.dndats.hackersandslashers.scripting.script_classes.PassiveAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -38,20 +39,21 @@ public class TrailImpactAndCapabilityTest {
     public void testCapabilityBadges() {
         Assertions.assertEquals(ScriptEventCapability.NONE, new ScriptLibrary().getEventCapability());
         Assertions.assertEquals(ScriptEventCapability.NONE, new MobModifiersOverride().getEventCapability());
-        Assertions.assertEquals(ScriptEventCapability.NONE, new EnvelopmentDefinition(null, List.of()).getEventCapability());
 
         TrailDefinition trail = new TrailDefinition(List.of(), List.of(), List.of(), List.of());
         Assertions.assertEquals(ScriptEventCapability.VISUAL_ONLY, trail.getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.VISUAL_ONLY, new PlayerVfxDefinition().getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.VISUAL_ONLY, new WorldVfxDefinition().getEventCapability());
 
         Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new CombatItem().getEventCapability());
         Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new FightStyle().getEventCapability());
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new UltimateAbility().getEventCapability());
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new PassiveAbility().getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new Ability(null, AbilityType.ULTIMATE).getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new Ability(null, AbilityType.PASSIVE).getEventCapability());
         Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new RuneDefinition().getEventCapability());
     }
 
     @Test
-    @DisplayName("Parser rejects events inside NONE-capability objects (library, envelopment, mob_modifiers, vfx_channel)")
+    @DisplayName("Parser rejects events inside NONE-capability objects (library, mob_modifiers, vfx_channel)")
     public void testRejectsEventsInNoneCapabilityRoots() {
         String libWithEvents = """
                 library {
@@ -65,19 +67,6 @@ public class TrailImpactAndCapabilityTest {
                 """;
         Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(libWithEvents, "bad_lib.hns"));
-
-        String envelopmentWithEvents = """
-                envelopment {
-                    setup { layers = [] }
-                    events {
-                        onImpact {
-                            playSound { sound = "minecraft:entity.experience_orb.pickup" }
-                        }
-                    }
-                }
-                """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
-                () -> HnsExtensionParser.parseScript(envelopmentWithEvents, "bad_envelopment.hns"));
 
         String mobModWithEvents = """
                 mob_modifiers {
@@ -201,8 +190,11 @@ public class TrailImpactAndCapabilityTest {
         Assertions.assertFalse(ActionExecutor.isVisualSafeAction("heal"));
 
         String unknownEventParam = """
-                ultimate {
-                    setup { id = "hackersandslashers:bad_ult" }
+                ability {
+                    setup {
+                        id = "hackersandslashers:bad_ult"
+                        type = "ULTIMATE"
+                    }
                     events {
                         onImpact {
                             if event.doesNotExist == true {
@@ -216,9 +208,10 @@ public class TrailImpactAndCapabilityTest {
                 () -> HnsExtensionParser.parseScript(unknownEventParam, "unknown_impact_param.hns"));
 
         String ultimateWithOnImpact = """
-                ultimate {
+                ability {
                     setup {
                         id = "hackersandslashers:slam_ult"
+                        type = "ULTIMATE"
                         durationTicks = 40
                     }
                     events {
@@ -273,9 +266,10 @@ public class TrailImpactAndCapabilityTest {
         );
 
         String geoWorldVfxScript = """
-                ultimate {
+                ability {
                     setup {
                         id = "hackersandslashers:greatsword_spike"
+                        type = "ULTIMATE"
                         durationTicks = 40
                     }
                     events {

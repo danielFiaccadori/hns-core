@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
 import net.dndats.hackersandslashers.scripting.components.AbilityPropertiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.AugmentVisualsComponent;
@@ -11,7 +12,6 @@ import net.dndats.hackersandslashers.scripting.components.MobPerceptionComponent
 import net.dndats.hackersandslashers.scripting.components.MobStancesComponent;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
-import net.dndats.hackersandslashers.scripting.components.UltimateConfigComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponAttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponent;
@@ -22,15 +22,14 @@ import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.scripting.script_classes.BasicAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
-import net.dndats.hackersandslashers.scripting.script_classes.PassiveAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -74,9 +73,7 @@ public class SetupAndComponentContractTest {
                     id = "hackersandslashers:test_ability"
                 }
                 """, "bad_ability.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> BasicAbility.fromJson(missingAbility));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> PassiveAbility.fromJson(missingAbility));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> UltimateAbility.fromJson(missingAbility));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> Ability.fromJson(missingAbility));
 
         JsonObject missingTrail = HnsExtensionInterpreter.interpret("""
                 weapon_vfx {
@@ -85,12 +82,19 @@ public class SetupAndComponentContractTest {
                 """, "bad_weapon_vfx.hns");
         Assertions.assertThrows(IllegalArgumentException.class, () -> TrailDefinition.fromJson(missingTrail));
 
-        JsonObject missingEnv = HnsExtensionInterpreter.interpret("""
-                envelopment {
-                    layers = []
+        JsonObject missingPlayerVfx = HnsExtensionInterpreter.interpret("""
+                player_vfx {
+                    duration = 20
                 }
-                """, "bad_env.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> EnvelopmentDefinition.fromJson(dummyId, missingEnv));
+                """, "bad_player_vfx.hns");
+        Assertions.assertThrows(IllegalArgumentException.class, () -> PlayerVfxDefinition.fromJson(dummyId, missingPlayerVfx));
+
+        JsonObject missingWorldVfx = HnsExtensionInterpreter.interpret("""
+                world_vfx {
+                    duration = 40
+                }
+                """, "bad_world_vfx.hns");
+        Assertions.assertThrows(IllegalArgumentException.class, () -> WorldVfxDefinition.fromJson(dummyId, missingWorldVfx));
 
         JsonObject missingMob = HnsExtensionInterpreter.interpret("""
                 mob_modifiers {
@@ -263,11 +267,12 @@ public class SetupAndComponentContractTest {
         Assertions.assertEquals(fury.getAugmentType(), syncedFury.getAugmentType());
         Assertions.assertEquals(fury.getColorModifier(), syncedFury.getColorModifier());
 
-        // 3. Ultimate with loose UltimateConfigComponent + AbilityPropertiesComponent
+        // 3. Ultimate ability with loose AbilityActivationComponent + AbilityPropertiesComponent
         ParsedHnsScript parsedUlt = HnsExtensionParser.parseScript("""
-                ultimate {
+                ability {
                     setup {
                         id = "hackersandslashers:test_ult"
+                        type = "ULTIMATE"
                         icon = "hackersandslashers:textures/gui/icons/test.png"
                         duration = 40
                     }
@@ -276,10 +281,10 @@ public class SetupAndComponentContractTest {
                     customPower = 12
                 }
                 """, "test_ult.hns");
-        UltimateAbility ult = UltimateAbility.fromParsedScript(parsedUlt);
-        Assertions.assertTrue(ult.hasComponent(UltimateConfigComponent.class));
+        Ability ult = Ability.fromParsedScript(parsedUlt);
+        Assertions.assertTrue(ult.hasComponent(AbilityActivationComponent.class));
         Assertions.assertTrue(ult.hasComponent(AbilityPropertiesComponent.class));
-        Assertions.assertEquals(90, ult.getComponent(UltimateConfigComponent.class).getRequiredStylePoints());
+        Assertions.assertEquals(90, ult.getComponent(AbilityActivationComponent.class).getRequiredStylePoints());
         Assertions.assertEquals(12, ((Number) ult.getComponent(AbilityPropertiesComponent.class).getProperties().get("customPower")).intValue());
 
         // 4. weapon_vfx with loose impactParticle array (trail_slash.hns) and toJson/fromJson round-trip

@@ -233,6 +233,7 @@ public class EventParametersAndScopingTest {
     public void testRuntimeEventParameterAndContextScoping() {
         String script = """
                 combat_item {
+                    local var result = ""
                     events {
                         onDefenseHit {
                             if (event.damage >= 10 && event.defenseElapsedTicks <= 7) {
@@ -278,6 +279,7 @@ public class EventParametersAndScopingTest {
 
         String critScript = """
                 combat_item {
+                    local var matchedCrit = ""
                     events {
                         onAttackCrit {
                             if (event.critType == "riposte") {
@@ -311,6 +313,9 @@ public class EventParametersAndScopingTest {
     public void testEventNamespaceValidationAndIsolation() {
         String isolationScript = """
                 combat_item {
+                    local var damage = 0
+                    local var bareResolved = false
+                    local var prefixedResolved = false
                     events {
                         onDefenseHit {
                             if (damage > 5) {
@@ -339,7 +344,7 @@ public class EventParametersAndScopingTest {
         Assertions.assertEquals(true, ctx.getVariable("prefixedResolved"), "Prefixed event.<param> must read event parameters");
 
         String atEventPrefixScript = """
-                passive_ability {
+                ability {
                     events {
                         onDefenseHit {
                             at event.defender {

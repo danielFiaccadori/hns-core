@@ -13,6 +13,28 @@ public final class RootMotionHelper {
     public static final String ROOT_MOTION_BONE = "root_motion";
     public static final float TRANSLATION_EPSILON = 0.005f;
     public static final float ROTATION_EPSILON = 0.1f;
+    public static final double MAX_GROUND_SCAN = 16.0;
+    public static final double MAX_GROUND_SNAP_DROP = 8.0;
+    public static final double GROUNDED_TOLERANCE = 0.15;
+
+    /**
+     * Metadata summarizing the vertical jump profile of a root_motion timeline.
+     */
+    public record VerticalJumpMetadata(
+            float apexTime,
+            float originY,
+            float maxY,
+            float endY,
+            boolean hasVerticalJump
+    ) {
+        public float animApexHeight() {
+            return Math.max(0.0f, maxY - originY);
+        }
+
+        public float animDescentDrop() {
+            return Math.max(1.0E-4f, maxY - endY);
+        }
+    }
 
     private RootMotionHelper() {
     }
@@ -212,6 +234,62 @@ public final class RootMotionHelper {
             prevYaw = currYaw;
         }
         return lastActiveTime > 0.0f ? lastActiveTime : fallbackLength;
+    }
+
+    /**
+     * Analyzes the vertical translation arc of a root_motion timeline to locate its apex timestamp
+     * and classify whether it represents a vertical jump/slam motion.
+     */
+    public static VerticalJumpMetadata analyzeVerticalJump(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline) {
+        if (timeline == null || timeline.isEmpty()) {
+            return new VerticalJumpMetadata(-1.0f, 0.0f, 0.0f, 0.0f, false);
+        }
+        float originY = (float) sampleLocalTranslation(timeline, 0.0f).y;
+        float endY = (float) sampleLocalTranslation(timeline, timeline.lastKey()).y;
+        float apexTime = -1.0f;
+        float maxY = -Float.MAX_VALUE;
+        for (Map.Entry<Float, AnimationTimelineCache.RootMotionData> entry : timeline.entrySet()) {
+            AnimationTimelineCache.RootMotionData data = entry.getValue();
+            if (data != null && data.yTranslation != null && data.yTranslation > maxY) {
+                maxY = data.yTranslation;
+                apexTime = entry.getKey();
+            }
+        }
+        if (maxY == -Float.MAX_VALUE) {
+            maxY = originY;
+        }
+        boolean hasVerticalJump = apexTime >= 0.0f && (maxY - originY) > 0.2f;
+        return new VerticalJumpMetadata(apexTime, originY, maxY, endY, hasVerticalJump);
+    }
+
+    /**
+     * Computes normalized [0, 1] upward climb progress between animation start and its vertical apex.
+     */
+    public static float computeClimbProgress(
+            TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
+            float timeSeconds,
+            VerticalJumpMetadata meta
+    ) {
+        if (timeline == null || meta == null || meta.animApexHeight() <= 1.0E-4f) {
+            return 1.0f;
+        }
+        float currY = (float) sampleLocalTranslation(timeline, timeSeconds).y;
+        return Mth.clamp((currY - meta.originY()) / meta.animApexHeight(), 0.0f, 1.0f);
+    }
+
+    /**
+     * Computes normalized [0, 1] downward slam progress after the animation passes its vertical apex.
+     */
+    public static float computeDescentProgress(
+            TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
+            float timeSeconds,
+            VerticalJumpMetadata meta
+    ) {
+        if (timeline == null || meta == null) {
+            return 1.0f;
+        }
+        float currY = (float) sampleLocalTranslation(timeline, timeSeconds).y;
+        return Mth.clamp((meta.maxY() - currY) / meta.animDescentDrop(), 0.0f, 1.0f);
     }
 }
 

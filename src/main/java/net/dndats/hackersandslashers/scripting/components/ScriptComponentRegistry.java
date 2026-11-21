@@ -9,7 +9,6 @@ import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverri
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 
 import java.util.List;
 import java.util.function.Function;
@@ -55,8 +54,8 @@ public final class ScriptComponentRegistry {
             (owner, root) -> (owner instanceof RuneDefinition)
                     ? AugmentVisualsComponent.fromRootJson(root)
                     : null,
-            (owner, root) -> (owner instanceof UltimateAbility)
-                    ? UltimateConfigComponent.fromRootJson(root)
+            (owner, root) -> (owner instanceof Ability)
+                    ? AbilityActivationComponent.fromRootJson(root)
                     : null,
             (owner, root) -> (owner instanceof Ability)
                     ? AbilityPropertiesComponent.fromRootJson(root)

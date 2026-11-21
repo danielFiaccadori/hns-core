@@ -4,47 +4,84 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
-import net.minecraft.util.ExtraCodecs;
-
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
 import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ExtraCodecs;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Definition of a weapon trail configuration loaded from datapacks.
- * Extends {@link WeaponVisualEffect} to share visual layer structures with weapon envelopments.
+ * Unified definition of a weapon visual effect ({@code weapon_vfx}) loaded from datapacks.
+ * Supports swing ribbon trails, blade coating envelopments, thickness layers, and impact/terrain particles.
+ * Extends {@link WeaponVisualEffect} / {@link VisualEffectDefinition}.
  */
 public class TrailDefinition extends WeaponVisualEffect {
+
+    private final List<TrailLayer> envelopmentLayers;
     private final List<TrailLayer> thicknessLayers;
     private final List<TrailLayer> impactParticles;
     private final List<TrailLayer> terrainSliceParticles;
 
     /**
-     * Backwards-compatible constructor with single particle layers.
+     * Convenience constructor with single particle layers.
      */
-    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, TrailLayer impactParticle, TrailLayer terrainSliceParticle) {
+    public TrailDefinition(
+            List<TrailLayer> layers,
+            List<TrailLayer> thicknessLayers,
+            TrailLayer impactParticle,
+            TrailLayer terrainSliceParticle
+    ) {
         this(layers, thicknessLayers,
                 impactParticle != null ? List.of(impactParticle) : List.of(),
                 terrainSliceParticle != null ? List.of(terrainSliceParticle) : List.of());
     }
 
     /**
-     * Backwards-compatible constructor with particle lists.
+     * Convenience constructor with particle lists and default UV mapping.
      */
-    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles) {
-        this(layers, thicknessLayers, impactParticles, terrainSliceParticles, TrailUvMode.ARC_PROGRESS, null);
+    public TrailDefinition(
+            List<TrailLayer> layers,
+            List<TrailLayer> thicknessLayers,
+            List<TrailLayer> impactParticles,
+            List<TrailLayer> terrainSliceParticles
+    ) {
+        this(layers, List.of(), thicknessLayers, impactParticles, terrainSliceParticles, TrailUvMode.ARC_PROGRESS, null);
     }
 
     /**
-     * Constructs a full trail definition including multi-layered particle effects, UV mode, and reference arc length.
+     * Constructs a trail definition including multi-layered particle effects, UV mode, and reference arc length.
      */
-    public TrailDefinition(List<TrailLayer> layers, List<TrailLayer> thicknessLayers, List<TrailLayer> impactParticles, List<TrailLayer> terrainSliceParticles, TrailUvMode uvMode, Float referenceLength) {
+    public TrailDefinition(
+            List<TrailLayer> layers,
+            List<TrailLayer> thicknessLayers,
+            List<TrailLayer> impactParticles,
+            List<TrailLayer> terrainSliceParticles,
+            TrailUvMode uvMode,
+            Float referenceLength
+    ) {
+        this(layers, List.of(), thicknessLayers, impactParticles, terrainSliceParticles, uvMode, referenceLength);
+    }
+
+    /**
+     * Constructs a unified weapon VFX definition including swing trail layers and blade envelopment coating layers.
+     */
+    public TrailDefinition(
+            List<TrailLayer> layers,
+            List<TrailLayer> envelopmentLayers,
+            List<TrailLayer> thicknessLayers,
+            List<TrailLayer> impactParticles,
+            List<TrailLayer> terrainSliceParticles,
+            TrailUvMode uvMode,
+            Float referenceLength
+    ) {
         super(layers, uvMode, referenceLength);
+        this.envelopmentLayers = envelopmentLayers != null ? List.copyOf(envelopmentLayers) : List.of();
         this.thicknessLayers = thicknessLayers != null ? thicknessLayers : List.of();
         this.impactParticles = impactParticles != null ? impactParticles : List.of();
         this.terrainSliceParticles = terrainSliceParticles != null ? terrainSliceParticles : List.of();
@@ -56,7 +93,7 @@ public class TrailDefinition extends WeaponVisualEffect {
     );
 
     /**
-     * Serializes this trail definition to JSON.
+     * Serializes this weapon VFX definition to JSON.
      *
      * @return The serialized {@link JsonObject}.
      */
@@ -70,6 +107,15 @@ public class TrailDefinition extends WeaponVisualEffect {
             }
         }
         setup.add("layers", layersArr);
+
+        if (envelopmentLayers != null && !envelopmentLayers.isEmpty()) {
+            JsonArray envArr = new JsonArray();
+            for (TrailLayer l : envelopmentLayers) {
+                envArr.add(l.toJson());
+            }
+            setup.add("envelopmentLayers", envArr);
+        }
+
         obj.add("setup", setup);
         if (thicknessLayers != null && !thicknessLayers.isEmpty()) {
             JsonArray arr = new JsonArray();
@@ -101,6 +147,25 @@ public class TrailDefinition extends WeaponVisualEffect {
             obj.addProperty("referenceLength", referenceLength);
         }
         return obj;
+    }
+
+    /**
+     * Returns explicit blade coating/envelopment layers declared on this {@code weapon_vfx}.
+     *
+     * @return Unmodifiable list of envelopment layers.
+     */
+    public List<TrailLayer> getEnvelopmentLayers() {
+        return Collections.unmodifiableList(envelopmentLayers);
+    }
+
+    /**
+     * Returns the layers to render when applying this {@code weapon_vfx} as a weapon envelopment:
+     * prefers explicit {@code envelopmentLayers} when configured, otherwise falls back to {@code layers}.
+     *
+     * @return Unmodifiable list of effective envelopment layers.
+     */
+    public List<TrailLayer> getEffectiveEnvelopmentLayers() {
+        return !envelopmentLayers.isEmpty() ? getEnvelopmentLayers() : getLayers();
     }
 
     /**
@@ -154,29 +219,58 @@ public class TrailDefinition extends WeaponVisualEffect {
         return uvMode;
     }
 
+    /**
+     * Parses a unified {@link TrailDefinition} ({@code weapon_vfx}) from JSON or interpreted HnScript AST.
+     *
+     * @param obj Root JSON object.
+     * @return Parsed {@link TrailDefinition}.
+     */
     public static TrailDefinition fromJson(JsonObject obj) {
         JsonObject setup = SetupValidator.requireSetupBlock(obj, "weapon_vfx");
-        JsonArray layersArray = SetupValidator.requireArray(setup, "layers", "weapon_vfx");
+        boolean hasTrailLayers = setup.has("layers") && setup.get("layers").isJsonArray();
+        boolean hasSetupEnvLayers = setup.has("envelopmentLayers") && setup.get("envelopmentLayers").isJsonArray();
+        boolean hasRootEnvLayers = obj.has("envelopmentLayers") && obj.get("envelopmentLayers").isJsonArray();
 
-        List<TrailLayer> layers = new ArrayList<>();
-        for (JsonElement element : layersArray) {
-            if (element.isJsonObject()) {
-                layers.add(TrailLayer.fromJson(element.getAsJsonObject()));
-            }
+        if (!hasTrailLayers && !hasSetupEnvLayers && !hasRootEnvLayers) {
+            throw new IllegalArgumentException(
+                    "Missing required setup array 'layers' or 'envelopmentLayers' in weapon_vfx."
+            );
         }
+
+        List<TrailLayer> layers = hasTrailLayers ? parseLayerArray(setup.getAsJsonArray("layers")) : List.of();
+        List<TrailLayer> envelopmentLayers = hasSetupEnvLayers
+                ? parseLayerArray(setup.getAsJsonArray("envelopmentLayers"))
+                : (hasRootEnvLayers ? parseLayerArray(obj.getAsJsonArray("envelopmentLayers")) : List.of());
 
         TrailExtrasComponent extras = TrailExtrasComponent.fromRootJson(obj);
         TrailDefinition trail = new TrailDefinition(
                 layers,
+                envelopmentLayers,
                 extras.getThicknessLayers(),
                 extras.getImpactParticles(),
                 extras.getTerrainSliceParticles(),
                 extras.getUvMode(),
                 extras.getReferenceLength()
         );
+
+        String configuredId = readOptionalString(setup, obj, "id");
+        if (configuredId != null) {
+            trail.setId(ResourceLocation.tryParse(configuredId));
+        }
+
         trail.populateLooseComponents(obj);
         trail.parseEventsFromJson(obj);
         return trail;
+    }
+
+    private static List<TrailLayer> parseLayerArray(JsonArray array) {
+        List<TrailLayer> result = new ArrayList<>();
+        for (JsonElement element : array) {
+            if (element.isJsonObject()) {
+                result.add(TrailLayer.fromJson(element.getAsJsonObject()));
+            }
+        }
+        return result;
     }
 
     @Override

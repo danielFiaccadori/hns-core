@@ -9,18 +9,9 @@ import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
-import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
-import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
-import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
-import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
-import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
-import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
-import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AssetLoader;
+import net.dndats.hackersandslashers.scripting.registry.ScriptDomainDescriptor;
+import net.dndats.hackersandslashers.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.scripting.loaders.HealthbarConfigLoader;
 import net.dndats.hackersandslashers.utils.FancyLogger;
@@ -106,17 +97,9 @@ public class HackersAndSlashers {
 
     @SubscribeEvent
     public void onAddReloadListeners(AddReloadListenerEvent event) {
-        event.addListener(ScriptLibraryLoader.INSTANCE);
-        event.addListener(AnimatableChannelLoader.INSTANCE);
-        event.addListener(CombatItemLoader.INSTANCE);
-        event.addListener(MobBehaviorOverrideLoader.INSTANCE);
-        event.addListener(MoveDefinitionLoader.INSTANCE);
-        event.addListener(FightStyleLoader.INSTANCE);
-        event.addListener(EnvelopmentDefinitionLoader.INSTANCE);
-        event.addListener(TrailDefinitionLoader.INSTANCE);
-        event.addListener(RuneDefinitionLoader.INSTANCE);
-        event.addListener(AbilityLoader.INSTANCE);
-        event.addListener(UltimateLoader.INSTANCE);
+        for (ScriptDomainDescriptor descriptor : ScriptDomainRegistry.getAllDescriptors()) {
+            event.addListener(descriptor.loader());
+        }
         event.addListener(AssetLoader.INSTANCE);
         event.addListener(AnimationTimelineCache.INSTANCE);
     }

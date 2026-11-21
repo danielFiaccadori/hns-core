@@ -84,6 +84,40 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         return Map.copyOf(this.rawJsonSources);
     }
 
+    /**
+     * Resolves the canonical {@link ResourceLocation} ID for a discovered script file.
+     * Defaults to namespace + simple filename without extension, and can be overridden by loaders
+     * that preserve relative subdirectories (e.g. {@code moves/mobs/zombie_attack}).
+     *
+     * @param fileLocation  Full resource path inside the datapack.
+     * @param baseDirectory Directory prefix currently being scanned.
+     * @return Normalized script identifier.
+     */
+    protected ResourceLocation resolveScriptId(ResourceLocation fileLocation, String baseDirectory) {
+        String simpleName = HnsParserHelper.extractSimpleFileName(fileLocation.getPath());
+        return ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), simpleName);
+    }
+
+    /**
+     * Resolves a script ID relative to the scanned directory, preserving nested subfolder paths
+     * when the resource resides under {@code baseDirectory} and falling back to the simple filename otherwise.
+     *
+     * @param fileLocation  Full resource path inside the datapack.
+     * @param baseDirectory Primary directory prefix to strip if present.
+     * @return Subpath-preserving resource identifier.
+     */
+    protected static ResourceLocation resolveRelativeScriptId(ResourceLocation fileLocation, String baseDirectory) {
+        String stripped = HnsParserHelper.stripScriptExtension(fileLocation.getPath());
+        if (baseDirectory != null && !baseDirectory.isEmpty()) {
+            String prefix = baseDirectory.endsWith("/") ? baseDirectory : baseDirectory + "/";
+            if (stripped.startsWith(prefix)) {
+                return ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), stripped.substring(prefix.length()));
+            }
+        }
+        String simpleName = HnsParserHelper.extractSimpleFileName(fileLocation.getPath());
+        return ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), simpleName);
+    }
+
     @Override
     protected @NotNull Map<ResourceLocation, JsonElement> prepare(@NotNull ResourceManager resourceManager,
                                                                    @NotNull ProfilerFiller profiler) {
@@ -112,8 +146,7 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
                     if (!seenFileLocations.add(fileLocation)) {
                         continue;
                     }
-                    String simpleName = HnsParserHelper.extractSimpleFileName(fileLocation.getPath());
-                    ResourceLocation cleanId = ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), simpleName);
+                    ResourceLocation cleanId = resolveScriptId(fileLocation, dir);
 
                     try (InputStream stream = entry.getValue().open()) {
                         String rawSource = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
@@ -152,8 +185,7 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
 
             for (Map.Entry<ResourceLocation, Resource> entry : jsonResources.entrySet()) {
                 ResourceLocation fileLocation = entry.getKey();
-                String simpleName = HnsParserHelper.extractSimpleFileName(fileLocation.getPath());
-                ResourceLocation cleanId = ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), simpleName);
+                ResourceLocation cleanId = resolveScriptId(fileLocation, prefix);
 
                 if (hnsLoadedIds.contains(cleanId)) {
                     continue;

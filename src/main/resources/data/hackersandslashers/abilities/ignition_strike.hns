@@ -6,9 +6,10 @@ static var attack1 = "minecraft:item.firecharge.use"
 static var attack2 = "minecraft:item.firecharge.use"
 static var attack3 = "minecraft:item.firecharge.use"
 
-passive_ability {
+ability {
     setup {
         id = "hackersandslashers:ignition_strike"
+        type = "PASSIVE"
     }
 
     local var attack_index = 0

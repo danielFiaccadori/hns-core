@@ -7,9 +7,9 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatSta
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.DefenseManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
-import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.dndats.hackersandslashers.utils.helper.CombatHudHelper;
 import net.dndats.hackersandslashers.utils.helper.CombatHudHelper.MaskedTexture;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -91,7 +91,7 @@ public class CombatHudManager {
 
         // 3. Resolve Ultimate
         boolean hasUltimate = (override != null && override.ultimateId != null);
-        UltimateAbility ultimate = hasUltimate ? UltimateLoader.INSTANCE.getUltimate(override.ultimateId) : null;
+        Ability ultimate = hasUltimate ? AbilityLoader.INSTANCE.getAbility(override.ultimateId) : null;
 
         // 4. Resolve High-Density Masked Textures
         MaskedTexture powerAttackIcon = CombatHudHelper.getMaskedTexture(
@@ -139,14 +139,14 @@ public class CombatHudManager {
      * @param hudX                Top-left X coordinate of the HUD frame.
      * @param hudY                Top-left Y coordinate of the HUD frame.
      * @param player              Player instance for retrieving Style Points.
-     * @param ultimate            Resolved UltimateAbility definition.
+     * @param ultimate            Resolved {@link Ability} ultimate definition.
      * @param powerAttackIcon     High-density masked power attack icon.
      * @param blockIcon           High-density masked parry / block icon.
      * @param powerAttackProgress Power attack cooldown/charge progress (0.0 to 1.0).
      * @param parryProgress       Parry cooldown progress (0.0 to 1.0).
      */
     private static void renderWithUltimate(GuiGraphics guiGraphics, int hudX, int hudY,
-                                          Player player, UltimateAbility ultimate,
+                                          Player player, Ability ultimate,
                                           MaskedTexture powerAttackIcon, MaskedTexture blockIcon,
                                           float powerAttackProgress, float parryProgress) {
         byte stylePoints = UltimateManager.getStylePoints(player);

@@ -27,7 +27,9 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
@@ -188,6 +190,7 @@ public class DynamicAnimationHandler {
         
         boolean isSprinting = player.isSprinting() && !isDefending && !isAction && !isUsingItem;
         boolean isAirborne = !player.onGround() && !player.isPassenger() && !PlayerHelper.isFlying(player) && !player.isInWater() && !player.onClimbable();
+        boolean isPlayingFpJump = false;
 
         if (customIdle != null && customIdle.stances != null) {
             var stances = customIdle.stances;
@@ -285,8 +288,10 @@ public class DynamicAnimationHandler {
                         poseLayer.jumpAnimLength = totalLen;
                         poseLayer.jumpElapsedSeconds = 0f;
 
+                        float takeoffSpeed = computeJumpTakeoffSpeed(player);
+                        poseLayer.jumpTakeoffSpeed = takeoffSpeed;
                         poseLayer.jumpState = HnSPlayerPoseController.JumpCycleState.TAKEOFF;
-                        poseLayer.speedModifier.setDynamicSpeed(1.0f);
+                        poseLayer.speedModifier.setDynamicSpeed(takeoffSpeed);
                         animPathTp = customJump;
                     } else {
                         animPathTp = customJump;
@@ -294,19 +299,21 @@ public class DynamicAnimationHandler {
                         boolean nearGround = isGroundNear(player, anticipationDist);
 
                         if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.TAKEOFF) {
-                            poseLayer.jumpElapsedSeconds += 0.05f;
+                            poseLayer.jumpTakeoffSpeed = computeJumpTakeoffSpeed(player);
+                            poseLayer.jumpElapsedSeconds += 0.05f * poseLayer.jumpTakeoffSpeed;
                             if (poseLayer.jumpElapsedSeconds >= poseLayer.jumpVertexTime) {
-                                if (nearGround || player.getDeltaMovement().y > 0.05) {
-                                    // Near ground (normal jump): do not pause, flow smoothly through vertex
+                                boolean stillRising = player.getDeltaMovement().y > 0.08;
+                                if (nearGround && !stillRising) {
+                                    // Near ground at apex/descent of a normal jump: flow smoothly through vertex
                                     poseLayer.jumpState = HnSPlayerPoseController.JumpCycleState.DESCENDING;
                                     poseLayer.speedModifier.setDynamicSpeed(1.0f);
                                 } else {
-                                    // High in the air: hold vertex pose until ground approaches
+                                    // High jump, Jump Boost ascent, or airborne high above ground: hold vertex pose
                                     poseLayer.jumpState = HnSPlayerPoseController.JumpCycleState.VERTEX_HOLD;
                                     poseLayer.speedModifier.setDynamicSpeed(0.0f);
                                 }
                             } else {
-                                poseLayer.speedModifier.setDynamicSpeed(1.0f);
+                                poseLayer.speedModifier.setDynamicSpeed(poseLayer.jumpTakeoffSpeed);
                             }
                         } else if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.VERTEX_HOLD) {
                             if (player.getDeltaMovement().y < 0 && nearGround) {
@@ -321,6 +328,7 @@ public class DynamicAnimationHandler {
                         }
                     }
                     animPathFp = stances.getOnJump(player, true);
+                    isPlayingFpJump = animPathFp != null;
                 } else {
                     // Not a jump (e.g. stepping down stairs, falling off 1-block ledge):
                     // Stay in normal walk/sprint/idle locomotion without triggering jump animation!
@@ -414,6 +422,8 @@ public class DynamicAnimationHandler {
 
         if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.VERTEX_HOLD) {
             poseLayer.speedModifier.setDynamicSpeed(0.0F);
+        } else if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.TAKEOFF) {
+            poseLayer.speedModifier.setDynamicSpeed(poseLayer.jumpTakeoffSpeed);
         } else {
             poseLayer.speedModifier.setDynamicSpeed(1.0F);
         }
@@ -455,7 +465,7 @@ public class DynamicAnimationHandler {
         
         if (shouldPlayFp) {
             fpPoseLayer.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL);
-            fpPoseLayer.speedModifier.setDynamicSpeed(1.0F);
+            fpPoseLayer.speedModifier.setDynamicSpeed(isPlayingFpJump ? poseLayer.speedModifier.getDynamicSpeed() : 1.0F);
             
             if (itemChanged || !targetAnimFp.equals(fpPoseLayer.getCurrentPoseAnim())) {
                 var actualFade = (fpPoseLayer.getCurrentPoseAnim() == null) 
@@ -560,5 +570,14 @@ public class DynamicAnimationHandler {
         Vec3 checkPos = feetPos.subtract(0, distance, 0);
         HitResult hit = player.level().clip(new ClipContext(feetPos, checkPos, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         return hit.getType() != HitResult.Type.MISS;
+    }
+
+    private static float computeJumpTakeoffSpeed(Player player) {
+        float baseStrength = player.getAttributes().hasAttribute(Attributes.JUMP_STRENGTH)
+                ? (float) player.getAttributeValue(Attributes.JUMP_STRENGTH)
+                : 0.42f;
+        var jumpEffect = player.getEffect(MobEffects.JUMP);
+        int jumpBoostLevel = jumpEffect != null ? jumpEffect.getAmplifier() + 1 : 0;
+        return CombatHelper.computeJumpTakeoffSpeed(baseStrength, jumpBoostLevel);
     }
 }

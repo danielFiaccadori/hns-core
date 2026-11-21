@@ -188,6 +188,114 @@
 					}
 				}
 			}
+		},
+		"hnsattack_punch": {
+			"animation_length": 3,
+			"bones": {
+				"torso": {
+					"rotation": {
+						"0.0": {
+							"vector": [-5.1832, -17.4157, 0.5733],
+							"easing": "easeOutCirc"
+						},
+						"1.0": {
+							"vector": [-2.7144, 10.0706, -0.062],
+							"easing": "easeOutBack"
+						}
+					}
+				},
+				"right_arm": {
+					"rotation": {
+						"0.0": {
+							"vector": [-36.6328, 5.0787, 19.3701],
+							"easing": "easeOutCirc"
+						},
+						"1.0": {
+							"vector": [-18.3509, -8.4554, 12.5275],
+							"easing": "easeOutBack"
+						}
+					},
+					"position": {
+						"vector": [0, 0, -2],
+						"easing": "easeOutCirc"
+					}
+				},
+				"left_arm": {
+					"rotation": {
+						"0.0": {
+							"vector": [-108.4977, -5.1503, -22.0676],
+							"easing": "easeOutCirc"
+						},
+						"1.0": {
+							"vector": [-84.0371, -2.6197, -31.6735],
+							"easing": "easeOutBack"
+						}
+					},
+					"position": {
+						"vector": [0, 0, 1],
+						"easing": "easeOutCirc"
+					}
+				},
+				"right_leg": {
+					"rotation": {
+						"vector": [0, 10, 0],
+						"easing": "easeOutBack"
+					},
+					"position": {
+						"vector": [0, 0, -1],
+						"easing": "easeOutCirc"
+					}
+				},
+				"left_leg": {
+					"rotation": {
+						"0.0": {
+							"vector": [0, 0, 0]
+						},
+						"1.0": {
+							"vector": [0, -27.5, 0],
+							"easing": "easeOutBack"
+						}
+					},
+					"position": {
+						"0.0": {
+							"vector": [0, 0, -1],
+							"easing": "easeOutCirc"
+						},
+						"1.0": {
+							"vector": [1, 0, -1],
+							"easing": "easeOutBack"
+						}
+					}
+				},
+				"body": {
+					"rotation": {
+						"0.0": {
+							"vector": [0, -45, 0],
+							"easing": "easeOutCirc"
+						},
+						"1.0": {
+							"vector": [0, 42.5, 0],
+							"easing": "easeOutBack"
+						}
+					}
+				},
+				"head": {
+					"rotation": {
+						"0.0": {
+							"vector": [0, 45, 0],
+							"easing": "easeOutCirc"
+						},
+						"1.0": {
+							"vector": [0, -47.5, 0],
+							"easing": "easeOutBack"
+						}
+					}
+				}
+			},
+			"timeline": {
+				"0.4": "attack_window_start;",
+				"1.0": "attack_window_end;"
+			}
 		}
 	}
 }

@@ -24,6 +24,8 @@ public class WeaponInertiaModifier extends AbstractModifier {
 
     private static final float FORWARD_MULTIPLIER = 0.5f;
     private static final float VERTICAL_FALL_LIFT_MULTIPLIER = 0.55f;
+    private static final float DEFAULT_MAX_FALL_LIFT = 0.65f;
+    private static final float TWO_HANDED_MAX_FALL_LIFT = 0.25f;
     private static final float VERTICAL_RISE_MULTIPLIER = 0.20f;
     private static final float AIR_FLARE_ROLL_MULTIPLIER = 0.28f;
 
@@ -93,10 +95,13 @@ public class WeaponInertiaModifier extends AbstractModifier {
                 if (dy < -0.01) {
                     // Falling: arms lift up in parent space (negative pitch in Minecraft Euler)
                     float fallSpeed = (float) -dy;
-                    pitchOffset = -Mth.clamp(fallSpeed * VERTICAL_FALL_LIFT_MULTIPLIER * liftMultiplier, 0.0f, 0.65f);
+                    float maxFallLift = isTwoHanded ? TWO_HANDED_MAX_FALL_LIFT : DEFAULT_MAX_FALL_LIFT;
+                    pitchOffset = -Mth.clamp(fallSpeed * VERTICAL_FALL_LIFT_MULTIPLIER * liftMultiplier, 0.0f, maxFallLift);
 
-                    // Arms flare outwards for balance/wind resistance
-                    rollOffset = Mth.clamp(fallSpeed * AIR_FLARE_ROLL_MULTIPLIER * liftMultiplier, 0.0f, 0.40f);
+                    // Keep two-handed hands locked on the weapon hilt instead of flaring arms apart
+                    rollOffset = isTwoHanded
+                            ? 0.0f
+                            : Mth.clamp(fallSpeed * AIR_FLARE_ROLL_MULTIPLIER * liftMultiplier, 0.0f, 0.40f);
                 } else if (dy > 0.01) {
                     // Rising (jump impulse): slight backward lag/compression
                     float riseSpeed = (float) dy;

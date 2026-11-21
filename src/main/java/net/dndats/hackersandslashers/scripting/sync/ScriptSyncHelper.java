@@ -7,21 +7,31 @@ import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpret
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
-import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.EventEmitterLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.HnsScriptReloadListener;
+import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
+import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.PlayerVfxLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
-import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
+import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hackersandslashers.scripting.registry.ScriptDomainDescriptor;
+import net.dndats.hackersandslashers.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.EventEmitterDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
+import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -31,7 +41,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -46,11 +58,15 @@ public final class ScriptSyncHelper {
     public static final String CATEGORY_LIBRARIES = "libraries";
     public static final String CATEGORY_COMBAT_ITEMS = "combat_items";
     public static final String CATEGORY_FIGHT_STYLES = "fightstyles";
-    public static final String CATEGORY_ULTIMATES = "ultimates";
     public static final String CATEGORY_ABILITIES = "abilities";
-    public static final String CATEGORY_ENVELOPMENTS = "envelopments";
     public static final String CATEGORY_RUNES = "runes";
     public static final String CATEGORY_VFX_CHANNELS = "vfx_channels";
+    public static final String CATEGORY_WEAPON_VFX = "weapon_vfx";
+    public static final String CATEGORY_PLAYER_VFX = "player_vfx";
+    public static final String CATEGORY_WORLD_VFX = "world_vfx";
+    public static final String CATEGORY_MOVES = "moves";
+    public static final String CATEGORY_MOB_MODIFIERS = "mob_modifiers";
+    public static final String CATEGORY_EVENT_EMITTERS = "event_emitters";
 
     private static final Gson GSON = new Gson();
 
@@ -88,20 +104,16 @@ public final class ScriptSyncHelper {
     }
 
     /**
-     * Captures raw {@code .hns} and legacy {@code .json} sources from all server script loaders.
+     * Captures raw {@code .hns} and legacy {@code .json} sources from all server script loaders
+     * registered in {@link ScriptDomainRegistry}.
      *
      * @return Populated {@link SyncBundle}.
      */
     public static SyncBundle captureServerBundle() {
         SyncBundle bundle = new SyncBundle();
-        bundle.categories.put(CATEGORY_LIBRARIES, captureLoader(ScriptLibraryLoader.INSTANCE));
-        bundle.categories.put(CATEGORY_VFX_CHANNELS, captureLoader(AnimatableChannelLoader.INSTANCE));
-        bundle.categories.put(CATEGORY_COMBAT_ITEMS, captureLoader(CombatItemLoader.INSTANCE));
-        bundle.categories.put(CATEGORY_FIGHT_STYLES, captureLoader(FightStyleLoader.INSTANCE));
-        bundle.categories.put(CATEGORY_ULTIMATES, captureLoader(UltimateLoader.INSTANCE));
-        bundle.categories.put(CATEGORY_ABILITIES, captureLoader(AbilityLoader.INSTANCE));
-        bundle.categories.put(CATEGORY_ENVELOPMENTS, captureLoader(EnvelopmentDefinitionLoader.INSTANCE));
-        bundle.categories.put(CATEGORY_RUNES, captureLoader(RuneDefinitionLoader.INSTANCE));
+        for (ScriptDomainDescriptor descriptor : ScriptDomainRegistry.getAllDescriptors()) {
+            bundle.categories.put(descriptor.syncCategory(), captureLoader(descriptor.loader()));
+        }
         return bundle;
     }
 
@@ -162,23 +174,19 @@ public final class ScriptSyncHelper {
             return;
         }
 
-        applyLibraries(bundle.categories.get(CATEGORY_LIBRARIES));
-        applyVfxChannels(bundle.categories.get(CATEGORY_VFX_CHANNELS));
-        applyCombatItems(bundle.categories.get(CATEGORY_COMBAT_ITEMS));
-        applyFightStyles(bundle.categories.get(CATEGORY_FIGHT_STYLES));
-        applyUltimates(bundle.categories.get(CATEGORY_ULTIMATES));
-        applyAbilities(bundle.categories.get(CATEGORY_ABILITIES));
-        applyEnvelopments(bundle.categories.get(CATEGORY_ENVELOPMENTS));
-        applyRunes(bundle.categories.get(CATEGORY_RUNES));
+        for (ScriptDomainDescriptor descriptor : ScriptDomainRegistry.getAllDescriptors()) {
+            descriptor.applySyncData(bundle.categories.get(descriptor.syncCategory()));
+        }
 
         ItemHelper.clearScriptCache();
         CombatEventParser.clearCache();
     }
 
-    private static void applyCombatItems(CategorySyncData data) {
+    public static void applyCombatItems(CategorySyncData data) {
         if (data == null) {
             return;
         }
+        CombatItemLoader.INSTANCE.items.clear();
         forEachEntry(data, (id, parsed) -> {
             CombatItem item = CombatItem.fromJson(parsed.rootObject());
             item.populateFromParsedScript(parsed);
@@ -189,7 +197,7 @@ public final class ScriptSyncHelper {
         });
     }
 
-    private static void applyFightStyles(CategorySyncData data) {
+    public static void applyFightStyles(CategorySyncData data) {
         if (data == null) {
             return;
         }
@@ -206,24 +214,7 @@ public final class ScriptSyncHelper {
         });
     }
 
-    private static void applyUltimates(CategorySyncData data) {
-        if (data == null) {
-            return;
-        }
-        UltimateLoader.INSTANCE.ultimates.clear();
-        forEachEntry(data, (id, parsed) -> {
-            UltimateAbility ability = UltimateAbility.fromJson(parsed.rootObject());
-            ability.setId(id);
-            ability.populateFromParsedScript(parsed);
-            UltimateLoader.INSTANCE.ultimates.put(id, ability);
-        }, (id, json) -> {
-            UltimateAbility ability = UltimateAbility.fromJson(json);
-            ability.setId(id);
-            UltimateLoader.INSTANCE.ultimates.put(id, ability);
-        });
-    }
-
-    private static void applyAbilities(CategorySyncData data) {
+    public static void applyAbilities(CategorySyncData data) {
         if (data == null) {
             return;
         }
@@ -238,27 +229,47 @@ public final class ScriptSyncHelper {
         });
     }
 
-    private static void applyEnvelopments(CategorySyncData data) {
+    public static void applyPlayerVfx(CategorySyncData data) {
         if (data == null) {
             return;
         }
-        EnvelopmentDefinitionLoader.INSTANCE.envelopments.clear();
+        PlayerVfxLoader.INSTANCE.playerVfx.clear();
         forEachEntry(data, (id, parsed) -> {
-            EnvelopmentDefinition def = EnvelopmentDefinition.fromJson(id, parsed.rootObject());
+            PlayerVfxDefinition def = PlayerVfxDefinition.fromJson(id, parsed.rootObject());
             def.setId(id);
-            EnvelopmentDefinitionLoader.INSTANCE.envelopments.put(id, def);
+            def.populateFromParsedScript(parsed);
+            PlayerVfxLoader.INSTANCE.playerVfx.put(id, def);
         }, (id, json) -> {
-            EnvelopmentDefinition def = EnvelopmentDefinition.fromJson(id, json);
+            PlayerVfxDefinition def = PlayerVfxDefinition.fromJson(id, json);
             def.setId(id);
-            EnvelopmentDefinitionLoader.INSTANCE.envelopments.put(id, def);
+            PlayerVfxLoader.INSTANCE.playerVfx.put(id, def);
         });
     }
 
-    private static void applyRunes(CategorySyncData data) {
+    public static void applyWorldVfx(CategorySyncData data) {
         if (data == null) {
             return;
         }
+        WorldVfxLoader.INSTANCE.worldVfx.clear();
         forEachEntry(data, (id, parsed) -> {
+            WorldVfxDefinition def = WorldVfxDefinition.fromJson(id, parsed.rootObject());
+            def.setId(id);
+            def.populateFromParsedScript(parsed);
+            WorldVfxLoader.INSTANCE.worldVfx.put(id, def);
+        }, (id, json) -> {
+            WorldVfxDefinition def = WorldVfxDefinition.fromJson(id, json);
+            def.setId(id);
+            WorldVfxLoader.INSTANCE.worldVfx.put(id, def);
+        });
+    }
+
+    public static void applyRunes(CategorySyncData data) {
+        if (data == null) {
+            return;
+        }
+        Set<ResourceLocation> syncedIds = new HashSet<>();
+        forEachEntry(data, (id, parsed) -> {
+            syncedIds.add(id);
             RuneDefinition existing = RuneDefinitionLoader.INSTANCE.runes.get(id);
             if (existing != null) {
                 existing.populateFromParsedScript(parsed);
@@ -268,14 +279,68 @@ public final class ScriptSyncHelper {
                 RuneDefinitionLoader.INSTANCE.runes.put(id, def);
             }
         }, (id, json) -> {
+            syncedIds.add(id);
             if (!RuneDefinitionLoader.INSTANCE.runes.containsKey(id)) {
                 RuneDefinition def = RuneDefinition.fromJson(id, json);
                 RuneDefinitionLoader.INSTANCE.runes.put(id, def);
             }
         });
+        RuneDefinitionLoader.INSTANCE.runes.keySet().retainAll(syncedIds);
     }
 
-    private static void applyLibraries(CategorySyncData data) {
+    public static void applyWeaponVfx(CategorySyncData data) {
+        if (data == null) {
+            return;
+        }
+        TrailDefinitionLoader.INSTANCE.trails.clear();
+        forEachEntry(data, (id, parsed) -> {
+            TrailDefinition def = TrailDefinition.fromJson(parsed.rootObject());
+            def.setId(id);
+            def.populateFromParsedScript(parsed);
+            TrailDefinitionLoader.INSTANCE.trails.put(id, def);
+        }, (id, json) -> {
+            TrailDefinition def = TrailDefinition.fromJson(json);
+            def.setId(id);
+            TrailDefinitionLoader.INSTANCE.trails.put(id, def);
+        });
+    }
+
+    public static void applyMoves(CategorySyncData data) {
+        if (data == null) {
+            return;
+        }
+        MoveDefinitionLoader.INSTANCE.moves.clear();
+        forEachEntry(data, (id, parsed) -> {
+            MoveDefinition move = MoveDefinition.fromJson(parsed.rootObject());
+            move.setId(id);
+            move.populateFromParsedScript(parsed);
+            MoveDefinitionLoader.INSTANCE.moves.put(id, move);
+        }, (id, json) -> {
+            MoveDefinition move = MoveDefinition.fromJson(json);
+            move.setId(id);
+            MoveDefinitionLoader.INSTANCE.moves.put(id, move);
+        });
+    }
+
+    public static void applyMobModifiers(CategorySyncData data) {
+        if (data == null) {
+            return;
+        }
+        Map<ResourceLocation, MobModifiersOverride> loaded = new HashMap<>();
+        forEachEntry(data, (id, parsed) -> {
+            MobModifiersOverride override = MobModifiersOverride.fromJson(parsed.rootObject());
+            override.setId(id);
+            override.populateFromParsedScript(parsed);
+            loaded.put(id, override);
+        }, (id, json) -> {
+            MobModifiersOverride override = MobModifiersOverride.fromJson(json);
+            override.setId(id);
+            loaded.put(id, override);
+        });
+        MobBehaviorOverrideLoader.INSTANCE.replaceAll(loaded);
+    }
+
+    public static void applyLibraries(CategorySyncData data) {
         Map<ResourceLocation, ScriptLibrary> loaded = new HashMap<>();
         if (data != null) {
             forEachEntry(data, (id, parsed) -> {
@@ -289,7 +354,25 @@ public final class ScriptSyncHelper {
         ScriptLibraryLoader.INSTANCE.replaceAll(loaded);
     }
 
-    private static void applyVfxChannels(CategorySyncData data) {
+    public static void applyEventEmitters(CategorySyncData data) {
+        Map<ResourceLocation, EventEmitterDefinition> loaded = new HashMap<>();
+        if (data != null) {
+            forEachEntry(data, (id, parsed) -> {
+                EventEmitterDefinition emitter = EventEmitterDefinition.fromParsedScript(parsed, id);
+                if (emitter.getId() != null) {
+                    loaded.put(emitter.getId(), emitter);
+                }
+            }, (id, json) -> {
+                EventEmitterDefinition emitter = EventEmitterDefinition.fromJson(json, id);
+                if (emitter.getId() != null) {
+                    loaded.put(emitter.getId(), emitter);
+                }
+            });
+        }
+        EventEmitterLoader.INSTANCE.replaceAll(loaded);
+    }
+
+    public static void applyVfxChannels(CategorySyncData data) {
         Map<ResourceLocation, AnimatableChannelProfile> loaded = new HashMap<>();
         AnimatableChannelLoader.preloadBuiltins(loaded);
         if (data != null) {

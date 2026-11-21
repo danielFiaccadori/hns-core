@@ -89,6 +89,14 @@ public interface ClientScriptActionBridge {
     void playCameraShake(int duration, float intensity);
 
     /**
+     * Schedules a delayed script callback to execute on the client tick thread after {@code ticks} ticks.
+     *
+     * @param action Callback to execute once the delay expires.
+     * @param ticks  Delay duration in client ticks.
+     */
+    void scheduleClientTicks(Runnable action, int ticks);
+
+    /**
      * Registry holder storing the active client-side bridge instance when running on {@code Dist.CLIENT}.
      */
     final class Holder {

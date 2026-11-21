@@ -5,9 +5,10 @@
 static var parry_window_ticks = 10
 static var stagger_duration_ticks = 40
 
-passive_ability {
+ability {
     setup {
         id = "hackersandslashers:parry"
+        type = "PASSIVE"
     }
 
     events {

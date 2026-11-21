@@ -27,6 +27,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateMana
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
+import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.Registry;
@@ -81,6 +82,13 @@ public class DamageManager {
         boolean isCritical = false;
         LivingEntity target = event.getEntity();
         DamageSource source = event.getSource();
+
+        if (DamageModificationHelper.isExecutingScriptDealDamage()) {
+            if (DamageModificationHelper.shouldBypassArmorForCurrentDealDamage()) {
+                event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reductionAmount) -> 0f);
+            }
+            return;
+        }
 
         if (target instanceof Player player && source.is(DamageTypeTags.IS_FALL)) {
             var comboData = player.getData(ModDataAttachments.PLAYER_COMBO_DATA);
@@ -187,7 +195,7 @@ public class DamageManager {
         float squashRatio = 0f;
         boolean isLethal = (target.getHealth() <= 0.0f) || target.isDeadOrDying();
 
-        if (hitType == HitType.SMASH || hitType == HitType.SLAM) {
+        if (hitType == HitType.SLAM) {
             squashRatio = Mth.clamp(finalDamage / target.getMaxHealth(), 0.1f, 0.95f);
         }
 
@@ -301,11 +309,29 @@ public class DamageManager {
                     injectArmorPenetrationModifier(event, player);
 
                     WeaponComboStep step = PlayerHelper.lastComboStep(player);
-                    Map<String, Object> attackParams = buildAttackEventParams(desiredFinalDamage, critEval, step);
-                    dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.HIT, attackParams);
-                    if (isCritical) {
-                        dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.CRIT, attackParams);
+                    DamageModificationHelper.DamageModifierState dmgModState = new DamageModificationHelper.DamageModifierState();
+                    DamageModificationHelper.DamageModifierState prevScope =
+                            DamageModificationHelper.pushAttackModifierScope(dmgModState);
+                    try {
+                        Map<String, Object> attackParams = buildAttackEventParams(player, desiredFinalDamage, critEval, step);
+                        dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.HIT, attackParams);
+                        if (isCritical) {
+                            Map<String, Object> critParams = dmgModState.isModified()
+                                    ? buildAttackEventParams(player, dmgModState.applyTo(desiredFinalDamage), critEval, step)
+                                    : attackParams;
+                            dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.CRIT, critParams);
+                        }
+                    } finally {
+                        DamageModificationHelper.popAttackModifierScope(prevScope);
                     }
+
+                    if (dmgModState.isModified()) {
+                        event.setAmount(dmgModState.applyTo(desiredFinalDamage));
+                        if (dmgModState.isBypassArmor()) {
+                            event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reductionAmount) -> 0f);
+                        }
+                    }
+
                     dispatchEntityImpactEvents(player, targetEntity, weapon, step);
 
                     return isCritical;
@@ -594,16 +620,31 @@ public class DamageManager {
         CombatEventDispatcher.dispatchImpact(player, targetEntity, weapon, step, null, impactParams);
     }
 
-    private static Map<String, Object> buildAttackEventParams(float damage, CriticalEvaluation critEval, WeaponComboStep step) {
+    private static Map<String, Object> buildAttackEventParams(
+            Player player,
+            float damage,
+            CriticalEvaluation critEval,
+            WeaponComboStep step
+    ) {
         String attackTag = step != null && step.tag != null ? step.tag : "";
-        return Map.of(
-                "damage", (double) damage,
-                "isCrit", critEval.isCritical(),
-                "critType", critEval.primaryType(),
-                "critTypes", Collections.unmodifiableList(critEval.critTypes()),
-                "critMultiplier", (double) critEval.totalMultiplier(),
-                "attackTag", attackTag
-        );
+        String hitType = AttackContext.getCurrentHitType() != null
+                ? AttackContext.getCurrentHitType().name()
+                : (step != null && step.hitType != null ? step.hitType.name() : HitType.SLASH.name());
+        boolean isPowerAttack = AttackContext.isIsPowerAttack();
+        boolean isJumpAttack = "jump_attack".equalsIgnoreCase(attackTag)
+                || (player != null && !player.onGround() && player.fallDistance > 0.0f);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("damage", (double) damage);
+        params.put("isCrit", critEval.isCritical());
+        params.put("critType", critEval.primaryType());
+        params.put("critTypes", Collections.unmodifiableList(critEval.critTypes()));
+        params.put("critMultiplier", (double) critEval.totalMultiplier());
+        params.put("attackTag", attackTag);
+        params.put("hitType", hitType);
+        params.put("isPowerAttack", isPowerAttack);
+        params.put("isJumpAttack", isJumpAttack);
+        return Collections.unmodifiableMap(params);
     }
 
     private static CriticalEvaluation evaluateCriticalHits(LivingIncomingDamageEvent event, Player player) {

@@ -35,6 +35,11 @@ public class ClientTickScheduler {
         }, ticks));
     }
 
+    /**
+     * Processes pending client-scheduled tasks once per client tick.
+     *
+     * @param event NeoForge pre client tick event.
+     */
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Pre event) {
         if (Minecraft.getInstance().level == null) {
@@ -46,8 +51,12 @@ public class ClientTickScheduler {
             ScheduledTask task = it.next();
             task.ticksRemaining--;
             if (task.ticksRemaining <= 0) {
-                task.action.run();
                 it.remove();
+                try {
+                    task.action.run();
+                } catch (Exception e) {
+                    HackersAndSlashers.LOGGER.error("Scheduled client script task failed: {}", e.getMessage(), e);
+                }
             }
         }
     }

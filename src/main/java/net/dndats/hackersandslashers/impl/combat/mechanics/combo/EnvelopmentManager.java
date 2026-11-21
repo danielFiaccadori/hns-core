@@ -1,8 +1,8 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
+import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
@@ -77,7 +77,7 @@ public class EnvelopmentManager {
             return;
         }
 
-        String envelopmentId = params.has("envelopment") ? params.get("envelopment").getAsString() : null;
+        String envelopmentId = resolveVfxId(params);
         if (envelopmentId == null || envelopmentId.isEmpty()) {
             return;
         }
@@ -115,13 +115,13 @@ public class EnvelopmentManager {
             return;
         }
 
-        EnvelopmentDefinition def = EnvelopmentDefinitionLoader.getEnvelopment(envelopmentId);
-        if (def == null || def.getLayers().isEmpty()) {
+        TrailDefinition def = TrailDefinitionLoader.getWeaponVfxOrFallback(envelopmentId);
+        if (def == null || def.getEffectiveEnvelopmentLayers().isEmpty()) {
             return;
         }
 
         TrailLayer matchedLayer = null;
-        for (TrailLayer layer : def.getLayers()) {
+        for (TrailLayer layer : def.getEffectiveEnvelopmentLayers()) {
             TrailLayer resolved = layer.resolveVariant(player, weapon);
             if (resolved != null) {
                 matchedLayer = resolved;
@@ -140,6 +140,15 @@ public class EnvelopmentManager {
         EnvelopmentInstance instance = new EnvelopmentInstance(envelopmentId, matchedLayer, durationTicks, isLeftHand, weapon);
 
         ACTIVE_ENVELOPMENTS.computeIfAbsent(player.getId(), k -> new ConcurrentHashMap<>()).put(isLeftHand, instance);
+    }
+
+    private static String resolveVfxId(JsonObject params) {
+        for (String key : new String[]{"envelopment", "weapon_vfx", "vfx"}) {
+            if (params.has(key) && !params.get(key).isJsonNull()) {
+                return params.get(key).getAsString();
+            }
+        }
+        return null;
     }
 
     /**

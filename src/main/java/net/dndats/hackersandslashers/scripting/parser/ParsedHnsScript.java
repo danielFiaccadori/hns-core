@@ -54,6 +54,8 @@ public record ParsedHnsScript(
 
     /**
      * Checks if this parsed script matches an expected root object type.
+     * Supports polymorphic matching for {@code "ability"} against {@code "basic_ability"} and {@code "passive_ability"},
+     * as well as the legacy {@code "combat_item"} / {@code "combat_script"} alias.
      *
      * @param expectedType The expected root type identifier.
      * @return True if the root type matches case-insensitively, false otherwise.
@@ -63,6 +65,10 @@ public record ParsedHnsScript(
             return false;
         }
         if (this.rootType.equalsIgnoreCase(expectedType)) {
+            return true;
+        }
+        if ("ability".equalsIgnoreCase(expectedType)
+                && ("basic_ability".equalsIgnoreCase(this.rootType) || "passive_ability".equalsIgnoreCase(this.rootType))) {
             return true;
         }
         // Backward compatibility alias for combat_item <-> combat_script

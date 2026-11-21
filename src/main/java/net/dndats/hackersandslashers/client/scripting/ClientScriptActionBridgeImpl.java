@@ -14,6 +14,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.EnvelopmentManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.utils.helper.ClientTickScheduler;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -105,6 +106,11 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
     @Override
     public void playCameraShake(int duration, float intensity) {
         CameraEffects.triggerCameraShake(duration, intensity);
+    }
+
+    @Override
+    public void scheduleClientTicks(Runnable action, int ticks) {
+        ClientTickScheduler.schedule(action, ticks);
     }
 }
 

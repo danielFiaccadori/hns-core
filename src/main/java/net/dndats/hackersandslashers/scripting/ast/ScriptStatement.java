@@ -6,17 +6,29 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.scripting.events.ActionAudience;
 import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.TickScheduler;
+import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Common interface representing an executable procedural statement within HnS scripts.
@@ -32,7 +44,37 @@ public interface ScriptStatement {
     void execute(ScriptExecutionContext context);
 
     /**
-     * Variable assignment statement: varName = expression
+     * Executes a list of child statements while honoring early {@code return} signals.
+     *
+     * @param statements Statements to run sequentially.
+     * @param context    Active script execution context.
+     */
+    static void executeBlockStatements(@Nullable List<ScriptStatement> statements, ScriptExecutionContext context) {
+        if (statements == null || context == null) {
+            return;
+        }
+        for (ScriptStatement stmt : statements) {
+            if (context.isReturned()) {
+                break;
+            }
+            stmt.execute(context);
+        }
+    }
+
+    /**
+     * Block-scoped local variable declaration statement: {@code local var name = expression} or {@code var name = expression}.
+     * Binds strictly to the current execution frame without persisting to entity or ItemStack storage.
+     */
+    record FrameLocalDeclarationStatement(String variableName, ScriptExpression expression) implements ScriptStatement {
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            Object evaluated = this.expression.evaluate(context);
+            context.declareFrameVariable(this.variableName, evaluated);
+        }
+    }
+
+    /**
+     * Variable assignment statement: {@code varName = expression}.
      */
     record AssignmentStatement(String variableName, ScriptExpression expression) implements ScriptStatement {
         @Override
@@ -43,32 +85,185 @@ public interface ScriptStatement {
     }
 
     /**
-     * Action call statement invoking native combat callbacks: {@code actionName [for self|all] { param = expr }}.
+     * Compound assignment statement: {@code varName += expression}, {@code -=}, {@code *=}, {@code /=}, or {@code %=}.
      */
-    record ActionStatement(
-            String actionName,
-            Map<String, ScriptExpression> parameters,
-            @Nullable ActionAudience audience
+    record CompoundAssignmentStatement(
+            String variableName,
+            ScriptExpression.BinaryOp operator,
+            ScriptExpression expression
     ) implements ScriptStatement {
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            Object current = context.getVariable(this.variableName);
+            Object rhs = this.expression.evaluate(context);
+            Object updated = ScriptExpression.BinaryExpression.apply(this.operator, current, rhs);
+            context.setVariable(this.variableName, updated);
+        }
+    }
+
+    /**
+     * Early return statement terminating execution of the active event block or library function frame.
+     */
+    record ReturnStatement() implements ScriptStatement {
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            context.requestReturn();
+        }
+    }
+
+    /**
+     * Action call statement invoking native combat callbacks: {@code actionName [for self|all] { param = expr }}.
+     * Performs compile-time constant folding into an immutable {@link ActionParams} when all argument expressions are constant.
+     */
+    final class ActionStatement implements ScriptStatement {
+
+        private final String actionName;
+        private final Map<String, ScriptExpression> parameters;
+        @Nullable
+        private final ActionAudience audience;
+        @Nullable
+        private final ActionParams cachedConstantParams;
 
         public ActionStatement(String actionName, Map<String, ScriptExpression> parameters) {
             this(actionName, parameters, null);
         }
 
-        @Override
-        public void execute(ScriptExecutionContext context) {
-            JsonObject paramsObj = new JsonObject();
+        public ActionStatement(
+                String actionName,
+                Map<String, ScriptExpression> parameters,
+                @Nullable ActionAudience audience
+        ) {
+            this.actionName = actionName;
+            this.parameters = parameters != null ? Collections.unmodifiableMap(parameters) : Collections.emptyMap();
+            this.audience = audience;
+            this.cachedConstantParams = tryFoldConstantParams(this.parameters, audience);
+        }
+
+        public String actionName() {
+            return this.actionName;
+        }
+
+        public Map<String, ScriptExpression> parameters() {
+            return this.parameters;
+        }
+
+        @Nullable
+        public ActionAudience audience() {
+            return this.audience;
+        }
+
+        /**
+         * Returns whether all parameter expressions were folded into an immutable constant {@link ActionParams} at parse time.
+         */
+        public boolean hasConstantParams() {
+            return this.cachedConstantParams != null;
+        }
+
+        /**
+         * Resolves effective {@link ActionParams} for execution, returning the pre-folded cache with zero allocations
+         * when all parameter expressions are constant.
+         *
+         * @param context Active script execution context.
+         * @return Evaluated {@link ActionParams}.
+         */
+        public ActionParams evaluateParams(ScriptExecutionContext context) {
+            if (this.cachedConstantParams != null) {
+                return this.cachedConstantParams;
+            }
+            Map<String, Object> evaluated = new LinkedHashMap<>(this.parameters.size() + (this.audience != null ? 1 : 0));
             for (Map.Entry<String, ScriptExpression> entry : this.parameters.entrySet()) {
-                JsonElement jsonVal = toJsonElement(entry.getValue().evaluate(context));
-                if (jsonVal != null && !jsonVal.isJsonNull()) {
-                    paramsObj.add(entry.getKey(), jsonVal);
+                Object val = entry.getValue().evaluate(context);
+                if (val != null) {
+                    evaluated.put(entry.getKey(), val);
                 }
             }
-            if (this.audience != null && !paramsObj.has("audience")) {
-                paramsObj.addProperty("audience", this.audience.id());
+            if (this.audience != null && !evaluated.containsKey("audience")) {
+                evaluated.put("audience", this.audience.id());
             }
+            return ActionParams.of(evaluated);
+        }
+
+        @Override
+        public void execute(ScriptExecutionContext context) {
             CombatContext combatCtx = context.toCombatContext();
-            ActionExecutor.executeAction(combatCtx, this.actionName, paramsObj);
+            ActionParams params = evaluateParams(context);
+            ActionExecutor.executeAction(combatCtx, this.actionName, params);
+        }
+
+        @Nullable
+        private static ActionParams tryFoldConstantParams(
+                Map<String, ScriptExpression> parameters,
+                @Nullable ActionAudience audience
+        ) {
+            for (ScriptExpression expr : parameters.values()) {
+                if (!isConstantExpression(expr)) {
+                    return null;
+                }
+            }
+            if (parameters.isEmpty() && audience == null) {
+                return ActionParams.EMPTY;
+            }
+            ScriptExecutionContext dummyCtx = new ScriptExecutionContext(null, null, null, null);
+            Map<String, Object> folded = new LinkedHashMap<>(parameters.size() + (audience != null ? 1 : 0));
+            for (Map.Entry<String, ScriptExpression> entry : parameters.entrySet()) {
+                Object val = entry.getValue().evaluate(dummyCtx);
+                if (val != null) {
+                    folded.put(entry.getKey(), val);
+                }
+            }
+            if (audience != null && !folded.containsKey("audience")) {
+                folded.put("audience", audience.id());
+            }
+            return ActionParams.of(folded);
+        }
+
+        private static boolean isConstantExpression(@Nullable ScriptExpression expr) {
+            if (expr instanceof ScriptExpression.LiteralExpression) {
+                return true;
+            }
+            if (expr instanceof ScriptExpression.ArrayExpression arr) {
+                for (ScriptExpression elem : arr.elements()) {
+                    if (!isConstantExpression(elem)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            if (expr instanceof ScriptExpression.ObjectExpression obj) {
+                for (ScriptExpression val : obj.entries().values()) {
+                    if (!isConstantExpression(val)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            if (expr instanceof ScriptExpression.InterpolatedStringExpression interp) {
+                for (ScriptExpression part : interp.parts()) {
+                    if (!isConstantExpression(part)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            if (expr instanceof ScriptExpression.UnaryExpression unary) {
+                return isConstantExpression(unary.target());
+            }
+            if (expr instanceof ScriptExpression.BinaryExpression binary) {
+                return isConstantExpression(binary.left()) && isConstantExpression(binary.right());
+            }
+            if (expr instanceof ScriptExpression.BuiltinCallExpression call) {
+                ScriptBuiltins.BuiltinSpec spec = ScriptBuiltins.getSpec(call.functionName());
+                if (spec == null || !spec.deterministic()) {
+                    return false;
+                }
+                for (ScriptExpression arg : call.arguments()) {
+                    if (!isConstantExpression(arg)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            return false;
         }
 
         /**
@@ -116,6 +311,27 @@ public interface ScriptStatement {
             }
             return new JsonPrimitive(String.valueOf(value));
         }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof ActionStatement other)) return false;
+            return Objects.equals(this.actionName, other.actionName)
+                    && Objects.equals(this.parameters, other.parameters)
+                    && this.audience == other.audience;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(this.actionName, this.parameters, this.audience);
+        }
+
+        @Override
+        public String toString() {
+            return "ActionStatement[actionName=" + this.actionName
+                    + ", parameters=" + this.parameters
+                    + ", audience=" + this.audience + "]";
+        }
     }
 
     /**
@@ -129,22 +345,113 @@ public interface ScriptStatement {
             if (resolved == null) {
                 return;
             }
-            ScriptExecutionContext scoped = context.withSubject(resolved);
-            if (this.statements != null) {
-                for (ScriptStatement stmt : this.statements) {
-                    stmt.execute(scoped);
-                }
-            }
+            executeBlockStatements(this.statements, context.withSubject(resolved));
         }
     }
 
     /**
-     * Branch descriptor for 'else if' blocks.
+     * Spatial target selection filter used by AoE scope blocks ({@code at entitiesInRadius(...)},
+     * {@code at hostilesInRadius(...)}, {@code at alliesInRadius(...)}).
+     */
+    enum SpatialFilter {
+        ALL_LIVING,
+        HOSTILES,
+        ALLIES
+    }
+
+    /**
+     * Spatial AoE scope statement iterating over living entities within a spherical radius of the active anchor entity,
+     * always excluding the origin entity itself.
+     */
+    record SpatialScopeStatement(
+            SpatialFilter filter,
+            ScriptExpression radiusExpression,
+            List<ScriptStatement> statements
+    ) implements ScriptStatement {
+
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            Entity origin = context.subject() != null
+                    ? context.subject()
+                    : (context.player() != null ? context.player() : context.target());
+            Level level = context.level() != null ? context.level() : (origin != null ? origin.level() : null);
+            double radius = Math.max(0.0, ScriptExecutionContext.toDouble(this.radiusExpression.evaluate(context)));
+            if (origin == null || level == null || radius <= 0.0) {
+                return;
+            }
+
+            double maxDistSq = radius * radius;
+            AABB bounds = origin.getBoundingBox().inflate(radius);
+            List<LivingEntity> candidates = level.getEntitiesOfClass(
+                    LivingEntity.class,
+                    bounds,
+                    candidate -> matchesFilter(origin, candidate, maxDistSq, this.filter)
+            );
+
+            for (LivingEntity candidate : candidates) {
+                if (context.isReturned()) {
+                    break;
+                }
+                executeBlockStatements(this.statements, context.withSubject(candidate));
+            }
+        }
+
+        private static boolean matchesFilter(
+                Entity origin,
+                LivingEntity candidate,
+                double maxDistSq,
+                SpatialFilter filter
+        ) {
+            if (candidate == null || candidate == origin || !candidate.isAlive() || candidate.isRemoved()) {
+                return false;
+            }
+            if (candidate instanceof Player player && player.isSpectator()) {
+                return false;
+            }
+            if (candidate.distanceToSqr(origin) > maxDistSq) {
+                return false;
+            }
+
+            return switch (filter) {
+                case ALL_LIVING -> true;
+                case ALLIES -> isAllied(origin, candidate);
+                case HOSTILES -> isHostile(origin, candidate);
+            };
+        }
+
+        private static boolean isAllied(Entity origin, LivingEntity candidate) {
+            if (origin.isAlliedTo(candidate) || candidate.isAlliedTo(origin)) {
+                return true;
+            }
+            if (candidate instanceof TamableAnimal tamable && origin instanceof LivingEntity owner && tamable.isOwnedBy(owner)) {
+                return true;
+            }
+            return origin instanceof Mob mob && TargetSelectorHelper.isFriendly(mob, candidate);
+        }
+
+        private static boolean isHostile(Entity origin, LivingEntity candidate) {
+            if (isAllied(origin, candidate)) {
+                return false;
+            }
+            if (candidate instanceof Enemy) {
+                return true;
+            }
+            if (candidate instanceof Mob mob && mob.getTarget() == origin) {
+                return true;
+            }
+            return candidate instanceof Player targetPlayer
+                    && origin instanceof Player
+                    && !targetPlayer.isCreative();
+        }
+    }
+
+    /**
+     * Branch descriptor for {@code else if} blocks.
      */
     record ElseIfBranch(ScriptExpression condition, List<ScriptStatement> statements) {}
 
     /**
-     * Conditional branching statement: if condition { ... } else if { ... } else { ... }
+     * Conditional branching statement: {@code if condition { ... } else if { ... } else { ... }}.
      */
     record IfStatement(
             ScriptExpression condition,
@@ -156,33 +463,62 @@ public interface ScriptStatement {
         @Override
         public void execute(ScriptExecutionContext context) {
             if (ScriptExecutionContext.toBoolean(this.condition.evaluate(context))) {
-                for (ScriptStatement stmt : this.thenBranch) {
-                    stmt.execute(context);
-                }
+                executeBlockStatements(this.thenBranch, context);
                 return;
             }
 
             if (this.elseIfBranches != null) {
                 for (ElseIfBranch branch : this.elseIfBranches) {
                     if (ScriptExecutionContext.toBoolean(branch.condition().evaluate(context))) {
-                        for (ScriptStatement stmt : branch.statements()) {
-                            stmt.execute(context);
-                        }
+                        executeBlockStatements(branch.statements(), context);
                         return;
                     }
                 }
             }
 
             if (this.elseBranch != null) {
-                for (ScriptStatement stmt : this.elseBranch) {
-                    stmt.execute(context);
-                }
+                executeBlockStatements(this.elseBranch, context);
             }
         }
     }
 
     /**
-     * Safe Repetition Structure (SRS): repeatWhile condition { ... } onEveryInteraction { ... } stopWhen condition
+     * Single case arm inside a {@link SwitchStatement} matching one or more candidate expressions.
+     */
+    record SwitchCase(List<ScriptExpression> matchExpressions, List<ScriptStatement> statements) {}
+
+    /**
+     * Multi-branch selector statement: {@code switch expr { "A", "B" { ... } default { ... } }}
+     * with no implicit fall-through.
+     */
+    record SwitchStatement(
+            ScriptExpression selector,
+            List<SwitchCase> cases,
+            @Nullable List<ScriptStatement> defaultBranch
+    ) implements ScriptStatement {
+
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            Object selectorVal = this.selector.evaluate(context);
+            if (this.cases != null) {
+                for (SwitchCase arm : this.cases) {
+                    for (ScriptExpression candidateExpr : arm.matchExpressions()) {
+                        Object candidateVal = candidateExpr.evaluate(context);
+                        if (ScriptExpression.BinaryExpression.areEqual(selectorVal, candidateVal)) {
+                            executeBlockStatements(arm.statements(), context);
+                            return;
+                        }
+                    }
+                }
+            }
+            if (this.defaultBranch != null) {
+                executeBlockStatements(this.defaultBranch, context);
+            }
+        }
+    }
+
+    /**
+     * Safe Repetition Structure (SRS): {@code repeatWhile condition { ... } onEveryInteraction { ... } stopWhen condition}.
      */
     record SrsStatement(
             ScriptExpression repeatWhile,
@@ -198,28 +534,26 @@ public interface ScriptStatement {
                 List<ScriptStatement> onEveryInteraction,
                 ScriptExpression stopWhen
         ) {
-            // .hns scripts has a safe limit blocker at 1000 interactions
+            // .hns scripts enforce a hard loop safety ceiling at 1000 iterations
             this(repeatWhile, repeatBlock, onEveryInteraction, stopWhen, 1000);
         }
 
         @Override
         public void execute(ScriptExecutionContext context) {
             int iteration = 0;
-            while (ScriptExecutionContext.toBoolean(this.repeatWhile.evaluate(context))) {
+            while (!context.isReturned() && ScriptExecutionContext.toBoolean(this.repeatWhile.evaluate(context))) {
                 if (this.stopWhen != null && ScriptExecutionContext.toBoolean(this.stopWhen.evaluate(context))) {
                     break;
                 }
 
-                if (this.repeatBlock != null) {
-                    for (ScriptStatement stmt : this.repeatBlock) {
-                        stmt.execute(context);
-                    }
+                executeBlockStatements(this.repeatBlock, context);
+                if (context.isReturned()) {
+                    break;
                 }
 
-                if (this.onEveryInteraction != null) {
-                    for (ScriptStatement stmt : this.onEveryInteraction) {
-                        stmt.execute(context);
-                    }
+                executeBlockStatements(this.onEveryInteraction, context);
+                if (context.isReturned()) {
+                    break;
                 }
 
                 if (++iteration >= this.maxIterations) {
@@ -236,7 +570,9 @@ public interface ScriptStatement {
     }
 
     /**
-     * Delayed statement block scheduled to execute after a specified number of ticks: afterTicks { ticks = expr ... }
+     * Delayed statement block scheduled to execute after a specified number of ticks: {@code afterTicks { ticks = expr ... }}.
+     * Routes to {@link ClientScriptActionBridge} when running client-side or {@link TickScheduler} on the server,
+     * and aborts execution if the owning player or scoped subject died or changed dimensions before firing.
      */
     record AfterTicksStatement(ScriptExpression ticksExpression, List<ScriptStatement> statements) implements ScriptStatement {
         @Override
@@ -244,21 +580,48 @@ public interface ScriptStatement {
             Object ticksVal = this.ticksExpression != null ? this.ticksExpression.evaluate(context) : 0;
             int ticks = (ticksVal instanceof Number n) ? n.intValue() : 0;
             if (ticks <= 0) {
-                if (this.statements != null) {
-                    for (ScriptStatement stmt : this.statements) {
-                        stmt.execute(context);
-                    }
-                }
+                executeIfAlive(context);
                 return;
             }
 
-            TickScheduler.schedule(() -> {
-                if (this.statements != null) {
-                    for (ScriptStatement stmt : this.statements) {
-                        stmt.execute(context);
-                    }
+            Runnable delayedTask = () -> executeIfAlive(context);
+            if (context.level() != null && context.level().isClientSide()) {
+                ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
+                if (bridge != null) {
+                    bridge.scheduleClientTicks(delayedTask, ticks);
                 }
-            }, ticks);
+                return;
+            }
+            TickScheduler.schedule(delayedTask, ticks);
+        }
+
+        private void executeIfAlive(ScriptExecutionContext context) {
+            if (!isContextLifecycleValid(context)) {
+                return;
+            }
+            try {
+                executeBlockStatements(this.statements, context);
+            } finally {
+                context.flushPersistentVariables();
+            }
+        }
+
+        private static boolean isContextLifecycleValid(ScriptExecutionContext context) {
+            if (context == null) {
+                return false;
+            }
+            if (context.player() != null) {
+                if (!context.player().isAlive() || context.player().isRemoved()) {
+                    return false;
+                }
+                if (context.level() != null && context.player().level() != context.level()) {
+                    return false;
+                }
+            }
+            if (context.subject() != null && (!context.subject().isAlive() || context.subject().isRemoved())) {
+                return false;
+            }
+            return true;
         }
     }
 
@@ -268,11 +631,7 @@ public interface ScriptStatement {
     record BlockStatement(List<ScriptStatement> statements) implements ScriptStatement {
         @Override
         public void execute(ScriptExecutionContext context) {
-            if (this.statements != null) {
-                for (ScriptStatement stmt : this.statements) {
-                    stmt.execute(context);
-                }
-            }
+            executeBlockStatements(this.statements, context);
         }
     }
 

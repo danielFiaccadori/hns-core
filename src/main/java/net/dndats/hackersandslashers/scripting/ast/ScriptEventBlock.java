@@ -49,13 +49,24 @@ public class ScriptEventBlock {
     }
 
     /**
-     * Executes all statements in order against the provided context.
+     * Executes all statements in order against the provided context, honoring early {@code return}
+     * statements and flushing cached persistent {@code ItemStack} variable updates cleanly.
      *
      * @param context Active script execution context.
      */
     public void execute(ScriptExecutionContext context) {
-        for (ScriptStatement statement : this.statements) {
-            statement.execute(context);
+        if (context == null) {
+            return;
+        }
+        try {
+            for (ScriptStatement statement : this.statements) {
+                if (context.isReturned()) {
+                    break;
+                }
+                statement.execute(context);
+            }
+        } finally {
+            context.flushPersistentVariables();
         }
     }
 }

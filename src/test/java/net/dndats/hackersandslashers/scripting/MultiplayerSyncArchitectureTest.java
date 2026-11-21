@@ -9,18 +9,20 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AssetLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
-import net.dndats.hackersandslashers.scripting.loaders.EnvelopmentDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
+import net.dndats.hackersandslashers.scripting.loaders.PlayerVfxLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
-import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
+import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -41,9 +43,10 @@ public class MultiplayerSyncArchitectureTest {
 
     private Map<ResourceLocation, CombatItem> savedItems;
     private Map<ResourceLocation, FightStyle> savedStyles;
-    private Map<ResourceLocation, UltimateAbility> savedUltimates;
     private Map<ResourceLocation, Ability> savedAbilities;
-    private Map<ResourceLocation, EnvelopmentDefinition> savedEnvelopments;
+    private Map<ResourceLocation, TrailDefinition> savedWeaponVfx;
+    private Map<ResourceLocation, PlayerVfxDefinition> savedPlayerVfx;
+    private Map<ResourceLocation, WorldVfxDefinition> savedWorldVfx;
     private Map<ResourceLocation, RuneDefinition> savedRunes;
     private Map<ResourceLocation, ScriptLibrary> savedLibraries;
 
@@ -51,9 +54,10 @@ public class MultiplayerSyncArchitectureTest {
     public void resetState() {
         savedItems = new HashMap<>(CombatItemLoader.INSTANCE.items);
         savedStyles = new HashMap<>(FightStyleLoader.INSTANCE.fightStyles);
-        savedUltimates = new HashMap<>(UltimateLoader.INSTANCE.ultimates);
         savedAbilities = new HashMap<>(AbilityLoader.INSTANCE.abilities);
-        savedEnvelopments = new HashMap<>(EnvelopmentDefinitionLoader.INSTANCE.envelopments);
+        savedWeaponVfx = new HashMap<>(TrailDefinitionLoader.INSTANCE.trails);
+        savedPlayerVfx = new HashMap<>(PlayerVfxLoader.INSTANCE.playerVfx);
+        savedWorldVfx = new HashMap<>(WorldVfxLoader.INSTANCE.worldVfx);
         savedRunes = new HashMap<>(RuneDefinitionLoader.INSTANCE.runes);
         savedLibraries = new HashMap<>(ScriptLibraryLoader.INSTANCE.getAllLibraries());
 
@@ -67,12 +71,14 @@ public class MultiplayerSyncArchitectureTest {
         CombatItemLoader.INSTANCE.items.putAll(savedItems);
         FightStyleLoader.INSTANCE.fightStyles.clear();
         FightStyleLoader.INSTANCE.fightStyles.putAll(savedStyles);
-        UltimateLoader.INSTANCE.ultimates.clear();
-        UltimateLoader.INSTANCE.ultimates.putAll(savedUltimates);
         AbilityLoader.INSTANCE.abilities.clear();
         AbilityLoader.INSTANCE.abilities.putAll(savedAbilities);
-        EnvelopmentDefinitionLoader.INSTANCE.envelopments.clear();
-        EnvelopmentDefinitionLoader.INSTANCE.envelopments.putAll(savedEnvelopments);
+        TrailDefinitionLoader.INSTANCE.trails.clear();
+        TrailDefinitionLoader.INSTANCE.trails.putAll(savedWeaponVfx);
+        PlayerVfxLoader.INSTANCE.playerVfx.clear();
+        PlayerVfxLoader.INSTANCE.playerVfx.putAll(savedPlayerVfx);
+        WorldVfxLoader.INSTANCE.worldVfx.clear();
+        WorldVfxLoader.INSTANCE.worldVfx.putAll(savedWorldVfx);
         RuneDefinitionLoader.INSTANCE.runes.clear();
         RuneDefinitionLoader.INSTANCE.runes.putAll(savedRunes);
         ScriptLibraryLoader.INSTANCE.replaceAll(savedLibraries);
@@ -116,9 +122,10 @@ public class MultiplayerSyncArchitectureTest {
                 }
                 """;
         String ultimateHns = """
-                ultimate {
+                ability {
                     setup {
                         id = "testpack:remote_ult"
+                        type = "ULTIMATE"
                         icon = "hackersandslashers:textures/gui/icons/test.png"
                         duration = 100
                     }
@@ -133,9 +140,10 @@ public class MultiplayerSyncArchitectureTest {
                 }
                 """;
         String abilityHns = """
-                basic_ability {
+                ability {
                     setup {
                         id = "testpack:remote_dash"
+                        type = "ACTIVE"
                         icon = "hackersandslashers:textures/gui/icons/test.png"
                         keybind = "ability_1"
                         cooldown = 40
@@ -147,15 +155,34 @@ public class MultiplayerSyncArchitectureTest {
                     }
                 }
                 """;
-        String envelopmentHns = """
-                envelopment {
+        String weaponVfxHns = """
+                weapon_vfx {
                     setup {
-                        layers = [
+                        layers = []
+                        envelopmentLayers = [
                             {
-                                name = "coat"
+                                id = "coat"
                                 texture = "testpack:textures/vfx/coat.png"
                             }
                         ]
+                    }
+                }
+                """;
+        String playerVfxHns = """
+                player_vfx {
+                    setup {
+                        param var scale = 1.5
+                        model = "testpack:vfx/aura"
+                        duration = 30
+                    }
+                }
+                """;
+        String worldVfxHns = """
+                world_vfx {
+                    setup {
+                        param var duration = 45
+                        model = "testpack:vfx/ground_slash"
+                        orientation = "ground"
                     }
                 }
                 """;
@@ -178,12 +205,17 @@ public class MultiplayerSyncArchitectureTest {
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_katana", combatItemHns), Map.of()));
         serverBundle.categories.put(ScriptSyncHelper.CATEGORY_FIGHT_STYLES,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_style", fightStyleHns), Map.of()));
-        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_ULTIMATES,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_ult", ultimateHns), Map.of()));
         serverBundle.categories.put(ScriptSyncHelper.CATEGORY_ABILITIES,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_dash", abilityHns), Map.of()));
-        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_ENVELOPMENTS,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_env", envelopmentHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of(
+                        "testpack:remote_dash", abilityHns,
+                        "testpack:remote_ult", ultimateHns
+                ), Map.of()));
+        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_WEAPON_VFX,
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_weapon_vfx", weaponVfxHns), Map.of()));
+        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_PLAYER_VFX,
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_player_vfx", playerVfxHns), Map.of()));
+        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_WORLD_VFX,
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_world_vfx", worldVfxHns), Map.of()));
         serverBundle.categories.put(ScriptSyncHelper.CATEGORY_RUNES,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_rune", runeHns), Map.of()));
 
@@ -194,9 +226,10 @@ public class MultiplayerSyncArchitectureTest {
         // Simulate clean remote client state (no local datapacks, plus pre-populated JSON rune metadata)
         CombatItemLoader.INSTANCE.items.clear();
         FightStyleLoader.INSTANCE.fightStyles.clear();
-        UltimateLoader.INSTANCE.ultimates.clear();
         AbilityLoader.INSTANCE.abilities.clear();
-        EnvelopmentDefinitionLoader.INSTANCE.envelopments.clear();
+        TrailDefinitionLoader.INSTANCE.trails.clear();
+        PlayerVfxLoader.INSTANCE.playerVfx.clear();
+        WorldVfxLoader.INSTANCE.worldVfx.clear();
         RuneDefinitionLoader.INSTANCE.runes.clear();
 
         ResourceLocation runeId = ResourceLocation.parse("testpack:remote_rune");
@@ -215,18 +248,29 @@ public class MultiplayerSyncArchitectureTest {
         Assertions.assertNotNull(style);
         Assertions.assertTrue(style.hasEventBlocks());
 
-        UltimateAbility ultimate = UltimateLoader.INSTANCE.getUltimate(ResourceLocation.parse("testpack:remote_ult"));
+        Ability ultimate = AbilityLoader.INSTANCE.getAbility(ResourceLocation.parse("testpack:remote_ult"));
         Assertions.assertNotNull(ultimate);
+        Assertions.assertTrue(ultimate.isUltimate());
         Assertions.assertTrue(ultimate.hasEventBlocks());
         Assertions.assertEquals(100, ultimate.getDurationTicks());
 
         Ability ability = AbilityLoader.INSTANCE.getAbility(ResourceLocation.parse("testpack:remote_dash"));
         Assertions.assertNotNull(ability);
+        Assertions.assertTrue(ability.isActive());
         Assertions.assertTrue(ability.hasEventBlocks());
         Assertions.assertNotNull(AbilityLoader.INSTANCE.getAbility("ignition_strike"), "Built-in fallback abilities must remain intact");
 
-        EnvelopmentDefinition envelopment = EnvelopmentDefinitionLoader.INSTANCE.getEnvelopment(ResourceLocation.parse("testpack:remote_env"));
-        Assertions.assertNotNull(envelopment);
+        TrailDefinition weaponVfx = TrailDefinitionLoader.INSTANCE.getTrail(ResourceLocation.parse("testpack:remote_weapon_vfx"));
+        Assertions.assertNotNull(weaponVfx);
+        Assertions.assertEquals(1, weaponVfx.getEffectiveEnvelopmentLayers().size());
+
+        PlayerVfxDefinition playerVfx = PlayerVfxLoader.INSTANCE.getPlayerVfx(ResourceLocation.parse("testpack:remote_player_vfx"));
+        Assertions.assertNotNull(playerVfx);
+        Assertions.assertEquals(1.5, ((Number) playerVfx.getDeclaredParameters().get("scale")).doubleValue(), 0.001);
+
+        WorldVfxDefinition worldVfx = WorldVfxLoader.INSTANCE.getWorldVfx(ResourceLocation.parse("testpack:remote_world_vfx"));
+        Assertions.assertNotNull(worldVfx);
+        Assertions.assertEquals(45, ((Number) worldVfx.getDeclaredParameters().get("duration")).intValue());
 
         RuneDefinition rune = RuneDefinitionLoader.INSTANCE.getRune(runeId);
         Assertions.assertNotNull(rune);

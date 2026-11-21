@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.common.network.packets.S2C_PacketApplyAttri
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -19,7 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Manager handling transient attribute modifications applied via scripts,
+ * Manager handling transient attribute modifications applied via scripts to any {@link LivingEntity},
  * supporting hit-based charges and duration-based expiration.
  */
 public class TemporaryAttributeManager {
@@ -82,25 +83,40 @@ public class TemporaryAttributeManager {
     private static final Map<UUID, Map<ResourceLocation, ActiveModifier>> SERVER_MODIFIERS = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<ResourceLocation, ActiveModifier>> CLIENT_MODIFIERS = new ConcurrentHashMap<>();
 
-    private static Map<UUID, Map<ResourceLocation, ActiveModifier>> getMap(Player player) {
-        return (player != null && player.level().isClientSide()) ? CLIENT_MODIFIERS : SERVER_MODIFIERS;
+    private static Map<UUID, Map<ResourceLocation, ActiveModifier>> getMap(LivingEntity entity) {
+        return (entity != null && entity.level().isClientSide()) ? CLIENT_MODIFIERS : SERVER_MODIFIERS;
     }
 
     /**
-     * Applies a transient attribute modifier to the player, with optional charge count and tick duration.
+     * Checks in O(1) whether the entity currently tracks active temporary modifiers.
      *
-     * @param player        The target player.
+     * @param entity The living entity to check.
+     * @return {@code true} if tracked modifiers exist.
+     */
+    public static boolean hasActiveModifiers(LivingEntity entity) {
+        if (entity == null) {
+            return false;
+        }
+        Map<ResourceLocation, ActiveModifier> mods = getMap(entity).get(entity.getUUID());
+        return mods != null && !mods.isEmpty();
+    }
+
+    /**
+     * Applies a transient attribute modifier to any {@link LivingEntity}, with optional charge count and tick duration.
+     * Synchronizes to the client when the target is a {@link ServerPlayer}.
+     *
+     * @param entity        The target living entity.
      * @param attrId        The attribute identifier.
      * @param amount        The numerical modifier amount.
-     * @param operation     The calculation operation (ADD_VALUE, ADD_MULTIPLIED_BASE, ADD_MULTIPLIED_TOTAL).
-     * @param charges       Number of attacks this modifier lasts for (0 or less for no charge limitation).
-     * @param durationTicks Safety timeout in ticks (0 or less for no tick limitation).
+     * @param operation     The calculation operation.
+     * @param charges       Number of attacks this modifier lasts for (0 or less for no charge limit).
+     * @param durationTicks Duration in ticks (0 or less for no tick limit).
      * @param customId      Optional custom modifier identifier.
      */
-    public static void applyModifier(Player player, ResourceLocation attrId, double amount,
+    public static void applyModifier(LivingEntity entity, ResourceLocation attrId, double amount,
                                      AttributeModifier.Operation operation, int charges, int durationTicks,
                                      ResourceLocation customId) {
-        if (player == null || attrId == null) {
+        if (entity == null || attrId == null) {
             return;
         }
 
@@ -110,7 +126,7 @@ public class TemporaryAttributeManager {
         }
 
         Holder.Reference<Attribute> holder = holderOpt.get();
-        AttributeInstance instance = player.getAttribute(holder);
+        AttributeInstance instance = entity.getAttribute(holder);
         if (instance == null) {
             return;
         }
@@ -127,11 +143,11 @@ public class TemporaryAttributeManager {
         instance.addTransientModifier(new AttributeModifier(modifierId, amount, operation));
 
         if (charges > 0 || durationTicks > 0) {
-            Map<ResourceLocation, ActiveModifier> playerMods = getMap(player).computeIfAbsent(player.getUUID(), k -> new ConcurrentHashMap<>());
-            playerMods.put(modifierId, new ActiveModifier(modifierId, holder, amount, operation, charges, durationTicks));
+            Map<ResourceLocation, ActiveModifier> entityMods = getMap(entity).computeIfAbsent(entity.getUUID(), k -> new ConcurrentHashMap<>());
+            entityMods.put(modifierId, new ActiveModifier(modifierId, holder, amount, operation, charges, durationTicks));
         }
 
-        if (player instanceof ServerPlayer sp) {
+        if (entity instanceof ServerPlayer sp) {
             PacketDistributor.sendToPlayer(sp, new S2C_PacketApplyAttributeModifier(
                     modifierId,
                     attrId,
@@ -146,9 +162,9 @@ public class TemporaryAttributeManager {
     /**
      * Local client-side receiver for synchronized transient modifiers.
      */
-    public static void applyModifierLocally(Player player, ResourceLocation modifierId, ResourceLocation attrId,
-                                           double amount, AttributeModifier.Operation operation, int charges, int durationTicks) {
-        if (player == null || modifierId == null || attrId == null) {
+    public static void applyModifierLocally(LivingEntity entity, ResourceLocation modifierId, ResourceLocation attrId,
+                                            double amount, AttributeModifier.Operation operation, int charges, int durationTicks) {
+        if (entity == null || modifierId == null || attrId == null) {
             return;
         }
 
@@ -158,7 +174,7 @@ public class TemporaryAttributeManager {
         }
 
         Holder.Reference<Attribute> holder = holderOpt.get();
-        AttributeInstance instance = player.getAttribute(holder);
+        AttributeInstance instance = entity.getAttribute(holder);
         if (instance == null) {
             return;
         }
@@ -167,27 +183,27 @@ public class TemporaryAttributeManager {
         instance.addTransientModifier(new AttributeModifier(modifierId, amount, operation));
 
         if (charges > 0 || durationTicks > 0) {
-            Map<ResourceLocation, ActiveModifier> playerMods = getMap(player).computeIfAbsent(player.getUUID(), k -> new ConcurrentHashMap<>());
-            playerMods.put(modifierId, new ActiveModifier(modifierId, holder, amount, operation, charges, durationTicks));
+            Map<ResourceLocation, ActiveModifier> entityMods = getMap(entity).computeIfAbsent(entity.getUUID(), k -> new ConcurrentHashMap<>());
+            entityMods.put(modifierId, new ActiveModifier(modifierId, holder, amount, operation, charges, durationTicks));
         }
     }
 
     /**
-     * Consumes one attack charge from all active charge-based modifiers on the player.
+     * Consumes one attack charge from all active charge-based modifiers on the entity.
      * Modifiers whose charges reach zero are removed immediately.
      */
-    public static void consumeAttackCharge(Player player) {
-        if (player == null) {
+    public static void consumeAttackCharge(LivingEntity entity) {
+        if (entity == null) {
             return;
         }
 
-        Map<ResourceLocation, ActiveModifier> playerMods = getMap(player).get(player.getUUID());
-        if (playerMods == null || playerMods.isEmpty()) {
+        Map<ResourceLocation, ActiveModifier> entityMods = getMap(entity).get(entity.getUUID());
+        if (entityMods == null || entityMods.isEmpty()) {
             return;
         }
 
         List<ResourceLocation> toRemove = new ArrayList<>();
-        for (Map.Entry<ResourceLocation, ActiveModifier> entry : playerMods.entrySet()) {
+        for (Map.Entry<ResourceLocation, ActiveModifier> entry : entityMods.entrySet()) {
             ActiveModifier mod = entry.getValue();
             if (mod.getRemainingCharges() > 0) {
                 mod.decrementCharge();
@@ -198,25 +214,25 @@ public class TemporaryAttributeManager {
         }
 
         for (ResourceLocation id : toRemove) {
-            removeModifier(player, id);
+            removeModifier(entity, id);
         }
     }
 
     /**
      * Updates duration timers for active modifiers, removing any that have elapsed.
      */
-    public static void tick(Player player) {
-        if (player == null) {
+    public static void tick(LivingEntity entity) {
+        if (entity == null) {
             return;
         }
 
-        Map<ResourceLocation, ActiveModifier> playerMods = getMap(player).get(player.getUUID());
-        if (playerMods == null || playerMods.isEmpty()) {
+        Map<ResourceLocation, ActiveModifier> entityMods = getMap(entity).get(entity.getUUID());
+        if (entityMods == null || entityMods.isEmpty()) {
             return;
         }
 
         List<ResourceLocation> toRemove = new ArrayList<>();
-        for (Map.Entry<ResourceLocation, ActiveModifier> entry : playerMods.entrySet()) {
+        for (Map.Entry<ResourceLocation, ActiveModifier> entry : entityMods.entrySet()) {
             ActiveModifier mod = entry.getValue();
             if (mod.getRemainingTicks() > 0) {
                 mod.decrementTick();
@@ -227,30 +243,52 @@ public class TemporaryAttributeManager {
         }
 
         for (ResourceLocation id : toRemove) {
-            removeModifier(player, id);
+            removeModifier(entity, id);
         }
     }
 
     /**
-     * Removes an active modifier from the player and registry.
+     * Removes an active modifier from the entity and registry.
      */
-    public static void removeModifier(Player player, ResourceLocation modifierId) {
-        if (player == null || modifierId == null) {
+    public static void removeModifier(LivingEntity entity, ResourceLocation modifierId) {
+        if (entity == null || modifierId == null) {
             return;
         }
 
-        Map<UUID, Map<ResourceLocation, ActiveModifier>> targetMap = getMap(player);
-        Map<ResourceLocation, ActiveModifier> playerMods = targetMap.get(player.getUUID());
-        if (playerMods != null) {
-            ActiveModifier mod = playerMods.remove(modifierId);
+        Map<UUID, Map<ResourceLocation, ActiveModifier>> targetMap = getMap(entity);
+        Map<ResourceLocation, ActiveModifier> entityMods = targetMap.get(entity.getUUID());
+        if (entityMods != null) {
+            ActiveModifier mod = entityMods.remove(modifierId);
             if (mod != null && mod.getAttributeHolder() != null) {
-                AttributeInstance instance = player.getAttribute(mod.getAttributeHolder());
+                AttributeInstance instance = entity.getAttribute(mod.getAttributeHolder());
                 if (instance != null) {
                     instance.removeModifier(modifierId);
                 }
             }
-            if (playerMods.isEmpty()) {
-                targetMap.remove(player.getUUID());
+            if (entityMods.isEmpty()) {
+                targetMap.remove(entity.getUUID());
+            }
+        }
+    }
+
+    /**
+     * Clears all temporary modifiers for the specified living entity.
+     */
+    public static void clearEntity(LivingEntity entity) {
+        if (entity == null) {
+            return;
+        }
+
+        Map<UUID, Map<ResourceLocation, ActiveModifier>> targetMap = getMap(entity);
+        Map<ResourceLocation, ActiveModifier> entityMods = targetMap.remove(entity.getUUID());
+        if (entityMods != null) {
+            for (ActiveModifier mod : entityMods.values()) {
+                if (mod.getAttributeHolder() != null) {
+                    AttributeInstance instance = entity.getAttribute(mod.getAttributeHolder());
+                    if (instance != null) {
+                        instance.removeModifier(mod.getModifierId());
+                    }
+                }
             }
         }
     }
@@ -259,22 +297,6 @@ public class TemporaryAttributeManager {
      * Clears all temporary modifiers for the specified player.
      */
     public static void clearPlayer(Player player) {
-        if (player == null) {
-            return;
-        }
-
-        Map<UUID, Map<ResourceLocation, ActiveModifier>> targetMap = getMap(player);
-        Map<ResourceLocation, ActiveModifier> playerMods = targetMap.remove(player.getUUID());
-        if (playerMods != null) {
-            for (ActiveModifier mod : playerMods.values()) {
-                if (mod.getAttributeHolder() != null) {
-                    AttributeInstance instance = player.getAttribute(mod.getAttributeHolder());
-                    if (instance != null) {
-                        instance.removeModifier(mod.getModifierId());
-                    }
-                }
-            }
-        }
+        clearEntity(player);
     }
 }
-

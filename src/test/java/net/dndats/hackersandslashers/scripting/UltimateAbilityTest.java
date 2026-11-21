@@ -3,17 +3,18 @@ package net.dndats.hackersandslashers.scripting;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
+import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
 import net.dndats.hackersandslashers.scripting.events.EventDomain;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
-import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
@@ -23,20 +24,23 @@ import org.junit.jupiter.api.Test;
 public class UltimateAbilityTest {
 
     @Test
-    @DisplayName("Verify that 'ultimate' root block in .hns parses into a populated UltimateAbility instance")
+    @DisplayName("Verify that unified 'ability' with type='ULTIMATE' parses into a populated Ability instance")
     public void testParseUltimateScript() throws Exception {
         String script = """
                 static var BASE_DAMAGE = 25.0
                 
-                ultimate {
+                ability {
                     setup {
                         id = "hackersandslashers:crimson_slash"
+                        type = "ULTIMATE"
                         icon = "hackersandslashers:textures/gui/icons/crimson_slash.png"
                         duration = 160
                     }
-                    requiredStylePoints = 80
-                    consumeAllStyle = true
-                    freezeEnergyDecay = true
+                    cost {
+                        stylePoints = 80
+                        consumeAllStyle = true
+                        freezeEnergyDecay = true
+                    }
                     
                     local var hitCounter = 0
                     
@@ -56,10 +60,11 @@ public class UltimateAbilityTest {
 
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "crimson_slash.hns");
         Assertions.assertNotNull(parsed, "Parsed script should not be null");
-        Assertions.assertEquals("ultimate", parsed.rootType());
+        Assertions.assertEquals("ability", parsed.rootType());
 
-        UltimateAbility ult = UltimateAbility.fromParsedScript(parsed);
-        Assertions.assertNotNull(ult, "UltimateAbility should not be null");
+        Ability ult = Ability.fromParsedScript(parsed);
+        Assertions.assertNotNull(ult, "Ability should not be null");
+        Assertions.assertTrue(ult.isUltimate());
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:crimson_slash"), ult.getId());
         Assertions.assertEquals(160, ult.getDurationTicks());
         Assertions.assertEquals(80, ult.getRequiredStylePoints());
@@ -108,18 +113,19 @@ public class UltimateAbilityTest {
     }
 
     @Test
-    @DisplayName("Verify that UltimateLoader stores and retrieves registered UltimateAbilities")
+    @DisplayName("Verify that AbilityLoader stores and retrieves registered ULTIMATE abilities")
     public void testUltimateLoaderRegistration() {
-        UltimateLoader loader = UltimateLoader.INSTANCE;
+        AbilityLoader loader = AbilityLoader.INSTANCE;
         ResourceLocation id = ResourceLocation.parse("test:loader_ult");
 
-        UltimateAbility ability = new UltimateAbility(id);
+        Ability ability = new Ability(id, AbilityType.ULTIMATE);
         ability.setDurationTicks(200);
         ability.setRequiredStylePoints(100);
 
-        loader.registerUltimate(ability);
-        Assertions.assertEquals(ability, loader.getUltimate(id));
-        Assertions.assertTrue(loader.hasUltimate(id));
+        loader.registerAbility(ability);
+        Assertions.assertEquals(ability, loader.getAbility(id));
+        Assertions.assertTrue(loader.hasAbility(id));
+        Assertions.assertTrue(loader.getAbilitiesByType(AbilityType.ULTIMATE).contains(ability));
     }
 
     @Test
@@ -139,12 +145,13 @@ public class UltimateAbilityTest {
     }
 
     @Test
-    @DisplayName("Verify that Ability and UltimateAbility support icon property from script")
+    @DisplayName("Verify that unified Ability supports icon property from script")
     public void testAbilityIconSupport() throws Exception {
         String script = """
-                ultimate {
+                ability {
                     setup {
                         id = "hackersandslashers:katana_ultimate"
+                        type = "ULTIMATE"
                         icon = "hackersandslashers:textures/gui/icons/katana_ultimate.png"
                         duration = 100
                     }
@@ -152,8 +159,9 @@ public class UltimateAbilityTest {
                 }
                 """;
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "katana_ultimate.hns");
-        UltimateAbility ult = UltimateAbility.fromParsedScript(parsed);
+        Ability ult = Ability.fromParsedScript(parsed);
         Assertions.assertNotNull(ult);
+        Assertions.assertTrue(ult.isUltimate());
         Assertions.assertEquals("hackersandslashers:textures/gui/icons/katana_ultimate.png", ult.getIcon());
         Assertions.assertEquals("hackersandslashers:textures/gui/icons/katana_ultimate.png", ult.icon());
     }

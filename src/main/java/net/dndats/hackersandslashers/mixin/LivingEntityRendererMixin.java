@@ -84,7 +84,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     @Inject(method = "setupRotations", at = @At("TAIL"))
     private void HnS$applySmashSquash(T entity, PoseStack poseStack, float p_115319_, float p_115320_, float p_115321_, float p_115322_, CallbackInfo ci) {
         FlashInfo info = DamageFlashManager.getFlashInfo(entity);
-        if (info != null && (info.hitType() == HitType.SMASH || info.hitType() == HitType.SLAM) && info.squashRatio() > 0) {
+        if (info != null && info.hitType() == HitType.SLAM && info.squashRatio() > 0) {
             float ratio = info.squashRatio();
             
             if (Math.abs(info.moveDirY()) > Math.max(Math.abs(info.moveDirX()), Math.abs(info.moveDirZ()))) {
@@ -100,7 +100,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
         int deathTime = instance.deathTime;
         if (deathTime > 0) {
             FlashInfo info = DamageFlashManager.getFlashInfo(instance);
-            if (info != null && (info.hitType() == HitType.SMASH || info.hitType() == HitType.SLAM) && info.isLethal()) {
+            if (info != null && info.hitType() == HitType.SLAM && info.isLethal()) {
                 boolean isVertical = Math.abs(info.moveDirY()) > Math.max(Math.abs(info.moveDirX()), Math.abs(info.moveDirZ()));
                 if (isVertical && instance.getBbHeight() < 1.5f && instance.getBbWidth() < 1.0f) {
                     return 0; 

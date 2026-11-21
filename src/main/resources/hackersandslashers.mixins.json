@@ -53,6 +53,7 @@
     "client.LocalPlayerVisibilityMixin",
     "client.MobAnimationRendererMixin",
     "client.ModelPartTrailMixin",
+    "client.PlayerAnimResourcesMixin",
     "client.TranslucentFirstPersonMixin",
     "combat.ItemInHandLayerMixin",
     "combat.ItemInHandRendererMixin",

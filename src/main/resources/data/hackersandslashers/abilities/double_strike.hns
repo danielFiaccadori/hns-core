@@ -4,9 +4,10 @@
 
 static var echo_sound = "minecraft:entity.player.attack.sweep"
 
-passive_ability {
+ability {
     setup {
         id = "hackersandslashers:double_strike"
+        type = "PASSIVE"
     }
 
     local var hit_count = 0

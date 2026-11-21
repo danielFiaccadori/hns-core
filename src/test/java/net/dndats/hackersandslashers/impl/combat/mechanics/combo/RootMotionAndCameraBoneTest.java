@@ -3,11 +3,8 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.dndats.api.animations.modifiers.FirstPersonBoneCameraModifier;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
-import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -55,24 +52,43 @@ public class RootMotionAndCameraBoneTest {
     }
 
     @Test
-    @DisplayName("MoveDefinition and WeaponComboStep parse rootMotionFollowCamera and katana_ultimate enables it")
-    public void testRootMotionFollowCameraParsingAndKatanaUltimate() throws Exception {
-        JsonObject moveJson = JsonParser.parseString("{\"rootMotionFollowCamera\": true}").getAsJsonObject();
-        MoveDefinition moveDef = MoveDefinition.fromJson(moveJson);
-        Assertions.assertTrue(moveDef.rootMotionFollowCamera);
+    @DisplayName("HitType routes root motion policy by attack type, unifies legacy smash/blunt into SLAM, and scales Jump Boost takeoff speed")
+    public void testHitTypeRootMotionPolicyVerticalAnalysisAndJumpBoost() {
+        Assertions.assertTrue(HitType.SLASH.followsCameraPitch());
+        Assertions.assertTrue(HitType.THRUST.followsCameraPitch());
+        Assertions.assertTrue(HitType.ON_HIT.followsCameraPitch());
+        Assertions.assertFalse(HitType.SLAM.followsCameraPitch());
+        Assertions.assertTrue(HitType.SLAM.usesGroundedJumpPhysics());
+        Assertions.assertFalse(HitType.SLASH.usesGroundedJumpPhysics());
 
-        JsonObject stepJson = JsonParser.parseString("{\"root_motion_follow_camera\": true}").getAsJsonObject();
-        WeaponComboStep step = WeaponComboStep.fromJson(stepJson);
-        Assertions.assertEquals(Boolean.TRUE, step.rootMotionFollowCamera);
+        Assertions.assertEquals(HitType.SLAM, HitType.fromString("smash"));
+        Assertions.assertEquals(HitType.SLAM, HitType.fromString("BLUNT"));
+        Assertions.assertEquals(HitType.SLAM, HitType.inferFromMoveId("hackersandslashers:hnsattack_dual_handed_smash_rightswing"));
+        Assertions.assertEquals(HitType.SLAM, HitType.inferFromMoveId("hackersandslashers:bash"));
 
-        try (InputStream is = getClass().getClassLoader().getResourceAsStream("data/hackersandslashers/ultimates/katana_ultimate.hns")) {
-            Assertions.assertNotNull(is, "katana_ultimate.hns should exist on test classpath");
-            String script = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-            ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "katana_ultimate.hns");
-            UltimateAbility ability = UltimateAbility.fromParsedScript(parsed);
-            Assertions.assertNotNull(ability);
-            Assertions.assertTrue(script.contains("rootMotionFollowCamera = true"));
-        }
+        TreeMap<Float, AnimationTimelineCache.RootMotionData> slamTimeline = new TreeMap<>();
+        AnimationTimelineCache.RootMotionData t0 = new AnimationTimelineCache.RootMotionData();
+        t0.yTranslation = 0.0f;
+        AnimationTimelineCache.RootMotionData tApex = new AnimationTimelineCache.RootMotionData();
+        tApex.yTranslation = 1.25f;
+        AnimationTimelineCache.RootMotionData tEnd = new AnimationTimelineCache.RootMotionData();
+        tEnd.yTranslation = 0.0f;
+        slamTimeline.put(0.0f, t0);
+        slamTimeline.put(0.5f, tApex);
+        slamTimeline.put(0.7f, tEnd);
+
+        RootMotionHelper.VerticalJumpMetadata meta = RootMotionHelper.analyzeVerticalJump(slamTimeline);
+        Assertions.assertTrue(meta.hasVerticalJump());
+        Assertions.assertEquals(0.5f, meta.apexTime(), 1.0E-4f);
+        Assertions.assertEquals(1.25f, meta.animApexHeight(), 1.0E-4f);
+        Assertions.assertEquals(0.0f, RootMotionHelper.computeClimbProgress(slamTimeline, 0.0f, meta), 1.0E-4f);
+        Assertions.assertEquals(1.0f, RootMotionHelper.computeClimbProgress(slamTimeline, 0.5f, meta), 1.0E-4f);
+        Assertions.assertEquals(0.0f, RootMotionHelper.computeDescentProgress(slamTimeline, 0.5f, meta), 1.0E-4f);
+        Assertions.assertEquals(1.0f, RootMotionHelper.computeDescentProgress(slamTimeline, 0.7f, meta), 1.0E-4f);
+
+        Assertions.assertEquals(1.0f, CombatHelper.computeJumpTakeoffSpeed(0.42f, 0), 1.0E-4f);
+        Assertions.assertTrue(CombatHelper.computeJumpTakeoffSpeed(0.42f, 2) < 0.75f);
+        Assertions.assertEquals(0.25f, CombatHelper.computeJumpTakeoffSpeed(0.42f, 20), 1.0E-4f);
     }
 
     @Test

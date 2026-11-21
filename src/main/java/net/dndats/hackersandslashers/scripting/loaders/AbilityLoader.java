@@ -3,47 +3,36 @@ package net.dndats.hackersandslashers.scripting.loaders;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
-import net.dndats.hackersandslashers.scripting.script_classes.BasicAbility;
-import net.dndats.hackersandslashers.scripting.script_classes.PassiveAbility;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
 
 /**
- * Reload listener responsible for discovering, compiling, and registering {@link Ability} definitions
- * ({@link PassiveAbility} and {@link BasicAbility}) from datapack {@code abilities/} directories.
+ * Unified reload listener responsible for discovering, compiling, and registering all {@link Ability} definitions
+ * ({@code PASSIVE}, {@code ACTIVE}, and {@code ULTIMATE}) from datapack {@code abilities/} and {@code ultimates/} directories.
  */
 public class AbilityLoader extends HnsScriptReloadListener {
-
-    private static final Map<String, Function<JsonObject, Ability>> ABILITY_FACTORIES = Map.of(
-            "passive_ability", PassiveAbility::fromJson,
-            "passive_abilities", PassiveAbility::fromJson,
-            "passive", PassiveAbility::fromJson,
-            "basic_ability", BasicAbility::fromJson,
-            "basic_abilities", BasicAbility::fromJson,
-            "ability", BasicAbility::fromJson,
-            "ultimate", UltimateAbility::fromJson
-    );
 
     public static final AbilityLoader INSTANCE = new AbilityLoader();
 
     public final Map<ResourceLocation, Ability> abilities = new ConcurrentHashMap<>();
 
     public AbilityLoader() {
-        super("abilities", "ability", "passive_abilities", "basic_abilities");
+        super("abilities", "ability", "ultimates", "ultimate", "scripts/abilities", "scripts/ultimates", "scripting/ultimates");
         loadBuiltinFallbackAbilities(this.abilities);
     }
 
@@ -84,26 +73,27 @@ public class AbilityLoader extends HnsScriptReloadListener {
     }
 
     /**
-     * Looks up a registered ability by its full {@link ResourceLocation} ID, or falls back to {@link UltimateLoader}.
+     * Looks up a registered ability (passive, active, or ultimate) by its full {@link ResourceLocation} ID.
      *
      * @param id The ability identifier.
-     * @return The resolved {@link Ability}, or null if not registered.
+     * @return The resolved {@link Ability}, or {@code null} if not registered.
      */
-    public Ability getAbility(ResourceLocation id) {
+    @Nullable
+    public Ability getAbility(@Nullable ResourceLocation id) {
         if (id == null) {
             return null;
         }
-        Ability ability = this.abilities.get(id);
-        return ability != null ? ability : UltimateLoader.INSTANCE.getUltimate(id);
+        return this.abilities.get(id);
     }
 
     /**
      * Looks up a registered ability by string name (auto-prefixing {@code hackersandslashers:} if omitted).
      *
      * @param nameOrId Raw ability ID or path.
-     * @return The resolved {@link Ability}, or null if invalid or absent.
+     * @return The resolved {@link Ability}, or {@code null} if invalid or absent.
      */
-    public Ability getAbility(String nameOrId) {
+    @Nullable
+    public Ability getAbility(@Nullable String nameOrId) {
         if (nameOrId == null || nameOrId.isBlank()) {
             return null;
         }
@@ -118,12 +108,12 @@ public class AbilityLoader extends HnsScriptReloadListener {
      * @param id The ability identifier.
      * @return {@code true} if present.
      */
-    public boolean hasAbility(ResourceLocation id) {
-        return id != null && (this.abilities.containsKey(id) || UltimateLoader.INSTANCE.hasUltimate(id));
+    public boolean hasAbility(@Nullable ResourceLocation id) {
+        return id != null && this.abilities.containsKey(id);
     }
 
     /**
-     * Returns an unmodifiable view of all loaded non-ultimate abilities.
+     * Returns an unmodifiable view of all loaded abilities across all {@link AbilityType} categories.
      *
      * @return Map of ability IDs to instances.
      */
@@ -132,11 +122,26 @@ public class AbilityLoader extends HnsScriptReloadListener {
     }
 
     /**
+     * Returns all loaded abilities matching the requested {@link AbilityType}.
+     *
+     * @param type Target ability classification.
+     * @return Immutable list of matching abilities.
+     */
+    public List<Ability> getAbilitiesByType(@Nullable AbilityType type) {
+        if (type == null) {
+            return List.of();
+        }
+        return this.abilities.values().stream()
+                .filter(ability -> ability.getType() == type)
+                .toList();
+    }
+
+    /**
      * Registers or replaces an {@link Ability} instance in memory using its own ID.
      *
      * @param ability The ability to register.
      */
-    public void registerAbility(Ability ability) {
+    public void registerAbility(@Nullable Ability ability) {
         if (ability != null && ability.getId() != null) {
             this.abilities.put(ability.getId(), ability);
         }
@@ -167,31 +172,29 @@ public class AbilityLoader extends HnsScriptReloadListener {
                 }
 
                 Ability ability = createAbility(jsonObj, parsed, cleanId);
-                if (ability != null) {
-                    if (ability.getId() == null) {
-                        ability.setId(cleanId);
-                    }
-                    if (ability.getId() != null) {
-                        loaded.put(ability.getId(), ability);
-                    }
+                if (ability != null && ability.getId() != null) {
+                    loaded.put(ability.getId(), ability);
                 }
             } catch (Exception e) {
-                FancyLogger.recordDatapackError("ABILITY_PARSE", rawId.toString(), "Ability parsing error: " + e.getMessage(), "Check ability script syntax.");
+                FancyLogger.recordDatapackError("ABILITY_PARSE", rawId.toString(),
+                        "Ability parsing error: " + e.getMessage(), "Check ability script syntax.");
             }
         });
 
         replaceMapContents(this.abilities, loaded);
-        HackersAndSlashers.LOGGER.info("Loaded {} abilities from datapacks", this.abilities.size());
+        HackersAndSlashers.LOGGER.info("Loaded {} unified abilities from datapacks", this.abilities.size());
     }
 
-    public static Ability createAbility(JsonObject jsonObj, ParsedHnsScript parsed, ResourceLocation fallbackId) {
-        String rootType = resolveFactoryType(jsonObj, parsed);
-        Function<JsonObject, Ability> factory = ABILITY_FACTORIES.get(rootType);
-        if (factory == null) {
-            throw new IllegalArgumentException("Unsupported ability type '" + rootType + "'.");
-        }
-
-        Ability ability = factory.apply(jsonObj);
+    /**
+     * Instantiates and populates a unified {@link Ability} from parsed JSON and optional {@link ParsedHnsScript}.
+     *
+     * @param jsonObj    Root JSON object.
+     * @param parsed     Parsed HnScript AST (may be null for JSON scripts).
+     * @param fallbackId Fallback identifier if omitted.
+     * @return Populated {@link Ability}.
+     */
+    public static Ability createAbility(JsonObject jsonObj, @Nullable ParsedHnsScript parsed, @Nullable ResourceLocation fallbackId) {
+        Ability ability = Ability.fromJson(jsonObj);
         if (ability.getId() == null && fallbackId != null) {
             ability.setId(fallbackId);
         }
@@ -200,18 +203,4 @@ public class AbilityLoader extends HnsScriptReloadListener {
         }
         return ability;
     }
-
-    private static String resolveFactoryType(JsonObject jsonObj, ParsedHnsScript parsed) {
-        if (parsed != null && parsed.rootType() != null) {
-            return parsed.rootType().toLowerCase();
-        }
-        if (jsonObj != null && jsonObj.has("abilityType") && jsonObj.get("abilityType").isJsonPrimitive()) {
-            return jsonObj.get("abilityType").getAsString().trim().toLowerCase();
-        }
-        if (jsonObj != null && jsonObj.has("type") && jsonObj.get("type").isJsonPrimitive()) {
-            return jsonObj.get("type").getAsString().trim().toLowerCase();
-        }
-        return "basic_ability";
-    }
 }
-

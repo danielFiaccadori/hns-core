@@ -1,8 +1,15 @@
-ultimate {
+ability {
     setup {
         id = "hackersandslashers:katana_ultimate"
-        icon = "data/hackersandslashers/ultimates/katana_ultimate.png"
+        type = "ULTIMATE"
+        icon = "data/hackersandslashers/ultimates/katana/katana_ultimate.png"
         duration = 0
+    }
+
+    cost {
+        stylePoints = 100
+        consumeAllStyle = true
+        freezeEnergyDecay = true
     }
 
     events {
@@ -13,11 +20,10 @@ ultimate {
                 damage_multiplier = 3.5
                 haste = 1.0
                 weaponVfx = "hackersandslashers:trail_slash"
-                rootMotionFollowCamera = false
             }
 
             playSound {
-                sound = "data/hackersandslashers/ultimates/katana_ultimate.ogg"
+                sound = "data/hackersandslashers/ultimates/katana/katana_ultimate.ogg"
                 volume = 3.0
                 pitch = 1.0
             }
@@ -38,8 +44,8 @@ ultimate {
                 }
 
                 attachPlayerVfx {
-                    model = "data/hackersandslashers/ultimates/katana_ultimate_slash.geo.json"
-                    texture = "data/hackersandslashers/ultimates/katana_ultimate_slash.png"
+                    model = "data/hackersandslashers/ultimates/katana/katana_ultimate_slash.geo.json"
+                    texture = "data/hackersandslashers/ultimates/katana/katana_ultimate_slash.png"
                     duration = 5
                     scale = 2.0
 

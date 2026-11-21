@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.scripting.events;
 
+import net.dndats.hackersandslashers.scripting.registry.ScriptDomainRegistry;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -27,14 +28,7 @@ public enum ScriptEventCapability {
      * @return The corresponding {@link ScriptEventCapability}.
      */
     public static ScriptEventCapability forRootType(@Nullable String canonicalRootType) {
-        if (canonicalRootType == null) {
-            return COMBAT_AND_VISUAL;
-        }
-        return switch (canonicalRootType) {
-            case "library", "envelopment", "animatable_channel", "mob_modifiers" -> NONE;
-            case "weapon_vfx" -> VISUAL_ONLY;
-            default -> COMBAT_AND_VISUAL;
-        };
+        return ScriptDomainRegistry.getCapability(canonicalRootType);
     }
 
     /**

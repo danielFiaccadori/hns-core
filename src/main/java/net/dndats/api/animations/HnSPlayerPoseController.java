@@ -61,6 +61,7 @@ public class HnSPlayerPoseController extends PlayerAnimationController implement
     public float jumpVertexTime = -1f;
     public float jumpEndTime = -1f;
     public float jumpAnimLength = -1f;
+    public float jumpTakeoffSpeed = 1.0f;
     public int landingRemainingTicks = 0;
     public ResourceLocation activeJumpAnim = null;
 
@@ -70,6 +71,7 @@ public class HnSPlayerPoseController extends PlayerAnimationController implement
         this.jumpVertexTime = -1f;
         this.jumpEndTime = -1f;
         this.jumpAnimLength = -1f;
+        this.jumpTakeoffSpeed = 1.0f;
         this.landingRemainingTicks = 0;
         this.activeJumpAnim = null;
         this.speedModifier.setDynamicSpeed(1.0f);

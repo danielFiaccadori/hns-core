@@ -2,9 +2,10 @@
 # Hackers & Slashers - Jump Attack (Passive Ability)
 # =====================================
 
-passive_ability {
+ability {
     setup {
         id = "hackersandslashers:jump_attack"
+        type = "PASSIVE"
 
         param var attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
         param var dualAttack = ""

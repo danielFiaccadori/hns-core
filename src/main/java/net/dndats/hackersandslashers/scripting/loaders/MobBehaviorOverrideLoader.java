@@ -1,14 +1,11 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
 
@@ -18,23 +15,59 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading and resolving prioritized mob behavior overrides from datapacks.
+ * Supports {@code .hns} scripts ({@code mob_modifiers { ... }}) and legacy {@code .json} files under
+ * {@code mob_behavior_override/} and {@code mob_modifiers/}.
  */
-public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener {
+public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
 
-    public static final Gson GSON = new GsonBuilder().create();
     public static final MobBehaviorOverrideLoader INSTANCE = new MobBehaviorOverrideLoader();
     private final Map<ResourceLocation, MobModifiersOverride> finalOverrides = new ConcurrentHashMap<>();
 
     public MobBehaviorOverrideLoader() {
-        super(GSON, "mob_behavior_override");
+        super("mob_behavior_override", "mob_modifiers", "mob_modifiers");
     }
 
+    @Override
+    protected ResourceLocation resolveScriptId(ResourceLocation fileLocation, String baseDirectory) {
+        return resolveRelativeScriptId(fileLocation, baseDirectory);
+    }
+
+    /**
+     * Looks up a loaded mob behavior override by entity type identifier.
+     *
+     * @param id Entity type {@link ResourceLocation}.
+     * @return The resolved {@link MobModifiersOverride}, or {@code null} if absent.
+     */
     public MobModifiersOverride getOverride(ResourceLocation id) {
         return finalOverrides.get(id);
     }
 
+    /**
+     * Checks whether a mob behavior override is registered for the given entity type identifier.
+     *
+     * @param id Entity type {@link ResourceLocation}.
+     * @return {@code true} if an override exists.
+     */
     public boolean hasOverride(ResourceLocation id) {
         return finalOverrides.containsKey(id);
+    }
+
+    /**
+     * Returns a shallow copy of all active mob behavior overrides.
+     *
+     * @return Map of entity type IDs to overrides.
+     */
+    public Map<ResourceLocation, MobModifiersOverride> getAllOverrides() {
+        return Map.copyOf(this.finalOverrides);
+    }
+
+    /**
+     * Replaces all active mob behavior overrides atomically (used during client synchronization).
+     *
+     * @param incoming New override entries to apply.
+     */
+    public void replaceAll(Map<ResourceLocation, MobModifiersOverride> incoming) {
+        replaceMapContents(this.finalOverrides, incoming != null ? incoming : Map.of());
     }
 
     @Override
@@ -44,21 +77,25 @@ public class MobBehaviorOverrideLoader extends SimpleJsonResourceReloadListener 
         Map<ResourceLocation, MobModifiersOverride> candidates = new HashMap<>();
         resourceLocationJsonElementMap.forEach((fileId, json) -> {
             try {
+                if (!json.isJsonObject()) {
+                    return;
+                }
                 MobModifiersOverride newOverride = MobModifiersOverride.fromJson(json.getAsJsonObject());
+                newOverride.setId(fileId);
+                newOverride.populateFromParsedScript(getParsedScript(fileId));
                 HackersAndSlashers.LOGGER.info("Mob override loaded with priority {}", newOverride.priority);
 
                 MobModifiersOverride existingCandidate = candidates.get(fileId);
-
-                if (existingCandidate == null || newOverride.priority < existingCandidate.priority) {
+                if (existingCandidate == null || newOverride.priority > existingCandidate.priority) {
                     candidates.put(fileId, newOverride);
                 }
 
             } catch (Exception e) {
-                FancyLogger.recordDatapackError("MOB_BEHAVIOR_PARSE", fileId.toString(), "JSON parsing error: " + e.getMessage(), "Check mob behavior override syntax.");
+                FancyLogger.recordDatapackError("MOB_BEHAVIOR_PARSE", fileId.toString(), "Script/JSON parsing error: " + e.getMessage(), "Check mob behavior override syntax.");
             }
         });
 
-        HnsScriptReloadListener.replaceMapContents(this.finalOverrides, candidates);
+        replaceMapContents(this.finalOverrides, candidates);
 
         HackersAndSlashers.LOGGER.info("Loaded {} prioritized mob behavior overrides.", this.finalOverrides.size());
     }

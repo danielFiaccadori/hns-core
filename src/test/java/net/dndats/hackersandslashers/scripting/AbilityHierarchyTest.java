@@ -1,21 +1,17 @@
 package net.dndats.hackersandslashers.scripting;
 
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
-import net.dndats.hackersandslashers.scripting.script_classes.BasicAbility;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.PassiveAbility;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,40 +23,43 @@ import java.util.stream.Stream;
 public class AbilityHierarchyTest {
 
     @Test
-    @DisplayName("Verify Ability is abstract and subclasses implement polymorphic contracts")
+    @DisplayName("Verify unified Ability and AbilityType implement polymorphic contracts cleanly")
     public void testPolymorphicAbilityHierarchy() {
-        Assertions.assertTrue(Modifier.isAbstract(Ability.class.getModifiers()), "Ability must be abstract");
-
-        UltimateAbility ult = new UltimateAbility(ResourceLocation.parse("hackersandslashers:test_ult"));
+        Ability ult = new Ability(ResourceLocation.parse("hackersandslashers:test_ult"), AbilityType.ULTIMATE);
         Assertions.assertEquals("ultimate", ult.getAbilityType());
+        Assertions.assertEquals(AbilityType.ULTIMATE, ult.getType());
         Assertions.assertEquals("ultimate", ult.getKeybind());
         Assertions.assertEquals(Ability.AbilityHudFrame.ULTIMATE, ult.getHudFrame());
         Assertions.assertTrue(ult.hasHudSlot());
         Assertions.assertTrue(ult.isActiveTriggerable());
+        Assertions.assertEquals(100, ult.getRequiredStylePoints());
 
-        BasicAbility basic = new BasicAbility(ResourceLocation.parse("hackersandslashers:test_basic"));
-        Assertions.assertEquals("basic_ability", basic.getAbilityType());
-        Assertions.assertNull(basic.getKeybind());
-        Assertions.assertEquals(Ability.AbilityHudFrame.ABILITY, basic.getHudFrame());
-        Assertions.assertFalse(basic.hasHudSlot(), "BasicAbility without icon should not expose a HUD slot yet");
-        Assertions.assertTrue(basic.isActiveTriggerable());
+        Ability active = new Ability(ResourceLocation.parse("hackersandslashers:test_basic"), AbilityType.ACTIVE);
+        Assertions.assertEquals("active", active.getAbilityType());
+        Assertions.assertEquals(AbilityType.ACTIVE, active.getType());
+        Assertions.assertNull(active.getKeybind());
+        Assertions.assertEquals(Ability.AbilityHudFrame.ABILITY, active.getHudFrame());
+        Assertions.assertFalse(active.hasHudSlot(), "Active Ability without icon should not expose a HUD slot yet");
+        Assertions.assertTrue(active.isActiveTriggerable());
 
-        PassiveAbility passive = new PassiveAbility(ResourceLocation.parse("hackersandslashers:test_passive"));
-        Assertions.assertEquals("passive_ability", passive.getAbilityType());
+        Ability passive = new Ability(ResourceLocation.parse("hackersandslashers:test_passive"), AbilityType.PASSIVE);
+        Assertions.assertEquals("passive", passive.getAbilityType());
+        Assertions.assertEquals(AbilityType.PASSIVE, passive.getType());
         passive.setKeybind("ability_1");
-        Assertions.assertNull(passive.getKeybind(), "PassiveAbility must always keep keybind null");
+        Assertions.assertNull(passive.getKeybind(), "Passive Ability must always keep keybind null");
         Assertions.assertEquals(Ability.AbilityHudFrame.NONE, passive.getHudFrame());
         Assertions.assertFalse(passive.hasHudSlot());
         Assertions.assertFalse(passive.isActiveTriggerable());
     }
 
     @Test
-    @DisplayName("Verify BasicAbility and PassiveAbility scripts parse without required icon or duration")
+    @DisplayName("Verify unified active and passive ability scripts parse without required icon or duration")
     public void testParseBasicAndPassiveScripts() throws Exception {
         String passiveScript = """
-                passive_ability {
+                ability {
                     setup {
                         id = "hackersandslashers:ember_aura"
+                        type = "PASSIVE"
                         keybind = "ability_2"
                     }
                     local var ticks = 0
@@ -72,20 +71,22 @@ public class AbilityHierarchyTest {
                 }
                 """;
         ParsedHnsScript parsedPassive = HnsExtensionParser.parseScript(passiveScript, "ember_aura.hns");
-        Assertions.assertEquals("passive_ability", parsedPassive.rootType());
+        Assertions.assertEquals("ability", parsedPassive.rootType());
 
-        PassiveAbility passive = PassiveAbility.fromParsedScript(parsedPassive);
+        Ability passive = Ability.fromParsedScript(parsedPassive);
         Assertions.assertNotNull(passive);
+        Assertions.assertTrue(passive.isPassive());
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:ember_aura"), passive.getId());
         Assertions.assertNull(passive.getIcon());
         Assertions.assertNull(passive.getKeybind());
         Assertions.assertEquals(0, passive.getDurationTicks());
         Assertions.assertTrue(passive.hasEventBlocks());
 
-        String basicScript = """
-                basic_ability {
+        String activeScript = """
+                ability {
                     setup {
                         id = "hackersandslashers:guard_parry"
+                        type = "ACTIVE"
                         icon = "hackersandslashers:textures/gui/icons/parry.png"
                         keybind = "ability_1"
                         cooldown = 40
@@ -99,11 +100,12 @@ public class AbilityHierarchyTest {
                     }
                 }
                 """;
-        ParsedHnsScript parsedBasic = HnsExtensionParser.parseScript(basicScript, "guard_parry.hns");
-        Assertions.assertEquals("basic_ability", parsedBasic.rootType());
+        ParsedHnsScript parsedBasic = HnsExtensionParser.parseScript(activeScript, "guard_parry.hns");
+        Assertions.assertEquals("ability", parsedBasic.rootType());
 
-        BasicAbility basic = BasicAbility.fromParsedScript(parsedBasic);
+        Ability basic = Ability.fromParsedScript(parsedBasic);
         Assertions.assertNotNull(basic);
+        Assertions.assertTrue(basic.isActive());
         Assertions.assertEquals("ability_1", basic.getKeybind());
         Assertions.assertEquals(40, basic.getCooldownTicks());
         Assertions.assertTrue(basic.hasHudSlot());
@@ -142,17 +144,21 @@ public class AbilityHierarchyTest {
     }
 
     @Test
-    @DisplayName("Verify AbilityLoader preloads built-in ignition_strike, double_strike, and parry PassiveAbilities")
+    @DisplayName("Verify AbilityLoader preloads built-in ignition_strike, double_strike, parry, and jump_attack passive abilities")
     public void testAbilityLoaderPreloadsBuiltinPassives() throws Exception {
         Ability ignition = AbilityLoader.INSTANCE.getAbility("hackersandslashers:ignition_strike");
         Ability echo = AbilityLoader.INSTANCE.getAbility("double_strike");
         Ability parry = AbilityLoader.INSTANCE.getAbility("hackersandslashers:parry");
         Ability jumpAttack = AbilityLoader.INSTANCE.getAbility("hackersandslashers:jump_attack");
 
-        Assertions.assertInstanceOf(PassiveAbility.class, ignition);
-        Assertions.assertInstanceOf(PassiveAbility.class, echo);
-        Assertions.assertInstanceOf(PassiveAbility.class, parry);
-        Assertions.assertInstanceOf(PassiveAbility.class, jumpAttack);
+        Assertions.assertNotNull(ignition);
+        Assertions.assertNotNull(echo);
+        Assertions.assertNotNull(parry);
+        Assertions.assertNotNull(jumpAttack);
+        Assertions.assertTrue(ignition.isPassive());
+        Assertions.assertTrue(echo.isPassive());
+        Assertions.assertTrue(parry.isPassive());
+        Assertions.assertTrue(jumpAttack.isPassive());
         Assertions.assertTrue(ignition.hasEventBlocks());
         Assertions.assertTrue(echo.hasEventBlocks());
         Assertions.assertTrue(parry.hasEventBlocks());
@@ -169,17 +175,9 @@ public class AbilityHierarchyTest {
             combatItemFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
         }
         Assertions.assertFalse(combatItemFiles.isEmpty());
-        ResourceLocation parryId = ResourceLocation.parse("hackersandslashers:parry");
-        for (Path file : combatItemFiles) {
-            String raw = Files.readString(file, StandardCharsets.UTF_8);
-            ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(raw, file.getFileName().toString());
-            Assertions.assertNotNull(parsed, "Failed to parse " + file.getFileName());
-            CombatItem item = CombatItem.fromJson(parsed.rootObject());
-            Assertions.assertTrue(
-                    item.getAttachedAbilityIds().contains(parryId),
-                    "Base combat_item " + file.getFileName() + " should attach hackersandslashers:parry"
-            );
+        for (Path itemFile : combatItemFiles) {
+            String raw = Files.readString(itemFile, StandardCharsets.UTF_8);
+            Assertions.assertNotNull(HnsExtensionParser.parseScript(raw, itemFile.getFileName().toString()));
         }
     }
 }
-

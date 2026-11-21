@@ -1,10 +1,12 @@
 package net.dndats.hackersandslashers.scripting.parser;
 
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
+import net.dndats.hackersandslashers.scripting.ast.ScriptBuiltins;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.BinaryExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.BinaryOp;
+import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.BuiltinCallExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.EventParameterExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.LiteralExpression;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExpression.UnaryExpression;
@@ -16,20 +18,26 @@ import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.ActionStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.AfterTicksStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.AssignmentStatement;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.CompoundAssignmentStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.ElseIfBranch;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.IfStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.LibraryCallStatement;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.ReturnStatement;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.SpatialFilter;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.SpatialScopeStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.SrsStatement;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.SwitchCase;
+import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.SwitchStatement;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement.TargetScopeStatement;
 import net.dndats.hackersandslashers.scripting.events.ActionAudience;
 import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
 import net.dndats.hackersandslashers.scripting.events.EventParameterSpec;
 import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
+import net.dndats.hackersandslashers.utils.helper.HnsStringHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,24 +58,32 @@ public final class ScriptStatementParser {
     private final CombatEventTrigger eventTrigger;
     private final ScriptEventCapability eventCapability;
     private final boolean allowParamDeclarations;
+    private final ScriptSymbolTable symbolTable;
     private final List<ScriptParameter> collectedParameters = new ArrayList<>();
     private final Set<String> declaredParamNames = new HashSet<>();
     private int blockDepth = 0;
+    private boolean consumeCommasInWhitespace = true;
     private int pos = 0;
-    private int line = 1;
-    private int col = 1;
+    private int line;
+    private int col;
 
     private ScriptStatementParser(
             String input,
+            int baseLine,
+            int baseCol,
             @Nullable CombatEventTrigger eventTrigger,
             @Nullable ScriptEventCapability eventCapability,
-            boolean allowParamDeclarations
+            boolean allowParamDeclarations,
+            @Nullable ScriptSymbolTable symbolTable
     ) {
         this.input = input != null ? input : "";
         this.length = this.input.length();
+        this.line = Math.max(1, baseLine);
+        this.col = Math.max(1, baseCol);
         this.eventTrigger = eventTrigger;
         this.eventCapability = eventCapability != null ? eventCapability : ScriptEventCapability.COMBAT_AND_VISUAL;
         this.allowParamDeclarations = allowParamDeclarations;
+        this.symbolTable = symbolTable != null ? symbolTable : new ScriptSymbolTable();
     }
 
     /**
@@ -78,7 +94,7 @@ public final class ScriptStatementParser {
      * @throws HnsExtensionParser.HnsParseException If a syntax error is encountered.
      */
     public static ScriptEventBlock parseEventBlock(String scriptBody) throws HnsExtensionParser.HnsParseException {
-        return parseEventBlock(scriptBody, null, ScriptEventCapability.COMBAT_AND_VISUAL);
+        return parseEventBlock(scriptBody, 1, 1, null, ScriptEventCapability.COMBAT_AND_VISUAL, null);
     }
 
     /**
@@ -95,7 +111,7 @@ public final class ScriptStatementParser {
             String scriptBody,
             @Nullable CombatEventTrigger eventTrigger
     ) throws HnsExtensionParser.HnsParseException {
-        return parseEventBlock(scriptBody, eventTrigger, ScriptEventCapability.COMBAT_AND_VISUAL);
+        return parseEventBlock(scriptBody, 1, 1, eventTrigger, ScriptEventCapability.COMBAT_AND_VISUAL, null);
     }
 
     /**
@@ -107,7 +123,32 @@ public final class ScriptStatementParser {
             @Nullable CombatEventTrigger eventTrigger,
             @Nullable ScriptEventCapability eventCapability
     ) throws HnsExtensionParser.HnsParseException {
-        ScriptStatementParser parser = new ScriptStatementParser(scriptBody, eventTrigger, eventCapability, false);
+        return parseEventBlock(scriptBody, 1, 1, eventTrigger, eventCapability, null);
+    }
+
+    /**
+     * Parses an event block with full global file coordinates and compile-time symbol table validation.
+     *
+     * @param scriptBody      The string containing statement code.
+     * @param baseLine        1-based starting line number inside the source file.
+     * @param baseCol         1-based starting column number inside the source file.
+     * @param eventTrigger    Optional resolved event trigger for schema validation.
+     * @param eventCapability Capability guard governing visual-only vs combat actions.
+     * @param symbolTable     Pre-populated symbol table containing enclosing file/object variables.
+     * @return Compiled ScriptEventBlock.
+     * @throws HnsExtensionParser.HnsParseException If a syntax, schema, or symbol error is encountered.
+     */
+    public static ScriptEventBlock parseEventBlock(
+            String scriptBody,
+            int baseLine,
+            int baseCol,
+            @Nullable CombatEventTrigger eventTrigger,
+            @Nullable ScriptEventCapability eventCapability,
+            @Nullable ScriptSymbolTable symbolTable
+    ) throws HnsExtensionParser.HnsParseException {
+        ScriptStatementParser parser = new ScriptStatementParser(
+                scriptBody, baseLine, baseCol, eventTrigger, eventCapability, false, symbolTable
+        );
         List<ScriptStatement> statements = parser.parseStatementList(false);
         return new ScriptEventBlock(statements);
     }
@@ -125,9 +166,37 @@ public final class ScriptStatementParser {
             String functionName,
             String scriptBody
     ) throws HnsExtensionParser.HnsParseException {
-        ScriptStatementParser parser = new ScriptStatementParser(scriptBody, null, ScriptEventCapability.COMBAT_AND_VISUAL, true);
-        List<ScriptStatement> statements = parser.parseStatementList(false);
-        return new ScriptLibraryFunction(functionName, parser.collectedParameters, new ScriptEventBlock(statements));
+        return parseLibraryFunction(functionName, scriptBody, 1, 1, null);
+    }
+
+    /**
+     * Parses a {@code library} action/function body with exact source coordinates and enclosing library symbols.
+     *
+     * @param functionName Name of the exported library function.
+     * @param scriptBody   Function body contents inside braces.
+     * @param baseLine     1-based starting line inside the enclosing file.
+     * @param baseCol      1-based starting column inside the enclosing file.
+     * @param symbolTable  Pre-populated symbol table from the enclosing library file.
+     * @return Compiled {@link ScriptLibraryFunction}.
+     * @throws HnsExtensionParser.HnsParseException If a syntax or symbol error is encountered.
+     */
+    public static ScriptLibraryFunction parseLibraryFunction(
+            String functionName,
+            String scriptBody,
+            int baseLine,
+            int baseCol,
+            @Nullable ScriptSymbolTable symbolTable
+    ) throws HnsExtensionParser.HnsParseException {
+        ScriptStatementParser parser = new ScriptStatementParser(
+                scriptBody, baseLine, baseCol, null, ScriptEventCapability.COMBAT_AND_VISUAL, true, symbolTable
+        );
+        parser.symbolTable.pushScope();
+        try {
+            List<ScriptStatement> statements = parser.parseStatementList(false);
+            return new ScriptLibraryFunction(functionName, parser.collectedParameters, new ScriptEventBlock(statements));
+        } finally {
+            parser.symbolTable.popScope();
+        }
     }
 
     /**
@@ -138,8 +207,36 @@ public final class ScriptStatementParser {
      * @throws HnsExtensionParser.HnsParseException If a syntax error is encountered.
      */
     public static ScriptExpression parseExpression(String expressionString) throws HnsExtensionParser.HnsParseException {
-        ScriptStatementParser parser = new ScriptStatementParser(expressionString, null, ScriptEventCapability.COMBAT_AND_VISUAL, false);
-        return parser.parseExpression();
+        return parseExpression(expressionString, 1, 1, null, null);
+    }
+
+    /**
+     * Parses a single expression string with exact source coordinates, event trigger schema, and symbol validation.
+     *
+     * @param expressionString The raw expression text.
+     * @param baseLine         1-based starting line number.
+     * @param baseCol          1-based starting column number.
+     * @param eventTrigger     Optional enclosing event trigger schema.
+     * @param symbolTable      Symbol table validating referenced identifiers.
+     * @return Evaluatable ScriptExpression instance.
+     * @throws HnsExtensionParser.HnsParseException If a syntax, schema, or symbol error is encountered.
+     */
+    public static ScriptExpression parseExpression(
+            String expressionString,
+            int baseLine,
+            int baseCol,
+            @Nullable CombatEventTrigger eventTrigger,
+            @Nullable ScriptSymbolTable symbolTable
+    ) throws HnsExtensionParser.HnsParseException {
+        ScriptStatementParser parser = new ScriptStatementParser(
+                expressionString, baseLine, baseCol, eventTrigger, ScriptEventCapability.COMBAT_AND_VISUAL, false, symbolTable
+        );
+        ScriptExpression expr = parser.parseExpression();
+        parser.skipWhitespaceAndComments();
+        if (parser.pos < parser.length) {
+            throw parser.error("Unexpected token '" + parser.peek() + "' in expression");
+        }
+        return expr;
     }
 
     private List<ScriptStatement> parseStatementList(boolean stopOnClosingBrace) throws HnsExtensionParser.HnsParseException {
@@ -172,9 +269,11 @@ public final class ScriptStatementParser {
 
     private List<ScriptStatement> parseNestedBlock() throws HnsExtensionParser.HnsParseException {
         this.blockDepth++;
+        this.symbolTable.pushScope();
         try {
             return parseStatementList(true);
         } finally {
+            this.symbolTable.popScope();
             this.blockDepth--;
         }
     }
@@ -183,6 +282,11 @@ public final class ScriptStatementParser {
     private ScriptStatement parseSingleStatement() throws HnsExtensionParser.HnsParseException {
         if (isKeyword("if")) {
             return parseIfStatement();
+        } else if (isKeyword("switch") || isKeyword("match")) {
+            return parseSwitchStatement();
+        } else if (isKeyword("return")) {
+            advance(6);
+            return new ReturnStatement();
         } else if (isKeyword("repeatWhile")) {
             return parseSrsStatement();
         } else if (isKeyword("afterTicks")) {
@@ -194,6 +298,106 @@ public final class ScriptStatementParser {
         } else {
             return parseAssignmentOrAction();
         }
+    }
+
+    private ScriptStatement parseSwitchStatement() throws HnsExtensionParser.HnsParseException {
+        if (isKeyword("switch")) {
+            advance(6);
+        } else {
+            advance(5); // match
+        }
+        skipWhitespaceAndComments();
+
+        ScriptExpression selector = parseExpression();
+        skipWhitespaceAndComments();
+
+        if (pos >= length || peek() != '{') {
+            throw error("Expected '{' following switch expression");
+        }
+        advance(); // consume '{'
+
+        List<SwitchCase> cases = new ArrayList<>();
+        List<ScriptStatement> defaultBranch = null;
+
+        this.blockDepth++;
+        try {
+            while (pos < length) {
+                skipWhitespaceAndComments();
+                if (pos >= length) {
+                    throw error("Unclosed '{' in 'switch' block; expected '}'");
+                }
+                if (peek() == '}') {
+                    advance(); // consume '}'
+                    return new SwitchStatement(selector, cases, defaultBranch);
+                }
+
+                if (isKeyword("default")) {
+                    if (defaultBranch != null) {
+                        throw error("Duplicate 'default' branch in 'switch' statement");
+                    }
+                    advance(7);
+                    skipWhitespaceAndComments();
+                    if (pos < length && peek() == ':') {
+                        advance();
+                        skipWhitespaceAndComments();
+                    }
+                    if (pos >= length || peek() != '{') {
+                        throw error("Expected '{' after 'default' in 'switch' statement");
+                    }
+                    advance(); // consume '{'
+                    defaultBranch = parseNestedBlock();
+                    if (pos >= length || peek() != '}') {
+                        throw error("Unclosed '{' in 'switch' default branch; expected '}'");
+                    }
+                    advance(); // consume '}'
+                } else {
+                    if (isKeyword("case")) {
+                        advance(4);
+                        skipWhitespaceAndComments();
+                    }
+                    List<ScriptExpression> matchExprs = new ArrayList<>();
+                    boolean prevCommaMode = this.consumeCommasInWhitespace;
+                    this.consumeCommasInWhitespace = false;
+                    try {
+                        while (true) {
+                            matchExprs.add(parseExpression());
+                            skipWhitespaceAndComments();
+                            if (pos < length && peek() == ',') {
+                                advance();
+                                skipWhitespaceAndComments();
+                            } else {
+                                break;
+                            }
+                        }
+                    } finally {
+                        this.consumeCommasInWhitespace = prevCommaMode;
+                    }
+                    if (pos < length && peek() == ':') {
+                        advance();
+                        skipWhitespaceAndComments();
+                    }
+                    if (pos >= length || peek() != '{') {
+                        throw error("Expected '{' after 'switch' case value(s)");
+                    }
+                    advance(); // consume '{'
+                    List<ScriptStatement> caseBody = parseNestedBlock();
+                    if (pos >= length || peek() != '}') {
+                        throw error("Unclosed '{' in 'switch' case block; expected '}'");
+                    }
+                    advance(); // consume '}'
+                    cases.add(new SwitchCase(matchExprs, caseBody));
+                }
+
+                skipWhitespaceAndComments();
+                if (pos < length && (peek() == ';' || peek() == ',')) {
+                    advance();
+                }
+            }
+        } finally {
+            this.blockDepth--;
+        }
+
+        throw error("Unclosed '{' in 'switch' block; expected '}'");
     }
 
     private ScriptStatement parseIfStatement() throws HnsExtensionParser.HnsParseException {
@@ -317,6 +521,7 @@ public final class ScriptStatementParser {
         List<ScriptStatement> statements = new ArrayList<>();
 
         this.blockDepth++;
+        this.symbolTable.pushScope();
         try {
             while (pos < length) {
                 skipWhitespaceAndComments();
@@ -345,6 +550,7 @@ public final class ScriptStatementParser {
                 }
             }
         } finally {
+            this.symbolTable.popScope();
             this.blockDepth--;
         }
 
@@ -390,6 +596,9 @@ public final class ScriptStatementParser {
             defaultExpr = parseExpression();
         }
 
+        if (!this.symbolTable.declare(paramName, ScriptSymbolTable.VariableKind.LIBRARY_PARAM)) {
+            throw error("Parameter '" + paramName + "' is already declared in an enclosing scope");
+        }
         this.collectedParameters.add(new ScriptParameter(paramName, defaultExpr));
         return null;
     }
@@ -403,19 +612,9 @@ public final class ScriptStatementParser {
             }
             advance(3);
         } else if (isKeyword("persistent")) {
-            advance(10);
-            skipWhitespaceAndComments();
-            if (!isKeyword("var")) {
-                throw error("Expected 'var' after 'persistent'");
-            }
-            advance(3);
+            throw error("'persistent var' must be declared in the root object body, not inside event or library action blocks");
         } else if (isKeyword("static")) {
-            advance(6);
-            skipWhitespaceAndComments();
-            if (!isKeyword("var")) {
-                throw error("Expected 'var' after 'static'");
-            }
-            advance(3);
+            throw error("'static var' must be declared at the top level of the file or root object, not inside event or library action blocks");
         } else if (isKeyword("var")) {
             advance(3);
         }
@@ -423,6 +622,9 @@ public final class ScriptStatementParser {
 
         String varName = readIdentifier();
         validateWritableIdentifier(varName);
+        if (varName.contains(".") || varName.contains(":")) {
+            throw error("Variable name '" + varName + "' cannot contain '.' or ':'");
+        }
         skipWhitespaceAndComments();
 
         if (pos >= length || (peek() != '=' && peek() != ':')) {
@@ -432,17 +634,46 @@ public final class ScriptStatementParser {
         skipWhitespaceAndComments();
 
         ScriptExpression initExpr = parseExpression();
-        return new AssignmentStatement(varName, initExpr);
+        if (!this.symbolTable.declare(varName, ScriptSymbolTable.VariableKind.FRAME_LOCAL)) {
+            throw error("Variable '" + varName + "' is already declared in an enclosing scope");
+        }
+        return new ScriptStatement.FrameLocalDeclarationStatement(varName, initExpr);
     }
 
     private ScriptStatement parseAssignmentOrAction() throws HnsExtensionParser.HnsParseException {
         String identifier = readIdentifier();
         skipWhitespaceAndComments();
 
+        BinaryOp compoundOp = peekCompoundAssignOp();
+        if (compoundOp != null) {
+            validateWritableIdentifier(identifier);
+            if (identifier.contains(".")) {
+                throw error("Cannot assign to dotted identifier '" + identifier + "'");
+            }
+            ScriptSymbolTable.VariableKind declaredKind = this.symbolTable.resolve(identifier);
+            if (declaredKind == null) {
+                throw error("Undeclared variable '" + identifier + "'. Declare variables with 'local var', 'persistent var', or 'param var' before assigning.");
+            }
+            if (declaredKind == ScriptSymbolTable.VariableKind.STATIC) {
+                throw error("Cannot reassign immutable 'static var' '" + identifier + "'");
+            }
+            advance(2); // consume operator (+=, -=, *=, /=, %=)
+            skipWhitespaceAndComments();
+            ScriptExpression rhs = parseExpression();
+            return new CompoundAssignmentStatement(identifier, compoundOp, rhs);
+        }
+
         if (pos < length && (peek() == '=' || peek() == ':')) {
             validateWritableIdentifier(identifier);
             if (identifier.contains(".")) {
                 throw error("Cannot assign to dotted identifier '" + identifier + "'");
+            }
+            ScriptSymbolTable.VariableKind declaredKind = this.symbolTable.resolve(identifier);
+            if (declaredKind == null) {
+                throw error("Undeclared variable '" + identifier + "'. Declare variables with 'local var', 'persistent var', 'static var', or 'param var' before assigning.");
+            }
+            if (declaredKind == ScriptSymbolTable.VariableKind.STATIC) {
+                throw error("Cannot reassign immutable 'static var' '" + identifier + "'");
             }
             advance(); // consume '='
             skipWhitespaceAndComments();
@@ -452,8 +683,34 @@ public final class ScriptStatementParser {
 
         if ("at".equals(identifier) && pos < length && peek() != '{') {
             String rawTargetParam = readIdentifier();
-            String targetParam = normalizeAndValidateTargetParam(rawTargetParam);
             skipWhitespaceAndComments();
+            SpatialFilter spatialFilter = resolveSpatialFilter(rawTargetParam);
+            if (spatialFilter != null) {
+                if (pos >= length || peek() != '(') {
+                    throw error("Expected '(' after spatial selector 'at " + rawTargetParam + "'");
+                }
+                advance(); // consume '('
+                skipWhitespaceAndComments();
+                ScriptExpression radiusExpr = parseExpression();
+                skipWhitespaceAndComments();
+                if (pos >= length || peek() != ')') {
+                    throw error("Expected closing ')' after radius expression in 'at " + rawTargetParam + "(...)'");
+                }
+                advance(); // consume ')'
+                skipWhitespaceAndComments();
+                if (pos >= length || peek() != '{') {
+                    throw error("Expected '{' after 'at " + rawTargetParam + "(...)'");
+                }
+                advance(); // consume '{'
+                List<ScriptStatement> scopedStatements = parseNestedBlock();
+                if (pos >= length || peek() != '}') {
+                    throw error("Unclosed '{' in 'at " + rawTargetParam + "(...)' block; expected '}'");
+                }
+                advance(); // consume '}'
+                return new SpatialScopeStatement(spatialFilter, radiusExpr, scopedStatements);
+            }
+
+            String targetParam = normalizeAndValidateTargetParam(rawTargetParam);
             if (pos >= length || peek() != '{') {
                 throw error("Expected '{' after 'at " + rawTargetParam + "'");
             }
@@ -486,20 +743,70 @@ public final class ScriptStatementParser {
         }
 
         if (pos < length && peek() == '{') {
-            if (this.eventCapability == ScriptEventCapability.VISUAL_ONLY && !ActionExecutor.isVisualSafeAction(identifier)) {
-                throw error("Gameplay action '" + identifier + "' is not allowed inside visual-only event blocks");
-            }
-            if (audience != null && !ActionExecutor.supportsAudience(identifier)) {
-                throw error("Action '" + identifier + "' does not support 'for " + audience.id() + "' audience modifier");
-            }
-
+            validateActionInvocation(identifier, audience);
             advance(); // consume '{'
             Map<String, ScriptExpression> params = parseObjectBlockEntries("action '" + identifier + "'");
             advance(); // consume '}'
             return new ActionStatement(identifier, params, audience);
         }
 
-        throw error("Unexpected token after identifier '" + identifier + "'");
+        if (pos < length && peek() == '(') {
+            validateActionInvocation(identifier, audience);
+            advance(); // consume '('
+            skipWhitespaceAndComments();
+            if (pos >= length || peek() != ')') {
+                throw error("Action call '" + identifier + "()' does not take positional arguments; use '" + identifier + " { ... }'");
+            }
+            advance(); // consume ')'
+            return new ActionStatement(identifier, Map.of(), audience);
+        }
+
+        if (ActionExecutor.isRegistered(identifier)) {
+            validateActionInvocation(identifier, audience);
+            return new ActionStatement(identifier, Map.of(), audience);
+        }
+
+        throw error("Unexpected token or unknown script action '" + identifier + "'");
+    }
+
+    @Nullable
+    private BinaryOp peekCompoundAssignOp() {
+        if (pos + 1 >= length || peek(1) != '=') {
+            return null;
+        }
+        return switch (peek()) {
+            case '+' -> BinaryOp.ADD;
+            case '-' -> BinaryOp.SUBTRACT;
+            case '*' -> BinaryOp.MULTIPLY;
+            case '/' -> BinaryOp.DIVIDE;
+            case '%' -> BinaryOp.MODULO;
+            default -> null;
+        };
+    }
+
+    @Nullable
+    private static SpatialFilter resolveSpatialFilter(@Nullable String selectorName) {
+        if (selectorName == null) {
+            return null;
+        }
+        return switch (selectorName) {
+            case "entitiesInRadius" -> SpatialFilter.ALL_LIVING;
+            case "hostilesInRadius" -> SpatialFilter.HOSTILES;
+            case "alliesInRadius" -> SpatialFilter.ALLIES;
+            default -> null;
+        };
+    }
+
+    private void validateActionInvocation(String identifier, @Nullable ActionAudience audience) throws HnsExtensionParser.HnsParseException {
+        if (!ActionExecutor.isRegistered(identifier)) {
+            throw error("Unknown script action '" + identifier + "'");
+        }
+        if (this.eventCapability == ScriptEventCapability.VISUAL_ONLY && !ActionExecutor.isVisualSafeAction(identifier)) {
+            throw error("Gameplay action '" + identifier + "' is not allowed inside visual-only event blocks");
+        }
+        if (audience != null && !ActionExecutor.supportsAudience(identifier)) {
+            throw error("Action '" + identifier + "' does not support 'for " + audience.id() + "' audience modifier");
+        }
     }
 
     private ScriptStatement parseLibraryCall(String qualifiedCall) throws HnsExtensionParser.HnsParseException {
@@ -670,16 +977,11 @@ public final class ScriptStatementParser {
 
     private ScriptExpression parsePower() throws HnsExtensionParser.HnsParseException {
         ScriptExpression left = parseUnary();
-
-        while (pos < length) {
-            skipWhitespaceAndComments();
-            if (peek() == '*' && peek(1) == '*') {
-                advance(2);
-                ScriptExpression right = parseUnary();
-                left = new BinaryExpression(left, BinaryOp.POWER, right);
-            } else {
-                break;
-            }
+        skipWhitespaceAndComments();
+        if (peek() == '*' && peek(1) == '*') {
+            advance(2);
+            ScriptExpression right = parsePower();
+            return new BinaryExpression(left, BinaryOp.POWER, right);
         }
         return left;
     }
@@ -732,9 +1034,9 @@ public final class ScriptStatementParser {
             return expr;
         }
 
-        // Quoted string literal
+        // Quoted or triple-quoted string literal (with runtime interpolation when '${...}' is present)
         if (c == '"' || c == '\'') {
-            return new LiteralExpression(readQuotedString());
+            return parseStringExpression();
         }
 
         // Number literal (including negative numbers)
@@ -742,7 +1044,9 @@ public final class ScriptStatementParser {
             return new LiteralExpression(readNumberLiteral());
         }
 
-        // Identifier, keyword, event.<param>, or boolean
+        // Identifier, keyword, event.<param>, or boolean/null literal
+        int identLine = this.line;
+        int identCol = this.col;
         String ident = readIdentifier();
         if (ident.equalsIgnoreCase("true")) {
             return new LiteralExpression(true);
@@ -750,12 +1054,65 @@ public final class ScriptStatementParser {
         if (ident.equalsIgnoreCase("false")) {
             return new LiteralExpression(false);
         }
+        if (ident.equalsIgnoreCase("null")) {
+            return new LiteralExpression(null);
+        }
         if ("event".equals(ident) || ident.startsWith(EVENT_NAMESPACE_PREFIX)) {
             String paramName = parseAndValidateEventParameterName(ident);
             return new EventParameterExpression(paramName);
         }
 
+        skipWhitespaceAndComments();
+        if (pos < length && peek() == '(') {
+            ScriptBuiltins.BuiltinSpec builtin = ScriptBuiltins.getSpec(ident);
+            if (builtin == null) {
+                throw new HnsExtensionParser.HnsParseException(
+                        "Unknown built-in function '" + ident + "'", identLine, identCol);
+            }
+            List<ScriptExpression> args = parsePositionalArguments("function '" + ident + "'");
+            if (!builtin.acceptsArgCount(args.size())) {
+                throw new HnsExtensionParser.HnsParseException(
+                        "Built-in function '" + ident + "' does not accept " + args.size() + " argument(s)",
+                        identLine, identCol);
+            }
+            return new BuiltinCallExpression(builtin.name(), args);
+        }
+
+        if (!this.symbolTable.isDeclared(ident)) {
+            throw new HnsExtensionParser.HnsParseException(
+                    "Undeclared variable '" + ident + "' in expression. Declared variables: " + this.symbolTable.getDeclaredNames(),
+                    identLine,
+                    identCol
+            );
+        }
         return new VariableExpression(ident);
+    }
+
+    private ScriptExpression parseStringExpression() throws HnsExtensionParser.HnsParseException {
+        int strStartLine = this.line;
+        int strStartCol = this.col;
+        String raw = readQuotedString();
+        if (!HnsStringHelper.containsInterpolation(raw)) {
+            return new LiteralExpression(raw);
+        }
+
+        List<HnsStringHelper.InterpolationSegment> segments = HnsStringHelper.splitInterpolation(raw);
+        List<ScriptExpression> parts = new ArrayList<>(segments.size());
+        for (HnsStringHelper.InterpolationSegment segment : segments) {
+            if (!segment.isExpression()) {
+                parts.add(new LiteralExpression(segment.content()));
+                continue;
+            }
+            int segLine = strStartLine + segment.lineOffset();
+            int segCol = segment.lineOffset() == 0
+                    ? (strStartCol + 1 + segment.colOffset())
+                    : (segment.colOffset() + 1);
+            ScriptExpression expr = ScriptStatementParser.parseExpression(
+                    segment.content(), segLine, segCol, this.eventTrigger, this.symbolTable
+            );
+            parts.add(expr);
+        }
+        return new ScriptExpression.InterpolatedStringExpression(parts);
     }
 
     private ScriptExpression parseArrayLiteral() throws HnsExtensionParser.HnsParseException {
@@ -834,20 +1191,11 @@ public final class ScriptStatementParser {
     }
 
     private String readQuotedString() throws HnsExtensionParser.HnsParseException {
-        char quote = advance();
-        StringBuilder sb = new StringBuilder();
-        while (pos < length) {
-            char c = advance();
-            if (c == quote) {
-                return sb.toString();
-            }
-            if (c == '\\' && pos < length) {
-                sb.append(advance());
-            } else {
-                sb.append(c);
-            }
-        }
-        throw error("Unclosed string literal");
+        HnsStringHelper.QuotedStringResult result = HnsStringHelper.readQuotedString(this.input, this.pos, this.line, this.col);
+        this.pos = result.nextPos();
+        this.line = result.nextLine();
+        this.col = result.nextCol();
+        return result.value();
     }
 
     private String readIdentifier() throws HnsExtensionParser.HnsParseException {
@@ -880,7 +1228,7 @@ public final class ScriptStatementParser {
     private void skipWhitespaceAndComments() throws HnsExtensionParser.HnsParseException {
         while (pos < length) {
             char c = peek();
-            if (Character.isWhitespace(c) || c == ',') {
+            if (Character.isWhitespace(c) || (this.consumeCommasInWhitespace && c == ',')) {
                 advance();
             } else if (c == '#') {
                 while (pos < length && peek() != '\n') advance();

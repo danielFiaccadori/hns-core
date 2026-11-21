@@ -35,6 +35,11 @@ public class TickScheduler {
         workQueue.clear();
     }
 
+    /**
+     * Processes pending server-scheduled tasks once per server tick.
+     *
+     * @param event NeoForge post server tick event.
+     */
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
         Iterator<ScheduledTask> iterator = workQueue.iterator();
@@ -42,8 +47,12 @@ public class TickScheduler {
             ScheduledTask task = iterator.next();
             task.decrementTicks();
             if (task.isReady()) {
-                task.run();
                 iterator.remove();
+                try {
+                    task.run();
+                } catch (Exception e) {
+                    HackersAndSlashers.LOGGER.error("Scheduled server script task failed: {}", e.getMessage(), e);
+                }
             }
         }
     }

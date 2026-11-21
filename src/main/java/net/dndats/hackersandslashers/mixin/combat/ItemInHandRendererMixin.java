@@ -228,9 +228,7 @@ public class ItemInHandRendererMixin {
             float weaponLength = analysis.modelLength * analysis.modelScale;
 
             if (attackShape == HitType.SLASH
-                    || attackShape == HitType.SMASH
                     || attackShape == HitType.SLAM
-                    || attackShape == HitType.BLUNT
                     || attackShape == HitType.ON_HIT) {
 
                 boolean isTrailMirrored = false;
@@ -321,7 +319,7 @@ public class ItemInHandRendererMixin {
                         }
                         
                         var currentStep = PlayerHelper.lastComboStep(playerLocal);
-                        if (attackShape == HitType.SMASH && powerStep != null) {
+                        if (attackShape == HitType.SLAM && powerStep != null) {
                             trailOverride = powerStep.weaponVfx;
                         } else if (currentStep != null) {
                             trailOverride = currentStep.weaponVfx;

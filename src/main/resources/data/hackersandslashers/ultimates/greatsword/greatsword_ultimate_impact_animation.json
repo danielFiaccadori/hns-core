@@ -2,16 +2,16 @@
 	"format_version": "1.8.0",
 	"animations": {
 		"greatsword_ultimate_impact_animation": {
-			"animation_length": 0.25,
+			"animation_length": 0.125,
 			"bones": {
 				"bone": {
 					"scale": {
 						"0.0": {
 							"vector": [0.3, 1, 0.3]
 						},
-						"0.25": {
+						"0.125": {
 							"vector": [0.9, 1, 1],
-							"easing": "easeInOutQuint"
+							"easing": "linear"
 						}
 					}
 				},
@@ -20,9 +20,9 @@
 						"0.0": {
 							"vector": [0.3, 0.4, 1]
 						},
-						"0.25": {
+						"0.125": {
 							"vector": [1.8, 1.5, 1.2],
-							"easing": "easeInOutQuint"
+							"easing": "linear"
 						}
 					}
 				}

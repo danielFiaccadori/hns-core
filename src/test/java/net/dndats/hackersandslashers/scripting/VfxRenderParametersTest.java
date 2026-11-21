@@ -156,7 +156,7 @@ public class VfxRenderParametersTest {
     @DisplayName("Verify nested renderParameters block parsing in attachPlayerVfx and spawnVfxEntity")
     public void testActionNestedRenderParametersParsing() throws Exception {
         String script = """
-                ultimate {
+                ability {
                     setup {
                         id = "test:nested_render_params"
                         duration = 0

@@ -1,5 +1,8 @@
 package net.dndats.hackersandslashers.scripting.ast;
 
+import net.dndats.hackersandslashers.utils.helper.HnsStringHelper;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,12 +25,30 @@ public interface ScriptExpression {
     Object evaluate(ScriptExecutionContext context);
 
     /**
-     * Literal constant expression representing a fixed numeric, boolean, or string value.
+     * Literal constant expression representing a fixed numeric, boolean, string, or null value.
      */
     record LiteralExpression(Object value) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
             return this.value;
+        }
+    }
+
+    /**
+     * String interpolation expression concatenating literal fragments and dynamic sub-expressions
+     * defined via {@code ${...}} inside string literals.
+     */
+    record InterpolatedStringExpression(List<ScriptExpression> parts) implements ScriptExpression {
+        @Override
+        public Object evaluate(ScriptExecutionContext context) {
+            if (this.parts == null || this.parts.isEmpty()) {
+                return "";
+            }
+            StringBuilder sb = new StringBuilder();
+            for (ScriptExpression part : this.parts) {
+                sb.append(HnsStringHelper.formatInterpolatedValue(part.evaluate(context)));
+            }
+            return sb.toString();
         }
     }
 
@@ -77,6 +98,20 @@ public interface ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
             return context.getEventParameter(this.parameterName);
+        }
+    }
+
+    /**
+     * Built-in math or random helper invocation expression: {@code clamp(val, min, max)}.
+     */
+    record BuiltinCallExpression(String functionName, List<ScriptExpression> arguments) implements ScriptExpression {
+        @Override
+        public Object evaluate(ScriptExecutionContext context) {
+            List<Object> evaluated = new ArrayList<>(this.arguments.size());
+            for (ScriptExpression arg : this.arguments) {
+                evaluated.add(arg.evaluate(context));
+            }
+            return ScriptBuiltins.evaluate(this.functionName, evaluated);
         }
     }
 
@@ -144,8 +179,15 @@ public interface ScriptExpression {
 
             Object leftVal = this.left.evaluate(context);
             Object rightVal = this.right.evaluate(context);
+            return apply(this.op, leftVal, rightVal);
+        }
 
-            return switch (this.op) {
+        /**
+         * Applies a non-short-circuit binary operator to two evaluated operands.
+         * Shared by {@link BinaryExpression} and compound assignment statements.
+         */
+        public static Object apply(BinaryOp op, @Nullable Object leftVal, @Nullable Object rightVal) {
+            return switch (op) {
                 case ADD -> {
                     if (leftVal instanceof String || rightVal instanceof String) {
                         yield String.valueOf(leftVal) + String.valueOf(rightVal);
@@ -173,7 +215,10 @@ public interface ScriptExpression {
             };
         }
 
-        private static boolean areEqual(Object a, Object b) {
+        /**
+         * Compares two script values using HnScript loose numeric, boolean, null, and string equality semantics.
+         */
+        public static boolean areEqual(@Nullable Object a, @Nullable Object b) {
             if (a == null && b == null) return true;
             if (a == null || b == null) return false;
             if (a instanceof Number na && b instanceof Number nb) {

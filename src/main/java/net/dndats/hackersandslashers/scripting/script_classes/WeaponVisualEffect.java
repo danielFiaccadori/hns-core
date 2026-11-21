@@ -1,7 +1,6 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
-import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -10,9 +9,9 @@ import java.util.List;
 
 /**
  * Base abstract class for weapon-attached visual effects (trails, envelopments, blade coatings).
- * Extends {@link ScriptableObject} to support identifier resolution, variables, and procedural events.
+ * Extends {@link VisualEffectDefinition} to share visual effect capabilities, variables, and layer structures.
  */
-public abstract class WeaponVisualEffect extends ScriptableObject {
+public abstract class WeaponVisualEffect extends VisualEffectDefinition {
 
     protected List<TrailLayer> layers = new ArrayList<>();
     protected TrailUvMode uvMode = TrailUvMode.ARC_PROGRESS;
@@ -47,11 +46,6 @@ public abstract class WeaponVisualEffect extends ScriptableObject {
 
     public Float getReferenceLength() {
         return referenceLength;
-    }
-
-    @Override
-    public ScriptEventCapability getEventCapability() {
-        return ScriptEventCapability.NONE;
     }
 }
 

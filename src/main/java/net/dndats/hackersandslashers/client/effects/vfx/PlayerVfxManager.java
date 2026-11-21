@@ -41,12 +41,41 @@ public final class PlayerVfxManager {
     }
 
     /**
-     * Spawns and attaches a new Blockbench VFX instance onto the given anchor entity.
+     * Spawns and attaches a new Blockbench VFX instance (or multi-layer {@code player_vfx} composition)
+     * onto the given anchor entity.
      */
     public static void spawn(Entity anchor, JsonObject params) {
         if (anchor == null || params == null) {
             return;
         }
+        if (params.has("layers") && params.get("layers").isJsonArray()) {
+            JsonArray layers = params.getAsJsonArray("layers");
+            for (JsonElement element : layers) {
+                if (element != null && element.isJsonObject()) {
+                    JsonObject mergedLayer = mergeLayerParams(params, element.getAsJsonObject());
+                    spawnSingleLayer(anchor, mergedLayer);
+                }
+            }
+            return;
+        }
+        spawnSingleLayer(anchor, params);
+    }
+
+    private static JsonObject mergeLayerParams(JsonObject parentParams, JsonObject layerParams) {
+        JsonObject merged = new JsonObject();
+        for (Map.Entry<String, JsonElement> entry : parentParams.entrySet()) {
+            String key = entry.getKey();
+            if (!"layers".equals(key) && !"setup".equals(key) && !"events".equals(key)) {
+                merged.add(key, entry.getValue().deepCopy());
+            }
+        }
+        for (Map.Entry<String, JsonElement> entry : layerParams.entrySet()) {
+            merged.add(entry.getKey(), entry.getValue().deepCopy());
+        }
+        return merged;
+    }
+
+    private static void spawnSingleLayer(Entity anchor, JsonObject params) {
         String modelParam = readString(params, "model", null);
         if (modelParam == null || modelParam.isBlank()) {
             HackersAndSlashers.LOGGER.warn("attachPlayerVfx skipped: missing 'model' parameter");

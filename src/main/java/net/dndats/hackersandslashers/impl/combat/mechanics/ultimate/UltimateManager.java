@@ -7,9 +7,9 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDisp
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
-import net.dndats.hackersandslashers.scripting.loaders.UltimateLoader;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.UltimateAbility;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -26,10 +26,10 @@ public class UltimateManager {
 
     public static class ActiveUltimate {
         private final ResourceLocation id;
-        private final UltimateAbility ability;
+        private final Ability ability;
         private int remainingTicks;
 
-        public ActiveUltimate(ResourceLocation id, UltimateAbility ability, int durationTicks) {
+        public ActiveUltimate(ResourceLocation id, Ability ability, int durationTicks) {
             this.id = id;
             this.ability = ability;
             this.remainingTicks = durationTicks;
@@ -39,7 +39,7 @@ public class UltimateManager {
             return id;
         }
 
-        public UltimateAbility getAbility() {
+        public Ability getAbility() {
             return ability;
         }
 
@@ -242,10 +242,10 @@ public class UltimateManager {
 
         ItemStack weapon = player.getMainHandItem();
         CombatItem combatItem = ItemHelper.resolveScriptStats(weapon, player);
-        UltimateAbility ult = null;
+        Ability ult = null;
 
         if (combatItem != null && combatItem.ultimateId != null) {
-            ult = UltimateLoader.INSTANCE.getUltimate(combatItem.ultimateId);
+            ult = AbilityLoader.INSTANCE.getAbility(combatItem.ultimateId);
         }
 
         if (ult != null) {
@@ -302,7 +302,7 @@ public class UltimateManager {
         }
     }
 
-    public static UltimateAbility getActiveUltimate(Player player) {
+    public static Ability getActiveUltimate(Player player) {
         ActiveUltimate active = ACTIVE_ULTIMATES.get(player.getUUID());
         return active != null ? active.ability : null;
     }

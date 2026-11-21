@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep.MovespeedReductionData;
@@ -74,8 +75,15 @@ public class ClientCombatState {
     public float rootMotionStartPitch = 0.0f;
     public float prevRootMotionTimeSeconds = 0.0f;
     public boolean hasRootMotionLockedYaw = false;
-    public boolean rootMotionFollowCamera = false;
+    public HitType rootMotionHitType = HitType.SLASH;
     public String currentRootMotionAnim = null;
+    public boolean rootMotionStartedGrounded = true;
+    public double rootMotionInitialGroundDist = 0.0;
+    public double rootMotionInitialVelY = 0.0;
+    public boolean rootMotionDescentAnchored = false;
+    public double rootMotionDescentBaseOffset = 0.0;
+    public double rootMotionDescentDrop = 0.0;
+    public double rootMotionAppliedVerticalOffset = 0.0;
 
     public float currentAnimationTimeSeconds = 0.0f;
     public int attackWindowStartTick = -1;

@@ -129,7 +129,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
             HitType activeHitType = CombatHelper.resolveActiveAttackHitType(player);
             if (activeHitType != null) {
-                if (activeHitType == HitType.SLAM || activeHitType == HitType.SMASH) {
+                if (activeHitType == HitType.SLAM) {
                     HnSPlayerAttackController.this.smoothPitch = 0f;
                     return Optional.of(new AdjustmentModifier.PartModifier(
                             Vec3f.ZERO,

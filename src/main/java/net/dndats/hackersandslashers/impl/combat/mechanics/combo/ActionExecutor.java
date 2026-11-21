@@ -1,9 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
@@ -16,13 +14,17 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
+import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
+import net.dndats.hackersandslashers.scripting.ast.ActionParams;
+import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.events.ActionAudience;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
+import net.dndats.hackersandslashers.utils.helper.VfxDefinitionHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -32,8 +34,6 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -42,7 +42,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -58,18 +57,27 @@ import java.util.Set;
 
 /**
  * Registry and execution coordinator for combat action callbacks.
+ * Executes internal actions directly against typed {@link ActionParams} with lazy JSON
+ * materialization reserved for network forwarding and legacy bridges.
  */
 public class ActionExecutor {
 
+    @FunctionalInterface
+    public interface ParamsActionCallback {
+        void execute(CombatContext context, ActionParams params);
+    }
+
+    @FunctionalInterface
     public interface ActionCallback {
         void execute(Player player, Entity target, JsonObject params);
     }
 
+    @FunctionalInterface
     public interface ContextActionCallback {
         void execute(CombatContext context, JsonObject params);
     }
 
-    private static final Map<String, ContextActionCallback> REGISTRY = new HashMap<>();
+    private static final Map<String, ParamsActionCallback> REGISTRY = new HashMap<>();
 
     /**
      * Actions whose audiovisual output can be scoped via {@code for self} or {@code for all}.
@@ -81,7 +89,9 @@ public class ActionExecutor {
             "spawnParticleShape",
             "spawnSingleParticle",
             "spawnVfxEntity",
+            "spawnWorldVfx",
             "attachPlayerVfx",
+            "attachEntityVfx",
             "playAnimation",
             "cameraShake"
     );
@@ -92,8 +102,11 @@ public class ActionExecutor {
             "spawnParticleShape",
             "spawnSingleParticle",
             "spawnVfxEntity",
+            "spawnWorldVfx",
             "attachPlayerVfx",
+            "attachEntityVfx",
             "applyEnvelopment",
+            "applyWeaponVfx",
             "cameraShake",
             "replaceCrosshair"
     );
@@ -134,117 +147,123 @@ public class ActionExecutor {
     }
 
     /**
-     * Registers a combat action using the traditional player/target signature.
+     * Registers a combat action receiving evaluated {@link ActionParams} directly.
+     *
+     * @param actionName The action identifier.
+     * @param callback   The typed parameter callback.
+     */
+    public static void register(String actionName, ParamsActionCallback callback) {
+        REGISTRY.put(actionName, callback);
+    }
+
+    /**
+     * Registers a combat action using the legacy player/target JSON signature.
      *
      * @param actionName The action identifier.
      * @param callback   The action callback.
      */
     public static void register(String actionName, ActionCallback callback) {
-        REGISTRY.put(actionName, (ctx, params) -> callback.execute(ctx.player(), ctx.target(), params));
+        REGISTRY.put(actionName, (ctx, params) -> callback.execute(ctx.player(), ctx.target(), params.toJsonObject()));
     }
 
     /**
-     * Registers a combat action receiving the full CombatContext.
+     * Registers a combat action receiving {@link CombatContext} and materialized {@link JsonObject} parameters.
      *
      * @param actionName The action identifier.
      * @param callback   The context-aware callback.
      */
     public static void register(String actionName, ContextActionCallback callback) {
-        REGISTRY.put(actionName, callback);
+        REGISTRY.put(actionName, (ctx, params) -> callback.execute(ctx, params.toJsonObject()));
     }
 
     private static void registerDefaults() {
-        register("applyImpulse", (context, params) -> {
-            Player player = resolvePlayerActor(context);
-            if (player == null) return;
+        register("applyImpulse", (CombatContext context, ActionParams params) -> {
+            if (!(resolveActorSubject(context) instanceof LivingEntity actor)) {
+                return;
+            }
 
-            boolean triggerOnMovement = params.has("triggerOnMovement") && params.get("triggerOnMovement").getAsBoolean();
-            if (triggerOnMovement) {
-                if (player.level().isClientSide()) {
+            if (params.getBoolean("triggerOnMovement", false)) {
+                if (actor instanceof Player player && actor.level().isClientSide()) {
                     ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
                     if (bridge != null) {
                         if (bridge.shouldCancelMovementImpulse(player)) {
                             return;
                         }
-                    } else if (player.getDeltaMovement().horizontalDistanceSqr() < 0.0001) {
+                    } else if (actor.getDeltaMovement().horizontalDistanceSqr() < 0.0001) {
                         return;
                     }
-                } else if (player.getDeltaMovement().horizontalDistanceSqr() < 0.0001) {
+                } else if (actor.getDeltaMovement().horizontalDistanceSqr() < 0.0001) {
                     return;
                 }
             }
 
-            float ix = 0, iy = 0, iz = 0;
-            if (params.has("xyz")) {
-                JsonArray arr = params.getAsJsonArray("xyz");
-                if (arr.size() >= 3) {
-                    ix = arr.get(0).getAsFloat();
-                    iy = arr.get(1).getAsFloat();
-                    iz = arr.get(2).getAsFloat();
-                }
-            }
+            Vec3 xyz = params.getVec3("xyz");
+            float ix = xyz != null ? (float) xyz.x : 0.0f;
+            float iy = xyz != null ? (float) xyz.y : 0.0f;
+            float iz = xyz != null ? (float) xyz.z : 0.0f;
 
-            boolean followCursor = params.has("followCursorDirection") && params.get("followCursorDirection").getAsBoolean();
-            boolean canPassThroughTargets = params.has("canPassThroughTargets") && params.get("canPassThroughTargets").getAsBoolean();
+            boolean followCursor = params.getBoolean("followCursorDirection", false);
+            boolean canPassThroughTargets = params.getBoolean("canPassThroughTargets", false);
 
             Vec3 dashVec;
             if (followCursor) {
-                Vec3 look = player.getLookAngle();
-                if (!player.onGround() || player.isInWater()) {
-                    dashVec = look.scale(Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz)));
+                Vec3 look = actor.getLookAngle();
+                double scale = Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz));
+                if (!actor.onGround() || actor.isInWater()) {
+                    dashVec = look.scale(scale);
                 } else {
-                    dashVec = new Vec3(look.x, 0.0, look.z).normalize().scale(Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz)));
+                    dashVec = new Vec3(look.x, 0.0, look.z).normalize().scale(scale);
                 }
             } else {
-                float yawRad = -player.getYRot() * ((float) Math.PI / 180F);
+                float yawRad = -actor.getYRot() * ((float) Math.PI / 180F);
                 dashVec = new Vec3(ix, iy, iz).yRot(yawRad);
             }
 
             if (dashVec.lengthSqr() > 0.0001) {
-                if (player instanceof ServerPlayer sp) {
+                if (actor instanceof ServerPlayer sp) {
                     sp.setDeltaMovement(sp.getDeltaMovement().add(dashVec));
                     sp.hurtMarked = true;
                     sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
-                } else if (player.level().isClientSide()) {
+                } else if (actor.level().isClientSide() && actor instanceof Player player) {
                     ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
                     if (bridge != null) {
                         bridge.applyClientImpulseEffects(player, player.getDeltaMovement().add(dashVec), canPassThroughTargets);
                     }
+                } else if (!actor.level().isClientSide()) {
+                    actor.setDeltaMovement(actor.getDeltaMovement().add(dashVec));
+                    actor.hasImpulse = true;
+                    actor.hurtMarked = true;
                 }
             }
         });
 
-        register("applySuspendedGravity", (context, params) -> {
-            if (params.has("ticks")) {
-                int ticks = params.get("ticks").getAsInt();
-                if (context.hasExplicitSubject() && !params.has("target")) {
-                    if (context.subject() instanceof LivingEntity living) {
-                        OnHitEffectManager.applySuspendedGravity(living, ticks);
-                    }
-                    return;
+        register("applySuspendedGravity", (CombatContext context, ActionParams params) -> {
+            if (!params.has("ticks")) {
+                return;
+            }
+            int ticks = params.getInt("ticks", 0);
+            if (context.hasExplicitSubject() && !params.has("target")) {
+                if (context.subject() instanceof LivingEntity living) {
+                    OnHitEffectManager.applySuspendedGravity(living, ticks);
                 }
+                return;
+            }
 
-                String targetType = params.has("target") ? params.get("target").getAsString().toUpperCase() : "BOTH";
-
-                if (targetType.equals("PLAYER") || targetType.equals("BOTH")) {
-                    if (context.player() != null) {
-                        OnHitEffectManager.applySuspendedGravity(context.player(), ticks);
-                    }
-                }
-                if (targetType.equals("TARGET") || targetType.equals("BOTH")) {
-                    if (context.target() instanceof LivingEntity living) {
-                        OnHitEffectManager.applySuspendedGravity(living, ticks);
-                    }
-                }
+            String targetType = params.getString("target", "BOTH").toUpperCase();
+            if ((targetType.equals("PLAYER") || targetType.equals("BOTH")) && context.player() != null) {
+                OnHitEffectManager.applySuspendedGravity(context.player(), ticks);
+            }
+            if ((targetType.equals("TARGET") || targetType.equals("BOTH")) && context.target() instanceof LivingEntity living) {
+                OnHitEffectManager.applySuspendedGravity(living, ticks);
             }
         });
 
-        register("applyCollisionModifier", (context, params) -> {
+        register("applyCollisionModifier", (CombatContext context, ActionParams params) -> {
             Player player = resolvePlayerActor(context);
             if (player == null) return;
 
-            String typeStr = params.has("type") ? params.get("type").getAsString().toUpperCase() : "DEFAULT";
-            int ticks = params.has("duration") ? params.get("duration").getAsInt() : -1;
+            String typeStr = params.getString("type", "DEFAULT").toUpperCase();
+            int ticks = params.getInt("duration", -1);
 
             try {
                 OnHitEffectManager.CollisionModifierType modifier = OnHitEffectManager.CollisionModifierType.valueOf(typeStr);
@@ -260,9 +279,9 @@ public class ActionExecutor {
             }
         });
 
-        register("applyFlinch", (context, params) -> {
+        register("applyFlinch", (CombatContext context, ActionParams params) -> {
             if (resolveTargetSubject(context) instanceof LivingEntity living) {
-                int duration = params.has("duration") ? params.get("duration").getAsInt() : 20;
+                int duration = params.getInt("duration", 20);
                 living.addEffect(new MobEffectInstance(ModMobEffects.FLINCH, duration, 0, false, false));
                 living.stopUsingItem();
 
@@ -273,28 +292,30 @@ public class ActionExecutor {
             }
         });
 
-        register("applyEnvelopment", (context, params) -> {
+        ParamsActionCallback envelopmentHandler = (CombatContext context, ActionParams params) -> {
             Player player = resolvePlayerActor(context);
             if (player == null) {
                 return;
             }
             if (player instanceof ServerPlayer sp) {
-                PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerClientScriptAction("applyEnvelopment", params.toString()));
+                PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerClientScriptAction("applyEnvelopment", params.toJsonString()));
             } else if (player.level().isClientSide()) {
                 ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
                 if (bridge != null) {
-                    bridge.triggerEnvelopment(player, params);
+                    bridge.triggerEnvelopment(player, params.toJsonObject());
                 }
             }
-        });
+        };
+        register("applyEnvelopment", envelopmentHandler);
+        register("applyWeaponVfx", envelopmentHandler);
 
-        register("playSound", (context, params) -> {
+        register("playSound", (CombatContext context, ActionParams params) -> {
             Entity anchor = resolveAnchorEntity(context, params);
-            if (anchor == null || !params.has("sound")) return;
+            String soundStr = params.getString("sound", null);
+            if (anchor == null || soundStr == null) return;
 
-            String soundStr = params.get("sound").getAsString();
-            float pitch = params.has("pitch") ? params.get("pitch").getAsFloat() : 1.0f;
-            float volume = params.has("volume") ? params.get("volume").getAsFloat() : 1.0f;
+            float pitch = params.getFloat("pitch", 1.0f);
+            float volume = params.getFloat("volume", 1.0f);
             ActionAudience audience = resolveAudience(params);
 
             if (audience == ActionAudience.SELF) {
@@ -303,7 +324,7 @@ public class ActionExecutor {
                 } else {
                     ServerPlayer self = resolveSelfRecipient(context, anchor);
                     if (self != null) {
-                        JsonObject clientParams = buildClientForwardParams(anchor, params);
+                        JsonObject clientParams = buildClientForwardParams(anchor, params.toJsonObject());
                         PacketDistributor.sendToPlayer(self, new S2C_PacketTriggerClientScriptAction("playSound", clientParams.toString()));
                     }
                 }
@@ -312,15 +333,14 @@ public class ActionExecutor {
             }
         });
 
-        register("igniteTarget", (context, params) -> {
+        register("igniteTarget", (CombatContext context, ActionParams params) -> {
             Entity target = resolveTargetSubject(context);
             if (target != null) {
-                int seconds = params.has("duration") ? params.get("duration").getAsInt() : 3;
-                target.igniteForSeconds(seconds);
+                target.igniteForSeconds(params.getInt("duration", 3));
             }
         });
 
-        register("knockback", (context, params) -> {
+        register("knockback", (CombatContext context, ActionParams params) -> {
             Entity target = resolveTargetSubject(context);
             if (!(target instanceof LivingEntity livingTarget)) return;
 
@@ -331,40 +351,29 @@ public class ActionExecutor {
             double localY = 0.0;
             double localZ = 0.0;
 
-            if (params.has("strength")) {
-                JsonElement elem = params.get("strength");
-                if (elem.isJsonArray()) {
-                    JsonArray arr = elem.getAsJsonArray();
-                    if (arr.size() >= 1) localX = arr.get(0).getAsDouble();
-                    if (arr.size() >= 2) localY = arr.get(1).getAsDouble();
-                    if (arr.size() >= 3) localZ = arr.get(2).getAsDouble();
-                } else if (elem.isJsonPrimitive()) {
-                    double s = elem.getAsDouble();
-                    localZ = s;
-                    localY = 0.1;
-                }
+            Object strengthRaw = params.getRaw("strength");
+            if (strengthRaw instanceof List<?> || strengthRaw instanceof JsonArray) {
+                double[] vec = readVectorTuple(params, "strength", 0.0, 0.0, 0.0);
+                localX = vec[0];
+                localY = vec[1];
+                localZ = vec[2];
+            } else if (strengthRaw instanceof Number n) {
+                localZ = n.doubleValue();
+                localY = 0.1;
             } else if (params.has("vector")) {
-                JsonElement elem = params.get("vector");
-                if (elem.isJsonArray()) {
-                    JsonArray arr = elem.getAsJsonArray();
-                    if (arr.size() >= 1) localX = arr.get(0).getAsDouble();
-                    if (arr.size() >= 2) localY = arr.get(1).getAsDouble();
-                    if (arr.size() >= 3) localZ = arr.get(2).getAsDouble();
-                }
+                double[] vec = readVectorTuple(params, "vector", 0.0, 0.0, 0.0);
+                localX = vec[0];
+                localY = vec[1];
+                localZ = vec[2];
             }
 
-            // Defaults to false unless explicitly specified as true
-            boolean ignoreResistance = params.has("ignoreResistance") && params.get("ignoreResistance").getAsBoolean();
-
+            boolean ignoreResistance = params.getBoolean("ignoreResistance", false);
             double resistance = ignoreResistance ? 1.0 : Math.max(0.0, 1.0 - livingTarget.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 
             float yawRad = attacker.getYRot() * ((float) Math.PI / 180F);
             double sin = Math.sin(yawRad);
             double cos = Math.cos(yawRad);
 
-            // Local coordinates rotated by player's yaw:
-            // +Z is forward (away from attacker), -Z is backward (towards attacker)
-            // +X is right, -X is left
             double worldX = (-localZ * sin - localX * cos) * resistance;
             double worldY = localY * (ignoreResistance ? 1.0 : (livingTarget.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 1.0 ? 0.0 : 1.0));
             double worldZ = (localZ * cos - localX * sin) * resistance;
@@ -383,42 +392,54 @@ public class ActionExecutor {
             }
         });
 
-        ContextActionCallback healAction = (context, params) -> {
+        ParamsActionCallback healAction = (CombatContext context, ActionParams params) -> {
             if (resolveActorSubject(context) instanceof LivingEntity living) {
-                float amount = params.has("amount") ? params.get("amount").getAsFloat() : 2.0f;
-                living.heal(amount);
+                living.heal(params.getFloat("amount", 2.0f));
             }
         };
         register("heal", healAction);
         register("healPlayer", healAction);
 
-        register("restoreEnergy", (context, params) -> {
+        register("modifyDamage", (CombatContext context, ActionParams params) ->
+                DamageModificationHelper.applyModifyDamageParams(params));
+
+        register("dealDamage", (CombatContext context, ActionParams params) -> {
+            if (!(context.level() instanceof ServerLevel serverLevel)) {
+                return;
+            }
+            if (resolveTargetSubject(context) instanceof LivingEntity livingTarget) {
+                DamageModificationHelper.executeDealDamage(serverLevel, resolvePlayerActor(context), livingTarget, params);
+            }
+        });
+
+        register("restoreEnergy", (CombatContext context, ActionParams params) -> {
             Player player = resolvePlayerActor(context);
             if (player == null || player.level().isClientSide()) return;
 
-            float amount = params.has("amount") ? params.get("amount").getAsFloat() : 1.0f;
+            float amount = params.getFloat("amount", 1.0f);
             if (amount > 0.0f) {
                 EnergyHelper.restoreAdditionalEnergy(player, amount);
             }
         });
 
-        register("consumeEnergy", (context, params) -> {
+        register("consumeEnergy", (CombatContext context, ActionParams params) -> {
             Player player = resolvePlayerActor(context);
             if (player == null || player.level().isClientSide()) return;
 
-            boolean ignoreCreative = params.has("ignoreCreative") && params.get("ignoreCreative").getAsBoolean();
+            boolean ignoreCreative = params.getBoolean("ignoreCreative", false);
             if (!ignoreCreative && player.isCreative()) return;
 
-            float amount = params.has("amount") ? params.get("amount").getAsFloat() : 1.0f;
+            float amount = params.getFloat("amount", 1.0f);
             if (amount > 0.0f) {
                 EnergyHelper.consumeAdditionalEnergy(player, amount);
             }
         });
 
-        register("applyEffect", (context, params) -> {
-            if (!params.has("effect")) return;
+        register("applyEffect", (CombatContext context, ActionParams params) -> {
+            String effectStr = params.getString("effect", null);
+            if (effectStr == null) return;
 
-            ResourceLocation effectLoc = ResourceLocation.parse(params.get("effect").getAsString());
+            ResourceLocation effectLoc = ResourceLocation.parse(effectStr);
             Holder<MobEffect> effectHolder = BuiltInRegistries.MOB_EFFECT.getHolder(effectLoc).orElse(null);
             if (effectHolder == null) return;
 
@@ -429,8 +450,7 @@ public class ActionExecutor {
                 return;
             }
 
-            String targetType = params.has("target") ? params.get("target").getAsString().toUpperCase() : "TARGET";
-
+            String targetType = params.getString("target", "TARGET").toUpperCase();
             if ((targetType.equals("TARGET") || targetType.equals("BOTH")) && context.target() instanceof LivingEntity living) {
                 living.addEffect(createEffectInstance(effectHolder, params));
             }
@@ -439,21 +459,22 @@ public class ActionExecutor {
             }
         });
 
-        register("spawnParticle", (context, params) -> {
-            if (context.level() == null || !params.has("particle")) return;
+        register("spawnParticle", (CombatContext context, ActionParams params) -> {
+            String particleStr = params.getString("particle", null);
+            if (context.level() == null || particleStr == null) return;
 
-            ResourceLocation particleLoc = ResourceLocation.parse(params.get("particle").getAsString());
+            ResourceLocation particleLoc = ResourceLocation.parse(particleStr);
             var particleType = BuiltInRegistries.PARTICLE_TYPE.get(particleLoc);
             if (particleType instanceof ParticleOptions options) {
                 Entity targetSubject = resolveTargetSubject(context);
                 Entity anchor = targetSubject != null ? targetSubject : context.player();
-                Vec3 explicitPos = parseVector3Param(params, "position");
+                Vec3 explicitPos = params.getVec3("position");
                 if (anchor != null || explicitPos != null) {
                     double x = explicitPos != null ? explicitPos.x : anchor.getX();
                     double y = explicitPos != null ? explicitPos.y : anchor.getY() + anchor.getBbHeight() / 2.0;
                     double z = explicitPos != null ? explicitPos.z : anchor.getZ();
-                    int count = params.has("count") ? params.get("count").getAsInt() : 5;
-                    double speed = params.has("speed") ? params.get("speed").getAsDouble() : 0.1;
+                    int count = params.getInt("count", 5);
+                    double speed = params.getDouble("speed", 0.1);
 
                     emitParticle(context.level(), context, anchor, resolveAudience(params),
                             options, x, y, z, count, 0.2, 0.2, 0.2, speed, false);
@@ -461,18 +482,18 @@ public class ActionExecutor {
             }
         });
 
-        register("replaceCrosshair", (context, params) -> {
+        register("replaceCrosshair", (CombatContext context, ActionParams params) -> {
             Player player = resolvePlayerActor(context);
             if (player == null) return;
 
-            String texture = params.has("texture") ? params.get("texture").getAsString() : null;
-            String track = params.has("track") ? params.get("track").getAsString() : null;
+            String texture = params.getString("texture", null);
+            String track = params.getString("track", null);
             if (texture == null) {
                 return;
             }
 
             if (player instanceof ServerPlayer sp) {
-                PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerClientScriptAction("replaceCrosshair", params.toString()));
+                PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerClientScriptAction("replaceCrosshair", params.toJsonString()));
             } else if (player.level().isClientSide()) {
                 ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
                 if (bridge != null) {
@@ -481,72 +502,70 @@ public class ActionExecutor {
             }
         });
 
-        register("triggerAutoAttack", (context, params) -> {
-            executeCustomAttackOrTrigger(context, params, false);
-        });
+        register("triggerAutoAttack", (CombatContext context, ActionParams params) ->
+                executeCustomAttackOrTrigger(context, params, false));
 
-        register("performAttack", (context, params) -> {
-            executeCustomAttackOrTrigger(context, params, true);
-        });
+        register("performAttack", (CombatContext context, ActionParams params) ->
+                executeCustomAttackOrTrigger(context, params, true));
 
-        register("applyAttributeModifier", (context, params) -> {
-            Player player = resolvePlayerActor(context);
-            if (player == null || !params.has("attribute") || !params.has("amount")) return;
+        register("applyAttributeModifier", (CombatContext context, ActionParams params) -> {
+            if (!(resolveActorSubject(context) instanceof LivingEntity actor)) {
+                return;
+            }
+            String attrStr = params.getString("attribute", null);
+            if (attrStr == null || !params.has("amount")) return;
 
-            ResourceLocation attrId = ResourceLocation.parse(params.get("attribute").getAsString());
-            double amount = params.get("amount").getAsDouble();
+            ResourceLocation attrId = ResourceLocation.parse(attrStr);
+            double amount = params.getDouble("amount", 0.0);
 
             AttributeModifier.Operation operation = AttributeModifier.Operation.ADD_VALUE;
-            if (params.has("operation")) {
-                JsonElement opElem = params.get("operation");
-                if (opElem.isJsonPrimitive() && opElem.getAsJsonPrimitive().isNumber()) {
-                    int opInt = opElem.getAsInt();
-                    if (opInt == 1) operation = AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
-                    else if (opInt == 2) operation = AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
-                    else operation = AttributeModifier.Operation.ADD_VALUE;
-                } else {
-                    operation = ItemScriptableObject.ScriptAttributeModifier.parseOperation(opElem.getAsString());
-                }
+            Object opRaw = params.getRaw("operation");
+            if (opRaw instanceof Number n) {
+                int opInt = n.intValue();
+                if (opInt == 1) operation = AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+                else if (opInt == 2) operation = AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+            } else if (opRaw != null) {
+                operation = ItemScriptableObject.ScriptAttributeModifier.parseOperation(String.valueOf(opRaw));
             }
 
-            int charges = params.has("charges") ? params.get("charges").getAsInt() : 0;
-            int duration = params.has("duration") ? params.get("duration").getAsInt() : 0;
+            int charges = params.getInt("charges", 0);
+            int duration = params.getInt("duration", 0);
 
             ResourceLocation customId = null;
-            if (params.has("id")) {
-                String idStr = params.get("id").getAsString();
-                customId = idStr.contains(":") ? ResourceLocation.parse(idStr) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idStr);
+            String idStr = params.getString("id", null);
+            if (idStr != null) {
+                customId = idStr.contains(":")
+                        ? ResourceLocation.parse(idStr)
+                        : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idStr);
             }
 
-            TemporaryAttributeManager.applyModifier(player, attrId, amount, operation, charges, duration, customId);
+            TemporaryAttributeManager.applyModifier(actor, attrId, amount, operation, charges, duration, customId);
         });
 
-        register("spawnParticleShape", (context, params) -> {
-            if (context.level() == null || !params.has("particle")) return;
+        register("spawnParticleShape", (CombatContext context, ActionParams params) -> {
+            String particleStr = params.getString("particle", null);
+            if (context.level() == null || particleStr == null) return;
 
-            ResourceLocation particleLoc = ResourceLocation.parse(params.get("particle").getAsString());
+            ResourceLocation particleLoc = ResourceLocation.parse(particleStr);
             var particleType = BuiltInRegistries.PARTICLE_TYPE.get(particleLoc);
             if (!(particleType instanceof ParticleOptions options)) return;
 
             Entity anchor = resolveActorSubject(context);
             if (anchor == null) return;
 
-            String shape = params.has("shape") ? params.get("shape").getAsString().toLowerCase() : "line";
-            int count = params.has("density") ? params.get("density").getAsInt() : (params.has("count") ? params.get("count").getAsInt() : 16);
-            double length = params.has("length") ? params.get("length").getAsDouble() : 8.0;
-            double radius = params.has("radius") ? params.get("radius").getAsDouble() : 3.0;
-            double speed = params.has("speed") ? params.get("speed").getAsDouble() : 0.0;
-            double arcAngle = params.has("arcAngle") ? params.get("arcAngle").getAsDouble() : 120.0;
+            String shape = params.getString("shape", "line").toLowerCase();
+            int count = params.has("density") ? params.getInt("density", 16) : params.getInt("count", 16);
+            double length = params.getDouble("length", 8.0);
+            double radius = params.getDouble("radius", 3.0);
+            double speed = params.getDouble("speed", 0.0);
+            double arcAngle = params.getDouble("arcAngle", 120.0);
 
-            double ox = 0, oy = 0.1, oz = 0;
-            if (params.has("offset") && params.get("offset").isJsonArray()) {
-                JsonArray off = params.getAsJsonArray("offset");
-                if (off.size() >= 1) ox = off.get(0).getAsDouble();
-                if (off.size() >= 2) oy = off.get(1).getAsDouble();
-                if (off.size() >= 3) oz = off.get(2).getAsDouble();
-            }
+            double[] offset = readVectorTuple(params, "offset", 0.0, 0.1, 0.0);
+            double ox = offset[0];
+            double oy = offset[1];
+            double oz = offset[2];
 
-            float yaw = params.has("yaw") ? params.get("yaw").getAsFloat() : anchor.getYRot();
+            float yaw = params.getFloat("yaw", anchor.getYRot());
             float yawRad = (float) Math.toRadians(-yaw);
 
             Vec3 localOffset = new Vec3(ox, oy, oz).yRot(yawRad);
@@ -554,13 +573,12 @@ public class ActionExecutor {
             double originY = anchor.getY() + localOffset.y;
             double originZ = anchor.getZ() + localOffset.z;
 
-            boolean snapToGround = params.has("snapToGround") ? params.get("snapToGround").getAsBoolean() : true;
+            boolean snapToGround = params.getBoolean("snapToGround", true);
             if (snapToGround) {
                 originY = findGroundY(context.level(), originX, originY, originZ) + oy;
             }
 
             List<Vec3> points = new ArrayList<>();
-
             switch (shape) {
                 case "line" -> {
                     Vec3 dir = new Vec3(Math.sin(yawRad), 0, Math.cos(yawRad)).normalize();
@@ -583,10 +601,9 @@ public class ActionExecutor {
                 }
                 case "arc" -> {
                     double halfArc = Math.toRadians(arcAngle / 2.0);
-                    double centerAngle = yawRad;
                     for (int i = 0; i <= count; i++) {
                         double fraction = (double) i / Math.max(1, count);
-                        double angle = centerAngle - halfArc + (fraction * 2.0 * halfArc);
+                        double angle = yawRad - halfArc + (fraction * 2.0 * halfArc);
                         double px = originX + radius * Math.sin(angle);
                         double pz = originZ + radius * Math.cos(angle);
                         double py = snapToGround ? findGroundY(context.level(), px, originY, pz) + oy : originY;
@@ -612,41 +629,29 @@ public class ActionExecutor {
             }
         });
 
-        register("spawnSingleParticle", (context, params) -> {
-            if (context.level() == null || !params.has("particle")) return;
+        register("spawnSingleParticle", (CombatContext context, ActionParams params) -> {
+            String particleStr = params.getString("particle", null);
+            if (context.level() == null || particleStr == null) return;
 
-            ResourceLocation particleLoc = ResourceLocation.parse(params.get("particle").getAsString());
+            ResourceLocation particleLoc = ResourceLocation.parse(particleStr);
             var particleType = BuiltInRegistries.PARTICLE_TYPE.get(particleLoc);
             if (!(particleType instanceof ParticleOptions options)) return;
 
             Entity anchor = resolveActorSubject(context);
-            Vec3 explicitPos = parseVector3Param(params, "position");
+            Vec3 explicitPos = params.getVec3("position");
             if (anchor == null && explicitPos == null) return;
 
-            double ox = 0, oy = explicitPos != null ? 0.0 : 0.5, oz = 0;
-            if (params.has("offset") && params.get("offset").isJsonArray()) {
-                JsonArray off = params.getAsJsonArray("offset");
-                if (off.size() >= 1) ox = off.get(0).getAsDouble();
-                if (off.size() >= 2) oy = off.get(1).getAsDouble();
-                if (off.size() >= 3) oz = off.get(2).getAsDouble();
-            }
+            double[] offset = readVectorTuple(params, "offset", 0.0, explicitPos != null ? 0.0 : 0.5, 0.0);
+            double[] velocity = readVectorTuple(params, "velocity", 0.0, 0.0, 0.0);
 
-            double vx = 0, vy = 0, vz = 0;
-            if (params.has("velocity") && params.get("velocity").isJsonArray()) {
-                JsonArray vel = params.getAsJsonArray("velocity");
-                if (vel.size() >= 1) vx = vel.get(0).getAsDouble();
-                if (vel.size() >= 2) vy = vel.get(1).getAsDouble();
-                if (vel.size() >= 3) vz = vel.get(2).getAsDouble();
-            }
+            double speed = params.getDouble("speed", 0.0);
+            int count = params.getInt("count", 1);
 
-            double speed = params.has("speed") ? params.get("speed").getAsDouble() : 0.0;
-            int count = params.has("count") ? params.get("count").getAsInt() : 1;
-
-            float yaw = params.has("yaw") ? params.get("yaw").getAsFloat() : (anchor != null ? anchor.getYRot() : 0.0f);
+            float yaw = params.getFloat("yaw", anchor != null ? anchor.getYRot() : 0.0f);
             float yawRad = (float) Math.toRadians(-yaw);
 
-            Vec3 localOffset = new Vec3(ox, oy, oz).yRot(yawRad);
-            Vec3 localVel = new Vec3(vx, vy, vz).yRot(yawRad);
+            Vec3 localOffset = new Vec3(offset[0], offset[1], offset[2]).yRot(yawRad);
+            Vec3 localVel = new Vec3(velocity[0], velocity[1], velocity[2]).yRot(yawRad);
 
             double baseX = explicitPos != null ? explicitPos.x : anchor.getX();
             double baseY = explicitPos != null ? explicitPos.y : anchor.getY();
@@ -656,29 +661,30 @@ public class ActionExecutor {
             double py = baseY + localOffset.y;
             double pz = baseZ + localOffset.z;
 
-            if (params.has("snapToGround") && params.get("snapToGround").getAsBoolean()) {
-                py = findGroundY(context.level(), px, py, pz) + oy;
+            if (params.getBoolean("snapToGround", false)) {
+                py = findGroundY(context.level(), px, py, pz) + offset[1];
             }
 
             emitParticle(context.level(), context, anchor, resolveAudience(params),
                     options, px, py, pz, count, localVel.x, localVel.y, localVel.z, speed, true);
         });
 
-        register("spawnVfxEntity", (context, params) -> {
+        ParamsActionCallback worldVfxHandler = (CombatContext context, ActionParams params) -> {
             Entity anchor = resolveAnchorEntity(context, params);
             if (anchor == null || anchor.level() == null) return;
 
             ActionAudience audience = resolveAudience(params);
+            JsonObject rawParams = VfxDefinitionHelper.resolveWorldVfxParams(params.toJsonObject());
             if (audience == ActionAudience.SELF) {
                 if (anchor.level().isClientSide()) {
                     ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
                     if (bridge != null) {
-                        bridge.spawnClientVfxEntity(anchor, params);
+                        bridge.spawnClientVfxEntity(anchor, rawParams);
                     }
                 } else {
                     ServerPlayer self = resolveSelfRecipient(context, anchor);
                     if (self != null) {
-                        JsonObject clientParams = buildClientForwardParams(anchor, params);
+                        JsonObject clientParams = buildClientForwardParams(anchor, rawParams);
                         PacketDistributor.sendToPlayer(self, new S2C_PacketTriggerClientScriptAction("spawnVfxEntity", clientParams.toString()));
                     }
                 }
@@ -686,21 +692,23 @@ public class ActionExecutor {
             }
 
             if (anchor.level().isClientSide()) return;
-            DummyVfxEntity vfx = createVfxEntity(anchor, params);
+            DummyVfxEntity vfx = createVfxEntity(anchor, rawParams);
             if (vfx != null) {
                 anchor.level().addFreshEntity(vfx);
             }
-        });
+        };
+        register("spawnVfxEntity", worldVfxHandler);
+        register("spawnWorldVfx", worldVfxHandler);
 
-        register("playAnimation", (context, params) -> {
+        register("playAnimation", (CombatContext context, ActionParams params) -> {
             Player player = resolvePlayerActor(context);
             if (player == null) return;
 
-            String anim = params.has("animation") ? params.get("animation").getAsString() : (params.has("name") ? params.get("name").getAsString() : null);
+            String anim = params.getFirstString(null, "animation", "name");
             if (anim == null || anim.isBlank()) return;
 
-            float speed = params.has("speed") ? params.get("speed").getAsFloat() : 1.0f;
-            boolean mirror = params.has("mirror") && params.get("mirror").getAsBoolean();
+            float speed = params.getFloat("speed", 1.0f);
+            boolean mirror = params.getBoolean("mirror", false);
             ActionAudience audience = resolveAudience(params);
 
             if (player instanceof ServerPlayer sp) {
@@ -713,20 +721,21 @@ public class ActionExecutor {
             }
         });
 
-        register("attachPlayerVfx", (context, params) -> {
+        ParamsActionCallback attachEntityVfxHandler = (CombatContext context, ActionParams params) -> {
             Entity anchor = resolveAnchorEntity(context, params);
             if (anchor == null || anchor.level() == null) return;
 
+            JsonObject rawParams = VfxDefinitionHelper.resolvePlayerVfxParams(params.toJsonObject());
             if (anchor.level().isClientSide()) {
                 ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
                 if (bridge != null) {
-                    bridge.attachPlayerVfx(anchor, params);
+                    bridge.attachPlayerVfx(anchor, rawParams);
                 }
                 return;
             }
 
             ActionAudience audience = resolveAudience(params);
-            JsonObject clientParams = buildClientForwardParams(anchor, params);
+            JsonObject clientParams = buildClientForwardParams(anchor, rawParams);
             S2C_PacketTriggerClientScriptAction packet = new S2C_PacketTriggerClientScriptAction(
                     "attachPlayerVfx", clientParams.toString()
             );
@@ -738,31 +747,35 @@ public class ActionExecutor {
             } else {
                 PacketDistributor.sendToPlayersTrackingEntityAndSelf(anchor, packet);
             }
-        });
+        };
+        register("attachPlayerVfx", attachEntityVfxHandler);
+        register("attachEntityVfx", attachEntityVfxHandler);
 
-        register("redirectFightstyle", (context, params) -> {
+        register("redirectFightstyle", (CombatContext context, ActionParams params) -> {
             Player player = resolvePlayerActor(context);
-            if (player == null || !params.has("style")) return;
+            String styleStr = params.getFirstString(null, "style", "fightstyle");
+            if (player == null || styleStr == null) return;
 
-            String styleStr = params.get("style").getAsString();
-            ResourceLocation styleId = styleStr.contains(":") ? ResourceLocation.parse(styleStr) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, styleStr);
+            ResourceLocation styleId = styleStr.contains(":")
+                    ? ResourceLocation.parse(styleStr)
+                    : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, styleStr);
 
             FightStyleManager.setRedirectedStyle(player, styleId);
         });
 
-        register("resetFightstyle", (context, params) -> {
+        register("resetFightstyle", (CombatContext context, ActionParams params) -> {
             Player player = resolvePlayerActor(context);
             if (player != null) {
                 FightStyleManager.clearRedirectedStyle(player);
             }
         });
 
-        register("cameraShake", (context, params) -> {
+        register("cameraShake", (CombatContext context, ActionParams params) -> {
             Entity anchor = resolveActorSubject(context);
             if (anchor == null || anchor.level() == null) return;
 
-            int duration = params.has("duration") ? Math.max(1, params.get("duration").getAsInt()) : 10;
-            float intensity = params.has("intensity") ? params.get("intensity").getAsFloat() : 1.0f;
+            int duration = Math.max(1, params.getInt("duration", 10));
+            float intensity = params.getFloat("intensity", 1.0f);
             ActionAudience audience = params.has("audience") ? resolveAudience(params) : ActionAudience.SELF;
 
             if (anchor.level().isClientSide()) {
@@ -783,6 +796,29 @@ public class ActionExecutor {
                 PacketDistributor.sendToPlayersTrackingEntityAndSelf(anchor, packet);
             }
         });
+    }
+
+    private static double[] readVectorTuple(
+            ActionParams params,
+            String key,
+            double defX,
+            double defY,
+            double defZ
+    ) {
+        Object raw = params.getRaw(key);
+        if (raw instanceof List<?> list) {
+            double x = !list.isEmpty() ? ScriptExecutionContext.toDouble(list.get(0)) : defX;
+            double y = list.size() >= 2 ? ScriptExecutionContext.toDouble(list.get(1)) : defY;
+            double z = list.size() >= 3 ? ScriptExecutionContext.toDouble(list.get(2)) : defZ;
+            return new double[]{x, y, z};
+        }
+        if (raw instanceof JsonArray arr) {
+            double x = !arr.isEmpty() ? arr.get(0).getAsDouble() : defX;
+            double y = arr.size() >= 2 ? arr.get(1).getAsDouble() : defY;
+            double z = arr.size() >= 3 ? arr.get(2).getAsDouble() : defZ;
+            return new double[]{x, y, z};
+        }
+        return new double[]{defX, defY, defZ};
     }
 
     @Nullable
@@ -807,9 +843,11 @@ public class ActionExecutor {
      */
     @Nullable
     public static DummyVfxEntity createVfxEntity(Entity anchor, JsonObject params) {
-        if (anchor == null || anchor.level() == null || params == null) {
+        JsonObject resolved = VfxDefinitionHelper.resolveWorldVfxParams(params);
+        if (anchor == null || anchor.level() == null || resolved == null) {
             return null;
         }
+        params = resolved;
 
         String model = params.has("model") ? params.get("model").getAsString() : "";
         String animation = params.has("animation") ? params.get("animation").getAsString() : "";
@@ -819,7 +857,7 @@ public class ActionExecutor {
         double ox = 0, oy = 0, oz = 0;
         if (params.has("offset") && params.get("offset").isJsonArray()) {
             JsonArray off = params.getAsJsonArray("offset");
-            if (off.size() >= 1) ox = off.get(0).getAsDouble();
+            if (!off.isEmpty()) ox = off.get(0).getAsDouble();
             if (off.size() >= 2) oy = off.get(1).getAsDouble();
             if (off.size() >= 3) oz = off.get(2).getAsDouble();
         }
@@ -870,19 +908,19 @@ public class ActionExecutor {
         return vfx;
     }
 
-    private static ActionAudience resolveAudience(JsonObject params) {
+    private static ActionAudience resolveAudience(ActionParams params) {
         if (params == null || !params.has("audience")) {
             return ActionAudience.ALL;
         }
-        return ActionAudience.fromString(params.get("audience").getAsString());
+        return ActionAudience.fromString(params.getString("audience", ActionAudience.ALL.id()));
     }
 
-    private static MobEffectInstance createEffectInstance(Holder<MobEffect> effectHolder, JsonObject params) {
-        int duration = params.has("duration") ? params.get("duration").getAsInt() : 60;
-        int amplifier = params.has("amplifier") ? params.get("amplifier").getAsInt() : 0;
-        boolean ambient = params.has("ambient") && params.get("ambient").getAsBoolean();
-        boolean visible = !params.has("visible") || params.get("visible").getAsBoolean();
-        boolean showIcon = params.has("showIcon") ? params.get("showIcon").getAsBoolean() : visible;
+    private static MobEffectInstance createEffectInstance(Holder<MobEffect> effectHolder, ActionParams params) {
+        int duration = params.getInt("duration", 60);
+        int amplifier = params.getInt("amplifier", 0);
+        boolean ambient = params.getBoolean("ambient", false);
+        boolean visible = params.getBoolean("visible", true);
+        boolean showIcon = params.has("showIcon") ? params.getBoolean("showIcon", visible) : visible;
         return new MobEffectInstance(effectHolder, duration, amplifier, ambient, visible, showIcon);
     }
 
@@ -905,9 +943,9 @@ public class ActionExecutor {
     }
 
     @Nullable
-    private static Entity resolveAnchorEntity(CombatContext context, JsonObject params) {
+    private static Entity resolveAnchorEntity(CombatContext context, ActionParams params) {
         if (params != null && params.has("_anchorEntityId") && context.level() != null) {
-            Entity resolved = context.level().getEntity(params.get("_anchorEntityId").getAsInt());
+            Entity resolved = context.level().getEntity(params.getInt("_anchorEntityId", -1));
             if (resolved != null) {
                 return resolved;
             }
@@ -981,15 +1019,15 @@ public class ActionExecutor {
     }
 
     /**
-     * Executes a single registered action with the provided combat context.
+     * Executes a single registered action using direct {@link ActionParams} without requiring JSON allocation.
      *
      * @param context    The combat context.
      * @param actionName The action identifier.
-     * @param params     Parameters for the action.
+     * @param params     Evaluated parameters for the action.
      */
-    public static void executeAction(CombatContext context, String actionName, JsonObject params) {
+    public static void executeAction(CombatContext context, String actionName, ActionParams params) {
         if (actionName == null || params == null || context == null) return;
-        ContextActionCallback callback = REGISTRY.get(actionName);
+        ParamsActionCallback callback = REGISTRY.get(actionName);
         if (callback != null) {
             try {
                 callback.execute(context, params);
@@ -997,6 +1035,18 @@ public class ActionExecutor {
                 HackersAndSlashers.LOGGER.error("Failed to execute action {}: {}", actionName, e.getMessage());
             }
         }
+    }
+
+    /**
+     * Executes a single registered action from a JSON payload (client packets or legacy scripts).
+     *
+     * @param context    The combat context.
+     * @param actionName The action identifier.
+     * @param params     Parameters for the action.
+     */
+    public static void executeAction(CombatContext context, String actionName, JsonObject params) {
+        if (actionName == null || params == null || context == null) return;
+        executeAction(context, actionName, ActionParams.fromJson(params));
     }
 
     /**
@@ -1025,42 +1075,47 @@ public class ActionExecutor {
     }
 
     /**
-     * Resolves the cycle duration/interval in ticks for a charging action.
-     * Checks intervalTicks -> durationTicks -> ticks -> duration -> default 20.
+     * Resolves the cycle duration/interval in ticks for a charging action directly from {@link ActionParams}.
      */
-    public static int resolveActionInterval(JsonObject params) {
+    public static int resolveActionInterval(@Nullable ActionParams params) {
         if (params == null) return 20;
         if (params.has("intervalTicks")) {
-            return Math.max(1, params.get("intervalTicks").getAsInt());
+            return Math.max(1, params.getInt("intervalTicks", 20));
         }
         if (params.has("durationTicks")) {
-            return Math.max(1, params.get("durationTicks").getAsInt());
+            return Math.max(1, params.getInt("durationTicks", 20));
         }
         if (params.has("ticks")) {
-            return Math.max(1, params.get("ticks").getAsInt());
+            return Math.max(1, params.getInt("ticks", 20));
         }
         if (params.has("duration")) {
-            return Math.max(1, params.get("duration").getAsInt());
+            return Math.max(1, params.getInt("duration", 20));
         }
         return 20;
     }
 
-    private static void executeCustomAttackOrTrigger(CombatContext context, JsonObject params, boolean consumeInputOnSuccess) {
+    /**
+     * Resolves the cycle duration/interval in ticks for a legacy JSON charging action.
+     */
+    public static int resolveActionInterval(@Nullable JsonObject params) {
+        if (params == null) return 20;
+        return resolveActionInterval(ActionParams.fromJson(params));
+    }
+
+    private static void executeCustomAttackOrTrigger(CombatContext context, ActionParams params, boolean consumeInputOnSuccess) {
         Player player = resolvePlayerActor(context);
         if (player == null) {
             return;
         }
 
-        int count = params.has("count") ? params.get("count").getAsInt() : 1;
-        boolean isPowerAttack = params.has("power") && params.get("power").getAsBoolean();
-        int comboIndex = params.has("index") ? params.get("index").getAsInt()
-                : (params.has("comboIndex") ? params.get("comboIndex").getAsInt() : -1);
+        int count = params.getInt("count", 1);
+        boolean isPowerAttack = params.getBoolean("power", false);
+        int comboIndex = params.has("index") ? params.getInt("index", -1) : params.getInt("comboIndex", -1);
 
         JsonObject stepObj = null;
         if (params.has("attack") || params.has("step") || params.has("hitType") || params.has("hit_type")) {
-            JsonObject rawStep = params.has("step") && params.get("step").isJsonObject()
-                    ? params.getAsJsonObject("step")
-                    : params;
+            ActionParams nestedStep = params.getObject("step");
+            JsonObject rawStep = nestedStep != null ? nestedStep.toJsonObject() : params.toJsonObject();
             stepObj = rawStep.deepCopy();
             if (consumeInputOnSuccess && !stepObj.has("respectCooldown") && !stepObj.has("respect_cooldown")) {
                 stepObj.addProperty("respectCooldown", true);

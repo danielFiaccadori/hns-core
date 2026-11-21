@@ -1,10 +1,19 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
-import com.google.gson.JsonArray;
+import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
+import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
+import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
+import net.dndats.hackersandslashers.scripting.parser.ScriptStatementParser;
+import net.dndats.hackersandslashers.scripting.parser.ScriptSymbolTable;
+import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -65,7 +74,6 @@ public class WeaponComboStep {
     public Float dashImpulseStrength;
     public Float jumpImpulseStrength;
     public Boolean isRootMotion = null;
-    public Boolean rootMotionFollowCamera = null;
     public static class MovespeedReductionData {
         public float preAttack = 0.0f;
         public float duringAttack = 0.0f;
@@ -97,8 +105,81 @@ public class WeaponComboStep {
     public String tag;
     public Boolean respectCooldown;
     public Map<String, Map<String, JsonObject>> events = new HashMap<>();
-    
+    public transient Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
+
     public WeaponComboStep onPowerAttack;
+
+    /**
+     * Checks whether this combo step carries compiled procedural {@link ScriptEventBlock}s.
+     *
+     * @return {@code true} if at least one compiled event block is present.
+     */
+    public boolean hasEventBlocks() {
+        return this.eventBlocks != null && !this.eventBlocks.isEmpty();
+    }
+
+    /**
+     * Returns the compiled procedural event blocks attached to this combo step.
+     *
+     * @return Map of event trigger names to compiled {@link ScriptEventBlock}s.
+     */
+    public Map<String, ScriptEventBlock> getEventBlocks() {
+        if (this.eventBlocks == null) {
+            this.eventBlocks = new HashMap<>();
+        }
+        return this.eventBlocks;
+    }
+
+    /**
+     * Resolves an effective copy of this combo step inheriting defaults from the referenced
+     * {@link MoveDefinition} ({@code hitType}, {@code weaponVfx}, {@code isRootMotion}, and any missing sound layers)
+     * without mutating either object.
+     *
+     * @param move Resolved move definition (may be {@code null}).
+     * @return A shallow-resolved {@link WeaponComboStep} combining step overrides with move defaults.
+     */
+    public WeaponComboStep withMoveDefaults(MoveDefinition move) {
+        if (move == null) {
+            return this;
+        }
+        WeaponComboStep resolved = new WeaponComboStep();
+        resolved.requiredLevel = this.requiredLevel;
+        resolved.moveId = this.moveId;
+        resolved.moveCritId = this.moveCritId;
+        resolved.hitType = this.hitType != null ? this.hitType : move.hitType;
+        resolved.damageMultiplier = this.damageMultiplier;
+        resolved.knockbackMultiplier = this.knockbackMultiplier;
+        resolved.haste = this.haste;
+        resolved.usedHand = this.usedHand;
+        resolved.weaponVfx = this.weaponVfx != null ? this.weaponVfx : move.weaponVfx;
+        resolved.mobAttackRange = this.mobAttackRange;
+        resolved.chargeAnimation = this.chargeAnimation;
+        resolved.chargeAnimationFp = this.chargeAnimationFp;
+        resolved.dashImpulseStrength = this.dashImpulseStrength;
+        resolved.jumpImpulseStrength = this.jumpImpulseStrength;
+        resolved.isRootMotion = this.isRootMotion != null ? this.isRootMotion : move.isRootMotion;
+        resolved.attackMovespeedReduction = this.attackMovespeedReduction;
+        resolved.autoKickoff = this.autoKickoff;
+        resolved.energyCost = this.energyCost;
+        resolved.tag = this.tag;
+        resolved.respectCooldown = this.respectCooldown;
+        resolved.events = this.events;
+        resolved.eventBlocks = this.eventBlocks;
+        resolved.onPowerAttack = this.onPowerAttack;
+
+        resolved.sounds = new HashMap<>();
+        if (move.sounds != null) {
+            move.sounds.forEach((k, v) -> resolved.sounds.put(k, new ArrayList<>(v)));
+        }
+        if (this.sounds != null) {
+            this.sounds.forEach((k, v) -> {
+                if (v != null && !v.isEmpty()) {
+                    resolved.sounds.put(k, new ArrayList<>(v));
+                }
+            });
+        }
+        return resolved;
+    }
 
     public static WeaponComboStep fromJson(JsonObject obj) {
         WeaponComboStep step = new WeaponComboStep();
@@ -148,6 +229,7 @@ public class WeaponComboStep {
         }
         if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
         if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
+        else if (obj.has("damageMultiplier")) step.damageMultiplier = obj.get("damageMultiplier").getAsFloat();
         if (obj.has("knockback_multiplier")) step.knockbackMultiplier = obj.get("knockback_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
         if (obj.has("weaponVfx")) step.weaponVfx = WeaponTrailOverride.fromJson(obj.get("weaponVfx"));
@@ -185,11 +267,6 @@ public class WeaponComboStep {
         } else if (obj.has("root_motion")) {
             step.isRootMotion = obj.get("root_motion").getAsBoolean();
         }
-        if (obj.has("rootMotionFollowCamera")) {
-            step.rootMotionFollowCamera = obj.get("rootMotionFollowCamera").getAsBoolean();
-        } else if (obj.has("root_motion_follow_camera")) {
-            step.rootMotionFollowCamera = obj.get("root_motion_follow_camera").getAsBoolean();
-        }
         if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = MovespeedReductionData.fromJson(obj.get("attackMovespeedReduction"));
         if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
         if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();
@@ -200,15 +277,50 @@ public class WeaponComboStep {
             step.respectCooldown = obj.get("respect_cooldown").getAsBoolean();
         }
         
-        if (obj.has("events")) {
+        if (obj.has("events") && obj.get("events").isJsonObject()) {
             JsonObject eventsObj = obj.getAsJsonObject("events");
             for (String eventName : eventsObj.keySet()) {
+                if (!eventsObj.get(eventName).isJsonObject()) {
+                    continue;
+                }
                 JsonObject eventActionsObj = eventsObj.getAsJsonObject(eventName);
                 Map<String, JsonObject> actions = new HashMap<>();
+                String hnsSource = null;
+                int hnsLine = 1;
+                int hnsCol = 1;
+                Map<String, String> serializedSymbols = new HashMap<>();
                 for (String actionName : eventActionsObj.keySet()) {
-                    actions.put(actionName, eventActionsObj.getAsJsonObject(actionName));
+                    JsonElement actionElem = eventActionsObj.get(actionName);
+                    if (HnsExtensionParser.HNS_EVENT_SOURCE_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
+                        hnsSource = actionElem.getAsString();
+                    } else if (HnsExtensionParser.HNS_EVENT_LINE_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
+                        hnsLine = actionElem.getAsInt();
+                    } else if (HnsExtensionParser.HNS_EVENT_COL_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
+                        hnsCol = actionElem.getAsInt();
+                    } else if (HnsExtensionParser.HNS_EVENT_SYMBOLS_KEY.equals(actionName) && actionElem.isJsonObject()) {
+                        JsonObject symObj = actionElem.getAsJsonObject();
+                        for (String varName : symObj.keySet()) {
+                            JsonElement kindElem = symObj.get(varName);
+                            if (kindElem != null && kindElem.isJsonPrimitive()) {
+                                serializedSymbols.put(varName, kindElem.getAsString());
+                            }
+                        }
+                    } else if (actionElem != null && actionElem.isJsonObject()) {
+                        actions.put(actionName, actionElem.getAsJsonObject());
+                    }
                 }
                 step.events.put(eventName, actions);
+                if (hnsSource != null) {
+                    try {
+                        CombatEventTrigger trigger = CombatEventParser.parse(eventName);
+                        ScriptSymbolTable symbolTable = ScriptSymbolTable.fromSerializedKinds(serializedSymbols);
+                        ScriptEventBlock compiled = ScriptStatementParser.parseEventBlock(
+                                hnsSource, hnsLine, hnsCol, trigger, ScriptEventCapability.COMBAT_AND_VISUAL, symbolTable);
+                        step.getEventBlocks().put(eventName, compiled);
+                    } catch (HnsExtensionParser.HnsParseException e) {
+                        HackersAndSlashers.LOGGER.error("Failed to compile step event '{}': {}", eventName, e.getMessage());
+                    }
+                }
             }
         }
         

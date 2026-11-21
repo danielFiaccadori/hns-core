@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -218,7 +219,7 @@ public class CombatHelper {
      * @return The distance in blocks to the ground, or maxDistance if no solid block was detected.
      */
     public static double getDistanceToGround(Player player, double maxDistance) {
-        if (player == null) return 0.0;
+        if (player == null || player.level() == null) return 0.0;
         Vec3 start = player.position();
         Vec3 end = new Vec3(start.x, start.y - maxDistance, start.z);
         ClipContext context = new ClipContext(
@@ -233,5 +234,21 @@ public class CombatHelper {
             return Math.max(0.0, start.y - hit.getLocation().y);
         }
         return maxDistance;
+    }
+
+    /**
+     * Computes the playback speed multiplier for the jump takeoff animation phase so it stretches
+     * proportionally when Jump Boost or elevated {@code JUMP_STRENGTH} attributes increase ascent time.
+     *
+     * @param jumpStrength   Base jump strength attribute value (vanilla default is {@code 0.42}).
+     * @param jumpBoostLevel 1-based Jump Boost level ({@code amplifier + 1}), or {@code 0} when inactive.
+     * @return Clamped playback speed factor in {@code [0.25, 1.0]}.
+     */
+    public static float computeJumpTakeoffSpeed(float jumpStrength, int jumpBoostLevel) {
+        final float vanillaBaseJump = 0.42f;
+        float clampedBase = Math.max(vanillaBaseJump, jumpStrength);
+        float boostBonus = Math.max(0, jumpBoostLevel) * 0.1f;
+        float effectiveJumpPower = clampedBase + boostBonus;
+        return Mth.clamp(vanillaBaseJump / effectiveJumpPower, 0.25f, 1.0f);
     }
 }

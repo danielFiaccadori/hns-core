@@ -1,7 +1,5 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
@@ -9,7 +7,6 @@ import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
 
@@ -19,18 +16,30 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading and registering custom move definitions from datapacks.
+ * Supports both {@code .hns} scripts ({@code move { ... }}) and legacy {@code .json} files under {@code moves/}.
  */
-public class MoveDefinitionLoader extends SimpleJsonResourceReloadListener {
+public class MoveDefinitionLoader extends HnsScriptReloadListener {
 
-    public static final Gson GSON = new GsonBuilder().create();
     public static final MoveDefinitionLoader INSTANCE = new MoveDefinitionLoader();
 
     public final Map<ResourceLocation, MoveDefinition> moves = new ConcurrentHashMap<>();
 
     public MoveDefinitionLoader() {
-        super(GSON, "moves");
+        super("moves", "move");
     }
 
+    @Override
+    protected ResourceLocation resolveScriptId(ResourceLocation fileLocation, String baseDirectory) {
+        return resolveRelativeScriptId(fileLocation, baseDirectory);
+    }
+
+    /**
+     * Resolves a registered move definition by string identifier, synthesizing a fallback
+     * move definition with inferred {@link HitType} if none is explicitly registered.
+     *
+     * @param idString Move identifier string (with or without namespace).
+     * @return The resolved or synthesized {@link MoveDefinition}, or {@code null} if {@code idString} is blank.
+     */
     public static MoveDefinition getMove(String idString) {
         if (idString == null || idString.isEmpty()) return null;
         ResourceLocation id = idString.contains(":")
@@ -43,6 +52,22 @@ public class MoveDefinitionLoader extends SimpleJsonResourceReloadListener {
             found.hitType = HitType.inferFromMoveId(idString);
         }
         return found;
+    }
+
+    /**
+     * Looks up an explicitly registered datapack move definition without synthesizing a fallback instance.
+     *
+     * @param idString Move identifier string (with or without namespace).
+     * @return The registered {@link MoveDefinition}, or {@code null} if absent.
+     */
+    public static MoveDefinition getRegisteredMove(String idString) {
+        if (idString == null || idString.isEmpty()) {
+            return null;
+        }
+        ResourceLocation id = idString.contains(":")
+                ? ResourceLocation.tryParse(idString)
+                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idString);
+        return id != null ? INSTANCE.moves.get(id) : null;
     }
 
     public MoveDefinition getMove(ResourceLocation id) {
@@ -62,14 +87,18 @@ public class MoveDefinitionLoader extends SimpleJsonResourceReloadListener {
 
         map.forEach((id, json) -> {
             try {
-                MoveDefinition move = MoveDefinition.fromJson(json.getAsJsonObject());
-                loaded.put(id, move);
+                if (json.isJsonObject()) {
+                    MoveDefinition move = MoveDefinition.fromJson(json.getAsJsonObject());
+                    move.setId(id);
+                    move.populateFromParsedScript(getParsedScript(id));
+                    loaded.put(id, move);
+                }
             } catch (Exception e) {
-                FancyLogger.recordDatapackError("MOVE_PARSE", id.toString(), "JSON parsing error: " + e.getMessage(), "Check JSON syntax and field types.");
+                FancyLogger.recordDatapackError("MOVE_PARSE", id.toString(), "Script/JSON parsing error: " + e.getMessage(), "Check move syntax and field types.");
             }
         });
 
-        HnsScriptReloadListener.replaceMapContents(moves, loaded);
+        replaceMapContents(moves, loaded);
         HackersAndSlashers.LOGGER.info("Loaded {} custom moves.", moves.size());
     }
 }
