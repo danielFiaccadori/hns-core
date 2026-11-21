@@ -22,7 +22,15 @@ public class DummyVfxEntity extends Entity {
 
     private static final EntityDataAccessor<String> MODEL_ID =
             SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> TEXTURE_ID =
+            SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> ANIMATION_ID =
+            SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> ANIMATION_NAME =
+            SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Float> ANIM_SPEED =
+            SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<String> ROOT_BONE =
             SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Float> SCALE =
             SynchedEntityData.defineId(DummyVfxEntity.class, EntityDataSerializers.FLOAT);
@@ -67,7 +75,11 @@ public class DummyVfxEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
         builder.define(MODEL_ID, "");
+        builder.define(TEXTURE_ID, "");
         builder.define(ANIMATION_ID, "");
+        builder.define(ANIMATION_NAME, "");
+        builder.define(ANIM_SPEED, 1.0f);
+        builder.define(ROOT_BONE, "");
         builder.define(SCALE, 1.0f);
         builder.define(MAX_LIFE, 40);
         builder.define(AGE, 0);
@@ -81,8 +93,40 @@ public class DummyVfxEntity extends Entity {
         return this.entityData.get(MODEL_ID);
     }
 
+    public String getTextureId() {
+        return this.entityData.get(TEXTURE_ID);
+    }
+
+    public void setTextureId(String textureId) {
+        this.entityData.set(TEXTURE_ID, textureId != null ? textureId : "");
+    }
+
     public String getAnimationId() {
         return this.entityData.get(ANIMATION_ID);
+    }
+
+    public String getAnimationName() {
+        return this.entityData.get(ANIMATION_NAME);
+    }
+
+    public void setAnimationName(String animationName) {
+        this.entityData.set(ANIMATION_NAME, animationName != null ? animationName : "");
+    }
+
+    public float getAnimSpeed() {
+        return this.entityData.get(ANIM_SPEED);
+    }
+
+    public void setAnimSpeed(float animSpeed) {
+        this.entityData.set(ANIM_SPEED, animSpeed);
+    }
+
+    public String getRootBone() {
+        return this.entityData.get(ROOT_BONE);
+    }
+
+    public void setRootBone(String rootBone) {
+        this.entityData.set(ROOT_BONE, rootBone != null ? rootBone : "");
     }
 
     public float getVfxScale() {
@@ -193,7 +237,11 @@ public class DummyVfxEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(@NotNull CompoundTag tag) {
         if (tag.contains("ModelId")) this.entityData.set(MODEL_ID, tag.getString("ModelId"));
+        if (tag.contains("TextureId")) this.entityData.set(TEXTURE_ID, tag.getString("TextureId"));
         if (tag.contains("AnimationId")) this.entityData.set(ANIMATION_ID, tag.getString("AnimationId"));
+        if (tag.contains("AnimationName")) this.entityData.set(ANIMATION_NAME, tag.getString("AnimationName"));
+        if (tag.contains("AnimSpeed")) this.entityData.set(ANIM_SPEED, tag.getFloat("AnimSpeed"));
+        if (tag.contains("RootBone")) this.entityData.set(ROOT_BONE, tag.getString("RootBone"));
         if (tag.contains("Scale")) this.entityData.set(SCALE, tag.getFloat("Scale"));
         if (tag.contains("MaxLife")) this.entityData.set(MAX_LIFE, tag.getInt("MaxLife"));
         if (tag.contains("Age")) this.entityData.set(AGE, tag.getInt("Age"));
@@ -209,7 +257,11 @@ public class DummyVfxEntity extends Entity {
     @Override
     protected void addAdditionalSaveData(@NotNull CompoundTag tag) {
         tag.putString("ModelId", getModelId());
+        tag.putString("TextureId", getTextureId());
         tag.putString("AnimationId", getAnimationId());
+        tag.putString("AnimationName", getAnimationName());
+        tag.putFloat("AnimSpeed", getAnimSpeed());
+        tag.putString("RootBone", getRootBone());
         tag.putFloat("Scale", getVfxScale());
         tag.putInt("MaxLife", getMaxLife());
         tag.putInt("Age", getAge());

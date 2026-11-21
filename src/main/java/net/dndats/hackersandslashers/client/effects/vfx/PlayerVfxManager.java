@@ -4,56 +4,38 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.zigythebird.playeranim.accessors.IAnimatedPlayer;
 import com.zigythebird.playeranim.animation.PlayerAnimManager;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.client.animations.VanillaAnimationParser;
-import net.dndats.hackersandslashers.client.assets.AssetCache;
 import net.dndats.hackersandslashers.client.effects.vfx.model.BedrockGeoModel;
-import net.dndats.hackersandslashers.client.effects.vfx.model.BedrockGeoModelParser;
-import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
-import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
-import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Quaternionf;
 
-import java.io.InputStream;
-import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Manages client-side player-attached Blockbench {@code .geo.json} VFX instances,
- * model/animation parsing caches, tick updates, and bone-inherited rendering.
+ * tick updates, and bone-inherited rendering.
  */
 public final class PlayerVfxManager {
 
     private static final Map<UUID, List<ActivePlayerVfx>> ACTIVE_EFFECTS = new ConcurrentHashMap<>();
-    private static final Map<String, BedrockGeoModel> MODEL_CACHE = new ConcurrentHashMap<>();
-    private static final Map<String, Map<String, AnimationDefinition>> ANIMATION_CACHE = new ConcurrentHashMap<>();
-    private static final AtomicLong SYNC_GENERATION = new AtomicLong(0);
 
     private PlayerVfxManager() {
     }
@@ -74,7 +56,7 @@ public final class PlayerVfxManager {
         String rootBone = readString(params, "rootBone",
                 readString(params, "folder", readString(params, "bone", null)));
 
-        BedrockGeoModel model = loadOrParseModel(modelParam, rootBone);
+        BedrockGeoModel model = BedrockVfxRenderHelper.loadOrParseModel(modelParam, rootBone);
         if (model == null) {
             HackersAndSlashers.LOGGER.warn("attachPlayerVfx failed to load model '{}'", modelParam);
             return;
@@ -82,9 +64,9 @@ public final class PlayerVfxManager {
 
         String textureParam = readString(params, "texture", null);
         if (textureParam == null || textureParam.isBlank()) {
-            textureParam = deriveSiblingPath(modelParam, ".png");
+            textureParam = BedrockVfxRenderHelper.deriveSiblingPath(modelParam, ".png");
         }
-        ResourceLocation textureLoc = resolveTextureLocation(textureParam);
+        ResourceLocation textureLoc = BedrockVfxRenderHelper.resolveTextureLocation(textureParam);
         if (textureLoc == null) {
             HackersAndSlashers.LOGGER.warn("attachPlayerVfx failed to resolve texture '{}'", textureParam);
             return;
@@ -94,7 +76,7 @@ public final class PlayerVfxManager {
         String animationParam = readString(params, "animation", null);
         if (animationParam != null && !animationParam.isBlank()) {
             String animationName = readString(params, "animationName", null);
-            animation = loadOrParseAnimation(animationParam, animationName);
+            animation = BedrockVfxRenderHelper.loadOrParseAnimation(animationParam, animationName);
         }
 
         int duration = Math.max(1, readInt(params, "duration", readInt(params, "durationTicks", 20)));
@@ -209,34 +191,19 @@ public final class PlayerVfxManager {
                 poseStack.scale(sx, sy, sz);
             }
 
-            vfx.model.resetToRestPose();
-            if (vfx.animation != null) {
-                long elapsedMillis = (long) (ageWithPartial * 50.0f);
-                vfx.model.applyAnimation(vfx.animation, elapsedMillis, vfx.animSpeed);
-            }
-
-            int colorRgb = ClientVfxRenderHelper.sampleColorRgb(vfx.renderParameters, lifeProgress, 0.5f, 0xFFFFFF);
-            float r = ((colorRgb >> 16) & 0xFF) / 255.0f;
-            float g = ((colorRgb >> 8) & 0xFF) / 255.0f;
-            float b = (colorRgb & 0xFF) / 255.0f;
-            float sampledAdditive = vfx.renderParameters.sampleAdditive(lifeProgress);
-            float sampledGlow = vfx.renderParameters.sampleGlow(lifeProgress);
-            int renderLight = ClientVfxRenderHelper.resolvePackedLight(sampledAdditive, sampledGlow, packedLight);
-
-            for (RenderType renderType : ClientVfxRenderHelper.resolveRenderTypes(vfx.texture, vfx.renderParameters, sampledAdditive, sampledGlow)) {
-                VertexConsumer consumer = bufferSource.getBuffer(renderType);
-                int packedOverlay = ClientVfxRenderHelper.resolvePackedOverlay(renderType, sampledAdditive, sampledGlow);
-                vfx.model.render(
-                        poseStack,
-                        consumer,
-                        renderLight,
-                        packedOverlay,
-                        r,
-                        g,
-                        b,
-                        alpha
-                );
-            }
+            BedrockVfxRenderHelper.renderModel(
+                    vfx.model,
+                    vfx.texture,
+                    vfx.animation,
+                    vfx.animSpeed,
+                    ageWithPartial,
+                    lifeProgress,
+                    alpha,
+                    vfx.renderParameters,
+                    poseStack,
+                    bufferSource,
+                    packedLight
+            );
 
             poseStack.popPose();
         }
@@ -246,9 +213,7 @@ public final class PlayerVfxManager {
      * Clears cached models, animations, and bumps the texture sync generation (e.g. on asset sync or reload).
      */
     public static void clearCaches() {
-        MODEL_CACHE.clear();
-        ANIMATION_CACHE.clear();
-        SYNC_GENERATION.incrementAndGet();
+        BedrockVfxRenderHelper.clearCaches();
     }
 
     private static void undoPalBodyTransform(LivingEntity entity, PoseStack poseStack) {
@@ -302,133 +267,6 @@ public final class PlayerVfxManager {
      */
     public static void clearActive() {
         ACTIVE_EFFECTS.clear();
-    }
-
-    private static BedrockGeoModel loadOrParseModel(String modelPath, String rootBone) {
-        String cacheKey = modelPath + "#" + (rootBone != null ? rootBone : "");
-        BedrockGeoModel cached = MODEL_CACHE.get(cacheKey);
-        if (cached != null) {
-            return cached;
-        }
-
-        byte[] bytes = loadModelOrAnimationBytes(modelPath, ".geo.json");
-        if (bytes == null) {
-            return null;
-        }
-
-        String baseName = extractBaseName(modelPath);
-        BedrockGeoModel parsed = BedrockGeoModelParser.parse(bytes, baseName, rootBone);
-        if (parsed != null) {
-            MODEL_CACHE.put(cacheKey, parsed);
-        }
-        return parsed;
-    }
-
-    private static AnimationDefinition loadOrParseAnimation(String animPath, String clipName) {
-        Map<String, AnimationDefinition> clips = ANIMATION_CACHE.computeIfAbsent(animPath, path -> {
-            byte[] bytes = loadModelOrAnimationBytes(path, ".animation.json");
-            if (bytes == null) {
-                return Map.of();
-            }
-            return VanillaAnimationParser.parse(new StringReader(new String(bytes, StandardCharsets.UTF_8)));
-        });
-
-        if (clips == null || clips.isEmpty()) {
-            return null;
-        }
-        if (clipName != null && !clipName.isBlank()) {
-            AnimationDefinition named = clips.get(clipName);
-            if (named != null) {
-                return named;
-            }
-        }
-        return clips.values().iterator().next();
-    }
-
-    private static byte[] loadModelOrAnimationBytes(String rawPath, String defaultExt) {
-        ResourceLocation loc = ResourceHelper.resolvePath(null, rawPath);
-        if (loc == null) {
-            return null;
-        }
-
-        byte[] synced = AssetCache.INSTANCE.getModelData(loc, defaultExt);
-        if (synced != null) {
-            return synced;
-        }
-
-        ResourceLocation withExt = ensureExtension(loc, defaultExt);
-        Optional<Resource> res = Minecraft.getInstance().getResourceManager().getResource(withExt);
-        if (res.isEmpty() && !withExt.equals(loc)) {
-            res = Minecraft.getInstance().getResourceManager().getResource(loc);
-        }
-        if (res.isPresent()) {
-            try (InputStream is = res.get().open()) {
-                return is.readAllBytes();
-            } catch (Exception e) {
-                HackersAndSlashers.LOGGER.warn("Failed to read resource {}: {}", withExt, e.getMessage());
-            }
-        }
-        return null;
-    }
-
-    private static ResourceLocation resolveTextureLocation(String rawTexturePath) {
-        ResourceLocation resolved = ResourceHelper.resolvePath(null, rawTexturePath);
-        if (resolved == null) {
-            return null;
-        }
-        ResourceLocation withExt = ensureExtension(resolved, ".png");
-
-        // Register datapack-synced textures directly into TextureManager via DynamicTextureManager
-        // because VirtualPackResources isn't re-indexed by ResourceManager on AssetCache sync.
-        byte[] syncedBytes = AssetCache.INSTANCE.getTexture(withExt);
-        if (syncedBytes != null && syncedBytes.length > 0) {
-            String dynKey = "player_vfx_v" + SYNC_GENERATION.get() + "_" + withExt;
-            ResourceLocation registered = DynamicTextureManager.registerFromBytes(dynKey, syncedBytes);
-            if (registered != null) {
-                return registered;
-            }
-        }
-
-        String path = withExt.getPath();
-        if (!path.startsWith("textures/")) {
-            ResourceLocation prefixed = ResourceLocation.fromNamespaceAndPath(
-                    withExt.getNamespace(), "textures/" + path
-            );
-            if (Minecraft.getInstance().getResourceManager().getResource(prefixed).isPresent()) {
-                return prefixed;
-            }
-        }
-        return withExt;
-    }
-
-    private static ResourceLocation ensureExtension(ResourceLocation loc, String extension) {
-        if (extension == null || extension.isEmpty() || loc.getPath().endsWith(extension)) {
-            return loc;
-        }
-        return ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), loc.getPath() + extension);
-    }
-
-    private static String deriveSiblingPath(String modelPath, String targetExtension) {
-        if (modelPath.endsWith(".geo.json")) {
-            return modelPath.substring(0, modelPath.length() - ".geo.json".length()) + targetExtension;
-        }
-        if (modelPath.endsWith(".json")) {
-            return modelPath.substring(0, modelPath.length() - ".json".length()) + targetExtension;
-        }
-        return modelPath + targetExtension;
-    }
-
-    private static String extractBaseName(String rawPath) {
-        String normalized = rawPath.replace('\\', '/');
-        int lastSlash = normalized.lastIndexOf('/');
-        String file = lastSlash >= 0 ? normalized.substring(lastSlash + 1) : normalized;
-        if (file.endsWith(".geo.json")) {
-            return file.substring(0, file.length() - ".geo.json".length());
-        }
-        if (file.endsWith(".json")) {
-            return file.substring(0, file.length() - ".json".length());
-        }
-        return file;
     }
 
     private static String readString(JsonObject obj, String key, String fallback) {

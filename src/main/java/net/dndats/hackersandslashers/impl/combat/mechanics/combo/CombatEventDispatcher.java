@@ -213,20 +213,16 @@ public class CombatEventDispatcher {
         if (trailOverrideId != null) {
             return trailOverrideId;
         }
-        if (step != null && step.trailParticle != null && step.trailParticle.base_trail != null) {
-            return step.trailParticle.base_trail;
+        if (step != null && step.weaponVfx != null && step.weaponVfx.base_vfx != null) {
+            return step.weaponVfx.base_vfx;
         }
         if (weapon != null && !weapon.isEmpty()) {
             CombatItem weaponItem = ItemHelper.resolveScriptStats(weapon, player);
-            if (weaponItem != null) {
-                if (weaponItem.spinTrail != null && weaponItem.spinTrail.base_trail != null) {
-                    return weaponItem.spinTrail.base_trail;
-                }
-                if (weaponItem.handling != null
-                        && weaponItem.handling.trailParticle != null
-                        && weaponItem.handling.trailParticle.base_trail != null) {
-                    return weaponItem.handling.trailParticle.base_trail;
-                }
+            if (weaponItem != null
+                    && weaponItem.handling != null
+                    && weaponItem.handling.weaponVfx != null
+                    && weaponItem.handling.weaponVfx.base_vfx != null) {
+                return weaponItem.handling.weaponVfx.base_vfx;
             }
         }
         return null;

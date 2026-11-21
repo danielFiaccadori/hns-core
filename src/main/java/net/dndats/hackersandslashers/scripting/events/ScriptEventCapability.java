@@ -32,7 +32,7 @@ public enum ScriptEventCapability {
         }
         return switch (canonicalRootType) {
             case "library", "envelopment", "animatable_channel", "mob_modifiers" -> NONE;
-            case "trail" -> VISUAL_ONLY;
+            case "weapon_vfx" -> VISUAL_ONLY;
             default -> COMBAT_AND_VISUAL;
         };
     }

@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Reload listener responsible for loading weapon trail definitions from .hns scripts or legacy .json files.
- * Scans 'trails/', 'scripting/trails/', 'hackersandslashers/trails/', and 'scripts/'.
+ * Reload listener responsible for loading weapon VFX (trail) definitions from .hns scripts or legacy .json files.
+ * Scans 'weapon_vfx/', 'scripts/weapon_vfx/', 'hackersandslashers/weapon_vfx/', 'scripting/weapon_vfx/', and 'scripts/'.
  */
 public class TrailDefinitionLoader extends HnsScriptReloadListener {
 
@@ -24,7 +24,7 @@ public class TrailDefinitionLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, TrailDefinition> trails = new ConcurrentHashMap<>();
 
     public TrailDefinitionLoader() {
-        super("trails", "trail", "scripts/trails", "hackersandslashers/trails", "scripting/trails");
+        super("weapon_vfx", "weapon_vfx", "scripts/weapon_vfx", "hackersandslashers/weapon_vfx", "scripting/weapon_vfx");
     }
 
     public TrailDefinition getTrail(ResourceLocation id) {

@@ -39,7 +39,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             haste = "1"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             attackMovespeedReduction {
                                 preAttack = 0.9
                                 duringAttack = 0.9
@@ -77,7 +77,7 @@ fightstyle {
                                         }
                                     }
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                             }
                             events {
                                 onAttackHit {
@@ -101,7 +101,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             haste = "1"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             attackMovespeedReduction {
                                 preAttack = 0.9
                                 duringAttack = 0.9
@@ -138,7 +138,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                             }
                             events {
                                 onAttackHit {
@@ -167,7 +167,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "0.8"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             events {
                                 onAttackHit {
                                     knockback {

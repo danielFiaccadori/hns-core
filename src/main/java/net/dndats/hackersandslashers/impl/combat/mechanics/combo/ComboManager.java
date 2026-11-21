@@ -335,7 +335,7 @@ public class ComboManager {
             }
 
             MoveDefinition move = powerStep.moveId != null ? MoveDefinitionLoader.getMove(powerStep.moveId) : null;
-            WeaponTrailOverride trailOverride = powerStep.trailParticle != null ? powerStep.trailParticle : (move != null ? move.trailParticle : null);
+            WeaponTrailOverride trailOverride = powerStep.weaponVfx != null ? powerStep.weaponVfx : (move != null ? move.weaponVfx : null);
             BladeTracker.cacheAttackVisuals(powerStep.usedHand != null && powerStep.usedHand.equals(UsedHand.BOTH), trailOverride);
             finalMultiplier = powerStep.damageMultiplier != null ? powerStep.damageMultiplier : 2.0f;
 
@@ -712,7 +712,7 @@ public class ComboManager {
         state.pendingJumpImpulse = step.jumpImpulseStrength;
         state.pendingImpulseRequiresForward = true;
 
-        WeaponTrailOverride trailOverride = step.trailParticle != null ? step.trailParticle : (move != null ? move.trailParticle : null);
+        WeaponTrailOverride trailOverride = step.weaponVfx != null ? step.weaponVfx : (move != null ? move.weaponVfx : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
         float finalAnimSpeed = calculateClampedSpeed(player, step, move, isBash, isBasicAttack);
         ActionExecutor.executeEvent(player, null, step, "onAttackStart");
@@ -1533,9 +1533,9 @@ public class ComboManager {
                         ClientMovementHelper.triggerImpulseBraking(localPlayer, state);
                     }
 
-                    WeaponTrailOverride trailOverride = step != null && step.trailParticle != null
-                            ? step.trailParticle
-                            : (moveDef != null && moveDef.trailParticle != null ? moveDef.trailParticle : TrailRenderingHelper.getActiveTrailOverride(localPlayer));
+                    WeaponTrailOverride trailOverride = step != null && step.weaponVfx != null
+                            ? step.weaponVfx
+                            : (moveDef != null && moveDef.weaponVfx != null ? moveDef.weaponVfx : TrailRenderingHelper.getActiveTrailOverride(localPlayer));
 
                     if (trailOverride != null) {
                         Vector3f exactHitPos = new Vector3f((float) hitPos.x, (float) hitPos.y, (float) hitPos.z);
@@ -1934,7 +1934,7 @@ public class ComboManager {
         PlayerHelper.setLastStep(player, step);
         PlayerHelper.setLastAttackItem(player, attackItem);
 
-        WeaponTrailOverride trailOverride = step.trailParticle != null ? step.trailParticle : (move != null ? move.trailParticle : null);
+        WeaponTrailOverride trailOverride = step.weaponVfx != null ? step.weaponVfx : (move != null ? move.weaponVfx : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
 
         float finalAnimSpeed = calculateClampedSpeed(player, step, move, false, false);

@@ -41,7 +41,7 @@ public class MoveDefinition {
     public HitType hitType = HitType.SLASH;
     public boolean isRootMotion = false;
     public boolean rootMotionFollowCamera = false;
-    public WeaponTrailOverride trailParticle;
+    public WeaponTrailOverride weaponVfx;
     public List<String> trailBones = new ArrayList<>();
     public WeaponHitboxData visuals;
 
@@ -92,8 +92,8 @@ public class MoveDefinition {
         } else if (json.has("root_motion_follow_camera")) {
             move.rootMotionFollowCamera = json.get("root_motion_follow_camera").getAsBoolean();
         }
-        if (json.has("trailParticle")) {
-            move.trailParticle = WeaponTrailOverride.fromJson(json.get("trailParticle"));
+        if (json.has("weaponVfx")) {
+            move.weaponVfx = WeaponTrailOverride.fromJson(json.get("weaponVfx"));
         }
         
         // Support both old "trailBone" and new "trailBones"

@@ -1,28 +1,6 @@
-trail {
+weapon_vfx {
     setup {
         layers = [
-            {
-                id = "motion"
-                textures = [
-                    "hackersandslashers:textures/vfx/trail_smash.png"
-                ]
-                durationMultiplier = 0.75
-                renderParameters {
-                    channels = "hackersandslashers:additive_fade_out"
-                    opacity = 1.0
-                    color {
-                        colorModifier {
-                            type = "HSL"
-                            modifiers = [
-                                [1.0, 1.0, 10.0],
-                                [1.0, 1.2, 1.5],
-                                [1.0, 1.0, 0.5]
-                            ]
-                        }
-                        gradientRotation = 0.0
-                    }
-                }
-            },
             {
                 id = "base"
                 textures = [
@@ -30,6 +8,7 @@ trail {
                 ]
                 durationMultiplier = 0.75
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:fade_out"
                     transparencyModifier = "haze"
                     opacity = 0.25
@@ -51,6 +30,7 @@ trail {
     impactParticle {
         id = "impact"
         renderParameters {
+            textureSmoothing = true
             channels = "hackersandslashers:additive_steady"
             opacity = 1.0
         }
@@ -63,6 +43,7 @@ trail {
                 durationMultiplier = 0.25
                 scaleMultiplier = 1.0
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:additive_fade_out"
                     color = [
                         "#ffffff",
@@ -84,6 +65,7 @@ trail {
                     interpolate = true
                 }
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:additive_fade_out"
                 }
             }

@@ -9,7 +9,6 @@ import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
 import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
-import net.dndats.hackersandslashers.scripting.components.SpinTrailComponent;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponAttributesComponent;
@@ -190,9 +189,6 @@ public class CombatItem extends ItemScriptableObject {
     /** Hitbox and visual trail override configuration. */
     public WeaponHitboxData hitboxData = null;
 
-    /** Optional motion and spin trail override configuration. */
-    public WeaponTrailOverride spinTrail = null;
-
     public CombatItem() {
         super();
     }
@@ -260,7 +256,6 @@ public class CombatItem extends ItemScriptableObject {
         }
 
         merged.hitboxData = this.hitboxData != null ? this.hitboxData : fallback.hitboxData;
-        merged.spinTrail = this.spinTrail != null ? this.spinTrail : fallback.spinTrail;
 
         if (this.handling != null) {
             merged.handling = this.handling.mergeWith(fallback.handling);
@@ -328,9 +323,6 @@ public class CombatItem extends ItemScriptableObject {
         if (this.progressionScaling != null) {
             addComponent(new ProgressionScalingComponent(this.progressionScaling));
         }
-        if (this.spinTrail != null) {
-            addComponent(new SpinTrailComponent(this.spinTrail));
-        }
         if (this.weaponDisplayIcon != null) {
             addComponent(new WeaponDisplayIconComponent(this.weaponDisplayIcon));
         }
@@ -355,8 +347,8 @@ public class CombatItem extends ItemScriptableObject {
         public float sway_speed = 1.0f;
         public float crouch_drop = -1.5f;
 
-        /** Optional weapon motion trail override configured for movement/handling flourishes. */
-        public WeaponTrailOverride trailParticle = null;
+        /** Optional weapon motion VFX override configured for movement/handling flourishes. */
+        public WeaponTrailOverride weaponVfx = null;
 
         public WeaponHandlingData mergeWith(WeaponHandlingData fallback) {
             if (fallback == null) return this;
@@ -369,7 +361,7 @@ public class CombatItem extends ItemScriptableObject {
             merged.sway_amplitude = this.sway_amplitude;
             merged.sway_speed = this.sway_speed;
             merged.crouch_drop = this.crouch_drop;
-            merged.trailParticle = this.trailParticle != null ? this.trailParticle : fallback.trailParticle;
+            merged.weaponVfx = this.weaponVfx != null ? this.weaponVfx : fallback.weaponVfx;
             return merged;
         }
 
@@ -387,14 +379,8 @@ public class CombatItem extends ItemScriptableObject {
             if (json.has("sway_amplitude")) data.sway_amplitude = json.get("sway_amplitude").getAsFloat();
             if (json.has("sway_speed")) data.sway_speed = json.get("sway_speed").getAsFloat();
             if (json.has("crouch_drop")) data.crouch_drop = json.get("crouch_drop").getAsFloat();
-            if (json.has("trailParticle")) {
-                data.trailParticle = WeaponTrailOverride.fromJson(json.get("trailParticle"));
-            } else if (json.has("trail_particle")) {
-                data.trailParticle = WeaponTrailOverride.fromJson(json.get("trail_particle"));
-            } else if (json.has("motionTrail")) {
-                data.trailParticle = WeaponTrailOverride.fromJson(json.get("motionTrail"));
-            } else if (json.has("spinTrail")) {
-                data.trailParticle = WeaponTrailOverride.fromJson(json.get("spinTrail"));
+            if (json.has("weaponVfx")) {
+                data.weaponVfx = WeaponTrailOverride.fromJson(json.get("weaponVfx"));
             }
             return data;
         }

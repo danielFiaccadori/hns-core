@@ -329,7 +329,6 @@ Located at `data/<namespace>/combat_items/<name>.hns`. Defines the base archetyp
 | `progressionScaling` / `progression_scaling` | `ProgressionScalingComponent` | Weapon mastery level scaling parameters. | `{}` |
 | `handling` | `WeaponHandlingComponent` | First-person camera sway, tilt, and momentum tracking. | `{}` |
 | `hitboxData` | `HitboxComponent` | Weapon blade reach and trail anchor vectors. | `{}` |
-| `spinTrail` / `motionTrail` | `SpinTrailComponent` | Motion/spin ribbon trail override. | `{}` |
 | `tooltipData` / `tooltipItemAbilities` / `tooltipItemDescription` | `TooltipComponent` | Custom item tooltip header, description, lore, and abilities. | `{}` |
 
 #### `weaponAttributes` Object
@@ -412,7 +411,7 @@ Located at `data/<namespace>/moves/<name>.hns`. Defines an external attack move 
 | `attack_window_end` | `Float` | Timestamp (in seconds) when the damage hitbox closes. | `0.45` |
 | `hitType` | `HitType` | Damage delivery type: `SLASH`, `THRUST`, `BLUNT`, `MAGIC`. | `SLASH` |
 | `isRootMotion` | `Boolean` | When true, player movement is locked to animation root motion. | `false` |
-| `trailParticle` | `Object` | Weapon trail particle override for this specific swing. | `{ ... }` |
+| `weaponVfx` | `Object` | Weapon VFX (`weapon_vfx`) override for this specific swing. | `{ ... }` |
 | `trailBones` | `List<String>` | Bone names on the player model to anchor the trail effect. | `["right_arm", "right_item"]` |
 | `visuals` | `WeaponHitboxData` | Visual start and end vectors along the blade for trails. | `{ ... }` |
 | `sounds` | `Map<String, List<SoundLayer>>` | Sound layers organized by phase (`swing`, `impact`, etc.). | See SoundLayer |
@@ -442,8 +441,8 @@ Located at `data/<namespace>/scripts/envelopments/<name>.hns`. Configures weapon
 
 ---
 
-### 3.7 `TrailDefinition`
-Located at `data/<namespace>/scripts/trails/<name>.hns`. High-fidelity weapon slash trails rendered during combat swings.
+### 3.7 `weapon_vfx` (`TrailDefinition`)
+Located at `data/<namespace>/scripts/weapon_vfx/<name>.hns`. High-fidelity weapon VFX (`weapon_vfx`) scripts controlling slash ribbon trails, impact effects, and visual behaviors during combat swings.
 
 | Field | Location | Type | Description | Default |
 |---|---|---|---|---|
@@ -742,7 +741,7 @@ abilities = [
     "hackersandslashers:parry",
     "hackersandslashers:jump_attack" {
         haste = 1.5
-        trailParticle = "hackersandslashers:trail_smash"
+        weaponVfx = "hackersandslashers:trail_smash"
     }
 ]
 ```
@@ -1148,7 +1147,7 @@ Supported root object types include:
 - `move { ... }` - Custom animation, damage window, and trajectory definitions.
 - `mob_modifiers { ... }` - Data-driven mob AI goals, modifiers, and behavior overrides.
 - `envelopment { ... }` - Weapon elemental coating and visual aura effects.
-- `trail { ... }` - Slashing trail geometry, colors, textures, and spark effects.
+- `weapon_vfx { ... }` - Weapon VFX (`weapon_vfx`) scripts: slashing trail geometry, colors, textures, impact effects, and spark effects.
 
 #### Root Declaration Example
 ```hns

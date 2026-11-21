@@ -32,13 +32,13 @@ fightstyle {
                             hitType = "THRUST"
                             damage_multiplier = "1"
                             haste = "1.25"
-                            trailParticle = "hackersandslashers:trail_thrust"
+                            weaponVfx = "hackersandslashers:trail_thrust"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_one_handed_trident_strong_thrust"
                                 hitType = "THRUST"
                                 haste = "1.75"
-                                trailParticle = "hackersandslashers:trail_thrust"
+                                weaponVfx = "hackersandslashers:trail_thrust"
                                 charge_animation = "hackersandslashers:charge_generic_oh"
                                 used_hand = "RIGHT"
                                 damage_multiplier = 2
@@ -84,7 +84,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "0.8"
-                            trailParticle = "hackersandslashers:trail_thrust"
+                            weaponVfx = "hackersandslashers:trail_thrust"
                             events {
                                 onAttackHit {
                                     knockback {

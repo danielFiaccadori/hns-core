@@ -12,7 +12,7 @@ ultimate {
                 hitType = "SLASH"
                 damage_multiplier = 3.5
                 haste = 1.0
-                trailParticle = "hackersandslashers:trail_slash"
+                weaponVfx = "hackersandslashers:trail_slash"
                 rootMotionFollowCamera = false
             }
 

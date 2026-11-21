@@ -155,8 +155,8 @@ public class TrailDefinition extends WeaponVisualEffect {
     }
 
     public static TrailDefinition fromJson(JsonObject obj) {
-        JsonObject setup = SetupValidator.requireSetupBlock(obj, "trail");
-        JsonArray layersArray = SetupValidator.requireArray(setup, "layers", "trail");
+        JsonObject setup = SetupValidator.requireSetupBlock(obj, "weapon_vfx");
+        JsonArray layersArray = SetupValidator.requireArray(setup, "layers", "weapon_vfx");
 
         List<TrailLayer> layers = new ArrayList<>();
         for (JsonElement element : layersArray) {

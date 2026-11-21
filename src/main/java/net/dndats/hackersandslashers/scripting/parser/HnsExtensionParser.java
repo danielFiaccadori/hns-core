@@ -61,7 +61,7 @@ public final class HnsExtensionParser {
     private static final Set<String> MOVE_TYPES = Set.of("move", "move_definition", "moves");
     private static final Set<String> MOB_MODIFIERS_TYPES = Set.of("mob_modifiers", "mob_modifier", "mob_behavior");
     private static final Set<String> ENVELOPMENT_TYPES = Set.of("envelopment", "envelopments");
-    private static final Set<String> TRAIL_TYPES = Set.of("trail", "trails");
+    private static final Set<String> WEAPON_VFX_TYPES = Set.of("weapon_vfx");
     private static final Set<String> ULTIMATE_TYPES = Set.of("ultimate", "ultimate_ability", "ultimates");
     private static final Set<String> BASIC_ABILITY_TYPES = Set.of("basic_ability", "basic_abilities", "ability", "abilities");
     private static final Set<String> PASSIVE_ABILITY_TYPES = Set.of("passive_ability", "passive_abilities", "passive");
@@ -108,7 +108,7 @@ public final class HnsExtensionParser {
         if (MOVE_TYPES.contains(normalized)) return "move";
         if (MOB_MODIFIERS_TYPES.contains(normalized)) return "mob_modifiers";
         if (ENVELOPMENT_TYPES.contains(normalized)) return "envelopment";
-        if (TRAIL_TYPES.contains(normalized)) return "trail";
+        if (WEAPON_VFX_TYPES.contains(normalized)) return "weapon_vfx";
         if (ULTIMATE_TYPES.contains(normalized)) return "ultimate";
         if (BASIC_ABILITY_TYPES.contains(normalized)) return "basic_ability";
         if (PASSIVE_ABILITY_TYPES.contains(normalized)) return "passive_ability";
@@ -233,7 +233,7 @@ public final class HnsExtensionParser {
         }
 
         if (declaredRootObject == null) {
-            throw new HnsParseException("No scriptable root object block declared in script (expected one of: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, trail, ultimate, basic_ability, passive_ability, animatableChannel, library)", 1, 1);
+            throw new HnsParseException("No scriptable root object block declared in script (expected one of: combat_item, augment, fightstyle, move, mob_modifiers, envelopment, weapon_vfx, ultimate, basic_ability, passive_ability, animatableChannel, library)", 1, 1);
         }
 
         return new ParsedHnsScript(

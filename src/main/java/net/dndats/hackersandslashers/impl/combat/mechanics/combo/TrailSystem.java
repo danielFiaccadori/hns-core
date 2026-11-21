@@ -669,8 +669,8 @@ public class TrailSystem {
     private static final List<ThrustTrailInstance> thrustTrails = new CopyOnWriteArrayList<>();
 
     public static void spawnThrustTrail(LivingEntity player, ItemStack attackItem, Vector3f base, Vector3f tip, float capsuleRadius, boolean isLeftHand, WeaponTrailOverride trailOverride) {
-        if (trailOverride == null || trailOverride.base_trail == null) return;
-        TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
+        if (trailOverride == null || trailOverride.base_vfx == null) return;
+        TrailDefinition def = getTrailDefinition(trailOverride.base_vfx);
         if (def == null || def.getLayers() == null || def.getLayers().isEmpty()) return;
 
         int entityId = player != null ? player.getId() : -1;
@@ -777,8 +777,8 @@ public class TrailSystem {
     }
 
     public static void spawnImpactParticle(LivingEntity player, ItemStack attackItem, Vector3f exactHitPos, Vector3f moveDir, float weaponLength, int weaponColor, boolean isMirrored, boolean isLeftHand, WeaponTrailOverride trailOverride) {
-        if (trailOverride == null || trailOverride.base_trail == null) return;
-        TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
+        if (trailOverride == null || trailOverride.base_vfx == null) return;
+        TrailDefinition def = getTrailDefinition(trailOverride.base_vfx);
         if (def != null && !def.getImpactParticles().isEmpty()) {
             int variantIndex = player != null ? player.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
             for (TrailLayer baseLayer : def.getImpactParticles()) {
@@ -958,11 +958,11 @@ public class TrailSystem {
      * If there is no active trail, a new one is created.
      */
     public static void appendSurfaceTrailSegments(LivingEntity player, ItemStack attackItem, List<SurfaceTrailSegment> newSegments, float sliceThickness, WeaponTrailOverride trailOverride) {
-        if (trailOverride == null || trailOverride.base_trail == null || newSegments.isEmpty()) return;
+        if (trailOverride == null || trailOverride.base_vfx == null || newSegments.isEmpty()) return;
 
         if (activeSurfaceTrails.isEmpty() || activeSurfaceTrails.get(0).sealTime != -1) {
             activeSurfaceTrails.clear();
-            TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
+            TrailDefinition def = getTrailDefinition(trailOverride.base_vfx);
             if (def == null || def.getTerrainSliceParticles().isEmpty()) return;
 
             int variantIndex = player != null ? player.getRandom().nextInt(10000) : (int) (Math.random() * 10000);
@@ -1211,15 +1211,15 @@ public class TrailSystem {
             if (override != null && override.moveset != null) {
                 var currentStep = PlayerHelper.lastComboStep(player);
                 if (currentStep != null) {
-                    trailOverride = currentStep.trailParticle;
+                    trailOverride = currentStep.weaponVfx;
                 }
             }
         }
-        if (trailOverride == null || trailOverride.base_trail == null) {
+        if (trailOverride == null || trailOverride.base_vfx == null) {
             return null;
         }
 
-        TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
+        TrailDefinition def = getTrailDefinition(trailOverride.base_vfx);
         if (def == null) {
             return null;
         }
@@ -1649,7 +1649,7 @@ public class TrailSystem {
         float scale = 1.0f;
         Minecraft mc = Minecraft.getInstance();
         LivingEntity living = null;
-        if (trailOverride == null || trailOverride.base_trail == null) return;
+        if (trailOverride == null || trailOverride.base_vfx == null) return;
         Vector3f entityOrigin = customOrigin != null ? new Vector3f(customOrigin) : new Vector3f(baseCopy);
         float entityYaw = customYaw;
         if (mc.level != null && entityId >= 0) {
@@ -1745,15 +1745,15 @@ public class TrailSystem {
         }
 
         if (shouldStartNewTrail) {
-            if (trailOverride == null || trailOverride.base_trail == null) {
+            if (trailOverride == null || trailOverride.base_vfx == null) {
                 return;
             }
 
-            TrailDefinition def = getTrailDefinition(trailOverride.base_trail);
+            TrailDefinition def = getTrailDefinition(trailOverride.base_vfx);
             if (def == null) {
-                if (!loggedCorruptedTrails.contains(trailOverride.base_trail)) {
-                    HackersAndSlashers.LOGGER.error("Weapon tried to spawn a corrupted/missing trail: " + trailOverride.base_trail);
-                    loggedCorruptedTrails.add(trailOverride.base_trail);
+                if (!loggedCorruptedTrails.contains(trailOverride.base_vfx)) {
+                    HackersAndSlashers.LOGGER.error("Weapon tried to spawn a corrupted/missing trail: " + trailOverride.base_vfx);
+                    loggedCorruptedTrails.add(trailOverride.base_vfx);
                 }
                 return;
             }
@@ -2297,7 +2297,7 @@ public class TrailSystem {
 
                                     if (instance.thicknessLayers == null || instance.thicknessLayers.isEmpty()) {
                                         ResourceLocation fallbackTex = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_thickness_fallback.png");
-                                        RenderType edgeRenderType = ModRenderTypes.getTrailRenderType(fallbackTex, layer.transparencyModifier(), layer.opacity(), maxAdd, maxGlow, layer.renderParameters().isCull());
+                                        RenderType edgeRenderType = ModRenderTypes.getTrailRenderType(fallbackTex, layer.transparencyModifier(), layer.opacity(), maxAdd, maxGlow, layer.renderParameters().isCull(), layer.renderParameters().isTextureSmoothing());
                                         VertexConsumer edgeConsumer;
                                         int edgeOverlay1;
                                         int edgeOverlay2;

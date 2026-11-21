@@ -244,10 +244,8 @@ public class WeaponMotionMathHelper {
         if (override == null) return;
 
         WeaponTrailOverride motionTrail = null;
-        if (override.handling != null && override.handling.trailParticle != null) {
-            motionTrail = override.handling.trailParticle;
-        } else if (override.spinTrail != null) {
-            motionTrail = override.spinTrail;
+        if (override.handling != null && override.handling.weaponVfx != null) {
+            motionTrail = override.handling.weaponVfx;
         }
         if (motionTrail == null) return;
 

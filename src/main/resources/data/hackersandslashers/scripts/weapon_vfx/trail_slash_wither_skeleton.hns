@@ -1,4 +1,4 @@
-trail {
+weapon_vfx {
     setup {
         layers = [
             {
@@ -8,6 +8,7 @@ trail {
                 ]
                 durationMultiplier = 3.0
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:fade_out"
                     opacity = 1.0
                     color {
@@ -46,6 +47,7 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                 }
@@ -57,6 +59,7 @@ trail {
                 ]
                 durationMultiplier = 0.5
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                 }
@@ -71,6 +74,7 @@ trail {
                 ]
                 durationMultiplier = 1.0
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:additive_fade_out"
                     opacity = 1.0
                     color {
@@ -113,6 +117,7 @@ trail {
         durationMultiplier = 0.1
         scaleMultiplier = 1.0
         renderParameters {
+            textureSmoothing = true
             channels = "hackersandslashers:additive_grow_fade"
             opacity = 1.0
         }

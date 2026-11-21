@@ -43,7 +43,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_knife_rightswing1"
                             hitType = "SLASH"
                             damage_multiplier = "1"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_knife_stab"
@@ -59,7 +59,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -84,7 +84,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_knife_leftswing1"
                             hitType = "SLASH"
                             damage_multiplier = "1"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_knife_stab"
@@ -100,7 +100,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -125,7 +125,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_knife_rightswing2"
                             hitType = "SLASH"
                             damage_multiplier = "1"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_knife_stab"
@@ -141,7 +141,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -166,7 +166,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_knife_leftswing2"
                             hitType = "SLASH"
                             damage_multiplier = "1"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_knife_stab"
@@ -182,7 +182,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -210,7 +210,7 @@ fightstyle {
                             hitType = "SLASH"
                             used_hand = "RIGHT"
                             damage_multiplier = "2"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_double_knife_stab"
@@ -226,7 +226,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -252,7 +252,7 @@ fightstyle {
                             hitType = "SLASH"
                             used_hand = "LEFT"
                             damage_multiplier = "0.75"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_double_knife_stab"
@@ -268,7 +268,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -294,7 +294,7 @@ fightstyle {
                             hitType = "SLASH"
                             used_hand = "RIGHT"
                             damage_multiplier = "0.75"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_double_knife_stab"
@@ -310,7 +310,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -336,7 +336,7 @@ fightstyle {
                             hitType = "SLASH"
                             used_hand = "LEFT"
                             damage_multiplier = "0.75"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_double_knife_stab"
@@ -352,7 +352,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -381,7 +381,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             sounds {
                                 impact = [
                                     {

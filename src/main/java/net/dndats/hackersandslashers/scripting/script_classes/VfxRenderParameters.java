@@ -28,6 +28,7 @@ public class VfxRenderParameters {
     private final VfxTransparencyModifier transparencyModifier;
     private final float opacity;
     private final boolean cull;
+    private final boolean textureSmoothing;
     private final float fadeIn;
     private final float fadeOut;
     private final float startScale;
@@ -36,7 +37,7 @@ public class VfxRenderParameters {
     private final TrailColor color;
 
     /**
-     * Constructs an immutable {@link VfxRenderParameters} instance.
+     * Constructs an immutable {@link VfxRenderParameters} instance with {@code textureSmoothing = false}.
      */
     public VfxRenderParameters(
             @Nullable String channelsId,
@@ -50,11 +51,32 @@ public class VfxRenderParameters {
             float endScale,
             @Nullable TrailColor color
     ) {
+        this(channelsId, inlineChannels, transparencyModifier, opacity, cull, false,
+                fadeIn, fadeOut, startScale, endScale, color);
+    }
+
+    /**
+     * Constructs an immutable {@link VfxRenderParameters} instance.
+     */
+    public VfxRenderParameters(
+            @Nullable String channelsId,
+            @Nullable AnimatableChannelProfile inlineChannels,
+            VfxTransparencyModifier transparencyModifier,
+            float opacity,
+            boolean cull,
+            boolean textureSmoothing,
+            float fadeIn,
+            float fadeOut,
+            float startScale,
+            float endScale,
+            @Nullable TrailColor color
+    ) {
         this.channelsId = (channelsId != null && !channelsId.isBlank()) ? channelsId.trim() : null;
         this.inlineChannels = (inlineChannels != null && !inlineChannels.isEmpty()) ? inlineChannels : null;
         this.transparencyModifier = transparencyModifier != null ? transparencyModifier : VfxTransparencyModifier.NONE;
         this.opacity = Math.max(0.0f, Math.min(1.0f, opacity));
         this.cull = cull;
+        this.textureSmoothing = textureSmoothing;
         this.fadeIn = Math.max(0.0f, fadeIn);
         this.fadeOut = fadeOut;
         this.startScale = startScale;
@@ -74,6 +96,7 @@ public class VfxRenderParameters {
                 null,
                 VfxTransparencyModifier.NONE,
                 1.0f,
+                false,
                 false,
                 0.0f,
                 -1.0f,
@@ -166,6 +189,10 @@ public class VfxRenderParameters {
                 ? obj.get("cull").getAsBoolean()
                 : fallback.cull;
 
+        boolean textureSmoothing = obj.has("textureSmoothing") && obj.get("textureSmoothing").isJsonPrimitive()
+                ? obj.get("textureSmoothing").getAsBoolean()
+                : fallback.textureSmoothing;
+
         float fadeIn = obj.has("fadeIn") && obj.get("fadeIn").isJsonPrimitive()
                 ? obj.get("fadeIn").getAsFloat()
                 : fallback.fadeIn;
@@ -187,7 +214,8 @@ public class VfxRenderParameters {
                 : fallback.color;
 
         return new VfxRenderParameters(
-                channelsId, inlineChannels, modifier, opacity, cull, fadeIn, fadeOut, startScale, endScale, color
+                channelsId, inlineChannels, modifier, opacity, cull, textureSmoothing,
+                fadeIn, fadeOut, startScale, endScale, color
         );
     }
 
@@ -264,6 +292,9 @@ public class VfxRenderParameters {
         if (this.cull) {
             obj.addProperty("cull", true);
         }
+        if (this.textureSmoothing) {
+            obj.addProperty("textureSmoothing", true);
+        }
         if (this.fadeIn > 0.0f) {
             obj.addProperty("fadeIn", this.fadeIn);
         }
@@ -288,7 +319,7 @@ public class VfxRenderParameters {
     public VfxRenderParameters withColorAndOpacity(@Nullable TrailColor color, float opacity) {
         return new VfxRenderParameters(
                 this.channelsId, this.inlineChannels, this.transparencyModifier, opacity, this.cull,
-                this.fadeIn, this.fadeOut, this.startScale, this.endScale, color
+                this.textureSmoothing, this.fadeIn, this.fadeOut, this.startScale, this.endScale, color
         );
     }
 
@@ -401,6 +432,10 @@ public class VfxRenderParameters {
 
     public boolean isCull() {
         return this.cull;
+    }
+
+    public boolean isTextureSmoothing() {
+        return this.textureSmoothing;
     }
 
     public float getFadeIn() {

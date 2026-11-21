@@ -848,6 +848,21 @@ public class ActionExecutor {
         }
 
         DummyVfxEntity vfx = new DummyVfxEntity(anchor.level(), spawnX, spawnY, spawnZ, yaw, model, animation, duration, scale);
+        if (params.has("texture")) {
+            vfx.setTextureId(params.get("texture").getAsString());
+        }
+        if (params.has("animationName")) {
+            vfx.setAnimationName(params.get("animationName").getAsString());
+        }
+        if (params.has("animSpeed")) {
+            vfx.setAnimSpeed(params.get("animSpeed").getAsFloat());
+        }
+        String rootBone = params.has("rootBone")
+                ? params.get("rootBone").getAsString()
+                : (params.has("folder") ? params.get("folder").getAsString() : (params.has("bone") ? params.get("bone").getAsString() : ""));
+        if (!rootBone.isBlank()) {
+            vfx.setRootBone(rootBone);
+        }
         vfx.setOrientation(orientation);
         vfx.setVfxPitch(pitch);
         vfx.setVfxRoll(roll);

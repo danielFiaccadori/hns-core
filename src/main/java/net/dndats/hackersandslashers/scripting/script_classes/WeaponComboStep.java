@@ -42,7 +42,7 @@ public class WeaponComboStep {
     public Float knockbackMultiplier;
     public Float haste;
     public UsedHand usedHand;
-    public WeaponTrailOverride trailParticle;
+    public WeaponTrailOverride weaponVfx;
     public Float mobAttackRange;
     public String chargeAnimation;
     public String chargeAnimationFp;
@@ -150,7 +150,7 @@ public class WeaponComboStep {
         if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
         if (obj.has("knockback_multiplier")) step.knockbackMultiplier = obj.get("knockback_multiplier").getAsFloat();
         if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
-        if (obj.has("trailParticle")) step.trailParticle = WeaponTrailOverride.fromJson(obj.get("trailParticle"));
+        if (obj.has("weaponVfx")) step.weaponVfx = WeaponTrailOverride.fromJson(obj.get("weaponVfx"));
         if (obj.has("attack_range")) step.mobAttackRange = obj.get("attack_range").getAsFloat();
         else if (obj.has("mobAttackRange")) step.mobAttackRange = obj.get("mobAttackRange").getAsFloat();
         

@@ -364,7 +364,7 @@ public class ResourceHelper {
             "assets", "sounds", "textures", "audio",
             "ultimates", "ultimate", "abilities", "ability",
             "basic_abilities", "passive_abilities", "augments",
-            "combat_items", "fightstyles", "moves", "trails", "envelopments",
+            "combat_items", "fightstyles", "moves", "weapon_vfx", "envelopments",
             "mob_modifiers", "scripting", "scripts", "vfx", "icons"
     );
 

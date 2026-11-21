@@ -159,7 +159,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     abilities = [
                         "hackersandslashers:jump_attack" {
                             haste = 1.5
-                            trailParticle = "hackersandslashers:trail_smash"
+                            weaponVfx = "hackersandslashers:trail_smash"
                         }
                     ]
                 }
@@ -193,7 +193,7 @@ public class ParameterizedAbilityAndAttackInputTest {
         AbilitiesComponent.AbilityEntry jumpEntry = mergedAbilities.getEntries().get(0);
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:jump_attack"), jumpEntry.abilityId());
         Assertions.assertEquals(1.5, ((Number) jumpEntry.parameters().get("haste")).doubleValue(), 0.001);
-        Assertions.assertEquals("hackersandslashers:trail_smash", jumpEntry.parameters().get("trailParticle"));
+        Assertions.assertEquals("hackersandslashers:trail_smash", jumpEntry.parameters().get("weaponVfx"));
         Assertions.assertEquals(2.0, ((Number) jumpEntry.parameters().get("damageMultiplier")).doubleValue(), 0.001);
     }
 

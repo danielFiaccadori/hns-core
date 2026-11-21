@@ -1,6 +1,6 @@
 {
   "animation": "hackersandslashers:warden_attack1",
-  "trailParticle": "hackersandslashers:trail_slash_warden",
+  "weaponVfx": "hackersandslashers:trail_slash_warden",
   "trailBones": [
     "right_arm"
   ],

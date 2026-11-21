@@ -959,7 +959,7 @@ public class BladeTracker {
         double normalZ = hitFace != null ? hitFace.getStepZ() : 0.0;
 
         WeaponTrailOverride trailOverride = TrailRenderingHelper.getActiveTrailOverride(player);
-        ResourceLocation trailId = trailOverride != null ? trailOverride.base_trail : null;
+        ResourceLocation trailId = trailOverride != null ? trailOverride.base_vfx : null;
 
         PacketDistributor.sendToServer(new C2S_PacketTriggerTrailImpact(
                 exactHitPos.x,

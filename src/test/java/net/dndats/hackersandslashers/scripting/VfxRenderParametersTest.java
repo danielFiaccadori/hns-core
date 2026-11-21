@@ -260,7 +260,7 @@ public class VfxRenderParametersTest {
 
         // Verify trail_slash.hns applies bright_fade_out on base and motionBlur on base_translucent
         String slashRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/scripts/trails/trail_slash.hns"),
+                Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/trail_slash.hns"),
                 StandardCharsets.UTF_8
         );
         TrailDefinition slash = TrailDefinition.fromJson(HnsExtensionParser.parseScript(slashRaw, "trail_slash.hns").rootObject());
@@ -275,7 +275,7 @@ public class VfxRenderParametersTest {
 
         // Verify trail_slash_pole.hns variant inheritance and trail_thrust.hns forward momentum flag
         String poleRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/scripts/trails/trail_slash_pole.hns"),
+                Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/trail_slash_pole.hns"),
                 StandardCharsets.UTF_8
         );
         TrailDefinition pole = TrailDefinition.fromJson(HnsExtensionParser.parseScript(poleRaw, "trail_slash_pole.hns").rootObject());
@@ -287,7 +287,7 @@ public class VfxRenderParametersTest {
         Assertions.assertEquals(1.0f, secondVariant.getRenderParameters().getOpacity(), 0.0001f);
 
         String thrustRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/scripts/trails/trail_thrust.hns"),
+                Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/trail_thrust.hns"),
                 StandardCharsets.UTF_8
         );
         TrailDefinition thrust = TrailDefinition.fromJson(HnsExtensionParser.parseScript(thrustRaw, "trail_thrust.hns").rootObject());
@@ -301,15 +301,34 @@ public class VfxRenderParametersTest {
         TrailSparkConfig sparkCfg = TrailSparkConfig.fromJson(sparkJson, baseBright);
         Assertions.assertEquals("hackersandslashers:bright_fade_out", sparkCfg.renderParameters.getChannelsId());
 
-        // Parse every migrated trail script cleanly
-        Path trailsDir = Path.of("src/main/resources/data/hackersandslashers/scripts/trails");
+        // Parse every migrated weapon_vfx script cleanly and verify textureSmoothing = true is enabled on layers
+        Path trailsDir = Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx");
         try (Stream<Path> paths = Files.list(trailsDir)) {
             for (Path file : paths.filter(p -> p.toString().endsWith(".hns")).toList()) {
                 String raw = Files.readString(file, StandardCharsets.UTF_8);
                 TrailDefinition def = TrailDefinition.fromJson(HnsExtensionParser.parseScript(raw, file.getFileName().toString()).rootObject());
                 Assertions.assertNotNull(def);
+                for (TrailLayer layer : def.getLayers()) {
+                    Assertions.assertTrue(
+                            layer.getRenderParameters().isTextureSmoothing(),
+                            "Expected textureSmoothing = true on layer '" + layer.getId() + "' in " + file.getFileName()
+                    );
+                }
             }
         }
+
+        // Verify textureSmoothing defaults to false and round-trips through JSON cleanly
+        VfxRenderParameters defaultParams = VfxRenderParameters.defaults();
+        Assertions.assertFalse(defaultParams.isTextureSmoothing());
+        Assertions.assertFalse(defaultParams.toJson().has("textureSmoothing"));
+
+        JsonObject smoothObj = new JsonObject();
+        smoothObj.addProperty("textureSmoothing", true);
+        VfxRenderParameters smoothParams = VfxRenderParameters.fromBlockJson(smoothObj);
+        Assertions.assertTrue(smoothParams.isTextureSmoothing());
+        JsonObject serializedSmooth = smoothParams.toJson();
+        Assertions.assertTrue(serializedSmooth.get("textureSmoothing").getAsBoolean());
+        Assertions.assertTrue(VfxRenderParameters.fromBlockJson(serializedSmooth).isTextureSmoothing());
 
         // Verify katana_ultimate.hns attachPlayerVfx exposes renderParameters with channels
         String katanaRaw = Files.readString(

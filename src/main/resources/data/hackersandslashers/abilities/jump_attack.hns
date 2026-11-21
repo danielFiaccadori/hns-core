@@ -12,7 +12,7 @@ passive_ability {
         param var damageMultiplier = 1.5
         param var haste = 1.0
         param var usedHand = "RIGHT"
-        param var trailParticle = "hackersandslashers:trail_slash"
+        param var weaponVfx = "hackersandslashers:trail_slash"
         param var swingSound = ""
         param var impactSound = "hackersandslashers:impact"
         param var knockback = [0.0, -0.65, 0.05]
@@ -32,7 +32,7 @@ passive_ability {
                     damage_multiplier = damageMultiplier
                     haste = haste
                     used_hand = usedHand
-                    trailParticle = trailParticle
+                    weaponVfx = weaponVfx
                     attack_sound = swingSound
                     impact_sound = impactSound
                     tag = "jump_attack"

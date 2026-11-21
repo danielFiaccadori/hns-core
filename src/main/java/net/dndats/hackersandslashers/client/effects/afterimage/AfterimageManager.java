@@ -349,9 +349,9 @@ public class AfterimageManager {
                 ? hitboxData.getTrailEnd()
                 : new Vector3f(0.0f, weaponLength * analysis.bladeEndRatio, 0.0f);
 
-        WeaponTrailOverride trailOverride = (step != null && step.trailParticle != null)
-                ? step.trailParticle
-                : (move != null && move.trailParticle != null ? move.trailParticle
+        WeaponTrailOverride trailOverride = (step != null && step.weaponVfx != null)
+                ? step.weaponVfx
+                : (move != null && move.weaponVfx != null ? move.weaponVfx
                         : TrailRenderingHelper.getActiveTrailOverride(player));
         Float trailThickness = hitboxData != null ? hitboxData.getTrailThickness() : null;
         HitType hitType = (step != null && step.hitType != null) ? step.hitType
@@ -562,8 +562,8 @@ public class AfterimageManager {
                 ? hitboxData.getTrailEnd()
                 : new Vector3f(0.0f, weaponLength * analysis.bladeEndRatio, 0.0f);
 
-        WeaponTrailOverride trailOverride = (move != null && move.trailParticle != null)
-                ? move.trailParticle
+        WeaponTrailOverride trailOverride = (move != null && move.weaponVfx != null)
+                ? move.weaponVfx
                 : TrailRenderingHelper.getActiveTrailOverride(player);
         Float trailThickness = hitboxData != null ? hitboxData.getTrailThickness() : null;
         HitType hitType = (move != null && move.hitType != null) ? move.hitType : HitType.SLASH;

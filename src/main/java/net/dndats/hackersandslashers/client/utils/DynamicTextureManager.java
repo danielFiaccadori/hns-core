@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 
+import java.io.ByteArrayInputStream;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Set;
@@ -106,7 +107,7 @@ public class DynamicTextureManager {
         }
 
         try {
-            NativeImage image = NativeImage.read(bytes);
+            NativeImage image = NativeImage.read(new ByteArrayInputStream(bytes));
             return registerFromNativeImage(identifier, image);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Failed to read image bytes for dynamic texture '{}': {}", identifier, e.getMessage());

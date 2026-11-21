@@ -1,6 +1,6 @@
 {
     "animation": "hackersandslashers:wither_skeleton_attack2_weapon_one_handed",
-    "trailParticle": "hackersandslashers:trail_slash_wither_skeleton",
+    "weaponVfx": "hackersandslashers:trail_slash_wither_skeleton",
     "visuals": {
         "trailStart": [
             0.0,

@@ -39,11 +39,6 @@ public final class ScriptComponentRegistry {
             objectExtractor(CombatItem.class, FightStyle.class, "hitboxData", HitboxComponent::fromJson),
             objectExtractor(CombatItem.class, FightStyle.class, "progressionScaling", ProgressionScalingComponent::fromJson),
             objectExtractor(CombatItem.class, FightStyle.class, "progression_scaling", ProgressionScalingComponent::fromJson),
-            elementExtractor(
-                    owner -> owner instanceof CombatItem || owner instanceof FightStyle,
-                    SpinTrailComponent::fromJson,
-                    "spinTrail", "motionTrail"
-            ),
             stringExtractor(
                     owner -> owner instanceof CombatItem || owner instanceof FightStyle,
                     WeaponDisplayIconComponent::new,

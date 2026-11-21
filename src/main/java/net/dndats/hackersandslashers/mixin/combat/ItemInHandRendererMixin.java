@@ -162,7 +162,7 @@ public class ItemInHandRendererMixin {
             if (attackInfo.animationId != null && attackInfo.state.isStarted()) {
                 MoveDefinition currentMove = MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
                 
-                if (currentMove != null && currentMove.trailParticle != null && currentMove.trailBones.isEmpty()) {
+                if (currentMove != null && currentMove.weaponVfx != null && currentMove.trailBones.isEmpty()) {
                     // Get windup and winddown timings just like ModelPartTrailMixin does
                     Float windup = currentMove.attackWindowStart;
                     Float winddown = currentMove.attackWindowEnd;
@@ -322,23 +322,23 @@ public class ItemInHandRendererMixin {
                         
                         var currentStep = PlayerHelper.lastComboStep(playerLocal);
                         if (attackShape == HitType.SMASH && powerStep != null) {
-                            trailOverride = powerStep.trailParticle;
+                            trailOverride = powerStep.weaponVfx;
                         } else if (currentStep != null) {
-                            trailOverride = currentStep.trailParticle;
+                            trailOverride = currentStep.weaponVfx;
                         }
                     }
                 } else if (entity instanceof Mob mob) {
                     ClientMobAnimationManager.MobAnimationInfo attackInfo = ClientMobAnimationManager.getAttackInfo(mob);
                     if (attackInfo.animationId != null) {
                         MoveDefinition currentMove = MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
-                        if (currentMove != null && currentMove.trailParticle != null) {
-                            trailOverride = currentMove.trailParticle;
+                        if (currentMove != null && currentMove.weaponVfx != null) {
+                            trailOverride = currentMove.weaponVfx;
                         }
                     }
                 }
                 
-                if (trailOverride != null && trailOverride.base_trail != null) {
-                    trailTexture = trailOverride.base_trail;
+                if (trailOverride != null && trailOverride.base_vfx != null) {
+                    trailTexture = trailOverride.base_vfx;
                 }
 
                 if (BladeTracker.isDetached) {
@@ -425,7 +425,7 @@ public class ItemInHandRendererMixin {
                     WeaponTrailOverride trailOverride = null;
                     var currentStep = PlayerHelper.lastComboStep(remotePlayer);
                     if (currentStep != null) {
-                        trailOverride = currentStep.trailParticle;
+                        trailOverride = currentStep.weaponVfx;
                     }
                     float capsuleRadius = (hitboxData != null && hitboxData.hitboxRadius != null) ? hitboxData.hitboxRadius : 0.3f;
                     TrailSystem.spawnThrustTrail(remotePlayer, stack, worldStart, worldEnd, capsuleRadius, isLeftHand, trailOverride);

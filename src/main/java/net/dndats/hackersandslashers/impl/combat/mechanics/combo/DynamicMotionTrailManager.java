@@ -18,23 +18,14 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 
 /**
- * Manager handling dynamic, velocity-driven motion trails and weapon spin VFX.
+ * Manager handling dynamic, velocity-driven motion trails and weapon flourish VFX.
  *
  * <p>Tracks weapon blade displacement and angular velocity in entity-local model space
  * during non-attack animations (such as weapon twirls, inspections, flourishes, sheathing,
- * and rapid draws). Automatically differentiates between pure rotational spin (SLERP around
- * weapon hilt/base) and linear movement (LERP), modulating ribbon opacity smoothly.</p>
+ * and rapid draws). Automatically differentiates between rotational spin and linear movement,
+ * modulating ribbon opacity smoothly.</p>
  */
 public class DynamicMotionTrailManager {
-
-    /** Default fallback motion/spin trail definition. */
-    public static final ResourceLocation DEFAULT_SPIN_TRAIL_ID =
-            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trail_weapon_movement_base");
-
-    private static final WeaponTrailOverride DEFAULT_SPIN_OVERRIDE = new WeaponTrailOverride();
-    static {
-        DEFAULT_SPIN_OVERRIDE.base_trail = DEFAULT_SPIN_TRAIL_ID;
-    }
 
     /** Minimum tip speed (m/s) in entity local space to begin fading in the motion trail. */
     public static final float DEFAULT_MIN_SPEED = 2.0f;
@@ -125,12 +116,8 @@ public class DynamicMotionTrailManager {
             WeaponTrailOverride activeOverride = customTrailOverride;
             if (activeOverride == null) {
                 CombatItem scriptItem = ItemHelper.resolveScriptStats(stack);
-                if (scriptItem != null) {
-                    if (scriptItem.handling != null && scriptItem.handling.trailParticle != null) {
-                        activeOverride = scriptItem.handling.trailParticle;
-                    } else if (scriptItem.spinTrail != null) {
-                        activeOverride = scriptItem.spinTrail;
-                    }
+                if (scriptItem != null && scriptItem.handling != null && scriptItem.handling.weaponVfx != null) {
+                    activeOverride = scriptItem.handling.weaponVfx;
                 }
             }
             if (activeOverride == null) {

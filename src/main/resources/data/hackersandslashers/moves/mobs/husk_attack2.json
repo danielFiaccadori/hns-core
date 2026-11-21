@@ -1,6 +1,6 @@
 {
   "animation": "hackersandslashers:husk_attack2",
-  "trailParticle": "hackersandslashers:trail_zombie",
+  "weaponVfx": "hackersandslashers:trail_zombie",
   "trailBones": ["left_arm"],
   "visuals": {
     "trailStart": [

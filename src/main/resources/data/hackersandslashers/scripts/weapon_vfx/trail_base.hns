@@ -1,4 +1,4 @@
-trail {
+weapon_vfx {
     setup {
         layers = [
             {
@@ -8,6 +8,7 @@ trail {
                 ]
                 durationMultiplier = 1.2
                 renderParameters {
+                    textureSmoothing = true
                     color = "#FFFFFF"
                     channels = "hackersandslashers:fade_out"
                     opacity = 1.0
@@ -21,6 +22,7 @@ trail {
                     "hackersandslashers:textures/vfx/trail_base3.png"
                 ]
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:fade_out"
                     opacity = 1.0
                 }
@@ -33,6 +35,7 @@ trail {
                 durationMultiplier = 2.0
                 condition = "minecraft:sharpness"
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:additive_fade_out"
                 }
             },
@@ -44,6 +47,7 @@ trail {
                 durationMultiplier = 3.0
                 condition = "minecraft:fire_aspect"
                 renderParameters {
+                    textureSmoothing = true
                     channels = "hackersandslashers:additive_fade_out"
                     color {
                         colors = [

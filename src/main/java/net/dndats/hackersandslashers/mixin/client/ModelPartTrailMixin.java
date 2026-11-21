@@ -63,7 +63,7 @@ public class ModelPartTrailMixin {
             currentSec = attackInfo.state.getAccumulatedTime() / 1000.0f;
         }
         
-        if (currentMove != null && currentMove.trailParticle != null && !currentMove.trailBones.isEmpty() && currentMove.visuals != null) {
+        if (currentMove != null && currentMove.weaponVfx != null && !currentMove.trailBones.isEmpty() && currentMove.visuals != null) {
             
             String matchedBoneName = null;
             for (String boneName : currentMove.trailBones) {
@@ -151,12 +151,12 @@ public class ModelPartTrailMixin {
                 boolean isCameraSpace = isPlayer && Minecraft.getInstance().options.getCameraType().isFirstPerson();
                 Vector3f recordStart = isCameraSpace ? new Vector3f(startRel.x, startRel.y, startRel.z) : worldStart;
                 Vector3f recordEnd = isCameraSpace ? new Vector3f(endRel.x, endRel.y, endRel.z) : worldEnd;
-                TrailSystem.recordPoint(entity.getId(), recordStart, recordEnd, trailColor, false, isLeftHand, lifetime, currentMove.trailParticle, currentMove.visuals.getTrailThickness(), hitType, isCameraSpace);
+                TrailSystem.recordPoint(entity.getId(), recordStart, recordEnd, trailColor, false, isLeftHand, lifetime, currentMove.weaponVfx, currentMove.visuals.getTrailThickness(), hitType, isCameraSpace);
 
                 boolean shouldSpawnImpact = false;
                 if (!isPlayer) {
                     ClientMobAnimationManager.MobAnimationInfo mobInfo = ClientMobAnimationManager.getAttackInfo(entity);
-                    if (!mobInfo.hasSpawnedImpact && currentMove.trailParticle != null) {
+                    if (!mobInfo.hasSpawnedImpact && currentMove.weaponVfx != null) {
                         shouldSpawnImpact = true;
                     }
                 }
@@ -211,7 +211,7 @@ public class ModelPartTrailMixin {
                                 trailColor,
                                 false,
                                 false,
-                                currentMove.trailParticle
+                                currentMove.weaponVfx
                             );
                         }
                     }
@@ -228,7 +228,7 @@ public class ModelPartTrailMixin {
                 if (DEBUG_LOGGED.add(entity.getId())) {
                     HackersAndSlashers.LOGGER.info("Trail Debug: Missing move info! " +
                         "Move: " + (currentMove != null) + 
-                        " Particle: " + (currentMove != null && currentMove.trailParticle != null) + 
+                        " Particle: " + (currentMove != null && currentMove.weaponVfx != null) + 
                         " Bones: " + (currentMove != null && !currentMove.trailBones.isEmpty()) + 
                         " Visuals: " + (currentMove != null && currentMove.visuals != null));
                 }

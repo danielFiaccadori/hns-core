@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.client.effects.vfx.BedrockVfxRenderHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
@@ -109,7 +110,7 @@ public class TrailImpactAndCapabilityTest {
     @DisplayName("Trail VISUAL_ONLY capability permits onImpact visual actions and rejects gameplay events/actions")
     public void testTrailVisualOnlyRestrictionsAndCompilation() throws Exception {
         String validTrail = """
-                trail {
+                weapon_vfx {
                     setup {
                         layers = [
                             {
@@ -145,8 +146,8 @@ public class TrailImpactAndCapabilityTest {
                 }
                 """;
 
-        ParsedHnsScript parsed = HnsExtensionParser.parseScript(validTrail, "test_trail.hns");
-        Assertions.assertEquals("trail", parsed.rootType());
+        ParsedHnsScript parsed = HnsExtensionParser.parseScript(validTrail, "test_weapon_vfx.hns");
+        Assertions.assertEquals("weapon_vfx", parsed.rootType());
         Assertions.assertTrue(parsed.eventBlocks().containsKey("onImpact"));
 
         TrailDefinition trail = TrailDefinition.fromJson(parsed.rootObject());
@@ -155,7 +156,7 @@ public class TrailImpactAndCapabilityTest {
         Assertions.assertNotNull(trail.getEventBlocks().get("onImpact"));
 
         String trailWithCombatEvent = """
-                trail {
+                weapon_vfx {
                     setup { layers = [] }
                     events {
                         onAttackHit {
@@ -165,10 +166,10 @@ public class TrailImpactAndCapabilityTest {
                 }
                 """;
         Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
-                () -> HnsExtensionParser.parseScript(trailWithCombatEvent, "combat_event_in_trail.hns"));
+                () -> HnsExtensionParser.parseScript(trailWithCombatEvent, "combat_event_in_weapon_vfx.hns"));
 
         String trailWithGameplayAction = """
-                trail {
+                weapon_vfx {
                     setup { layers = [] }
                     events {
                         onImpact {
@@ -256,6 +257,67 @@ public class TrailImpactAndCapabilityTest {
         Assertions.assertEquals(1.5, posArr.get(0).getAsDouble(), 1e-6);
         Assertions.assertEquals(64.0, posArr.get(1).getAsDouble(), 1e-6);
         Assertions.assertEquals(-3.25, posArr.get(2).getAsDouble(), 1e-6);
+    }
+
+    @Test
+    @DisplayName("BedrockVfxRenderHelper identifies .geo.json assets and spawnVfxEntity parses 3D model params")
+    public void testWorldGeoVfxPathDetectionAndScriptParams() throws Exception {
+        Assertions.assertTrue(BedrockVfxRenderHelper.isGeoModelPath("hackersandslashers:vfx/impact_spike.geo.json"));
+        Assertions.assertTrue(BedrockVfxRenderHelper.isGeoModelPath("data/hackersandslashers/ultimates/spike.GEO.JSON"));
+        Assertions.assertFalse(BedrockVfxRenderHelper.isGeoModelPath("hackersandslashers:vfx/ground_burn"));
+        Assertions.assertFalse(BedrockVfxRenderHelper.isGeoModelPath(null));
+
+        Assertions.assertEquals(
+                "hackersandslashers:vfx/impact_spike.png",
+                BedrockVfxRenderHelper.deriveSiblingPath("hackersandslashers:vfx/impact_spike.geo.json", ".png")
+        );
+
+        String geoWorldVfxScript = """
+                ultimate {
+                    setup {
+                        id = "hackersandslashers:greatsword_spike"
+                        durationTicks = 40
+                    }
+                    events {
+                        onImpact {
+                            if event.impactType == "terrain" {
+                                spawnVfxEntity for all {
+                                    model = "hackersandslashers:ultimates/impact_spike.geo.json"
+                                    texture = "hackersandslashers:ultimates/impact_spike.png"
+                                    animation = "hackersandslashers:ultimates/impact_spike.animation.json"
+                                    animationName = "erupt"
+                                    animSpeed = 1.25
+                                    rootBone = "spike_root"
+                                    position = event.hitPos
+                                    duration = 30
+                                }
+                            }
+                        }
+                    }
+                }
+                """;
+        ParsedHnsScript parsed = HnsExtensionParser.parseScript(geoWorldVfxScript, "greatsword_spike.hns");
+        ScriptEventBlock impactBlock = parsed.eventBlocks().get("onImpact");
+        Assertions.assertNotNull(impactBlock);
+
+        ScriptStatement.IfStatement ifStmt = (ScriptStatement.IfStatement) impactBlock.getStatements().get(0);
+        ScriptStatement.ActionStatement spawnStmt = (ScriptStatement.ActionStatement) ifStmt.thenBranch().get(0);
+        ScriptExecutionContext execCtx = new ScriptExecutionContext(
+                null, null, null, null, null, "test",
+                Map.of("impactType", "terrain", "hitPos", List.of(0.0, 70.0, 0.0)),
+                Map.of(), java.util.Set.of()
+        );
+        JsonObject params = new JsonObject();
+        spawnStmt.parameters().forEach((k, expr) -> {
+            JsonElement el = ScriptStatement.ActionStatement.toJsonElement(expr.evaluate(execCtx));
+            if (el != null && !el.isJsonNull()) {
+                params.add(k, el);
+            }
+        });
+        Assertions.assertEquals("hackersandslashers:ultimates/impact_spike.geo.json", params.get("model").getAsString());
+        Assertions.assertEquals("erupt", params.get("animationName").getAsString());
+        Assertions.assertEquals(1.25f, params.get("animSpeed").getAsFloat(), 1e-6f);
+        Assertions.assertEquals("spike_root", params.get("rootBone").getAsString());
     }
 }
 

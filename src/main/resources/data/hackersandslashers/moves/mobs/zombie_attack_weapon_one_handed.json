@@ -1,6 +1,6 @@
 {
   "animation": "hackersandslashers:zombie_attack_weapon_one_handed",
-  "trailParticle": "hackersandslashers:trail_slash",
+  "weaponVfx": "hackersandslashers:trail_slash",
   "visuals": {
     "trailStart": [
       0.0,

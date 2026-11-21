@@ -2,15 +2,12 @@ package net.dndats.api.animations.modifiers;
 
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
-import net.dndats.hackersandslashers.scripting.enums.HitType;
-import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -37,18 +34,8 @@ public class CrosshairAimModifier extends AbstractModifier {
             return bone;
         }
 
-        ClientCombatState state = ComboManager.getState(player);
-        if (state == null || state.currentMoveId == null) {
-            return bone;
-        }
-
-        MoveDefinition currentMove = MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
-        if (currentMove == null) {
-            return bone;
-        }
-
         // Only apply strict quaternion aiming to Thrusts
-        if (currentMove.hitType != HitType.THRUST) {
+        if (CombatHelper.resolveActiveAttackHitType(player) != HitType.THRUST) {
             return bone;
         }
 

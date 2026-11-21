@@ -13,7 +13,7 @@ combat_item {
         "hackersandslashers:parry",
         "hackersandslashers:jump_attack" {
             haste = 1.5
-            trailParticle = "hackersandslashers:trail_smash"
+            weaponVfx = "hackersandslashers:trail_smash"
             impactSound = "hackersandslashers:mace_impact"
         }
     ]

@@ -6,9 +6,13 @@ import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.utils.TickScheduler;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.scripting.script_classes.EnvelopmentDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
@@ -138,7 +142,7 @@ public class VisualSuiteTest {
                                 hitType = "SLASH"
                                 damage_multiplier = 3.5
                                 haste = 1.0
-                                trailParticle = "hackersandslashers:trail_slash"
+                                weaponVfx = "hackersandslashers:trail_slash"
                             }
                             applyImpulse {
                                 xyz = [0.0, 0.0, 2.2]
@@ -273,26 +277,38 @@ public class VisualSuiteTest {
     }
 
     @Test
-    @DisplayName("Verify that all converted .hns trails in datapacks parse without errors into valid TrailDefinitions")
+    @DisplayName("Verify that all converted .hns weapon_vfx in datapacks parse without errors into valid TrailDefinitions")
     public void testDatapackScriptsTrailsAllParseSuccessfully() throws Exception {
-        Path trailsDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/trails");
-        Assertions.assertTrue(Files.exists(trailsDir), "scripts/trails directory must exist");
+        Path trailsDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/weapon_vfx");
+        Assertions.assertTrue(Files.exists(trailsDir), "scripts/weapon_vfx directory must exist");
 
         List<Path> trailFiles;
         try (var stream = Files.list(trailsDir)) {
             trailFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
         }
 
-        Assertions.assertEquals(12, trailFiles.size(), "All 12 used trails must be present as .hns files");
+        Assertions.assertEquals(13, trailFiles.size(), "All 13 used weapon_vfx must be present as .hns files");
+
+        Assertions.assertEquals("weapon_vfx", TrailDefinitionLoader.INSTANCE.getDirectory(),
+                "TrailDefinitionLoader primary directory must be 'weapon_vfx'");
+        Assertions.assertEquals("weapon_vfx", TrailDefinitionLoader.INSTANCE.getExpectedRootType(),
+                "TrailDefinitionLoader expectedRootType must match 'weapon_vfx'");
 
         for (Path trailFile : trailFiles) {
             String content = Files.readString(trailFile);
             ParsedHnsScript script = HnsExtensionParser.parseScript(content, trailFile.getFileName().toString());
             Assertions.assertNotNull(script, "Parsed script should not be null for " + trailFile);
-            Assertions.assertTrue(script.isType("trail"), "Script root type must be 'trail' for " + trailFile);
+            Assertions.assertTrue(script.isType(TrailDefinitionLoader.INSTANCE.getExpectedRootType()),
+                    "Script root type must match TrailDefinitionLoader.expectedRootType for " + trailFile);
 
             TrailDefinition def = TrailDefinition.fromJson(script.rootObject());
+            def.populateFromParsedScript(script);
             Assertions.assertNotNull(def, "TrailDefinition should deserialize cleanly for " + trailFile);
+            if ("trail_greatsword_ultimate.hns".equals(trailFile.getFileName().toString())) {
+                Assertions.assertTrue(def.hasEventBlocks(), "trail_greatsword_ultimate must compile onImpact events");
+                Assertions.assertTrue(def.getEventBlocks().containsKey("onImpact"),
+                        "trail_greatsword_ultimate must define onImpact");
+            }
         }
     }
 
@@ -387,5 +403,26 @@ public class VisualSuiteTest {
         ScriptEventBlock block = parsed.eventBlocks().get("onAbilityCast");
         Assertions.assertEquals(3, block.getStatements().size());
         Assertions.assertTrue(block.getStatements().get(2) instanceof ScriptStatement.AfterTicksStatement);
+    }
+
+    @Test
+    @DisplayName("CombatHelper.resolveHitType prioritizes step hitType (e.g. SLAM) over fallback move inference")
+    public void testResolveHitTypePrioritizesComboStepOverride() {
+        WeaponComboStep ultimateStep = new WeaponComboStep();
+        ultimateStep.moveId = "hackersandslashers:hnsattack_greatsword_ultimate";
+        ultimateStep.hitType = HitType.SLAM;
+
+        MoveDefinition fallbackMove = MoveDefinitionLoader.getMove(ultimateStep.moveId);
+        Assertions.assertNotNull(fallbackMove);
+        Assertions.assertEquals(HitType.SLASH, fallbackMove.hitType);
+
+        Assertions.assertEquals(HitType.SLAM, CombatHelper.resolveHitType(ultimateStep, fallbackMove));
+        Assertions.assertEquals(HitType.SLAM, CombatHelper.resolveHitType(ultimateStep, null));
+
+        WeaponComboStep stepWithoutOverride = new WeaponComboStep();
+        MoveDefinition explicitMove = new MoveDefinition();
+        explicitMove.hitType = HitType.THRUST;
+        Assertions.assertEquals(HitType.THRUST, CombatHelper.resolveHitType(stepWithoutOverride, explicitMove));
+        Assertions.assertNull(CombatHelper.resolveHitType(null, null));
     }
 }

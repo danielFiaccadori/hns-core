@@ -79,10 +79,10 @@ public class SetupAndComponentContractTest {
         Assertions.assertThrows(IllegalArgumentException.class, () -> UltimateAbility.fromJson(missingAbility));
 
         JsonObject missingTrail = HnsExtensionInterpreter.interpret("""
-                trail {
+                weapon_vfx {
                     uvMode = "arc_progress"
                 }
-                """, "bad_trail.hns");
+                """, "bad_weapon_vfx.hns");
         Assertions.assertThrows(IllegalArgumentException.class, () -> TrailDefinition.fromJson(missingTrail));
 
         JsonObject missingEnv = HnsExtensionInterpreter.interpret("""
@@ -282,9 +282,9 @@ public class SetupAndComponentContractTest {
         Assertions.assertEquals(90, ult.getComponent(UltimateConfigComponent.class).getRequiredStylePoints());
         Assertions.assertEquals(12, ((Number) ult.getComponent(AbilityPropertiesComponent.class).getProperties().get("customPower")).intValue());
 
-        // 4. Trail with loose impactParticle array (trail_slash.hns) and toJson/fromJson round-trip
+        // 4. weapon_vfx with loose impactParticle array (trail_slash.hns) and toJson/fromJson round-trip
         String slashTrailRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/scripts/trails/trail_slash.hns"),
+                Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/trail_slash.hns"),
                 StandardCharsets.UTF_8
         );
         TrailDefinition slashTrail = TrailDefinition.fromJson(HnsExtensionInterpreter.interpret(slashTrailRaw, "trail_slash.hns"));

@@ -37,7 +37,7 @@ fightstyle {
                             attack_crit = "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit"
                             damage_multiplier = "1"
                             haste = "1.75"
-                            trailParticle = "hackersandslashers:trail_smash"
+                            weaponVfx = "hackersandslashers:trail_smash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
@@ -51,7 +51,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_smash"
+                                weaponVfx = "hackersandslashers:trail_smash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -99,7 +99,7 @@ fightstyle {
                             attack_crit = "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit"
                             damage_multiplier = "1"
                             haste = "1.75"
-                            trailParticle = "hackersandslashers:trail_smash"
+                            weaponVfx = "hackersandslashers:trail_smash"
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
@@ -113,7 +113,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                trailParticle = "hackersandslashers:trail_smash"
+                                weaponVfx = "hackersandslashers:trail_smash"
                                 events {
                                     onCharging {
                                         applyEnvelopment {
@@ -165,7 +165,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "0.8"
-                            trailParticle = "hackersandslashers:trail_slash"
+                            weaponVfx = "hackersandslashers:trail_slash"
                             events {
                                 onAttackHit {
                                     knockback {

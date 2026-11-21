@@ -1,6 +1,6 @@
 {
   "animation": "hackersandslashers:enderman_attack2",
-  "trailParticle": "hackersandslashers:trail_slash_enderman",
+  "weaponVfx": "hackersandslashers:trail_slash_enderman",
   "trailBones": [
     "left_arm"
   ],

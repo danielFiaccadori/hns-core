@@ -107,11 +107,11 @@ public class DatapackValidatorHelper {
                 }
             }
 
-            if (step.trailParticle != null && step.trailParticle.base_trail != null && trailRegistry.isPresent()) {
-                if (!trailRegistry.get().containsKey(step.trailParticle.base_trail)) {
+            if (step.weaponVfx != null && step.weaponVfx.base_vfx != null && trailRegistry.isPresent()) {
+                if (!trailRegistry.get().containsKey(step.weaponVfx.base_vfx)) {
                     FancyLogger.recordDatapackWarn("PRESET", presetId.toString(),
-                            "Step " + stepContext + " references unregistered trail: " + step.trailParticle.base_trail,
-                            "Ensure trail definition exists in data/<namespace>/trail_definitions/.");
+                            "Step " + stepContext + " references unregistered weapon_vfx: " + step.weaponVfx.base_vfx,
+                            "Ensure weapon_vfx definition exists in data/<namespace>/scripts/weapon_vfx/.");
                 }
             }
         }
@@ -146,11 +146,11 @@ public class DatapackValidatorHelper {
                         "Adjust the attack window timestamps so start precedes end.");
             }
 
-            if (move.trailParticle != null && move.trailParticle.base_trail != null && trailRegistry.isPresent()) {
-                if (!trailRegistry.get().containsKey(move.trailParticle.base_trail)) {
+            if (move.weaponVfx != null && move.weaponVfx.base_vfx != null && trailRegistry.isPresent()) {
+                if (!trailRegistry.get().containsKey(move.weaponVfx.base_vfx)) {
                     FancyLogger.recordDatapackWarn("MOVE", moveId.toString(),
-                            "Referenced trail '" + move.trailParticle.base_trail + "' is not registered.",
-                            "Ensure trail exists in data/<namespace>/trail_definitions/.");
+                            "Referenced weapon_vfx '" + move.weaponVfx.base_vfx + "' is not registered.",
+                            "Ensure weapon_vfx exists in data/<namespace>/scripts/weapon_vfx/.");
                 }
             }
         }

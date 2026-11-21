@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class WeaponTrailOverride {
-    public ResourceLocation base_trail;
+    public ResourceLocation base_vfx;
     public TrailColor color;
     public Float scale;
     public Float duration;
@@ -37,16 +37,15 @@ public class WeaponTrailOverride {
 
         if (element.isJsonPrimitive()) {
             WeaponTrailOverride override = new WeaponTrailOverride();
-            override.base_trail = ResourceLocation.tryParse(element.getAsString());
+            override.base_vfx = ResourceLocation.tryParse(element.getAsString());
             return override;
         } else if (element.isJsonObject()) {
             JsonObject obj = element.getAsJsonObject();
             WeaponTrailOverride override = new WeaponTrailOverride();
-            if (obj.has("base_trail")) {
-                override.base_trail = ResourceLocation.tryParse(obj.get("base_trail").getAsString());
+            if (obj.has("base_vfx")) {
+                override.base_vfx = ResourceLocation.tryParse(obj.get("base_vfx").getAsString());
             } else if (obj.has("base")) {
-                // Support "base" as alternative to "base_trail"
-                override.base_trail = ResourceLocation.tryParse(obj.get("base").getAsString());
+                override.base_vfx = ResourceLocation.tryParse(obj.get("base").getAsString());
             }
 
             if (obj.has("color")) {

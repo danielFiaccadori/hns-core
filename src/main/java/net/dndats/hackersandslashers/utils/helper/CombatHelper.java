@@ -2,11 +2,16 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Utility helper class for combat states, attack phase evaluation, and action locks.
@@ -24,6 +29,43 @@ public class CombatHelper {
         if (player == null || !player.level().isClientSide()) return false;
         ClientCombatState state = ComboManager.getState(player);
         return state != null && state.currentMoveId != null;
+    }
+
+    /**
+     * Resolves the effective {@link HitType} for an attack, prioritizing an explicit step override
+     * over the move definition.
+     *
+     * @param step The active combo step (may be null).
+     * @param move The move definition (may be null).
+     * @return The resolved hit type, or null if neither specifies one.
+     */
+    @Nullable
+    public static HitType resolveHitType(@Nullable WeaponComboStep step, @Nullable MoveDefinition move) {
+        if (step != null && step.hitType != null) {
+            return step.hitType;
+        }
+        return move != null ? move.hitType : null;
+    }
+
+    /**
+     * Resolves the effective {@link HitType} of the player's currently executing client-side attack move,
+     * prioritizing the active combo step's {@code hitType} over the {@link MoveDefinition} fallback.
+     *
+     * @param player The target player.
+     * @return The active attack's hit type, or null when no attack move is executing.
+     */
+    @Nullable
+    public static HitType resolveActiveAttackHitType(@Nullable Player player) {
+        if (player == null) {
+            return null;
+        }
+        ClientCombatState state = ComboManager.getState(player);
+        if (state == null || state.currentMoveId == null) {
+            return null;
+        }
+        WeaponComboStep step = PlayerHelper.lastComboStep(player);
+        MoveDefinition currentMove = MoveDefinitionLoader.getMove(state.currentMoveId);
+        return resolveHitType(step, currentMove);
     }
 
     /**

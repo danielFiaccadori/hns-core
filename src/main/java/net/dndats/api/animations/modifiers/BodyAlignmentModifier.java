@@ -6,10 +6,7 @@ import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.dndats.hackersandslashers.client.utils.ShaderHelper;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
-import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -67,12 +64,9 @@ public class BodyAlignmentModifier extends AbstractModifier {
         if (!isCombatMode)
             return bone;
 
-        ClientCombatState state = ComboManager.getState(player);
-        if (state != null && state.currentMoveId != null) {
-            MoveDefinition currentMove = MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
-            if (currentMove != null && (currentMove.hitType == HitType.SLAM || currentMove.hitType == HitType.SMASH)) {
-                return bone;
-            }
+        HitType activeHitType = CombatHelper.resolveActiveAttackHitType(player);
+        if (activeHitType == HitType.SLAM || activeHitType == HitType.SMASH) {
+            return bone;
         }
 
         Minecraft mc = Minecraft.getInstance();

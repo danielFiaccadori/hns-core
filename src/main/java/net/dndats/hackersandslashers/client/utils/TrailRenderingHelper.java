@@ -306,7 +306,7 @@ public class TrailRenderingHelper {
         if (hits.isEmpty()) return;
 
         WeaponTrailOverride trailOverride = getActiveTrailOverride(player);
-        if (trailOverride == null || trailOverride.base_trail == null) return;
+        if (trailOverride == null || trailOverride.base_vfx == null) return;
 
         List<TrailSystem.SurfaceTrailSegment> segments = new ArrayList<>();
         for (TerrainSliceHit hit : hits) {

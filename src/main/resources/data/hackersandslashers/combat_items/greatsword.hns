@@ -2,6 +2,7 @@ combat_item {
     setup {
         fightstyle = "hackersandslashers:greatsword"
         weaponStyle = "GREATSWORD"
+        ultimate = "hackersandslashers:greatsword_ultimate"
         applyTo {
             byIdentifier = ["irons_spellbooks:spellbreaker", "irons_spellbooks:boreal_blade"]
             byKeywords = ["claymore", "greatsword", "great_sword", "flamberge", "broadsword", "broad_sword", "zweihander"]

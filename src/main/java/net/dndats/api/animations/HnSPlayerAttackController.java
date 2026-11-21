@@ -8,21 +8,18 @@ import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.math.Vec3f;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import net.dndats.hackersandslashers.scripting.enums.HitType;
-import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 
 import net.dndats.api.animations.modifiers.BodyAlignmentModifier;
 import net.dndats.api.animations.modifiers.RidingLegModifier;
@@ -130,29 +127,25 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
             float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
             float targetPitch = player.getViewXRot(partialTicks);
 
-            ClientCombatState state = ComboManager.getState(player);
-            if (state != null && state.currentMoveId != null) {
-                MoveDefinition currentMove = MoveDefinitionLoader.INSTANCE.getMove(state.currentMoveId);
-                if (currentMove != null) {
-                    if (currentMove.hitType == HitType.SLAM || currentMove.hitType == HitType.SMASH) {
-                        HnSPlayerAttackController.this.smoothPitch = 0f;
-                        return Optional.of(new AdjustmentModifier.PartModifier(
-                                Vec3f.ZERO,
-                                Vec3f.ZERO,
-                                Vec3f.ZERO));
-                    } else if (currentMove.hitType == HitType.THRUST) {
-                        float limit = 35.0f;
-                        if (targetPitch > limit) {
-                            targetPitch = targetPitch - limit;
-                        } else if (targetPitch < -limit) {
-                            targetPitch = targetPitch + limit;
-                        } else {
-                            targetPitch = 0f;
-                        }
-                    } else if (currentMove.hitType == HitType.SLASH) {
+            HitType activeHitType = CombatHelper.resolveActiveAttackHitType(player);
+            if (activeHitType != null) {
+                if (activeHitType == HitType.SLAM || activeHitType == HitType.SMASH) {
+                    HnSPlayerAttackController.this.smoothPitch = 0f;
+                    return Optional.of(new AdjustmentModifier.PartModifier(
+                            Vec3f.ZERO,
+                            Vec3f.ZERO,
+                            Vec3f.ZERO));
+                } else if (activeHitType == HitType.THRUST) {
+                    float limit = 35.0f;
+                    if (targetPitch > limit) {
+                        targetPitch = targetPitch - limit;
+                    } else if (targetPitch < -limit) {
+                        targetPitch = targetPitch + limit;
                     } else {
                         targetPitch = 0f;
                     }
+                } else if (activeHitType != HitType.SLASH) {
+                    targetPitch = 0f;
                 }
             }
 
