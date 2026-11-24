@@ -1,13 +1,7 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.dndats.hackersandslashers.common.data.SoulWeaponData;
-import net.dndats.hackersandslashers.common.setup.ModDataComponents;
-import net.dndats.hackersandslashers.impl.manager.DamageManager;
-import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
-import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
-import net.dndats.hackersandslashers.impl.manager.stats.WeightStats;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
+import net.dndats.hackersandslashers.utils.helper.UiIconHelper;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -65,10 +59,7 @@ public class ClientStatTooltipComponent implements ClientTooltipComponent {
         for (TooltipElement element : this.elements) {
             if (element instanceof TooltipElement.ImageElement img) {
                 float centeredY = y + (this.getHeight() - img.height()) / 2f;
-                RenderSystem.enableBlend();
-                RenderSystem.defaultBlendFunc();
-                guiGraphics.blit(img.texture(), currentX, (int)centeredY, 0, 0, img.width(), img.height(), img.width(), img.height());
-                RenderSystem.disableBlend();
+                UiIconHelper.drawIcon(guiGraphics, img.texture(), currentX, (int) centeredY, img.width(), img.height());
                 currentX += img.width() + PADDING;
             } else if (element instanceof TooltipElement.TextElement txt) {
                 Component styledText = txt.text();

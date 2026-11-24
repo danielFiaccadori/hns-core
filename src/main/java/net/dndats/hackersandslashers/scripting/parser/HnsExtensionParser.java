@@ -462,7 +462,7 @@ public final class HnsExtensionParser {
                 throw error("Expected default expression after '=' for parameter '" + paramName + "'");
             }
             ScriptExpression expr = ScriptStatementParser.parseExpression(
-                    exprSource, exprLine, exprCol, null, buildCurrentSymbolTable()
+                    exprSource, exprLine, exprCol, null, buildCurrentSymbolTable(), paramName
             );
             defaultValue = HnsStringHelper.normalizeConstantValue(expr.evaluate(createCompileTimeContext(true)), exprSource);
             skipWhitespaceAndComments(false);
@@ -735,6 +735,10 @@ public final class HnsExtensionParser {
             int strCol = this.col;
             String strVal = interpolateString(readQuotedString(), strLine, strCol);
             skipWhitespaceAndComments(false);
+            if (!this.inRawJson && pos < length && peek() == '|' && peek(1) != '|') {
+                strVal = readFallbackChain(strVal);
+                skipWhitespaceAndComments(false);
+            }
             if (!this.inRawJson && pos < length && peek() == '{') {
                 JsonObject prefixedObj = readObjectBlock();
                 if (prefixedObj.has("id")) {
@@ -751,6 +755,20 @@ public final class HnsExtensionParser {
             throw error("Expected value but found '" + c + "'");
         }
 
+        skipWhitespaceAndComments(false);
+        if (!this.inRawJson && pos < length && peek() == '|' && peek(1) != '|') {
+            raw = readFallbackChain(raw);
+            skipWhitespaceAndComments(false);
+        }
+        if (!this.inRawJson && pos < length && peek() == '{') {
+            JsonObject prefixedObj = readObjectBlock();
+            if (prefixedObj.has("id")) {
+                throw error("Cannot redeclare 'id' inside parameterized block for '" + raw + "'");
+            }
+            prefixedObj.addProperty("id", raw);
+            return prefixedObj;
+        }
+
         // Static variable substitution
         if (staticVariables.containsKey(raw)) {
             return HnsParserHelper.javaObjectToJsonElement(staticVariables.get(raw));
@@ -759,12 +777,41 @@ public final class HnsExtensionParser {
         return HnsParserHelper.parsePrimitiveValue(raw);
     }
 
+    private String readFallbackChain(String firstSegment) throws HnsParseException {
+        StringBuilder chain = new StringBuilder(firstSegment.trim());
+        while (pos < length && peek() == '|' && peek(1) != '|') {
+            advance(); // consume '|'
+            skipWhitespaceAndComments(false);
+            if (pos >= length) {
+                throw error("Expected fallback identifier after '|'");
+            }
+            String segment;
+            if (peek() == '"' || peek() == '\'') {
+                int sLine = this.line;
+                int sCol = this.col;
+                segment = interpolateString(readQuotedString(), sLine, sCol);
+            } else {
+                segment = readUnquotedValue();
+            }
+            if (segment.isBlank()) {
+                throw error("Expected fallback identifier after '|'");
+            }
+            chain.append(" | ").append(segment.trim());
+            skipWhitespaceAndComments(false);
+        }
+        return chain.toString();
+    }
+
     private ParsedKey readKey() throws HnsParseException {
         char c = peek();
         if (c == '"' || c == '\'') {
             String quoted = readQuotedString();
             if (quoted.isEmpty()) {
                 throw error("Object key cannot be empty");
+            }
+            skipWhitespaceAndComments(false);
+            if (!this.inRawJson && pos < length && peek() == '|' && peek(1) != '|') {
+                quoted = readFallbackKeyChain(quoted);
             }
             return new ParsedKey(quoted, true);
         }
@@ -789,11 +836,46 @@ public final class HnsExtensionParser {
         return new ParsedKey(key, false);
     }
 
+    private String readFallbackKeyChain(String firstSegment) throws HnsParseException {
+        StringBuilder chain = new StringBuilder(firstSegment.trim());
+        while (pos < length && peek() == '|' && peek(1) != '|') {
+            advance(); // consume '|'
+            skipWhitespaceAndComments(false);
+            if (pos >= length) {
+                throw error("Expected fallback key identifier after '|'");
+            }
+            String segment;
+            if (peek() == '"' || peek() == '\'') {
+                segment = readQuotedString();
+            } else {
+                StringBuilder segBuf = new StringBuilder();
+                while (pos < length) {
+                    char ch = peek();
+                    if (ch == '=' || ch == ':' || ch == '{' || ch == '[' || ch == '}' || ch == ']'
+                            || ch == ';' || ch == ',' || ch == '#' || ch == '\n' || ch == '\r'
+                            || (ch == '|' && peek(1) != '|')
+                            || (ch == '/' && (peek(1) == '/' || peek(1) == '*'))) {
+                        break;
+                    }
+                    segBuf.append(advance());
+                }
+                segment = segBuf.toString().trim();
+            }
+            if (segment.isBlank()) {
+                throw error("Expected fallback key identifier after '|'");
+            }
+            chain.append(" | ").append(segment.trim());
+            skipWhitespaceAndComments(false);
+        }
+        return chain.toString();
+    }
+
     private String readUnquotedValue() {
         StringBuilder sb = new StringBuilder();
         while (pos < length) {
             char ch = peek();
-            if (ch == '\n' || ch == '\r' || ch == ';' || ch == ',' || ch == '}' || ch == ']' || ch == '#'
+            if (ch == '\n' || ch == '\r' || ch == ';' || ch == ',' || ch == '{' || ch == '}' || ch == ']' || ch == '#'
+                    || (ch == '|' && peek(1) != '|')
                     || (ch == '/' && (peek(1) == '/' || peek(1) == '*'))) {
                 break;
             }

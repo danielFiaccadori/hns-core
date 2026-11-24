@@ -23,25 +23,18 @@ ability {
             triggerAutoAttack {
                 attack = "hackersandslashers:hnsattack_greatsword_ultimate"
                 hitType = "SLAM"
-                damage_multiplier = 3.5
+                damage_multiplier = 3.5 + castHeight * 0.25
                 haste = 1.0
-                weaponVfx = "hackersandslashers:trail_greatsword_ultimate"
+                weaponVfx = trail_greatsword_ultimate {
+                    scale = 3.0 + min(castHeight * 0.25, 2.0)
+                    heightScaleFactor = 0.35
+                }
             }
         }
 
         onAbilityTick {
             if !bonusApplied && event.distanceToGround > castHeight {
                 castHeight = event.distanceToGround
-            }
-        }
-
-        onAttackHit {
-            if !bonusApplied && event.hitType == "SLAM" {
-                bonusApplied = true
-                modifyDamage {
-                    add = castHeight * 1.5
-                    maxDamage = 80.0
-                }
             }
         }
     }

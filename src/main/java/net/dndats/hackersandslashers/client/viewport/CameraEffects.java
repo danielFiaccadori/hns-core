@@ -119,10 +119,6 @@ public class CameraEffects {
         return currentLeanXOffset;
     }
 
-    // ================= PARRY FOV =================
-    private static int parryFovTicks = 0;
-    private static final int MAX_PARRY_FOV_TICKS = 8;
-
     // ================= DAMAGE VIGNETTE =================
     // Muted warm crimson (Minecraft Dungeons / Action RPG style)
     private static final float DAMAGE_VIGNETTE_RED = 0.75f;
@@ -137,19 +133,6 @@ public class CameraEffects {
     private static float damageVignetteIntensity = 0.0f;
     private static int lastHurtTime = 0;
 
-    public static void triggerParryFov() {
-        parryFovTicks = MAX_PARRY_FOV_TICKS;
-        damageVignetteTicks = 0; // Cancel any lingering damage vignette so parry takes full priority
-        damageVignetteIntensity = 0.0f;
-    }
-    
-    public static float getParryFovProgress(float partialTicks) {
-        if (parryFovTicks <= 0) return 0f;
-        float currentTicks = parryFovTicks - partialTicks;
-        if (currentTicks < 0) currentTicks = 0;
-        return currentTicks / MAX_PARRY_FOV_TICKS;
-    }
-
     /**
      * Triggers the damage vignette effect based on damage taken and max health.
      * Intensity scales proportionally from MIN_DAMAGE_VIGNETTE_ALPHA up to MAX_DAMAGE_VIGNETTE_ALPHA.
@@ -158,7 +141,6 @@ public class CameraEffects {
      * @param maxHealth The maximum health of the entity.
      */
     public static void triggerDamageVignette(float damage, float maxHealth) {
-        if (parryFovTicks > 0) return; // Parry active: do not display damage vignette
         if (maxHealth <= 0) maxHealth = 20.0f;
         float damageRatio = Mth.clamp(damage / maxHealth, 0.0f, 1.0f);
         float targetAlpha = MIN_DAMAGE_VIGNETTE_ALPHA + (MAX_DAMAGE_VIGNETTE_ALPHA - MIN_DAMAGE_VIGNETTE_ALPHA) * damageRatio;
@@ -307,11 +289,6 @@ public class CameraEffects {
             }
         }
         lastHurtTime = player.hurtTime;
-
-        // --- Parry FOV decay ---
-        if (parryFovTicks > 0) {
-            parryFovTicks--;
-        }
 
         // --- Attack Sway: smooth lerp ---
         lastSwayYaw = currentSwayYaw;
@@ -515,17 +492,6 @@ public class CameraEffects {
     }
 
     public static void applyFovEffects(ViewportEvent.ComputeFov event) {
-        if (!event.usedConfiguredFov()) {
-            return;
-        }
-        if (parryFovTicks > 0) {
-            float progress = getParryFovProgress((float) Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
-            
-            // Softer curve for distortion effect instead of abrupt impact
-            float fovBoost = 8.0f * (float) Math.pow(progress, 1.5);
-            
-            event.setFOV(event.getFOV() + fovBoost);
-        }
     }
 
     /**

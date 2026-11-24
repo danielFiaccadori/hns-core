@@ -295,5 +295,103 @@ public class ScriptLibraryTest {
         Assertions.assertDoesNotThrow(() -> parsedCaller.eventBlocks().get("onAttackHit").execute(ctx));
         Assertions.assertEquals(true, ctx.getVariable("survived"));
     }
+
+    @Test
+    @DisplayName("Library func supports return expressions, expression calls, bare returns, and native Java functions")
+    public void testValueReturningAndHybridLibraryFunctions() {
+        String mathLibHns = """
+                static var SCALE = 2.0
+
+                library {
+                    setup {
+                        id = "hybridTools"
+                    }
+
+                    func computeHeightBonus {
+                        param var height = 0.0
+                        param var cap = 20.0
+                        if height <= 1.0 {
+                            return 0.0
+                        }
+                        return min(height * SCALE, cap)
+                    }
+
+                    func forwardSum {
+                        param var x = 1.0
+                        local var base = hybridTools.computeHeightBonus(x, 12.0)
+                        return base + 3.0
+                    }
+                }
+                """;
+
+        ParsedHnsScript parsedLib = HnsExtensionInterpreter.interpretScript(mathLibHns, "hybrid_tools.hns");
+        Assertions.assertNotNull(parsedLib);
+        ScriptLibrary lib = ScriptLibrary.fromParsedScript(
+                parsedLib,
+                ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "hybrid_tools")
+        );
+
+        // Attach a native Java bridge function directly onto the same hybrid library
+        lib.registerNativeFunction("nativeBoost", List.of("value", "bonus"), call -> {
+            double val = ScriptExecutionContext.toDouble(call.get("value"));
+            double bonus = ScriptExecutionContext.toDouble(call.get("bonus"));
+            @SuppressWarnings("unchecked")
+            Map<String, Object> eventMap = (Map<String, Object>) call.get("event");
+            double critScale = Boolean.TRUE.equals(eventMap.get("isCrit")) ? 2.0 : 1.0;
+            return (val + bonus) * critScale;
+        });
+
+        ScriptLibraryLoader.INSTANCE.registerLibrary(lib);
+
+        String callerHns = """
+                combat_item {
+                    local var outSmall = 0.0
+                    local var outCap = 0.0
+                    local var outNamed = 0.0
+                    local var outNativePos = 0.0
+                    local var outNativeNamed = 0.0
+                    local var afterBareReturnRan = false
+
+                    events {
+                        onAttackHit {
+                            outSmall = hybridTools.computeHeightBonus(0.5, 20.0)
+                            outCap = hybridTools.forwardSum(10.0)
+                            outNamed = hybridTools.computeHeightBonus {
+                                height = 6.0
+                                cap = 15.0
+                            }
+                            outNativePos = hybridTools.nativeBoost(4.0, 1.0)
+                            if (hybridTools.nativeBoost { value = 3.0, bonus = 2.0 } >= 10.0) {
+                                outNativeNamed = 100.0
+                            }
+                            if !event.isCrit {
+                                return
+                            }
+                            return
+                            afterBareReturnRan = true
+                        }
+                    }
+                }
+                """;
+
+        ParsedHnsScript parsedCaller = HnsExtensionInterpreter.interpretScript(callerHns, "hybrid_caller.hns");
+        Assertions.assertNotNull(parsedCaller);
+        ScriptEventBlock onAttackHit = parsedCaller.eventBlocks().get("onAttackHit");
+        Assertions.assertNotNull(onAttackHit);
+
+        ScriptExecutionContext ctx = new ScriptExecutionContext(
+                null, null, null, null, null, "test_hybrid",
+                Map.of("isCrit", true), null, null
+        );
+        onAttackHit.execute(ctx);
+
+        Assertions.assertEquals(0.0, ((Number) ctx.getVariable("outSmall")).doubleValue(), 0.001);
+        Assertions.assertEquals(15.0, ((Number) ctx.getVariable("outCap")).doubleValue(), 0.001);
+        Assertions.assertEquals(12.0, ((Number) ctx.getVariable("outNamed")).doubleValue(), 0.001);
+        Assertions.assertEquals(10.0, ((Number) ctx.getVariable("outNativePos")).doubleValue(), 0.001);
+        Assertions.assertEquals(100.0, ((Number) ctx.getVariable("outNativeNamed")).doubleValue(), 0.001);
+        Assertions.assertNotEquals(Boolean.TRUE, ctx.getVariable("afterBareReturnRan"),
+                "Bare return must stop remaining statements without swallowing next-line statements during parsing");
+    }
 }
 

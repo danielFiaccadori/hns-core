@@ -37,7 +37,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             attackMovespeedReduction {
                                 preAttack = 0.9
                                 duringAttack = 0.9
@@ -55,11 +55,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -100,7 +100,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             attackMovespeedReduction {
                                 preAttack = 0.9
                                 duringAttack = 0.9
@@ -119,11 +119,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -169,7 +169,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "0.8"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             events {
                                 onAttackHit {
                                     knockback {

@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:bow"
+        fightstyle = bow
         weaponStyle = "BOW"
         applyTo {
             byKeywords = ["bow"]
@@ -10,7 +10,7 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry"
+        parry
     ]
 
     scale_override = 1.5

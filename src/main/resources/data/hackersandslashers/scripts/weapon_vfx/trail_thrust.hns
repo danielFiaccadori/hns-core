@@ -11,7 +11,7 @@ weapon_vfx {
                 momentum = true
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     opacity = 0.5
                 }
             },
@@ -25,7 +25,7 @@ weapon_vfx {
                 momentum = true
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     opacity = 1.0
                 }
             }
@@ -36,7 +36,7 @@ weapon_vfx {
         id = "impact"
         renderParameters {
             textureSmoothing = true
-            channels = "hackersandslashers:additive_steady"
+            channels = additive_steady
             opacity = 1.0
         }
         variants = [
@@ -54,7 +54,7 @@ weapon_vfx {
                 }
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                 }
             }
         ]

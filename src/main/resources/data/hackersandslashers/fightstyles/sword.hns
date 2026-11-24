@@ -22,7 +22,6 @@ fightstyle {
                     onSprint = "hackersandslashers:one_handed_mounted_sprint"
                 }
                 onParry = "hackersandslashers:hns_sword_parry"
-                onParryHit = "hackersandslashers:hns_one_handed_sword_parry_hit"
                 oneHanded {
                 }
                 dualHanded {
@@ -42,7 +41,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "0.8"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             events {
                                 onAttackHit {
                                     knockback {
@@ -69,7 +68,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_sword_thrust"
@@ -85,20 +84,13 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_thrust
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.05]
-                                            followCursorDirection = true
-                                            canPassThroughTargets = false
                                         }
                                     }
                                     onAttackHit {
@@ -131,7 +123,7 @@ fightstyle {
                             damage_multiplier = "1.0"
                             knockbackMultiplier = "2.0"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_sword_thrust"
@@ -147,20 +139,13 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_thrust
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.05]
-                                            followCursorDirection = true
-                                            canPassThroughTargets = false
                                         }
                                     }
                                     onAttackHit {
@@ -195,7 +180,7 @@ fightstyle {
                             used_hand = "RIGHT"
                             damage_multiplier = "0.75"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_sword_thrust"
@@ -211,20 +196,13 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_thrust
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.05]
-                                            followCursorDirection = true
-                                            canPassThroughTargets = false
                                         }
                                     }
                                     onAttackHit {
@@ -257,7 +235,7 @@ fightstyle {
                             damage_multiplier = "1"
                             used_hand = "LEFT"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_sword_thrust"
@@ -273,20 +251,13 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.05]
-                                            followCursorDirection = true
-                                            canPassThroughTargets = false
                                         }
                                     }
                                     onAttackHit {

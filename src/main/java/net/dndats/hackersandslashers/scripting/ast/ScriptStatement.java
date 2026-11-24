@@ -102,12 +102,18 @@ public interface ScriptStatement {
     }
 
     /**
-     * Early return statement terminating execution of the active event block or library function frame.
+     * Early return statement terminating execution of the active event block or library function frame,
+     * optionally returning an evaluated value from a library {@code func}.
      */
-    record ReturnStatement() implements ScriptStatement {
+    record ReturnStatement(@Nullable ScriptExpression valueExpression) implements ScriptStatement {
+        public ReturnStatement() {
+            this(null);
+        }
+
         @Override
         public void execute(ScriptExecutionContext context) {
-            context.requestReturn();
+            Object value = this.valueExpression != null ? this.valueExpression.evaluate(context) : null;
+            context.requestReturn(value);
         }
     }
 
@@ -121,11 +127,12 @@ public interface ScriptStatement {
         private final Map<String, ScriptExpression> parameters;
         @Nullable
         private final ActionAudience audience;
+        private final boolean optional;
         @Nullable
         private final ActionParams cachedConstantParams;
 
         public ActionStatement(String actionName, Map<String, ScriptExpression> parameters) {
-            this(actionName, parameters, null);
+            this(actionName, parameters, null, false);
         }
 
         public ActionStatement(
@@ -133,9 +140,19 @@ public interface ScriptStatement {
                 Map<String, ScriptExpression> parameters,
                 @Nullable ActionAudience audience
         ) {
+            this(actionName, parameters, audience, false);
+        }
+
+        public ActionStatement(
+                String actionName,
+                Map<String, ScriptExpression> parameters,
+                @Nullable ActionAudience audience,
+                boolean optional
+        ) {
             this.actionName = actionName;
             this.parameters = parameters != null ? Collections.unmodifiableMap(parameters) : Collections.emptyMap();
             this.audience = audience;
+            this.optional = optional;
             this.cachedConstantParams = tryFoldConstantParams(this.parameters, audience);
         }
 
@@ -150,6 +167,10 @@ public interface ScriptStatement {
         @Nullable
         public ActionAudience audience() {
             return this.audience;
+        }
+
+        public boolean isOptional() {
+            return this.optional;
         }
 
         /**
@@ -185,6 +206,9 @@ public interface ScriptStatement {
 
         @Override
         public void execute(ScriptExecutionContext context) {
+            if (this.optional && !ActionExecutor.isRegistered(this.actionName)) {
+                return;
+            }
             CombatContext combatCtx = context.toCombatContext();
             ActionParams params = evaluateParams(context);
             ActionExecutor.executeAction(combatCtx, this.actionName, params);
@@ -636,41 +660,73 @@ public interface ScriptStatement {
     }
 
     /**
+     * Shared library invocation helper used by both {@link LibraryCallStatement}
+     * and {@link ScriptExpression.LibraryCallExpression}.
+     *
+     * @return The invoked function's return value, or {@code null}.
+     */
+    @Nullable
+    public static Object invokeLibraryCallable(
+            ScriptExecutionContext context,
+            String libraryId,
+            String functionName,
+            @Nullable Map<String, ScriptExpression> namedArguments,
+            @Nullable List<ScriptExpression> positionalArguments,
+            boolean optional
+    ) {
+        ScriptLibrary library = ScriptLibraryLoader.INSTANCE.getLibrary(libraryId);
+        if (library == null) {
+            if (!optional) {
+                FancyLogger.recordDatapackError(
+                        "LIBRARY_NOT_FOUND",
+                        libraryId + "." + functionName,
+                        "Referenced script library '" + libraryId + "' is not registered.",
+                        "Ensure a library with setup.id = \"" + libraryId + "\" exists under data/<namespace>/libraries/."
+                );
+            }
+            return null;
+        }
+
+        HnsLibraryCallable callable = library.getCallable(functionName);
+        if (callable == null) {
+            if (!optional) {
+                FancyLogger.recordDatapackError(
+                        "LIBRARY_FUNCTION_NOT_FOUND",
+                        libraryId + "." + functionName,
+                        "Library '" + library.getCallAlias() + "' does not declare action '" + functionName + "'.",
+                        "Available actions: " + library.getCallables().keySet()
+                );
+            }
+            return null;
+        }
+
+        return callable.invoke(context, library, namedArguments, positionalArguments);
+    }
+
+    /**
      * Invocation statement calling a reusable function inside a registered {@link ScriptLibrary}:
-     * {@code libraryId.functionName { param = expr }} or {@code libraryId.functionName(arg1, arg2)}.
+     * {@code [optional] libraryId.functionName { param = expr }} or {@code [optional] libraryId.functionName(arg1, arg2)}.
      */
     record LibraryCallStatement(
             String libraryId,
             String functionName,
             Map<String, ScriptExpression> namedArguments,
-            List<ScriptExpression> positionalArguments
+            List<ScriptExpression> positionalArguments,
+            boolean optional
     ) implements ScriptStatement {
+
+        public LibraryCallStatement(
+                String libraryId,
+                String functionName,
+                Map<String, ScriptExpression> namedArguments,
+                List<ScriptExpression> positionalArguments
+        ) {
+            this(libraryId, functionName, namedArguments, positionalArguments, false);
+        }
 
         @Override
         public void execute(ScriptExecutionContext context) {
-            ScriptLibrary library = ScriptLibraryLoader.INSTANCE.getLibrary(this.libraryId);
-            if (library == null) {
-                FancyLogger.recordDatapackError(
-                        "LIBRARY_NOT_FOUND",
-                        this.libraryId + "." + this.functionName,
-                        "Referenced script library '" + this.libraryId + "' is not registered.",
-                        "Ensure a library with setup.id = \"" + this.libraryId + "\" exists under data/<namespace>/libraries/."
-                );
-                return;
-            }
-
-            ScriptLibraryFunction fn = library.getFunction(this.functionName);
-            if (fn == null) {
-                FancyLogger.recordDatapackError(
-                        "LIBRARY_FUNCTION_NOT_FOUND",
-                        this.libraryId + "." + this.functionName,
-                        "Library '" + library.getCallAlias() + "' does not declare action '" + this.functionName + "'.",
-                        "Available actions: " + library.getFunctions().keySet()
-                );
-                return;
-            }
-
-            fn.execute(context, library, this.namedArguments, this.positionalArguments);
+            invokeLibraryCallable(context, this.libraryId, this.functionName, this.namedArguments, this.positionalArguments, this.optional);
         }
     }
 }

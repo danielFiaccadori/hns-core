@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -56,12 +57,7 @@ public class TrailDefinitionLoader extends HnsScriptReloadListener {
      */
     @Nullable
     public static TrailDefinition getWeaponVfxOrFallback(String idString) {
-        if (idString == null || idString.isBlank()) {
-            return null;
-        }
-        ResourceLocation id = idString.contains(":")
-                ? ResourceLocation.tryParse(idString)
-                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idString);
+        ResourceLocation id = ScriptIdHelper.resolveScriptId(idString);
         if (id == null) {
             return null;
         }

@@ -36,16 +36,19 @@ fightstyle {
                 "hackersandslashers:hns_weapon_attack_event" {
                     oneHanded = [
                         {
-                            attack = "hackersandslashers:hnsattack_one_handed_leftswing"
+                            attack = "hackersandslashers:hnsattack_rapier_leftswing"
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_rapier_thrust"
+                                attack = "hackersandslashers:hnsattack_rapier_thrust"
                                 hitType = "THRUST"
-                                charge_animation = "hackersandslashers:charge_slicer"
+                                charge_animation {
+                                    third_person = "hackersandslashers:hns_rapier_power_attack_charge"
+                                    first_person = "hackersandslashers:hns_rapier_power_attack_charge_fp"
+                                }
                                 used_hand = "RIGHT"
                                 damage_multiplier = 2
                                 attackMovespeedReduction {
@@ -53,11 +56,11 @@ fightstyle {
                                     duringAttack = 0.0
                                     postAttack = 0.9
                                 }
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_thrust
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -94,16 +97,19 @@ fightstyle {
                             }
                         }
                         {
-                            attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                            attack = "hackersandslashers:hnsattack_rapier_rightswing"
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_rapier_thrust"
+                                attack = "hackersandslashers:hnsattack_rapier_thrust"
                                 hitType = "THRUST"
-                                charge_animation = "hackersandslashers:charge_slicer"
+                                charge_animation {
+                                    third_person = "hackersandslashers:hns_rapier_power_attack_charge"
+                                    first_person = "hackersandslashers:hns_rapier_power_attack_charge_fp"
+                                }
                                 used_hand = "RIGHT"
                                 damage_multiplier = 2
                                 attackMovespeedReduction {
@@ -111,11 +117,11 @@ fightstyle {
                                     duringAttack = 0.0
                                     postAttack = 0.9
                                 }
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_thrust
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -152,16 +158,19 @@ fightstyle {
                             }
                         }
                         {
-                            attack = "hackersandslashers:hnsattack_one_handed_leftswing"
+                            attack = "hackersandslashers:hnsattack_rapier_leftswing"
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_rapier_thrust"
+                                attack = "hackersandslashers:hnsattack_rapier_thrust"
                                 hitType = "THRUST"
-                                charge_animation = "hackersandslashers:charge_slicer"
+                                charge_animation {
+                                    third_person = "hackersandslashers:hns_rapier_power_attack_charge"
+                                    first_person = "hackersandslashers:hns_rapier_power_attack_charge_fp"
+                                }
                                 used_hand = "RIGHT"
                                 damage_multiplier = 2
                                 attackMovespeedReduction {
@@ -169,11 +178,11 @@ fightstyle {
                                     duringAttack = 0.0
                                     postAttack = 0.9
                                 }
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_thrust
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -210,16 +219,19 @@ fightstyle {
                             }
                         }
                         {
-                            attack = "hackersandslashers:hnsattack_one_handed_rightswing"
+                            attack = "hackersandslashers:hnsattack_rapier_rightswing2"
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_rapier_thrust"
+                                attack = "hackersandslashers:hnsattack_rapier_thrust"
                                 hitType = "THRUST"
-                                charge_animation = "hackersandslashers:charge_slicer"
+                                charge_animation {
+                                    third_person = "hackersandslashers:hns_rapier_power_attack_charge"
+                                    first_person = "hackersandslashers:hns_rapier_power_attack_charge_fp"
+                                }
                                 used_hand = "RIGHT"
                                 damage_multiplier = 2
                                 attackMovespeedReduction {
@@ -227,11 +239,11 @@ fightstyle {
                                     duringAttack = 0.0
                                     postAttack = 0.9
                                 }
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_thrust
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -267,6 +279,7 @@ fightstyle {
                                 ]
                             }
                         }
+                        
                     ]
                     dualHanded = []
                 }
@@ -277,7 +290,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             events {
                                 onAttackHit {
                                     knockback {

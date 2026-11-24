@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -62,10 +63,7 @@ public class FightStyle extends ScriptableObject {
         String ultimateKey = setup.has("ultimate") ? "ultimate" : "ultimate_ability";
         JsonElement ultimateElem = setup.get(ultimateKey);
         if (ultimateElem != null && !ultimateElem.isJsonNull()) {
-            String rawUltimate = ultimateElem.getAsString().trim();
-            if (!rawUltimate.isEmpty()) {
-                style.ultimateId = ResourceLocation.tryParse(rawUltimate);
-            }
+            style.ultimateId = ScriptIdHelper.resolveScriptId(ultimateElem.getAsString());
         }
 
         style.stances = StancesData.fromJson(SetupValidator.requireObject(setup, "stances", "fightstyle"));

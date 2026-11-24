@@ -1,9 +1,13 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -18,6 +22,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -46,8 +51,41 @@ public record C2S_PacketTriggerTrailImpact(
         double dropHeight,
         boolean isJumpAttack,
         boolean isLeftHand,
-        @Nullable ResourceLocation trailId
+        @Nullable ResourceLocation trailId,
+        @Nullable String trailParamsJson
 ) implements CustomPacketPayload {
+
+    public C2S_PacketTriggerTrailImpact(
+            double hitX,
+            double hitY,
+            double hitZ,
+            double tipX,
+            double tipY,
+            double tipZ,
+            double baseX,
+            double baseY,
+            double baseZ,
+            double moveDirX,
+            double moveDirY,
+            double moveDirZ,
+            double normalX,
+            double normalY,
+            double normalZ,
+            HitType hitType,
+            double dropHeight,
+            boolean isJumpAttack,
+            boolean isLeftHand,
+            @Nullable ResourceLocation trailId
+    ) {
+        this(
+                hitX, hitY, hitZ,
+                tipX, tipY, tipZ,
+                baseX, baseY, baseZ,
+                moveDirX, moveDirY, moveDirZ,
+                normalX, normalY, normalZ,
+                hitType, dropHeight, isJumpAttack, isLeftHand, trailId, null
+        );
+    }
 
     public static final Type<C2S_PacketTriggerTrailImpact> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trigger_trail_impact"));
@@ -78,6 +116,11 @@ public record C2S_PacketTriggerTrailImpact(
                         if (msg.trailId != null) {
                             buf.writeResourceLocation(msg.trailId);
                         }
+                        boolean hasParams = msg.trailParamsJson != null && !msg.trailParamsJson.isBlank();
+                        buf.writeBoolean(hasParams);
+                        if (hasParams) {
+                            buf.writeUtf(msg.trailParamsJson);
+                        }
                     },
                     (buf) -> {
                         double hitX = buf.readDouble();
@@ -100,13 +143,14 @@ public record C2S_PacketTriggerTrailImpact(
                         boolean isJumpAttack = buf.readBoolean();
                         boolean isLeftHand = buf.readBoolean();
                         ResourceLocation trailId = buf.readBoolean() ? buf.readResourceLocation() : null;
+                        String trailParamsJson = buf.readBoolean() ? buf.readUtf() : null;
                         return new C2S_PacketTriggerTrailImpact(
                                 hitX, hitY, hitZ,
                                 tipX, tipY, tipZ,
                                 baseX, baseY, baseZ,
                                 moveDirX, moveDirY, moveDirZ,
                                 normalX, normalY, normalZ,
-                                hitType, dropHeight, isJumpAttack, isLeftHand, trailId
+                                hitType, dropHeight, isJumpAttack, isLeftHand, trailId, trailParamsJson
                         );
                     }
             );
@@ -138,11 +182,33 @@ public record C2S_PacketTriggerTrailImpact(
             params.put("attackTag", attackTag);
             params.put("isLeftHand", message.isLeftHand());
 
-            CombatEventDispatcher.dispatchImpact(player, null, weapon, step, message.trailId(), params);
+            Map<String, Object> trailParamOverrides = parseTrailParams(message.trailParamsJson());
+            CombatEventDispatcher.dispatchImpact(player, null, weapon, step, message.trailId(), params, trailParamOverrides);
         }).exceptionally(e -> {
             context.connection().disconnect(Component.literal("HnS Impact Error: " + e.getMessage()));
             return null;
         });
+    }
+
+    @Nullable
+    private static Map<String, Object> parseTrailParams(@Nullable String trailParamsJson) {
+        if (trailParamsJson == null || trailParamsJson.isBlank()) {
+            return null;
+        }
+        try {
+            JsonElement parsed = JsonParser.parseString(trailParamsJson);
+            if (!parsed.isJsonObject()) {
+                return null;
+            }
+            JsonObject obj = parsed.getAsJsonObject();
+            Map<String, Object> map = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                map.put(entry.getKey(), HnsParserHelper.jsonElementToJavaObject(entry.getValue()));
+            }
+            return map.isEmpty() ? null : map;
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     @Override

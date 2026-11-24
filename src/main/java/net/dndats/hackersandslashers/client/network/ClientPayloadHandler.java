@@ -3,7 +3,9 @@ package net.dndats.hackersandslashers.client.network;
 import net.dndats.hackersandslashers.client.assets.AssetCache;
 import net.dndats.hackersandslashers.client.assets.VirtualSoundReloader;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
+import net.dndats.hackersandslashers.common.data.CustomResourcesData;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
@@ -31,6 +33,7 @@ import net.minecraft.sounds.SoundEvents;
 
 import java.lang.reflect.Type;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import com.google.gson.Gson;
@@ -47,11 +50,11 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.config.ClientConfig;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthPvp;
+import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
-import net.dndats.hackersandslashers.client.effects.ParryHitManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.effects.afterimage.AfterimageManager;
@@ -161,7 +164,22 @@ public class ClientPayloadHandler {
         Entity entity = level.getEntity(message.entityId());
         if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
-        PlayerAnimator.playAnimation(clientPlayer.level(), clientPlayer, message.animationName(), message.speed(), message.shouldMirror());
+        ResourceLocation explicitLayer = resolveAnimationLayer(message.layer());
+        PlayerAnimator.playAnimation(clientPlayer.level(), clientPlayer, message.animationName(), message.speed(), message.shouldMirror(), explicitLayer);
+    }
+
+    private static ResourceLocation resolveAnimationLayer(String layer) {
+        if (layer == null || layer.isBlank()) {
+            return null;
+        }
+        return switch (layer.trim().toUpperCase(Locale.ROOT)) {
+            case "ATTACK" -> PlayerAnimator.ATTACK_LAYER;
+            case "ACTION" -> PlayerAnimator.ACTION_LAYER;
+            case "DEFENSE" -> PlayerAnimator.DEFENSE_LAYER;
+            case "PARKOUR" -> PlayerAnimator.PARKOUR_LAYER;
+            case "POSE", "POSE_ACTION" -> PlayerAnimator.POSE_ACTION_LAYER;
+            default -> ResourceLocation.tryParse(layer.trim());
+        };
     }
 
     public static void handle(S2C_PacketPlayCameraShake message) {
@@ -243,9 +261,9 @@ public class ClientPayloadHandler {
 
     public static void handle(S2C_PacketStyleSync message) {
         Player player = Minecraft.getInstance().player;
-        byte oldPoints = player != null ? UltimateManager.getStylePoints(player) : 0;
+        byte oldPoints = player != null ? StyleResourceHelper.getStylePoints(player) : 0;
 
-        UltimateManager.setClientStylePoints(message.stylePoints());
+        StyleResourceHelper.setClientStylePoints(message.stylePoints());
 
         if (player != null) {
             player.setData(ModDataAttachments.STYLE_POINTS, message.stylePoints());
@@ -409,7 +427,7 @@ public class ClientPayloadHandler {
     public static void handle(S2C_PacketUltimateStateSync message) {
         Player player = Minecraft.getInstance().player;
         if (player != null) {
-            UltimateManager.setUltimateState(player, message.isActive());
+            AbilityManager.setUltimateState(player, message.isActive());
         }
     }
 
@@ -440,27 +458,6 @@ public class ClientPayloadHandler {
                     // Invalid type, ignore
                 }
             }
-        }
-    }
-
-    /**
-     * Handles parry VFX spawn packet on the client, rendering weapon parry particles
-     * and activating local camera FOV effects.
-     *
-     * @param message The server packet with the parrying entity's ID.
-     */
-    public static void handle(S2C_PacketSpawnParryVFX message) {
-        LocalPlayer localPlayer = Minecraft.getInstance().player;
-        if (localPlayer != null && localPlayer.getId() == message.entityId()) {
-            CameraEffects.triggerParryFov();
-        }
-
-        Level level = Minecraft.getInstance().level;
-        if (level == null) return;
-
-        Entity entity = level.getEntity(message.entityId());
-        if (entity instanceof Player player) {
-            ParryHitManager.onParrySuccess(player, message.attackerId());
         }
     }
 
@@ -590,5 +587,14 @@ public class ClientPayloadHandler {
             HackersAndSlashers.LOGGER.error("Failed to execute server-forwarded client script action {}: {}",
                     message.actionName(), e.getMessage());
         }
+    }
+
+    public static void handle(S2C_PacketSyncCombatResource message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || message == null || message.resources() == null) {
+            return;
+        }
+        CustomResourcesData data = player.getData(ModDataAttachments.CUSTOM_RESOURCES);
+        data.replaceAllValues(message.resources());
     }
 }

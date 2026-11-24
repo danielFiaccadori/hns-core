@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -49,12 +50,7 @@ public class WorldVfxLoader extends HnsScriptReloadListener {
      */
     @Nullable
     public static WorldVfxDefinition resolve(String idString) {
-        if (idString == null || idString.isBlank()) {
-            return null;
-        }
-        ResourceLocation id = idString.contains(":")
-                ? ResourceLocation.tryParse(idString)
-                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idString);
+        ResourceLocation id = ScriptIdHelper.resolveScriptId(idString);
         return id != null ? INSTANCE.worldVfx.get(id) : null;
     }
 

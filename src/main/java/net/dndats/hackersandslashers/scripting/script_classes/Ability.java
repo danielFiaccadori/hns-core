@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
+import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
@@ -40,6 +41,7 @@ public class Ability extends ScriptableObject {
     protected boolean consumeAllStyle = false;
     protected boolean freezeEnergyDecay = false;
     protected double energyCost = 0.0;
+    protected ResourceCostSpec costSpec = ResourceCostSpec.EMPTY;
     protected final Map<String, Object> properties = new HashMap<>();
     protected final Map<String, Object> declaredParameters = new LinkedHashMap<>();
 
@@ -235,6 +237,14 @@ public class Ability extends ScriptableObject {
 
     public void setEnergyCost(double energyCost) {
         this.energyCost = Math.max(0.0, energyCost);
+    }
+
+    public ResourceCostSpec getCostSpec() {
+        return ResourceCostSpec.combineWithLegacyEnergy(this.costSpec, this.energyCost);
+    }
+
+    public void setCostSpec(@Nullable ResourceCostSpec costSpec) {
+        this.costSpec = costSpec != null ? costSpec : ResourceCostSpec.EMPTY;
     }
 
     public Map<String, Object> getProperties() {

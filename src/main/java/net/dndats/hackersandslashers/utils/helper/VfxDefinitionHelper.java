@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.loaders.PlayerVfxLoader;
 import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.VisualEffectDefinition;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -14,7 +15,8 @@ import java.util.function.Function;
 
 /**
  * Stateless utility helper for resolving reusable {@code player_vfx} and {@code world_vfx} references
- * ({@code vfx = "namespace:id"}) and merging {@code param var} defaults with caller overrides.
+ * ({@code vfx = "namespace:id"} or {@code vfx = vfx_id { param = value }}) and merging
+ * {@code param var} defaults with caller overrides.
  */
 public final class VfxDefinitionHelper {
 
@@ -47,10 +49,12 @@ public final class VfxDefinitionHelper {
 
     /**
      * Resolves a {@link VisualEffectDefinition} when {@code vfx} is specified in {@code callerParams}
-     * and merges {@code declaredParameters}, the definition's base payload, and caller overrides in priority order.
+     * (either as a string/path reference or a parameterized object {@code { "id": ..., ... }})
+     * and merges {@code declaredParameters}, the definition's base payload, inline object overrides,
+     * and sibling caller overrides in priority order.
      *
      * @param callerParams Raw action parameters supplied by the caller script.
-     * @param lookup       Registry lookup function keyed by VFX ID string.
+     * @param lookup       Registry lookup function keyed by normalized VFX ID string.
      * @param categoryName Human-readable category name for diagnostics.
      * @return Merged parameters JSON, or {@code callerParams} untouched if inline or unresolved.
      */
@@ -63,14 +67,29 @@ public final class VfxDefinitionHelper {
         if (callerParams == null || !callerParams.has("vfx") || callerParams.get("vfx").isJsonNull()) {
             return callerParams;
         }
-        String vfxId = callerParams.get("vfx").getAsString();
-        if (vfxId == null || vfxId.isBlank()) {
+
+        JsonElement vfxElem = callerParams.get("vfx");
+        String rawId = null;
+        JsonObject inlineObjectOverrides = null;
+
+        if (vfxElem.isJsonPrimitive()) {
+            rawId = vfxElem.getAsString();
+        } else if (vfxElem.isJsonObject()) {
+            JsonObject vfxObj = vfxElem.getAsJsonObject();
+            if (vfxObj.has("id") && vfxObj.get("id").isJsonPrimitive()) {
+                rawId = vfxObj.get("id").getAsString();
+            }
+            inlineObjectOverrides = vfxObj;
+        }
+
+        ResourceLocation resolvedId = ScriptIdHelper.resolveScriptId(rawId);
+        if (resolvedId == null) {
             return callerParams;
         }
 
-        VisualEffectDefinition def = lookup.apply(vfxId.trim());
+        VisualEffectDefinition def = lookup.apply(resolvedId.toString());
         if (def == null) {
-            HackersAndSlashers.LOGGER.warn("Referenced {} '{}' was not found in loader registry", categoryName, vfxId);
+            HackersAndSlashers.LOGGER.warn("Referenced {} '{}' was not found in loader registry", categoryName, resolvedId);
             return callerParams;
         }
 
@@ -89,12 +108,22 @@ public final class VfxDefinitionHelper {
             merged.add(entry.getKey(), entry.getValue().deepCopy());
         }
 
-        // 3. Overlay caller parameters (scale, duration, offset, param var overrides, etc.)
+        // 3. Apply inline overrides inside vfx = my_vfx { scale = ... }
+        if (inlineObjectOverrides != null) {
+            for (Map.Entry<String, JsonElement> entry : inlineObjectOverrides.entrySet()) {
+                if (!"id".equals(entry.getKey())) {
+                    merged.add(entry.getKey(), entry.getValue().deepCopy());
+                }
+            }
+        }
+
+        // 4. Overlay sibling caller parameters
         for (Map.Entry<String, JsonElement> entry : callerParams.entrySet()) {
-            merged.add(entry.getKey(), entry.getValue().deepCopy());
+            if (!"vfx".equals(entry.getKey())) {
+                merged.add(entry.getKey(), entry.getValue().deepCopy());
+            }
         }
 
         return merged;
     }
 }
-

@@ -19,7 +19,7 @@ ability {
                 hitType = "SLASH"
                 damage_multiplier = 3.5
                 haste = 1.0
-                weaponVfx = "hackersandslashers:trail_slash"
+                weaponVfx = trail_slash
             }
 
             playSound {
@@ -39,7 +39,7 @@ ability {
                     offset = [0.0, 0.0, 0.0]
 
                     renderParameters {
-                        channels = "hackersandslashers:additive_linear_fade_out"
+                        channels = additive_linear_fade_out
                     }
                 }
 
@@ -50,7 +50,7 @@ ability {
                     scale = 2.0
 
                     renderParameters {
-                        channels = "hackersandslashers:fade_out"
+                        channels = fade_out
                     }
                 }
             }

@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:staff"
+        fightstyle = staff
         weaponStyle = "STAFF"
         applyTo {
             byKeywords = ["staff", "cane"]
@@ -10,10 +10,10 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack" {
+        parry,
+        jump_attack {
             usedHand = "BOTH"
-            weaponVfx = "hackersandslashers:trail_slash_pole"
+            weaponVfx = trail_slash_pole
             swingSound = "hackersandslashers:staff_swing2"
         }
     ]

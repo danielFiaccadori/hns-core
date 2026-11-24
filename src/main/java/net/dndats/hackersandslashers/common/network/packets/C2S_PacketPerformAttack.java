@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateHelper;
+import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -205,7 +205,7 @@ public record C2S_PacketPerformAttack(
 
                 victim.invulnerableTime = 0;
                 player.attack(target);
-                UltimateHelper.addStylePoints(player, (byte) 5);
+                StyleResourceHelper.addStylePoints(player, (byte) 5);
 
                 if (message.isDualHit()) {
                     BondingManager.addWeaponExp(player, player.getMainHandItem(), 1);

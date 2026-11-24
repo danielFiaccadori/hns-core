@@ -22,8 +22,8 @@ import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
@@ -92,7 +92,7 @@ public class DamageManager {
 
         if (target instanceof Player player && source.is(DamageTypeTags.IS_FALL)) {
             var comboData = player.getData(ModDataAttachments.PLAYER_COMBO_DATA);
-            if (UltimateManager.isUltimateActive(player) || (comboData != null && comboData.isAttackActive())) {
+            if (AbilityManager.isUltimateActive(player) || (comboData != null && comboData.isAttackActive())) {
                 event.setCanceled(true);
                 return;
             }
@@ -309,16 +309,33 @@ public class DamageManager {
                     injectArmorPenetrationModifier(event, player);
 
                     WeaponComboStep step = PlayerHelper.lastComboStep(player);
+                    float weaponCritMult = getTotalWeaponCriticalMultiplier(weapon, player);
                     DamageModificationHelper.DamageModifierState dmgModState = new DamageModificationHelper.DamageModifierState();
                     DamageModificationHelper.DamageModifierState prevScope =
                             DamageModificationHelper.pushAttackModifierScope(dmgModState);
+                    boolean effectiveCritical = isCritical;
                     try {
                         Map<String, Object> attackParams = buildAttackEventParams(player, desiredFinalDamage, critEval, step);
                         dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.HIT, attackParams);
-                        if (isCritical) {
-                            Map<String, Object> critParams = dmgModState.isModified()
-                                    ? buildAttackEventParams(player, dmgModState.applyTo(desiredFinalDamage), critEval, step)
-                                    : attackParams;
+
+                        effectiveCritical = isCritical || dmgModState.isForceCritical();
+                        if (dmgModState.isForceCritical() && !isCritical) {
+                            SoundEffects.playScriptCriticalSound(targetEntity);
+                        }
+
+                        if (effectiveCritical) {
+                            float effectiveCritMult = dmgModState.resolveEffectiveCriticalMultiplier(
+                                    isCritical, weaponCritMult, critEval.totalMultiplier(), CRITICAL_MULTIPLIER_CAP
+                            );
+                            List<String> effectiveCritTypes = critEval.critTypes();
+                            if (!isCritical && dmgModState.isForceCritical()) {
+                                effectiveCritTypes = List.of("script_crit");
+                            }
+                            CriticalEvaluation effectiveCritEval = new CriticalEvaluation(effectiveCritMult, effectiveCritTypes);
+                            float critPhaseDamage = dmgModState.applyTo(
+                                    desiredFinalDamage, isCritical, weaponCritMult, critEval.totalMultiplier(), CRITICAL_MULTIPLIER_CAP
+                            );
+                            Map<String, Object> critParams = buildAttackEventParams(player, critPhaseDamage, effectiveCritEval, step);
                             dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.CRIT, critParams);
                         }
                     } finally {
@@ -326,7 +343,9 @@ public class DamageManager {
                     }
 
                     if (dmgModState.isModified()) {
-                        event.setAmount(dmgModState.applyTo(desiredFinalDamage));
+                        event.setAmount(dmgModState.applyTo(
+                                desiredFinalDamage, isCritical, weaponCritMult, critEval.totalMultiplier(), CRITICAL_MULTIPLIER_CAP
+                        ));
                         if (dmgModState.isBypassArmor()) {
                             event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reductionAmount) -> 0f);
                         }
@@ -334,7 +353,7 @@ public class DamageManager {
 
                     dispatchEntityImpactEvents(player, targetEntity, weapon, step);
 
-                    return isCritical;
+                    return effectiveCritical;
                 }
 
                 if (event.getEntity().hasEffect(ModMobEffects.STAGGER)) {

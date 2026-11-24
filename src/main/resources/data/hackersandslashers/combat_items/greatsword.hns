@@ -1,8 +1,8 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:greatsword"
+        fightstyle = greatsword
         weaponStyle = "GREATSWORD"
-        ultimate = "hackersandslashers:greatsword_ultimate"
+        ultimate = greatsword_ultimate
         applyTo {
             byIdentifier = ["irons_spellbooks:spellbreaker", "irons_spellbooks:boreal_blade"]
             byKeywords = ["claymore", "greatsword", "great_sword", "flamberge", "broadsword", "broad_sword", "zweihander"]
@@ -12,8 +12,8 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack" {
+        parry,
+        jump_attack {
             usedHand = "BOTH"
         }
     ]

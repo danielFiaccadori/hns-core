@@ -4,6 +4,7 @@ import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
+import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.EventEmitterLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
@@ -57,6 +58,14 @@ public final class ScriptDomainRegistry {
                 ScriptEventCapability.NONE,
                 () -> AnimatableChannelLoader.INSTANCE,
                 ScriptSyncHelper::applyVfxChannels
+        ));
+        register(new ScriptDomainDescriptor(
+                "resource",
+                ScriptSyncHelper.CATEGORY_RESOURCES,
+                Set.of("resource", "resources", "combat_resource", "combat_resources"),
+                ScriptEventCapability.COMBAT_AND_VISUAL,
+                () -> CombatResourceDefinitionLoader.INSTANCE,
+                ScriptSyncHelper::applyResources
         ));
         register(new ScriptDomainDescriptor(
                 "combat_item",

@@ -50,10 +50,10 @@ public class PhaseCArchitectureGeneralizationTest {
     }
 
     @Test
-    @DisplayName("ScriptDomainRegistry unifies all 12 HnScript domains, loaders, capabilities, and sync order")
+    @DisplayName("ScriptDomainRegistry unifies all 13 HnScript domains, loaders, capabilities, and sync order")
     public void testScriptDomainRegistryCoverageAndOrder() {
         List<ScriptDomainDescriptor> descriptors = ScriptDomainRegistry.getAllDescriptors();
-        Assertions.assertEquals(12, descriptors.size());
+        Assertions.assertEquals(13, descriptors.size());
         Assertions.assertEquals("library", descriptors.get(0).canonicalRootType());
         Assertions.assertEquals("animatable_channel", descriptors.get(1).canonicalRootType());
 
@@ -152,7 +152,7 @@ public class PhaseCArchitectureGeneralizationTest {
         });
 
         Assertions.assertEquals(Set.of(
-                "library", "animatable_channel", "combat_item", "mob_modifiers",
+                "library", "animatable_channel", "resource", "combat_item", "mob_modifiers",
                 "move", "fightstyle", "weapon_vfx", "player_vfx", "world_vfx",
                 "augment", "ability", "event_emitter"
         ), ScriptDomainRegistry.getAllDescriptors().stream()

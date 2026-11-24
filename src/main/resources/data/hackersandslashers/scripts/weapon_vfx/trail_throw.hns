@@ -10,7 +10,7 @@ weapon_vfx {
                 condition = "minecraft:sharpness"
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -48,7 +48,7 @@ weapon_vfx {
                 condition = "minecraft:fire_aspect"
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     color {
                         time = 0.0
                         colors = [
@@ -84,7 +84,7 @@ weapon_vfx {
                 durationMultiplier = 3.0
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     opacity = 1.0
                 }
             },
@@ -97,7 +97,7 @@ weapon_vfx {
                 durationMultiplier = 1.0
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -138,7 +138,7 @@ weapon_vfx {
         scaleMultiplier = 3.0
         renderParameters {
             textureSmoothing = true
-            channels = "hackersandslashers:fade_out"
+            channels = fade_out
             opacity = 0.6
         }
     }
@@ -147,7 +147,7 @@ weapon_vfx {
         id = "impact"
         renderParameters {
             textureSmoothing = true
-            channels = "hackersandslashers:additive_steady"
+            channels = additive_steady
             opacity = 1.0
         }
         variants = [
@@ -160,7 +160,7 @@ weapon_vfx {
                 scaleMultiplier = 1.0
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     color = [
                         "#ffffff",
                         "#8fb0ff",
@@ -178,7 +178,7 @@ weapon_vfx {
                 scaleMultiplier = 1.0
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_grow_fade"
+                    channels = additive_grow_fade
                 }
             }
         ]

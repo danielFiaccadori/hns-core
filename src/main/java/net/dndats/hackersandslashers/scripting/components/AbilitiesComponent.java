@@ -3,7 +3,10 @@ package net.dndats.hackersandslashers.scripting.components;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
+import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,23 +14,70 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Component attaching a collection of {@link ResourceLocation} ability entries (with optional
- * {@code param var} overrides) to any {@link ScriptableObject} such as runes, weapons, or fighting styles.
+ * {@code |} fallback chains and {@code param var} overrides) to any {@link ScriptableObject}
+ * such as runes, weapons, or fighting styles.
  */
 public class AbilitiesComponent implements ScriptComponent {
 
     /**
-     * Represents a single attached ability along with per-instance parameter overrides.
+     * Represents a single attached ability (with optional ordered {@code |} fallbacks)
+     * and per-instance parameter overrides.
      */
-    public record AbilityEntry(ResourceLocation abilityId, Map<String, Object> parameters) {
+    public record AbilityEntry(
+            ResourceLocation abilityId,
+            List<ResourceLocation> candidateIds,
+            Map<String, Object> parameters
+    ) {
+        public AbilityEntry(ResourceLocation abilityId, Map<String, Object> parameters) {
+            this(abilityId, abilityId != null ? List.of(abilityId) : List.of(), parameters);
+        }
+
         public AbilityEntry {
+            candidateIds = candidateIds != null && !candidateIds.isEmpty()
+                    ? List.copyOf(candidateIds)
+                    : (abilityId != null ? List.of(abilityId) : List.of());
+            if (abilityId == null && !candidateIds.isEmpty()) {
+                abilityId = candidateIds.get(0);
+            }
             parameters = parameters != null && !parameters.isEmpty()
                     ? Collections.unmodifiableMap(new LinkedHashMap<>(parameters))
                     : Collections.emptyMap();
+        }
+
+        /**
+         * Resolves the first registered {@link Ability} across primary and fallback candidate IDs.
+         *
+         * @return Loaded {@link Ability}, or {@code null} if none of the candidates exist.
+         */
+        @Nullable
+        public Ability resolveActiveAbility() {
+            for (ResourceLocation candidate : this.candidateIds) {
+                Ability ability = AbilityLoader.INSTANCE.getAbility(candidate);
+                if (ability != null) {
+                    return ability;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Formats this entry's primary/fallback chain as an HnScript-compatible ID string.
+         */
+        public String formatCandidateIds() {
+            if (this.candidateIds.size() <= 1) {
+                return this.abilityId != null ? this.abilityId.toString() : "";
+            }
+            return this.candidateIds.stream()
+                    .map(ResourceLocation::toString)
+                    .collect(Collectors.joining(" | "));
         }
     }
 
@@ -78,12 +128,12 @@ public class AbilitiesComponent implements ScriptComponent {
     }
 
     private static AbilityEntry mergeEntries(AbilityEntry base, AbilityEntry override) {
-        if (override.parameters().isEmpty() && base.parameters().isEmpty()) {
-            return override;
-        }
         Map<String, Object> mergedParams = new LinkedHashMap<>(base.parameters());
         mergedParams.putAll(override.parameters());
-        return new AbilityEntry(override.abilityId(), mergedParams);
+        List<ResourceLocation> mergedCandidates = override.candidateIds().size() >= base.candidateIds().size()
+                ? override.candidateIds()
+                : base.candidateIds();
+        return new AbilityEntry(override.abilityId(), mergedCandidates, mergedParams);
     }
 
     @Override
@@ -135,11 +185,12 @@ public class AbilitiesComponent implements ScriptComponent {
     public JsonArray toJsonArray() {
         JsonArray array = new JsonArray();
         for (AbilityEntry entry : this.entries) {
+            String serializedId = entry.formatCandidateIds();
             if (entry.parameters().isEmpty()) {
-                array.add(entry.abilityId().toString());
+                array.add(serializedId);
             } else {
                 JsonObject obj = new JsonObject();
-                obj.addProperty("id", entry.abilityId().toString());
+                obj.addProperty("id", serializedId);
                 for (Map.Entry<String, Object> param : entry.parameters().entrySet()) {
                     obj.add(param.getKey(), HnsParserHelper.javaObjectToJsonElement(param.getValue()));
                 }
@@ -179,10 +230,9 @@ public class AbilitiesComponent implements ScriptComponent {
             return;
         }
         if (item.isJsonPrimitive()) {
-            String raw = item.getAsString();
-            ResourceLocation id = parseAbilityId(raw);
-            if (id != null) {
-                accumulator.add(new AbilityEntry(id, Collections.emptyMap()));
+            List<ResourceLocation> candidates = parseCandidateIds(item.getAsString());
+            if (!candidates.isEmpty()) {
+                accumulator.add(new AbilityEntry(candidates.get(0), candidates, Collections.emptyMap()));
             }
             return;
         }
@@ -191,8 +241,8 @@ public class AbilitiesComponent implements ScriptComponent {
             if (!obj.has("id") || !obj.get("id").isJsonPrimitive()) {
                 return;
             }
-            ResourceLocation id = parseAbilityId(obj.get("id").getAsString());
-            if (id == null) {
+            List<ResourceLocation> candidates = parseCandidateIds(obj.get("id").getAsString());
+            if (candidates.isEmpty()) {
                 return;
             }
             Map<String, Object> params = new LinkedHashMap<>();
@@ -202,15 +252,26 @@ public class AbilitiesComponent implements ScriptComponent {
                 }
                 params.put(entry.getKey(), HnsParserHelper.jsonElementToJavaObject(entry.getValue()));
             }
-            accumulator.add(new AbilityEntry(id, params));
+            accumulator.add(new AbilityEntry(candidates.get(0), candidates, params));
         }
+    }
+
+    private static List<ResourceLocation> parseCandidateIds(@Nullable String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        Set<ResourceLocation> resolved = new LinkedHashSet<>();
+        for (String segment : raw.split("\\|")) {
+            ResourceLocation candidate = parseAbilityId(segment);
+            if (candidate != null) {
+                resolved.add(candidate);
+            }
+        }
+        return resolved.isEmpty() ? List.of() : List.copyOf(resolved);
     }
 
     @Nullable
     private static ResourceLocation parseAbilityId(@Nullable String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        return ResourceLocation.tryParse(raw.trim());
+        return ScriptIdHelper.resolveScriptId(raw);
     }
 }

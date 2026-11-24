@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:trident"
+        fightstyle = trident
         weaponStyle = "TRIDENT"
         applyTo {
             byKeywords = ["trident"]
@@ -10,7 +10,7 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry"
+        parry
     ]
 
     attributes {

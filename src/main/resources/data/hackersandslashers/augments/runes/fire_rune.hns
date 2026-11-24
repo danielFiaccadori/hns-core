@@ -12,7 +12,7 @@ augment {
     rune_tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
 
     abilities = [
-        "hackersandslashers:ignition_strike"
+        ignition_strike
     ]
 
     tooltipItemAbilities = [

@@ -27,7 +27,7 @@ fightstyle {
                             hitType = "SLAM"
                             damage_multiplier = "1.0"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             events {
                                 onAttackHit {
                                     knockback {
@@ -53,7 +53,7 @@ fightstyle {
                             used_hand = "RIGHT"
                             damage_multiplier = "1"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             events {
                                 onAttackHit {
                                     knockback {
@@ -77,7 +77,7 @@ fightstyle {
                             damage_multiplier = "1"
                             used_hand = "LEFT"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             events {
                                 onAttackHit {
                                     knockback {
@@ -104,7 +104,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "0.8"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             events {
                                 onAttackHit {
                                     knockback {

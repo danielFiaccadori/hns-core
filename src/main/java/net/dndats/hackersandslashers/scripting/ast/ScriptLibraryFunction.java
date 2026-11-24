@@ -12,10 +12,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Represents a reusable parameterized action declared inside a {@link ScriptLibrary}.
+ * Represents a reusable parameterized action or value-returning function declared inside a {@link ScriptLibrary}.
  * Runs in an isolated local frame while inheriting the caller's event parameters and subject target.
  */
-public class ScriptLibraryFunction {
+public class ScriptLibraryFunction implements HnsLibraryCallable {
 
     private final String name;
     private final List<ScriptParameter> parameters;
@@ -33,6 +33,7 @@ public class ScriptLibraryFunction {
         this.body = body != null ? body : new ScriptEventBlock();
     }
 
+    @Override
     public String getName() {
         return this.name;
     }
@@ -63,8 +64,19 @@ public class ScriptLibraryFunction {
             @Nullable Map<String, ScriptExpression> namedArgs,
             @Nullable List<ScriptExpression> positionalArgs
     ) {
+        invoke(callerContext, ownerLibrary, namedArgs, positionalArgs);
+    }
+
+    @Override
+    @Nullable
+    public Object invoke(
+            ScriptExecutionContext callerContext,
+            @Nullable ScriptLibrary ownerLibrary,
+            @Nullable Map<String, ScriptExpression> namedArgs,
+            @Nullable List<ScriptExpression> positionalArgs
+    ) {
         if (callerContext == null) {
-            return;
+            return null;
         }
         String libraryLabel = ownerLibrary != null ? ownerLibrary.getCallAlias() : "library";
         if (!callerContext.canDescendCallStack()) {
@@ -74,7 +86,7 @@ public class ScriptLibraryFunction {
                     "Library call exceeded maximum call depth (" + ScriptExecutionContext.MAX_CALL_DEPTH + ").",
                     "Check for cyclic calls between library functions."
             );
-            return;
+            return null;
         }
 
         Map<String, Object> frameLocals = new HashMap<>();
@@ -97,6 +109,7 @@ public class ScriptLibraryFunction {
         }
 
         this.body.execute(libraryFrame);
+        return libraryFrame.isReturned() ? libraryFrame.getReturnValue() : null;
     }
 
     private Map<String, Object> evaluateCallerArguments(

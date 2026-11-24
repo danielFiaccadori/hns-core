@@ -291,7 +291,7 @@ public class VisualSuiteTest {
             trailFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
         }
 
-        Assertions.assertEquals(14, trailFiles.size(), "All 14 used weapon_vfx (13 trails + charge_glint) must be present as .hns files");
+        Assertions.assertEquals(13, trailFiles.size(), "All 13 base weapon_vfx in scripts/weapon_vfx (12 trails + charge_glint) must be present as .hns files");
 
         Assertions.assertEquals("weapon_vfx", TrailDefinitionLoader.INSTANCE.getDirectory(),
                 "TrailDefinitionLoader primary directory must be 'weapon_vfx'");
@@ -308,12 +308,21 @@ public class VisualSuiteTest {
             TrailDefinition def = TrailDefinition.fromJson(script.rootObject());
             def.populateFromParsedScript(script);
             Assertions.assertNotNull(def, "TrailDefinition should deserialize cleanly for " + trailFile);
-            if ("trail_greatsword_ultimate.hns".equals(trailFile.getFileName().toString())) {
-                Assertions.assertTrue(def.hasEventBlocks(), "trail_greatsword_ultimate must compile onImpact events");
-                Assertions.assertTrue(def.getEventBlocks().containsKey("onImpact"),
-                        "trail_greatsword_ultimate must define onImpact");
-            }
         }
+
+        Path gsUltimateTrail = Paths.get("src/main/resources/data/hackersandslashers/ultimates/greatsword/trail_greatsword_ultimate.hns");
+        Assertions.assertTrue(Files.exists(gsUltimateTrail), "ultimates/greatsword/trail_greatsword_ultimate.hns must exist");
+        ParsedHnsScript gsScript = HnsExtensionParser.parseScript(Files.readString(gsUltimateTrail), "trail_greatsword_ultimate.hns");
+        Assertions.assertNotNull(gsScript);
+        Assertions.assertTrue(gsScript.isType("weapon_vfx"));
+        TrailDefinition gsDef = TrailDefinition.fromJson(gsScript.rootObject());
+        gsDef.populateFromParsedScript(gsScript);
+        Assertions.assertTrue(gsDef.hasEventBlocks(), "trail_greatsword_ultimate must compile onImpact events");
+        Assertions.assertTrue(gsDef.getEventBlocks().containsKey("onImpact"),
+                "trail_greatsword_ultimate must define onImpact");
+        Assertions.assertEquals(3.0, ((Number) gsDef.getDeclaredParameters().get("scale")).doubleValue(), 0.001);
+        Assertions.assertEquals(0.3, ((Number) gsDef.getDeclaredParameters().get("heightScaleFactor")).doubleValue(), 0.001);
+        Assertions.assertEquals(4.5, ((Number) gsDef.getDeclaredParameters().get("maxBonusScale")).doubleValue(), 0.001);
     }
 
     @Test

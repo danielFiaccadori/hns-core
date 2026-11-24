@@ -5,7 +5,6 @@ import net.dndats.api.animations.HnSPlayerDefenseController;
 import net.dndats.api.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
-import net.dndats.hackersandslashers.client.effects.ParryHitManager;
 import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
@@ -542,7 +541,6 @@ public class ClientHandler {
         SpeedLineRenderer.tick();
         ComboManager.handleComboReset(event);
         EnergyManager.updateStaggerTimer();
-        ParryHitManager.tick();
         EnvelopmentManager.tickClient();
         PlayerVfxManager.tick();
     }

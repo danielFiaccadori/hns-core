@@ -36,11 +36,11 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_smash"
+                            weaponVfx = trail_smash
                             onPowerAttack {
                                 energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit"
-                                hitType = "THRUST"
+                                attack = "hackersandslashers:hnsattack_mace_slam"
+                                hitType = "SLAM"
                                 charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
                                 used_hand = "BOTH"
                                 damage_multiplier = 2
@@ -50,11 +50,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_smash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -97,11 +97,11 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_smash"
+                            weaponVfx = trail_smash
                             onPowerAttack {
                                 energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit"
-                                hitType = "THRUST"
+                                attack = "hackersandslashers:hnsattack_mace_slam"
+                                hitType = "SLAM"
                                 charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
                                 used_hand = "BOTH"
                                 damage_multiplier = 2
@@ -111,11 +111,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_smash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -163,7 +163,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             events {
                                 onAttackHit {
                                     knockback {

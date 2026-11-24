@@ -11,6 +11,7 @@ import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerAut
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerClientScriptAction;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
+import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
@@ -23,7 +24,9 @@ import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObje
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
+import net.dndats.hackersandslashers.utils.helper.DefenseModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
 import net.dndats.hackersandslashers.utils.helper.VfxDefinitionHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,10 +53,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Registry and execution coordinator for combat action callbacks.
@@ -77,41 +82,45 @@ public class ActionExecutor {
         void execute(CombatContext context, JsonObject params);
     }
 
-    private static final Map<String, ParamsActionCallback> REGISTRY = new HashMap<>();
+    private static final Map<String, ParamsActionCallback> REGISTRY = new ConcurrentHashMap<>();
 
     /**
      * Actions whose audiovisual output can be scoped via {@code for self} or {@code for all}.
      * Purely server-side gameplay mutations and inherently local client actions intentionally reject {@code for}.
      */
-    private static final Set<String> MULTI_AUDIENCE_ACTIONS = Set.of(
-            "playSound",
-            "spawnParticle",
-            "spawnParticleShape",
-            "spawnSingleParticle",
-            "spawnVfxEntity",
-            "spawnWorldVfx",
-            "attachPlayerVfx",
-            "attachEntityVfx",
-            "playAnimation",
-            "cameraShake"
-    );
+    private static final Set<String> MULTI_AUDIENCE_ACTIONS = ConcurrentHashMap.newKeySet();
 
-    private static final Set<String> VISUAL_SAFE_ACTIONS = Set.of(
-            "playSound",
-            "spawnParticle",
-            "spawnParticleShape",
-            "spawnSingleParticle",
-            "spawnVfxEntity",
-            "spawnWorldVfx",
-            "attachPlayerVfx",
-            "attachEntityVfx",
-            "applyEnvelopment",
-            "applyWeaponVfx",
-            "cameraShake",
-            "replaceCrosshair"
-    );
+    private static final Set<String> VISUAL_SAFE_ACTIONS = ConcurrentHashMap.newKeySet();
 
     static {
+        Collections.addAll(
+                MULTI_AUDIENCE_ACTIONS,
+                "playSound",
+                "spawnParticle",
+                "spawnParticleShape",
+                "spawnSingleParticle",
+                "spawnVfxEntity",
+                "spawnWorldVfx",
+                "attachPlayerVfx",
+                "attachEntityVfx",
+                "playAnimation",
+                "cameraShake"
+        );
+        Collections.addAll(
+                VISUAL_SAFE_ACTIONS,
+                "playSound",
+                "spawnParticle",
+                "spawnParticleShape",
+                "spawnSingleParticle",
+                "spawnVfxEntity",
+                "spawnWorldVfx",
+                "attachPlayerVfx",
+                "attachEntityVfx",
+                "applyEnvelopment",
+                "applyWeaponVfx",
+                "cameraShake",
+                "replaceCrosshair"
+        );
         registerDefaults();
     }
 
@@ -153,7 +162,33 @@ public class ActionExecutor {
      * @param callback   The typed parameter callback.
      */
     public static void register(String actionName, ParamsActionCallback callback) {
+        register(actionName, callback, false, false);
+    }
+
+    /**
+     * Registers a combat or bridge action with explicit audience and visual-only capability flags.
+     *
+     * @param actionName       The action identifier.
+     * @param callback         The typed parameter callback.
+     * @param supportsAudience Whether {@code for self} / {@code for all} scoping is permitted.
+     * @param visualSafe       Whether this action may run inside {@code VISUAL_ONLY} VFX scripts.
+     */
+    public static void register(
+            String actionName,
+            ParamsActionCallback callback,
+            boolean supportsAudience,
+            boolean visualSafe
+    ) {
+        if (actionName == null || actionName.isBlank() || callback == null) {
+            return;
+        }
         REGISTRY.put(actionName, callback);
+        if (supportsAudience) {
+            MULTI_AUDIENCE_ACTIONS.add(actionName);
+        }
+        if (visualSafe) {
+            VISUAL_SAFE_ACTIONS.add(actionName);
+        }
     }
 
     /**
@@ -403,6 +438,9 @@ public class ActionExecutor {
         register("modifyDamage", (CombatContext context, ActionParams params) ->
                 DamageModificationHelper.applyModifyDamageParams(params));
 
+        register("modifyDefense", (CombatContext context, ActionParams params) ->
+                DefenseModificationHelper.applyModifyDefenseParams(params));
+
         register("dealDamage", (CombatContext context, ActionParams params) -> {
             if (!(context.level() instanceof ServerLevel serverLevel)) {
                 return;
@@ -418,7 +456,7 @@ public class ActionExecutor {
 
             float amount = params.getFloat("amount", 1.0f);
             if (amount > 0.0f) {
-                EnergyHelper.restoreAdditionalEnergy(player, amount);
+                CombatResourceHelper.restore(player, "hackersandslashers:energy", amount);
             }
         });
 
@@ -431,7 +469,45 @@ public class ActionExecutor {
 
             float amount = params.getFloat("amount", 1.0f);
             if (amount > 0.0f) {
-                EnergyHelper.consumeAdditionalEnergy(player, amount);
+                CombatResourceHelper.tryConsume(player, "hackersandslashers:energy", amount, false);
+            }
+        });
+
+        register("consumeResource", (CombatContext context, ActionParams params) -> {
+            if (!(resolveActorSubject(context) instanceof LivingEntity living)) return;
+            if (living.level() != null && living.level().isClientSide()) return;
+
+            boolean ignoreCreative = params.getBoolean("ignoreCreative", false);
+            if (!ignoreCreative && living instanceof Player player && player.isCreative()) return;
+
+            String resource = params.getFirstString(null, "resource", "id");
+            double amount = params.getDouble("amount", 1.0);
+            boolean simulate = params.getBoolean("simulate", false);
+            boolean requireResource = params.getBoolean("requireResource", false);
+            if (resource != null && amount > 0.0) {
+                CombatResourceHelper.tryConsume(living, resource, amount, simulate, requireResource);
+            }
+        });
+
+        register("restoreResource", (CombatContext context, ActionParams params) -> {
+            if (!(resolveActorSubject(context) instanceof LivingEntity living)) return;
+            if (living.level() != null && living.level().isClientSide()) return;
+
+            String resource = params.getFirstString(null, "resource", "id");
+            double amount = params.getDouble("amount", 1.0);
+            if (resource != null && amount > 0.0) {
+                CombatResourceHelper.restore(living, resource, amount);
+            }
+        });
+
+        register("setResource", (CombatContext context, ActionParams params) -> {
+            if (!(resolveActorSubject(context) instanceof LivingEntity living)) return;
+            if (living.level() != null && living.level().isClientSide()) return;
+
+            String resource = params.getFirstString(null, "resource", "id");
+            double value = params.has("value") ? params.getDouble("value", 0.0) : params.getDouble("amount", 0.0);
+            if (resource != null) {
+                CombatResourceHelper.set(living, resource, value);
             }
         });
 
@@ -709,10 +785,11 @@ public class ActionExecutor {
 
             float speed = params.getFloat("speed", 1.0f);
             boolean mirror = params.getBoolean("mirror", false);
+            String layer = params.getString("layer", "");
             ActionAudience audience = resolveAudience(params);
 
             if (player instanceof ServerPlayer sp) {
-                S2C_PacketPlayAnimationAtPlayer packet = new S2C_PacketPlayAnimationAtPlayer(anim, sp.getId(), speed, mirror);
+                S2C_PacketPlayAnimationAtPlayer packet = new S2C_PacketPlayAnimationAtPlayer(anim, sp.getId(), speed, mirror, layer);
                 if (audience == ActionAudience.SELF) {
                     PacketDistributor.sendToPlayer(sp, packet);
                 } else {
@@ -756,11 +833,10 @@ public class ActionExecutor {
             String styleStr = params.getFirstString(null, "style", "fightstyle");
             if (player == null || styleStr == null) return;
 
-            ResourceLocation styleId = styleStr.contains(":")
-                    ? ResourceLocation.parse(styleStr)
-                    : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, styleStr);
-
-            FightStyleManager.setRedirectedStyle(player, styleId);
+            ResourceLocation styleId = ScriptIdHelper.resolveScriptId(styleStr);
+            if (styleId != null) {
+                FightStyleManager.setRedirectedStyle(player, styleId);
+            }
         });
 
         register("resetFightstyle", (CombatContext context, ActionParams params) -> {

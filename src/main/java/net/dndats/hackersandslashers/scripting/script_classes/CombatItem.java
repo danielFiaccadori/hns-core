@@ -17,6 +17,7 @@ import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponen
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -436,11 +437,14 @@ public class CombatItem extends ItemScriptableObject {
         );
 
         if (item.itemCategory == ItemCategory.WEAPON) {
-            item.fightstyle = SetupValidator.requireNonBlankString(setup, "fightstyle", "combat_item");
+            ResourceLocation resolvedStyle = ScriptIdHelper.resolveScriptId(
+                    SetupValidator.requireNonBlankString(setup, "fightstyle", "combat_item")
+            );
+            item.fightstyle = resolvedStyle != null ? resolvedStyle.toString() : null;
         } else if (setup.has("fightstyle") && !setup.get("fightstyle").isJsonNull()) {
-            String rawStyle = setup.get("fightstyle").getAsString().trim();
-            if (!rawStyle.isEmpty()) {
-                item.fightstyle = rawStyle;
+            ResourceLocation resolvedStyle = ScriptIdHelper.resolveScriptId(setup.get("fightstyle").getAsString());
+            if (resolvedStyle != null) {
+                item.fightstyle = resolvedStyle.toString();
             }
         }
 
@@ -520,7 +524,7 @@ public class CombatItem extends ItemScriptableObject {
             rawUltimate = getOptionalString(setup, rootJson, "ultimate_ability");
         }
         if (rawUltimate != null) {
-            item.ultimateId = ResourceLocation.tryParse(rawUltimate);
+            item.ultimateId = ScriptIdHelper.resolveScriptId(rawUltimate);
         }
 
         JsonObject movesetObj = getOptionalObject(setup, rootJson, "moveset");

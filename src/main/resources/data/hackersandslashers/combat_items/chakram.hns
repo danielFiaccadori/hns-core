@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:chakram"
+        fightstyle = chakram
         weaponStyle = "CHAKRAM"
         applyTo {
             byKeywords = ["chakram"]
@@ -10,8 +10,8 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack" {
+        parry,
+        jump_attack {
             usedHand = "BOTH"
         }
     ]

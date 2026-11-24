@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.dndats.hackersandslashers.utils.helper.UiIconHelper;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -71,20 +71,12 @@ public class ClientRuneHeaderTooltipComponent implements ClientTooltipComponent 
             int leftX = startX;
             int iconY = y + (componentHeight - ICON_SIZE) / 2;
 
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            UiIconHelper.drawIcon(guiGraphics, this.decoratorTexture, leftX, iconY, ICON_SIZE, ICON_SIZE);
 
-            // 1. Render left decorator icon (normal orientation)
-            guiGraphics.blit(this.decoratorTexture, leftX, iconY, ICON_SIZE, ICON_SIZE, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
-
-            // 2. Render right decorator icon (mirrored horizontally via negative uWidth to avoid backface culling)
             int titleX = leftX + ICON_SIZE + ICON_GAP;
             int rightX = titleX + titleWidth + ICON_GAP;
-            guiGraphics.blit(this.decoratorTexture, rightX, iconY, ICON_SIZE, ICON_SIZE, ICON_SIZE, 0, -ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+            UiIconHelper.drawIcon(guiGraphics, this.decoratorTexture, rightX, iconY, ICON_SIZE, ICON_SIZE, true);
 
-            RenderSystem.disableBlend();
-
-            // 3. Render centered title (colored strictly via '&' / '§' formatting codes)
             guiGraphics.drawString(font, styledTitle, titleX, titleY, 0xFFFFFFFF, true);
         } else {
             guiGraphics.drawString(font, styledTitle, startX, titleY, 0xFFFFFFFF, true);

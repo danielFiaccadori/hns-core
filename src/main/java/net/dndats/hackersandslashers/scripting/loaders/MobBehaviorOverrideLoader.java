@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
 import net.dndats.hackersandslashers.utils.FancyLogger;
@@ -30,6 +31,22 @@ public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
     @Override
     protected ResourceLocation resolveScriptId(ResourceLocation fileLocation, String baseDirectory) {
         return resolveRelativeScriptId(fileLocation, baseDirectory);
+    }
+
+    @Override
+    protected boolean warnOnDuplicateScriptId() {
+        return false;
+    }
+
+    @Override
+    protected boolean shouldReplaceDuplicateEntry(
+            ResourceLocation scriptId,
+            JsonObject existing,
+            JsonObject candidate
+    ) {
+        int existingPriority = MobModifiersOverride.fromJson(existing).priority;
+        int candidatePriority = MobModifiersOverride.fromJson(candidate).priority;
+        return candidatePriority >= existingPriority;
     }
 
     /**

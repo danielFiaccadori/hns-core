@@ -11,7 +11,7 @@ weapon_vfx {
                 durationMultiplier = 0.5
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     opacity = 0.5
                     color = ["#2c5e39"]
                 }
@@ -28,7 +28,7 @@ weapon_vfx {
         scaleMultiplier = 2.0
         renderParameters {
             textureSmoothing = true
-            channels = "hackersandslashers:additive_fade_out"
+            channels = additive_fade_out
             opacity = 1.0
             color = ["#2c5e39"]
         }

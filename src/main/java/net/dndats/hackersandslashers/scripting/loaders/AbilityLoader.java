@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpret
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -94,11 +95,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
      */
     @Nullable
     public Ability getAbility(@Nullable String nameOrId) {
-        if (nameOrId == null || nameOrId.isBlank()) {
-            return null;
-        }
-        String normalized = nameOrId.contains(":") ? nameOrId : HackersAndSlashers.MODID + ":" + nameOrId;
-        ResourceLocation id = ResourceLocation.tryParse(normalized);
+        ResourceLocation id = ScriptIdHelper.resolveScriptId(nameOrId);
         return id != null ? getAbility(id) : null;
     }
 

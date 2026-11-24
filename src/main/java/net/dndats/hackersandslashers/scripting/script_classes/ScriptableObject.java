@@ -120,6 +120,15 @@ public abstract class ScriptableObject {
     }
 
     /**
+     * Returns declared {@code param var} parameter defaults configured on this definition, if supported.
+     *
+     * @return Unmodifiable map of parameter names to default values.
+     */
+    public Map<String, Object> getDeclaredParameters() {
+        return Collections.emptyMap();
+    }
+
+    /**
      * Gets the compiled procedural event blocks.
      *
      * @return Map of event names to ScriptEventBlocks.

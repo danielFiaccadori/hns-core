@@ -43,7 +43,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_knife_rightswing1"
                             hitType = "SLASH"
                             damage_multiplier = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_knife_stab"
@@ -59,11 +59,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -84,7 +84,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_knife_leftswing1"
                             hitType = "SLASH"
                             damage_multiplier = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_knife_stab"
@@ -100,11 +100,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -125,7 +125,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_knife_rightswing2"
                             hitType = "SLASH"
                             damage_multiplier = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_knife_stab"
@@ -141,11 +141,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -166,7 +166,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_knife_leftswing2"
                             hitType = "SLASH"
                             damage_multiplier = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_knife_stab"
@@ -182,11 +182,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -210,7 +210,7 @@ fightstyle {
                             hitType = "SLASH"
                             used_hand = "RIGHT"
                             damage_multiplier = "2"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_double_knife_stab"
@@ -226,11 +226,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -252,7 +252,7 @@ fightstyle {
                             hitType = "SLASH"
                             used_hand = "LEFT"
                             damage_multiplier = "0.75"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_double_knife_stab"
@@ -268,11 +268,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -294,7 +294,7 @@ fightstyle {
                             hitType = "SLASH"
                             used_hand = "RIGHT"
                             damage_multiplier = "0.75"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_double_knife_stab"
@@ -310,11 +310,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -336,7 +336,7 @@ fightstyle {
                             hitType = "SLASH"
                             used_hand = "LEFT"
                             damage_multiplier = "0.75"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_double_knife_stab"
@@ -352,11 +352,11 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -381,7 +381,7 @@ fightstyle {
                             attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             sounds {
                                 impact = [
                                     {

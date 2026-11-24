@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.impl.combat.resources.ResourceTickManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.FancyLogger;
@@ -38,6 +39,7 @@ public class EnergyHandler {
                     EnergyHelper.restoreAdditionalEnergy(player, regen, false);
                 }
             }
+            ResourceTickManager.tickCustomResources(player);
         } catch (Exception e) {
             FancyLogger.log(e);
         }

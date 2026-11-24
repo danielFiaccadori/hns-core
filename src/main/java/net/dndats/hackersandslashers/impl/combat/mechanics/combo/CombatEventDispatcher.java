@@ -4,7 +4,8 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager.ActiveAbilityInstance;
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
@@ -48,6 +49,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -189,6 +191,30 @@ public class CombatEventDispatcher {
             @Nullable ResourceLocation trailOverrideId,
             Map<String, Object> impactParams
     ) {
+        dispatchImpact(player, target, weapon, step, trailOverrideId, impactParams, null);
+    }
+
+    /**
+     * Dispatches a discrete blade impact event ({@code onImpact}) to active weapon sources,
+     * socketed runes, and the active weapon trail resolved for the strike with optional parameter overrides.
+     *
+     * @param player               The acting player.
+     * @param target               The struck entity when {@code impactType == "entity"}, or {@code null} for terrain.
+     * @param weapon               The striking weapon stack.
+     * @param step                 The active combo step (may be null).
+     * @param trailOverrideId      Optional explicit trail resource ID from the active swing/override.
+     * @param impactParams         Typed {@code event.*} impact parameters ({@code impactType}, {@code hitPos}, {@code tipPos}, etc.).
+     * @param packetParamOverrides Optional trail {@code param var} overrides synced from the client trigger.
+     */
+    public static void dispatchImpact(
+            Player player,
+            @Nullable Entity target,
+            ItemStack weapon,
+            @Nullable WeaponComboStep step,
+            @Nullable ResourceLocation trailOverrideId,
+            Map<String, Object> impactParams,
+            @Nullable Map<String, Object> packetParamOverrides
+    ) {
         if (player == null) {
             return;
         }
@@ -202,6 +228,9 @@ public class CombatEventDispatcher {
         if (effectiveTrailId != null) {
             TrailDefinition trail = TrailDefinitionLoader.INSTANCE.getTrail(effectiveTrailId);
             if (trail != null) {
+                Map<String, Object> trailParamOverrides = resolveEffectiveTrailOverrides(
+                        player, activeWeapon, step, effectiveTrailId, packetParamOverrides
+                );
                 dispatchSingleScriptableOwner(
                         player,
                         target,
@@ -212,10 +241,39 @@ public class CombatEventDispatcher {
                         null,
                         CombatEventRegistry.IMPACT,
                         EventPhase.INSTANT,
-                        false
+                        false,
+                        trailParamOverrides
                 );
             }
         }
+    }
+
+    @Nullable
+    private static Map<String, Object> resolveEffectiveTrailOverrides(
+            Player player,
+            ItemStack weapon,
+            @Nullable WeaponComboStep step,
+            ResourceLocation effectiveTrailId,
+            @Nullable Map<String, Object> packetParamOverrides
+    ) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        if (weapon != null && !weapon.isEmpty()) {
+            CombatItem weaponItem = ItemHelper.resolveScriptStats(weapon, player);
+            if (weaponItem != null
+                    && weaponItem.handling != null
+                    && weaponItem.handling.weaponVfx != null
+                    && effectiveTrailId.equals(weaponItem.handling.weaponVfx.base_vfx)
+                    && weaponItem.handling.weaponVfx.paramOverrides != null) {
+                merged.putAll(weaponItem.handling.weaponVfx.paramOverrides);
+            }
+        }
+        if (step != null && step.weaponVfx != null && step.weaponVfx.paramOverrides != null) {
+            merged.putAll(step.weaponVfx.paramOverrides);
+        }
+        if (packetParamOverrides != null && !packetParamOverrides.isEmpty()) {
+            merged.putAll(packetParamOverrides);
+        }
+        return merged.isEmpty() ? null : merged;
     }
 
     @Nullable
@@ -271,6 +329,23 @@ public class CombatEventDispatcher {
             EventPhase phase,
             Map<String, Object> eventParams
     ) {
+        dispatchScriptableObject(player, target, weapon, object, sourceKey, domain, phase, eventParams, null);
+    }
+
+    /**
+     * Dispatches a lifecycle combat event on a standalone ScriptableObject with optional parameter overrides.
+     */
+    public static void dispatchScriptableObject(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            ScriptableObject object,
+            String sourceKey,
+            EventDomain domain,
+            EventPhase phase,
+            Map<String, Object> eventParams,
+            @Nullable Map<String, Object> paramOverrides
+    ) {
         if (object == null || domain == null || phase == null || !object.getEventCapability().allowsDomain(domain)) {
             return;
         }
@@ -280,31 +355,19 @@ public class CombatEventDispatcher {
         Map<String, Object> mergedParams = buildEventParameters(player, target, null, eventParams);
         CombatContext context = new CombatContext(player, target, null, activeWeapon, null, mergedParams);
 
-        // 1. Resolve and execute legacy JSON actions if present
-        if (object.hasEvents() && !object.getEvents().isEmpty() && !object.hasEventBlocks()) {
-            Map<String, JsonObject> actions = new HashMap<>();
-            collectMatchingActions(player, sourceKey, object.getEvents(), domain, phase, actions);
-            for (Map.Entry<String, JsonObject> actionEntry : actions.entrySet()) {
-                ActionExecutor.executeAction(context, actionEntry.getKey(), actionEntry.getValue());
-            }
-        }
-
-        // 2. Dispatch compiled procedural ScriptEventBlocks
-        if (object.hasEventBlocks()) {
-            executeMatchingBlocks(
-                    player,
-                    target,
-                    activeWeapon,
-                    context,
-                    sourceKey,
-                    object.getEventBlocks(),
-                    object.getStaticVariables(),
-                    object.getInitialLocalVariables(),
-                    object.getPersistentVariables(),
-                    domain,
-                    phase
-            );
-        }
+        dispatchSingleScriptableOwner(
+                player,
+                target,
+                activeWeapon,
+                context,
+                sourceKey,
+                object,
+                null,
+                domain,
+                phase,
+                false,
+                paramOverrides
+        );
 
         dispatchEventEmitters(player, target, activeWeapon, context, domain, phase, false);
     }
@@ -404,19 +467,23 @@ public class CombatEventDispatcher {
             return;
         }
 
-        Ability activeUltimate = UltimateManager.getActiveUltimate(player);
-        if (activeUltimate != null) {
+        for (ActiveAbilityInstance activeInstance : AbilityManager.getActiveAbilities(player)) {
+            if (activeInstance.getAbility() == null) {
+                continue;
+            }
+            String activeKey = (activeInstance.isUltimate() ? "ultimate_" : "ability_") + activeInstance.getId();
             dispatchSingleScriptableOwner(
                     player,
                     target,
                     weapon,
                     context,
-                    "ultimate_" + activeUltimate.getId(),
-                    activeUltimate,
+                    activeKey,
+                    activeInstance.getAbility(),
                     null,
                     domain,
                     phase,
-                    stopOnConsumed
+                    stopOnConsumed,
+                    activeInstance.getParamOverrides()
             );
             if (stopOnConsumed && isCurrentInputConsumed()) {
                 return;
@@ -539,10 +606,42 @@ public class CombatEventDispatcher {
             EventPhase phase,
             boolean stopOnConsumed
     ) {
+        dispatchSingleScriptableOwner(
+                player, target, weapon, context, sourceKey, owner,
+                dispatchedAbilityIds, domain, phase, stopOnConsumed, null
+        );
+    }
+
+    private static void dispatchSingleScriptableOwner(
+            Player player,
+            Entity target,
+            ItemStack weapon,
+            CombatContext context,
+            String sourceKey,
+            ScriptableObject owner,
+            @Nullable Set<ResourceLocation> dispatchedAbilityIds,
+            EventDomain domain,
+            EventPhase phase,
+            boolean stopOnConsumed,
+            @Nullable Map<String, Object> paramOverrides
+    ) {
         if (owner == null || !owner.getEventCapability().allowsDomain(domain)) {
             return;
         }
         if (owner.hasEventBlocks()) {
+            Map<String, Object> effectiveStatics = owner.getStaticVariables();
+            Map<String, Object> declaredParams = owner.getDeclaredParameters();
+            boolean hasDeclaredParams = declaredParams != null && !declaredParams.isEmpty();
+            boolean hasOverrides = paramOverrides != null && !paramOverrides.isEmpty();
+            if (hasDeclaredParams || hasOverrides) {
+                effectiveStatics = new HashMap<>(effectiveStatics != null ? effectiveStatics : Collections.emptyMap());
+                if (hasDeclaredParams) {
+                    effectiveStatics.putAll(declaredParams);
+                }
+                if (hasOverrides) {
+                    effectiveStatics.putAll(paramOverrides);
+                }
+            }
             executeMatchingBlocks(
                     player,
                     target,
@@ -550,7 +649,7 @@ public class CombatEventDispatcher {
                     context,
                     sourceKey,
                     owner.getEventBlocks(),
-                    owner.getStaticVariables(),
+                    effectiveStatics,
                     owner.getInitialLocalVariables(),
                     owner.getPersistentVariables(),
                     domain,
@@ -582,12 +681,15 @@ public class CombatEventDispatcher {
             if (stopOnConsumed && isCurrentInputConsumed()) {
                 return;
             }
-            ResourceLocation abilityId = entry.abilityId();
+            Ability ability = entry.resolveActiveAbility();
+            if (ability == null || !ability.isPassive()) {
+                continue;
+            }
+            ResourceLocation abilityId = ability.getId() != null ? ability.getId() : entry.abilityId();
             if (dispatchedAbilityIds != null && !dispatchedAbilityIds.add(abilityId)) {
                 continue;
             }
-            Ability ability = AbilityLoader.INSTANCE.getAbility(abilityId);
-            if (ability != null && ability.hasEventBlocks()) {
+            if (ability.hasEventBlocks()) {
                 String abilitySourceKey = baseSourceKey + ":" + abilityId;
                 Map<String, Object> effectiveStatics = buildAbilityInstanceStatics(ability, entry);
                 executeMatchingBlocks(
@@ -633,10 +735,11 @@ public class CombatEventDispatcher {
             EventPhase phase,
             Map<String, JsonObject> accumulator
     ) {
-        for (ResourceLocation abilityId : owner.getAttachedAbilityIds()) {
-            Ability ability = AbilityLoader.INSTANCE.getAbility(abilityId);
-            if (ability != null && ability.hasEvents() && !ability.hasEventBlocks()) {
-                collectMatchingActions(player, baseSourceKey + ":" + abilityId, ability.getEvents(), domain, phase, accumulator);
+        for (AbilitiesComponent.AbilityEntry entry : owner.getAttachedAbilityEntries()) {
+            Ability ability = entry.resolveActiveAbility();
+            if (ability != null && ability.isPassive() && ability.hasEvents() && !ability.hasEventBlocks()) {
+                ResourceLocation resolvedId = ability.getId() != null ? ability.getId() : entry.abilityId();
+                collectMatchingActions(player, baseSourceKey + ":" + resolvedId, ability.getEvents(), domain, phase, accumulator);
             }
         }
     }

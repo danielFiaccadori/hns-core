@@ -23,8 +23,10 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class DefenseKeybindHandler {
 
+    private static final int MIN_DEFENSE_HOLD_TICKS = 6;
     private static int currentDefenseCooldown = 0;
     private static boolean wasHoldingDefense = false;
+    private static int minDefenseHoldTicks = 0;
 
     public static void setCurrentParryCooldown(int currentCooldown) {
         currentDefenseCooldown = currentCooldown;
@@ -44,6 +46,10 @@ public class DefenseKeybindHandler {
             currentDefenseCooldown++;
         }
 
+        if (minDefenseHoldTicks > 0) {
+            minDefenseHoldTicks--;
+        }
+
         boolean holdingNow = ModKeybinds.DEFENSE.isDown();
         boolean pressedThisTick = ModKeybinds.DEFENSE.consumeClick() || (holdingNow && !wasHoldingDefense);
 
@@ -52,6 +58,7 @@ public class DefenseKeybindHandler {
             if (DefenseManager.canParry(player)) {
                 if (currentDefenseCooldown >= DefenseManager.getCooldown(player, player.getWeaponItem())) {
                     currentDefenseCooldown = 0;
+                    minDefenseHoldTicks = MIN_DEFENSE_HOLD_TICKS;
 
                     ComboManager.performFeint(player);
                     DefenseManager.triggerDefensive(player, true);
@@ -60,7 +67,7 @@ public class DefenseKeybindHandler {
             }
         }
 
-        if (!holdingNow && PlayerHelper.isParrying(player)) {
+        if (!holdingNow && minDefenseHoldTicks <= 0 && PlayerHelper.isParrying(player)) {
             Animator.cancelAnimation(player, PlayerAnimator.DEFENSE_LAYER);
             DefenseManager.triggerDefensive(player, false);
         }
@@ -80,6 +87,7 @@ public class DefenseKeybindHandler {
         if (player == null || !PlayerHelper.isParrying(player)) return;
 
         if (player.isCrouching()) {
+            minDefenseHoldTicks = 0;
             Animator.cancelAnimation(player, PlayerAnimator.DEFENSE_LAYER);
             DefenseManager.cancel(player);
             return;
@@ -87,6 +95,7 @@ public class DefenseKeybindHandler {
 
         if (Minecraft.getInstance().options.keyAttack.consumeClick()
                 || Minecraft.getInstance().options.keyAttack.isDown()) {
+            minDefenseHoldTicks = 0;
             Animator.cancelAnimation(player, PlayerAnimator.DEFENSE_LAYER);
             DefenseManager.cancel(player);
         }

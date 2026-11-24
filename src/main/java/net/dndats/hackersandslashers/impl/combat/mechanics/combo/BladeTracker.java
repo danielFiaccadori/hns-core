@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
+import com.google.gson.Gson;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
@@ -52,6 +53,8 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 public class BladeTracker {
+
+    private static final Gson GSON = new Gson();
 
     public static final Vector3f currentMainHandWeaponTipPosition = new Vector3f(0, 0, 0);
     public static final Vector3f currentOffhandWeaponTipPosition = new Vector3f(0, 0, 0);
@@ -960,6 +963,11 @@ public class BladeTracker {
 
         WeaponTrailOverride trailOverride = TrailRenderingHelper.getActiveTrailOverride(player);
         ResourceLocation trailId = trailOverride != null ? trailOverride.base_vfx : null;
+        String trailParamsJson = (trailOverride != null
+                && trailOverride.paramOverrides != null
+                && !trailOverride.paramOverrides.isEmpty())
+                ? GSON.toJson(trailOverride.paramOverrides)
+                : null;
 
         PacketDistributor.sendToServer(new C2S_PacketTriggerTrailImpact(
                 exactHitPos.x,
@@ -981,7 +989,8 @@ public class BladeTracker {
                 dropHeight,
                 isJumpAttack,
                 isLeftHand,
-                trailId
+                trailId,
+                trailParamsJson
         ));
     }
 

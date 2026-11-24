@@ -6,13 +6,24 @@ import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Utility helper class for combat states, attack phase evaluation, and action locks.
@@ -250,5 +261,91 @@ public class CombatHelper {
         float boostBonus = Math.max(0, jumpBoostLevel) * 0.1f;
         float effectiveJumpPower = clampedBase + boostBonus;
         return Mth.clamp(vanillaBaseJump / effectiveJumpPower, 0.25f, 1.0f);
+    }
+
+    /**
+     * Resets accumulated fall distance on {@code entity} so fall-based combat impacts do not trigger
+     * vanilla fall damage on landing.
+     *
+     * @param entity Entity whose fall distance should be cleared.
+     */
+    public static void resetFallDistance(@Nullable Entity entity) {
+        if (entity != null) {
+            entity.resetFallDistance();
+        }
+    }
+
+    /**
+     * Executes a Wind Burst impulse: launches {@code attacker} upward, repels nearby living entities
+     * within {@code radius}, and plays wind burst sound and particles on the server.
+     *
+     * @param attacker       Entity triggering the burst.
+     * @param radius         Horizontal/3D AoE knockback radius in blocks.
+     * @param launchStrength Base upward launch velocity applied to {@code attacker}.
+     * @param level          Wind Burst level scaling upward launch and knockback strength.
+     */
+    public static void triggerWindBurst(
+            @Nullable LivingEntity attacker,
+            double radius,
+            double launchStrength,
+            int level
+    ) {
+        if (attacker == null || !(attacker.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        int safeLevel = Math.max(1, level);
+        double upward = Math.max(0.2, launchStrength + (safeLevel - 1) * 0.25);
+
+        Vec3 currentVel = attacker.getDeltaMovement();
+        attacker.setDeltaMovement(currentVel.x, Math.max(currentVel.y, upward), currentVel.z);
+        attacker.hasImpulse = true;
+        attacker.hurtMarked = true;
+        if (attacker instanceof ServerPlayer sp) {
+            sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
+        }
+
+        if (radius > 0.0) {
+            double maxDistSq = radius * radius;
+            AABB bounds = attacker.getBoundingBox().inflate(radius);
+            List<LivingEntity> nearby = serverLevel.getEntitiesOfClass(
+                    LivingEntity.class,
+                    bounds,
+                    candidate -> candidate != attacker
+                            && candidate.isAlive()
+                            && !candidate.isSpectator()
+                            && !attacker.isAlliedTo(candidate)
+                            && candidate.distanceToSqr(attacker) <= maxDistSq
+            );
+
+            double pushStrength = 0.55 + (safeLevel - 1) * 0.2;
+            double pushLift = 0.35 + (safeLevel - 1) * 0.1;
+            for (LivingEntity target : nearby) {
+                double dx = target.getX() - attacker.getX();
+                double dz = target.getZ() - attacker.getZ();
+                double horizSq = dx * dx + dz * dz;
+                double invLen = horizSq > 1.0E-5 ? (1.0 / Math.sqrt(horizSq)) : 0.0;
+                Vec3 impulse = new Vec3(dx * invLen * pushStrength, pushLift, dz * invLen * pushStrength);
+                target.setDeltaMovement(target.getDeltaMovement().add(impulse));
+                target.hasImpulse = true;
+                target.hurtMarked = true;
+                if (target instanceof ServerPlayer spTarget) {
+                    spTarget.connection.send(new ClientboundSetEntityMotionPacket(spTarget));
+                }
+            }
+        }
+
+        serverLevel.playSound(
+                null,
+                attacker.getX(), attacker.getY(), attacker.getZ(),
+                SoundEvents.WIND_CHARGE_BURST,
+                SoundSource.PLAYERS,
+                1.0F,
+                1.0F
+        );
+        serverLevel.sendParticles(
+                ParticleTypes.GUST_EMITTER_SMALL,
+                attacker.getX(), attacker.getY() + 0.5, attacker.getZ(),
+                1, 0.0, 0.0, 0.0, 0.0
+        );
     }
 }

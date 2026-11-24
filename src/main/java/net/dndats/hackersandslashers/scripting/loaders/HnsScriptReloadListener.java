@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpret
 import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
+import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -99,6 +100,31 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
     }
 
     /**
+     * Hook invoked when multiple {@code .hns} scripts resolve to the same {@link ResourceLocation} ID.
+     * Loaders with priority-based overrides (such as {@link MobBehaviorOverrideLoader}) can override this
+     * to keep whichever entry carries higher priority instead of emitting a duplicate warning.
+     *
+     * @param scriptId   Resolved target identifier.
+     * @param existing   Already staged root JSON object.
+     * @param candidate  Newly discovered root JSON object.
+     * @return {@code true} to replace the existing entry with {@code candidate}.
+     */
+    protected boolean shouldReplaceDuplicateEntry(
+            ResourceLocation scriptId,
+            JsonObject existing,
+            JsonObject candidate
+    ) {
+        return true;
+    }
+
+    /**
+     * Whether duplicate script IDs resolving from multiple paths should emit a diagnostic warning.
+     */
+    protected boolean warnOnDuplicateScriptId() {
+        return true;
+    }
+
+    /**
      * Resolves a script ID relative to the scanned directory, preserving nested subfolder paths
      * when the resource resides under {@code baseDirectory} and falling back to the simple filename otherwise.
      *
@@ -128,45 +154,43 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         Set<ResourceLocation> hnsLoadedIds = new HashSet<>();
         Set<ResourceLocation> seenFileLocations = new HashSet<>();
 
-        // 1. Scan for .hns files in primary directory, alternate directories, and "scripts" if an expectedRootType is declared
+        // 1. Scan for .hns files across all datapack directories when expectedRootType is declared
         if (this.expectedRootType != null) {
-            Set<String> searchDirectories = new LinkedHashSet<>();
-            if (this.directory != null && !this.directory.isEmpty()) {
-                searchDirectories.add(this.directory);
-            }
-            searchDirectories.addAll(this.alternateDirectories);
-            searchDirectories.add("scripts");
+            Map<ResourceLocation, Resource> allHnsResources = ResourceHelper.listResourcesAcrossAllFolders(
+                    resourceManager, path -> HnsParserHelper.isHnsFile(path.getPath()));
 
-            for (String dir : searchDirectories) {
-                Map<ResourceLocation, Resource> hnsResources = resourceManager.listResources(dir,
-                        path -> HnsParserHelper.isHnsFile(path.getPath()));
+            for (Map.Entry<ResourceLocation, Resource> entry : allHnsResources.entrySet()) {
+                ResourceLocation fileLocation = entry.getKey();
+                if (!seenFileLocations.add(fileLocation)) {
+                    continue;
+                }
+                ResourceLocation cleanId = resolveScriptId(fileLocation, this.directory);
 
-                for (Map.Entry<ResourceLocation, Resource> entry : hnsResources.entrySet()) {
-                    ResourceLocation fileLocation = entry.getKey();
-                    if (!seenFileLocations.add(fileLocation)) {
-                        continue;
-                    }
-                    ResourceLocation cleanId = resolveScriptId(fileLocation, dir);
-
-                    try (InputStream stream = entry.getValue().open()) {
-                        String rawSource = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-                        ParsedHnsScript script = HnsExtensionInterpreter.interpretScript(rawSource, fileLocation.toString());
-                        if (script != null && script.isType(this.expectedRootType)) {
-                            if (hnsLoadedIds.contains(cleanId)) {
+                try (InputStream stream = entry.getValue().open()) {
+                    String rawSource = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+                    ParsedHnsScript script = HnsExtensionInterpreter.interpretScript(rawSource, fileLocation.toString());
+                    if (script != null && script.isType(this.expectedRootType)) {
+                        if (hnsLoadedIds.contains(cleanId)) {
+                            if (warnOnDuplicateScriptId()) {
                                 FancyLogger.recordDatapackError("HNS_DUPLICATE_ID", cleanId.toString(),
                                         "Multiple .hns files resolve to the same ID: " + fileLocation,
                                         "Rename one of the files to avoid identifier collision.");
                             }
-                            result.put(cleanId, script.rootObject());
-                            this.parsedScripts.put(cleanId, script);
-                            this.rawHnsSources.put(cleanId, rawSource);
-                            hnsLoadedIds.add(cleanId);
+                            JsonElement existingEl = result.get(cleanId);
+                            if (existingEl != null && existingEl.isJsonObject()
+                                    && !shouldReplaceDuplicateEntry(cleanId, existingEl.getAsJsonObject(), script.rootObject())) {
+                                continue;
+                            }
                         }
-                    } catch (Exception e) {
-                        FancyLogger.recordDatapackError("HNS_RELOAD_ERROR", fileLocation.toString(),
-                                "Failed to load script: " + e.getMessage(), "Verify file accessibility and syntax.");
-                        HackersAndSlashers.LOGGER.error("Failed to read script resource {}:", fileLocation, e);
+                        result.put(cleanId, script.rootObject());
+                        this.parsedScripts.put(cleanId, script);
+                        this.rawHnsSources.put(cleanId, rawSource);
+                        hnsLoadedIds.add(cleanId);
                     }
+                } catch (Exception e) {
+                    FancyLogger.recordDatapackError("HNS_RELOAD_ERROR", fileLocation.toString(),
+                            "Failed to load script: " + e.getMessage(), "Verify file accessibility and syntax.");
+                    HackersAndSlashers.LOGGER.error("Failed to read script resource {}:", fileLocation, e);
                 }
             }
         }

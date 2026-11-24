@@ -26,7 +26,7 @@ fightstyle {
                             haste = 1
                             energyCost = 2.0
                             attackMovespeedReduction = 0.8
-                            weaponVfx = "hackersandslashers:trail_shield"
+                            weaponVfx = trail_shield
                             events {
                                 onHit {
                                     applyFlinch {
@@ -71,7 +71,7 @@ fightstyle {
                             used_hand = "RIGHT"
                             energyCost = 2.0
                             attackMovespeedReduction = 0.8
-                            weaponVfx = "hackersandslashers:trail_shield"
+                            weaponVfx = trail_shield
                             events {
                                 onHit {
                                     applyFlinch {
@@ -114,7 +114,7 @@ fightstyle {
                             used_hand = "LEFT"
                             energyCost = 2.0
                             attackMovespeedReduction = 0.8
-                            weaponVfx = "hackersandslashers:trail_shield"
+                            weaponVfx = trail_shield
                             events {
                                 onHit {
                                     applyFlinch {

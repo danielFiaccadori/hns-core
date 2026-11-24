@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:dagger"
+        fightstyle = dagger
         weaponStyle = "DAGGER"
         applyTo {
             byKeywords = ["dagger", "sai", "sickle", "shiv"]
@@ -10,7 +10,7 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry"
+        parry
     ]
 
 

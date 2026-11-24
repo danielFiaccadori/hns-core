@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:mace"
+        fightstyle = mace
         weaponStyle = "MACE"
         applyTo {
             byKeywords = ["mace", "club"]
@@ -10,10 +10,10 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack" {
+        parry,
+        jump_attack {
             haste = 1.5
-            weaponVfx = "hackersandslashers:trail_smash"
+            weaponVfx = trail_smash
             impactSound = "hackersandslashers:mace_impact"
         }
     ]

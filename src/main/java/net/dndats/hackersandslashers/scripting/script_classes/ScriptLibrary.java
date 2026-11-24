@@ -2,6 +2,8 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.scripting.ast.HnsLibraryCallable;
+import net.dndats.hackersandslashers.scripting.ast.NativeLibraryFunction;
 import net.dndats.hackersandslashers.scripting.ast.ScriptLibraryFunction;
 import net.dndats.hackersandslashers.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
@@ -11,12 +13,14 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
- * Reusable {@code library} script object exporting parameterized {@link ScriptLibraryFunction}s
- * that can be invoked from event blocks using {@code <libraryId>.<functionName> { ... }}
+ * Reusable {@code library} script object exporting parameterized HnScript or native Java callables
+ * ({@link HnsLibraryCallable}) invoked via {@code <libraryId>.<functionName> { ... }}
  * or {@code <libraryId>.<functionName>(...)}.
  */
 public class ScriptLibrary extends ScriptableObject {
@@ -24,7 +28,7 @@ public class ScriptLibrary extends ScriptableObject {
     public static final String RESERVED_EVENT_NAMESPACE = "event";
 
     private String callAlias;
-    private final Map<String, ScriptLibraryFunction> functions = new LinkedHashMap<>();
+    private final Map<String, HnsLibraryCallable> callables = new LinkedHashMap<>();
 
     public ScriptLibrary() {
         super();
@@ -51,28 +55,69 @@ public class ScriptLibrary extends ScriptableObject {
     }
 
     public Map<String, ScriptLibraryFunction> getFunctions() {
-        return Collections.unmodifiableMap(this.functions);
+        Map<String, ScriptLibraryFunction> astFunctions = new LinkedHashMap<>();
+        for (Map.Entry<String, HnsLibraryCallable> entry : this.callables.entrySet()) {
+            if (entry.getValue() instanceof ScriptLibraryFunction fn) {
+                astFunctions.put(entry.getKey(), fn);
+            }
+        }
+        return Collections.unmodifiableMap(astFunctions);
+    }
+
+    /**
+     * Returns all exported callables (both HnScript AST functions and native Java callbacks).
+     */
+    public Map<String, HnsLibraryCallable> getCallables() {
+        return Collections.unmodifiableMap(this.callables);
     }
 
     @Nullable
     public ScriptLibraryFunction getFunction(@Nullable String functionName) {
+        HnsLibraryCallable callable = getCallable(functionName);
+        return callable instanceof ScriptLibraryFunction fn ? fn : null;
+    }
+
+    @Nullable
+    public HnsLibraryCallable getCallable(@Nullable String functionName) {
         if (functionName == null || functionName.isBlank()) {
             return null;
         }
-        return this.functions.get(functionName);
+        return this.callables.get(functionName);
     }
 
     public void registerFunction(ScriptLibraryFunction function) {
-        if (function != null && function.getName() != null) {
-            this.functions.put(function.getName(), function);
+        registerCallable(function);
+    }
+
+    public void registerCallable(HnsLibraryCallable callable) {
+        if (callable != null && callable.getName() != null) {
+            this.callables.put(callable.getName(), callable);
         }
+    }
+
+    /**
+     * Registers a native Java callback directly onto this library using standard JDK functional interfaces.
+     */
+    public void registerNativeFunction(String name, Function<Map<String, Object>, Object> callback) {
+        registerCallable(new NativeLibraryFunction(name, callback));
+    }
+
+    /**
+     * Registers a native Java callback with optional named mappings for positional call arguments.
+     */
+    public void registerNativeFunction(
+            String name,
+            @Nullable List<String> positionalParamNames,
+            Function<Map<String, Object>, Object> callback
+    ) {
+        registerCallable(new NativeLibraryFunction(name, positionalParamNames, callback));
     }
 
     @Override
     public void populateFromParsedScript(ParsedHnsScript parsedScript) {
         super.populateFromParsedScript(parsedScript);
         if (parsedScript != null && parsedScript.libraryFunctions() != null) {
-            this.functions.putAll(parsedScript.libraryFunctions());
+            this.callables.putAll(parsedScript.libraryFunctions());
         }
     }
 

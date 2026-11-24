@@ -32,20 +32,20 @@ fightstyle {
                             hitType = "THRUST"
                             damage_multiplier = "1"
                             haste = "1.25"
-                            weaponVfx = "hackersandslashers:trail_thrust"
+                            weaponVfx = trail_thrust
                             onPowerAttack {
                                 energyCost = 2.0
                                 attack = "hackersandslashers:hnsattack_one_handed_trident_strong_thrust"
                                 hitType = "THRUST"
                                 haste = "1.75"
-                                weaponVfx = "hackersandslashers:trail_thrust"
+                                weaponVfx = trail_thrust
                                 charge_animation = "hackersandslashers:charge_generic_oh"
                                 used_hand = "RIGHT"
                                 damage_multiplier = 2
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
@@ -84,7 +84,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "0.8"
-                            weaponVfx = "hackersandslashers:trail_thrust"
+                            weaponVfx = trail_thrust
                             events {
                                 onAttackHit {
                                     knockback {

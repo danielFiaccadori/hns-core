@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpret
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
+import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.EventEmitterLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.HnsScriptReloadListener;
@@ -23,6 +24,7 @@ import net.dndats.hackersandslashers.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.EventEmitterDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
@@ -56,6 +58,7 @@ import java.util.zip.GZIPOutputStream;
 public final class ScriptSyncHelper {
 
     public static final String CATEGORY_LIBRARIES = "libraries";
+    public static final String CATEGORY_RESOURCES = "resources";
     public static final String CATEGORY_COMBAT_ITEMS = "combat_items";
     public static final String CATEGORY_FIGHT_STYLES = "fightstyles";
     public static final String CATEGORY_ABILITIES = "abilities";
@@ -352,6 +355,24 @@ public final class ScriptSyncHelper {
             });
         }
         ScriptLibraryLoader.INSTANCE.replaceAll(loaded);
+    }
+
+    public static void applyResources(CategorySyncData data) {
+        Map<ResourceLocation, CombatResourceDefinition> loaded = new HashMap<>();
+        if (data != null) {
+            forEachEntry(data, (id, parsed) -> {
+                CombatResourceDefinition def = CombatResourceDefinition.fromParsedScript(parsed, id);
+                if (def != null && def.getId() != null) {
+                    loaded.put(def.getId(), def);
+                }
+            }, (id, json) -> {
+                CombatResourceDefinition def = CombatResourceDefinition.fromJson(json, id);
+                if (def.getId() != null) {
+                    loaded.put(def.getId(), def);
+                }
+            });
+        }
+        CombatResourceDefinitionLoader.INSTANCE.replaceAll(loaded);
     }
 
     public static void applyEventEmitters(CategorySyncData data) {

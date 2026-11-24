@@ -54,7 +54,6 @@ public class NetworkHandler {
         addPayload(S2C_PacketGrappleSync.TYPE, S2C_PacketGrappleSync.STREAM_CODEC,  S2C_PacketGrappleSync::handle, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketStyleSync.TYPE, S2C_PacketStyleSync.STREAM_CODEC, S2C_PacketStyleSync::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketUltimateStateSync.TYPE, S2C_PacketUltimateStateSync.STREAM_CODEC, S2C_PacketUltimateStateSync::handleData, NetworkDirection.TO_CLIENT);
-        addPayload(S2C_PacketSpawnParryVFX.TYPE, S2C_PacketSpawnParryVFX.STREAM_CODEC, S2C_PacketSpawnParryVFX::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketDamageVignette.TYPE, S2C_PacketDamageVignette.STREAM_CODEC, S2C_PacketDamageVignette::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncCollisionModifier.TYPE, S2C_PacketSyncCollisionModifier.STREAM_CODEC, S2C_PacketSyncCollisionModifier::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncPlayerRunes.TYPE, S2C_PacketSyncPlayerRunes.STREAM_CODEC, S2C_PacketSyncPlayerRunes::handleData, NetworkDirection.TO_CLIENT);
@@ -63,6 +62,7 @@ public class NetworkHandler {
         addPayload(S2C_PacketSyncAssets.TYPE, S2C_PacketSyncAssets.STREAM_CODEC, S2C_PacketSyncAssets::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncHnsScripts.TYPE, S2C_PacketSyncHnsScripts.STREAM_CODEC, S2C_PacketSyncHnsScripts::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketTriggerClientScriptAction.TYPE, S2C_PacketTriggerClientScriptAction.STREAM_CODEC, S2C_PacketTriggerClientScriptAction::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSyncCombatResource.TYPE, S2C_PacketSyncCombatResource.STREAM_CODEC, S2C_PacketSyncCombatResource::handleData, NetworkDirection.TO_CLIENT);
 
         // Register C2S packets
         addPayload(C2S_PacketConsumeAttackCharge.TYPE, C2S_PacketConsumeAttackCharge.STREAM_CODEC, C2S_PacketConsumeAttackCharge::handleData, NetworkDirection.TO_SERVER);
@@ -89,6 +89,7 @@ public class NetworkHandler {
         addPayload(C2S_PacketCutCobweb.TYPE, C2S_PacketCutCobweb.STREAM_CODEC, C2S_PacketCutCobweb::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketEquipPlayerAugment.TYPE, C2S_PacketEquipPlayerAugment.STREAM_CODEC, C2S_PacketEquipPlayerAugment::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketUnequipPlayerAugment.TYPE, C2S_PacketUnequipPlayerAugment.STREAM_CODEC, C2S_PacketUnequipPlayerAugment::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketTriggerAbility.TYPE, C2S_PacketTriggerAbility.STREAM_CODEC, C2S_PacketTriggerAbility::handleData, NetworkDirection.TO_SERVER);
 
         // Register BIDIRECTIONAL packets
         addPayload(C2S_PacketSetPlayerParry.TYPE, C2S_PacketSetPlayerParry.STREAM_CODEC, C2S_PacketSetPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);

@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:knife"
+        fightstyle = knife
         weaponStyle = "DAGGER"
         applyTo {
             byKeywords = ["knife"]
@@ -10,8 +10,8 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack" {
+        parry,
+        jump_attack {
             dualAttack = "hackersandslashers:hnsattack_double_dagger_stab"
             knockback = [0.0, 0.0, 0.0]
         }

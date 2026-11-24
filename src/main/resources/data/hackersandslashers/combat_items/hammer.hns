@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:hammer"
+        fightstyle = hammer
         weaponStyle = "HAMMER"
         applyTo {
             byKeywords = ["hammer", "warhammer", "war_hammer", "maul"]
@@ -10,10 +10,10 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack" {
+        parry,
+        jump_attack {
             usedHand = "BOTH"
-            weaponVfx = "hackersandslashers:trail_smash"
+            weaponVfx = trail_smash
             impactSound = "hackersandslashers:mace_impact"
         }
     ]

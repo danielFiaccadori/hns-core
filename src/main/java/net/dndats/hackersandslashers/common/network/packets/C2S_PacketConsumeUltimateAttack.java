@@ -1,7 +1,8 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
+import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -29,19 +30,19 @@ public record C2S_PacketConsumeUltimateAttack(int maxComboSize, boolean isLastAt
         if (context.flow().isServerbound()) {
             context.enqueueWork(() -> {
                 if (context.player() instanceof ServerPlayer player) {
-                    if (UltimateManager.isUltimateActive(player)) {
-                        byte currentStyle = UltimateManager.getStylePoints(player);
-                        
+                    if (AbilityManager.isUltimateActive(player)) {
+                        byte currentStyle = StyleResourceHelper.getStylePoints(player);
+
                         if (message.isLastAttack() || message.maxComboSize() <= 0) {
-                            UltimateManager.setStylePoints(player, (byte) 0);
-                            UltimateManager.setUltimateState(player, false);
+                            StyleResourceHelper.setStylePoints(player, (byte) 0);
+                            AbilityManager.setUltimateState(player, false);
                         } else {
                             int deduction = 100 / message.maxComboSize();
                             int newStyle = Math.max(0, currentStyle - deduction);
-                            UltimateManager.setStylePoints(player, (byte) newStyle);
-                            
+                            StyleResourceHelper.setStylePoints(player, (byte) newStyle);
+
                             if (newStyle == 0) {
-                                UltimateManager.setUltimateState(player, false);
+                                AbilityManager.setUltimateState(player, false);
                             }
                         }
                     }

@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
+import net.dndats.hackersandslashers.utils.helper.UiIconHelper;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -94,10 +94,7 @@ public class ClientAbilityTooltipComponent implements ClientTooltipComponent {
         int textStartX = x + HORIZONTAL_MARGIN;
 
         if (iconLoc != null) {
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            guiGraphics.blit(iconLoc, textStartX, y + 1, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
-            RenderSystem.disableBlend();
+            UiIconHelper.drawIcon(guiGraphics, iconLoc, textStartX, y + 1, ICON_SIZE, ICON_SIZE);
             textStartX += ICON_SIZE + ICON_GAP;
         }
 

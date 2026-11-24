@@ -58,6 +58,21 @@ public class SoundEffects {
         }
     }
 
+    /**
+     * Plays the critical hit sound effect for script-triggered critical strikes.
+     *
+     * @param entity Target entity at whose position the sound plays.
+     */
+    public static void playScriptCriticalSound(LivingEntity entity) {
+        if (entity == null || entity.level() == null) {
+            return;
+        }
+        entity.level().playSound(null,
+                entity.blockPosition(),
+                SoundEvents.PLAYER_ATTACK_CRIT,
+                SoundSource.PLAYERS, 1.0F, 1.0F);
+    }
+
     public static void playGroundImpactSound(LivingEntity entity, BlockPos pos, List<SoundLayer> impactSounds) {
         SoundEvent defaultSound = ModSounds.GROUND_IMPACT.get();
         entity.level().playSound(null,

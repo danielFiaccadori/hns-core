@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelP
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile.ChannelTrack;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile.Keyframe;
 import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -47,13 +48,7 @@ public class AnimatableChannelLoader extends HnsScriptReloadListener {
      */
     @Nullable
     public static AnimatableChannelProfile get(@Nullable String idString) {
-        if (idString == null || idString.isBlank()) {
-            return null;
-        }
-        String clean = idString.trim();
-        ResourceLocation loc = clean.contains(":")
-                ? ResourceLocation.tryParse(clean)
-                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, clean);
+        ResourceLocation loc = ScriptIdHelper.resolveScriptId(idString);
         if (loc == null) {
             return null;
         }

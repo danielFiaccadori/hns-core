@@ -4,6 +4,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
+import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 import javax.annotation.Nullable;
@@ -161,13 +163,22 @@ public class VfxRenderParameters {
         if (obj.has("channels")) {
             JsonElement chEl = obj.get("channels");
             if (chEl.isJsonPrimitive()) {
-                channelsId = chEl.getAsString();
+                ResourceLocation resolved = ScriptIdHelper.resolveScriptId(chEl.getAsString());
+                channelsId = resolved != null ? resolved.toString() : chEl.getAsString();
                 inlineChannels = null;
             } else if (chEl.isJsonObject()) {
-                AnimatableChannelProfile parsedInline = AnimatableChannelProfile.fromJson(chEl.getAsJsonObject());
-                inlineChannels = fallback.inlineChannels != null
-                        ? fallback.inlineChannels.mergeWith(parsedInline)
-                        : parsedInline;
+                JsonObject chObj = chEl.getAsJsonObject();
+                if (chObj.has("id") && chObj.get("id").isJsonPrimitive()) {
+                    ResourceLocation resolved = ScriptIdHelper.resolveScriptId(chObj.get("id").getAsString());
+                    channelsId = resolved != null ? resolved.toString() : chObj.get("id").getAsString();
+                    inlineChannels = null;
+                }
+                AnimatableChannelProfile parsedInline = AnimatableChannelProfile.fromJson(chObj);
+                if (!parsedInline.equals(AnimatableChannelProfile.EMPTY)) {
+                    inlineChannels = fallback.inlineChannels != null
+                            ? fallback.inlineChannels.mergeWith(parsedInline)
+                            : parsedInline;
+                }
             }
         }
 

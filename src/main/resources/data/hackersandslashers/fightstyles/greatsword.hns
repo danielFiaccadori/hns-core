@@ -40,7 +40,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             attackMovespeedReduction {
                                 preAttack = 0.9
                                 duringAttack = 0.9
@@ -61,14 +61,14 @@ fightstyle {
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
                                     }
                                     onAttackRelease {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:sharpness"
+                                            envelopment = sharpness
                                             durationTicks = 7
                                         }
                                     }
@@ -78,7 +78,7 @@ fightstyle {
                                         }
                                     }
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                             }
                             events {
                                 onAttackHit {
@@ -102,7 +102,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             haste = "1"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             attackMovespeedReduction {
                                 preAttack = 0.9
                                 duringAttack = 0.9
@@ -117,14 +117,14 @@ fightstyle {
                                 events {
                                     onCharging {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:charge_glint"
+                                            envelopment = charge_glint
                                             durationTicks = 19
                                             intervalTicks = 19
                                         }
                                     }
                                     onAttackRelease {
                                         applyEnvelopment {
-                                            envelopment = "hackersandslashers:sharpness"
+                                            envelopment = sharpness
                                             durationTicks = 7
                                         }
                                     }
@@ -139,7 +139,7 @@ fightstyle {
                                     duringAttack = 0.9
                                     postAttack = 0.0
                                 }
-                                weaponVfx = "hackersandslashers:trail_slash"
+                                weaponVfx = trail_slash
                             }
                             events {
                                 onAttackHit {
@@ -168,7 +168,7 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1.0"
                             haste = "0.8"
-                            weaponVfx = "hackersandslashers:trail_slash"
+                            weaponVfx = trail_slash
                             events {
                                 onAttackHit {
                                     knockback {

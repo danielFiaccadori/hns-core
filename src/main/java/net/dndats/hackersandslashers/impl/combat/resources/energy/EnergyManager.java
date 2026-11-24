@@ -39,7 +39,7 @@ public class EnergyManager {
         if (amount > 0) markActive();
 
         currentEnergy = Math.max(0, currentEnergy - amount);
-        currentEnergyRestorationDelay = MAX_ENERGY_RESTORATION_DELAY;
+        currentEnergyRestorationDelay = EnergyHelper.getRegenDelayTicks();
     }
 
     public static void setClientEnergy(float value) {
@@ -54,7 +54,7 @@ public class EnergyManager {
         if (player == null) return 0f;
 
         long now = System.currentTimeMillis();
-        float maxEnergy = 10.0f;
+        float maxEnergy = EnergyHelper.getMaxEnergy();
 
         boolean isNotFull = currentEnergy < maxEnergy;
         boolean recentlyActive = (now - lastActivityTime) < FADE_DELAY_MS;
@@ -80,7 +80,7 @@ public class EnergyManager {
     }
 
     public static void restoreEnergy(ClientTickEvent.Pre event) {
-        if (Minecraft.getInstance().isPaused()) return;
+        if (Minecraft.getInstance().isPaused() || !EnergyHelper.isEnergyEnabled()) return;
         Player player = Minecraft.getInstance().player;
         if (player == null) return;
 
@@ -91,7 +91,7 @@ public class EnergyManager {
             return;
         }
 
-        float maxEnergy = 10.0f;
+        float maxEnergy = EnergyHelper.getMaxEnergy();
         if (currentEnergy >= maxEnergy) return;
         float regen = EnergyHelper.calculateRegenPerTick(player);
 

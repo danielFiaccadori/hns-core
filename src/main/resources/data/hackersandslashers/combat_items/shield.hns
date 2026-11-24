@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:shield"
+        fightstyle = shield
         weaponStyle = "SHIELD"
         applyTo {
             byKeywords = ["shield", "buckler", "tower_shield"]
@@ -10,7 +10,7 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry"
+        parry
     ]
 
     handling {

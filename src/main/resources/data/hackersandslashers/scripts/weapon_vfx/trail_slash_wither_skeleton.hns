@@ -9,7 +9,7 @@ weapon_vfx {
                 durationMultiplier = 3.0
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:fade_out"
+                    channels = fade_out
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -48,7 +48,7 @@ weapon_vfx {
                 durationMultiplier = 0.5
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     opacity = 1.0
                 }
             },
@@ -60,7 +60,7 @@ weapon_vfx {
                 durationMultiplier = 0.5
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     opacity = 1.0
                 }
             },
@@ -75,7 +75,7 @@ weapon_vfx {
                 durationMultiplier = 1.0
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     opacity = 1.0
                     color {
                         time = 0.0
@@ -118,7 +118,7 @@ weapon_vfx {
         scaleMultiplier = 1.0
         renderParameters {
             textureSmoothing = true
-            channels = "hackersandslashers:additive_grow_fade"
+            channels = additive_grow_fade
             opacity = 1.0
         }
     }

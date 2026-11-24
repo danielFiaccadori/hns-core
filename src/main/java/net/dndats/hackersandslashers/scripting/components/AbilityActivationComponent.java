@@ -18,6 +18,7 @@ public class AbilityActivationComponent implements ScriptComponent {
     private final boolean consumeAllStyle;
     private final boolean freezeEnergyDecay;
     private final double energyCost;
+    private final ResourceCostSpec costSpec;
 
     public AbilityActivationComponent(
             int cooldownTicks,
@@ -26,11 +27,27 @@ public class AbilityActivationComponent implements ScriptComponent {
             boolean freezeEnergyDecay,
             double energyCost
     ) {
+        this(cooldownTicks, requiredStylePoints, consumeAllStyle, freezeEnergyDecay, energyCost, ResourceCostSpec.EMPTY);
+    }
+
+    public AbilityActivationComponent(
+            int cooldownTicks,
+            int requiredStylePoints,
+            boolean consumeAllStyle,
+            boolean freezeEnergyDecay,
+            double energyCost,
+            @Nullable ResourceCostSpec costSpec
+    ) {
         this.cooldownTicks = Math.max(0, cooldownTicks);
         this.requiredStylePoints = Math.max(0, requiredStylePoints);
         this.consumeAllStyle = consumeAllStyle;
         this.freezeEnergyDecay = freezeEnergyDecay;
         this.energyCost = Math.max(0.0, energyCost);
+        this.costSpec = costSpec != null ? costSpec : ResourceCostSpec.EMPTY;
+    }
+
+    public ResourceCostSpec getCostSpec() {
+        return ResourceCostSpec.combineWithLegacyEnergy(this.costSpec, this.energyCost);
     }
 
     @Override
@@ -68,6 +85,7 @@ public class AbilityActivationComponent implements ScriptComponent {
             ability.setConsumeAllStyle(this.consumeAllStyle);
             ability.setFreezeEnergyDecay(this.freezeEnergyDecay);
             ability.setEnergyCost(this.energyCost);
+            ability.setCostSpec(getCostSpec());
         }
     }
 
@@ -108,22 +126,29 @@ public class AbilityActivationComponent implements ScriptComponent {
             return null;
         }
 
+        ResourceCostSpec parsedCostSpec = ResourceCostSpec.fromCostJson(costObj);
+
         int cooldown = readInt(0, costObj, setupObj, rootJson, "cooldown", "cooldownTicks", "cooldown_ticks");
         boolean isExplicitUltimate = isUltimateTypeDeclared(setupObj, rootJson);
         int defaultStyle = isExplicitUltimate ? 100 : 0;
         boolean defaultConsumeAll = isExplicitUltimate;
         boolean defaultFreezeDecay = isExplicitUltimate;
 
-        int requiredStylePoints = readInt(defaultStyle, costObj, setupObj, rootJson,
+        int parsedStyleFromCost = parsedCostSpec.extractStyleCost();
+        int fallbackStyle = parsedStyleFromCost > 0 ? parsedStyleFromCost : defaultStyle;
+        int requiredStylePoints = readInt(fallbackStyle, costObj, setupObj, rootJson,
                 "stylePoints", "style_points", "requiredStylePoints", "required_style_points");
         boolean consumeAllStyle = readBoolean(defaultConsumeAll, costObj, setupObj, rootJson,
                 "consumeAllStyle", "consume_all_style");
         boolean freezeEnergyDecay = readBoolean(defaultFreezeDecay, costObj, setupObj, rootJson,
                 "freezeEnergyDecay", "freeze_energy_decay");
-        double energyCost = readDouble(0.0, costObj, setupObj, rootJson,
+        double parsedEnergyFromCost = parsedCostSpec.extractEnergyCost();
+        double energyCost = readDouble(parsedEnergyFromCost, costObj, setupObj, rootJson,
                 "energy", "energyCost", "energy_cost");
 
-        return new AbilityActivationComponent(cooldown, requiredStylePoints, consumeAllStyle, freezeEnergyDecay, energyCost);
+        return new AbilityActivationComponent(
+                cooldown, requiredStylePoints, consumeAllStyle, freezeEnergyDecay, energyCost, parsedCostSpec
+        );
     }
 
     private static boolean isUltimateTypeDeclared(@Nullable JsonObject setupObj, JsonObject rootJson) {

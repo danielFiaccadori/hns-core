@@ -1,9 +1,9 @@
-﻿combat_item {
+combat_item {
     setup {
         applyTo {
             byIdentifier = ["irons_spellbooks:hellrazor"]
         }
-        fightstyle = "hackersandslashers:greatsword"
+        fightstyle = greatsword
         weaponStyle = "SCYTHE"
         handedness = "TWO_HANDED"
         itemCategory = "WEAPON"

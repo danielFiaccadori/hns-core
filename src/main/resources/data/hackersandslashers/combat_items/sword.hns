@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:sword"
+        fightstyle = sword
         weaponStyle = "SWORD"
         applyTo {
             byKeywords = ["sword", "cutlass", "sabre", "saber"]
@@ -10,8 +10,10 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack"
+        parry {
+            parry_animation = "hackersandslashers:hns_one_handed_sword_parry_hit"
+        },
+        jump_attack
     ]
 
     attributes {

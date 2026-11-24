@@ -1,23 +1,32 @@
 package net.dndats.hackersandslashers.scripting.ast;
 
+import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
+import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 
 /**
- * Registry and evaluator for built-in mathematical and stochastic helper functions
+ * Registry and evaluator for built-in mathematical, introspection, and resource helper functions
  * available inside HnScript expressions.
  */
 public final class ScriptBuiltins {
 
     /**
-     * Callback evaluating a built-in HnScript function from positional arguments.
+     * Callback evaluating a built-in HnScript function from execution context and positional arguments.
      */
     @FunctionalInterface
     public interface BuiltinImpl {
-        Object invoke(List<Object> args);
+        Object invoke(@Nullable ScriptExecutionContext context, List<Object> args);
     }
 
     /**
@@ -87,7 +96,7 @@ public final class ScriptBuiltins {
                 double t = num(args, 2);
                 return a + (b - a) * t;
             }),
-            Map.entry("random", new BuiltinSpec("random", 0, 2, new int[]{0, 2}, false, args -> {
+            Map.entry("random", new BuiltinSpec("random", 0, 2, new int[]{0, 2}, false, (ctx, args) -> {
                 ThreadLocalRandom rng = ThreadLocalRandom.current();
                 if (args.isEmpty()) {
                     return rng.nextDouble();
@@ -104,7 +113,7 @@ public final class ScriptBuiltins {
                 }
                 return lo + rng.nextDouble() * (hi - lo);
             })),
-            Map.entry("randomInt", new BuiltinSpec("randomInt", 2, 2, null, false, args -> {
+            Map.entry("randomInt", new BuiltinSpec("randomInt", 2, 2, null, false, (ctx, args) -> {
                 int lo = (int) Math.floor(num(args, 0));
                 int hi = (int) Math.floor(num(args, 1));
                 if (lo == hi) {
@@ -117,7 +126,7 @@ public final class ScriptBuiltins {
                 }
                 return (double) ThreadLocalRandom.current().nextInt(lo, hi + 1);
             })),
-            Map.entry("chance", new BuiltinSpec("chance", 1, 1, null, false, args -> {
+            Map.entry("chance", new BuiltinSpec("chance", 1, 1, null, false, (ctx, args) -> {
                 double prob = num(args, 0);
                 if (prob <= 0.0) {
                     return false;
@@ -126,18 +135,77 @@ public final class ScriptBuiltins {
                     return true;
                 }
                 return ThreadLocalRandom.current().nextDouble() < prob;
-            }))
+            })),
+            Map.entry("modLoaded", new BuiltinSpec("modLoaded", 1, 1, null, false, (ctx, args) -> {
+                String modId = str(args, 0);
+                if (modId == null || modId.isBlank()) {
+                    return false;
+                }
+                try {
+                    ModList list = ModList.get();
+                    return list != null && list.isLoaded(modId.trim());
+                } catch (Throwable ignored) {
+                    return false;
+                }
+            })),
+            Map.entry("hasLibrary", new BuiltinSpec("hasLibrary", 1, 1, null, false, (ctx, args) -> {
+                String libId = str(args, 0);
+                return libId != null && ScriptLibraryLoader.INSTANCE.getLibrary(libId) != null;
+            })),
+            Map.entry("hasFunction", new BuiltinSpec("hasFunction", 1, 1, null, false, (ctx, args) -> {
+                String qualified = str(args, 0);
+                if (qualified == null || qualified.isBlank()) {
+                    return false;
+                }
+                int dotIdx = qualified.lastIndexOf('.');
+                if (dotIdx <= 0 || dotIdx >= qualified.length() - 1) {
+                    return false;
+                }
+                String libId = qualified.substring(0, dotIdx).trim();
+                String fnName = qualified.substring(dotIdx + 1).trim();
+                ScriptLibrary lib = ScriptLibraryLoader.INSTANCE.getLibrary(libId);
+                return lib != null && lib.getCallable(fnName) != null;
+            })),
+            Map.entry("hasAbility", new BuiltinSpec("hasAbility", 1, 1, null, false, (ctx, args) -> {
+                String abilityId = str(args, 0);
+                return abilityId != null && AbilityLoader.INSTANCE.getAbility(abilityId) != null;
+            })),
+            Map.entry("hasResource", new BuiltinSpec("hasResource", 1, 1, null, false, (ctx, args) ->
+                    CombatResourceRegistry.hasAvailableResource(str(args, 0)))),
+            Map.entry("resource", new BuiltinSpec("resource", 1, 1, null, false, (ctx, args) ->
+                    CombatResourceHelper.getCurrent(resolveLiving(ctx), str(args, 0)))),
+            Map.entry("resourceMax", new BuiltinSpec("resourceMax", 1, 1, null, false, (ctx, args) ->
+                    CombatResourceHelper.getMax(resolveLiving(ctx), str(args, 0)))),
+            Map.entry("resourcePct", new BuiltinSpec("resourcePct", 1, 1, null, false, (ctx, args) ->
+                    CombatResourceHelper.getPercent(resolveLiving(ctx), str(args, 0))))
     );
 
     private ScriptBuiltins() {
     }
 
-    private static Map.Entry<String, BuiltinSpec> fixed(String name, int arity, BuiltinImpl impl) {
-        return Map.entry(name, new BuiltinSpec(name, arity, arity, null, true, impl));
+    private static Map.Entry<String, BuiltinSpec> fixed(String name, int arity, Function<List<Object>, Object> impl) {
+        return Map.entry(name, new BuiltinSpec(name, arity, arity, null, true, (ctx, args) -> impl.apply(args)));
+    }
+
+    @Nullable
+    private static LivingEntity resolveLiving(@Nullable ScriptExecutionContext context) {
+        if (context == null) {
+            return null;
+        }
+        Entity entity = context.toCombatContext().activeEntity();
+        return entity instanceof LivingEntity living ? living : null;
     }
 
     private static double num(List<Object> args, int idx) {
         return idx < args.size() ? ScriptExecutionContext.toDouble(args.get(idx)) : 0.0;
+    }
+
+    @Nullable
+    private static String str(List<Object> args, int idx) {
+        if (idx >= args.size() || args.get(idx) == null) {
+            return null;
+        }
+        return String.valueOf(args.get(idx));
     }
 
     /**
@@ -166,11 +234,23 @@ public final class ScriptBuiltins {
      * @return Result value ({@code Double} or {@code Boolean}).
      */
     public static Object evaluate(String name, List<Object> args) {
+        return evaluate(name, null, args);
+    }
+
+    /**
+     * Evaluates a built-in function against an active {@link ScriptExecutionContext} and argument values.
+     *
+     * @param name    Registered built-in name.
+     * @param context Execution context for actor/entity-aware built-ins (may be {@code null}).
+     * @param args    Evaluated positional arguments.
+     * @return Result value.
+     */
+    public static Object evaluate(String name, @Nullable ScriptExecutionContext context, List<Object> args) {
         BuiltinSpec spec = REGISTRY.get(name);
         if (spec == null) {
             return 0.0;
         }
-        return spec.impl().invoke(args);
+        return spec.impl().invoke(context, args);
     }
 }
 

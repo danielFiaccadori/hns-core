@@ -41,6 +41,7 @@ public class ScriptExecutionContext {
     private final Map<String, Object> persistentCache;
     private final Set<String> dirtyPersistentVars;
     private final boolean[] returnFlag;
+    private final Object[] returnValue;
     private final Map<String, Object> eventParameters;
     private final Map<String, Object> staticVariables;
     private final Set<String> persistentVarNames;
@@ -56,7 +57,7 @@ public class ScriptExecutionContext {
             @Nullable Set<String> persistentVarNames
     ) {
         this(player, target, null, weapon, level, combatContext, null,
-                new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashSet<>(), new boolean[]{false},
+                new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashSet<>(), new boolean[]{false}, new Object[]{null},
                 combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
                 staticVariables, persistentVarNames, 0);
     }
@@ -72,7 +73,7 @@ public class ScriptExecutionContext {
             @Nullable Set<String> persistentVarNames
     ) {
         this(player, target, null, weapon, level, combatContext, scope,
-                new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashSet<>(), new boolean[]{false},
+                new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashSet<>(), new boolean[]{false}, new Object[]{null},
                 combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
                 staticVariables, persistentVarNames, 0);
     }
@@ -90,7 +91,7 @@ public class ScriptExecutionContext {
     ) {
         this(player, target, combatContext != null ? combatContext.subject() : null,
                 weapon, level, combatContext, scope,
-                new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashSet<>(), new boolean[]{false},
+                new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashSet<>(), new boolean[]{false}, new Object[]{null},
                 eventParameters, staticVariables, persistentVarNames, 0);
     }
 
@@ -107,6 +108,7 @@ public class ScriptExecutionContext {
             @Nullable Map<String, Object> persistentCache,
             @Nullable Set<String> dirtyPersistentVars,
             @Nullable boolean[] returnFlag,
+            @Nullable Object[] returnValue,
             @Nullable Map<String, Object> eventParameters,
             @Nullable Map<String, Object> staticVariables,
             @Nullable Set<String> persistentVarNames,
@@ -124,6 +126,7 @@ public class ScriptExecutionContext {
         this.persistentCache = persistentCache != null ? persistentCache : new HashMap<>();
         this.dirtyPersistentVars = dirtyPersistentVars != null ? dirtyPersistentVars : new HashSet<>();
         this.returnFlag = returnFlag != null ? returnFlag : new boolean[]{false};
+        this.returnValue = returnValue != null ? returnValue : new Object[]{null};
         this.eventParameters = eventParameters != null ? new HashMap<>(eventParameters) : Collections.emptyMap();
         this.staticVariables = new HashMap<>();
         if (staticVariables != null) {
@@ -188,6 +191,7 @@ public class ScriptExecutionContext {
                 new HashMap<>(),
                 new HashSet<>(),
                 new boolean[]{false},
+                new Object[]{null},
                 this.eventParameters,
                 libraryStaticVars,
                 Collections.emptySet(),
@@ -196,9 +200,19 @@ public class ScriptExecutionContext {
     }
 
     /**
-     * Signals an early exit ({@code return}) from the current event block or library function frame.
+     * Signals an early exit ({@code return}) with no value from the current frame.
      */
     public void requestReturn() {
+        requestReturn(null);
+    }
+
+    /**
+     * Signals a {@code return} with an optional result value from the current library function or event frame.
+     *
+     * @param value Evaluated return value, or {@code null}.
+     */
+    public void requestReturn(@Nullable Object value) {
+        this.returnValue[0] = value;
         this.returnFlag[0] = true;
     }
 
@@ -207,6 +221,14 @@ public class ScriptExecutionContext {
      */
     public boolean isReturned() {
         return this.returnFlag[0];
+    }
+
+    /**
+     * Returns the value supplied by {@link #requestReturn(Object)} in this frame, or {@code null}.
+     */
+    @Nullable
+    public Object getReturnValue() {
+        return this.returnValue[0];
     }
 
     /**
@@ -232,6 +254,7 @@ public class ScriptExecutionContext {
                 this.persistentCache,
                 this.dirtyPersistentVars,
                 this.returnFlag,
+                this.returnValue,
                 this.eventParameters,
                 this.staticVariables,
                 this.persistentVarNames,

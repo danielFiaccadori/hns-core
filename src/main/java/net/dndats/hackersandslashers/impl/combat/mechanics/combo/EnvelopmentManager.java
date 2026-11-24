@@ -143,9 +143,18 @@ public class EnvelopmentManager {
     }
 
     private static String resolveVfxId(JsonObject params) {
-        for (String key : new String[]{"envelopment", "weapon_vfx", "vfx"}) {
+        for (String key : new String[]{"envelopment", "weaponVfx", "weapon_vfx", "vfx"}) {
             if (params.has(key) && !params.get(key).isJsonNull()) {
-                return params.get(key).getAsString();
+                var el = params.get(key);
+                if (el.isJsonPrimitive()) {
+                    return el.getAsString();
+                }
+                if (el.isJsonObject()) {
+                    JsonObject obj = el.getAsJsonObject();
+                    if (obj.has("id") && obj.get("id").isJsonPrimitive()) {
+                        return obj.get("id").getAsString();
+                    }
+                }
             }
         }
         return null;

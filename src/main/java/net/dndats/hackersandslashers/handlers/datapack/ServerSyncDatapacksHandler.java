@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCombatData;
+import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncHnsScripts;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
@@ -84,12 +85,14 @@ public class ServerSyncDatapacksHandler {
             PacketDistributor.sendToPlayer(player, packet);
             PacketDistributor.sendToPlayer(player, scriptPacket);
             player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
+            CombatResourceHelper.syncCustomResourcesToClient(player, player.getData(ModDataAttachments.CUSTOM_RESOURCES));
             RuneManager.refreshPlayerRuneAttributes(player);
         } else if (event.getPlayerList() != null) {
             for (ServerPlayer player : event.getPlayerList().getPlayers()) {
                 PacketDistributor.sendToPlayer(player, packet);
                 PacketDistributor.sendToPlayer(player, scriptPacket);
                 player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
+                CombatResourceHelper.syncCustomResourcesToClient(player, player.getData(ModDataAttachments.CUSTOM_RESOURCES));
                 RuneManager.refreshPlayerRuneAttributes(player);
             }
         }

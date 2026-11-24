@@ -10,7 +10,7 @@ weapon_vfx {
                 renderParameters {
                     textureSmoothing = true
                     color = "#FFFFFF"
-                    channels = "hackersandslashers:fade_out"
+                    channels = fade_out
                     opacity = 1.0
                 }
             },
@@ -23,7 +23,7 @@ weapon_vfx {
                 ]
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:fade_out"
+                    channels = fade_out
                     opacity = 1.0
                 }
             },
@@ -36,7 +36,7 @@ weapon_vfx {
                 condition = "minecraft:sharpness"
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                 }
             },
             {
@@ -48,7 +48,7 @@ weapon_vfx {
                 condition = "minecraft:fire_aspect"
                 renderParameters {
                     textureSmoothing = true
-                    channels = "hackersandslashers:additive_fade_out"
+                    channels = additive_fade_out
                     color {
                         colors = [
                             "#ffdfa8",

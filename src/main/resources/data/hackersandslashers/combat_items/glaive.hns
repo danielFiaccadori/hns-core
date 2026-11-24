@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:glaive"
+        fightstyle = glaive
         weaponStyle = "GLAIVE"
         applyTo {
             byKeywords = ["glaive"]
@@ -10,8 +10,8 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack" {
+        parry,
+        jump_attack {
             usedHand = "BOTH"
         }
     ]

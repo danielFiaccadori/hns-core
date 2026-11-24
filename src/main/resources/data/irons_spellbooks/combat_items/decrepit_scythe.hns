@@ -1,9 +1,9 @@
-﻿combat_item {
+combat_item {
     setup {
         applyTo {
             byIdentifier = ["irons_spellbooks:decrepit_scythe"]
         }
-        fightstyle = "hackersandslashers:scythe"
+        fightstyle = scythe
         weaponStyle = "SCYTHE"
         handedness = "TWO_HANDED"
         itemCategory = "WEAPON"

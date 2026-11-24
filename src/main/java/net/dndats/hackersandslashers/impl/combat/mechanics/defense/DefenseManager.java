@@ -10,11 +10,13 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
+import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.dndats.hackersandslashers.utils.helper.DefenseModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -94,11 +96,10 @@ public class DefenseManager {
         boolean isProjectile = source.is(DamageTypeTags.IS_PROJECTILE) || source.getDirectEntity() instanceof Projectile;
         boolean isMelee = isMeleeAttack(source);
 
-        if (player.isCreative() || EnergyHelper.tryConsume(player, mitigatedDamage)) {
-            event.setCanceled(true);
-            SoundEffects.playBlockSound(player);
-            ItemHelper.damageBlockWeapon(player, Math.max(1, Math.round(mitigatedDamage)));
-
+        DefenseModificationHelper.DefenseModifierState modifierState = new DefenseModificationHelper.DefenseModifierState();
+        DefenseModificationHelper.DefenseModifierState previousScope =
+                DefenseModificationHelper.pushDefenseModifierScope(modifierState);
+        try {
             Map<String, Object> hitParams = buildDefenseHitParams(
                     player, attacker, rawDamage, mitigatedDamage, elapsedTicks, isProjectile, isMelee
             );
@@ -106,12 +107,33 @@ public class DefenseManager {
                     player, attacker, player.getMainHandItem(), null,
                     CombatEventRegistry.DEFENSE, EventPhase.HIT, hitParams
             );
+        } finally {
+            DefenseModificationHelper.popDefenseModifierScope(previousScope);
+        }
+
+        float effectiveEnergyCost = modifierState.resolveEnergyCost(mitigatedDamage);
+        int effectiveDurabilityCost = modifierState.resolveDurabilityCost(mitigatedDamage);
+        String defenseResource = modifierState.getResourceTarget();
+
+        if (player.isCreative()
+                || effectiveEnergyCost <= 0.0f
+                || CombatResourceHelper.tryConsume(player, defenseResource, effectiveEnergyCost, false)) {
+            event.setCanceled(true);
+            if (!modifierState.shouldSuppressBlockSound()) {
+                SoundEffects.playBlockSound(player);
+            }
+            if (effectiveDurabilityCost > 0) {
+                ItemHelper.damageBlockWeapon(player, effectiveDurabilityCost);
+            }
+            if (modifierState.shouldCancelDefense()) {
+                clearDefenseState(player, true);
+            }
             return;
         }
 
-        float remainingEnergy = EnergyHelper.getCurrentEnergy(player);
-        if (remainingEnergy > 0.0f) {
-            EnergyHelper.consumeAdditionalEnergy(player, remainingEnergy);
+        double remainingEnergy = CombatResourceHelper.getCurrent(player, defenseResource);
+        if (remainingEnergy > 0.0) {
+            CombatResourceHelper.tryConsume(player, defenseResource, remainingEnergy, false);
         }
 
         int staggerTicks = calculateGuardBreakStaggerDuration(player, mitigatedDamage);
@@ -364,6 +386,60 @@ public class DefenseManager {
         playerData.setIsParrying(false);
         playerData.setDefenseStartTick(-1L);
         PacketDistributor.sendToServer(new C2S_PacketSetPlayerParry(playerData));
+    }
+
+    /**
+     * Breaks an active shield block or HnS weapon guard on {@code target}, puts the shield on cooldown,
+     * applies {@link ModMobEffects#STAGGER}, and fires {@code onDefenseBreak} when applicable.
+     *
+     * @param target              Guarding entity whose defense is being broken.
+     * @param breaker             Optional attacking player credited with the guard break.
+     * @param staggerTicks        Duration in ticks of {@link ModMobEffects#STAGGER} to apply (0 to skip).
+     * @param shieldCooldownTicks Cooldown in ticks applied to the target's active shield item (0 to skip).
+     * @return {@code true} if {@code target} was actively blocking/guarding and was broken.
+     */
+    public static boolean breakGuard(
+            @Nullable LivingEntity target,
+            @Nullable Player breaker,
+            int staggerTicks,
+            int shieldCooldownTicks
+    ) {
+        if (target == null || target.level() == null || target.level().isClientSide()) {
+            return false;
+        }
+        if (!EntityHelper.isBlocking(target)) {
+            return false;
+        }
+
+        boolean wasParrying = target instanceof ServerPlayer sp && PlayerHelper.isParrying(sp);
+        if (wasParrying) {
+            ServerPlayer sp = (ServerPlayer) target;
+            clearDefenseState(sp, false);
+            Map<String, Object> breakParams = new HashMap<>();
+            breakParams.put("player", sp);
+            if (breaker != null) {
+                breakParams.put("breaker", breaker);
+            }
+            CombatEventDispatcher.dispatch(
+                    sp, breaker, sp.getMainHandItem(), null,
+                    CombatEventRegistry.DEFENSE, EventPhase.BREAK, breakParams
+            );
+        }
+
+        if (target.isUsingItem()) {
+            ItemStack usedItem = target.getUseItem();
+            target.stopUsingItem();
+            if (target instanceof Player targetPlayer && shieldCooldownTicks > 0 && !usedItem.isEmpty()) {
+                targetPlayer.getCooldowns().addCooldown(usedItem.getItem(), shieldCooldownTicks);
+                targetPlayer.level().broadcastEntityEvent(targetPlayer, (byte) 30);
+            }
+        }
+
+        if (staggerTicks > 0) {
+            EntityHelper.staggerTarget(breaker, target, staggerTicks);
+        }
+        SoundEffects.playParryFailSound(target);
+        return true;
     }
 
     private static void clearDefenseState(ServerPlayer player, boolean fireEndEvent) {

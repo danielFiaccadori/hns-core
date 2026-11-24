@@ -1,7 +1,7 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:katana"
-        ultimate = "hackersandslashers:katana_ultimate"
+        fightstyle = katana
+        ultimate = katana_ultimate
         weaponStyle = "KATANA"
         applyTo {
             byKeywords = ["katana", "wakizashi", "tanto"]
@@ -11,8 +11,8 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack"
+        parry,
+        jump_attack
     ]
 
     attributes {

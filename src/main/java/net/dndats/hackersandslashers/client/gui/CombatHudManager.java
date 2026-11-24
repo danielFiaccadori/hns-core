@@ -6,7 +6,7 @@ import net.dndats.hackersandslashers.handlers.keybinds.DefenseKeybindHandler;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.DefenseManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
+import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
@@ -149,7 +149,7 @@ public class CombatHudManager {
                                           Player player, Ability ultimate,
                                           MaskedTexture powerAttackIcon, MaskedTexture blockIcon,
                                           float powerAttackProgress, float parryProgress) {
-        byte stylePoints = UltimateManager.getStylePoints(player);
+        byte stylePoints = StyleResourceHelper.getStylePoints(player);
         int reqPoints = (ultimate != null) ? ultimate.getRequiredStylePoints() : 100;
         float ultimateProgress = reqPoints <= 0 ? 1.0f : Math.clamp((float) stylePoints / reqPoints, 0.0f, 1.0f);
 

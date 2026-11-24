@@ -14,7 +14,21 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
-public record S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId, float speed, boolean shouldMirror) implements CustomPacketPayload {
+public record S2C_PacketPlayAnimationAtPlayer(
+        String animationName,
+        int entityId,
+        float speed,
+        boolean shouldMirror,
+        String layer
+) implements CustomPacketPayload {
+
+    public S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId, float speed, boolean shouldMirror) {
+        this(animationName, entityId, speed, shouldMirror, "");
+    }
+
+    public S2C_PacketPlayAnimationAtPlayer {
+        layer = layer != null ? layer : "";
+    }
 
     public static final Type<S2C_PacketPlayAnimationAtPlayer> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "sync_clients_animation"));
@@ -25,7 +39,10 @@ public record S2C_PacketPlayAnimationAtPlayer(String animationName, int entityId
                 buf.writeInt(msg.entityId);
                 buf.writeFloat(msg.speed);
                 buf.writeBoolean(msg.shouldMirror);
-            }, buf -> new S2C_PacketPlayAnimationAtPlayer(buf.readUtf(), buf.readInt(), buf.readFloat(), buf.readBoolean()));
+                buf.writeUtf(msg.layer);
+            }, buf -> new S2C_PacketPlayAnimationAtPlayer(
+                    buf.readUtf(), buf.readInt(), buf.readFloat(), buf.readBoolean(), buf.readUtf()
+            ));
 
     public static void handleData(final S2C_PacketPlayAnimationAtPlayer message, final IPayloadContext context) {
         if (context.flow().isClientbound()) {

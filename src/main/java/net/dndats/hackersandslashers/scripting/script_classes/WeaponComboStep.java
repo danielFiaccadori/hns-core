@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
+import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
 import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
@@ -102,6 +103,7 @@ public class WeaponComboStep {
     public MovespeedReductionData attackMovespeedReduction;
     public Boolean autoKickoff;
     public Float energyCost;
+    public ResourceCostSpec costSpec = ResourceCostSpec.EMPTY;
     public String tag;
     public Boolean respectCooldown;
     public Map<String, Map<String, JsonObject>> events = new HashMap<>();
@@ -128,6 +130,11 @@ public class WeaponComboStep {
             this.eventBlocks = new HashMap<>();
         }
         return this.eventBlocks;
+    }
+
+    public ResourceCostSpec resolveEffectiveCostSpec() {
+        double legacy = this.energyCost != null ? this.energyCost : 0.0;
+        return ResourceCostSpec.combineWithLegacyEnergy(this.costSpec, legacy);
     }
 
     /**
@@ -161,6 +168,7 @@ public class WeaponComboStep {
         resolved.attackMovespeedReduction = this.attackMovespeedReduction;
         resolved.autoKickoff = this.autoKickoff;
         resolved.energyCost = this.energyCost;
+        resolved.costSpec = this.costSpec;
         resolved.tag = this.tag;
         resolved.respectCooldown = this.respectCooldown;
         resolved.events = this.events;
@@ -270,6 +278,15 @@ public class WeaponComboStep {
         if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = MovespeedReductionData.fromJson(obj.get("attackMovespeedReduction"));
         if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
         if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();
+        if (obj.has("cost") && obj.get("cost").isJsonObject()) {
+            step.costSpec = ResourceCostSpec.fromCostJson(obj.getAsJsonObject("cost"));
+            if (step.energyCost == null) {
+                double extracted = step.costSpec.extractEnergyCost();
+                if (extracted > 0.0) {
+                    step.energyCost = (float) extracted;
+                }
+            }
+        }
         if (obj.has("tag") && obj.get("tag").isJsonPrimitive()) step.tag = obj.get("tag").getAsString();
         if (obj.has("respectCooldown") && obj.get("respectCooldown").isJsonPrimitive()) {
             step.respectCooldown = obj.get("respectCooldown").getAsBoolean();

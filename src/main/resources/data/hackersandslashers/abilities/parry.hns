@@ -4,21 +4,44 @@
 
 static var parry_window_ticks = 10
 static var stagger_duration_ticks = 40
+static var energy_restore = 2.0
 
 ability {
     setup {
         id = "hackersandslashers:parry"
         type = "PASSIVE"
+
+        param var parry_animation = ""
     }
 
     events {
         onDefenseHit {
             if event.isMelee && event.defenseElapsedTicks <= parry_window_ticks && event.attacker {
+                modifyDefense {
+                    energyCost = 0.0
+                    durabilityCost = 0
+                    suppressBlockSound = true
+                    cancelDefense = true
+                }
+
                 at defender {
+                    restoreEnergy {
+                        amount = energy_restore
+                    }
                     playSound {
                         sound = "hackersandslashers:player_parry"
                         volume = 1.0
                         pitch = 1.0
+                    }
+                    cameraShake for self {
+                        duration = 6
+                        intensity = 0.35
+                    }
+                    if parry_animation != null && parry_animation != "" {
+                        playAnimation for all {
+                            animation = parry_animation
+                            layer = "ATTACK"
+                        }
                     }
                 }
 

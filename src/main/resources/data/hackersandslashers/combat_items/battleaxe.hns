@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:battleaxe"
+        fightstyle = battleaxe
         weaponStyle = "BATTLEAXE"
         applyTo {
             byKeywords = ["battleaxe", "battle_axe", "greataxe", "great_axe"]
@@ -10,8 +10,8 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry",
-        "hackersandslashers:jump_attack" {
+        parry,
+        jump_attack {
             usedHand = "BOTH"
         }
     ]

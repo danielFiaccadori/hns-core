@@ -12,6 +12,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.utils.SpamTracker;
+import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.afterimage.AfterimageManager;
 import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
@@ -48,12 +49,14 @@ import net.dndats.hackersandslashers.events.HnSWeaponEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponPowerAttackEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponUltimateAttackEvent;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.DefenseManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour.CombatParkourManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
+import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.impl.manager.BondingManager;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
+import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
@@ -327,8 +330,9 @@ public class ComboManager {
         }
 
         if (powerStep != null) {
-            float cost = powerStep.energyCost != null ? powerStep.energyCost : 0.0f;
-            if (EnergyManager.getCurrentEnergy() < cost) {
+            ResourceCostSpec powerCostSpec = powerStep.resolveEffectiveCostSpec();
+            float cost = (float) powerCostSpec.extractEnergyCost();
+            if (!CombatResourceHelper.canAffordCostSpec(player, powerCostSpec)) {
                 Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
                 state.resetCharge();
                 return;
@@ -378,7 +382,7 @@ public class ComboManager {
                 state.resetCharge();
                 return;
             }
-            EnergyManager.consumeEnergy(cost);
+            CombatResourceHelper.consumeCostSpec(player, powerCostSpec, false, false);
 
             int next = comboIndex + 1;
             if (next >= maxComboLength) {
@@ -456,7 +460,7 @@ public class ComboManager {
 
         boolean isGrappling = state.grappledEntity != null;
         boolean isMounted = PlayerHelper.isMounted(player);
-        boolean isUltimate = UltimateManager.isUltimateActive(player);
+        boolean isUltimate = AbilityManager.isUltimateActive(player);
         boolean isGuarding = PlayerHelper.isGuarding(player);
         boolean isJumping = state.hasJumpedFromGround && !player.onGround() && !PlayerHelper.isFlying(player) && !player.isInWater() && !player.onClimbable() && !player.isPassenger();
 
@@ -533,8 +537,8 @@ public class ComboManager {
         WeaponComboStep step = validSteps.get(comboIndex % validSteps.size());
         int maxComboLength = validSteps.size();
 
-        float cost = step.energyCost != null ? step.energyCost : 0.0f;
-        if (EnergyManager.getCurrentEnergy() < cost) {
+        ResourceCostSpec stepCostSpec = step.resolveEffectiveCostSpec();
+        if (!CombatResourceHelper.canAffordCostSpec(player, stepCostSpec)) {
             return;
         }
 
@@ -614,9 +618,9 @@ public class ComboManager {
                     }
                 }
 
-                float cloneCost = cloneStep.energyCost != null ? cloneStep.energyCost : 0.0f;
-                if (cloneCost > 0) {
-                    EnergyManager.consumeEnergy(cloneCost);
+                ResourceCostSpec cloneCostSpec = cloneStep.resolveEffectiveCostSpec();
+                if (!cloneCostSpec.isEmpty()) {
+                    CombatResourceHelper.consumeCostSpec(player, cloneCostSpec, false, false);
                 }
 
                 AfterimageManager.spawnFlurryClickGhost(player, ghostIdx, cloneStep, cloneAttackItem, cloneUseLeft, effectiveSpeed);
@@ -699,8 +703,8 @@ public class ComboManager {
             return;
         }
 
-        if (cost > 0) {
-            EnergyManager.consumeEnergy(cost);
+        if (!stepCostSpec.isEmpty()) {
+            CombatResourceHelper.consumeCostSpec(player, stepCostSpec, false, false);
         }
 
         PlayerHelper.setLastHandLeft(player, useLeft);
@@ -820,8 +824,13 @@ public class ComboManager {
                 }
             }
 
+            boolean hitStopActive = HitStopManager.isActive();
+
             if (state.currentMoveId != null) {
                 PlayerHelper.alignPlayerAxis(player);
+            }
+
+            if (state.currentMoveId != null && !hitStopActive) {
                 boolean wasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
                 float prevTimeSec = state.prevRootMotionTimeSeconds;
                 state.currentAnimationTimeSeconds += (0.05f * state.currentAttackAnimSpeed);
@@ -1109,7 +1118,7 @@ public class ComboManager {
                 state.impulseBrakingTicks--;
             }
 
-            if (state.attackSlowdownTicks > 0) {
+            if (state.attackSlowdownTicks > 0 && !hitStopActive) {
                 state.attackSlowdownTicks--;
 
                 if (state.attackSlowdownTicks == 0) {
@@ -1217,7 +1226,7 @@ public class ComboManager {
                     Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
                     EnvelopmentManager.clearAllEnvelopments(player);
                     state.resetCharge();
-                } else if (heldTimeTicks >= POWER_ATTACK_HOLD_TICKS && !state.isPowerAttackCharging && !UltimateManager.isUltimateActive(player)) {
+                } else if (heldTimeTicks >= POWER_ATTACK_HOLD_TICKS && !state.isPowerAttackCharging && !AbilityManager.isUltimateActive(player)) {
                     boolean canCharge = true;
                     boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
                     var override = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
@@ -1874,7 +1883,7 @@ public class ComboManager {
         params.put("isDualWielding", sameStyle);
         params.put("weaponStyle", mainOverride != null && mainOverride.weaponStyle != null ? mainOverride.weaponStyle : "");
         params.put("handedness", mainOverride != null && mainOverride.handedness != null ? mainOverride.handedness.name() : "");
-        params.put("energy", (double) EnergyManager.getCurrentEnergy());
+        params.put("energy", CombatResourceHelper.getCurrent(player, "hackersandslashers:energy"));
         params.put("comboIndex", PlayerHelper.getComboIndex(player));
         return params;
     }
@@ -1906,8 +1915,8 @@ public class ComboManager {
             return false;
         }
 
-        float cost = step.energyCost != null ? step.energyCost : 0.0f;
-        if (cost > 0 && EnergyManager.getCurrentEnergy() < cost) {
+        ResourceCostSpec stepCostSpec = step.resolveEffectiveCostSpec();
+        if (!CombatResourceHelper.canAffordCostSpec(player, stepCostSpec)) {
             return false;
         }
 
@@ -1934,8 +1943,8 @@ public class ComboManager {
 
         state.pendingTarget = Minecraft.getInstance().hitResult;
 
-        if (cost > 0) {
-            EnergyManager.consumeEnergy(cost);
+        if (!stepCostSpec.isEmpty()) {
+            CombatResourceHelper.consumeCostSpec(player, stepCostSpec, false, false);
         }
         if (Boolean.TRUE.equals(step.respectCooldown)) {
             state.lastAttackClickMs = now;

@@ -124,7 +124,7 @@ public class CombatHudHelper {
             maskImage.close();
 
             String dynIdentifier = "combat_hud_masked_" + Math.abs(cacheKey.hashCode());
-            ResourceLocation registered = DynamicTextureManager.registerFromNativeImage(dynIdentifier, output);
+            ResourceLocation registered = DynamicTextureManager.registerFromNativeImage(dynIdentifier, output, true);
             if (registered != null) {
                 MaskedTexture result = new MaskedTexture(registered, srcWidth, srcHeight);
                 MASKED_CACHE.put(cacheKey, result);
@@ -199,31 +199,12 @@ public class CombatHudHelper {
 
         // Layer 2 & 3: Masked Icon with smooth vertical wipe preserving native pixel density
         if (icon != null && icon.location() != null) {
-            int texW = icon.width();
-            int texH = icon.height();
-
-            if (clampedProgress < 1.0f) {
-                // Layer 2: Darkened icon for uncharged portion
-                guiGraphics.setColor(0.30f, 0.30f, 0.30f, 1.0f);
-                guiGraphics.blit(icon.location(), x, y, size, size, 0.0f, 0.0f, texW, texH, texW, texH);
-
-                // Layer 3: Bright icon filled smoothly from bottom to top via scissor clipping
-                int fillHeight = Math.round(size * clampedProgress);
-                if (fillHeight > 0) {
-                    int yOffset = size - fillHeight;
-                    guiGraphics.enableScissor(x, y + yOffset, x + size, y + size);
-                    guiGraphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
-                    guiGraphics.blit(icon.location(), x, y, size, size, 0.0f, 0.0f, texW, texH, texW, texH);
-                    guiGraphics.disableScissor();
-                }
-            } else {
-                // Fully charged / ready: render full bright icon
-                guiGraphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
-                guiGraphics.blit(icon.location(), x, y, size, size, 0.0f, 0.0f, texW, texH, texW, texH);
-            }
+            UiIconHelper.drawFilledIcon(guiGraphics, icon.location(), x, y, size, icon.width(), icon.height(), clampedProgress);
         }
 
         // Layer 4: Metallic frame ring on top
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         guiGraphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
         guiGraphics.blit(ringLoc, x, y, 0, 0, size, size, size, size);
 

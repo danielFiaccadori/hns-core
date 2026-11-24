@@ -1,6 +1,6 @@
 combat_item {
     setup {
-        fightstyle = "hackersandslashers:hoe"
+        fightstyle = hoe
         weaponStyle = "HOE"
         applyTo {
             byKeywords = ["hoe"]
@@ -10,7 +10,7 @@ combat_item {
     }
 
     abilities = [
-        "hackersandslashers:parry"
+        parry
     ]
 
     attributes {

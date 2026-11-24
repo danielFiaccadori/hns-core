@@ -2,8 +2,8 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.player.Player;
@@ -87,9 +87,7 @@ public class StancesData {
         public StanceAnimation onBash;
         /** Parry animation identifier. */
         public StanceAnimation onParry;
-        /** Successful parry impact reaction animation identifier. */
-        public StanceAnimation onParryHit;
-        
+
         /** Grapple hold animation identifier. */
         public StanceAnimation onGrappleHold;
         /** Grapple move animation identifier. */
@@ -129,7 +127,7 @@ public class StancesData {
 
 
         private boolean hasUltimateStance(Player player) {
-            return player != null && !onUltimateStance.isEmpty() && UltimateManager.isUltimateActive(player);
+            return player != null && !onUltimateStance.isEmpty() && AbilityManager.isUltimateActive(player);
         }
 
         private boolean isMounted(Player player) {
@@ -287,15 +285,6 @@ public class StancesData {
             return getContextualAnim(player, isFirstPerson, "onParry", onParry);
         }
 
-        public String getOnParryHit(Player player) {
-            return getOnParryHit(player, false);
-        }
-        public String getOnParryHit(Player player, boolean isFirstPerson) {
-            String anim = getContextualAnim(player, isFirstPerson, "onParryHit", onParryHit);
-            if (anim == null && isFirstPerson) return getOnIdle(player, true);
-            return anim;
-        }
-
         public String getOnBash(Player player) {
             return getOnBash(player, false);
         }
@@ -389,8 +378,7 @@ public class StancesData {
             if (json.has("onVault")) stances.onVault = StanceAnimation.fromJson(json.get("onVault"));
             if (json.has("onBash")) stances.onBash = StanceAnimation.fromJson(json.get("onBash"));
             if (json.has("onParry")) stances.onParry = StanceAnimation.fromJson(json.get("onParry"));
-            if (json.has("onParryHit")) stances.onParryHit = StanceAnimation.fromJson(json.get("onParryHit"));
-            
+
             if (json.has("onGrappleHold")) stances.onGrappleHold = StanceAnimation.fromJson(json.get("onGrappleHold"));
             if (json.has("onGrappleMove")) stances.onGrappleMove = StanceAnimation.fromJson(json.get("onGrappleMove"));
             if (json.has("onPowerCharge")) stances.onPowerCharge = StanceAnimation.fromJson(json.get("onPowerCharge"));
@@ -463,8 +451,7 @@ public class StancesData {
             merged.onVault = this.onVault != null ? this.onVault.mergeWith(fallback.onVault) : fallback.onVault;
             merged.onBash = this.onBash != null ? this.onBash.mergeWith(fallback.onBash) : fallback.onBash;
             merged.onParry = this.onParry != null ? this.onParry.mergeWith(fallback.onParry) : fallback.onParry;
-            merged.onParryHit = this.onParryHit != null ? this.onParryHit.mergeWith(fallback.onParryHit) : fallback.onParryHit;
-            
+
             merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold.mergeWith(fallback.onGrappleHold) : fallback.onGrappleHold;
             merged.onGrappleMove = this.onGrappleMove != null ? this.onGrappleMove.mergeWith(fallback.onGrappleMove) : fallback.onGrappleMove;
             merged.onPowerCharge = this.onPowerCharge != null ? this.onPowerCharge.mergeWith(fallback.onPowerCharge) : fallback.onPowerCharge;

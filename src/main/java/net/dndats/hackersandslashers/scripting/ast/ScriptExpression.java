@@ -111,7 +111,36 @@ public interface ScriptExpression {
             for (ScriptExpression arg : this.arguments) {
                 evaluated.add(arg.evaluate(context));
             }
-            return ScriptBuiltins.evaluate(this.functionName, evaluated);
+            return ScriptBuiltins.evaluate(this.functionName, context, evaluated);
+        }
+    }
+
+    /**
+     * Value-returning invocation of a {@code library} callable inside an expression:
+     * {@code [optional] lib.fn(arg1, arg2)} or {@code [optional] lib.fn { param = expr }}.
+     */
+    record LibraryCallExpression(
+            String libraryId,
+            String functionName,
+            Map<String, ScriptExpression> namedArguments,
+            List<ScriptExpression> positionalArguments,
+            boolean optional
+    ) implements ScriptExpression {
+        public LibraryCallExpression(
+                String libraryId,
+                String functionName,
+                Map<String, ScriptExpression> namedArguments,
+                List<ScriptExpression> positionalArguments
+        ) {
+            this(libraryId, functionName, namedArguments, positionalArguments, false);
+        }
+
+        @Override
+        @Nullable
+        public Object evaluate(ScriptExecutionContext context) {
+            return ScriptStatement.invokeLibraryCallable(
+                    context, this.libraryId, this.functionName, this.namedArguments, this.positionalArguments, this.optional
+            );
         }
     }
 
@@ -156,7 +185,9 @@ public interface ScriptExpression {
         GREATER,
         GREATER_EQUAL,
         AND,
-        OR
+        OR,
+        COALESCE,
+        PIPE
     }
 
     /**
@@ -165,7 +196,11 @@ public interface ScriptExpression {
     record BinaryExpression(ScriptExpression left, BinaryOp op, ScriptExpression right) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
-            // Short-circuit logical operations
+            // Short-circuit logical & null-coalescing operations
+            if (this.op == BinaryOp.COALESCE) {
+                Object leftVal = this.left.evaluate(context);
+                return leftVal != null ? leftVal : this.right.evaluate(context);
+            }
             if (this.op == BinaryOp.AND) {
                 boolean leftVal = ScriptExecutionContext.toBoolean(this.left.evaluate(context));
                 if (!leftVal) return false;
@@ -211,6 +246,13 @@ public interface ScriptExpression {
                 case LESS_EQUAL -> ScriptExecutionContext.toDouble(leftVal) <= ScriptExecutionContext.toDouble(rightVal);
                 case GREATER -> ScriptExecutionContext.toDouble(leftVal) > ScriptExecutionContext.toDouble(rightVal);
                 case GREATER_EQUAL -> ScriptExecutionContext.toDouble(leftVal) >= ScriptExecutionContext.toDouble(rightVal);
+                case PIPE -> {
+                    String leftStr = leftVal != null ? String.valueOf(leftVal).trim() : "";
+                    String rightStr = rightVal != null ? String.valueOf(rightVal).trim() : "";
+                    if (leftStr.isEmpty()) yield rightStr;
+                    if (rightStr.isEmpty()) yield leftStr;
+                    yield leftStr + " | " + rightStr;
+                }
                 default -> false;
             };
         }

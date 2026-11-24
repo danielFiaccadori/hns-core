@@ -38,6 +38,8 @@ public final class DamageModificationHelper {
         private Double minDamage = null;
         private Double maxDamage = null;
         private boolean bypassArmor = false;
+        private boolean forceCritical = false;
+        private double extraCritMultiplier = 0.0;
         private boolean modified = false;
 
         public void addFlat(double amount) {
@@ -84,8 +86,31 @@ public final class DamageModificationHelper {
             }
         }
 
+        public void triggerCritical(double extraMultiplier) {
+            this.forceCritical = true;
+            if (Double.isFinite(extraMultiplier) && extraMultiplier != 0.0) {
+                this.extraCritMultiplier += extraMultiplier;
+            }
+            this.modified = true;
+        }
+
+        public void addCriticalMultiplier(double bonusMultiplier) {
+            if (Double.isFinite(bonusMultiplier) && bonusMultiplier != 0.0) {
+                this.extraCritMultiplier += bonusMultiplier;
+                this.modified = true;
+            }
+        }
+
         public boolean isBypassArmor() {
             return bypassArmor;
+        }
+
+        public boolean isForceCritical() {
+            return forceCritical;
+        }
+
+        public double getExtraCritMultiplier() {
+            return extraCritMultiplier;
         }
 
         public boolean isModified() {
@@ -93,12 +118,65 @@ public final class DamageModificationHelper {
         }
 
         /**
+         * Resolves the effective critical multiplier after applying script-triggered criticals and extra bonuses.
+         *
+         * @param alreadyCritical        Whether pre-script critical checks already triggered a critical hit.
+         * @param baseWeaponCriticalMult Base weapon critical multiplier used if forcing a critical on a non-crit hit.
+         * @param existingCritMultiplier Total multiplier already baked into {@code baseDamage} when {@code alreadyCritical} is true.
+         * @param maxCritCap             Maximum allowed critical multiplier cap.
+         * @return Effective critical multiplier for the strike.
+         */
+        public float resolveEffectiveCriticalMultiplier(
+                boolean alreadyCritical,
+                float baseWeaponCriticalMult,
+                float existingCritMultiplier,
+                float maxCritCap
+        ) {
+            float cap = Math.max(1.0f, maxCritCap);
+            if (!alreadyCritical && !this.forceCritical) {
+                return Math.max(1.0f, existingCritMultiplier);
+            }
+            double baseMult = alreadyCritical
+                    ? Math.max(1.0, existingCritMultiplier)
+                    : Math.max(1.0, baseWeaponCriticalMult);
+            double combined = Math.max(1.0, Math.min(baseMult + this.extraCritMultiplier, cap));
+            return (float) combined;
+        }
+
+        /**
          * Evaluates the final damage value from a base amount using accumulated additions, multipliers, and clamps.
          */
         public float applyTo(float baseDamage) {
-            double result = overrideAmount != null
-                    ? (overrideAmount + flatAdd) * multiplier
-                    : (baseDamage + flatAdd) * multiplier;
+            return applyTo(baseDamage, false, 1.0f, 1.0f, 100.0f);
+        }
+
+        /**
+         * Evaluates the final damage value including script-triggered critical scaling, additions, multipliers, and clamps.
+         *
+         * @param baseDamage             Damage amount prior to {@code modifyDamage} and script critical adjustments.
+         * @param alreadyCritical        Whether {@code baseDamage} already includes {@code existingCritMultiplier}.
+         * @param baseWeaponCriticalMult Weapon critical multiplier applied if {@link #triggerCritical} promotes a non-crit hit.
+         * @param existingCritMultiplier Critical multiplier already present in {@code baseDamage} when {@code alreadyCritical} is true.
+         * @param maxCritCap             Maximum allowed critical multiplier cap.
+         * @return Final clamped damage amount.
+         */
+        public float applyTo(
+                float baseDamage,
+                boolean alreadyCritical,
+                float baseWeaponCriticalMult,
+                float existingCritMultiplier,
+                float maxCritCap
+        ) {
+            double critScale = 1.0;
+            if (this.forceCritical || (alreadyCritical && this.extraCritMultiplier != 0.0)) {
+                float effectiveCrit = resolveEffectiveCriticalMultiplier(
+                        alreadyCritical, baseWeaponCriticalMult, existingCritMultiplier, maxCritCap
+                );
+                double priorCrit = alreadyCritical ? Math.max(1.0, existingCritMultiplier) : 1.0;
+                critScale = effectiveCrit / priorCrit;
+            }
+            double scaledBase = overrideAmount != null ? overrideAmount : baseDamage * critScale;
+            double result = (scaledBase + flatAdd) * multiplier;
             if (minDamage != null) {
                 result = Math.max(minDamage, result);
             }
@@ -154,6 +232,36 @@ public final class DamageModificationHelper {
             return false;
         }
         applyParamsToState(state, params);
+        return true;
+    }
+
+    /**
+     * Marks the active attack strike as a critical hit and optionally adds extra critical multiplier.
+     *
+     * @param extraMultiplier Additional critical multiplier stacked onto the weapon's critical multiplier.
+     * @return {@code true} if an active attack modifier scope was present and updated.
+     */
+    public static boolean triggerActiveCritical(double extraMultiplier) {
+        DamageModifierState state = ACTIVE_ATTACK_MODIFIER.get();
+        if (state == null) {
+            return false;
+        }
+        state.triggerCritical(extraMultiplier);
+        return true;
+    }
+
+    /**
+     * Adds an extra critical multiplier bonus to the active attack strike if it lands as a critical hit.
+     *
+     * @param bonusMultiplier Additional critical multiplier amount.
+     * @return {@code true} if an active attack modifier scope was present and updated.
+     */
+    public static boolean addActiveCriticalMultiplier(double bonusMultiplier) {
+        DamageModifierState state = ACTIVE_ATTACK_MODIFIER.get();
+        if (state == null) {
+            return false;
+        }
+        state.addCriticalMultiplier(bonusMultiplier);
         return true;
     }
 

@@ -1,0 +1,461 @@
+package net.dndats.hackersandslashers.impl.combat.mechanics.ability;
+
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketUltimateStateSync;
+import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper.ResolvedAbility;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
+import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
+import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
+import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
+import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Unified runtime manager governing the activation, cooldowns, active durations, and
+ * lifecycle event dispatching ({@code PRE} / {@code DURING} / {@code POST}) for all
+ * triggerable {@link Ability} instances ({@code ACTIVE} skills and {@code ULTIMATE} finishers).
+ */
+public final class AbilityManager {
+
+    /**
+     * Tracks an ongoing timed ability execution attached to a player.
+     */
+    public static final class ActiveAbilityInstance {
+        private final ResourceLocation id;
+        private final Ability ability;
+        @Nullable
+        private final Map<String, Object> paramOverrides;
+        private final boolean weaponBound;
+        private final int maxDurationTicks;
+        private int remainingTicks;
+
+        public ActiveAbilityInstance(
+                ResourceLocation id,
+                Ability ability,
+                @Nullable Map<String, Object> paramOverrides,
+                boolean weaponBound,
+                int durationTicks
+        ) {
+            this.id = id;
+            this.ability = ability;
+            this.paramOverrides = paramOverrides;
+            this.weaponBound = weaponBound;
+            this.maxDurationTicks = Math.max(0, durationTicks);
+            this.remainingTicks = Math.max(0, durationTicks);
+        }
+
+        public ResourceLocation getId() {
+            return this.id;
+        }
+
+        public Ability getAbility() {
+            return this.ability;
+        }
+
+        @Nullable
+        public Map<String, Object> getParamOverrides() {
+            return this.paramOverrides;
+        }
+
+        public boolean isWeaponBound() {
+            return this.weaponBound;
+        }
+
+        public int getMaxDurationTicks() {
+            return this.maxDurationTicks;
+        }
+
+        public int getRemainingTicks() {
+            return this.remainingTicks;
+        }
+
+        public boolean isUltimate() {
+            return this.ability != null && this.ability.isUltimate();
+        }
+
+        void decrementTicks() {
+            this.remainingTicks--;
+        }
+    }
+
+    private static final Map<UUID, List<ActiveAbilityInstance>> ACTIVE_ABILITIES = new ConcurrentHashMap<>();
+    private static final Map<UUID, Map<ResourceLocation, Integer>> COOLDOWNS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> LAST_SELECTED_SLOTS = new ConcurrentHashMap<>();
+
+    private AbilityManager() {
+    }
+
+    /**
+     * Attempts to activate the triggerable ability bound to {@code keybind} (e.g. {@code "ultimate"},
+     * {@code "ability_1"}..{@code "ability_4"}) on {@code player}.
+     *
+     * @return {@code true} if activation succeeded.
+     */
+    public static boolean activateByKeybind(@Nullable Player player, @Nullable String keybind) {
+        if (player == null || keybind == null || keybind.isBlank()
+                || (player.level() != null && player.level().isClientSide())) {
+            return false;
+        }
+
+        ResolvedAbility resolved = AbilityHelper.findAbilityByKeybind(player, keybind);
+        if (resolved != null) {
+            return tryActivateAbility(player, resolved);
+        }
+
+        // Preserve legacy unscripted Ultimate fallback when no custom ultimate is attached
+        if ("ultimate".equalsIgnoreCase(keybind.trim())
+                && !isUltimateActive(player)
+                && StyleResourceHelper.getStylePoints(player) >= StyleResourceHelper.getMaxStylePoints()) {
+            setUltimateState(player, true);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Legacy helper alias triggering the weapon's bound {@code "ultimate"} keybind.
+     */
+    public static void consumeStyle(@Nullable Player player) {
+        activateByKeybind(player, "ultimate");
+    }
+
+    /**
+     * Attempts to activate a standalone {@link Ability} with no weapon parameter overrides.
+     */
+    public static boolean tryActivateAbility(@Nullable Player player, @Nullable Ability ability) {
+        if (ability == null) {
+            return false;
+        }
+        return tryActivateAbility(player, new ResolvedAbility(ability, null, true, ability.getKeybind()));
+    }
+
+    /**
+     * Validates cooldowns and resource costs, consumes resources, starts any configured duration timer,
+     * and dispatches {@code Ability.PRE} (and immediate {@code Ability.POST} for instant abilities).
+     */
+    public static boolean tryActivateAbility(@Nullable Player player, @Nullable ResolvedAbility resolved) {
+        if (player == null || resolved == null || resolved.ability() == null) {
+            return false;
+        }
+        Ability ability = resolved.ability();
+        if (!ability.isActiveTriggerable()) {
+            return false;
+        }
+
+        ResourceLocation abilityId = ability.getId();
+        if (abilityId == null || isAbilityActive(player, abilityId) || isOnCooldown(player, abilityId)) {
+            return false;
+        }
+        if (ability.isUltimate() && isUltimateActive(player)) {
+            return false;
+        }
+        if (!AbilityHelper.consumeAbilityCosts(player, ability)) {
+            return false;
+        }
+
+        if (ability.getCooldownTicks() > 0) {
+            startCooldown(player, abilityId, ability.getCooldownTicks());
+        }
+
+        ItemStack weapon = player.getMainHandItem();
+        Map<String, Object> effectiveStatics = AbilityHelper.mergeAbilityParameters(ability, resolved.paramOverrides());
+        String sourceKey = buildSourceKey(ability);
+
+        if (ability.getDurationTicks() <= 0) {
+            CombatEventDispatcher.dispatchScriptableObject(
+                    player, null, weapon, ability, sourceKey,
+                    CombatEventRegistry.ABILITY, EventPhase.PRE, Collections.emptyMap(), effectiveStatics
+            );
+            CombatEventDispatcher.dispatchScriptableObject(
+                    player, null, weapon, ability, sourceKey,
+                    CombatEventRegistry.ABILITY, EventPhase.POST, Collections.emptyMap(), effectiveStatics
+            );
+            if (ability.isUltimate()) {
+                setUltimateState(player, false);
+            }
+            return true;
+        }
+
+        ActiveAbilityInstance instance = new ActiveAbilityInstance(
+                abilityId, ability, effectiveStatics, resolved.weaponBound(), ability.getDurationTicks()
+        );
+        ACTIVE_ABILITIES.computeIfAbsent(player.getUUID(), id -> new CopyOnWriteArrayList<>()).add(instance);
+
+        if (ability.isUltimate()) {
+            setUltimateState(player, true);
+        }
+
+        CombatEventDispatcher.dispatchScriptableObject(
+                player, null, weapon, ability, sourceKey,
+                CombatEventRegistry.ABILITY, EventPhase.PRE, Collections.emptyMap(), effectiveStatics
+        );
+        return true;
+    }
+
+    /**
+     * Ticks all active ability durations and cooldown timers for {@code player} each server tick.
+     */
+    public static void tickAbilities(@Nullable Player player) {
+        if (player == null || (player.level() != null && player.level().isClientSide())) {
+            return;
+        }
+
+        tickCooldowns(player.getUUID());
+
+        List<ActiveAbilityInstance> activeList = ACTIVE_ABILITIES.get(player.getUUID());
+        if (activeList == null || activeList.isEmpty()) {
+            return;
+        }
+
+        ItemStack weapon = player.getMainHandItem();
+        for (ActiveAbilityInstance instance : activeList) {
+            Ability ability = instance.getAbility();
+            String sourceKey = buildSourceKey(ability);
+            CombatEventDispatcher.dispatchScriptableObject(
+                    player, null, weapon, ability, sourceKey,
+                    CombatEventRegistry.ABILITY, EventPhase.DURING, Collections.emptyMap(), instance.getParamOverrides()
+            );
+
+            if (instance.getRemainingTicks() > 0) {
+                instance.decrementTicks();
+                if (instance.getRemainingTicks() <= 0) {
+                    endActiveAbility(player, instance);
+                }
+            }
+        }
+    }
+
+    /**
+     * Ends a single active ability instance, dispatching {@code Ability.POST} and clearing any ultimate stance state.
+     */
+    public static void endActiveAbility(@Nullable Player player, @Nullable ActiveAbilityInstance instance) {
+        if (player == null || instance == null) {
+            return;
+        }
+        List<ActiveAbilityInstance> list = ACTIVE_ABILITIES.get(player.getUUID());
+        boolean removed = list != null && list.remove(instance);
+        if (!removed) {
+            return;
+        }
+        if (list.isEmpty()) {
+            ACTIVE_ABILITIES.remove(player.getUUID());
+        }
+
+        Ability ability = instance.getAbility();
+        if (ability != null) {
+            CombatEventDispatcher.dispatchScriptableObject(
+                    player, null, player.getMainHandItem(), ability, buildSourceKey(ability),
+                    CombatEventRegistry.ABILITY, EventPhase.POST, Collections.emptyMap(), instance.getParamOverrides()
+            );
+        }
+        if (instance.isUltimate()) {
+            FightStyleManager.clearRedirectedStyle(player);
+            if (!hasAnyActiveUltimate(player)) {
+                setUltimateState(player, false);
+            }
+        }
+    }
+
+    /**
+     * Checks whether the player switched hotbar slots, resetting Style and cancelling weapon-bound active abilities.
+     */
+    public static void checkWeaponSlotChange(@Nullable Player player) {
+        if (player == null || (player.level() != null && player.level().isClientSide())) {
+            return;
+        }
+        int currentSlot = player.getInventory().selected;
+        Integer lastSlot = LAST_SELECTED_SLOTS.put(player.getUUID(), currentSlot);
+        if (lastSlot != null && lastSlot != currentSlot) {
+            StyleResourceHelper.resetStyle(player);
+            cancelWeaponBoundAbilities(player);
+        }
+    }
+
+    /**
+     * Cancels all active weapon-bound abilities on {@code player} while keeping rune/passive abilities intact.
+     */
+    public static void cancelWeaponBoundAbilities(@Nullable Player player) {
+        cancelMatchingAbilities(player, true);
+    }
+
+    /**
+     * Cancels every active ability running on {@code player} (e.g. on death or item toss).
+     */
+    public static void cancelAllAbilities(@Nullable Player player) {
+        cancelMatchingAbilities(player, false);
+    }
+
+    private static void cancelMatchingAbilities(@Nullable Player player, boolean weaponBoundOnly) {
+        if (player == null) {
+            return;
+        }
+        List<ActiveAbilityInstance> activeList = ACTIVE_ABILITIES.get(player.getUUID());
+        if (activeList != null && !activeList.isEmpty()) {
+            List<ActiveAbilityInstance> toCancel = new ArrayList<>();
+            for (ActiveAbilityInstance instance : activeList) {
+                if (!weaponBoundOnly || instance.isWeaponBound()) {
+                    toCancel.add(instance);
+                }
+            }
+            for (ActiveAbilityInstance instance : toCancel) {
+                endActiveAbility(player, instance);
+            }
+        }
+        if (isUltimateActive(player) && !hasAnyActiveUltimate(player)) {
+            FightStyleManager.clearRedirectedStyle(player);
+            setUltimateState(player, false);
+        }
+    }
+
+    /**
+     * Reconciles persisted ultimate and Style state when a player logs into a world,
+     * clearing any stale {@code IS_ULTIMATE_ACTIVE} flag left behind from a prior session
+     * and syncing authoritative values to the client.
+     */
+    public static void reconcilePlayerStateOnLogin(@Nullable Player player) {
+        if (player == null || (player.level() != null && player.level().isClientSide())) {
+            return;
+        }
+        if (isUltimateActive(player) && !hasAnyActiveUltimate(player)) {
+            FightStyleManager.clearRedirectedStyle(player);
+            setUltimateState(player, false);
+        } else if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null) {
+            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketUltimateStateSync(isUltimateActive(player)));
+        }
+        StyleResourceHelper.syncStyleToClient(player);
+    }
+
+    public static void clearPlayer(@Nullable UUID uuid) {
+        if (uuid == null) {
+            return;
+        }
+        LAST_SELECTED_SLOTS.remove(uuid);
+        ACTIVE_ABILITIES.remove(uuid);
+        COOLDOWNS.remove(uuid);
+        FightStyleManager.clearPlayer(uuid);
+    }
+
+    public static List<ActiveAbilityInstance> getActiveAbilities(@Nullable Player player) {
+        if (player == null) {
+            return List.of();
+        }
+        List<ActiveAbilityInstance> list = ACTIVE_ABILITIES.get(player.getUUID());
+        return list != null ? Collections.unmodifiableList(list) : List.of();
+    }
+
+    @Nullable
+    public static Ability getActiveUltimate(@Nullable Player player) {
+        for (ActiveAbilityInstance instance : getActiveAbilities(player)) {
+            if (instance.isUltimate()) {
+                return instance.getAbility();
+            }
+        }
+        return null;
+    }
+
+    public static boolean isAbilityActive(@Nullable Player player, @Nullable ResourceLocation abilityId) {
+        if (player == null || abilityId == null) {
+            return false;
+        }
+        for (ActiveAbilityInstance instance : getActiveAbilities(player)) {
+            if (abilityId.equals(instance.getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isEnergyDecayFrozen(@Nullable Player player) {
+        for (ActiveAbilityInstance instance : getActiveAbilities(player)) {
+            if (instance.getAbility() != null && instance.getAbility().isFreezeEnergyDecay()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isOnCooldown(@Nullable Player player, @Nullable ResourceLocation abilityId) {
+        return getRemainingCooldownTicks(player, abilityId) > 0;
+    }
+
+    public static int getRemainingCooldownTicks(@Nullable Player player, @Nullable ResourceLocation abilityId) {
+        if (player == null || abilityId == null) {
+            return 0;
+        }
+        Map<ResourceLocation, Integer> playerCooldowns = COOLDOWNS.get(player.getUUID());
+        return playerCooldowns != null ? Math.max(0, playerCooldowns.getOrDefault(abilityId, 0)) : 0;
+    }
+
+    public static void startCooldown(@Nullable Player player, @Nullable ResourceLocation abilityId, int ticks) {
+        if (player == null || abilityId == null || ticks <= 0) {
+            return;
+        }
+        COOLDOWNS.computeIfAbsent(player.getUUID(), id -> new ConcurrentHashMap<>()).put(abilityId, ticks);
+    }
+
+    public static void setUltimateState(@Nullable Player player, boolean active) {
+        if (player == null) {
+            return;
+        }
+        boolean wasActive = isUltimateActive(player);
+        player.setData(ModDataAttachments.IS_ULTIMATE_ACTIVE, active);
+
+        if (active && !wasActive) {
+            PlayerHelper.setComboIndex(player, 0);
+        }
+
+        if (player.level() != null && !player.level().isClientSide()
+                && player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null) {
+            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketUltimateStateSync(active));
+        }
+    }
+
+    public static boolean isUltimateActive(@Nullable Player player) {
+        return player != null && player.getData(ModDataAttachments.IS_ULTIMATE_ACTIVE);
+    }
+
+    private static boolean hasAnyActiveUltimate(Player player) {
+        return getActiveUltimate(player) != null;
+    }
+
+    private static void tickCooldowns(UUID uuid) {
+        Map<ResourceLocation, Integer> playerCooldowns = COOLDOWNS.get(uuid);
+        if (playerCooldowns == null || playerCooldowns.isEmpty()) {
+            return;
+        }
+        Iterator<Map.Entry<ResourceLocation, Integer>> it = playerCooldowns.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<ResourceLocation, Integer> entry = it.next();
+            int next = entry.getValue() - 1;
+            if (next <= 0) {
+                it.remove();
+            } else {
+                entry.setValue(next);
+            }
+        }
+        if (playerCooldowns.isEmpty()) {
+            COOLDOWNS.remove(uuid);
+        }
+    }
+
+    private static String buildSourceKey(Ability ability) {
+        String prefix = ability.isUltimate() ? "ultimate_" : "ability_";
+        return prefix + (ability.getId() != null ? ability.getId() : "unknown");
+    }
+}

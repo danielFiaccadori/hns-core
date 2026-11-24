@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ultimate.UltimateManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +23,7 @@ public record C2S_PacketConsumeStyle() implements CustomPacketPayload {
             context.enqueueWork(() -> {
                 Player player = context.player();
                 if (player != null) {
-                    UltimateManager.consumeStyle(player);
+                    AbilityManager.activateByKeybind(player, "ultimate");
                 }
             }).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));
