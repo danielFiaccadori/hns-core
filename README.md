@@ -1,5 +1,5 @@
-<div align="center" style="margin-top: 5%">
-  <img alt="Hackers 'n Slashers logo" src="src/main/resources/logo.png" />
+<div align="center">
+  <img alt="Hackers 'n Slashers logo" src="src/main/resources/logo.png" width="300" />
 </div>
 
 <div align="center">
@@ -15,5 +15,5 @@
 **Hackers 'n Slashers** is a deep data-driven and modular combat rework for Minecraft.
 
 <div align="center">
-  Made with ❤ and ☕.
+Made with ❤ and ☕.
 </div>
