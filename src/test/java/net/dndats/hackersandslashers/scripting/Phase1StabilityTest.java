@@ -450,6 +450,9 @@ public class Phase1StabilityTest {
         public void playCameraShake(int duration, float intensity) {}
 
         @Override
+        public void triggerHitStop(@Nullable Entity target, int ticks) {}
+
+        @Override
         public void scheduleClientTicks(Runnable action, int ticks) {
             this.recordedDelays.add(ticks);
         }

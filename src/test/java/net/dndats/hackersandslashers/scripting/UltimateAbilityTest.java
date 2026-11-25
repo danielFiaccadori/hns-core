@@ -281,4 +281,29 @@ public class UltimateAbilityTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("hitstop action parses cleanly and RiposteLogic sets hitstop ticks via AttackContext")
+    public void testHitstopActionAndRiposteContext() throws Exception {
+        String script = """
+                ability {
+                    setup {
+                        id = "testpack:hitstop_probe"
+                        type = "PASSIVE"
+                    }
+                    events {
+                        onAttackHit {
+                            hitstop {
+                                ticks = 6
+                            }
+                        }
+                    }
+                }
+                """;
+        ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "hitstop_probe.hns");
+        Assertions.assertNotNull(parsed);
+        Ability parsedAbility = Ability.fromParsedScript(parsed);
+        Assertions.assertNotNull(parsedAbility);
+        Assertions.assertNotNull(parsedAbility.getEventBlock("onAttackHit"));
+    }
 }

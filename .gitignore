@@ -26,3 +26,10 @@ run-data
 
 repo
 
+# Logs and Crash Reports
+logs/
+**/logs/
+*.log
+*.log.gz
+crash-reports/
+**/crash-reports/
