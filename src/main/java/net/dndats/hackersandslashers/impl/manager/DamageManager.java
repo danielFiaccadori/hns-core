@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.impl.manager;
 import net.dndats.hackersandslashers.config.ServerConfig;
 
-import net.dndats.api.assets.AbstractCriticalHit;
-import net.dndats.api.assets.SoundEffects;
-import net.dndats.api.events.LivingAttackCriticalEvent;
-import net.dndats.api.registry.CriticalRegistries;
+import net.dndats.hackersandslashers.assets.AbstractCriticalHit;
+import net.dndats.hackersandslashers.assets.SoundEffects;
+import net.dndats.hackersandslashers.events.LivingAttackCriticalEvent;
+import net.dndats.hackersandslashers.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageVignette;
@@ -17,11 +17,12 @@ import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
-import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions.CombatVisualActions;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
 import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
@@ -77,7 +78,7 @@ public class DamageManager {
             return this.critTypes.isEmpty() ? "none" : this.critTypes.get(0);
         }
     }
-
+    
     public static void modifyIncomingDamage(LivingIncomingDamageEvent event) {
         boolean isCritical = false;
         LivingEntity target = event.getEntity();
@@ -204,6 +205,12 @@ public class DamageManager {
                 hitType, squashRatio, isLethal,
                 (float) AttackContext.getMoveDirX(), (float) AttackContext.getMoveDirY(), (float) AttackContext.getMoveDirZ()
         ));
+
+        int hitStopTicks = AttackContext.getHitStopTicks();
+        AttackContext.setHitStopTicks(0);
+        if (!isZeroDamage && hitStopTicks > 0 && source.getEntity() instanceof ServerPlayer attackerPlayer) {
+            CombatVisualActions.sendHitStop(attackerPlayer, target, hitStopTicks);
+        }
     }
 
     public static void modifyAttackKnockback(LivingKnockBackEvent event) {

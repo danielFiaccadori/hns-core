@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -88,7 +88,7 @@ public final class DamageModificationHelper {
 
         public void triggerCritical(double extraMultiplier) {
             this.forceCritical = true;
-            if (Double.isFinite(extraMultiplier) && extraMultiplier != 0.0) {
+            if (Double.isFinite(extraMultiplier) && extraMultiplier > 0.0) {
                 this.extraCritMultiplier += extraMultiplier;
             }
             this.modified = true;
@@ -121,7 +121,7 @@ public final class DamageModificationHelper {
          * Resolves the effective critical multiplier after applying script-triggered criticals and extra bonuses.
          *
          * @param alreadyCritical        Whether pre-script critical checks already triggered a critical hit.
-         * @param baseWeaponCriticalMult Base weapon critical multiplier used if forcing a critical on a non-crit hit.
+         * @param baseWeaponCriticalMult Base weapon critical multiplier used if forcing a critical without an explicit multiplier.
          * @param existingCritMultiplier Total multiplier already baked into {@code baseDamage} when {@code alreadyCritical} is true.
          * @param maxCritCap             Maximum allowed critical multiplier cap.
          * @return Effective critical multiplier for the strike.
@@ -136,11 +136,16 @@ public final class DamageModificationHelper {
             if (!alreadyCritical && !this.forceCritical) {
                 return Math.max(1.0f, existingCritMultiplier);
             }
-            double baseMult = alreadyCritical
-                    ? Math.max(1.0, existingCritMultiplier)
-                    : Math.max(1.0, baseWeaponCriticalMult);
-            double combined = Math.max(1.0, Math.min(baseMult + this.extraCritMultiplier, cap));
-            return (float) combined;
+            double combined;
+            if (alreadyCritical) {
+                double baseMult = Math.max(1.0, existingCritMultiplier);
+                combined = baseMult + this.extraCritMultiplier;
+            } else if (this.extraCritMultiplier > 0.0) {
+                combined = this.extraCritMultiplier;
+            } else {
+                combined = Math.max(1.0, baseWeaponCriticalMult);
+            }
+            return (float) Math.max(1.0, Math.min(combined, cap));
         }
 
         /**
@@ -286,8 +291,12 @@ public final class DamageModificationHelper {
             state.addFlat(addVal);
         }
 
+        boolean isCrit = params.getFirstBoolean(false, "isCrit", "crit", "critical");
+
         Double multVal = params.getFirstDouble("multiplier", "scale", "factor");
-        if (multVal != null) {
+        if (isCrit) {
+            state.triggerCritical(multVal != null ? multVal : 0.0);
+        } else if (multVal != null) {
             state.multiply(multVal);
         }
 

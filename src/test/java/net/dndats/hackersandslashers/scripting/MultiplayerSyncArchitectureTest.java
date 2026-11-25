@@ -1,18 +1,20 @@
 package net.dndats.hackersandslashers.scripting;
 
+import net.dndats.hackersandslashers.scripting.sync.HnsCombatDomainSync;
+
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.client.assets.AssetCache;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncAssets;
+import net.dndats.hnscript.client.assets.AssetCache;
+import net.dndats.hnscript.network.S2C_PacketSyncAssets;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
-import net.dndats.hackersandslashers.scripting.loaders.AssetLoader;
+import net.dndats.hnscript.assets.AssetLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.PlayerVfxLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
@@ -20,10 +22,10 @@ import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
+import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
-import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
+import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.junit.jupiter.api.AfterEach;
@@ -201,22 +203,22 @@ public class MultiplayerSyncArchitectureTest {
                 }
                 """;
 
-        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_COMBAT_ITEMS,
+        serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_COMBAT_ITEMS,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_katana", combatItemHns), Map.of()));
-        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_FIGHT_STYLES,
+        serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_FIGHT_STYLES,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_style", fightStyleHns), Map.of()));
-        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_ABILITIES,
+        serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_ABILITIES,
                 new ScriptSyncHelper.CategorySyncData(Map.of(
                         "testpack:remote_dash", abilityHns,
                         "testpack:remote_ult", ultimateHns
                 ), Map.of()));
-        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_WEAPON_VFX,
+        serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_WEAPON_VFX,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_weapon_vfx", weaponVfxHns), Map.of()));
-        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_PLAYER_VFX,
+        serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_PLAYER_VFX,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_player_vfx", playerVfxHns), Map.of()));
-        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_WORLD_VFX,
+        serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_WORLD_VFX,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_world_vfx", worldVfxHns), Map.of()));
-        serverBundle.categories.put(ScriptSyncHelper.CATEGORY_RUNES,
+        serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_RUNES,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_rune", runeHns), Map.of()));
 
         byte[] compressed = ScriptSyncHelper.compressBundle(serverBundle);

@@ -10,6 +10,7 @@ combat_item {
     }
 
     abilities = [
+        backstab,
         parry
     ]
 

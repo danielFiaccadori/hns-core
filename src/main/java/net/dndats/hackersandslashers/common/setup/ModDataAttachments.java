@@ -50,9 +50,6 @@ public class ModDataAttachments {
             "is_ultimate_active", () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build()
     );
 
-    public static final Supplier<AttachmentType<PlayerScriptData>> PLAYER_SCRIPT_DATA = ATTACHMENT_TYPES.register("player_script_data", () ->
-            AttachmentType.serializable(PlayerScriptData::new).copyOnDeath().build());
-
     public static final Supplier<AttachmentType<CustomResourcesData>> CUSTOM_RESOURCES = ATTACHMENT_TYPES.register("custom_resources", () ->
             AttachmentType.serializable(CustomResourcesData::new).build());
 

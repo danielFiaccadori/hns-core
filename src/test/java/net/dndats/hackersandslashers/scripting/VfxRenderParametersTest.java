@@ -2,14 +2,14 @@ package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExpression;
-import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.ast.ScriptExpression;
+import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
@@ -332,7 +332,7 @@ public class VfxRenderParametersTest {
 
         // Verify katana_ultimate.hns attachPlayerVfx exposes renderParameters with channels
         String katanaRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/ultimates/katana_ultimate.hns"),
+                Path.of("src/main/resources/data/hackersandslashers/ultimates/katana/katana_ultimate.hns"),
                 StandardCharsets.UTF_8
         );
         ParsedHnsScript katanaParsed = HnsExtensionParser.parseScript(katanaRaw, "katana_ultimate.hns");

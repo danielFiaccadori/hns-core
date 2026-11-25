@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.impl.extras.rework.groundslam;
 import com.mojang.math.Transformation;
 import net.dndats.hackersandslashers.mixin.accessor.BlockDisplayAccessor;
 import net.dndats.hackersandslashers.mixin.accessor.DisplayAccessor;
-import net.dndats.hackersandslashers.utils.TickScheduler;
+import net.dndats.hnscript.utils.TickScheduler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Display;

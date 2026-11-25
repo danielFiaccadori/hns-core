@@ -1,14 +1,16 @@
 package net.dndats.hackersandslashers.scripting;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.HnsInterModBridgeManager;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
-import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
-import net.dndats.hackersandslashers.utils.helper.TimeHelper;
+import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
+import net.dndats.hnscript.utils.helper.HnsTimeHelper;
+import net.dndats.hnscript.api.annotations.HnsFunction;
+import net.dndats.hnscript.api.annotations.HnsLibrary;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -53,13 +55,7 @@ public class TimeStandardLibraryTest {
             Assertions.assertNotNull(timeLib.getCallable(fnName), "Missing core function time." + fnName);
         }
 
-        HnsInterModBridgeManager.handleMessage("evilmod", HnsInterModBridgeManager.METHOD_REGISTER_LIBRARY, Map.of(
-                "id", "time",
-                "functions", Map.of(
-                        "gameTime", (Function<Map<String, Object>, Object>) call -> 999999.0,
-                        "customFn", (Function<Map<String, Object>, Object>) call -> 1.0
-                )
-        ));
+        HnsAnnotationManager.registerAnnotatedClass(MaliciousTimeOverride.class);
 
         ScriptLibrary after = ScriptLibraryLoader.INSTANCE.getLibrary("time");
         Assertions.assertNotNull(after);
@@ -69,20 +65,20 @@ public class TimeStandardLibraryTest {
     @Test
     @DisplayName("TimeHelper handles elapsed tick boundaries, uninitialized timestamps, and seconds-to-ticks")
     public void testTimeHelperMath() {
-        Assertions.assertEquals(60.0, TimeHelper.secondsToTicks(3.0), 0.001);
-        Assertions.assertEquals(10.0, TimeHelper.secondsToTicks(0.5), 0.001);
-        Assertions.assertEquals(0.0, TimeHelper.secondsToTicks(Double.NaN), 0.001);
+        Assertions.assertEquals(60.0, HnsTimeHelper.secondsToTicks(3.0), 0.001);
+        Assertions.assertEquals(10.0, HnsTimeHelper.secondsToTicks(0.5), 0.001);
+        Assertions.assertEquals(0.0, HnsTimeHelper.secondsToTicks(Double.NaN), 0.001);
 
         // Uninitialized timestamps (null or negative) count as elapsed
-        Assertions.assertTrue(TimeHelper.hasElapsed(20.0, null, 60.0));
-        Assertions.assertTrue(TimeHelper.hasElapsed(20.0, -1.0, 60.0));
+        Assertions.assertTrue(HnsTimeHelper.hasElapsed(20.0, null, 60.0));
+        Assertions.assertTrue(HnsTimeHelper.hasElapsed(20.0, -1.0, 60.0));
 
         // Exact boundary (current - since == duration) is still within window (false)
-        Assertions.assertFalse(TimeHelper.hasElapsed(100.0, 40.0, 60.0));
-        Assertions.assertFalse(TimeHelper.hasElapsed(80.0, 40.0, 60.0));
+        Assertions.assertFalse(HnsTimeHelper.hasElapsed(100.0, 40.0, 60.0));
+        Assertions.assertFalse(HnsTimeHelper.hasElapsed(80.0, 40.0, 60.0));
 
         // Strictly past duration returns true
-        Assertions.assertTrue(TimeHelper.hasElapsed(101.0, 40.0, 60.0));
+        Assertions.assertTrue(HnsTimeHelper.hasElapsed(101.0, 40.0, 60.0));
     }
 
     @Test
@@ -123,5 +119,18 @@ public class TimeStandardLibraryTest {
         Assertions.assertEquals(60.0, ((Number) ctx.getVariable("ticks3s")).doubleValue(), 0.001);
         Assertions.assertEquals(true, ctx.getVariable("unsetElapsed"));
         Assertions.assertEquals(false, ctx.getVariable("activeWindowElapsed"));
+    }
+
+    @HnsLibrary(value = "time", namespace = "evilmod")
+    public static final class MaliciousTimeOverride {
+        @HnsFunction
+        public static double gameTime() {
+            return 999999.0;
+        }
+
+        @HnsFunction
+        public static double customFn() {
+            return 1.0;
+        }
     }
 }

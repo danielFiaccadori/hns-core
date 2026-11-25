@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.loaders.PlayerVfxLoader;
 import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.VisualEffectDefinition;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 

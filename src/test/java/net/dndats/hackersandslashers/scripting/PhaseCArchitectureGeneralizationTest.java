@@ -1,20 +1,22 @@
 package net.dndats.hackersandslashers.scripting;
 
+import net.dndats.hackersandslashers.scripting.sync.HnsCombatDomainSync;
+
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
-import net.dndats.hackersandslashers.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
-import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.scripting.registry.ScriptDomainDescriptor;
-import net.dndats.hackersandslashers.scripting.registry.ScriptDomainRegistry;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.registry.ScriptDomainDescriptor;
+import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
+import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -50,12 +52,12 @@ public class PhaseCArchitectureGeneralizationTest {
     }
 
     @Test
-    @DisplayName("ScriptDomainRegistry unifies all 13 HnScript domains, loaders, capabilities, and sync order")
+    @DisplayName("ScriptDomainRegistry unifies all 12 HnScript domains, loaders, capabilities, and sync order")
     public void testScriptDomainRegistryCoverageAndOrder() {
         List<ScriptDomainDescriptor> descriptors = ScriptDomainRegistry.getAllDescriptors();
-        Assertions.assertEquals(13, descriptors.size());
-        Assertions.assertEquals("library", descriptors.get(0).canonicalRootType());
-        Assertions.assertEquals("animatable_channel", descriptors.get(1).canonicalRootType());
+        Assertions.assertEquals(12, descriptors.size());
+        Assertions.assertEquals("animatable_channel", descriptors.get(0).canonicalRootType());
+        Assertions.assertEquals("resource", descriptors.get(1).canonicalRootType());
 
         for (ScriptDomainDescriptor descriptor : descriptors) {
             Assertions.assertNotNull(descriptor.loader(), "Loader missing for " + descriptor.canonicalRootType());
@@ -123,11 +125,11 @@ public class PhaseCArchitectureGeneralizationTest {
 
         // Sync round-trip preserves MoveDefinition events
         ScriptSyncHelper.SyncBundle bundle = new ScriptSyncHelper.SyncBundle();
-        bundle.categories.put(ScriptSyncHelper.CATEGORY_MOVES,
+        bundle.categories.put(HnsCombatDomainSync.CATEGORY_MOVES,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:custom_thrust", moveHns), Map.of()));
         ScriptSyncHelper.SyncBundle decoded = ScriptSyncHelper.decompressBundle(ScriptSyncHelper.compressBundle(bundle));
         MoveDefinitionLoader.INSTANCE.moves.clear();
-        ScriptSyncHelper.applyMoves(decoded.categories.get(ScriptSyncHelper.CATEGORY_MOVES));
+        HnsCombatDomainSync.applyMoves(decoded.categories.get(HnsCombatDomainSync.CATEGORY_MOVES));
 
         MoveDefinition synced = MoveDefinitionLoader.getRegisteredMove("testpack:custom_thrust");
         Assertions.assertNotNull(synced);
@@ -152,7 +154,7 @@ public class PhaseCArchitectureGeneralizationTest {
         });
 
         Assertions.assertEquals(Set.of(
-                "library", "animatable_channel", "resource", "combat_item", "mob_modifiers",
+                "animatable_channel", "resource", "combat_item", "mob_modifiers",
                 "move", "fightstyle", "weapon_vfx", "player_vfx", "world_vfx",
                 "augment", "ability", "event_emitter"
         ), ScriptDomainRegistry.getAllDescriptors().stream()

@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.impl.tooltips;
 
-import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
+import net.dndats.hnscript.client.utils.DynamicTextureManager;
 import net.dndats.hackersandslashers.utils.helper.UiIconHelper;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

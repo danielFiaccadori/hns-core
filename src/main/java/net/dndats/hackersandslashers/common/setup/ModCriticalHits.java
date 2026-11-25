@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.common.setup;
 
-import net.dndats.api.assets.AbstractCriticalHit;
-import net.dndats.api.registry.CriticalRegistries;
+import net.dndats.hackersandslashers.assets.AbstractCriticalHit;
+import net.dndats.hackersandslashers.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
 import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic;

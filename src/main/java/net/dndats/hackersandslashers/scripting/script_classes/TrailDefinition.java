@@ -4,10 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
-import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
-import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 

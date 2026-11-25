@@ -2,16 +2,16 @@ package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.common.data.PlayerScriptData;
+import net.dndats.hnscript.data.PlayerScriptData;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser.HnsParseException;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.scripting.parser.ScriptStatementParser;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser.HnsParseException;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.parser.ScriptStatementParser;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
@@ -19,7 +19,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
-import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
+import net.dndats.hnscript.utils.helper.HnsParserHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
@@ -804,9 +804,10 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertFalse(attackAction.oneHanded.isEmpty());
         var firstStep = attackAction.oneHanded.get(0);
         Assertions.assertTrue(firstStep.events.containsKey("onAttackHit"));
-        Assertions.assertFalse(firstStep.events.containsKey("onAttackRelease"));
+        Assertions.assertFalse(firstStep.events.containsKey("onCharging"));
         Assertions.assertNotNull(firstStep.onPowerAttack);
-        Assertions.assertTrue(firstStep.onPowerAttack.events.containsKey("onAttackRelease"));
+        Assertions.assertTrue(firstStep.onPowerAttack.events.containsKey("onCharging"));
+        Assertions.assertTrue(firstStep.onPowerAttack.events.containsKey("onAttackHit"));
 
         String mixedScript = """
                 fightstyle {

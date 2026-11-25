@@ -1,8 +1,8 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
-import net.dndats.hackersandslashers.client.utils.DynamicTextureManager.DynamicIconTexture;
+import net.dndats.hnscript.client.utils.DynamicTextureManager;
+import net.dndats.hnscript.client.utils.DynamicTextureManager.DynamicIconTexture;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;

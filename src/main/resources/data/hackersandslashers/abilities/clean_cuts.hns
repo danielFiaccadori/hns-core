@@ -1,0 +1,28 @@
+# =====================================
+# Hackers & Slashers - Clean Cuts (Katana Passive Ability)
+# =====================================
+
+ability {
+    setup {
+        id = "hackersandslashers:clean_cuts"
+        type = "PASSIVE"
+
+        description {
+            abilityTitle = "&6Clean Cuts"
+            abilityDescription = "&7All power attacks deal a critical hit\n"
+        }
+
+        param var crit_multiplier = 1.25
+    }
+
+    events {
+        onAttackHit {
+            if event.isPowerAttack {
+                modifyDamage {
+                    multiplier = crit_multiplier
+                    isCrit = true
+                }
+            }
+        }
+    }
+}

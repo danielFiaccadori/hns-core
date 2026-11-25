@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.scripting;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
@@ -106,6 +107,11 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
     @Override
     public void playCameraShake(int duration, float intensity) {
         CameraEffects.triggerCameraShake(duration, intensity);
+    }
+
+    @Override
+    public void triggerHitStop(@Nullable Entity target, int ticks) {
+        HitStopManager.trigger(target, ticks);
     }
 
     @Override

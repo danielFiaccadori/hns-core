@@ -1,15 +1,15 @@
 package net.dndats.hackersandslashers.handlers;
 
-import net.dndats.api.animations.HnSPlayerActionController;
-import net.dndats.api.animations.HnSPlayerDefenseController;
-import net.dndats.api.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.animations.HnSPlayerActionController;
+import net.dndats.hackersandslashers.animations.HnSPlayerDefenseController;
+import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.SpeedLineRenderer;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
-import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
+import net.dndats.hnscript.client.utils.DynamicTextureManager;
 import net.dndats.hackersandslashers.client.utils.PlayerPreviewTracker;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.client.viewport.CrosshairClientManager;
@@ -30,6 +30,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.ScriptAttributeModifier;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.TooltipAbility;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
@@ -49,7 +50,7 @@ import net.dndats.hackersandslashers.impl.tooltips.RuneHeaderTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.StatTooltipComponent;
 import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent;
-import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -327,10 +328,11 @@ public class ClientHandler {
                 }
             }
 
-            if (override != null && override.tooltipData != null) {
+            List<TooltipAbility> resolvedTooltipAbilities = AbilityHelper.resolveItemTooltipAbilities(override);
+            if (override != null && (override.tooltipData != null || !resolvedTooltipAbilities.isEmpty())) {
                 boolean addedSpacing = false;
 
-                if (override.tooltipData.tooltipItemDescription != null) {
+                if (override.tooltipData != null && override.tooltipData.tooltipItemDescription != null) {
                     event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(Component.empty())));
                     insertionIndex++;
                     addedSpacing = true;
@@ -344,16 +346,11 @@ public class ClientHandler {
                     }
                 }
 
-                if (override.tooltipData.tooltipItemAbilities != null && !override.tooltipData.tooltipItemAbilities.isEmpty()) {
-                    if (!addedSpacing) {
-                        event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(Component.empty())));
-                        insertionIndex++;
-                    } else {
-                        event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(Component.empty())));
-                        insertionIndex++;
-                    }
+                if (!resolvedTooltipAbilities.isEmpty()) {
+                    event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(Component.empty())));
+                    insertionIndex++;
 
-                    for (TooltipAbility ability : override.tooltipData.tooltipItemAbilities) {
+                    for (TooltipAbility ability : resolvedTooltipAbilities) {
                         if (ability.icon != null && !ability.icon.isBlank()) {
                             event.getTooltipElements().add(insertionIndex, Either.right(new AbilityTooltipComponent(
                                     ability.icon,
@@ -384,7 +381,7 @@ public class ClientHandler {
                     }
                 }
 
-                if (override.tooltipData.tooltipItemLore != null) {
+                if (override.tooltipData != null && override.tooltipData.tooltipItemLore != null) {
                     event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(Component.empty())));
                     insertionIndex++;
                     for (String line : override.tooltipData.tooltipItemLore.split("\n")) {

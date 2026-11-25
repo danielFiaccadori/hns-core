@@ -10,6 +10,7 @@ combat_item {
     }
 
     abilities = [
+        smash_attack,
         parry,
         jump_attack {
             haste = 1.5
@@ -44,8 +45,8 @@ combat_item {
         hitboxStart = [0.0, 0.0, 0.0]
         hitboxEnd = [0.0, 1.7, 0.0]
         visuals {
-            trailStart = [0.0, 0.0, 0.0]
-            trailEnd = [0.0, 1.25, 0.0]
+            trailStart = [0.0, -0.5, 0.0]
+            trailEnd = [0.0, 1.0, 0.0]
             trailThickness = 0.35
         }
     }

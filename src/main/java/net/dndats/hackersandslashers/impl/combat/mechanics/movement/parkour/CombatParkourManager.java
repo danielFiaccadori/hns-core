@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour;
 
-import net.dndats.api.animations.HnSPlayerParkourController;
-import net.dndats.api.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.animations.HnSPlayerParkourController;
+import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketParkourHit;

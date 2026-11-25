@@ -1,11 +1,11 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
-import net.dndats.api.assets.SoundEffects;
+import net.dndats.hackersandslashers.assets.SoundEffects;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.data.IsDodgingData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
-import net.dndats.hackersandslashers.utils.TickScheduler;
+import net.dndats.hnscript.utils.TickScheduler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.RegistryFriendlyByteBuf;

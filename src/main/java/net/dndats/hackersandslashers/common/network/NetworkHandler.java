@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.common.network;
 
-import net.dndats.api.animations.C2S_PacketServerCancelAnimation;
-import net.dndats.api.animations.C2S_PacketServerPlayAnimation;
+import net.dndats.hackersandslashers.animations.C2S_PacketServerCancelAnimation;
+import net.dndats.hackersandslashers.animations.C2S_PacketServerPlayAnimation;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.*;
 import net.minecraft.network.FriendlyByteBuf;
@@ -49,7 +49,6 @@ public class NetworkHandler {
         addPayload(S2C_PacketSpawnDamageNumber.TYPE, S2C_PacketSpawnDamageNumber.STREAM_CODEC, S2C_PacketSpawnDamageNumber::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncHealthIndicatorInfo.TYPE, S2C_PacketSyncHealthIndicatorInfo.STREAM_CODEC, S2C_PacketSyncHealthIndicatorInfo::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncHealthIndicatorEffects.TYPE, S2C_PacketSyncHealthIndicatorEffects.STREAM_CODEC,  S2C_PacketSyncHealthIndicatorEffects::handleData, NetworkDirection.TO_CLIENT);
-        addPayload(S2C_PacketSyncCombatData.TYPE, S2C_PacketSyncCombatData.STREAM_CODEC,  S2C_PacketSyncCombatData::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSpawnShockwaveParticle.TYPE, S2C_PacketSpawnShockwaveParticle.STREAM_CODEC,  S2C_PacketSpawnShockwaveParticle::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketGrappleSync.TYPE, S2C_PacketGrappleSync.STREAM_CODEC,  S2C_PacketGrappleSync::handle, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketStyleSync.TYPE, S2C_PacketStyleSync.STREAM_CODEC, S2C_PacketStyleSync::handleData, NetworkDirection.TO_CLIENT);
@@ -59,8 +58,6 @@ public class NetworkHandler {
         addPayload(S2C_PacketSyncPlayerRunes.TYPE, S2C_PacketSyncPlayerRunes.STREAM_CODEC, S2C_PacketSyncPlayerRunes::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketTriggerAutoAttack.TYPE, S2C_PacketTriggerAutoAttack.STREAM_CODEC, S2C_PacketTriggerAutoAttack::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketApplyAttributeModifier.TYPE, S2C_PacketApplyAttributeModifier.STREAM_CODEC, S2C_PacketApplyAttributeModifier::handleData, NetworkDirection.TO_CLIENT);
-        addPayload(S2C_PacketSyncAssets.TYPE, S2C_PacketSyncAssets.STREAM_CODEC, S2C_PacketSyncAssets::handleData, NetworkDirection.TO_CLIENT);
-        addPayload(S2C_PacketSyncHnsScripts.TYPE, S2C_PacketSyncHnsScripts.STREAM_CODEC, S2C_PacketSyncHnsScripts::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketTriggerClientScriptAction.TYPE, S2C_PacketTriggerClientScriptAction.STREAM_CODEC, S2C_PacketTriggerClientScriptAction::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncCombatResource.TYPE, S2C_PacketSyncCombatResource.STREAM_CODEC, S2C_PacketSyncCombatResource::handleData, NetworkDirection.TO_CLIENT);
 

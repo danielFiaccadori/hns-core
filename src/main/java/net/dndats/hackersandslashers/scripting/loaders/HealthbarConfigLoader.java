@@ -1,5 +1,7 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;

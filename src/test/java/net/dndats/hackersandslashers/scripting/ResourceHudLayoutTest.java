@@ -7,7 +7,7 @@ import net.dndats.hackersandslashers.impl.combat.resources.ResourceHudLayoutHelp
 import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProviders;
 import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
 import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.minecraft.resources.ResourceLocation;
@@ -107,11 +107,22 @@ public class ResourceHudLayoutTest {
                 ),
                 VanillaResourceProviders.ENERGY_ID
         );
+        String barPreviewScript = """
+                resource {
+                    setup {
+                        id = "hackersandslashers:energy_bar_test"
+                        enabled = true
+                        mirrorOf = "hackersandslashers:energy"
+                    }
+                    hud {
+                        type = "BAR"
+                        color = "#FFD700"
+                        order = 1
+                    }
+                }
+                """;
         CombatResourceDefinition barPreviewDef = CombatResourceDefinition.fromParsedScript(
-                HnsExtensionInterpreter.interpretScript(
-                        Files.readString(Path.of("src/main/resources/data/hackersandslashers/resources/energy_bar_test.hns")),
-                        "energy_bar_test.hns"
-                ),
+                HnsExtensionInterpreter.interpretScript(barPreviewScript, "energy_bar_test.hns"),
                 ResourceLocation.fromNamespaceAndPath("hackersandslashers", "energy_bar_test")
         );
         CombatResourceDefinition styleDef = CombatResourceDefinition.fromParsedScript(
@@ -144,9 +155,6 @@ public class ResourceHudLayoutTest {
         // Regression guard: ensure CombatResourceDefinitionLoader expects canonical root type "resource"
         String expectedRoot = CombatResourceDefinitionLoader.INSTANCE.getExpectedRootType();
         Assertions.assertEquals("resource", expectedRoot);
-        Assertions.assertTrue(HnsExtensionInterpreter.interpretScript(
-                Files.readString(Path.of("src/main/resources/data/hackersandslashers/resources/energy_bar_test.hns")),
-                "energy_bar_test.hns"
-        ).isType(expectedRoot));
+        Assertions.assertTrue(HnsExtensionInterpreter.interpretScript(barPreviewScript, "energy_bar_test.hns").isType(expectedRoot));
     }
 }

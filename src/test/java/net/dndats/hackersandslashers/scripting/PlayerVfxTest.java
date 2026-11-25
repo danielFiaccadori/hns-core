@@ -1,15 +1,15 @@
 package net.dndats.hackersandslashers.scripting;
 
-import net.dndats.hackersandslashers.client.assets.AssetCache;
-import net.dndats.hackersandslashers.client.assets.VirtualPackResources;
+import net.dndats.hnscript.client.assets.AssetCache;
+import net.dndats.hnscript.client.assets.VirtualPackResources;
 import net.dndats.hackersandslashers.client.effects.vfx.model.BedrockGeoModel;
 import net.dndats.hackersandslashers.client.effects.vfx.model.BedrockGeoModelParser;
 import net.dndats.hackersandslashers.client.effects.vfx.model.PlayerBoneAnchor;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptStatement;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.utils.helper.HnsParserHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackType;
@@ -39,7 +39,7 @@ public class PlayerVfxTest {
     @Test
     @DisplayName("Verify BedrockGeoModelParser extracts only target VFX bone from katana_ultimate_slash.geo.json")
     public void testParseKatanaUltimateSlashGeo() throws Exception {
-        Path geoPath = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana_ultimate_slash.geo.json");
+        Path geoPath = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana/katana_ultimate_slash.geo.json");
         Assertions.assertTrue(Files.exists(geoPath), "Expected katana_ultimate_slash.geo.json to exist on disk");
 
         byte[] bytes = Files.readAllBytes(geoPath);
@@ -144,11 +144,11 @@ public class PlayerVfxTest {
     @Test
     @DisplayName("Verify katana_ultimate.hns parses cleanly with attachPlayerVfx action")
     public void testKatanaUltimateScriptParsesWithAttachPlayerVfx() throws Exception {
-        Path hnsPath = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana_ultimate.hns");
+        Path hnsPath = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana/katana_ultimate.hns");
         String content = Files.readString(hnsPath, StandardCharsets.UTF_8);
 
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(content, "katana_ultimate.hns");
-        Assertions.assertEquals("ultimate", parsed.rootType());
+        Assertions.assertEquals("ability", parsed.rootType());
 
         ScriptEventBlock onAbilityCast = parsed.eventBlocks().get("onAbilityCast");
         Assertions.assertNotNull(onAbilityCast);

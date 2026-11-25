@@ -2,8 +2,8 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
-import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
+import net.dndats.hnscript.utils.helper.HnsParserHelper;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;

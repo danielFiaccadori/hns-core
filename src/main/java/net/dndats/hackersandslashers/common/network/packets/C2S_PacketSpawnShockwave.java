@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
-import net.dndats.api.assets.SoundEffects;
+import net.dndats.hackersandslashers.assets.SoundEffects;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;

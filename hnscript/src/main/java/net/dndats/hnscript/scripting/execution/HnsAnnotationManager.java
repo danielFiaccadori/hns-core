@@ -1,0 +1,594 @@
+package net.dndats.hnscript.scripting.execution;
+
+import net.dndats.hnscript.api.HnsActionContext;
+import net.dndats.hnscript.api.HnsBootstrapManager;
+import net.dndats.hnscript.api.annotations.HnsAction;
+import net.dndats.hnscript.api.annotations.HnsContext;
+import net.dndats.hnscript.api.annotations.HnsFunction;
+import net.dndats.hnscript.api.annotations.HnsLibrary;
+import net.dndats.hnscript.api.annotations.HnsParam;
+import net.dndats.hnscript.api.annotations.HnsResource;
+import net.dndats.hnscript.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hnscript.utils.FancyLogger;
+import net.dndats.hnscript.utils.helper.HnsAnnotationDiscoveryHelper;
+import net.dndats.hnscript.utils.helper.HnsTypeCoercionHelper;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Parameter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/**
+ * Discovers and binds Java classes and methods annotated with {@link HnsLibrary}, {@link HnsFunction},
+ * {@link HnsAction}, and {@link HnsResource} into HnScript registries.
+ */
+public final class HnsAnnotationManager {
+
+    private static final Map<Class<?>, Function<HnsActionContext, ?>> CONTEXT_ADAPTERS = new ConcurrentHashMap<>();
+    private static final List<Consumer<Class<?>>> RESOURCE_CLASS_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private HnsAnnotationManager() {
+    }
+
+    /**
+     * Registers a host-specific context adapter allowing {@code @HnsAction} methods to request
+     * host context parameter types (such as {@code CombatContext}) directly without tight engine coupling.
+     */
+    public static <T> void registerContextAdapter(Class<T> type, Function<HnsActionContext, T> adapter) {
+        if (type != null && adapter != null) {
+            CONTEXT_ADAPTERS.put(type, adapter);
+        }
+    }
+
+    /**
+     * Registers a host handler invoked when {@code @HnsResource} classes are discovered or manually registered.
+     */
+    public static void registerResourceClassHandler(Consumer<Class<?>> handler) {
+        if (handler != null) {
+            RESOURCE_CLASS_HANDLERS.add(handler);
+        }
+    }
+
+    /**
+     * Scans all loaded NeoForge mods for HnScript annotations and registers libraries,
+     * script actions, and resource providers whose optional {@code requiredMod} is loaded.
+     */
+    public static void scanAndRegisterAll() {
+        HnsBootstrapManager.ensureBootstrapped();
+        HnsAnnotationDiscoveryHelper.DiscoveryResult result = HnsAnnotationDiscoveryHelper.discoverAnnotatedClasses();
+        ClassLoader classLoader = HnsAnnotationManager.class.getClassLoader();
+
+        for (String className : result.libraryClasses()) {
+            Class<?> clazz = loadClassQuietly(className, classLoader, "library");
+            if (clazz != null) {
+                String detectedModId = result.libraryModIds().get(className);
+                registerLibraryClass(ScriptLibraryLoader.INSTANCE, clazz, detectedModId);
+            }
+        }
+        for (String className : result.actionClasses()) {
+            Class<?> clazz = loadClassQuietly(className, classLoader, "action");
+            if (clazz != null) {
+                registerActionMethods(clazz);
+            }
+        }
+        for (String className : result.resourceClasses()) {
+            Class<?> clazz = loadClassQuietly(className, classLoader, "resource");
+            if (clazz != null) {
+                registerResourceClass(clazz);
+            }
+        }
+    }
+
+    /**
+     * Registers one or more explicitly provided annotated classes against the active registries.
+     */
+    public static void registerAnnotatedClass(Class<?>... classes) {
+        HnsBootstrapManager.ensureBootstrapped();
+        if (classes == null) {
+            return;
+        }
+        for (Class<?> clazz : classes) {
+            if (clazz == null) {
+                continue;
+            }
+            if (clazz.isAnnotationPresent(HnsLibrary.class)) {
+                registerLibraryClass(ScriptLibraryLoader.INSTANCE, clazz);
+            }
+            registerActionMethods(clazz);
+            if (clazz.isAnnotationPresent(HnsResource.class)) {
+                registerResourceClass(clazz);
+            }
+        }
+    }
+
+    /**
+     * Binds all static {@link HnsFunction} methods declared on an {@link HnsLibrary} class
+     * into the provided {@link ScriptLibraryLoader}.
+     */
+    public static void registerLibraryClass(ScriptLibraryLoader loader, Class<?> clazz) {
+        registerLibraryClass(loader, clazz, null);
+    }
+
+    /**
+     * Binds all static {@link HnsFunction} methods declared on an {@link HnsLibrary} class
+     * into the provided {@link ScriptLibraryLoader}, using {@code fallbackNamespace} when the
+     * annotation omits {@code namespace}.
+     */
+    public static void registerLibraryClass(
+            ScriptLibraryLoader loader,
+            Class<?> clazz,
+            @Nullable String fallbackNamespace
+    ) {
+        if (loader == null || clazz == null) {
+            return;
+        }
+        HnsLibrary libraryMeta = clazz.getAnnotation(HnsLibrary.class);
+        if (libraryMeta == null) {
+            return;
+        }
+        if (!HnsAnnotationDiscoveryHelper.isModRequirementMet(libraryMeta.requiredMod())) {
+            return;
+        }
+
+        String rawId = libraryMeta.value().trim();
+        if (rawId.isEmpty()) {
+            logRegistrationError(clazz.getName(), "@HnsLibrary value cannot be blank.");
+            return;
+        }
+        String explicitNamespace = libraryMeta.namespace().trim();
+        String defaultNamespace = !explicitNamespace.isEmpty()
+                ? explicitNamespace
+                : (fallbackNamespace != null && !fallbackNamespace.isBlank() ? fallbackNamespace.trim() : "");
+        String qualifiedId = qualifyIdentifier(defaultNamespace, rawId);
+
+        for (Method method : clazz.getDeclaredMethods()) {
+            HnsFunction fnMeta = method.getAnnotation(HnsFunction.class);
+            if (fnMeta == null) {
+                continue;
+            }
+            if (!Modifier.isStatic(method.getModifiers())) {
+                logRegistrationError(clazz.getSimpleName() + "#" + method.getName(),
+                        "@HnsFunction methods must be static.");
+                continue;
+            }
+            String fnName = fnMeta.value().trim().isEmpty() ? method.getName() : fnMeta.value().trim();
+            method.setAccessible(true);
+
+            List<String> positionalParams = extractPositionalParamNames(method);
+            Function<Map<String, Object>, Object> callback = createFunctionAdapter(qualifiedId, fnName, method);
+            if (libraryMeta.core()) {
+                loader.registerCoreFunction(rawId, fnName, positionalParams, callback);
+            } else {
+                loader.registerNativeFunction(
+                        rawId,
+                        defaultNamespace.isEmpty() ? null : defaultNamespace,
+                        fnName,
+                        positionalParams,
+                        callback
+                );
+            }
+        }
+    }
+
+    /**
+     * Binds all static {@link HnsAction} methods declared on {@code clazz} into {@link ScriptActionRegistry}.
+     */
+    public static void registerActionMethods(Class<?> clazz) {
+        if (clazz == null) {
+            return;
+        }
+        HnsAction classMeta = clazz.getAnnotation(HnsAction.class);
+        if (classMeta != null && !HnsAnnotationDiscoveryHelper.isModRequirementMet(classMeta.requiredMod())) {
+            return;
+        }
+
+        for (Method method : clazz.getDeclaredMethods()) {
+            HnsAction methodMeta = method.getAnnotation(HnsAction.class);
+            if (methodMeta == null) {
+                continue;
+            }
+            if (!Modifier.isStatic(method.getModifiers())) {
+                logRegistrationError(clazz.getSimpleName() + "#" + method.getName(),
+                        "@HnsAction methods must be static.");
+                continue;
+            }
+            if (!HnsAnnotationDiscoveryHelper.isModRequirementMet(methodMeta.requiredMod())) {
+                continue;
+            }
+
+            String rawName = methodMeta.value().trim().isEmpty() ? method.getName() : methodMeta.value().trim();
+            String namespace = !methodMeta.namespace().isBlank()
+                    ? methodMeta.namespace()
+                    : (classMeta != null ? classMeta.namespace() : "");
+            String actionName = qualifyIdentifier(namespace, rawName);
+
+            boolean supportsAudience = methodMeta.supportsAudience()
+                    || (classMeta != null && classMeta.supportsAudience());
+            boolean visualSafe = methodMeta.visualSafe()
+                    || (classMeta != null && classMeta.visualSafe());
+
+            method.setAccessible(true);
+            ScriptActionRegistry.ParamsActionCallback adapter = createActionAdapter(actionName, method);
+            ScriptActionRegistry.register(actionName, adapter, supportsAudience, visualSafe);
+            for (String alias : methodMeta.aliases()) {
+                if (alias != null && !alias.isBlank()) {
+                    String qualifiedAlias = qualifyIdentifier(namespace, alias.trim());
+                    ScriptActionRegistry.register(qualifiedAlias, adapter, supportsAudience, visualSafe);
+                }
+            }
+        }
+    }
+
+    /**
+     * Dispatches an {@link HnsResource}-annotated class to registered host resource handlers.
+     */
+    public static void registerResourceClass(Class<?> clazz) {
+        HnsBootstrapManager.ensureBootstrapped();
+        if (clazz == null) {
+            return;
+        }
+        HnsResource resourceMeta = clazz.getAnnotation(HnsResource.class);
+        if (resourceMeta == null) {
+            return;
+        }
+        if (!HnsAnnotationDiscoveryHelper.isModRequirementMet(resourceMeta.requiredMod())) {
+            return;
+        }
+        if (RESOURCE_CLASS_HANDLERS.isEmpty()) {
+            logRegistrationError(clazz.getName(), "No @HnsResource handler registered to consume provider.");
+            return;
+        }
+        for (Consumer<Class<?>> handler : RESOURCE_CLASS_HANDLERS) {
+            handler.accept(clazz);
+        }
+    }
+
+    private static List<String> extractPositionalParamNames(Method method) {
+        List<String> names = new ArrayList<>();
+        for (Parameter parameter : method.getParameters()) {
+            HnsParam paramMeta = parameter.getAnnotation(HnsParam.class);
+            if (paramMeta != null && !paramMeta.value().isBlank()) {
+                names.add(paramMeta.value().trim());
+            }
+        }
+        return List.copyOf(names);
+    }
+
+    private static Function<Map<String, Object>, Object> createFunctionAdapter(
+            String libraryId,
+            String fnName,
+            Method method
+    ) {
+        Parameter[] parameters = method.getParameters();
+        return call -> {
+            Object[] args = new Object[parameters.length];
+            ScriptExecutionContext execCtx = call.get("__context") instanceof ScriptExecutionContext ctx ? ctx : null;
+            @SuppressWarnings("unchecked")
+            Set<String> explicitKeys = call.get("__explicitKeys") instanceof Set<?> set ? (Set<String>) set : null;
+
+            for (int i = 0; i < parameters.length; i++) {
+                args[i] = resolveFunctionParameter(parameters[i], call, execCtx, explicitKeys);
+            }
+
+            try {
+                Object result = method.invoke(null, args);
+                return method.getReturnType() == void.class ? null : result;
+            } catch (Exception e) {
+                Throwable cause = e.getCause() != null ? e.getCause() : e;
+                FancyLogger.recordDatapackError(
+                        "NATIVE_LIBRARY_ERROR",
+                        libraryId + "." + fnName,
+                        "Annotated @HnsFunction threw an exception: " + cause.getMessage(),
+                        "Check parameter annotations and argument types for " + libraryId + "." + fnName + "."
+                );
+                return null;
+            }
+        };
+    }
+
+    private static ScriptActionRegistry.ParamsActionCallback createActionAdapter(String actionName, Method method) {
+        Parameter[] parameters = method.getParameters();
+        return (context, params) -> {
+            ActionParams safeParams = params != null ? params : ActionParams.EMPTY;
+            Object[] args = new Object[parameters.length];
+            for (int i = 0; i < parameters.length; i++) {
+                args[i] = resolveActionParameter(parameters[i], context, safeParams);
+            }
+
+            try {
+                method.invoke(null, args);
+            } catch (Exception e) {
+                Throwable cause = e.getCause() != null ? e.getCause() : e;
+                FancyLogger.recordDatapackError(
+                        "NATIVE_ACTION_ERROR",
+                        actionName,
+                        "Annotated @HnsAction threw an exception: " + cause.getMessage(),
+                        "Check parameter annotations and execution context for action '" + actionName + "'."
+                );
+            }
+        };
+    }
+
+    @Nullable
+    private static Object resolveFunctionParameter(
+            Parameter parameter,
+            Map<String, Object> call,
+            @Nullable ScriptExecutionContext execCtx,
+            @Nullable Set<String> explicitKeys
+    ) {
+        Class<?> targetType = parameter.getType();
+
+        if (targetType == Map.class && !parameter.isAnnotationPresent(HnsParam.class)
+                && !parameter.isAnnotationPresent(HnsContext.class)) {
+            return call;
+        }
+        if (targetType == ScriptExecutionContext.class) {
+            return execCtx;
+        }
+
+        HnsContext ctxMeta = parameter.getAnnotation(HnsContext.class);
+        if (ctxMeta != null) {
+            Object rawCtx = resolveFromFunctionContext(ctxMeta.value(), call, execCtx);
+            return coerceWithEntityLookup(rawCtx, targetType, null, call, execCtx, null);
+        }
+
+        HnsParam paramMeta = parameter.getAnnotation(HnsParam.class);
+        if (paramMeta != null) {
+            ExplicitArg lookup = findFunctionArg(call, explicitKeys, paramMeta);
+            Object raw = lookup.present()
+                    ? lookup.value()
+                    : resolveContextFallback(paramMeta.contextFallback(), call, execCtx, null);
+            return coerceWithEntityLookup(raw, targetType, paramMeta, call, execCtx, null);
+        }
+
+        return HnsTypeCoercionHelper.resolveDefault(null, targetType);
+    }
+
+    @Nullable
+    private static Object resolveActionParameter(
+            Parameter parameter,
+            @Nullable HnsActionContext context,
+            ActionParams params
+    ) {
+        Class<?> targetType = parameter.getType();
+
+        if (targetType == HnsActionContext.class) {
+            return context;
+        }
+        Function<HnsActionContext, ?> adapter = CONTEXT_ADAPTERS.get(targetType);
+        if (adapter != null) {
+            return context != null ? adapter.apply(context) : null;
+        }
+        if (targetType.isInstance(context)) {
+            return context;
+        }
+        if (targetType == ActionParams.class) {
+            return params;
+        }
+        if (targetType == Map.class && !parameter.isAnnotationPresent(HnsParam.class)
+                && !parameter.isAnnotationPresent(HnsContext.class)) {
+            return params.asMap();
+        }
+
+        HnsContext ctxMeta = parameter.getAnnotation(HnsContext.class);
+        if (ctxMeta != null) {
+            Object rawCtx = resolveFromActionContext(ctxMeta.value(), context);
+            return coerceWithEntityLookup(rawCtx, targetType, null, null, null, context);
+        }
+
+        HnsParam paramMeta = parameter.getAnnotation(HnsParam.class);
+        if (paramMeta != null) {
+            ExplicitArg lookup = findActionArg(params.asMap(), paramMeta);
+            Object raw = lookup.present()
+                    ? lookup.value()
+                    : resolveContextFallback(paramMeta.contextFallback(), null, null, context);
+            return coerceWithEntityLookup(raw, targetType, paramMeta, null, null, context);
+        }
+
+        return HnsTypeCoercionHelper.resolveDefault(null, targetType);
+    }
+
+    private record ExplicitArg(boolean present, @Nullable Object value) {
+    }
+
+    private static ExplicitArg findFunctionArg(
+            Map<String, Object> call,
+            @Nullable Set<String> explicitKeys,
+            HnsParam param
+    ) {
+        String primary = param.value();
+        if (isFunctionKeyPresent(call, explicitKeys, primary)) {
+            return new ExplicitArg(true, call.get(primary));
+        }
+        for (String alias : param.aliases()) {
+            if (isFunctionKeyPresent(call, explicitKeys, alias)) {
+                return new ExplicitArg(true, call.get(alias));
+            }
+        }
+        return new ExplicitArg(false, null);
+    }
+
+    private static boolean isFunctionKeyPresent(
+            Map<String, Object> call,
+            @Nullable Set<String> explicitKeys,
+            @Nullable String key
+    ) {
+        if (key == null || key.isBlank()) {
+            return false;
+        }
+        return explicitKeys != null ? explicitKeys.contains(key) : call.containsKey(key);
+    }
+
+    private static ExplicitArg findActionArg(Map<String, Object> map, HnsParam param) {
+        if (map.containsKey(param.value())) {
+            return new ExplicitArg(true, map.get(param.value()));
+        }
+        for (String alias : param.aliases()) {
+            if (map.containsKey(alias)) {
+                return new ExplicitArg(true, map.get(alias));
+            }
+        }
+        return new ExplicitArg(false, null);
+    }
+
+    @Nullable
+    private static Object resolveContextFallback(
+            @Nullable String slot,
+            @Nullable Map<String, Object> call,
+            @Nullable ScriptExecutionContext execCtx,
+            @Nullable HnsActionContext actionCtx
+    ) {
+        if (slot == null || slot.isBlank()) {
+            return null;
+        }
+        if (actionCtx != null) {
+            return resolveFromActionContext(slot, actionCtx);
+        }
+        return call != null ? resolveFromFunctionContext(slot, call, execCtx) : null;
+    }
+
+    @Nullable
+    private static Object resolveFromFunctionContext(
+            String rawSlot,
+            Map<String, Object> call,
+            @Nullable ScriptExecutionContext execCtx
+    ) {
+        String slot = rawSlot != null ? rawSlot.trim() : "subject";
+        if (slot.isEmpty()) {
+            slot = "subject";
+        }
+        if (execCtx != null) {
+            return switch (slot) {
+                case "actor", "player" -> execCtx.player();
+                case "target" -> execCtx.target();
+                case "subject", "self" -> execCtx.subject() != null ? execCtx.subject() : execCtx.player();
+                case "level" -> resolveLevel(execCtx.level(), execCtx.player(), execCtx.subject(), execCtx.target());
+                case "weapon" -> execCtx.weapon();
+                case "event", "parameters" -> execCtx.eventParameters();
+                default -> execCtx.eventParameters().get(slot);
+            };
+        }
+        return switch (slot) {
+            case "actor", "player" -> call.get("actor");
+            case "target" -> call.get("target");
+            case "subject", "self" -> call.get("subject") != null ? call.get("subject") : call.get("actor");
+            case "level" -> call.get("level");
+            case "event", "parameters" -> call.get("event");
+            default -> {
+                Object eventObj = call.get("event");
+                yield eventObj instanceof Map<?, ?> map ? map.get(slot) : call.get(slot);
+            }
+        };
+    }
+
+    @Nullable
+    private static Object resolveFromActionContext(String rawSlot, @Nullable HnsActionContext ctx) {
+        if (ctx == null) {
+            return null;
+        }
+        String slot = rawSlot != null ? rawSlot.trim() : "subject";
+        if (slot.isEmpty()) {
+            slot = "subject";
+        }
+        return switch (slot) {
+            case "actor", "player" -> ctx.player();
+            case "target" -> ctx.target();
+            case "subject", "self" -> ctx.activeEntity();
+            case "level" -> ctx.level();
+            case "weapon" -> ctx.weapon();
+            case "event", "parameters" -> ctx.parameters();
+            default -> ctx.getParameter(slot);
+        };
+    }
+
+    @Nullable
+    private static Object coerceWithEntityLookup(
+            @Nullable Object raw,
+            Class<?> targetType,
+            @Nullable HnsParam param,
+            @Nullable Map<String, Object> call,
+            @Nullable ScriptExecutionContext execCtx,
+            @Nullable HnsActionContext actionCtx
+    ) {
+        if (raw instanceof String name && Entity.class.isAssignableFrom(targetType)) {
+            Entity resolved = resolveNamedEntity(name, call, execCtx, actionCtx);
+            return targetType.isInstance(resolved) ? resolved : null;
+        }
+        return HnsTypeCoercionHelper.coerce(raw, targetType, param);
+    }
+
+    @Nullable
+    private static Entity resolveNamedEntity(
+            String name,
+            @Nullable Map<String, Object> call,
+            @Nullable ScriptExecutionContext execCtx,
+            @Nullable HnsActionContext actionCtx
+    ) {
+        String key = name.trim();
+        if (key.isEmpty()) {
+            return null;
+        }
+        if (key.startsWith("event.")) {
+            key = key.substring("event.".length()).trim();
+        }
+        Object resolved = actionCtx != null
+                ? resolveFromActionContext(key, actionCtx)
+                : (call != null ? resolveFromFunctionContext(key, call, execCtx) : null);
+        return resolved instanceof Entity entity ? entity : null;
+    }
+
+    @Nullable
+    private static Level resolveLevel(@Nullable Level direct, Entity... candidates) {
+        if (direct != null) {
+            return direct;
+        }
+        for (Entity candidate : candidates) {
+            if (candidate != null && candidate.level() != null) {
+                return candidate.level();
+            }
+        }
+        return null;
+    }
+
+    private static String qualifyIdentifier(@Nullable String namespace, String rawId) {
+        if (rawId.contains(":") || namespace == null || namespace.isBlank()) {
+            return rawId;
+        }
+        return namespace.trim() + ":" + rawId;
+    }
+
+    @Nullable
+    private static Class<?> loadClassQuietly(String className, ClassLoader loader, String category) {
+        try {
+            return Class.forName(className, false, loader);
+        } catch (ClassNotFoundException | LinkageError e) {
+            FancyLogger.recordDatapackError(
+                    "ANNOTATION_LOAD_ERROR",
+                    className,
+                    "Skipped HnScript " + category + " class '" + className + "': " + e.getMessage(),
+                    "Ensure optional mod dependencies match @HnsLibrary/@HnsAction/@HnsResource requiredMod settings."
+            );
+            return null;
+        }
+    }
+
+    private static void logRegistrationError(String source, String message) {
+        FancyLogger.recordDatapackError(
+                "ANNOTATION_REGISTRATION_ERROR",
+                source,
+                message,
+                "Verify @HnsLibrary, @HnsFunction, @HnsAction, and @HnsResource signatures."
+        );
+    }
+}

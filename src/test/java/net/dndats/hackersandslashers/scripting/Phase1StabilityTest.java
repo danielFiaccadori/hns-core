@@ -1,31 +1,33 @@
 package net.dndats.hackersandslashers.scripting;
 
+import net.dndats.hackersandslashers.scripting.sync.HnsCombatDomainSync;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
-import net.dndats.hackersandslashers.scripting.events.EventPhase;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
-import net.dndats.hackersandslashers.utils.TickScheduler;
+import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
+import net.dndats.hnscript.utils.TickScheduler;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackLocationInfo;
@@ -320,11 +322,11 @@ public class Phase1StabilityTest {
                 }
                 """;
 
-        bundle.categories.put(ScriptSyncHelper.CATEGORY_WEAPON_VFX,
+        bundle.categories.put(HnsCombatDomainSync.CATEGORY_WEAPON_VFX,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_vfx", vfxHns), Map.of()));
-        bundle.categories.put(ScriptSyncHelper.CATEGORY_MOVES,
+        bundle.categories.put(HnsCombatDomainSync.CATEGORY_MOVES,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:mobs/remote_move", moveHns), Map.of()));
-        bundle.categories.put(ScriptSyncHelper.CATEGORY_MOB_MODIFIERS,
+        bundle.categories.put(HnsCombatDomainSync.CATEGORY_MOB_MODIFIERS,
                 new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_mob", mobHns), Map.of()));
 
         ScriptSyncHelper.SyncBundle decoded = ScriptSyncHelper.decompressBundle(ScriptSyncHelper.compressBundle(bundle));

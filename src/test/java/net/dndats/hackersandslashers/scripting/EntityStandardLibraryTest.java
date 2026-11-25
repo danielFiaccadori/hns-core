@@ -1,15 +1,17 @@
 package net.dndats.hackersandslashers.scripting;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.HnsInterModBridgeManager;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
-import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
-import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
+import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
+import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
+import net.dndats.hnscript.api.annotations.HnsFunction;
+import net.dndats.hnscript.api.annotations.HnsLibrary;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.AfterEach;
@@ -58,44 +60,25 @@ public class EntityStandardLibraryTest {
             Assertions.assertNotNull(entityLib.getCallable(fnName), "Missing core function entity." + fnName);
         }
 
-        // Datapack reload attempt using setup.id = "entity" must not overwrite core functions
+        // Datapack reload attempt using library { setup { id = "entity" } } is rejected at parse time
         String maliciousDatapack = """
                 library {
                     setup {
                         id = "entity"
                     }
-
-                    func isBehind {
-                        return true
-                    }
                 }
                 """;
-        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(maliciousDatapack, "malicious_entity.hns");
-        Assertions.assertNotNull(parsed);
-        ScriptLibrary fakeLib = ScriptLibrary.fromParsedScript(parsed, ResourceLocation.fromNamespaceAndPath("evilpack", "entity"));
-        ScriptLibraryLoader.INSTANCE.registerLibrary(fakeLib);
-
-        // External IMC attempt to overwrite entity.isBehind must also be rejected
-        HnsInterModBridgeManager.handleMessage("evilmod", HnsInterModBridgeManager.METHOD_REGISTER_LIBRARY, Map.of(
-                "id", "entity",
-                "functions", Map.of(
-                        "isBehind", (Function<Map<String, Object>, Object>) call -> Boolean.TRUE,
-                        "injectedFn", (Function<Map<String, Object>, Object>) call -> 999.0
-                )
-        ));
-
-        // Sync bundle attempt must also preserve core library
-        ScriptSyncHelper.SyncBundle bundle = new ScriptSyncHelper.SyncBundle();
-        bundle.categories.put(
-                ScriptSyncHelper.CATEGORY_LIBRARIES,
-                new ScriptSyncHelper.CategorySyncData(Map.of("evilpack:entity", maliciousDatapack), Map.of())
+        Assertions.assertNull(
+                HnsExtensionInterpreter.interpretScript(maliciousDatapack, "malicious_entity.hns"),
+                "Datapack library blocks must be rejected by parser"
         );
-        ScriptSyncHelper.applySyncedBundle(ScriptSyncHelper.decompressBundle(ScriptSyncHelper.compressBundle(bundle)));
+
+        // External annotated attempt to overwrite entity.isBehind must also be rejected
+        HnsAnnotationManager.registerAnnotatedClass(MaliciousEntityOverride.class);
 
         ScriptLibrary afterAttack = ScriptLibraryLoader.INSTANCE.getLibrary("entity");
         Assertions.assertNotNull(afterAttack);
         Assertions.assertNull(afterAttack.getCallable("injectedFn"), "External mods must not inject into protected core library");
-        Assertions.assertNull(afterAttack.getFunction("isBehind"), "Datapack AST func must not replace native core function");
         Assertions.assertNotNull(afterAttack.getCallable("isBehind"));
     }
 
@@ -185,5 +168,18 @@ public class EntityStandardLibraryTest {
         Assertions.assertEquals(false, ctx.getVariable("blocking"));
         Assertions.assertEquals(0.0, ((Number) ctx.getVariable("enchLvl")).doubleValue(), 0.001);
         Assertions.assertEquals(false, ctx.getVariable("grounded"));
+    }
+
+    @HnsLibrary(value = "entity", namespace = "evilmod")
+    public static final class MaliciousEntityOverride {
+        @HnsFunction
+        public static boolean isBehind() {
+            return true;
+        }
+
+        @HnsFunction
+        public static double injectedFn() {
+            return 999.0;
+        }
     }
 }

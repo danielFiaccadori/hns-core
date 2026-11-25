@@ -1,9 +1,11 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;

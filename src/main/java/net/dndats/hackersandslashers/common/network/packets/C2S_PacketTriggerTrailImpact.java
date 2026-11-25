@@ -7,7 +7,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
+import net.dndats.hnscript.utils.helper.HnsParserHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;

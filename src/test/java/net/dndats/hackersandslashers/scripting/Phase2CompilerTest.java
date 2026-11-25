@@ -3,12 +3,12 @@ package net.dndats.hackersandslashers.scripting;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.scripting.parser.ScriptStatementParser;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.parser.ScriptStatementParser;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -52,23 +52,25 @@ public class Phase2CompilerTest {
         Assertions.assertEquals(10, eventEx.getLine(), "Error inside onAttackHit must report line 10 of the file, not relative line 3");
         Assertions.assertTrue(eventEx.getColumn() > 1, "Column must track position on the failing line");
 
-        String libErrorScript = """
-                library {
+        String abilityErrorScript = """
+                ability {
                     setup {
-                        id = "lineLib"
-                    }
-                    action compute {
+                        id = "testpack:line_ability"
                         param var x = 1
-                        local var y = missing_ident + 1
+                    }
+                    events {
+                        onAbilityCast {
+                            local var y = missing_ident + 1
+                        }
                     }
                 }
                 """;
 
-        HnsExtensionParser.HnsParseException libEx = Assertions.assertThrows(
+        HnsExtensionParser.HnsParseException abilityEx = Assertions.assertThrows(
                 HnsExtensionParser.HnsParseException.class,
-                () -> HnsExtensionParser.parseScript(libErrorScript, "global_line_lib.hns")
+                () -> HnsExtensionParser.parseScript(abilityErrorScript, "global_line_ability.hns")
         );
-        Assertions.assertEquals(7, libEx.getLine(), "Error inside library action must report line 7 of the file");
+        Assertions.assertEquals(8, abilityEx.getLine(), "Error inside ability event block must report line 8 of the file");
     }
 
     @Test

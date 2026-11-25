@@ -5,7 +5,7 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.resources.ResourceTickManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
-import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hnscript.utils.FancyLogger;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;

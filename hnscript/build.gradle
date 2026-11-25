@@ -1,0 +1,102 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev'
+}
+
+version = project.hnscript_version
+group = project.hnscript_group_id
+
+repositories {
+    mavenCentral()
+}
+
+base {
+    archivesName = project.hnscript_mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    mods {
+        "${hnscript_mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    testCompileClasspath.extendsFrom compileClasspath
+    testRuntimeClasspath.extendsFrom runtimeClasspath
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed", "standardOut", "standardError"
+    }
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            hnscript_mod_id        : hnscript_mod_id,
+            hnscript_mod_name      : hnscript_mod_name,
+            hnscript_mod_license   : hnscript_mod_license,
+            hnscript_version       : hnscript_version,
+            mod_authors            : mod_authors,
+            hnscript_description   : hnscript_description
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+java {
+    withSourcesJar()
+}
+
+publishing {
+    publications {
+        register("MavenPublication", MavenPublication) {
+            groupId = project.hnscript_group_id
+            artifactId = project.hnscript_mod_id
+            version = project.hnscript_version
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            name = "cloudsmith"
+            url = uri("https://maven.cloudsmith.io/dndats-dev/dndats-libraries/")
+            credentials {
+                username = project.findProperty("cloudsmith.user") ?: System.getenv("CLOUDSMITH_USER")
+                password = project.findProperty("cloudsmith.token") ?: System.getenv("CLOUDSMITH_TOKEN")
+            }
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

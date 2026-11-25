@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
-import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 

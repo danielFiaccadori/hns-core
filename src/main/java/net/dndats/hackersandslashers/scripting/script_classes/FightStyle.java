@@ -2,10 +2,10 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
-import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ import java.util.List;
  * Data model representing a combat fight style loaded from datapacks.
  * Overrides player stances and combo movesets when specific trigger items or tags are wielded.
  */
-public class FightStyle extends ScriptableObject {
+public class FightStyle extends CombatScriptableObject {
 
     public List<String> triggerItems = new ArrayList<>();
     public int priority = 0;
@@ -88,7 +88,7 @@ public class FightStyle extends ScriptableObject {
         item.weaponStyle = this.weaponStyle != null ? this.weaponStyle : "SWORD";
         item.handedness = this.handedness != null ? this.handedness : WeaponHandedness.ONE_HANDED;
         item.ultimateId = this.ultimateId;
-        item.events.putAll(this.events);
+        item.getEvents().putAll(this.events);
         item.copyComponentsFrom(this);
         return item;
     }

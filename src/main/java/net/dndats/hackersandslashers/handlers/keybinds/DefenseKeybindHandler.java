@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.handlers.keybinds;
 
-import net.dndats.api.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.utils.SpamTracker;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;

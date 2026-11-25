@@ -1,7 +1,5 @@
 package net.dndats.hackersandslashers.client.network;
 
-import net.dndats.hackersandslashers.client.assets.AssetCache;
-import net.dndats.hackersandslashers.client.assets.VirtualSoundReloader;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.common.data.CustomResourcesData;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
@@ -10,7 +8,6 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
-import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.dndats.hackersandslashers.common.network.packets.*;
 import net.minecraft.client.Minecraft;
@@ -31,20 +28,13 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 
-import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.google.gson.reflect.TypeToken;
-import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
-import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
@@ -54,7 +44,6 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManage
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthPvp;
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
-import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.RemoteAttackManager;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
 import net.dndats.hackersandslashers.client.effects.afterimage.AfterimageManager;
@@ -63,16 +52,10 @@ import net.dndats.hackersandslashers.client.viewport.DamageIndicatorRenderer;
 import net.dndats.hackersandslashers.client.viewport.HealthIndicatorRenderer;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.client.utils.ShockwaveDistortionHelper;
-import net.dndats.api.animations.PlayerAnimator;
-import net.dndats.api.assets.VisualEffects;
+import net.dndats.hackersandslashers.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.assets.VisualEffects;
 import net.dndats.hackersandslashers.assets.particles.critical.type.instance.CritGeneric;
 import net.dndats.hackersandslashers.assets.particles.critical.type.providers.CritGenericProvider;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
-import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager;
 import net.minecraft.world.item.ItemStack;
@@ -136,10 +119,6 @@ public class ClientPayloadHandler {
                 durationMs = 250L;
             } else if (message.isCritical()) {
                 finalColor = ClientConfig.DAMAGE_FLASH_CRITICAL_HIT.get();
-
-                // Reuses the packet to start the hit-stop feature
-                HitStopManager.trigger(targetEntity, 4);
-                
             } else if (message.damageTag().contains("fire")) {
                 finalColor = ClientConfig.DAMAGE_FLASH_FIRE.get();
             } else if (message.damageTag().contains("magic")) {
@@ -293,109 +272,6 @@ public class ClientPayloadHandler {
         }
     }
 
-    public static void handle(S2C_PacketSyncCombatData message) {
-        try {
-            Gson gson = new Gson();
-
-            Type weaponMapType = new TypeToken<Map<String, CombatItem>>(){}.getType();
-            Map<String, CombatItem> rawWeapons = gson.fromJson(message.weaponsJson(), weaponMapType);
-
-            boolean isSingleplayer = Minecraft.getInstance().isSingleplayer();
-
-            if (!isSingleplayer) {
-                CombatItemLoader.INSTANCE.overrides.clear();
-            }
-            if (rawWeapons != null) {
-                rawWeapons.forEach((k, v) -> {
-                    ResourceLocation id = ResourceLocation.parse(k);
-                    v.rebuildComponents();
-                    CombatItem existing = CombatItemLoader.INSTANCE.overrides.get(id);
-                    if (existing != null && existing.hasEventBlocks()) {
-                        CombatItemLoader.INSTANCE.overrides.put(id, existing.mergeWith(v));
-                    } else {
-                        CombatItemLoader.INSTANCE.overrides.put(id, v);
-                    }
-                });
-            }
-
-            Type moveMapType = new TypeToken<Map<String, MoveDefinition>>(){}.getType();
-            Map<String, MoveDefinition> rawMoves = gson.fromJson(message.movesJson(), moveMapType);
-
-            MoveDefinitionLoader.INSTANCE.moves.clear();
-            if (rawMoves != null) {
-                rawMoves.forEach((k, v) -> MoveDefinitionLoader.INSTANCE.moves.put(ResourceLocation.parse(k), v));
-            }
-
-            int syncedTrailsCount = 0;
-            if (message.trailsJson() != null && !message.trailsJson().isBlank()) {
-                TrailSystem.CLIENT_TRAILS.clear();
-                JsonObject trailsObj = JsonParser.parseString(message.trailsJson()).getAsJsonObject();
-                for (Map.Entry<String, JsonElement> entry : trailsObj.entrySet()) {
-                    try {
-                        ResourceLocation id = ResourceLocation.parse(entry.getKey());
-                        TrailDefinition def = TrailDefinition.fromJson(entry.getValue().getAsJsonObject());
-                        TrailSystem.CLIENT_TRAILS.put(id, def);
-                        syncedTrailsCount++;
-                    } catch (Exception e) {
-                        HackersAndSlashers.LOGGER.error("Failed to parse synced trail {}: {}", entry.getKey(), e.getMessage());
-                    }
-                }
-            }
-
-            int syncedRunesCount = 0;
-            if (message.runesJson() != null && !message.runesJson().isBlank()) {
-                if (!isSingleplayer) {
-                    RuneDefinitionLoader.INSTANCE.runes.clear();
-                }
-                JsonObject runesObj = JsonParser.parseString(message.runesJson()).getAsJsonObject();
-                for (Map.Entry<String, JsonElement> entry : runesObj.entrySet()) {
-                    try {
-                        ResourceLocation id = ResourceLocation.parse(entry.getKey());
-                        RuneDefinition def = RuneDefinition.fromJson(id, entry.getValue().getAsJsonObject());
-                        RuneDefinition existing = RuneDefinitionLoader.INSTANCE.runes.get(id);
-                        if (existing != null && existing.hasEventBlocks()) {
-                            // Preserve compiled eventBlocks and script AST on shared JVM in singleplayer/LAN host
-                            existing.setName(def.name());
-                            existing.setColorModifier(def.colorModifier());
-                            existing.setItemTexture(def.itemTexture());
-                            existing.setRuneTooltipNameDecorator(def.runeTooltipNameDecorator());
-                            existing.setAugmentType(def.augmentType());
-                            existing.tooltipData = def.tooltipData;
-                            existing.attributes = def.attributes;
-                            AbilitiesComponent syncedAbilities = def.getComponent(AbilitiesComponent.class);
-                            if (syncedAbilities != null) {
-                                existing.addComponent(syncedAbilities);
-                            } else {
-                                existing.removeComponent(AbilitiesComponent.class);
-                            }
-                            if (def.events() != null && !def.events().isEmpty()) {
-                                existing.events().putAll(def.events());
-                            }
-                        } else {
-                            RuneDefinitionLoader.INSTANCE.runes.put(id, def);
-                        }
-                        syncedRunesCount++;
-                    } catch (Exception e) {
-                        HackersAndSlashers.LOGGER.error("Failed to parse synced rune {}: {}", entry.getKey(), e.getMessage());
-                    }
-                }
-            }
-
-            HackersAndSlashers.LOGGER.info("Successfully Synced Combat Data! Weapons: {} | Moves: {} | Trails: {} | Runes: {}",
-                    rawWeapons != null ? rawWeapons.size() : 0,
-                    rawMoves != null ? rawMoves.size() : 0,
-                    syncedTrailsCount,
-                    syncedRunesCount);
-
-            if (Minecraft.getInstance().player != null) {
-                RuneManager.refreshPlayerRuneAttributes(Minecraft.getInstance().player);
-            }
-
-        } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Failed to Sync Combat Data!", e);
-        }
-    }
-
     public static void handle(S2C_PacketSyncHealthIndicatorEffects message) {
         HealthIndicatorRenderer.updateSyncedEffects(message.entityId(), message.effects());
     }
@@ -516,60 +392,6 @@ public class ClientPayloadHandler {
             RuneManager.refreshPlayerRuneAttributes(player);
             if (true) {
             }
-        }
-    }
-
-    private static final Map<ResourceLocation, byte[]> STAGED_SOUNDS = new HashMap<>();
-    private static final Map<ResourceLocation, byte[]> STAGED_TEXTURES = new HashMap<>();
-    private static final Map<ResourceLocation, byte[]> STAGED_MODELS = new HashMap<>();
-
-    public static void handle(S2C_PacketSyncAssets message) {
-        if (message == null) {
-            return;
-        }
-        if (message.batchIndex() <= 0) {
-            STAGED_SOUNDS.clear();
-            STAGED_TEXTURES.clear();
-            STAGED_MODELS.clear();
-        }
-        if (message.sounds() != null) {
-            STAGED_SOUNDS.putAll(message.sounds());
-        }
-        if (message.textures() != null) {
-            STAGED_TEXTURES.putAll(message.textures());
-        }
-        if (message.models() != null) {
-            STAGED_MODELS.putAll(message.models());
-        }
-        if (message.batchIndex() >= Math.max(0, message.totalBatches() - 1)) {
-            int totalSounds = STAGED_SOUNDS.size();
-            int totalTextures = STAGED_TEXTURES.size();
-            int totalModels = STAGED_MODELS.size();
-            AssetCache.INSTANCE.populate(STAGED_SOUNDS, STAGED_TEXTURES, STAGED_MODELS);
-            PlayerVfxManager.clearCaches();
-            VirtualSoundReloader.refreshSounds();
-            STAGED_SOUNDS.clear();
-            STAGED_TEXTURES.clear();
-            STAGED_MODELS.clear();
-            HackersAndSlashers.LOGGER.info("Synchronized {} dynamic sounds, {} dynamic textures, and {} dynamic models to AssetCache (batches: {})",
-                    totalSounds, totalTextures, totalModels, message.totalBatches());
-        }
-    }
-
-    public static void handle(S2C_PacketSyncHnsScripts message) {
-        if (message == null || Minecraft.getInstance().isSingleplayer()) {
-            return;
-        }
-        try {
-            ScriptSyncHelper.SyncBundle bundle = ScriptSyncHelper.decompressBundle(message.compressedBundle());
-            ScriptSyncHelper.applySyncedBundle(bundle);
-            if (Minecraft.getInstance().player != null) {
-                RuneManager.refreshPlayerRuneAttributes(Minecraft.getInstance().player);
-            }
-            HackersAndSlashers.LOGGER.info("Synchronized HnS script bundles from server ({} categories)",
-                    bundle.categories != null ? bundle.categories.size() : 0);
-        } catch (Exception e) {
-            HackersAndSlashers.LOGGER.error("Failed to apply synchronized HnS scripts", e);
         }
     }
 

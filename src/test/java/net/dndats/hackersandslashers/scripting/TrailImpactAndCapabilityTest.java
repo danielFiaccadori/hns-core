@@ -5,15 +5,15 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.client.effects.vfx.BedrockVfxRenderHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
-import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
-import net.dndats.hackersandslashers.scripting.events.EventPhase;
-import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.events.CombatEventTrigger;
+import net.dndats.hnscript.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
@@ -21,10 +21,10 @@ import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
 import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
+import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
-import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
+import net.dndats.hnscript.utils.helper.CombatEventParser;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,6 @@ public class TrailImpactAndCapabilityTest {
     @Test
     @DisplayName("ScriptableObject subclasses expose accurate ScriptEventCapability badges")
     public void testCapabilityBadges() {
-        Assertions.assertEquals(ScriptEventCapability.NONE, new ScriptLibrary().getEventCapability());
         Assertions.assertEquals(ScriptEventCapability.NONE, new MobModifiersOverride().getEventCapability());
 
         TrailDefinition trail = new TrailDefinition(List.of(), List.of(), List.of(), List.of());
@@ -53,20 +52,15 @@ public class TrailImpactAndCapabilityTest {
     }
 
     @Test
-    @DisplayName("Parser rejects events inside NONE-capability objects (library, mob_modifiers, vfx_channel)")
+    @DisplayName("Parser rejects events inside NONE-capability objects (mob_modifiers, vfx_channel) and rejects library scripts")
     public void testRejectsEventsInNoneCapabilityRoots() {
-        String libWithEvents = """
+        String datapackLib = """
                 library {
                     setup { id = "badLib" }
-                    events {
-                        onImpact {
-                            playSound { sound = "minecraft:entity.experience_orb.pickup" }
-                        }
-                    }
                 }
                 """;
         Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
-                () -> HnsExtensionParser.parseScript(libWithEvents, "bad_lib.hns"));
+                () -> HnsExtensionParser.parseScript(datapackLib, "bad_lib.hns"));
 
         String mobModWithEvents = """
                 mob_modifiers {

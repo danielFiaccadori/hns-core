@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.common.network.packets;
 
-import net.dndats.api.assets.SoundEffects;
+import net.dndats.hackersandslashers.assets.SoundEffects;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;

@@ -1,8 +1,10 @@
 package net.dndats.hackersandslashers.scripting.components;
 
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 /**
  * Component encapsulating mob AI perception overrides (sight, hearing, FOV, search behavior).

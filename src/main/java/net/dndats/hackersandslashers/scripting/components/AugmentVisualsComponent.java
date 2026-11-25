@@ -1,9 +1,11 @@
 package net.dndats.hackersandslashers.scripting.components;
 
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 /**
  * Component holding optional visual presentation overrides for an augment ({@link RuneDefinition}).

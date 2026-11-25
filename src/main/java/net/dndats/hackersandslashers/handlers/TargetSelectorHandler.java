@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.handlers;
 
-import net.dndats.api.events.PlayerBashEvent;
+import net.dndats.hackersandslashers.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
 import net.dndats.hackersandslashers.impl.combat.mechanics.targeting.TargetSelectorManager;
-import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hnscript.utils.FancyLogger;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;

@@ -1,0 +1,26 @@
+# =====================================
+# Hackers & Slashers - Vindication (Common Axe Passive Ability)
+# =====================================
+
+ability {
+    setup {
+        id = "hackersandslashers:vindication"
+        type = "PASSIVE"
+
+        description {
+            abilityTitle = "&6Vindication"
+            abilityDescription = "&7Power attacks break the guard and stagger\n&7enemies blocking with a weapon or shield.\n"
+        }
+
+        param var stagger_ticks = 40
+        param var cooldown_ticks = 100
+    }
+
+    events {
+        onAttackHit {
+            if event.isPowerAttack && entity.isBlocking(event.target) {
+                combat.breakGuard(event.target, stagger_ticks, cooldown_ticks)
+            }
+        }
+    }
+}

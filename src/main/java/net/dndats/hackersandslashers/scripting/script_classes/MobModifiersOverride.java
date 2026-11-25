@@ -1,9 +1,11 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.scripting.components.SetupValidator;
-import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 
 import java.util.ArrayList;
 import java.util.List;

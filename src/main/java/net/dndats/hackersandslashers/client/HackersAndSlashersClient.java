@@ -1,13 +1,17 @@
 package net.dndats.hackersandslashers.client;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.entity.renderer.DummyVfxRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.RewardOrbRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.SweepingWaveRenderer;
-import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
 import net.dndats.hackersandslashers.client.scripting.ClientScriptActionBridgeImpl;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
+import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
+import net.dndats.hnscript.network.S2C_PacketSyncAssets;
+import net.dndats.hnscript.network.S2C_PacketSyncHnsScripts;
+import net.minecraft.client.Minecraft;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
@@ -63,6 +67,15 @@ public class HackersAndSlashersClient {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         ClientScriptActionBridge.Holder.register(new ClientScriptActionBridgeImpl());
+        S2C_PacketSyncAssets.registerClientPostSyncHook(() -> {
+            CombatHudHelper.clearCache();
+            PlayerVfxManager.clearCaches();
+        });
+        S2C_PacketSyncHnsScripts.registerClientPostSyncHook(() -> {
+            if (Minecraft.getInstance().player != null) {
+                RuneManager.refreshPlayerRuneAttributes(Minecraft.getInstance().player);
+            }
+        });
         ModLoadingContext.get().registerExtensionPoint(IConfigScreenFactory.class, () ->
                 (modContainer, parent) -> new HnSConfigScreen(parent));
     }
@@ -74,9 +87,6 @@ public class HackersAndSlashersClient {
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
             AnimationTimelineCache.onClientResourceReload(resourceManager);
             WeaponAnalyzerCache.clearCache();
-
-            // Added to load textures on real time using the base64 converter at DynamiTextureManager
-            DynamicTextureManager.clearCache();
             CombatHudHelper.clearCache();
         });
     }

@@ -97,6 +97,8 @@ configurations {
 
 dependencies {
 
+    implementation project(':hnscript')
+
     implementation "com.zigythebird.playeranim:PlayerAnimationLibNeo:${project.pal_version}"
 
 
@@ -134,7 +136,8 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_authors            : mod_authors,
             mod_description        : mod_description,
             mod_snapshot_greetings : mod_snapshot_greetings,
-            pal_version_range      : pal_version_range
+            pal_version_range      : pal_version_range,
+            hnscript_version_range : hnscript_version_range
     ]
     inputs.properties replaceProperties
     expand replaceProperties
@@ -150,31 +153,6 @@ java {
     withSourcesJar()
 }
 
-tasks.register('apiJar', Jar) {
-    group = 'build'
-    description = 'Builds the API jar for this mod.'
-
-    archiveBaseName.set('hackersandslashers-api')
-    archiveVersion.set(version)
-    archiveClassifier.set("api")
-
-    from(sourceSets.main.output) {
-        include 'net/dndats/api/**'
-    }
-}
-
-tasks.register('apiSourcesJar', Jar) {
-    group = 'build'
-    description = 'Generates the sources jar for the API.'
-
-    archiveBaseName.set("hackersandslashers-api")
-    archiveVersion.set(version)
-    archiveClassifier.set("sources")
-
-    from sourceSets.main.allSource
-    include 'net/dndats/api/**'
-}
-
 publishing {
     publications {
         register(MavenPublication) {
@@ -182,8 +160,6 @@ publishing {
             artifactId = 'hackersandslashers'
             version = mod_version
             artifact jar
-            artifact apiSourcesJar
-            artifact apiJar
         }
     }
     repositories {

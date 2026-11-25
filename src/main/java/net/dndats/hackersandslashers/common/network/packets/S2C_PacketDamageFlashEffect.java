@@ -3,7 +3,6 @@ package net.dndats.hackersandslashers.common.network.packets;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.HackersAndSlashersClient;
 import net.dndats.hackersandslashers.client.effects.DamageFlashManager;
-import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;

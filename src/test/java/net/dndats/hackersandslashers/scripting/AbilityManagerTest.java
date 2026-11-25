@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.scripting;
 
-import net.dndats.api.scripting.ICombatResourceProvider;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
@@ -8,9 +8,9 @@ import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProvid
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.minecraft.resources.ResourceLocation;

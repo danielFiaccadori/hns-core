@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.mixin.client;
 
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
-import net.dndats.api.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.LivingEntity;

@@ -4,21 +4,21 @@ import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
-import net.dndats.hackersandslashers.scripting.ast.ActionParams;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hnscript.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
-import net.dndats.hackersandslashers.scripting.events.EventPhase;
-import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
-import net.dndats.hackersandslashers.scripting.loaders.EventEmitterLoader;
-import net.dndats.hackersandslashers.scripting.loaders.ScriptLibraryLoader;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.scripting.script_classes.EventEmitterDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptLibrary;
-import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
+import net.dndats.hnscript.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.loaders.EventEmitterLoader;
+import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.script_classes.EventEmitterDefinition;
+import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
+import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -137,22 +137,17 @@ public class Phase3FeaturesTest {
         ActionExecutor.register("testStepLog", (CombatContext ctx, ActionParams params) ->
                 eventsLog.add(params.getString("msg", "")));
 
-        String libScript = """
-                library {
-                    setup { id = "guardLib" }
-                    action earlyHelper {
-                        param var abortEarly = false
-                        testStepLog { msg = "lib_enter" }
-                        if abortEarly {
-                            return
-                        }
-                        testStepLog { msg = "lib_after" }
-                    }
-                }
-                """;
-        ParsedHnsScript parsedLib = HnsExtensionParser.parseScript(libScript, "guard_lib.hns");
-        ScriptLibraryLoader.INSTANCE.registerLibrary(
-                ScriptLibrary.fromParsedScript(parsedLib, ResourceLocation.parse("testpack:guard_lib")));
+        ScriptLibrary guardLib = new ScriptLibrary(ResourceLocation.parse("testpack:guard_lib"), "guardLib");
+        guardLib.registerNativeFunction("earlyHelper", List.of("abortEarly"), call -> {
+            boolean abortEarly = Boolean.TRUE.equals(call.get("abortEarly"));
+            eventsLog.add("lib_enter");
+            if (abortEarly) {
+                return null;
+            }
+            eventsLog.add("lib_after");
+            return null;
+        });
+        ScriptLibraryLoader.INSTANCE.registerLibrary(guardLib);
 
         String script = """
                 ability {

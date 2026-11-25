@@ -2,13 +2,13 @@ package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.dndats.hackersandslashers.client.assets.AssetCache;
-import net.dndats.hackersandslashers.client.assets.VirtualPackResources;
-import net.dndats.hackersandslashers.scripting.loaders.AssetLoader;
+import net.dndats.hnscript.client.assets.AssetCache;
+import net.dndats.hnscript.client.assets.VirtualPackResources;
+import net.dndats.hnscript.assets.AssetLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
-import net.dndats.hackersandslashers.scripting.loaders.HnsScriptReloadListener;
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.utils.helper.ResourceHelper;
+import net.dndats.hnscript.utils.helper.ResourceHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
@@ -45,6 +45,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -297,10 +298,10 @@ public class AssetSystemTest {
             TestableAssetLoader testableLoader = new TestableAssetLoader();
             testableLoader.runReload(resourceManager);
 
-            // Real mod asset in data/hackersandslashers/ultimates/
-            Assertions.assertNotNull(testableLoader.getSound(ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate")));
+            // Real mod asset in data/hackersandslashers/ultimates/katana/
+            Assertions.assertNotNull(testableLoader.getSound(ResourceLocation.parse("hackersandslashers:ultimates/katana/katana_ultimate")));
             Assertions.assertNotNull(testableLoader.getSound(ResourceLocation.parse("hackersandslashers:katana_ultimate")));
-            Assertions.assertNotNull(testableLoader.getTexture(ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate")));
+            Assertions.assertNotNull(testableLoader.getTexture(ResourceLocation.parse("hackersandslashers:ultimates/katana/katana_ultimate")));
 
             // Arbitrary non-standard subfolder & datapack root file
             Assertions.assertArrayEquals(customFx, testableLoader.getSound(ResourceLocation.parse("customns:arbitrary_fx/boom")));
@@ -403,6 +404,38 @@ public class AssetSystemTest {
         readerThread.join(5000);
         Assertions.assertNull(readerError.get(), "Concurrent iteration + reload must never throw ConcurrentModificationException");
         HnsScriptReloadListener.replaceMapContents(loader.fightStyles, Map.of());
+    }
+
+    @Test
+    @DisplayName("Verify ResourceHelper.readBytes resolves built-in ultimate icons and synced AssetCache overrides")
+    public void testUltimateIconResolutionAndAssetCacheFallback() {
+        ResourceLocation greatswordIcon = ResourceHelper.resolvePath(
+                null, "data/hackersandslashers/ultimates/greatsword/greatsword_ultimate_icon.png");
+        ResourceLocation katanaIcon = ResourceHelper.resolvePath(
+                null, "data/hackersandslashers/ultimates/katana/katana_ultimate.png");
+
+        Assertions.assertNotNull(greatswordIcon);
+        Assertions.assertNotNull(katanaIcon);
+
+        byte[] greatswordBytes = ResourceHelper.readBytes(null, greatswordIcon);
+        byte[] katanaBytes = ResourceHelper.readBytes(null, katanaIcon);
+        Assertions.assertNotNull(greatswordBytes, "Built-in greatsword ultimate icon bytes must be readable from ResourceHelper");
+        Assertions.assertNotNull(katanaBytes, "Built-in katana ultimate icon bytes must be readable from ResourceHelper");
+        Assertions.assertTrue(greatswordBytes.length > 8 && katanaBytes.length > 8);
+
+        byte[] overridePng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 1, 2, 3, 4};
+        ResourceLocation canonicalTexId = ResourceLocation.parse("hackersandslashers:ultimates/greatsword/greatsword_ultimate_icon");
+        AssetCache.INSTANCE.populate(Map.of(), Map.of(canonicalTexId, overridePng), Map.of());
+
+        Function<ResourceLocation, byte[]> cacheResolver = AssetCache.INSTANCE::resolveBytes;
+        ResourceHelper.registerFallbackByteResolver(cacheResolver);
+        try {
+            byte[] resolved = ResourceHelper.readBytes(null, greatswordIcon);
+            Assertions.assertArrayEquals(overridePng, resolved,
+                    "Synced AssetCache datapack override must resolve through ResourceHelper.readBytes");
+        } finally {
+            ResourceHelper.unregisterFallbackByteResolver(cacheResolver);
+        }
     }
 
     private static class TestableAssetLoader extends AssetLoader {

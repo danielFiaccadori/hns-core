@@ -3,19 +3,19 @@ package net.dndats.hackersandslashers.scripting;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
-import net.dndats.hackersandslashers.utils.TickScheduler;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.utils.TickScheduler;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.VisualEffectDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
@@ -407,7 +407,7 @@ public class VisualSuiteTest {
     @Test
     @DisplayName("Verify that actual katana_ultimate.hns on disk with afterTicks parses cleanly")
     public void testKatanaUltimateOnDiskParsesCleanly() throws Exception {
-        Path path = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana_ultimate.hns");
+        Path path = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana/katana_ultimate.hns");
         Assertions.assertTrue(Files.exists(path), "katana_ultimate.hns must exist");
 
         String content = Files.readString(path);

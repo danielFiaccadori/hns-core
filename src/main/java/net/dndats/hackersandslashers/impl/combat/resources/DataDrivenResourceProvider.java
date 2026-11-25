@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.resources;
 
-import net.dndats.api.scripting.ICombatResourceProvider;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
 import net.dndats.hackersandslashers.common.data.CustomResourcesData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;

@@ -2,8 +2,13 @@ ability {
     setup {
         id = "hackersandslashers:katana_ultimate"
         type = "ULTIMATE"
-        icon = "data/hackersandslashers/ultimates/katana/katana_ultimate.png"
         duration = 0
+
+        description {
+            icon = "data/hackersandslashers/ultimates/katana/katana_ultimate.png"
+            abilityTitle = "&bUltimate"
+            abilityDescription = "&7Unleash a dash slash dealing &c3.5x&7 of damage\n&7pushing enemies on the path.\n"
+        }
     }
 
     cost {

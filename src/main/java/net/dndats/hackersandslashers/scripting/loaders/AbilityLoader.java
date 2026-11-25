@@ -1,14 +1,16 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
-import net.dndats.hackersandslashers.utils.FancyLogger;
-import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
+import net.dndats.hnscript.utils.FancyLogger;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;

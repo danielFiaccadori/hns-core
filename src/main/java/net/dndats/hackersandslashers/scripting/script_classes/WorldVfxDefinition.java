@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 

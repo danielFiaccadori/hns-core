@@ -1,14 +1,17 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
-import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
-import net.dndats.hackersandslashers.scripting.events.ScriptEventCapability;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 

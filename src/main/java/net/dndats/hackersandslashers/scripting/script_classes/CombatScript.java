@@ -39,7 +39,7 @@ public class CombatScript extends CombatItem {
         script.tooltipData = item.tooltipData;
         script.progressionScaling = item.progressionScaling;
         script.attackSound = item.attackSound;
-        script.events.putAll(item.events);
+        script.getEvents().putAll(item.getEvents());
         script.copyComponentsFrom(item);
         return script;
     }

@@ -11,6 +11,7 @@ combat_item {
     }
 
     abilities = [
+        clean_cuts,
         parry,
         jump_attack
     ]
@@ -45,12 +46,4 @@ combat_item {
             trailEnd = [0.0, 1.5, 0.0]
         }
     }
-
-    tooltipItemAbilities = [
-        {
-            icon = "data/hackersandslashers/ultimates/katana/katana_ultimate.png"
-            abilityTitle = "&bUltimate"
-            abilityDescription = "&7Unleash a dash slash dealing &c3.5x&7 of damage\n&7pushing enemies on the path.\n"
-        }
-    ]
 }

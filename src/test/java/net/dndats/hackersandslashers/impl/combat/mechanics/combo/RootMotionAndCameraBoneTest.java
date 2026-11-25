@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.dndats.api.animations.modifiers.FirstPersonBoneCameraModifier;
+import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraModifier;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;

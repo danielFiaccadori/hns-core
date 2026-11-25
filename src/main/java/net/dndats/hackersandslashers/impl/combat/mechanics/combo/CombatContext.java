@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hnscript.api.HnsActionContext;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -21,7 +22,20 @@ public record CombatContext(
         ItemStack weapon,
         WeaponComboStep step,
         Map<String, Object> parameters
-) {
+) implements HnsActionContext {
+
+    /**
+     * Wraps or casts a generic {@link HnsActionContext} to a {@link CombatContext}.
+     */
+    public static CombatContext fromActionContext(@Nullable HnsActionContext ctx) {
+        if (ctx instanceof CombatContext cc) {
+            return cc;
+        }
+        if (ctx == null) {
+            return new CombatContext(null, null);
+        }
+        return new CombatContext(ctx.player(), ctx.target(), ctx.subject(), ctx.weapon(), null, ctx.parameters());
+    }
 
     public CombatContext(
             Player player,

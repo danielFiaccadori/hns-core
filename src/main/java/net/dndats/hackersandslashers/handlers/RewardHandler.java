@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.resources.reward.RewardManager;
-import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.TargetSelectorHelper;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;

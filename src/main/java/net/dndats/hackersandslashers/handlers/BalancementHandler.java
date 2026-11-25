@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.handlers;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.balancement.BalancementManager;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
-import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hnscript.utils.FancyLogger;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;

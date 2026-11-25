@@ -3,7 +3,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
-import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.minecraft.resources.ResourceLocation;

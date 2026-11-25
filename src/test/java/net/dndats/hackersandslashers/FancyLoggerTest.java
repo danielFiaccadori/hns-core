@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers;
 
-import net.dndats.hackersandslashers.utils.FancyLogger;
+import net.dndats.hnscript.utils.FancyLogger;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,11 +32,14 @@ public class FancyLoggerTest {
         System.out.println(formattedBox);
 
         // Verify required visual and diagnostic components
-        Assertions.assertTrue(formattedBox.contains("(!) HACKERS 'N SLASHERS - EXCEPTION"), "Box must contain title");
+        Assertions.assertTrue(formattedBox.contains("(!) HNSCRIPT - EXCEPTION"), "Box must contain HnScript title");
         Assertions.assertTrue(formattedBox.contains("ComboManager -> handleFinisher"), "Box must contain method context");
         Assertions.assertTrue(formattedBox.contains("ComboManager.java:188"), "Box must contain source code location");
         Assertions.assertTrue(formattedBox.contains("NullPointerException"), "Box must contain error type");
         Assertions.assertTrue(formattedBox.contains("TEST_ID"), "Box must contain error ID");
+
+        String customBrandBox = FancyLogger.formatConsoleBox(exception, (String) null, relevantTrace, "TEST_ID", "HACKERS 'N SLASHERS");
+        Assertions.assertTrue(customBrandBox.contains("(!) HACKERS 'N SLASHERS - EXCEPTION"), "Overload must support custom mod branding");
     }
 
     @Test
@@ -70,7 +73,7 @@ public class FancyLoggerTest {
         String reportBox = FancyLogger.formatDatapackReportBox(List.of(errorIssue, warnIssue));
         System.out.println(reportBox);
 
-        Assertions.assertTrue(reportBox.contains("(!) HACKERS 'N SLASHERS - DATAPACK DIAGNOSTICS"));
+        Assertions.assertTrue(reportBox.contains("(!) HNSCRIPT - DATAPACK DIAGNOSTICS"));
         Assertions.assertTrue(reportBox.contains("[ERROR] [PRESET] irons_spellbooks:presets/pyrium_staff"));
         Assertions.assertTrue(reportBox.contains("Referenced move does not exist: staff_attack_1"));
         Assertions.assertTrue(reportBox.contains("[WARN] [MOVE] hackersandslashers:moves/broken_swing"));

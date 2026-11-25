@@ -1,26 +1,29 @@
 package net.dndats.hackersandslashers.scripting;
 
-import net.dndats.api.scripting.HnsScriptingRegisterEvent;
-import net.dndats.api.scripting.ICombatResourceProvider;
+import net.dndats.hackersandslashers.scripting.sync.HnsCombatDomainSync;
+
+import net.dndats.hnscript.api.events.HnsScriptingRegisterEvent;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.HnsInterModBridgeManager;
+import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
 import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProviders;
-import net.dndats.hackersandslashers.scripting.ast.ActionParams;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
-import net.dndats.hackersandslashers.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.scripting.sync.ScriptSyncHelper;
+import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hackersandslashers.utils.helper.DefenseModificationHelper;
+import net.dndats.hnscript.api.annotations.HnsResource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import org.junit.jupiter.api.AfterEach;
@@ -127,7 +130,7 @@ public class CombatResourceSystemTest {
                 ResourceLocation.fromNamespaceAndPath("mineterra", "blood_charges")
         );
         ScriptSyncHelper.SyncBundle bundle = new ScriptSyncHelper.SyncBundle();
-        bundle.categories.put(ScriptSyncHelper.CATEGORY_RESOURCES, new ScriptSyncHelper.CategorySyncData(
+        bundle.categories.put(HnsCombatDomainSync.CATEGORY_RESOURCES, new ScriptSyncHelper.CategorySyncData(
                 Map.of(
                         "hackersandslashers:energy", energySrc,
                         "hackersandslashers:style", styleSrc,
@@ -137,7 +140,7 @@ public class CombatResourceSystemTest {
         ));
         ScriptSyncHelper.SyncBundle decoded = ScriptSyncHelper.decompressBundle(ScriptSyncHelper.compressBundle(bundle));
         CombatResourceDefinitionLoader.INSTANCE.replaceAll(Map.of());
-        ScriptSyncHelper.applyResources(decoded.categories.get(ScriptSyncHelper.CATEGORY_RESOURCES));
+        HnsCombatDomainSync.applyResources(decoded.categories.get(HnsCombatDomainSync.CATEGORY_RESOURCES));
 
         Assertions.assertTrue(CombatResourceRegistry.hasAvailableResource("mineterra:blood_charges"));
         Assertions.assertTrue(CombatResourceRegistry.hasAvailableResource("blood"));
@@ -334,43 +337,71 @@ public class CombatResourceSystemTest {
         Assertions.assertEquals(2.0f, step.energyCost, 0.001f);
     }
 
+    @HnsResource
+    public static class TestAnnotatedManaProvider implements ICombatResourceProvider {
+        private double mana = 100.0;
+
+        @Override
+        public ResourceLocation getId() {
+            return ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "mana");
+        }
+
+        @Override
+        public List<String> getAliases() {
+            return List.of("mana");
+        }
+
+        @Override
+        public double getCurrent(LivingEntity entity) {
+            return this.mana;
+        }
+
+        @Override
+        public double getMax(LivingEntity entity) {
+            return 200.0;
+        }
+
+        @Override
+        public boolean tryConsume(LivingEntity entity, double amount, boolean simulate) {
+            if (this.mana < amount) {
+                return false;
+            }
+            if (!simulate) {
+                this.mana -= amount;
+            }
+            return true;
+        }
+
+        @Override
+        public double restore(LivingEntity entity, double amount) {
+            double before = this.mana;
+            this.mana = Math.min(200.0, before + amount);
+            return this.mana - before;
+        }
+
+        @Override
+        public void set(LivingEntity entity, double value) {
+            this.mana = Math.max(0.0, Math.min(200.0, value));
+        }
+    }
+
     @Test
-    @DisplayName("IMC register_resource and new resource builtins/actions integrate without HnS dependencies")
-    @SuppressWarnings("unchecked")
-    public void testImcRegisterResourceAndBuiltins() {
+    @DisplayName("@HnsResource provider and resource builtins/actions integrate declaratively")
+    public void testAnnotatedResourceAndBuiltins() {
         ResourceLocation manaId = ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "mana");
         this.tempNativeProviders.add(manaId);
 
-        final double[] mana = {100.0};
-        HnsInterModBridgeManager.handleMessage("irons_spellbooks", HnsInterModBridgeManager.METHOD_REGISTER_RESOURCE, Map.of(
-                "id", "irons_spellbooks:mana",
-                "aliases", List.of("mana"),
-                "getCurrent", (Function<LivingEntity, Number>) entity -> mana[0],
-                "getMax", (Function<LivingEntity, Number>) entity -> 200.0,
-                "tryConsume", (BiFunction<LivingEntity, Double, Boolean>) (entity, amt) -> {
-                    if (mana[0] < amt) return false;
-                    mana[0] -= amt;
-                    return true;
-                },
-                "restore", (BiFunction<LivingEntity, Double, Number>) (entity, amt) -> {
-                    double before = mana[0];
-                    mana[0] = Math.min(200.0, before + amt);
-                    return mana[0] - before;
-                }
-        ));
+        HnsAnnotationManager.registerAnnotatedClass(TestAnnotatedManaProvider.class);
 
-        // bind_bridge hasResource checks the newly registered IMC resource
-        AtomicReference<Map<String, Object>> bridgeRef = new AtomicReference<>();
-        HnsInterModBridgeManager.handleMessage("other_mod", HnsInterModBridgeManager.METHOD_BIND_BRIDGE,
-                (Consumer<Map<String, Object>>) bridgeRef::set);
-        Map<String, Object> bridge = bridgeRef.get();
-        Assertions.assertNotNull(bridge);
-
-        var hasRes = (java.util.function.Predicate<String>) bridge.get("hasResource");
-        var getMaxRes = (Function<Map<String, Object>, Double>) bridge.get("getMaxResource");
-        Assertions.assertTrue(hasRes.test("irons_spellbooks:mana"));
-        Assertions.assertTrue(hasRes.test("mana"));
-        Assertions.assertEquals(200.0, getMaxRes.apply(Map.of("resource", "mana")), 0.001);
+        Assertions.assertNotNull(CombatResourceRegistry.resolveResourceId("irons_spellbooks:mana"));
+        Assertions.assertNotNull(CombatResourceRegistry.resolveResourceId("mana"));
+        CombatResourceRegistry.ResolvedTarget resolved = CombatResourceRegistry.resolveFirstAvailable("mana");
+        Assertions.assertNotNull(resolved);
+        Assertions.assertEquals(200.0, resolved.provider().getMax(null), 0.001);
+        Assertions.assertTrue(resolved.provider().tryConsume(null, 25.0, false));
+        Assertions.assertEquals(75.0, resolved.provider().getCurrent(null), 0.001);
+        Assertions.assertEquals(10.0, resolved.provider().restore(null, 10.0), 0.001);
+        Assertions.assertEquals(85.0, resolved.provider().getCurrent(null), 0.001);
 
         // HnScript expression parsing for hasResource / resource / resourceMax / resourcePct + consumeResource action
         String scriptHns = """

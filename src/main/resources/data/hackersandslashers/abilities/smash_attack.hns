@@ -1,0 +1,15 @@
+# =====================================
+# Hackers & Slashers - Smash Attack (Mace Passive Ability)
+# =====================================
+
+ability {
+    setup {
+        id = "hackersandslashers:smash_attack"
+        type = "PASSIVE"
+
+        description {
+            abilityTitle = "&6Smash Attack"
+            abilityDescription = "&7Power attacks deal bonus damage based\n&7on fall height.\n"
+        }
+    }
+}

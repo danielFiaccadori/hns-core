@@ -1,8 +1,10 @@
 package net.dndats.hackersandslashers.scripting.components;
 
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 /**
  * Component encapsulating progression scaling multipliers for combat items and fight styles.

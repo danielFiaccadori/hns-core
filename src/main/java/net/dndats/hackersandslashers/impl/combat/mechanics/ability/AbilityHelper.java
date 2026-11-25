@@ -16,8 +16,9 @@ import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.TooltipAbility;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -198,6 +199,94 @@ public final class AbilityHelper {
         return merged;
     }
 
+    /**
+     * Resolves all tooltip entries to render for a {@link CombatItem}, combining explicit
+     * {@code tooltipItemAbilities} declared on the item with descriptions defined directly on
+     * attached {@link Ability} scripts and the item's ultimate ability.
+     * Abilities without tooltip text (or with {@code showInTooltip = false}) remain hidden.
+     */
+    public static List<TooltipAbility> resolveItemTooltipAbilities(@Nullable CombatItem combatItem) {
+        if (combatItem == null) {
+            return List.of();
+        }
+
+        List<TooltipAbility> result = new ArrayList<>();
+        Set<String> manualTitles = new HashSet<>();
+        if (combatItem.tooltipData != null && combatItem.tooltipData.tooltipItemAbilities != null) {
+            for (TooltipAbility manual : combatItem.tooltipData.tooltipItemAbilities) {
+                if (manual == null) {
+                    continue;
+                }
+                result.add(manual);
+                if (manual.abilityTitle != null && !manual.abilityTitle.isBlank()) {
+                    manualTitles.add(manual.abilityTitle.trim());
+                }
+            }
+        }
+
+        Set<ResourceLocation> seenAbilityIds = new HashSet<>();
+        collectTooltipAbilitiesFromOwner(combatItem, seenAbilityIds, manualTitles, result);
+
+        FightStyle linkedStyle = null;
+        if (combatItem.fightstyle != null && !combatItem.fightstyle.isBlank()) {
+            ResourceLocation styleId = parseId(combatItem.fightstyle);
+            linkedStyle = styleId != null ? FightStyleLoader.INSTANCE.getStyle(styleId) : null;
+            if (linkedStyle != null) {
+                collectTooltipAbilitiesFromOwner(linkedStyle, seenAbilityIds, manualTitles, result);
+            }
+        }
+
+        ResourceLocation resolvedUltimateId = combatItem.ultimateId != null
+                ? combatItem.ultimateId
+                : (linkedStyle != null ? linkedStyle.ultimateId : null);
+        if (resolvedUltimateId != null && seenAbilityIds.add(resolvedUltimateId)) {
+            Ability ultimate = AbilityLoader.INSTANCE.getAbility(resolvedUltimateId);
+            appendAbilityTooltipIfVisible(ultimate, null, manualTitles, result);
+        }
+
+        return result;
+    }
+
+    private static void collectTooltipAbilitiesFromOwner(
+            ScriptableObject owner,
+            Set<ResourceLocation> seenAbilityIds,
+            Set<String> manualTitles,
+            List<TooltipAbility> out
+    ) {
+        for (AbilitiesComponent.AbilityEntry entry : AbilitiesComponent.getAttachedEntries(owner)) {
+            Ability ability = entry.resolveActiveAbility();
+            if (ability == null) {
+                continue;
+            }
+            ResourceLocation id = ability.getId() != null ? ability.getId() : entry.abilityId();
+            if (id != null && !seenAbilityIds.add(id)) {
+                continue;
+            }
+            Map<String, Object> mergedParams = mergeAbilityParameters(ability, entry.parameters());
+            appendAbilityTooltipIfVisible(ability, mergedParams, manualTitles, out);
+        }
+    }
+
+    private static void appendAbilityTooltipIfVisible(
+            @Nullable Ability ability,
+            @Nullable Map<String, Object> mergedParams,
+            Set<String> manualTitles,
+            List<TooltipAbility> out
+    ) {
+        if (ability == null || !ability.shouldDisplayInTooltip()) {
+            return;
+        }
+        TooltipAbility generated = ability.toTooltipAbility(mergedParams);
+        if (generated == null) {
+            return;
+        }
+        if (generated.abilityTitle != null && !generated.abilityTitle.isBlank()
+                && manualTitles.contains(generated.abilityTitle.trim())) {
+            return;
+        }
+        out.add(generated);
+    }
+
     private static int collectFromOwner(
             ScriptableObject owner,
             boolean weaponBound,
@@ -205,7 +294,7 @@ public final class AbilityHelper {
             List<ResolvedAbility> out,
             int nextAutoSlotIdx
     ) {
-        for (AbilitiesComponent.AbilityEntry entry : owner.getAttachedAbilityEntries()) {
+        for (AbilitiesComponent.AbilityEntry entry : AbilitiesComponent.getAttachedEntries(owner)) {
             Ability ability = entry.resolveActiveAbility();
             if (ability == null || !ability.isActiveTriggerable()) {
                 continue;

@@ -2,8 +2,13 @@ ability {
     setup {
         id = "hackersandslashers:greatsword_ultimate"
         type = "ULTIMATE"
-        icon = "data/hackersandslashers/ultimates/greatsword/greatsword_ultimate_icon.png"
         duration = 60
+
+        description {
+            icon = "data/hackersandslashers/ultimates/greatsword/greatsword_ultimate_icon.png"
+            abilityTitle = "&bUltimate"
+            abilityDescription = "&7Executes a powerful slam, dealing &c3.5x&7 of damage.\n"
+        }
     }
 
     cost {

@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.targeting;
 import net.dndats.hackersandslashers.config.ServerConfig;
 
-import net.dndats.api.events.PlayerBashEvent;
+import net.dndats.hackersandslashers.events.PlayerBashEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;

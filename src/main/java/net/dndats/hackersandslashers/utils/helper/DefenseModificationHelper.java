@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ActionParams;
 import org.jetbrains.annotations.Nullable;
 
 /**

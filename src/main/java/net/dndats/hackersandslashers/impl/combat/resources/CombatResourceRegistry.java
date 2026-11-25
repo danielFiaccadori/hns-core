@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.resources;
 
-import net.dndats.api.scripting.ICombatResourceProvider;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
 import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
@@ -20,13 +20,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BiConsumer;
-import java.util.function.BiFunction;
-import java.util.function.Function;
 
 /**
  * Central registry managing polymorphic combat resources across built-in providers,
- * zero-dependency IMC registrations, typed addons, and datapack {@code resource { ... }} files
+ * annotated {@code @HnsResource} addons, typed addons, and datapack {@code resource { ... }} files
  * (including global {@code redirectTo} conversion rules).
  */
 public final class CombatResourceRegistry {
@@ -81,114 +78,8 @@ public final class CombatResourceRegistry {
     }
 
     /**
-     * Adapts and registers an external mod's JDK-only IMC {@code register_resource} payload
-     * as an {@link ICombatResourceProvider}.
-     *
-     * @param senderModId Originating mod ID used as fallback namespace.
-     * @param payload     Map containing {@code id} and functional handles ({@code getCurrent}, {@code getMax}, {@code tryConsume}, {@code restore}, {@code set}).
-     */
-    @SuppressWarnings("unchecked")
-    public static void registerImcResource(String senderModId, Map<?, ?> payload) {
-        if (payload == null) {
-            return;
-        }
-        Object rawId = payload.get("id");
-        if (!(rawId instanceof String idStr) || idStr.isBlank()) {
-            throw new IllegalArgumentException("IMC 'register_resource' payload requires non-blank string 'id'.");
-        }
-        String ns = (senderModId != null && !senderModId.isBlank()) ? senderModId.trim() : HackersAndSlashers.MODID;
-        ResourceLocation id = CombatResourceDefinition.resolveResourceLocation(idStr, ns);
-
-        List<String> aliases = extractAliases(payload.get("aliases"));
-        Function<LivingEntity, Number> getCurrentFn = payload.get("getCurrent") instanceof Function<?, ?> fn
-                ? (Function<LivingEntity, Number>) fn : null;
-        Function<LivingEntity, Number> getMaxFn = payload.get("getMax") instanceof Function<?, ?> fn
-                ? (Function<LivingEntity, Number>) fn : null;
-        Object rawConsume = payload.get("tryConsume");
-        BiFunction<LivingEntity, Double, Number> restoreFn = payload.get("restore") instanceof BiFunction<?, ?, ?> fn
-                ? (BiFunction<LivingEntity, Double, Number>) fn : null;
-        BiConsumer<LivingEntity, Double> setFn = payload.get("set") instanceof BiConsumer<?, ?> fn
-                ? (BiConsumer<LivingEntity, Double>) fn : null;
-
-        ICombatResourceProvider adapter = new ICombatResourceProvider() {
-            @Override
-            public ResourceLocation getId() {
-                return id;
-            }
-
-            @Override
-            public List<String> getAliases() {
-                return aliases;
-            }
-
-            @Override
-            public double getCurrent(LivingEntity entity) {
-                if (getCurrentFn == null || entity == null) {
-                    return 0.0;
-                }
-                Number res = getCurrentFn.apply(entity);
-                return res != null && Double.isFinite(res.doubleValue()) ? res.doubleValue() : 0.0;
-            }
-
-            @Override
-            public double getMax(LivingEntity entity) {
-                if (getMaxFn == null) {
-                    return 100.0;
-                }
-                try {
-                    Number res = getMaxFn.apply(entity);
-                    return res != null && Double.isFinite(res.doubleValue()) ? Math.max(0.0, res.doubleValue()) : 100.0;
-                } catch (RuntimeException ignored) {
-                    return 100.0;
-                }
-            }
-
-            @Override
-            public boolean tryConsume(LivingEntity entity, double amount, boolean simulate) {
-                if (entity == null || amount <= 0.0) {
-                    return entity != null;
-                }
-                if (rawConsume instanceof Function<?, ?> singleFn) {
-                    Function<Map<String, Object>, Boolean> mapFn = (Function<Map<String, Object>, Boolean>) singleFn;
-                    return Boolean.TRUE.equals(mapFn.apply(Map.of(
-                            "entity", entity,
-                            "amount", amount,
-                            "simulate", simulate
-                    )));
-                }
-                if (rawConsume instanceof BiFunction<?, ?, ?> biFn) {
-                    BiFunction<LivingEntity, Double, Boolean> consumeFn = (BiFunction<LivingEntity, Double, Boolean>) biFn;
-                    if (simulate) {
-                        return getCurrent(entity) >= amount;
-                    }
-                    return Boolean.TRUE.equals(consumeFn.apply(entity, amount));
-                }
-                return false;
-            }
-
-            @Override
-            public double restore(LivingEntity entity, double amount) {
-                if (restoreFn == null || entity == null || amount <= 0.0) {
-                    return 0.0;
-                }
-                Number res = restoreFn.apply(entity, amount);
-                return res != null && Double.isFinite(res.doubleValue()) ? Math.max(0.0, res.doubleValue()) : 0.0;
-            }
-
-            @Override
-            public void set(LivingEntity entity, double value) {
-                if (setFn != null && entity != null) {
-                    setFn.accept(entity, value);
-                }
-            }
-        };
-
-        registerNativeProvider(adapter);
-    }
-
-    /**
      * Replaces all datapack {@link CombatResourceDefinition} entries and rebuilds providers,
-     * aliases, and redirect rules while preserving native/IMC providers.
+     * aliases, and redirect rules while preserving native providers.
      */
     public static synchronized void replaceDatapackDefinitions(@Nullable Map<ResourceLocation, CombatResourceDefinition> definitions) {
         DATAPACK_DEFINITIONS.clear();
@@ -413,21 +304,5 @@ public final class CombatResourceRegistry {
     private static <K, V> void replaceMap(Map<K, V> target, Map<K, V> next) {
         target.keySet().retainAll(next.keySet());
         target.putAll(next);
-    }
-
-    private static List<String> extractAliases(@Nullable Object rawAliases) {
-        if (!(rawAliases instanceof Collection<?> col)) {
-            return List.of();
-        }
-        List<String> aliases = new ArrayList<>();
-        for (Object item : col) {
-            if (item != null) {
-                String str = String.valueOf(item).trim();
-                if (!str.isBlank()) {
-                    aliases.add(str);
-                }
-            }
-        }
-        return aliases.isEmpty() ? List.of() : Collections.unmodifiableList(aliases);
     }
 }

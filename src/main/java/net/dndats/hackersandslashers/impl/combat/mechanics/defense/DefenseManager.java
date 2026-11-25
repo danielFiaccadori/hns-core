@@ -1,7 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.defense;
 
-import net.dndats.api.animations.PlayerAnimator;
-import net.dndats.api.assets.SoundEffects;
+import net.dndats.hackersandslashers.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.assets.SoundEffects;
 import net.dndats.hackersandslashers.common.data.IsParryingData;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetPlayerParry;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketClientCancelAnimation;
@@ -13,7 +13,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDisp
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
-import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.DefenseModificationHelper;

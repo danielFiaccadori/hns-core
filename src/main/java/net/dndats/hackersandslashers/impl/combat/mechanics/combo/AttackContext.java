@@ -40,6 +40,7 @@ public class AttackContext {
     private static boolean isDualHit = false;
     private static boolean isOffhand = false;
     private static final ThreadLocal<Boolean> IS_CRITICAL = ThreadLocal.withInitial(() -> false);
+    private static final ThreadLocal<Integer> HIT_STOP_TICKS = ThreadLocal.withInitial(() -> 0);
 
     public static boolean isCritical() {
         return IS_CRITICAL.get();
@@ -49,9 +50,18 @@ public class AttackContext {
         IS_CRITICAL.set(critical);
     }
 
+    public static int getHitStopTicks() {
+        return HIT_STOP_TICKS.get();
+    }
+
+    public static void setHitStopTicks(int ticks) {
+        HIT_STOP_TICKS.set(Math.max(0, ticks));
+    }
+
     public static void clear() {
         OVERRIDE_ITEM.remove();
         IS_CRITICAL.set(false);
+        HIT_STOP_TICKS.set(0);
         isSweepAttack = false;
         isHitboxAttack = false;
         isPowerAttack = false;

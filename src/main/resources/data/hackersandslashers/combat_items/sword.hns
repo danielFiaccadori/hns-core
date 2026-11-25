@@ -10,6 +10,7 @@ combat_item {
     }
 
     abilities = [
+        reliable_blade,
         parry {
             parry_animation = "hackersandslashers:hns_one_handed_sword_parry_hit"
         },

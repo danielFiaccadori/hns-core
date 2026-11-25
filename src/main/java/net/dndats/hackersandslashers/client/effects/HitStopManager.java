@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.client.effects;
 
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
-import net.dndats.api.animations.HnSPlayerActionController;
-import net.dndats.api.animations.HnSPlayerAttackController;
-import net.dndats.api.animations.HnSPlayerDefenseController;
-import net.dndats.api.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.animations.HnSPlayerActionController;
+import net.dndats.hackersandslashers.animations.HnSPlayerAttackController;
+import net.dndats.hackersandslashers.animations.HnSPlayerDefenseController;
+import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.vfx.VisualEffectsManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;

@@ -10,17 +10,9 @@
 
 </div>
 
-## Welcome to my mod repository :D
+## Hey there! Welcome to the magic world of my mod's repository!
 
-**Hackers 'n Slashers** is a simple and fun Minecraft mod that reimagines combat strategies and mechanics, rework critical hits and refactors the overall combat logic to make the game more engaging and dynamic.
-
-
-## 🚀 Next Goals
-I'm actively working on:
-- Adding configuration files for enhanced customization.
-- Implementing more weapon-specific parry animations.
-- Implementing attributes for mod compatibility.
-- Supporting mod developers with new features.
+**Hackers 'n Slashers** is a deep data-driven and modular combat rework for Minecraft.
 
 <div align="center">
   Made with ❤ and ☕.

@@ -8,7 +8,7 @@ import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
 import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
-import net.dndats.hackersandslashers.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponAttributesComponent;
@@ -17,7 +17,7 @@ import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponen
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
-import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -287,6 +287,29 @@ public class CombatItem extends ItemScriptableObject {
         if (!this.events.isEmpty() || !fallback.events.isEmpty()) {
             merged.events.putAll(fallback.events);
             merged.events.putAll(this.events);
+        }
+
+        if (this.id != null) {
+            merged.setId(this.id);
+        } else if (fallback.id != null) {
+            merged.setId(fallback.id);
+        }
+
+        if (!fallback.getStaticVariables().isEmpty() || !this.getStaticVariables().isEmpty()) {
+            merged.getStaticVariables().putAll(fallback.getStaticVariables());
+            merged.getStaticVariables().putAll(this.getStaticVariables());
+        }
+        if (!fallback.getInitialLocalVariables().isEmpty() || !this.getInitialLocalVariables().isEmpty()) {
+            merged.getInitialLocalVariables().putAll(fallback.getInitialLocalVariables());
+            merged.getInitialLocalVariables().putAll(this.getInitialLocalVariables());
+        }
+        if (!fallback.getPersistentVariables().isEmpty() || !this.getPersistentVariables().isEmpty()) {
+            merged.getPersistentVariables().putAll(fallback.getPersistentVariables());
+            merged.getPersistentVariables().putAll(this.getPersistentVariables());
+        }
+        if (!fallback.getEventBlocks().isEmpty() || !this.getEventBlocks().isEmpty()) {
+            merged.getEventBlocks().putAll(fallback.getEventBlocks());
+            merged.getEventBlocks().putAll(this.getEventBlocks());
         }
 
         merged.copyComponentsFrom(fallback);

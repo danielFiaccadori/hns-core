@@ -9,30 +9,29 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManage
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
-import net.dndats.hackersandslashers.scripting.ast.ActionParams;
-import net.dndats.hackersandslashers.scripting.ast.ScriptEventBlock;
-import net.dndats.hackersandslashers.scripting.ast.ScriptExecutionContext;
-import net.dndats.hackersandslashers.scripting.ast.ScriptStatement;
+import net.dndats.hnscript.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
-import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
-import net.dndats.hackersandslashers.scripting.events.EventDomain;
-import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.events.CombatEventTrigger;
+import net.dndats.hnscript.scripting.events.EventDomain;
+import net.dndats.hnscript.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.execution.HnsEventDispatcher;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
-import net.dndats.hackersandslashers.scripting.loaders.EventEmitterLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.EventEmitterDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
+import net.dndats.hnscript.utils.helper.CombatEventParser;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -381,28 +380,19 @@ public class CombatEventDispatcher {
             EventPhase phase,
             boolean stopOnConsumed
     ) {
-        List<EventEmitterDefinition> emitters = EventEmitterLoader.INSTANCE.getOrderedEmitters();
-        if (emitters.isEmpty()) {
-            return;
-        }
-        for (EventEmitterDefinition emitter : emitters) {
-            if (stopOnConsumed && isCurrentInputConsumed()) {
-                return;
-            }
-            String emitterKey = "emitter_" + (emitter.getId() != null ? emitter.getId() : "unknown");
-            dispatchSingleScriptableOwner(
-                    player,
-                    target,
-                    weapon,
-                    context,
-                    emitterKey,
-                    emitter,
-                    null,
-                    domain,
-                    phase,
-                    stopOnConsumed
-            );
-        }
+        HnsEventDispatcher.dispatchEventEmitters(
+                player,
+                target,
+                weapon,
+                player != null ? player.level() : (target != null ? target.level() : null),
+                context,
+                domain,
+                phase,
+                (trackerKey, everyCount, chance) -> CombatCadenceManager.testAndAdvance(player, trackerKey, everyCount, chance),
+                stopOnConsumed ? CombatEventDispatcher::isCurrentInputConsumed : null,
+                (emitter, emitterKey) -> dispatchAttachedAbilities(
+                        player, target, weapon, context, emitterKey, emitter, null, domain, phase, stopOnConsumed)
+        );
     }
 
     /**
@@ -628,34 +618,19 @@ public class CombatEventDispatcher {
         if (owner == null || !owner.getEventCapability().allowsDomain(domain)) {
             return;
         }
-        if (owner.hasEventBlocks()) {
-            Map<String, Object> effectiveStatics = owner.getStaticVariables();
-            Map<String, Object> declaredParams = owner.getDeclaredParameters();
-            boolean hasDeclaredParams = declaredParams != null && !declaredParams.isEmpty();
-            boolean hasOverrides = paramOverrides != null && !paramOverrides.isEmpty();
-            if (hasDeclaredParams || hasOverrides) {
-                effectiveStatics = new HashMap<>(effectiveStatics != null ? effectiveStatics : Collections.emptyMap());
-                if (hasDeclaredParams) {
-                    effectiveStatics.putAll(declaredParams);
-                }
-                if (hasOverrides) {
-                    effectiveStatics.putAll(paramOverrides);
-                }
-            }
-            executeMatchingBlocks(
-                    player,
-                    target,
-                    weapon,
-                    context,
-                    sourceKey,
-                    owner.getEventBlocks(),
-                    effectiveStatics,
-                    owner.getInitialLocalVariables(),
-                    owner.getPersistentVariables(),
-                    domain,
-                    phase
-            );
-        }
+        HnsEventDispatcher.dispatchScriptableObject(
+                player,
+                target,
+                weapon,
+                player != null ? player.level() : (target != null ? target.level() : null),
+                context,
+                sourceKey,
+                owner,
+                domain,
+                phase,
+                (trackerKey, everyCount, chance) -> CombatCadenceManager.testAndAdvance(player, trackerKey, everyCount, chance),
+                paramOverrides
+        );
         if (stopOnConsumed && isCurrentInputConsumed()) {
             return;
         }
@@ -677,7 +652,7 @@ public class CombatEventDispatcher {
             EventPhase phase,
             boolean stopOnConsumed
     ) {
-        for (AbilitiesComponent.AbilityEntry entry : owner.getAttachedAbilityEntries()) {
+        for (AbilitiesComponent.AbilityEntry entry : AbilitiesComponent.getAttachedEntries(owner)) {
             if (stopOnConsumed && isCurrentInputConsumed()) {
                 return;
             }
@@ -735,7 +710,7 @@ public class CombatEventDispatcher {
             EventPhase phase,
             Map<String, JsonObject> accumulator
     ) {
-        for (AbilitiesComponent.AbilityEntry entry : owner.getAttachedAbilityEntries()) {
+        for (AbilitiesComponent.AbilityEntry entry : AbilitiesComponent.getAttachedEntries(owner)) {
             Ability ability = entry.resolveActiveAbility();
             if (ability != null && ability.isPassive() && ability.hasEvents() && !ability.hasEventBlocks()) {
                 ResourceLocation resolvedId = ability.getId() != null ? ability.getId() : entry.abilityId();
@@ -868,50 +843,21 @@ public class CombatEventDispatcher {
             EventDomain domain,
             EventPhase phase
     ) {
-        if (blocksMap == null || blocksMap.isEmpty()) {
-            return;
-        }
-
-        Set<String> persistentVarNames = persistentDefaults != null ? persistentDefaults.keySet() : Collections.emptySet();
-
-        for (Map.Entry<String, ScriptEventBlock> entry : blocksMap.entrySet()) {
-            String eventKey = entry.getKey();
-            CombatEventTrigger trigger = CombatEventParser.parse(eventKey);
-            if (trigger != null && trigger.matches(domain, phase)) {
-                String trackerKey = sourceKey + ":" + eventKey;
-                if (CombatCadenceManager.testAndAdvance(player, trackerKey, trigger.everyCount(), trigger.chance())) {
-                    ScriptExecutionContext scriptContext = new ScriptExecutionContext(
-                            player,
-                            target,
-                            weapon,
-                            player != null ? player.level() : (target != null ? target.level() : null),
-                            combatContext,
-                            sourceKey,
-                            combatContext != null ? combatContext.parameters() : Collections.emptyMap(),
-                            staticVars,
-                            persistentVarNames
-                    );
-
-                    if (initialVars != null) {
-                        for (Map.Entry<String, Object> initEntry : initialVars.entrySet()) {
-                            if (scriptContext.getVariable(initEntry.getKey()) == null) {
-                                scriptContext.setVariable(initEntry.getKey(), initEntry.getValue());
-                            }
-                        }
-                    }
-
-                    if (persistentDefaults != null) {
-                        for (Map.Entry<String, Object> persistEntry : persistentDefaults.entrySet()) {
-                            if (scriptContext.getVariable(persistEntry.getKey()) == null) {
-                                scriptContext.setVariable(persistEntry.getKey(), persistEntry.getValue());
-                            }
-                        }
-                    }
-
-                    entry.getValue().execute(scriptContext);
-                }
-            }
-        }
+        HnsEventDispatcher.executeMatchingBlocks(
+                player,
+                target,
+                weapon,
+                player != null ? player.level() : (target != null ? target.level() : null),
+                combatContext,
+                sourceKey,
+                blocksMap,
+                staticVars,
+                initialVars,
+                persistentDefaults,
+                domain,
+                phase,
+                (trackerKey, everyCount, chance) -> CombatCadenceManager.testAndAdvance(player, trackerKey, everyCount, chance)
+        );
     }
 
     /**

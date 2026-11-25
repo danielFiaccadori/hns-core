@@ -1,10 +1,12 @@
 package net.dndats.hackersandslashers.scripting.components;
 
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 /**
  * Component encapsulating custom tooltip metadata, lore, category, and ability entries.

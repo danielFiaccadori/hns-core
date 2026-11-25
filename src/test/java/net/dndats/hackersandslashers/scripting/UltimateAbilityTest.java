@@ -2,24 +2,32 @@ package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
-import net.dndats.hackersandslashers.scripting.events.CombatEventTrigger;
-import net.dndats.hackersandslashers.scripting.events.EventDomain;
-import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.events.CombatEventTrigger;
+import net.dndats.hnscript.scripting.events.EventDomain;
+import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
-import net.dndats.hackersandslashers.scripting.parser.HnsExtensionParser;
-import net.dndats.hackersandslashers.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
-import net.dndats.hackersandslashers.utils.helper.CombatEventParser;
+import net.dndats.hnscript.utils.helper.CombatEventParser;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 
 public class UltimateAbilityTest {
 
@@ -180,5 +188,97 @@ public class UltimateAbilityTest {
         ItemScriptableObject.TooltipAbility tooltipAbility = ItemScriptableObject.TooltipAbility.fromJson(json);
         Assertions.assertEquals("hackersandslashers:textures/gui/icons/double_strike.png", tooltipAbility.icon);
         Assertions.assertEquals("&bDouble Strike", tooltipAbility.abilityTitle);
+    }
+
+    @Test
+    @DisplayName("Ability tooltip definitions resolve from abilities/ultimates while parry and jump_attack stay hidden by default")
+    public void testAbilityDefinedTooltipsAndDefaultHiding() throws Exception {
+        String greatswordRaw = Files.readString(
+                Path.of("src/main/resources/data/hackersandslashers/combat_items/greatsword.hns"),
+                StandardCharsets.UTF_8);
+        String greatswordUltRaw = Files.readString(
+                Path.of("src/main/resources/data/hackersandslashers/ultimates/greatsword/greatsword_ultimate.hns"),
+                StandardCharsets.UTF_8);
+
+        CombatItem greatsword = CombatItem.fromJson(
+                HnsExtensionParser.parseScript(greatswordRaw, "greatsword.hns").rootObject());
+        Ability greatswordUlt = Ability.fromParsedScript(
+                HnsExtensionParser.parseScript(greatswordUltRaw, "greatsword_ultimate.hns"));
+
+        Assertions.assertNotNull(greatswordUlt);
+        Assertions.assertEquals("&bUltimate", greatswordUlt.getTitle());
+        Assertions.assertTrue(greatswordUlt.shouldDisplayInTooltip());
+
+        Ability parry = AbilityLoader.INSTANCE.getAbility("parry");
+        Ability jumpAttack = AbilityLoader.INSTANCE.getAbility("jump_attack");
+        Assertions.assertNotNull(parry);
+        Assertions.assertNotNull(jumpAttack);
+        Assertions.assertFalse(parry.shouldDisplayInTooltip(), "parry must stay hidden in tooltips by default");
+        Assertions.assertFalse(jumpAttack.shouldDisplayInTooltip(), "jump_attack must stay hidden in tooltips by default");
+
+        String bleedingPassiveHns = """
+                ability {
+                    setup {
+                        id = "testpack:bleeding_edge"
+                        type = "PASSIVE"
+                        description {
+                            icon = "testpack:textures/gui/bleeding_edge.png"
+                            abilityTitle = "&cBleeding Edge"
+                            abilityDescription = "&7Applies bleed for &e{bleedStacks}x&7 stacks."
+                        }
+                        param var bleedStacks = 2
+                    }
+                }
+                """;
+        Ability bleedingPassive = Ability.fromParsedScript(
+                HnsExtensionParser.parseScript(bleedingPassiveHns, "bleeding_edge.hns"));
+        Assertions.assertNotNull(bleedingPassive.getTooltipEntry());
+
+        String suppressedHns = """
+                ability {
+                    setup {
+                        id = "testpack:suppressed_passive"
+                        type = "PASSIVE"
+                        description {
+                            abilityTitle = "&7Internal"
+                            abilityDescription = "&7Should stay hidden"
+                        }
+                        showInTooltip = false
+                    }
+                }
+                """;
+        Ability suppressed = Ability.fromParsedScript(
+                HnsExtensionParser.parseScript(suppressedHns, "suppressed_passive.hns"));
+        Assertions.assertFalse(suppressed.shouldDisplayInTooltip());
+
+        Ability prevGreatswordUlt = AbilityLoader.INSTANCE.getAbility(greatswordUlt.getId());
+        AbilityLoader.INSTANCE.registerAbility(greatswordUlt);
+        AbilityLoader.INSTANCE.registerAbility(bleedingPassive);
+        AbilityLoader.INSTANCE.registerAbility(suppressed);
+        try {
+            greatsword.addComponent(AbilitiesComponent.ofEntries(List.of(
+                    new AbilitiesComponent.AbilityEntry(ResourceLocation.parse("hackersandslashers:parry"), Map.of()),
+                    new AbilitiesComponent.AbilityEntry(ResourceLocation.parse("hackersandslashers:jump_attack"), Map.of()),
+                    new AbilitiesComponent.AbilityEntry(bleedingPassive.getId(), Map.of("bleedStacks", 5)),
+                    new AbilitiesComponent.AbilityEntry(suppressed.getId(), Map.of())
+            )));
+
+            List<ItemScriptableObject.TooltipAbility> resolved = AbilityHelper.resolveItemTooltipAbilities(greatsword);
+            Assertions.assertEquals(2, resolved.size(),
+                    "Only bleeding_edge passive and greatsword_ultimate should appear; parry, jump_attack, and suppressed stay hidden");
+            Assertions.assertEquals("&cBleeding Edge", resolved.get(0).abilityTitle);
+            Assertions.assertEquals("&7Applies bleed for &e5x&7 stacks.", resolved.get(0).abilityDescription);
+            Assertions.assertEquals("testpack:textures/gui/bleeding_edge.png", resolved.get(0).icon);
+            Assertions.assertEquals("&bUltimate", resolved.get(1).abilityTitle);
+            Assertions.assertEquals("data/hackersandslashers/ultimates/greatsword/greatsword_ultimate_icon.png", resolved.get(1).icon);
+        } finally {
+            AbilityLoader.INSTANCE.abilities.remove(bleedingPassive.getId());
+            AbilityLoader.INSTANCE.abilities.remove(suppressed.getId());
+            if (prevGreatswordUlt != null) {
+                AbilityLoader.INSTANCE.registerAbility(prevGreatswordUlt);
+            } else {
+                AbilityLoader.INSTANCE.abilities.remove(greatswordUlt.getId());
+            }
+        }
     }
 }

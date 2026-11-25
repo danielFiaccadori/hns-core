@@ -2,8 +2,7 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
-import net.dndats.api.animations.HnSPlayerAttackController;
-import net.dndats.api.helper.AnimationHelper;
+import net.dndats.hackersandslashers.animations.HnSPlayerAttackController;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.minecraft.client.Minecraft;
@@ -22,9 +21,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 
 import javax.annotation.Nullable;
 
-import static net.dndats.api.animations.PlayerAnimator.ACTION_LAYER;
-import static net.dndats.api.animations.PlayerAnimator.ATTACK_LAYER;
-import static net.dndats.api.animations.PlayerAnimator.DEFENSE_LAYER;
+import static net.dndats.hackersandslashers.animations.PlayerAnimator.ACTION_LAYER;
+import static net.dndats.hackersandslashers.animations.PlayerAnimator.ATTACK_LAYER;
+import static net.dndats.hackersandslashers.animations.PlayerAnimator.DEFENSE_LAYER;
 
 /**
  * Client-side animation utility helper for triggering combat, defense, and parkour animations.

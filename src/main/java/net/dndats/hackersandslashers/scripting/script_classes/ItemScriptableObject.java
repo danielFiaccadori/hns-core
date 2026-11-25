@@ -17,7 +17,7 @@ import java.util.Map;
  * Abstract base class for scriptable objects that represent or augment items.
  * Centralizes item attributes, category classification, and tooltip metadata.
  */
-public abstract class ItemScriptableObject extends ScriptableObject {
+public abstract class ItemScriptableObject extends CombatScriptableObject {
 
     /**
      * Represents an attribute modifier entry defined in item scripts or augments.
@@ -178,16 +178,26 @@ public abstract class ItemScriptableObject extends ScriptableObject {
          */
         public static TooltipAbility fromJson(JsonObject json) {
             TooltipAbility ability = new TooltipAbility();
-            if (json.has("icon")) {
+            if (json.has("icon") && !json.get("icon").isJsonNull()) {
                 ability.icon = json.get("icon").getAsString();
-            } else if (json.has("abilityIcon")) {
+            } else if (json.has("abilityIcon") && !json.get("abilityIcon").isJsonNull()) {
                 ability.icon = json.get("abilityIcon").getAsString();
             }
-            if (json.has("abilityTitle")) {
+            if (json.has("abilityTitle") && !json.get("abilityTitle").isJsonNull()) {
                 ability.abilityTitle = json.get("abilityTitle").getAsString();
+            } else if (json.has("title") && !json.get("title").isJsonNull()) {
+                ability.abilityTitle = json.get("title").getAsString();
+            } else if (json.has("tooltipTitle") && !json.get("tooltipTitle").isJsonNull()) {
+                ability.abilityTitle = json.get("tooltipTitle").getAsString();
             }
-            if (json.has("abilityDescription")) {
+            if (json.has("abilityDescription") && !json.get("abilityDescription").isJsonNull()) {
                 ability.abilityDescription = json.get("abilityDescription").getAsString();
+            } else if (json.has("description") && json.get("description").isJsonNull() == false && json.get("description").isJsonPrimitive()) {
+                ability.abilityDescription = json.get("description").getAsString();
+            } else if (json.has("text") && !json.get("text").isJsonNull()) {
+                ability.abilityDescription = json.get("text").getAsString();
+            } else if (json.has("tooltipDescription") && !json.get("tooltipDescription").isJsonNull()) {
+                ability.abilityDescription = json.get("tooltipDescription").getAsString();
             }
             return ability;
         }

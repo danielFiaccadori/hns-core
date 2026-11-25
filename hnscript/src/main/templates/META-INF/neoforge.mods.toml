@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${hnscript_mod_license}"
+
+[[mods]]
+modId="${hnscript_mod_id}"
+version="${hnscript_version}"
+displayName="${hnscript_mod_name}"
+authors="${mod_authors}"
+description='''${hnscript_description}'''
+
+[[dependencies.${hnscript_mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="${neo_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${hnscript_mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"

@@ -49,12 +49,4 @@ combat_item {
             trailEnd = [0.0, 2.2, 0.0]
         }
     }
-
-    tooltipItemAbilities = [
-        {
-            icon = "data/hackersandslashers/ultimates/greatsword/greatsword_ultimate_icon.png"
-            abilityTitle = "&bUltimate"
-            abilityDescription = "&7Executes a powerful slam, dealing &c3.5x&7 of damage.\n"
-        }
-    ]
 }

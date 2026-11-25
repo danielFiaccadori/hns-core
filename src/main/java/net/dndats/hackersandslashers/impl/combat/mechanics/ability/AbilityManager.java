@@ -7,7 +7,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDisp
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
-import net.dndats.hackersandslashers.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.resources.ResourceLocation;

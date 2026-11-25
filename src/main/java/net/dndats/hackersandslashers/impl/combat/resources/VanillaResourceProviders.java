@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.resources;
 
-import net.dndats.api.scripting.ICombatResourceProvider;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;

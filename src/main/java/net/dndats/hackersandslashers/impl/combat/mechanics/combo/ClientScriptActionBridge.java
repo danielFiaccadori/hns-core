@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.scripting.execution.HnsClientSchedulerBridge;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -89,6 +90,14 @@ public interface ClientScriptActionBridge {
     void playCameraShake(int duration, float intensity);
 
     /**
+     * Triggers a client-side hitstop impact freeze for the local player and optional struck target.
+     *
+     * @param target Optional struck entity to freeze alongside the local player.
+     * @param ticks  Freeze duration in ticks.
+     */
+    void triggerHitStop(@Nullable Entity target, int ticks);
+
+    /**
      * Schedules a delayed script callback to execute on the client tick thread after {@code ticks} ticks.
      *
      * @param action Callback to execute once the delay expires.
@@ -107,6 +116,7 @@ public interface ClientScriptActionBridge {
 
         public static void register(ClientScriptActionBridge bridge) {
             instance = bridge;
+            HnsClientSchedulerBridge.register(bridge != null ? bridge::scheduleClientTicks : null);
         }
 
         @Nullable

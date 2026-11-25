@@ -1,19 +1,24 @@
 package net.dndats.hackersandslashers.scripting.events;
 
+import net.dndats.hnscript.scripting.events.EventDomain;
+import net.dndats.hnscript.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.events.ExecutionSide;
+import net.dndats.hnscript.scripting.events.ScriptEventRegistry;
+
 import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 
 /**
- * Central registry catalog for all combat event domains, supported lifecycle phases,
- * execution sides, and extensible parameter schemas.
+ * Registers all Hackers 'n Slashers combat event domains into HnScript's {@link ScriptEventRegistry}.
  */
 public class CombatEventRegistry {
 
-    private static final Map<String, EventDomain> REGISTRY = new HashMap<>();
+    /**
+     * Ensures static combat event domain declarations are registered in {@link ScriptEventRegistry}.
+     */
+    public static void ensureRegistered() {
+        // Static fields perform idempotent registration on class initialization.
+    }
 
     // --- Core Combat Domains ---
 
@@ -197,31 +202,14 @@ public class CombatEventRegistry {
      * @return The created EventDomain instance for fluent configuration.
      */
     public static EventDomain register(String name) {
-        if (name == null || name.isEmpty()) {
-            throw new IllegalArgumentException("Domain name cannot be null or empty");
-        }
-        EventDomain domain = new EventDomain(name);
-        REGISTRY.put(name.toLowerCase(Locale.ROOT), domain);
-        return domain;
+        return ScriptEventRegistry.register(name);
     }
 
-    /**
-     * Resolves a registered domain by its case-insensitive name.
-     *
-     * @param name The domain identifier string.
-     * @return The matched EventDomain, or null if unregistered.
-     */
     public static EventDomain getDomain(String name) {
-        if (name == null) return null;
-        return REGISTRY.get(name.toLowerCase(Locale.ROOT));
+        return ScriptEventRegistry.getDomain(name);
     }
 
-    /**
-     * Retrieves an unmodifiable collection of all registered domains.
-     *
-     * @return Collection of registered EventDomains.
-     */
     public static Collection<EventDomain> getAllDomains() {
-        return Collections.unmodifiableCollection(REGISTRY.values());
+        return ScriptEventRegistry.getAllDomains();
     }
 }

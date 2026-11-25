@@ -86,15 +86,9 @@ public class TrailSystem {
 
     public static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "textures/vfx/trail_base.png");
     private static final Set<ResourceLocation> loggedCorruptedTrails = new HashSet<>();
-    public static final Map<ResourceLocation, TrailDefinition> CLIENT_TRAILS = new ConcurrentHashMap<>();
 
     public static TrailDefinition getTrailDefinition(ResourceLocation id) {
         if (id == null) return null;
-
-        TrailDefinition synced = CLIENT_TRAILS.get(id);
-        if (synced != null) {
-            return synced;
-        }
 
         TrailDefinition loaderDef = TrailDefinitionLoader.INSTANCE.getTrail(id);
         if (loaderDef != null) {

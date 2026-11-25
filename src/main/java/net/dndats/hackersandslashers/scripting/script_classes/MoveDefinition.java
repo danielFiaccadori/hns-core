@@ -32,7 +32,7 @@ import java.util.Map;
  * }
  * </pre>
  */
-public class MoveDefinition extends ScriptableObject {
+public class MoveDefinition extends CombatScriptableObject {
     public String animation;
     public Map<String, List<SoundLayer>> sounds = new HashMap<>();
     public Float durationSeconds;

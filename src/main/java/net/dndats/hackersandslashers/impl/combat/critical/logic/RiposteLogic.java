@@ -1,9 +1,10 @@
 package net.dndats.hackersandslashers.impl.combat.critical.logic;
 import net.dndats.hackersandslashers.config.ServerConfig;
 
-import net.dndats.api.assets.AbstractCriticalHit;
+import net.dndats.hackersandslashers.assets.AbstractCriticalHit;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,6 +49,7 @@ public class RiposteLogic extends AbstractCriticalHit {
         if (event.getEntity().hasEffect(ModMobEffects.STAGGER)) {
             event.getEntity().removeEffect(ModMobEffects.STAGGER);
         }
+        AttackContext.setHitStopTicks(Math.max(AttackContext.getHitStopTicks(), 4));
     }
 
     @Override

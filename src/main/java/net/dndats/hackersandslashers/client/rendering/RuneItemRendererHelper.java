@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.client.rendering;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.dndats.hackersandslashers.client.utils.DynamicTextureManager;
+import net.dndats.hnscript.client.utils.DynamicTextureManager;
 import net.dndats.hackersandslashers.common.data.RuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;

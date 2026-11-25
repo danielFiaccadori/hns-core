@@ -1,10 +1,12 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
-import net.dndats.hackersandslashers.utils.FancyLogger;
-import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
+import net.dndats.hnscript.utils.FancyLogger;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;

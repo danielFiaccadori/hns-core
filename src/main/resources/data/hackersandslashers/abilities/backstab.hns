@@ -1,0 +1,29 @@
+# =====================================
+# Hackers & Slashers - Backstab (Dagger / Knife Passive Ability)
+# =====================================
+
+ability {
+    setup {
+        id = "hackersandslashers:backstab"
+        type = "PASSIVE"
+
+        description {
+            abilityTitle = "&6Backstab"
+            abilityDescription = "&7Attacks from behind deals a critical hit\n"
+        }
+
+        param var crit_multiplier = 2.0
+        param var angle = 130.0
+    }
+
+    events {
+        onAttackHit {
+            if entity.isBehind(event.target, event.player, angle) {
+                modifyDamage {
+                    multiplier = crit_multiplier
+                    isCrit = true
+                }
+            }
+        }
+    }
+}

@@ -2,18 +2,17 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.data.MobNeuralController;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSpawnDetectionIndicatorParticle;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncMobSightLevel;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.AlertState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.CauseStimuli;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ai.SuspicionEntry;
+import net.dndats.hnscript.utils.helper.HnsEntityHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Tuple;
@@ -21,7 +20,6 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -39,16 +37,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
-
 import java.util.*;
-import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncMobSightLevel;
 
 public class EntityHelper {
 
@@ -313,11 +308,7 @@ public class EntityHelper {
      * @return {@code true} if {@code actor} lies within the rear cone behind {@code target}.
      */
     public static boolean isBehind(@Nullable Entity target, @Nullable Entity actor, double coneDegrees) {
-        if (target == null || actor == null || target == actor) {
-            return false;
-        }
-        float yaw = target instanceof LivingEntity living ? living.getYHeadRot() : target.getYRot();
-        return isBehind(target.position(), yaw, actor.position(), coneDegrees);
+        return HnsEntityHelper.isBehind(target, actor, coneDegrees);
     }
 
     /**
@@ -335,12 +326,7 @@ public class EntityHelper {
             @Nullable Vec3 actorPos,
             double coneDegrees
     ) {
-        Double dot = computeHorizontalFacingDot(targetPos, targetYawDegrees, actorPos);
-        if (dot == null) {
-            return false;
-        }
-        double clampedHalfRad = Math.toRadians(Math.max(0.0, Math.min(360.0, coneDegrees)) * 0.5);
-        return dot <= -Math.cos(clampedHalfRad);
+        return HnsEntityHelper.isBehind(targetPos, targetYawDegrees, actorPos, coneDegrees);
     }
 
     /**
@@ -353,11 +339,7 @@ public class EntityHelper {
      * @return {@code true} if {@code actor} lies within the frontal cone in front of {@code target}.
      */
     public static boolean isInFront(@Nullable Entity target, @Nullable Entity actor, double coneDegrees) {
-        if (target == null || actor == null || target == actor) {
-            return false;
-        }
-        float yaw = target instanceof LivingEntity living ? living.getYHeadRot() : target.getYRot();
-        return isInFront(target.position(), yaw, actor.position(), coneDegrees);
+        return HnsEntityHelper.isInFront(target, actor, coneDegrees);
     }
 
     /**
@@ -375,36 +357,7 @@ public class EntityHelper {
             @Nullable Vec3 actorPos,
             double coneDegrees
     ) {
-        Double dot = computeHorizontalFacingDot(targetPos, targetYawDegrees, actorPos);
-        if (dot == null) {
-            return false;
-        }
-        double clampedHalfRad = Math.toRadians(Math.max(0.0, Math.min(360.0, coneDegrees)) * 0.5);
-        return dot >= Math.cos(clampedHalfRad);
-    }
-
-    @Nullable
-    private static Double computeHorizontalFacingDot(
-            @Nullable Vec3 targetPos,
-            float targetYawDegrees,
-            @Nullable Vec3 actorPos
-    ) {
-        if (targetPos == null || actorPos == null || !Double.isFinite(targetYawDegrees)) {
-            return null;
-        }
-        double dx = actorPos.x - targetPos.x;
-        double dz = actorPos.z - targetPos.z;
-        double horizLenSq = dx * dx + dz * dz;
-        if (horizLenSq < 1.0E-6) {
-            return null;
-        }
-        double invLen = 1.0 / Math.sqrt(horizLenSq);
-        double dirX = dx * invLen;
-        double dirZ = dz * invLen;
-        double yawRad = Math.toRadians(targetYawDegrees);
-        double forwardX = -Math.sin(yawRad);
-        double forwardZ = Math.cos(yawRad);
-        return forwardX * dirX + forwardZ * dirZ;
+        return HnsEntityHelper.isInFront(targetPos, targetYawDegrees, actorPos, coneDegrees);
     }
 
     /**
@@ -415,13 +368,7 @@ public class EntityHelper {
      * @return Distance in blocks, or {@code 0.0} if either entity is null or in different levels.
      */
     public static double distanceBetween(@Nullable Entity first, @Nullable Entity second) {
-        if (first == null || second == null) {
-            return 0.0;
-        }
-        if (first.level() != null && second.level() != null && first.level() != second.level()) {
-            return 0.0;
-        }
-        return first.distanceTo(second);
+        return HnsEntityHelper.distanceBetween(first, second);
     }
 
     /**
@@ -432,15 +379,7 @@ public class EntityHelper {
      * @return Effect amplifier ({@code 0} for level I), or {@code -1} if not active.
      */
     public static int getEffectAmplifier(@Nullable Entity entity, @Nullable ResourceLocation effectId) {
-        if (!(entity instanceof LivingEntity living) || effectId == null) {
-            return -1;
-        }
-        Holder<MobEffect> holder = BuiltInRegistries.MOB_EFFECT.getHolder(effectId).orElse(null);
-        if (holder == null) {
-            return -1;
-        }
-        MobEffectInstance instance = living.getEffect(holder);
-        return instance != null ? instance.getAmplifier() : -1;
+        return HnsEntityHelper.getEffectAmplifier(entity, effectId);
     }
 
     /**
@@ -451,7 +390,7 @@ public class EntityHelper {
      * @return {@code true} if the effect is active on {@code entity}.
      */
     public static boolean hasEffect(@Nullable Entity entity, @Nullable ResourceLocation effectId) {
-        return getEffectAmplifier(entity, effectId) >= 0;
+        return HnsEntityHelper.hasEffect(entity, effectId);
     }
 
     /**
@@ -462,16 +401,12 @@ public class EntityHelper {
      * @return {@code true} if currently guarding or blocking.
      */
     public static boolean isBlocking(@Nullable Entity entity) {
-        if (!(entity instanceof LivingEntity living)) {
-            return false;
-        }
-        if (living.isBlocking()) {
+        if (entity instanceof LivingEntity living
+                && ((living instanceof Player player && PlayerHelper.isGuarding(player))
+                || (living.isUsingItem() && ItemHelper.isShield(living.getUseItem())))) {
             return true;
         }
-        if (living instanceof Player player && PlayerHelper.isGuarding(player)) {
-            return true;
-        }
-        return living.isUsingItem() && ItemHelper.isShield(living.getUseItem());
+        return HnsEntityHelper.isBlocking(entity);
     }
 
     /**
@@ -487,30 +422,7 @@ public class EntityHelper {
             @Nullable ResourceLocation enchantmentId,
             @Nullable String slotName
     ) {
-        if (!(entity instanceof LivingEntity living) || enchantmentId == null || living.level() == null) {
-            return 0;
-        }
-        Registry<Enchantment> registry = living.level().registryAccess().registry(Registries.ENCHANTMENT).orElse(null);
-        if (registry == null) {
-            return 0;
-        }
-        Holder<Enchantment> holder = registry.getHolder(ResourceKey.create(Registries.ENCHANTMENT, enchantmentId)).orElse(null);
-        if (holder == null) {
-            return 0;
-        }
-        String normalizedSlot = slotName != null ? slotName.trim().toUpperCase(Locale.ROOT) : "MAIN";
-        return switch (normalizedSlot) {
-            case "OFF", "OFFHAND" -> living.getOffhandItem().getEnchantmentLevel(holder);
-            case "ANY", "BOTH" -> Math.max(
-                    living.getMainHandItem().getEnchantmentLevel(holder),
-                    living.getOffhandItem().getEnchantmentLevel(holder)
-            );
-            case "HEAD", "HELMET" -> living.getItemBySlot(EquipmentSlot.HEAD).getEnchantmentLevel(holder);
-            case "CHEST", "CHESTPLATE" -> living.getItemBySlot(EquipmentSlot.CHEST).getEnchantmentLevel(holder);
-            case "LEGS", "LEGGINGS" -> living.getItemBySlot(EquipmentSlot.LEGS).getEnchantmentLevel(holder);
-            case "FEET", "BOOTS" -> living.getItemBySlot(EquipmentSlot.FEET).getEnchantmentLevel(holder);
-            default -> living.getMainHandItem().getEnchantmentLevel(holder);
-        };
+        return HnsEntityHelper.getEnchantmentLevel(entity, enchantmentId, slotName);
     }
 
     /**
@@ -520,6 +432,6 @@ public class EntityHelper {
      * @return {@code true} if non-null and {@link Entity#onGround()}.
      */
     public static boolean isOnGround(@Nullable Entity entity) {
-        return entity != null && entity.onGround();
+        return HnsEntityHelper.isOnGround(entity);
     }
 }

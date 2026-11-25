@@ -1,7 +1,9 @@
 package net.dndats.hackersandslashers.scripting.components;
 
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 /**
  * Component storing custom attack sound resource identifiers for combat items or fight styles.

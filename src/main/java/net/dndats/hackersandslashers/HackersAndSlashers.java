@@ -1,21 +1,16 @@
 package net.dndats.hackersandslashers;
 
 import com.mojang.logging.LogUtils;
-import net.dndats.api.registry.CriticalRegistries;
+import net.dndats.hackersandslashers.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.dndats.hackersandslashers.common.setup.*;
 import net.dndats.hackersandslashers.compat.CompatLoader;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.config.ServerConfig;
-import net.dndats.hackersandslashers.handlers.HnsBridgeHandler;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
-import net.dndats.hackersandslashers.scripting.loaders.AssetLoader;
-import net.dndats.hackersandslashers.scripting.registry.ScriptDomainDescriptor;
-import net.dndats.hackersandslashers.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.scripting.loaders.HealthbarConfigLoader;
-import net.dndats.hackersandslashers.utils.FancyLogger;
 import net.minecraft.world.effect.MobEffects;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,7 +21,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
-import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import org.slf4j.Logger;
 
 @Mod(HackersAndSlashers.MODID)
@@ -37,7 +31,6 @@ public class HackersAndSlashers {
     public HackersAndSlashers(IEventBus modEventBus, ModContainer modContainer) {
         // Mod event register
         modEventBus.addListener(this::commonSetup);
-        modEventBus.addListener(HnsBridgeHandler::onInterModProcess);
         modEventBus.addListener(CriticalRegistries::registerRegistry);
         modEventBus.addListener(this::onConfigLoad);
         modEventBus.addListener(this::onConfigReload);
@@ -78,7 +71,6 @@ public class HackersAndSlashers {
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         ModMobModifiers.registerAll();
-        event.enqueueWork(HnsBridgeHandler::dispatchTypedRegistrationEvent);
     }
 
     private void onConfigLoad(final ModConfigEvent.Loading event) {
@@ -94,16 +86,7 @@ public class HackersAndSlashers {
     }
 
     @SubscribeEvent
-    public void onServerStarting(ServerStartingEvent event) {
-        FancyLogger.register(event.getServer().getCommands().getDispatcher());
-    }
-
-    @SubscribeEvent
     public void onAddReloadListeners(AddReloadListenerEvent event) {
-        for (ScriptDomainDescriptor descriptor : ScriptDomainRegistry.getAllDescriptors()) {
-            event.addListener(descriptor.loader());
-        }
-        event.addListener(AssetLoader.INSTANCE);
         event.addListener(AnimationTimelineCache.INSTANCE);
     }
 

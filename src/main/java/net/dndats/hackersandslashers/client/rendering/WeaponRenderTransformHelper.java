@@ -2,7 +2,7 @@ package net.dndats.hackersandslashers.client.rendering;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.dndats.api.animations.FirstPersonCameraModifier;
+import net.dndats.hackersandslashers.animations.FirstPersonCameraModifier;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponHitboxData;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;

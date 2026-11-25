@@ -1,12 +1,15 @@
 package net.dndats.hackersandslashers.scripting.components;
 
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
-import net.dndats.hackersandslashers.utils.helper.HnsParserHelper;
-import net.dndats.hackersandslashers.utils.helper.ScriptIdHelper;
+import net.dndats.hnscript.utils.helper.HnsParserHelper;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -273,5 +276,18 @@ public class AbilitiesComponent implements ScriptComponent {
     @Nullable
     private static ResourceLocation parseAbilityId(@Nullable String raw) {
         return ScriptIdHelper.resolveScriptId(raw);
+    }
+
+    /**
+     * Returns all attached ability entries for an arbitrary {@link net.dndats.hnscript.scripting.script_classes.ScriptableObject}.
+     */
+    public static List<AbilityEntry> getAttachedEntries(
+            @Nullable net.dndats.hnscript.scripting.script_classes.ScriptableObject owner
+    ) {
+        if (owner == null) {
+            return Collections.emptyList();
+        }
+        AbilitiesComponent comp = owner.getComponent(AbilitiesComponent.class);
+        return comp != null ? comp.getEntries() : Collections.emptyList();
     }
 }
