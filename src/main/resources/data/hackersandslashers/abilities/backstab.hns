@@ -19,8 +19,8 @@ ability {
     events {
         onAttackHit {
             if entity.isBehind(event.target, event.player, angle) {
-                modifyDamage {
-                    multiplier = crit_multiplier
+                modifyComboStep {
+                    damage_multiplier = crit_multiplier
                     isCrit = true
                 }
             }

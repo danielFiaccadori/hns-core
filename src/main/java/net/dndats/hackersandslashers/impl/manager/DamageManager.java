@@ -1,10 +1,7 @@
 package net.dndats.hackersandslashers.impl.manager;
 import net.dndats.hackersandslashers.config.ServerConfig;
 
-import net.dndats.hackersandslashers.assets.AbstractCriticalHit;
 import net.dndats.hackersandslashers.assets.SoundEffects;
-import net.dndats.hackersandslashers.events.LivingAttackCriticalEvent;
-import net.dndats.hackersandslashers.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageVignette;
@@ -31,7 +28,6 @@ import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -50,7 +46,6 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -100,7 +95,7 @@ public class DamageManager {
         }
 
         if (event.getSource().getEntity() != null) {
-            if (event.getSource().getEntity() instanceof Player player && DamageManager.isAnyCriticalEnabled()) {
+            if (event.getSource().getEntity() instanceof Player player) {
                 
                 ItemStack weapon;
                 if (event.getSource().getDirectEntity() instanceof Projectile) {
@@ -302,13 +297,10 @@ public class DamageManager {
                     // Finish calculation of combo multipliers
 
                     float mainScaledDamage = AttackContext.isIsPowerAttack() ? (event.getAmount()) * AttackContext.getPowerMultiplier() : event.getAmount() * comboMultiplier;
-                    CriticalEvaluation critEval = evaluateCriticalHits(event, player);
-                    boolean isCritical = critEval.isCritical();
-
-                    float desiredFinalDamage = mainScaledDamage * critEval.totalMultiplier();
+                    float desiredFinalDamage = mainScaledDamage;
 
                     if (AttackContext.isDualHit()) {
-                        float offhandDamage = calculateOffhandDamage(player, targetEntity, event, isCritical, comboMultiplier);
+                        float offhandDamage = calculateOffhandDamage(player, targetEntity, event, comboMultiplier);
                         desiredFinalDamage += offhandDamage;
                     }
 
@@ -318,29 +310,31 @@ public class DamageManager {
                     WeaponComboStep step = PlayerHelper.lastComboStep(player);
                     float weaponCritMult = getTotalWeaponCriticalMultiplier(weapon, player);
                     DamageModificationHelper.DamageModifierState dmgModState = new DamageModificationHelper.DamageModifierState();
+                    if (step != null && Boolean.TRUE.equals(step.isCrit)) {
+                        dmgModState.triggerCritical(0.0);
+                    }
                     DamageModificationHelper.DamageModifierState prevScope =
                             DamageModificationHelper.pushAttackModifierScope(dmgModState);
-                    boolean effectiveCritical = isCritical;
+                    boolean effectiveCritical = false;
                     try {
-                        Map<String, Object> attackParams = buildAttackEventParams(player, desiredFinalDamage, critEval, step);
+                        CriticalEvaluation initialCritEval = new CriticalEvaluation(
+                                dmgModState.isForceCritical()
+                                        ? dmgModState.resolveEffectiveCriticalMultiplier(false, weaponCritMult, 1.0f, CRITICAL_MULTIPLIER_CAP)
+                                        : 1.0f,
+                                dmgModState.isForceCritical() ? List.of("step_crit") : Collections.emptyList()
+                        );
+                        Map<String, Object> attackParams = buildAttackEventParams(player, desiredFinalDamage, initialCritEval, step);
                         dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.HIT, attackParams);
 
-                        effectiveCritical = isCritical || dmgModState.isForceCritical();
-                        if (dmgModState.isForceCritical() && !isCritical) {
-                            SoundEffects.playScriptCriticalSound(targetEntity);
-                        }
-
+                        effectiveCritical = dmgModState.isForceCritical();
                         if (effectiveCritical) {
+                            SoundEffects.playScriptCriticalSound(targetEntity);
                             float effectiveCritMult = dmgModState.resolveEffectiveCriticalMultiplier(
-                                    isCritical, weaponCritMult, critEval.totalMultiplier(), CRITICAL_MULTIPLIER_CAP
+                                    false, weaponCritMult, 1.0f, CRITICAL_MULTIPLIER_CAP
                             );
-                            List<String> effectiveCritTypes = critEval.critTypes();
-                            if (!isCritical && dmgModState.isForceCritical()) {
-                                effectiveCritTypes = List.of("script_crit");
-                            }
-                            CriticalEvaluation effectiveCritEval = new CriticalEvaluation(effectiveCritMult, effectiveCritTypes);
+                            CriticalEvaluation effectiveCritEval = new CriticalEvaluation(effectiveCritMult, List.of("script_crit"));
                             float critPhaseDamage = dmgModState.applyTo(
-                                    desiredFinalDamage, isCritical, weaponCritMult, critEval.totalMultiplier(), CRITICAL_MULTIPLIER_CAP
+                                    desiredFinalDamage, false, weaponCritMult, 1.0f, CRITICAL_MULTIPLIER_CAP
                             );
                             Map<String, Object> critParams = buildAttackEventParams(player, critPhaseDamage, effectiveCritEval, step);
                             dispatchAttackPhaseEvents(player, targetEntity, weapon, step, EventPhase.CRIT, critParams);
@@ -351,7 +345,7 @@ public class DamageManager {
 
                     if (dmgModState.isModified()) {
                         event.setAmount(dmgModState.applyTo(
-                                desiredFinalDamage, isCritical, weaponCritMult, critEval.totalMultiplier(), CRITICAL_MULTIPLIER_CAP
+                                desiredFinalDamage, false, weaponCritMult, 1.0f, CRITICAL_MULTIPLIER_CAP
                         ));
                         if (dmgModState.isBypassArmor()) {
                             event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reductionAmount) -> 0f);
@@ -361,10 +355,6 @@ public class DamageManager {
                     dispatchEntityImpactEvents(player, targetEntity, weapon, step);
 
                     return effectiveCritical;
-                }
-
-                if (event.getEntity().hasEffect(ModMobEffects.STAGGER)) {
-                    event.getEntity().removeEffect(ModMobEffects.STAGGER);
                 }
             }
         } catch (Exception e) {
@@ -389,7 +379,6 @@ public class DamageManager {
             Player player,
             LivingEntity target,
             LivingIncomingDamageEvent event,
-            boolean isCritical,
             float comboMultiplier
     ) {
         ItemStack offhandItem = player.getOffhandItem();
@@ -416,11 +405,6 @@ public class DamageManager {
         float offhandScaledDamage = AttackContext.isIsPowerAttack()
                 ? offhandBaseDamage * AttackContext.getPowerMultiplier()
                 : offhandBaseDamage * comboMultiplier;
-
-        if (isCritical) {
-            float offhandCritMult = getTotalWeaponCriticalMultiplier(offhandItem, player);
-            offhandScaledDamage *= Math.max(1.0f, offhandCritMult);
-        }
 
         if (player.level() instanceof ServerLevel serverLevel) {
             EnchantmentHelper.doPostAttackEffectsWithItemSource(serverLevel, target, event.getSource(), offhandItem);
@@ -541,12 +525,8 @@ public class DamageManager {
     }
 
     // ==============================
-    // 🔹 Critical Logic Engine 🔹
+    // 🔹 Attack Phase Event Dispatch 🔹
     // ==============================
-
-    public static boolean isAnyCriticalEnabled() {
-        return ServerConfig.ENABLE_HEADSHOT.get() || ServerConfig.ENABLE_RIPOSTE.get() || ServerConfig.ENABLE_SNEAK_ATTACK.get();
-    }
 
     private static void dispatchAttackPhaseEvents(
             Player player,
@@ -671,76 +651,6 @@ public class DamageManager {
         params.put("isPowerAttack", isPowerAttack);
         params.put("isJumpAttack", isJumpAttack);
         return Collections.unmodifiableMap(params);
-    }
-
-    private static CriticalEvaluation evaluateCriticalHits(LivingIncomingDamageEvent event, Player player) {
-        float totalDamageMultiplier = 0;
-        List<String> appliedCritTypes = new ArrayList<>();
-
-        ItemStack weapon;
-        if (event.getSource().getDirectEntity() instanceof Projectile) {
-            weapon = player.getMainHandItem();
-        } else {
-            ItemStack cachedWeapon = PlayerHelper.getLastAttackItem(player);
-            weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
-        }
-
-        Registry<AbstractCriticalHit> criticalRegistry = CriticalRegistries.getRegistry(event.getEntity().level().registryAccess());
-
-        for (AbstractCriticalHit criticalHit : criticalRegistry) {
-
-            Entity sourceEntity = event.getSource().getDirectEntity();
-            boolean applied = sourceEntity != null && criticalHit.canBeApplied(sourceEntity, event.getEntity());
-
-            if (criticalHit.canBeApplied(player, event.getEntity())) {
-                applied = true;
-                sourceEntity = player;
-            }
-
-            if (!applied) continue;
-
-            if (criticalHit.isActive()) {
-                SoundEffects.playCriticalSound(event.getEntity(), criticalHit);
-            }
-
-            float totalCriticalMultiplier = getTotalWeaponCriticalMultiplier(weapon, player)
-                    + criticalHit.getAdditionalModifiers(event);
-
-            LivingAttackCriticalEvent triggeredEvent = triggerCriticalEvent(
-                    player, event.getEntity(), event.getAmount(),
-                    totalCriticalMultiplier, event.getAmount(), criticalHit, sourceEntity
-            );
-
-            if (triggeredEvent.isCanceled()) continue;
-
-            totalDamageMultiplier += triggeredEvent.getMultiplier();
-            ResourceLocation critKey = criticalRegistry.getKey(criticalHit);
-            if (critKey != null) {
-                String path = critKey.getPath();
-                if (!appliedCritTypes.contains(path)) {
-                    appliedCritTypes.add(path);
-                }
-            }
-            criticalHit.applyOnHitFunction(event);
-        }
-
-        float clampedMultiplier = Math.max(1.0f, Math.min(totalDamageMultiplier, CRITICAL_MULTIPLIER_CAP));
-        return new CriticalEvaluation(clampedMultiplier, appliedCritTypes);
-    }
-
-    private static LivingAttackCriticalEvent triggerCriticalEvent(Player sourceEntity,
-                                                                  LivingEntity targetEntity,
-                                                                  float amount,
-                                                                  float multiplier,
-                                                                  float finalAmount,
-                                                                  AbstractCriticalHit condition,
-                                                                  Entity directSourceEntity) {
-        LivingAttackCriticalEvent triggeredEvent = directSourceEntity != null
-                ? new LivingAttackCriticalEvent(sourceEntity, targetEntity, amount, multiplier, finalAmount, directSourceEntity, condition)
-                : new LivingAttackCriticalEvent(sourceEntity, targetEntity, amount, multiplier, finalAmount, condition);
-
-        NeoForge.EVENT_BUS.post(triggeredEvent);
-        return triggeredEvent;
     }
 
 }

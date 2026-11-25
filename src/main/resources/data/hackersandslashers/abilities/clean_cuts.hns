@@ -18,8 +18,8 @@ ability {
     events {
         onAttackHit {
             if event.isPowerAttack {
-                modifyDamage {
-                    multiplier = crit_multiplier
+                modifyComboStep {
+                    damage_multiplier = crit_multiplier
                     isCrit = true
                 }
             }

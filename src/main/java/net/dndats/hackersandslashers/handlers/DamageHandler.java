@@ -1,13 +1,8 @@
 package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
-import net.dndats.hackersandslashers.config.ServerConfig;
 
-import net.dndats.hackersandslashers.events.LivingAttackCriticalEvent;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic;
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.impl.manager.DamageManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
@@ -27,19 +22,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class DamageHandler {
-
-    @SubscribeEvent
-    public static void disableCritical(LivingAttackCriticalEvent event) {
-        if (event.getCriticalLogic() instanceof SneakAttackLogic && !ServerConfig.ENABLE_SNEAK_ATTACK.get()) {
-            event.setCanceled(true);
-        }
-        if (event.getCriticalLogic() instanceof RiposteLogic && !ServerConfig.ENABLE_RIPOSTE.get()) {
-            event.setCanceled(true);
-        }
-        if (event.getCriticalLogic() instanceof HeadshotLogic && !ServerConfig.ENABLE_HEADSHOT.get()) {
-            event.setCanceled(true);
-        }
-    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void applyDamageModifiers(LivingIncomingDamageEvent event) {

@@ -1,11 +1,7 @@
 package net.dndats.hackersandslashers.assets;
-import net.dndats.hackersandslashers.config.ServerConfig;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModSounds;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.HeadshotLogic;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.RiposteLogic;
-import net.dndats.hackersandslashers.impl.combat.critical.logic.SneakAttackLogic;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -29,34 +25,6 @@ public class SoundEffects {
      * These methods are responsible to call sounds easier.
      * @param entity Every method takes an Entity to play the sound.
      */
-
-    public static void playCriticalSound(LivingEntity entity, AbstractCriticalHit type) {
-        if (ServerConfig.ENABLE_CUSTOM_CRITICAL_SOUNDS.get()) {
-            if (type instanceof SneakAttackLogic) {
-                entity.level().playSound(null,
-                        entity.blockPosition(),
-                        ModSounds.PLAYER_SNEAKY_ATTACK_CRIT.get(),
-                        SoundSource.PLAYERS, 0.5F, (float) ThreadLocalRandom.current().nextDouble(0.9, 1.1));
-            }
-            if (type instanceof HeadshotLogic) {
-                entity.level().playSound(null,
-                        entity.blockPosition(),
-                        ModSounds.PLAYER_HEADSHOT_CRIT.get(),
-                        SoundSource.PLAYERS, 1.0F, (float) ThreadLocalRandom.current().nextDouble(0.9, 1.1));
-            }
-            if (type instanceof RiposteLogic) {
-                entity.level().playSound(null,
-                        entity.blockPosition(),
-                        ModSounds.PLAYER_RIPOSTE_CRIT.get(),
-                        SoundSource.PLAYERS, 1.0F, (float) ThreadLocalRandom.current().nextDouble(0.9, 1.1));
-            }
-        } else {
-            entity.level().playSound(null,
-                    entity.blockPosition(),
-                    SoundEvents.PLAYER_ATTACK_CRIT,
-                    SoundSource.PLAYERS, 1.0F, 1.0F);
-        }
-    }
 
     /**
      * Plays the critical hit sound effect for script-triggered critical strikes.

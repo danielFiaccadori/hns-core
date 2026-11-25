@@ -42,11 +42,15 @@ import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
+import net.dndats.hackersandslashers.common.setup.ModTags;
+import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.sync.HnsCombatDomainSync;
+import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.api.HnsEngineBootstrap;
 import net.dndats.hnscript.scripting.ast.ScriptBuiltins;
@@ -59,6 +63,7 @@ import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hnscript.utils.helper.HnsEntityHelper;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 
 import java.lang.reflect.Constructor;
@@ -90,6 +95,21 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 (living instanceof Player player && PlayerHelper.isGuarding(player))
                         || (living.isUsingItem() && ItemHelper.isShield(living.getUseItem()))
         );
+        HnsEntityHelper.registerUnawarePredicate((target, actor) -> {
+            if (!(actor instanceof Player player)) {
+                return false;
+            }
+            if (player.getActiveEffects().stream().anyMatch(e -> e.getEffect().is(ModTags.Effects.ABSOLUTE_STEALTH))) {
+                return true;
+            }
+            if (target instanceof Player) {
+                return !StealthHelper.isOnFov(target, player, 180) || player.isInvisible();
+            }
+            if (target instanceof Mob mob && ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
+                return EntityHelper.getSightLevel(player, mob) < 60;
+            }
+            return false;
+        });
     }
 
     private static void registerAnnotationHooks() {

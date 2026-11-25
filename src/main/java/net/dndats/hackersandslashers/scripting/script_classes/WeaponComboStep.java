@@ -8,6 +8,7 @@ import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
+import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.events.CombatEventTrigger;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
@@ -18,6 +19,7 @@ import net.dndats.hnscript.utils.helper.CombatEventParser;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -106,6 +108,7 @@ public class WeaponComboStep {
     public ResourceCostSpec costSpec = ResourceCostSpec.EMPTY;
     public String tag;
     public Boolean respectCooldown;
+    public Boolean isCrit = null;
     public Map<String, Map<String, JsonObject>> events = new HashMap<>();
     public transient Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
 
@@ -171,6 +174,7 @@ public class WeaponComboStep {
         resolved.costSpec = this.costSpec;
         resolved.tag = this.tag;
         resolved.respectCooldown = this.respectCooldown;
+        resolved.isCrit = this.isCrit;
         resolved.events = this.events;
         resolved.eventBlocks = this.eventBlocks;
         resolved.onPowerAttack = this.onPowerAttack;
@@ -187,6 +191,118 @@ public class WeaponComboStep {
             });
         }
         return resolved;
+    }
+
+    /**
+     * Creates a shallow mutable copy of this combo step so runtime {@code modifyComboStep} overrides
+     * never mutate shared FightStyle definitions.
+     *
+     * @return Freshly copied {@link WeaponComboStep}.
+     */
+    public WeaponComboStep copyShallow() {
+        WeaponComboStep copy = new WeaponComboStep();
+        copy.requiredLevel = this.requiredLevel;
+        copy.moveId = this.moveId;
+        copy.moveCritId = this.moveCritId;
+        copy.hitType = this.hitType;
+        copy.damageMultiplier = this.damageMultiplier;
+        copy.knockbackMultiplier = this.knockbackMultiplier;
+        copy.haste = this.haste;
+        copy.usedHand = this.usedHand;
+        copy.weaponVfx = this.weaponVfx;
+        copy.mobAttackRange = this.mobAttackRange;
+        copy.chargeAnimation = this.chargeAnimation;
+        copy.chargeAnimationFp = this.chargeAnimationFp;
+        copy.dashImpulseStrength = this.dashImpulseStrength;
+        copy.jumpImpulseStrength = this.jumpImpulseStrength;
+        copy.isRootMotion = this.isRootMotion;
+        copy.attackMovespeedReduction = this.attackMovespeedReduction;
+        copy.autoKickoff = this.autoKickoff;
+        copy.energyCost = this.energyCost;
+        copy.costSpec = this.costSpec;
+        copy.tag = this.tag;
+        copy.respectCooldown = this.respectCooldown;
+        copy.isCrit = this.isCrit;
+        copy.events = this.events;
+        copy.eventBlocks = this.eventBlocks;
+        copy.onPowerAttack = this.onPowerAttack;
+        copy.sounds = new HashMap<>();
+        if (this.sounds != null) {
+            this.sounds.forEach((k, v) -> copy.sounds.put(k, v != null ? new ArrayList<>(v) : new ArrayList<>()));
+        }
+        return copy;
+    }
+
+    /**
+     * Applies partial overrides from {@code modifyComboStep} onto this step instance,
+     * preserving every field not explicitly specified in {@code params}.
+     *
+     * @param params Parameter block from {@code modifyComboStep { ... }}.
+     */
+    public void applyActionParams(ActionParams params) {
+        if (params == null) {
+            return;
+        }
+        String attack = params.getFirstString(null, "attack", "moveId", "move_id");
+        if (attack != null && !attack.isBlank()) {
+            this.moveId = attack;
+        }
+        String attackCrit = params.getFirstString(null, "attack_crit", "attackCrit", "moveCritId", "move_crit_id");
+        if (attackCrit != null && !attackCrit.isBlank()) {
+            this.moveCritId = attackCrit;
+        }
+        String rawHitType = params.getFirstString(null, "hitType", "hit_type");
+        if (rawHitType != null && !rawHitType.isBlank()) {
+            this.hitType = HitType.fromString(rawHitType);
+        }
+        Double dmgMult = params.getFirstDouble("damage_multiplier", "damageMultiplier", "multiplier", "scale", "factor");
+        if (dmgMult != null && Double.isFinite(dmgMult)) {
+            this.damageMultiplier = dmgMult.floatValue();
+        }
+        Double kbMult = params.getFirstDouble("knockback_multiplier", "knockbackMultiplier");
+        if (kbMult != null && Double.isFinite(kbMult)) {
+            this.knockbackMultiplier = kbMult.floatValue();
+        }
+        Double hasteVal = params.getFirstDouble("haste");
+        if (hasteVal != null && Double.isFinite(hasteVal)) {
+            this.haste = hasteVal.floatValue();
+        }
+        String rawHand = params.getFirstString(null, "used_hand", "usedHand");
+        if (rawHand != null && !rawHand.isBlank()) {
+            this.usedHand = UsedHand.valueOf(rawHand.trim().toUpperCase(Locale.ROOT));
+        }
+        Double range = params.getFirstDouble("attack_range", "mobAttackRange");
+        if (range != null && Double.isFinite(range)) {
+            this.mobAttackRange = range.floatValue();
+        }
+        Double dash = params.getFirstDouble("dashImpulseStrength", "dash_impulse_strength");
+        if (dash != null && Double.isFinite(dash)) {
+            this.dashImpulseStrength = dash.floatValue();
+        }
+        Double jump = params.getFirstDouble("jumpImpulseStrength", "jump_impulse_strength");
+        if (jump != null && Double.isFinite(jump)) {
+            this.jumpImpulseStrength = jump.floatValue();
+        }
+        if (params.has("isRootMotion") || params.has("rootMotion") || params.has("root_motion")) {
+            this.isRootMotion = params.getFirstBoolean(false, "isRootMotion", "rootMotion", "root_motion");
+        }
+        if (params.has("autoKickoff") || params.has("auto_kickoff")) {
+            this.autoKickoff = params.getFirstBoolean(false, "autoKickoff", "auto_kickoff");
+        }
+        Double energy = params.getFirstDouble("energyCost", "energy_cost");
+        if (energy != null && Double.isFinite(energy)) {
+            this.energyCost = energy.floatValue();
+        }
+        String stepTag = params.getFirstString(null, "tag");
+        if (stepTag != null) {
+            this.tag = stepTag;
+        }
+        if (params.has("respectCooldown") || params.has("respect_cooldown")) {
+            this.respectCooldown = params.getFirstBoolean(true, "respectCooldown", "respect_cooldown");
+        }
+        if (params.has("isCrit") || params.has("is_crit") || params.has("crit") || params.has("critical")) {
+            this.isCrit = params.getFirstBoolean(false, "isCrit", "is_crit", "crit", "critical");
+        }
     }
 
     public static WeaponComboStep fromJson(JsonObject obj) {
@@ -292,6 +408,13 @@ public class WeaponComboStep {
             step.respectCooldown = obj.get("respectCooldown").getAsBoolean();
         } else if (obj.has("respect_cooldown") && obj.get("respect_cooldown").isJsonPrimitive()) {
             step.respectCooldown = obj.get("respect_cooldown").getAsBoolean();
+        }
+        if (obj.has("isCrit") && obj.get("isCrit").isJsonPrimitive()) {
+            step.isCrit = obj.get("isCrit").getAsBoolean();
+        } else if (obj.has("is_crit") && obj.get("is_crit").isJsonPrimitive()) {
+            step.isCrit = obj.get("is_crit").getAsBoolean();
+        } else if (obj.has("crit") && obj.get("crit").isJsonPrimitive()) {
+            step.isCrit = obj.get("crit").getAsBoolean();
         }
         
         if (obj.has("events") && obj.get("events").isJsonObject()) {

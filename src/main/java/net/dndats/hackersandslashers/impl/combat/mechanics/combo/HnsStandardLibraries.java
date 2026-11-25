@@ -95,5 +95,14 @@ public final class HnsStandardLibraries {
                     : (actor instanceof LivingEntity livingActor ? livingActor : null);
             CombatHelper.triggerWindBurst(attacker, radius, launchStrength, Math.max(1, level));
         }
+
+        @HnsFunction
+        public static void markSneakAttack(
+                @HnsParam(value = "target", contextFallback = "target") @Nullable Entity target
+        ) {
+            if (target instanceof LivingEntity living && living.level() != null) {
+                living.getPersistentData().putLong("last_sneak_attack_time", living.level().getGameTime());
+            }
+        }
     }
 }

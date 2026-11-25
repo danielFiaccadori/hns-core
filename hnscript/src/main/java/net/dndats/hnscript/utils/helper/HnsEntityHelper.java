@@ -14,6 +14,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.phys.Vec3;
@@ -22,10 +24,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
- * Stateless spatial, effect, equipment, and blocking query helper shared between Java callers
+ * Stateless spatial, effect, attribute, equipment, awareness, and blocking query helper shared between Java callers
  * and the core HnScript {@code entity} standard library.
  */
 @HnsLibrary(value = "entity", core = true)
@@ -33,6 +36,7 @@ public final class HnsEntityHelper {
 
     public static final double DEFAULT_DIRECTIONAL_CONE_DEGREES = 130.0;
     private static final List<Predicate<LivingEntity>> CUSTOM_BLOCKING_CHECKS = new CopyOnWriteArrayList<>();
+    private static final List<BiPredicate<LivingEntity, Entity>> CUSTOM_UNAWARE_CHECKS = new CopyOnWriteArrayList<>();
 
     private HnsEntityHelper() {
     }
@@ -44,6 +48,16 @@ public final class HnsEntityHelper {
     public static void registerBlockingPredicate(Predicate<LivingEntity> predicate) {
         if (predicate != null) {
             CUSTOM_BLOCKING_CHECKS.add(predicate);
+        }
+    }
+
+    /**
+     * Registers a host-mod unawareness predicate (such as stealth sight-level or stealth-effect checks)
+     * evaluated by {@link #isUnaware(Entity, Entity)}.
+     */
+    public static void registerUnawarePredicate(BiPredicate<LivingEntity, Entity> predicate) {
+        if (predicate != null) {
+            CUSTOM_UNAWARE_CHECKS.add(predicate);
         }
     }
 
@@ -251,5 +265,62 @@ public final class HnsEntityHelper {
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity
     ) {
         return entity != null && entity.onGround();
+    }
+
+    /**
+     * Removes the specified {@link MobEffect} from {@code entity} when active.
+     */
+    @HnsFunction("removeEffect")
+    public static boolean removeEffect(
+            @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity,
+            @HnsParam("effect") @Nullable ResourceLocation effectId
+    ) {
+        if (!(entity instanceof LivingEntity living) || effectId == null) {
+            return false;
+        }
+        Holder<MobEffect> holder = BuiltInRegistries.MOB_EFFECT.getHolder(effectId).orElse(null);
+        if (holder == null || !living.hasEffect(holder)) {
+            return false;
+        }
+        return living.removeEffect(holder);
+    }
+
+    /**
+     * Reads the current numeric value of the specified {@link Attribute} on {@code entity}, or {@code 0.0} if missing.
+     */
+    @HnsFunction("getAttribute")
+    public static double getAttribute(
+            @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity,
+            @HnsParam("attribute") @Nullable ResourceLocation attributeId
+    ) {
+        if (!(entity instanceof LivingEntity living) || attributeId == null) {
+            return 0.0;
+        }
+        Holder<Attribute> holder = BuiltInRegistries.ATTRIBUTE.getHolder(attributeId).orElse(null);
+        if (holder == null) {
+            return 0.0;
+        }
+        AttributeInstance instance = living.getAttribute(holder);
+        return instance != null ? instance.getValue() : 0.0;
+    }
+
+    /**
+     * Evaluates whether {@code target} is unaware of {@code actor} according to registered
+     * host unawareness predicates.
+     */
+    @HnsFunction("isUnaware")
+    public static boolean isUnaware(
+            @HnsParam(value = "target", contextFallback = "target") @Nullable Entity target,
+            @HnsParam(value = "actor", contextFallback = "actor") @Nullable Entity actor
+    ) {
+        if (!(target instanceof LivingEntity livingTarget) || actor == null) {
+            return false;
+        }
+        for (BiPredicate<LivingEntity, Entity> customCheck : CUSTOM_UNAWARE_CHECKS) {
+            if (customCheck.test(livingTarget, actor)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

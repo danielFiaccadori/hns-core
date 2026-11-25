@@ -66,9 +66,9 @@ public class CombatStandardLibraryTest {
     }
 
     @Test
-    @DisplayName("DamageModifierState computes modifyDamage isCrit multipliers and stacks full critical multipliers accurately")
+    @DisplayName("DamageModifierState computes modifyComboStep isCrit multipliers and stacks full critical multipliers accurately")
     public void testDynamicCriticalMultiplierMath() {
-        // Non-crit hit promoted via modifyDamage { multiplier = 1.25, isCrit = true } -> 1.25x (Clean Cuts)
+        // Non-crit hit promoted via modifyComboStep { damage_multiplier = 1.25, isCrit = true } -> 1.25x (Clean Cuts)
         DamageModifierState cleanCuts = new DamageModifierState();
         cleanCuts.triggerCritical(1.25);
         Assertions.assertTrue(cleanCuts.isForceCritical());
@@ -82,7 +82,22 @@ public class CombatStandardLibraryTest {
         Assertions.assertEquals(3.25f, dualScriptCrits.resolveEffectiveCriticalMultiplier(false, 1.8f, 1.0f, 100.0f), 0.001f);
         Assertions.assertEquals(32.5f, dualScriptCrits.applyTo(10.0f, false, 1.8f, 1.0f, 100.0f), 0.001f);
 
-        // Pre-existing crit (e.g. Sneak Attack 2.0x baked into 20.0 damage) + Backstab 2.0x -> 4.0x (40.0, NOT 20*2.0*2.0)
+        // Dagger explosive crit stack: Backstab (explicit 2.0x) + Sneak Attack (0.0 -> 2.0x weaponCrit) + Riposte (0.0 -> 2.0x weaponCrit) -> 6.0x
+        DamageModifierState daggerStack = new DamageModifierState();
+        daggerStack.triggerCritical(2.0);
+        daggerStack.triggerCritical(0.0);
+        daggerStack.triggerCritical(0.0);
+        Assertions.assertEquals(6.0f, daggerStack.resolveEffectiveCriticalMultiplier(false, 2.0f, 1.0f, 100.0f), 0.001f);
+        Assertions.assertEquals(60.0f, daggerStack.applyTo(10.0f, false, 2.0f, 1.0f, 100.0f), 0.001f);
+
+        // Weapon-crit triggers before explicit crit yield the identical commutative total -> 6.0x
+        DamageModifierState reverseOrderStack = new DamageModifierState();
+        reverseOrderStack.triggerCritical(0.0);
+        reverseOrderStack.triggerCritical(2.0);
+        reverseOrderStack.triggerCritical(0.0);
+        Assertions.assertEquals(6.0f, reverseOrderStack.resolveEffectiveCriticalMultiplier(false, 2.0f, 1.0f, 100.0f), 0.001f);
+
+        // Pre-existing crit (e.g. baked 2.0x) + Backstab 2.0x -> 4.0x
         DamageModifierState stackedOnExistingCrit = new DamageModifierState();
         stackedOnExistingCrit.triggerCritical(2.0);
         Assertions.assertEquals(4.0f, stackedOnExistingCrit.resolveEffectiveCriticalMultiplier(true, 2.0f, 2.0f, 100.0f), 0.001f);

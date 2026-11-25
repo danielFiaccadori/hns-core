@@ -2,6 +2,8 @@ package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
+import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
@@ -70,7 +72,7 @@ public class DamageModificationTest {
     }
 
     @Test
-    @DisplayName("HnScript executes modifyDamage inside onAttackHit and rejects damage actions inside weapon_vfx")
+    @DisplayName("HnScript executes modifyComboStep inside onAttackHit and onAttackStart, preserving untouched step fields and rejecting damage actions inside weapon_vfx")
     public void testScriptModifyDamageExecutionAndVisualSafetyRejection() throws Exception {
         String weaponPassive = """
                 ability {
@@ -80,9 +82,9 @@ public class DamageModificationTest {
                     events {
                         onAttackHit {
                             if event.targetMaxHealth > 20 && event.hitType == "SLAM" {
-                                modifyDamage {
+                                modifyComboStep {
                                     add = event.targetMaxHealth * 0.1 + event.fallDistance * 2.0
-                                    multiplier = 1.25
+                                    damage_multiplier = 1.25
                                     maxDamage = 50.0
                                     bypassArmor = true
                                 }
@@ -119,18 +121,64 @@ public class DamageModificationTest {
         Assertions.assertTrue(modState.isBypassArmor());
         Assertions.assertEquals(43.75f, modState.applyTo(20.0f), 1.0E-4f);
 
-        String vfxWithModifyDamage = """
+        // Partial step override in onAttackStart: sets isCrit = true on a cloned step while preserving all other fields
+        String stepCritScript = """
+                ability {
+                    setup {
+                        id = "hackersandslashers:step_crit_override"
+                    }
+                    events {
+                        onAttackStart {
+                            modifyComboStep {
+                                isCrit = true
+                            }
+                        }
+                    }
+                }
+                """;
+        ParsedHnsScript parsedStepCrit = HnsExtensionParser.parseScript(stepCritScript, "step_crit_override.hns");
+        ScriptEventBlock startBlock = parsedStepCrit.eventBlocks().get("onAttackStart");
+        Assertions.assertNotNull(startBlock);
+
+        WeaponComboStep originalStep = new WeaponComboStep();
+        originalStep.moveId = "hackersandslashers:hnsattack_slash_1";
+        originalStep.damageMultiplier = 1.4f;
+        originalStep.haste = 1.15f;
+        originalStep.hitType = HitType.SLASH;
+        originalStep.tag = "combo_finisher";
+
+        WeaponComboStep stepOverlay = originalStep.copyShallow();
+        WeaponComboStep prevStepScope = DamageModificationHelper.pushComboStepScope(stepOverlay);
+        try {
+            CombatContext startCtx = new CombatContext(null, null, null, null, stepOverlay, Map.of());
+            ScriptExecutionContext execStartCtx = new ScriptExecutionContext(
+                    null, null, null, null, startCtx, "test_step_override", Map.of(), Map.of(), Set.of()
+            );
+            startBlock.execute(execStartCtx);
+        } finally {
+            DamageModificationHelper.popComboStepScope(prevStepScope);
+        }
+
+        Assertions.assertNull(originalStep.isCrit, "Base FightStyle step must remain immutable");
+        Assertions.assertEquals(Boolean.TRUE, stepOverlay.isCrit);
+        Assertions.assertEquals("hackersandslashers:hnsattack_slash_1", stepOverlay.moveId);
+        Assertions.assertEquals(1.4f, stepOverlay.damageMultiplier, 1.0E-4f);
+        Assertions.assertEquals(1.15f, stepOverlay.haste, 1.0E-4f);
+        Assertions.assertEquals(HitType.SLASH, stepOverlay.hitType);
+        Assertions.assertEquals("combo_finisher", stepOverlay.tag);
+
+        String vfxWithModifyComboStep = """
                 weapon_vfx {
                     setup { layers = [] }
                     events {
                         onImpact {
-                            modifyDamage { add = 5.0 }
+                            modifyComboStep { add = 5.0 }
                         }
                     }
                 }
                 """;
         Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
-                () -> HnsExtensionParser.parseScript(vfxWithModifyDamage, "invalid_vfx_modify_damage.hns"));
+                () -> HnsExtensionParser.parseScript(vfxWithModifyComboStep, "invalid_vfx_modify_step.hns"));
 
         String vfxWithDealDamage = """
                 weapon_vfx {
@@ -162,7 +210,7 @@ public class DamageModificationTest {
                         }
                         onAttackHit {
                             if event.attackTag == "skyfall_slam" {
-                                modifyDamage {
+                                modifyComboStep {
                                     add = event.distanceToGround * 1.5
                                 }
                             }
@@ -175,7 +223,7 @@ public class DamageModificationTest {
         Assertions.assertTrue(parsedUlt.eventBlocks().containsKey("onAbilityCast"));
         Assertions.assertTrue(parsedUlt.eventBlocks().containsKey("onAttackHit"));
 
-        // Verify direct JSON helper parsing aliases too
+        // Verify direct JSON helper parsing aliases (including legacy modifyDamage aliases) too
         JsonObject directJson = new JsonObject();
         directJson.addProperty("flat", 3.0);
         directJson.addProperty("scale", 2.0);

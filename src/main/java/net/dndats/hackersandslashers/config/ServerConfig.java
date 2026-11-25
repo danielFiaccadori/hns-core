@@ -20,9 +20,6 @@ public class ServerConfig {
 
     // Critical Hit Settings
     public static final ModConfigSpec.BooleanValue DISABLE_DEFAULT_CRITICAL;
-    public static final ModConfigSpec.BooleanValue ENABLE_HEADSHOT;
-    public static final ModConfigSpec.BooleanValue ENABLE_RIPOSTE;
-    public static final ModConfigSpec.BooleanValue ENABLE_SNEAK_ATTACK;
 
 
     // Aggro Settings
@@ -50,9 +47,6 @@ public class ServerConfig {
     public static final ModConfigSpec.BooleanValue SHOULD_BASH_APPLY_SLOWNESS;
     public static final ModConfigSpec.BooleanValue SHOULD_BASH_DEAL_DAMAGE;
 
-    // Miscellaneous
-    public static final ModConfigSpec.BooleanValue ENABLE_CUSTOM_CRITICAL_SOUNDS;
-
     public static Set<String> mobSoundWhitelistSet = Set.of();
 
     static {
@@ -78,9 +72,6 @@ public class ServerConfig {
                         "⚔ Critical Hit Settings")
                .push("Critical Hit Settings");
         DISABLE_DEFAULT_CRITICAL = BUILDER.define("disable_default_critical", true);
-        ENABLE_HEADSHOT = BUILDER.define("enable_headshot", true);
-        ENABLE_RIPOSTE = BUILDER.define("enable_riposte", true);
-        ENABLE_SNEAK_ATTACK = BUILDER.define("enable_sneak_attack", true);
         BUILDER.pop();
 
 
@@ -149,12 +140,6 @@ public class ServerConfig {
         BASH_SLOWNESS_DURATION_TICKS = BUILDER.defineInRange("bash_slowness_duration_ticks", 60, 0, 1200);
         SHOULD_BASH_APPLY_SLOWNESS = BUILDER.define("should_bash_apply_slowness", true);
         SHOULD_BASH_DEAL_DAMAGE = BUILDER.define("should_bash_deal_damage", true);
-        BUILDER.pop();
-
-        BUILDER.comment("────────────────────────────────────────────────────────────────\n\n" +
-                        "⚙ Miscellaneous")
-               .push("Miscellaneous");
-        ENABLE_CUSTOM_CRITICAL_SOUNDS = BUILDER.define("enable_custom_critical_sounds", true);
         BUILDER.pop();
 
         SPEC = BUILDER.build();

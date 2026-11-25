@@ -283,8 +283,8 @@ public class UltimateAbilityTest {
     }
 
     @Test
-    @DisplayName("hitstop action parses cleanly and RiposteLogic sets hitstop ticks via AttackContext")
-    public void testHitstopActionAndRiposteContext() throws Exception {
+    @DisplayName("hitstop action and critical_hits.hns global event emitter parse cleanly")
+    public void testHitstopActionAndCriticalHitsEmitter() throws Exception {
         String script = """
                 ability {
                     setup {
@@ -305,5 +305,11 @@ public class UltimateAbilityTest {
         Ability parsedAbility = Ability.fromParsedScript(parsed);
         Assertions.assertNotNull(parsedAbility);
         Assertions.assertNotNull(parsedAbility.getEventBlock("onAttackHit"));
+
+        Path critEmitterPath = Path.of("src/main/resources/data/hackersandslashers/event_emitters/critical_hits.hns");
+        String critSource = Files.readString(critEmitterPath, StandardCharsets.UTF_8);
+        ParsedHnsScript critParsed = HnsExtensionParser.parseScript(critSource, critEmitterPath.toString());
+        Assertions.assertNotNull(critParsed);
+        Assertions.assertTrue(critParsed.eventBlocks().containsKey("onAttackHit"));
     }
 }

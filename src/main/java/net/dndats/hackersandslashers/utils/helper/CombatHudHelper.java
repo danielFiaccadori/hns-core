@@ -139,7 +139,7 @@ public class CombatHudHelper {
     }
 
     /**
-     * Renders a scalable 3-slice horizontal frame from the HUD background texture,
+     * Renders a scalable 3-slice horizontal frame from the full HUD background texture,
      * leaving the left and right corners intact while stretching the center column.
      *
      * @param guiGraphics GuiGraphics render instance.
@@ -155,18 +155,41 @@ public class CombatHudHelper {
      */
     public static void drawThreeSlice(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y,
                                       int width, int height, int texWidth, int texHeight, int cLeft, int cRight) {
+        drawThreeSlice(guiGraphics, texture, x, y, width, height, 0, 0, texWidth, height, texWidth, texHeight, cLeft, cRight);
+    }
+
+    /**
+     * Renders a scalable 3-slice horizontal frame from a sub-region of a texture,
+     * preserving left and right corners while stretching the horizontal center slice.
+     *
+     * @param guiGraphics GuiGraphics render instance.
+     * @param texture     ResourceLocation of the source texture.
+     * @param x           Top-left X coordinate on screen.
+     * @param y           Top-left Y coordinate on screen.
+     * @param width       Target frame width on screen.
+     * @param height      Target frame height on screen.
+     * @param srcX        Sub-region X origin in texture pixels.
+     * @param srcY        Sub-region Y origin in texture pixels.
+     * @param srcWidth    Sub-region width in texture pixels.
+     * @param srcHeight   Sub-region height in texture pixels.
+     * @param texWidth    Full texture atlas width.
+     * @param texHeight   Full texture atlas height.
+     * @param cLeft       Left corner cap width in pixels.
+     * @param cRight      Right corner cap width in pixels.
+     */
+    public static void drawThreeSlice(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y,
+                                      int width, int height, int srcX, int srcY, int srcWidth, int srcHeight,
+                                      int texWidth, int texHeight, int cLeft, int cRight) {
         int centerW = width - cLeft - cRight;
-        int texCenterW = texWidth - cLeft - cRight;
+        int texCenterW = srcWidth - cLeft - cRight;
 
-        // 1. Left corner cap
-        guiGraphics.blit(texture, x, y, 0, 0, cLeft, height, texWidth, texHeight);
+        guiGraphics.blit(texture, x, y, cLeft, height, (float) srcX, (float) srcY, cLeft, srcHeight, texWidth, texHeight);
+        guiGraphics.blit(texture, x + width - cRight, y, cRight, height,
+                (float) (srcX + srcWidth - cRight), (float) srcY, cRight, srcHeight, texWidth, texHeight);
 
-        // 2. Right corner cap
-        guiGraphics.blit(texture, x + width - cRight, y, texWidth - cRight, 0, cRight, height, texWidth, texHeight);
-
-        // 3. Center stretched slice
-        if (centerW > 0) {
-            guiGraphics.blit(texture, x + cLeft, y, centerW, height, (float) cLeft, 0f, texCenterW, height, texWidth, texHeight);
+        if (centerW > 0 && texCenterW > 0) {
+            guiGraphics.blit(texture, x + cLeft, y, centerW, height,
+                    (float) (srcX + cLeft), (float) srcY, texCenterW, srcHeight, texWidth, texHeight);
         }
     }
 
@@ -231,6 +254,11 @@ public class CombatHudHelper {
         renderSlot(guiGraphics, hudX + 24, hudY - 3, 15, ABILITY_BG, ABILITY_RING, powerAttackIcon, 1.0f);
         renderSlot(guiGraphics, hudX + 42, hudY - 3, 15, ABILITY_BG, ABILITY_RING, blockIcon, 1.0f);
         renderSlot(guiGraphics, hudX, hudY - 6, 21, ULTIMATE_BG, ULTIMATE_RING, ultIcon, 1.0f);
+
+        float badgeCenterY = hudY + CombatHudKeybindHelper.DEFAULT_BADGE_ROW_OFFSET;
+        CombatHudKeybindHelper.renderKeybindBadge(guiGraphics, hudX + 24, 15, badgeCenterY, "power_attack");
+        CombatHudKeybindHelper.renderKeybindBadge(guiGraphics, hudX + 42, 15, badgeCenterY, "defense");
+        CombatHudKeybindHelper.renderKeybindBadge(guiGraphics, hudX, 21, badgeCenterY, "ultimate");
     }
 
     /**

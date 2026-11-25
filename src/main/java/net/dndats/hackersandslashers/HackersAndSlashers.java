@@ -1,7 +1,6 @@
 package net.dndats.hackersandslashers;
 
 import com.mojang.logging.LogUtils;
-import net.dndats.hackersandslashers.registry.CriticalRegistries;
 import net.dndats.hackersandslashers.common.network.NetworkHandler;
 import net.dndats.hackersandslashers.common.setup.*;
 import net.dndats.hackersandslashers.compat.CompatLoader;
@@ -31,7 +30,6 @@ public class HackersAndSlashers {
     public HackersAndSlashers(IEventBus modEventBus, ModContainer modContainer) {
         // Mod event register
         modEventBus.addListener(this::commonSetup);
-        modEventBus.addListener(CriticalRegistries::registerRegistry);
         modEventBus.addListener(this::onConfigLoad);
         modEventBus.addListener(this::onConfigReload);
 
@@ -55,9 +53,6 @@ public class HackersAndSlashers {
         ModSounds.register(modEventBus);
         ModParticles.register(modEventBus);
         ModEntities.register(modEventBus);
-
-        // Register critical hits
-        ModCriticalHits.register(modEventBus);
 
         // Register attributes
         ModAttributes.register(modEventBus);

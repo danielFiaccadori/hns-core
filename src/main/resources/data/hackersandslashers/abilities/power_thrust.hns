@@ -19,13 +19,19 @@ ability {
     events {
         onAttackHit {
             if event.isPowerAttack {
-                modifyDamage {
-                    multiplier = power_multiplier
+                modifyComboStep {
+                    damage_multiplier = power_multiplier
                 }
             } else {
-                modifyDamage {
-                    multiplier = basic_multiplier
+                modifyComboStep {
+                    damage_multiplier = basic_multiplier
                 }
+            }
+        }
+
+        onAttackStart {
+            modifyComboStep {
+                haste = 5
             }
         }
     }

@@ -23,8 +23,8 @@ import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPerformAtt
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketStartPowerAttack;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
-import net.dndats.hackersandslashers.common.setup.ModCriticalHits;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
+import net.dndats.hnscript.utils.helper.HnsEntityHelper;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
@@ -60,6 +60,7 @@ import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
+import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
@@ -534,7 +535,7 @@ public class ComboManager {
         List<WeaponComboStep> validSteps = comboList.stream().filter(s -> weaponLevel >= (s.requiredLevel != null ? s.requiredLevel : 0)).toList();
         if (validSteps.isEmpty()) return;
 
-        WeaponComboStep step = validSteps.get(comboIndex % validSteps.size());
+        WeaponComboStep step = validSteps.get(comboIndex % validSteps.size()).copyShallow();
         int maxComboLength = validSteps.size();
 
         ResourceCostSpec stepCostSpec = step.resolveEffectiveCostSpec();
@@ -671,8 +672,9 @@ public class ComboManager {
 
             for (LivingEntity livingTarget : nearbyEntities) {
                 if (player.hasLineOfSight(livingTarget) && StealthHelper.isOnFov(player, livingTarget, 180)) {
-                    if (ModCriticalHits.RIPOSTE.get().canBeApplied(player, livingTarget)
-                            || ModCriticalHits.SNEAK_ATTACK.get().canBeApplied(player, livingTarget)) {
+                    if (livingTarget.hasEffect(ModMobEffects.STAGGER)
+                            || HnsEntityHelper.isUnaware(livingTarget, player)
+                            || Boolean.TRUE.equals(step.isCrit)) {
                         resolvedMoveId = step.moveCritId;
 
                         // Consume Stagger effect locally to prevent infinite client-side crit loops
@@ -707,6 +709,23 @@ public class ComboManager {
             CombatResourceHelper.consumeCostSpec(player, stepCostSpec, false, false);
         }
 
+        WeaponComboStep prevStepScope = DamageModificationHelper.pushComboStepScope(step);
+        try {
+            ActionExecutor.executeEvent(player, null, step, "onAttackStart");
+        } finally {
+            DamageModificationHelper.popComboStepScope(prevStepScope);
+        }
+
+        if (Boolean.TRUE.equals(step.isCrit) && step.moveCritId != null) {
+            resolvedMoveId = step.moveCritId;
+            MoveDefinition critMove = MoveDefinitionLoader.getMove(resolvedMoveId);
+            String critAnim = (critMove != null && critMove.animation != null) ? critMove.animation : resolvedMoveId;
+            if (hasRegisteredAnimation(critAnim)) {
+                move = critMove;
+                animToPlay = critAnim;
+            }
+        }
+
         PlayerHelper.setLastHandLeft(player, useLeft);
         PlayerHelper.setLastStep(player, step);
         PlayerHelper.setLastAttackItem(player, attackItem);
@@ -719,7 +738,6 @@ public class ComboManager {
         WeaponTrailOverride trailOverride = step.weaponVfx != null ? step.weaponVfx : (move != null ? move.weaponVfx : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
         float finalAnimSpeed = calculateClampedSpeed(player, step, move, isBash, isBasicAttack);
-        ActionExecutor.executeEvent(player, null, step, "onAttackStart");
 
         int next = comboIndex + 1;
         if (next >= maxComboLength) {
@@ -1897,8 +1915,9 @@ public class ComboManager {
      * @return {@code true} if the step started successfully, or {@code false} if blocked or missing its animation.
      */
     @OnlyIn(Dist.CLIENT)
-    public static boolean executeCustomAttackStep(Player player, WeaponComboStep step) {
-        if (player == null || step == null) return false;
+    public static boolean executeCustomAttackStep(Player player, WeaponComboStep rawStep) {
+        if (player == null || rawStep == null) return false;
+        WeaponComboStep step = rawStep.copyShallow();
         ClientCombatState state = getState(player);
         if (state == null) return false;
 
@@ -1954,6 +1973,23 @@ public class ComboManager {
             state.hasJumpedFromGround = false;
         }
 
+        WeaponComboStep prevStepScope = DamageModificationHelper.pushComboStepScope(step);
+        try {
+            ActionExecutor.executeEvent(player, null, step, "onAttackStart");
+        } finally {
+            DamageModificationHelper.popComboStepScope(prevStepScope);
+        }
+
+        if (Boolean.TRUE.equals(step.isCrit) && step.moveCritId != null) {
+            chosenMoveId = step.moveCritId;
+            MoveDefinition critMove = MoveDefinitionLoader.getMove(chosenMoveId);
+            String critAnim = (critMove != null && critMove.animation != null) ? critMove.animation : chosenMoveId;
+            if (hasRegisteredAnimation(critAnim)) {
+                move = critMove;
+                animToPlay = critAnim;
+            }
+        }
+
         PlayerHelper.setLastHandLeft(player, useLeft);
         PlayerHelper.setLastStep(player, step);
         PlayerHelper.setLastAttackItem(player, attackItem);
@@ -1962,7 +1998,6 @@ public class ComboManager {
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
 
         float finalAnimSpeed = calculateClampedSpeed(player, step, move, false, false);
-        ActionExecutor.executeEvent(player, null, step, "onAttackStart");
 
         state.currentLastAttackComboTicker = 0;
         List<SoundLayer> soundsToPlay = null;

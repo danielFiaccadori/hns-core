@@ -1,0 +1,44 @@
+# =====================================
+# Hackers & Slashers - Global Critical Hit Rules
+# =====================================
+
+event_emitter {
+    setup {
+        id = "hackersandslashers:critical_hits"
+        priority = 100
+    }
+
+    events {
+        onAttackHit {
+            if entity.hasEffect(event.target, "hackersandslashers:stagger") {
+                entity.removeEffect(event.target, "hackersandslashers:stagger")
+                modifyComboStep {
+                    isCrit = true
+                    crit_bonus = entity.getAttribute(event.player, "hackersandslashers:riposte_power")
+                }
+                hitstop {
+                    ticks = 4
+                }
+                at event.target {
+                    playSound for all {
+                        sound = "hackersandslashers:player_riposte_crit"
+                    }
+                }
+            }
+
+            if entity.isUnaware(event.target, event.player) {
+                combat.markSneakAttack(event.target)
+                modifyComboStep {
+                    isCrit = true
+                    crit_bonus = entity.getAttribute(event.player, "hackersandslashers:sneaky_attack_power")
+                }
+                at event.target {
+                    playSound for all {
+                        sound = "hackersandslashers:player_sneaky_attack_crit"
+                        volume = 0.5
+                    }
+                }
+            }
+        }
+    }
+}

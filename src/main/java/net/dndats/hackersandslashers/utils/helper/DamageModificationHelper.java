@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.utils.helper;
 
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -16,12 +17,13 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * Helper centralizing script-driven combat damage modifications ({@code modifyDamage})
+ * Helper centralizing script-driven combo-step / damage modifications ({@code modifyComboStep} and legacy {@code modifyDamage})
  * and secondary damage delivery ({@code dealDamage}) with re-entrancy protection.
  */
 public final class DamageModificationHelper {
 
     private static final ThreadLocal<DamageModifierState> ACTIVE_ATTACK_MODIFIER = new ThreadLocal<>();
+    private static final ThreadLocal<WeaponComboStep> ACTIVE_COMBO_STEP = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> IN_SCRIPT_DEAL_DAMAGE = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final ThreadLocal<Boolean> DEAL_DAMAGE_BYPASS_ARMOR = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
@@ -29,7 +31,7 @@ public final class DamageModificationHelper {
     }
 
     /**
-     * Mutable per-hit damage accumulator shared across all scripts handling the current strike.
+     * Mutable per-hit damage and critical accumulator shared across all scripts handling the current strike.
      */
     public static final class DamageModifierState {
         private double flatAdd = 0.0;
@@ -39,6 +41,8 @@ public final class DamageModificationHelper {
         private Double maxDamage = null;
         private boolean bypassArmor = false;
         private boolean forceCritical = false;
+        private double explicitCritMultiplierSum = 0.0;
+        private int weaponCritCount = 0;
         private double extraCritMultiplier = 0.0;
         private boolean modified = false;
 
@@ -89,7 +93,9 @@ public final class DamageModificationHelper {
         public void triggerCritical(double extraMultiplier) {
             this.forceCritical = true;
             if (Double.isFinite(extraMultiplier) && extraMultiplier > 0.0) {
-                this.extraCritMultiplier += extraMultiplier;
+                this.explicitCritMultiplierSum += extraMultiplier;
+            } else {
+                this.weaponCritCount++;
             }
             this.modified = true;
         }
@@ -110,7 +116,11 @@ public final class DamageModificationHelper {
         }
 
         public double getExtraCritMultiplier() {
-            return extraCritMultiplier;
+            return explicitCritMultiplierSum + extraCritMultiplier;
+        }
+
+        public int getWeaponCritCount() {
+            return weaponCritCount;
         }
 
         public boolean isModified() {
@@ -118,10 +128,11 @@ public final class DamageModificationHelper {
         }
 
         /**
-         * Resolves the effective critical multiplier after applying script-triggered criticals and extra bonuses.
+         * Resolves the effective critical multiplier after stacking explicit script critical multipliers,
+         * weapon-default critical triggers (such as Riposte and Sneak Attack), and attribute bonuses.
          *
          * @param alreadyCritical        Whether pre-script critical checks already triggered a critical hit.
-         * @param baseWeaponCriticalMult Base weapon critical multiplier used if forcing a critical without an explicit multiplier.
+         * @param baseWeaponCriticalMult Base weapon critical multiplier used when {@code isCrit = true} omits an explicit multiplier.
          * @param existingCritMultiplier Total multiplier already baked into {@code baseDamage} when {@code alreadyCritical} is true.
          * @param maxCritCap             Maximum allowed critical multiplier cap.
          * @return Effective critical multiplier for the strike.
@@ -136,14 +147,13 @@ public final class DamageModificationHelper {
             if (!alreadyCritical && !this.forceCritical) {
                 return Math.max(1.0f, existingCritMultiplier);
             }
-            double combined;
-            if (alreadyCritical) {
-                double baseMult = Math.max(1.0, existingCritMultiplier);
-                combined = baseMult + this.extraCritMultiplier;
-            } else if (this.extraCritMultiplier > 0.0) {
-                combined = this.extraCritMultiplier;
-            } else {
-                combined = Math.max(1.0, baseWeaponCriticalMult);
+            double weaponBase = Math.max(1.0, baseWeaponCriticalMult);
+            double combined = (alreadyCritical ? Math.max(1.0, existingCritMultiplier) : 0.0)
+                    + this.explicitCritMultiplierSum
+                    + (this.weaponCritCount * weaponBase)
+                    + this.extraCritMultiplier;
+            if (combined <= 0.0) {
+                combined = weaponBase;
             }
             return (float) Math.max(1.0, Math.min(combined, cap));
         }
@@ -158,9 +168,9 @@ public final class DamageModificationHelper {
         /**
          * Evaluates the final damage value including script-triggered critical scaling, additions, multipliers, and clamps.
          *
-         * @param baseDamage             Damage amount prior to {@code modifyDamage} and script critical adjustments.
+         * @param baseDamage             Damage amount prior to {@code modifyComboStep} / {@code modifyDamage} and critical adjustments.
          * @param alreadyCritical        Whether {@code baseDamage} already includes {@code existingCritMultiplier}.
-         * @param baseWeaponCriticalMult Weapon critical multiplier applied if {@link #triggerCritical} promotes a non-crit hit.
+         * @param baseWeaponCriticalMult Weapon critical multiplier applied for each {@code isCrit = true} trigger without explicit multiplier.
          * @param existingCritMultiplier Critical multiplier already present in {@code baseDamage} when {@code alreadyCritical} is true.
          * @param maxCritCap             Maximum allowed critical multiplier cap.
          * @return Final clamped damage amount.
@@ -173,7 +183,7 @@ public final class DamageModificationHelper {
                 float maxCritCap
         ) {
             double critScale = 1.0;
-            if (this.forceCritical || (alreadyCritical && this.extraCritMultiplier != 0.0)) {
+            if (this.forceCritical || (alreadyCritical && (this.explicitCritMultiplierSum != 0.0 || this.weaponCritCount > 0 || this.extraCritMultiplier != 0.0))) {
                 float effectiveCrit = resolveEffectiveCriticalMultiplier(
                         alreadyCritical, baseWeaponCriticalMult, existingCritMultiplier, maxCritCap
                 );
@@ -218,6 +228,32 @@ public final class DamageModificationHelper {
         return ACTIVE_ATTACK_MODIFIER.get();
     }
 
+    /**
+     * Pushes a mutable {@link WeaponComboStep} overlay scope for {@code modifyComboStep} during swing startup.
+     */
+    @Nullable
+    public static WeaponComboStep pushComboStepScope(@Nullable WeaponComboStep stepOverlay) {
+        WeaponComboStep previous = ACTIVE_COMBO_STEP.get();
+        ACTIVE_COMBO_STEP.set(stepOverlay);
+        return previous;
+    }
+
+    /**
+     * Restores a previously saved {@link WeaponComboStep} scope on the current thread.
+     */
+    public static void popComboStepScope(@Nullable WeaponComboStep previous) {
+        if (previous == null) {
+            ACTIVE_COMBO_STEP.remove();
+        } else {
+            ACTIVE_COMBO_STEP.set(previous);
+        }
+    }
+
+    @Nullable
+    public static WeaponComboStep getActiveComboStep() {
+        return ACTIVE_COMBO_STEP.get();
+    }
+
     public static boolean isExecutingScriptDealDamage() {
         return Boolean.TRUE.equals(IN_SCRIPT_DEAL_DAMAGE.get());
     }
@@ -227,17 +263,43 @@ public final class DamageModificationHelper {
     }
 
     /**
+     * Applies parameters from an HnScript {@code modifyComboStep} (or legacy {@code modifyDamage}) action block
+     * onto the active per-hit damage state or, when called during swing startup, onto the active cloned {@link WeaponComboStep}.
+     *
+     * @return {@code true} if an active hit-damage or combo-step scope was present and updated.
+     */
+    public static boolean applyModifyComboStepParams(@Nullable ActionParams params) {
+        if (params == null) {
+            return false;
+        }
+        boolean applied = false;
+        DamageModifierState state = ACTIVE_ATTACK_MODIFIER.get();
+        if (state != null) {
+            applyParamsToState(state, params);
+            applied = true;
+        }
+        WeaponComboStep stepOverlay = ACTIVE_COMBO_STEP.get();
+        if (stepOverlay != null) {
+            stepOverlay.applyActionParams(params);
+            applied = true;
+        }
+        return applied;
+    }
+
+    /**
+     * Applies parameters from a JSON {@code modifyComboStep} / {@code modifyDamage} action block onto the active scope.
+     */
+    public static boolean applyModifyComboStepParams(@Nullable JsonObject params) {
+        return applyModifyComboStepParams(params != null ? ActionParams.fromJson(params) : null);
+    }
+
+    /**
      * Applies parameters from an HnScript {@code modifyDamage} action block onto the active attack damage state.
      *
      * @return {@code true} if an active attack modifier scope was present and updated.
      */
     public static boolean applyModifyDamageParams(@Nullable ActionParams params) {
-        DamageModifierState state = ACTIVE_ATTACK_MODIFIER.get();
-        if (state == null || params == null) {
-            return false;
-        }
-        applyParamsToState(state, params);
-        return true;
+        return applyModifyComboStepParams(params);
     }
 
     /**
@@ -291,13 +353,22 @@ public final class DamageModificationHelper {
             state.addFlat(addVal);
         }
 
-        boolean isCrit = params.getFirstBoolean(false, "isCrit", "crit", "critical");
+        boolean isCrit = params.getFirstBoolean(false, "isCrit", "is_crit", "crit", "critical");
 
-        Double multVal = params.getFirstDouble("multiplier", "scale", "factor");
+        Double multVal = params.getFirstDouble("damage_multiplier", "damageMultiplier", "multiplier", "scale", "factor");
         if (isCrit) {
             state.triggerCritical(multVal != null ? multVal : 0.0);
         } else if (multVal != null) {
             state.multiply(multVal);
+        }
+
+        Double critBonus = params.getFirstDouble(
+                "crit_bonus", "critBonus",
+                "extra_crit_multiplier", "extraCritMultiplier",
+                "add_crit_multiplier", "addCritMultiplier"
+        );
+        if (critBonus != null && critBonus != 0.0) {
+            state.addCriticalMultiplier(critBonus);
         }
 
         Double setVal = params.getFirstDouble("set", "override");

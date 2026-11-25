@@ -154,18 +154,6 @@ public class PlayerHelper {
 
     // Checkers
 
-    public static float getSneakyAttackFactorAugment(Player player) {
-        return (float) getAttributeValue(player, ModAttributes.SNEAKY_ATTACK_POWER);
-    }
-
-    public static float getRiposteFactorAugment(Player player) {
-        return (float) getAttributeValue(player, ModAttributes.RIPOSTE_POWER);
-    }
-
-    public static float getHeadshotFactorAugment(Player player) {
-        return (float) getAttributeValue(player, ModAttributes.HEADSHOT_POWER);
-    }
-
     public static boolean isDodging(Player player) {
         return player.getData(ModDataAttachments.IS_DODGING).getIsDodging();
     }

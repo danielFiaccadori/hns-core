@@ -163,6 +163,9 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
             if (lastStep.tag != null && !lastStep.tag.isEmpty()) {
                 stepTag.putString("tag", lastStep.tag);
             }
+            if (lastStep.isCrit != null) {
+                stepTag.putBoolean("isCrit", lastStep.isCrit);
+            }
             tag.put("lastStep", stepTag);
         }
 
@@ -202,6 +205,9 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
             }
             if (stepTag.contains("tag")) {
                 step.tag = stepTag.getString("tag");
+            }
+            if (stepTag.contains("isCrit")) {
+                step.isCrit = stepTag.getBoolean("isCrit");
             }
             lastStep = step;
         } else {

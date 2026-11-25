@@ -61,9 +61,9 @@ public final class CombatGameplayActions {
         }
     }
 
-    @HnsAction("modifyDamage")
-    public static void modifyDamage(ActionParams params) {
-        DamageModificationHelper.applyModifyDamageParams(params);
+    @HnsAction(value = "modifyComboStep", aliases = {"modifyDamage"})
+    public static void modifyComboStep(ActionParams params) {
+        DamageModificationHelper.applyModifyComboStepParams(params);
     }
 
     @HnsAction("modifyDefense")

@@ -12,6 +12,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.utils.helper.CombatHudHelper;
 import net.dndats.hackersandslashers.utils.helper.CombatHudHelper.MaskedTexture;
+import net.dndats.hackersandslashers.utils.helper.CombatHudKeybindHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -130,6 +131,10 @@ public class CombatHudManager {
         // Slot 1: Parry / Block (15x15)
         CombatHudHelper.renderSlot(guiGraphics, hudX + 23, hudY - 3, 15,
                 CombatHudHelper.ABILITY_BG, CombatHudHelper.ABILITY_RING, blockIcon, parryProgress);
+
+        float badgeCenterY = hudY + CombatHudKeybindHelper.DEFAULT_BADGE_ROW_OFFSET;
+        CombatHudKeybindHelper.renderKeybindBadge(guiGraphics, hudX + 5, 15, badgeCenterY, "power_attack");
+        CombatHudKeybindHelper.renderKeybindBadge(guiGraphics, hudX + 23, 15, badgeCenterY, "defense");
     }
 
     /**
@@ -171,5 +176,14 @@ public class CombatHudManager {
         // Ultimate Slot (21x21, vertically centered with the 15x15 ability slots)
         CombatHudHelper.renderSlot(guiGraphics, hudX, hudY - 6, 21,
                 CombatHudHelper.ULTIMATE_BG, CombatHudHelper.ULTIMATE_RING, ultIcon, ultimateProgress);
+
+        float badgeCenterY = hudY + CombatHudKeybindHelper.DEFAULT_BADGE_ROW_OFFSET;
+        CombatHudKeybindHelper.renderKeybindBadge(guiGraphics, hudX + 24, 15, badgeCenterY, "power_attack");
+        CombatHudKeybindHelper.renderKeybindBadge(guiGraphics, hudX + 42, 15, badgeCenterY, "defense");
+        if (ultimate != null) {
+            CombatHudKeybindHelper.renderAbilityKeybindBadge(guiGraphics, hudX, 21, badgeCenterY, ultimate);
+        } else {
+            CombatHudKeybindHelper.renderKeybindBadge(guiGraphics, hudX, 21, badgeCenterY, "ultimate");
+        }
     }
 }
