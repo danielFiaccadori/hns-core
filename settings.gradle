@@ -12,3 +12,4 @@ plugins {
 
 rootProject.name = 'HnS Core'
 include 'hnscript'
+include 'hackersandslashers'

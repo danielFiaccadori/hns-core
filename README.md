@@ -1,5 +1,5 @@
 <div align="center">
-  <img alt="Hackers 'n Slashers logo" src="src/main/resources/logo.png" width="300" />
+  <img alt="Hackers 'n Slashers logo" src="hackersandslashers/src/main/resources/logo.png" width="300" />
 </div>
 
 <div align="center">
