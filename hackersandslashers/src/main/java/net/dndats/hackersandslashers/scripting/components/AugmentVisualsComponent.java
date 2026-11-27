@@ -1,19 +1,30 @@
 package net.dndats.hackersandslashers.scripting.components;
 
-import net.dndats.hnscript.scripting.components.ScriptComponent;
-
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 /**
  * Component holding optional visual presentation overrides for an augment ({@link RuneDefinition}).
  */
+@HnsComponent(
+        value = "augment_visuals",
+        targets = {RuneDefinition.class},
+        rootLevel = true,
+        scope = PropertyScope.ROOT_ONLY
+)
 public class AugmentVisualsComponent implements ScriptComponent {
 
-    private final String itemTexture;
-    private final String runeTooltipNameDecorator;
+    @HnsProperty("item_texture")
+    private String itemTexture;
+    @HnsProperty("rune_tooltip_name_decorator")
+    private String runeTooltipNameDecorator;
+
+    public AugmentVisualsComponent() {
+    }
 
     public AugmentVisualsComponent(String itemTexture, String runeTooltipNameDecorator) {
         this.itemTexture = itemTexture;
@@ -39,35 +50,6 @@ public class AugmentVisualsComponent implements ScriptComponent {
             def.setItemTexture(this.itemTexture);
             def.setRuneTooltipNameDecorator(this.runeTooltipNameDecorator);
         }
-    }
-
-    /**
-     * Parses an {@link AugmentVisualsComponent} from root-level loose fields or a nested {@code visuals} object.
-     *
-     * @param rootJson The root JSON object.
-     * @return The parsed component, or null if no augment visual fields are present.
-     */
-    public static AugmentVisualsComponent fromRootJson(JsonObject rootJson) {
-        if (rootJson == null) {
-            return null;
-        }
-        String texture = getOptionalString(rootJson, "item_texture");
-        String decorator = getOptionalString(rootJson, "rune_tooltip_name_decorator");
-        if (texture == null && decorator == null) {
-            return null;
-        }
-        return new AugmentVisualsComponent(texture, decorator);
-    }
-
-    private static String getOptionalString(JsonObject obj, String key) {
-        if (!obj.has(key)) {
-            return null;
-        }
-        JsonElement elem = obj.get(key);
-        if (elem == null || elem.isJsonNull()) {
-            return null;
-        }
-        return elem.getAsString();
     }
 }
 

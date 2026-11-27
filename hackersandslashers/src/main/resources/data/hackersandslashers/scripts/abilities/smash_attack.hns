@@ -8,8 +8,8 @@ ability {
         type = "PASSIVE"
 
         description {
-            abilityTitle = "&6Smash Attack"
-            abilityDescription = "&7Power attacks deal bonus damage based\n&7on fall height.\n"
+            title = "&6Smash Attack"
+            description = "&7Power attacks deal bonus damage based\n&7on fall height.\n"
         }
     }
 }

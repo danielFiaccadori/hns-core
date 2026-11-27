@@ -5,9 +5,9 @@ ability {
         duration = 60
 
         description {
-            icon = "data/hackersandslashers/ultimates/greatsword/greatsword_ultimate_icon.png"
-            abilityTitle = "&bUltimate"
-            abilityDescription = "&7Executes a powerful slam, dealing &c3.5x&7 of damage.\n"
+            icon = "data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate_icon.png"
+            title = "&bUltimate"
+            description = "&7Executes a powerful slam, dealing &c3.5x&7 of damage.\n"
         }
     }
 

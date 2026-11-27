@@ -14,6 +14,8 @@ import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
@@ -80,7 +82,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                 """;
 
         ParsedHnsScript parsedAbility = HnsExtensionParser.parseScript(customAbilityHns, "test_param_slam.hns");
-        Ability ability = Ability.fromParsedScript(parsedAbility);
+        Ability ability = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedAbility);
 
         Assertions.assertEquals("hackersandslashers:default_slam", ability.getDeclaredParameters().get("attack"));
         Assertions.assertEquals(1.5, ((Number) ability.getDeclaredParameters().get("damageMultiplier")).doubleValue(), 0.001);
@@ -105,7 +107,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                 }
                 """;
         ParsedHnsScript parsedItem = HnsExtensionParser.parseScript(itemHns, "custom_mace.hns");
-        CombatItem item = CombatItem.fromJson(parsedItem.rootObject());
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(parsedItem.rootObject());
         AbilitiesComponent comp = item.getComponent(AbilitiesComponent.class);
         Assertions.assertNotNull(comp);
         Assertions.assertEquals(2, comp.getEntries().size());
@@ -165,7 +167,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     ]
                 }
                 """, "test_style.hns");
-        FightStyle style = FightStyle.fromJson(styleParsed.rootObject());
+        FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(styleParsed.rootObject());
 
         ParsedHnsScript itemParsed = HnsExtensionParser.parseScript("""
                 combat_item {
@@ -184,7 +186,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     ]
                 }
                 """, "test_item.hns");
-        CombatItem item = CombatItem.fromJson(itemParsed.rootObject());
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(itemParsed.rootObject());
         CombatItem merged = item.mergeWith(style.toCombatItem());
 
         AbilitiesComponent mergedAbilities = merged.getComponent(AbilitiesComponent.class);
@@ -218,7 +220,7 @@ public class ParameterizedAbilityAndAttackInputTest {
         stepJson.addProperty("tag", "jump_attack");
         stepJson.addProperty("respectCooldown", true);
 
-        WeaponComboStep step = WeaponComboStep.fromJson(stepJson);
+        WeaponComboStep step = HnsComponentSchema.of(WeaponComboStep.class).instantiateAndPopulate(stepJson, null);
         Assertions.assertEquals("jump_attack", step.tag);
         Assertions.assertEquals(Boolean.TRUE, step.respectCooldown);
         Assertions.assertFalse(step.sounds.containsKey("swing"), "Blank attack_sound must not create empty SoundLayer");
@@ -256,7 +258,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     }
                 }
                 """, "custom_aerial.hns");
-        Ability ability = Ability.fromParsedScript(customPassive);
+        Ability ability = HnsObjectSchema.of(Ability.class).fromParsedScript(customPassive);
         AbilityLoader.INSTANCE.registerAbility(ability);
 
         // Build two distinct ScriptableObjects attaching different overrides for the SAME ability
@@ -294,8 +296,8 @@ public class ParameterizedAbilityAndAttackInputTest {
                 }
                 """, "item_b.hns");
 
-        CombatItem objA = CombatItem.fromJson(itemA.rootObject());
-        CombatItem objB = CombatItem.fromJson(itemB.rootObject());
+        CombatItem objA = HnsObjectSchema.of(CombatItem.class).fromJson(itemA.rootObject());
+        CombatItem objB = HnsObjectSchema.of(CombatItem.class).fromJson(itemB.rootObject());
 
         executeSingleAbilityEntry(ability, objA.getAttachedAbilityEntries().get(0), Map.of("isJumping", true));
         executeSingleAbilityEntry(ability, objB.getAttachedAbilityEntries().get(0), Map.of("isJumping", true));
@@ -329,7 +331,7 @@ public class ParameterizedAbilityAndAttackInputTest {
     @Test
     @DisplayName("All 23 fightstyles have no passive abilities/grapple/jump/ultimate and all 14 slam combat_items attach jump_attack")
     public void testMigratedFightStylesCleanAndValid() throws Exception {
-        Path fightstylesDir = Paths.get("src/main/resources/data/hackersandslashers/fightstyles");
+        Path fightstylesDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/fightstyles");
         List<Path> styleFiles;
         try (Stream<Path> stream = Files.list(fightstylesDir)) {
             styleFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
@@ -349,14 +351,14 @@ public class ParameterizedAbilityAndAttackInputTest {
 
             ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(raw, fileName);
             Assertions.assertNotNull(parsed, "Failed to parse migrated fightstyle " + fileName);
-            FightStyle style = FightStyle.fromJson(parsed.rootObject());
+            FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(parsed.rootObject());
             style.populateFromParsedScript(parsed);
 
             Assertions.assertTrue(style.getAttachedAbilityIds().isEmpty(),
                     "FightStyle " + fileName + " must not declare passive abilities directly");
         }
 
-        Path combatItemsDir = Paths.get("src/main/resources/data/hackersandslashers/combat_items");
+        Path combatItemsDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/combat_items");
         List<Path> itemFiles;
         try (Stream<Path> stream = Files.list(combatItemsDir)) {
             itemFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
@@ -375,7 +377,7 @@ public class ParameterizedAbilityAndAttackInputTest {
             String fileName = file.getFileName().toString();
             ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(raw, fileName);
             Assertions.assertNotNull(parsed, "Failed to parse combat_item " + fileName);
-            CombatItem item = CombatItem.fromJson(parsed.rootObject());
+            CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(parsed.rootObject());
             item.populateFromParsedScript(parsed);
 
             Assertions.assertTrue(item.getAttachedAbilityIds().contains(parryId),

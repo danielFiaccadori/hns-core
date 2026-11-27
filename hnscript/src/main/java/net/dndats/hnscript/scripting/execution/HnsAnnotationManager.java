@@ -3,14 +3,20 @@ package net.dndats.hnscript.scripting.execution;
 import net.dndats.hnscript.api.HnsActionContext;
 import net.dndats.hnscript.api.HnsBootstrapManager;
 import net.dndats.hnscript.api.annotations.HnsAction;
+import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsContext;
 import net.dndats.hnscript.api.annotations.HnsFunction;
 import net.dndats.hnscript.api.annotations.HnsLibrary;
+import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsParam;
 import net.dndats.hnscript.api.annotations.HnsResource;
 import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+import net.dndats.hnscript.scripting.components.ScriptComponentRegistry;
 import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hnscript.scripting.registry.HnsObjectRegistry;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hnscript.utils.helper.HnsAnnotationDiscoveryHelper;
 import net.dndats.hnscript.utils.helper.HnsTypeCoercionHelper;
@@ -88,6 +94,18 @@ public final class HnsAnnotationManager {
                 registerResourceClass(clazz);
             }
         }
+        for (String className : result.componentClasses()) {
+            Class<?> clazz = loadClassQuietly(className, classLoader, "component");
+            if (clazz != null) {
+                registerComponentClass(clazz);
+            }
+        }
+        for (String className : result.objectClasses()) {
+            Class<?> clazz = loadClassQuietly(className, classLoader, "object");
+            if (clazz != null) {
+                registerObjectClass(clazz);
+            }
+        }
     }
 
     /**
@@ -108,6 +126,12 @@ public final class HnsAnnotationManager {
             registerActionMethods(clazz);
             if (clazz.isAnnotationPresent(HnsResource.class)) {
                 registerResourceClass(clazz);
+            }
+            if (clazz.isAnnotationPresent(HnsComponent.class)) {
+                registerComponentClass(clazz);
+            }
+            if (clazz.isAnnotationPresent(HnsObject.class)) {
+                registerObjectClass(clazz);
             }
         }
     }
@@ -251,6 +275,52 @@ public final class HnsAnnotationManager {
         }
         for (Consumer<Class<?>> handler : RESOURCE_CLASS_HANDLERS) {
             handler.accept(clazz);
+        }
+    }
+
+    /**
+     * Registers an {@link HnsComponent}-annotated {@link ScriptComponent} class into {@link ScriptComponentRegistry}.
+     */
+    @SuppressWarnings("unchecked")
+    public static void registerComponentClass(Class<?> clazz) {
+        HnsBootstrapManager.ensureBootstrapped();
+        if (clazz == null || !clazz.isAnnotationPresent(HnsComponent.class)) {
+            return;
+        }
+        if (!ScriptComponent.class.isAssignableFrom(clazz)) {
+            logRegistrationError(
+                    clazz.getName(),
+                    "@HnsComponent class must implement ScriptComponent for global ScriptComponentRegistry registration."
+            );
+            return;
+        }
+        try {
+            ScriptComponentRegistry.registerComponentClass((Class<? extends ScriptComponent>) clazz);
+        } catch (Exception e) {
+            logRegistrationError(clazz.getName(), e.getMessage());
+        }
+    }
+
+    /**
+     * Registers an {@link HnsObject}-annotated {@link ScriptableObject} class into {@link HnsObjectRegistry}.
+     */
+    @SuppressWarnings("unchecked")
+    public static void registerObjectClass(Class<?> clazz) {
+        HnsBootstrapManager.ensureBootstrapped();
+        if (clazz == null || !clazz.isAnnotationPresent(HnsObject.class)) {
+            return;
+        }
+        if (!ScriptableObject.class.isAssignableFrom(clazz)) {
+            logRegistrationError(
+                    clazz.getName(),
+                    "@HnsObject class must extend ScriptableObject."
+            );
+            return;
+        }
+        try {
+            HnsObjectRegistry.register((Class<? extends ScriptableObject>) clazz);
+        } catch (Exception e) {
+            logRegistrationError(clazz.getName(), e.getMessage());
         }
     }
 

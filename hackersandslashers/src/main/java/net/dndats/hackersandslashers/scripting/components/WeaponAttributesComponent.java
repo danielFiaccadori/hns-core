@@ -1,11 +1,15 @@
 package net.dndats.hackersandslashers.scripting.components;
 
-import net.dndats.hnscript.scripting.components.ScriptComponent;
-
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -16,12 +20,26 @@ import java.util.List;
 /**
  * Component holding specialized combat weapon attributes (critical multiplier, reach, armor penetration, lethality).
  */
+@HnsComponent(
+        value = "weaponAttributes",
+        targets = {CombatItem.class, FightStyle.class},
+        scope = PropertyScope.ROOT_ONLY
+)
 public class WeaponAttributesComponent implements ScriptComponent {
 
-    private final CombatItem.WeaponAttributes weaponAttributes;
+    private CombatItem.WeaponAttributes weaponAttributes;
+
+    public WeaponAttributesComponent() {
+        this.weaponAttributes = new CombatItem.WeaponAttributes();
+    }
 
     public WeaponAttributesComponent(CombatItem.WeaponAttributes weaponAttributes) {
         this.weaponAttributes = weaponAttributes != null ? weaponAttributes : new CombatItem.WeaponAttributes();
+    }
+
+    @HnsPostLoad
+    private void onLoad(JsonObject json) {
+        this.weaponAttributes = HnsComponentSchema.of(CombatItem.WeaponAttributes.class).instantiateAndPopulate(json, null);
     }
 
     @Override
@@ -73,25 +91,5 @@ public class WeaponAttributesComponent implements ScriptComponent {
             }
         }
         target.add(mod);
-    }
-
-    public static WeaponAttributesComponent fromJson(JsonObject attrJson) {
-        CombatItem.WeaponAttributes attrs = new CombatItem.WeaponAttributes();
-        if (attrJson.has("criticalMultiplier")) {
-            attrs.criticalMultiplier = attrJson.get("criticalMultiplier").getAsFloat();
-        }
-        if (attrJson.has("attackRange")) {
-            attrs.attackRange = attrJson.get("attackRange").getAsFloat();
-        }
-        if (attrJson.has("armorPenetration")) {
-            attrs.armorPenetration = attrJson.get("armorPenetration").getAsFloat();
-        }
-        if (attrJson.has("lethality")) {
-            attrs.lethality = attrJson.get("lethality").getAsFloat();
-        }
-        if (attrJson.has("bashKnockbackMultiplier")) {
-            attrs.bashKnockbackMultiplier = attrJson.get("bashKnockbackMultiplier").getAsFloat();
-        }
-        return new WeaponAttributesComponent(attrs);
     }
 }

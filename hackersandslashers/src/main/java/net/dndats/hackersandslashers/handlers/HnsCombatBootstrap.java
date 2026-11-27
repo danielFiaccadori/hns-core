@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.handlers;
 
-import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hnscript.api.events.HnsScriptingRegisterEvent;
 import net.dndats.hnscript.api.resources.ICombatResourceProvider;
@@ -39,13 +38,18 @@ import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
+import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
-import net.dndats.hackersandslashers.common.setup.ModTags;
-import net.dndats.hackersandslashers.config.ServerConfig;
+import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
+import net.dndats.hackersandslashers.common.setup.ModTags;
+import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.scripting.sync.HnsCombatDomainSync;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -54,12 +58,13 @@ import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.api.HnsEngineBootstrap;
 import net.dndats.hnscript.scripting.ast.ScriptBuiltins;
-import net.dndats.hnscript.scripting.components.ScriptComponentRegistry;
-import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.scripting.registry.ScriptDomainDescriptor;
 import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hnscript.utils.helper.HnsEntityHelper;
@@ -67,7 +72,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 
 import java.lang.reflect.Constructor;
-import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Registers all Hackers 'n Slashers combat domains, event schemas, component extractors,
@@ -157,175 +163,68 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
     }
 
     private static void registerComponentExtractors() {
-        ScriptComponentRegistry.registerExtractor(ScriptComponentRegistry.extractForAny("attributes", AttributesComponent::fromJson));
-        ScriptComponentRegistry.registerExtractor(ScriptComponentRegistry.elementExtractor(
-                owner -> true,
-                AbilitiesComponent::fromJson,
-                "abilities", "attachedAbilities", "attached_abilities"
-        ));
-        ScriptComponentRegistry.registerExtractor(ScriptComponentRegistry.objectExtractor(
-                CombatItem.class, FightStyle.class, "weaponAttributes", WeaponAttributesComponent::fromJson
-        ));
-        ScriptComponentRegistry.registerExtractor((owner, root) -> TooltipComponent.fromRootJson(root));
-        ScriptComponentRegistry.registerExtractor(ScriptComponentRegistry.objectExtractor(
-                CombatItem.class, FightStyle.class, "handling", WeaponHandlingComponent::fromJson
-        ));
-        ScriptComponentRegistry.registerExtractor(ScriptComponentRegistry.objectExtractor(
-                CombatItem.class, FightStyle.class, "hitboxData", HitboxComponent::fromJson
-        ));
-        ScriptComponentRegistry.registerExtractor(ScriptComponentRegistry.objectExtractor(
-                CombatItem.class, FightStyle.class, "progressionScaling", ProgressionScalingComponent::fromJson
-        ));
-        ScriptComponentRegistry.registerExtractor(ScriptComponentRegistry.objectExtractor(
-                CombatItem.class, FightStyle.class, "progression_scaling", ProgressionScalingComponent::fromJson
-        ));
-        ScriptComponentRegistry.registerExtractor(ScriptComponentRegistry.stringExtractor(
-                owner -> owner instanceof CombatItem || owner instanceof FightStyle,
-                WeaponDisplayIconComponent::new,
-                "weaponDisplayIcon", "displayIcon"
-        ));
-        ScriptComponentRegistry.registerExtractor(ScriptComponentRegistry.stringExtractor(
-                owner -> owner instanceof CombatItem || owner instanceof FightStyle,
-                CombatSoundComponent::new,
-                "attackSound", "attack_sound"
-        ));
-        ScriptComponentRegistry.registerExtractor((owner, root) ->
-                (owner instanceof CombatItem || owner instanceof FightStyle) ? VisualTransformComponent.fromRootJson(root) : null);
-        ScriptComponentRegistry.registerExtractor((owner, root) ->
-                (owner instanceof RuneDefinition) ? AugmentVisualsComponent.fromRootJson(root) : null);
-        ScriptComponentRegistry.registerExtractor((owner, root) ->
-                (owner instanceof Ability) ? AbilityActivationComponent.fromRootJson(root) : null);
-        ScriptComponentRegistry.registerExtractor((owner, root) ->
-                (owner instanceof Ability) ? AbilityPropertiesComponent.fromRootJson(root) : null);
-        ScriptComponentRegistry.registerExtractor((owner, root) ->
-                (owner instanceof TrailDefinition && hasAnyKey(root,
-                        "thicknessLayers", "impactParticle", "impactParticles",
-                        "terrainSliceParticle", "terrainSliceParticles",
-                        "uvMode", "referenceLength", "arcLength"))
-                        ? TrailExtrasComponent.fromRootJson(root)
-                        : null);
-        ScriptComponentRegistry.registerExtractor((owner, root) ->
-                (owner instanceof MobModifiersOverride && root.has("stances") && root.get("stances").isJsonObject())
-                        ? MobStancesComponent.fromJson(root.getAsJsonObject("stances"))
-                        : null);
-        ScriptComponentRegistry.registerExtractor((owner, root) ->
-                (owner instanceof MobModifiersOverride && root.has("perception") && root.get("perception").isJsonObject())
-                        ? MobPerceptionComponent.fromJson(root.getAsJsonObject("perception"))
-                        : null);
-        ScriptComponentRegistry.registerExtractor((owner, root) ->
-                (owner instanceof MobModifiersOverride && root.has("combat") && root.get("combat").isJsonObject())
-                        ? MobCombatComponent.fromJson(root.getAsJsonObject("combat"))
-                        : null);
+        HnsAnnotationManager.registerAnnotatedClass(
+                AttributesComponent.class,
+                AbilitiesComponent.class,
+                WeaponAttributesComponent.class,
+                TooltipComponent.class,
+                WeaponHandlingComponent.class,
+                HitboxComponent.class,
+                ProgressionScalingComponent.class,
+                WeaponDisplayIconComponent.class,
+                CombatSoundComponent.class,
+                VisualTransformComponent.class,
+                AugmentVisualsComponent.class,
+                AbilityActivationComponent.class,
+                AbilityPropertiesComponent.class,
+                TrailExtrasComponent.class,
+                MobStancesComponent.class,
+                MobPerceptionComponent.class,
+                MobCombatComponent.class
+        );
     }
 
     private static void registerDomains() {
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "animatable_channel",
-                HnsCombatDomainSync.CATEGORY_VFX_CHANNELS,
-                Set.of("animatablechannel", "animatable_channel", "vfx_channel", "vfx_channels", "channel_profile"),
-                ScriptEventCapability.NONE,
-                () -> AnimatableChannelLoader.INSTANCE,
-                HnsCombatDomainSync::applyVfxChannels,
-                10
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "resource",
-                HnsCombatDomainSync.CATEGORY_RESOURCES,
-                Set.of("resource", "resources", "combat_resource", "combat_resources"),
-                ScriptEventCapability.COMBAT_AND_VISUAL,
-                () -> CombatResourceDefinitionLoader.INSTANCE,
-                HnsCombatDomainSync::applyResources,
-                20
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "combat_item",
-                HnsCombatDomainSync.CATEGORY_COMBAT_ITEMS,
-                Set.of("combat_item", "combat_items", "combat_script", "weapon_stat", "preset", "combat_scripts"),
-                ScriptEventCapability.COMBAT_AND_VISUAL,
-                () -> CombatItemLoader.INSTANCE,
-                HnsCombatDomainSync::applyCombatItems,
-                30
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "mob_modifiers",
-                HnsCombatDomainSync.CATEGORY_MOB_MODIFIERS,
-                Set.of("mob_modifiers", "mob_modifier", "mob_behavior"),
-                ScriptEventCapability.NONE,
-                () -> MobBehaviorOverrideLoader.INSTANCE,
-                HnsCombatDomainSync::applyMobModifiers,
-                40
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "move",
-                HnsCombatDomainSync.CATEGORY_MOVES,
-                Set.of("move", "move_definition", "moves"),
-                ScriptEventCapability.COMBAT_AND_VISUAL,
-                () -> MoveDefinitionLoader.INSTANCE,
-                HnsCombatDomainSync::applyMoves,
-                50
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "fightstyle",
-                HnsCombatDomainSync.CATEGORY_FIGHT_STYLES,
-                Set.of("fightstyle", "fight_style", "fightstyles"),
-                ScriptEventCapability.COMBAT_AND_VISUAL,
-                () -> FightStyleLoader.INSTANCE,
-                HnsCombatDomainSync::applyFightStyles,
-                60
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "weapon_vfx",
-                HnsCombatDomainSync.CATEGORY_WEAPON_VFX,
-                Set.of("weapon_vfx"),
-                ScriptEventCapability.VISUAL_ONLY,
-                () -> TrailDefinitionLoader.INSTANCE,
-                HnsCombatDomainSync::applyWeaponVfx,
-                70
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "player_vfx",
-                HnsCombatDomainSync.CATEGORY_PLAYER_VFX,
-                Set.of("player_vfx"),
-                ScriptEventCapability.VISUAL_ONLY,
-                () -> PlayerVfxLoader.INSTANCE,
-                HnsCombatDomainSync::applyPlayerVfx,
-                80
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "world_vfx",
-                HnsCombatDomainSync.CATEGORY_WORLD_VFX,
-                Set.of("world_vfx"),
-                ScriptEventCapability.VISUAL_ONLY,
-                () -> WorldVfxLoader.INSTANCE,
-                HnsCombatDomainSync::applyWorldVfx,
-                90
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "augment",
-                HnsCombatDomainSync.CATEGORY_RUNES,
-                Set.of("augment", "rune", "fragment", "soul_gem", "augments"),
-                ScriptEventCapability.COMBAT_AND_VISUAL,
-                () -> RuneDefinitionLoader.INSTANCE,
-                HnsCombatDomainSync::applyRunes,
-                100
-        ));
-        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
-                "ability",
-                HnsCombatDomainSync.CATEGORY_ABILITIES,
-                Set.of("ability", "abilities"),
-                ScriptEventCapability.COMBAT_AND_VISUAL,
-                () -> AbilityLoader.INSTANCE,
-                HnsCombatDomainSync::applyAbilities,
-                110
-        ));
+        registerDomain(AnimatableChannelProfile.class, HnsCombatDomainSync.CATEGORY_VFX_CHANNELS,
+                () -> AnimatableChannelLoader.INSTANCE, HnsCombatDomainSync::applyVfxChannels);
+        registerDomain(CombatResourceDefinition.class, HnsCombatDomainSync.CATEGORY_RESOURCES,
+                () -> CombatResourceDefinitionLoader.INSTANCE, HnsCombatDomainSync::applyResources);
+        registerDomain(CombatItem.class, HnsCombatDomainSync.CATEGORY_COMBAT_ITEMS,
+                () -> CombatItemLoader.INSTANCE, HnsCombatDomainSync::applyCombatItems);
+        registerDomain(MobModifiersOverride.class, HnsCombatDomainSync.CATEGORY_MOB_MODIFIERS,
+                () -> MobBehaviorOverrideLoader.INSTANCE, HnsCombatDomainSync::applyMobModifiers);
+        registerDomain(MoveDefinition.class, HnsCombatDomainSync.CATEGORY_MOVES,
+                () -> MoveDefinitionLoader.INSTANCE, HnsCombatDomainSync::applyMoves);
+        registerDomain(FightStyle.class, HnsCombatDomainSync.CATEGORY_FIGHT_STYLES,
+                () -> FightStyleLoader.INSTANCE, HnsCombatDomainSync::applyFightStyles);
+        registerDomain(TrailDefinition.class, HnsCombatDomainSync.CATEGORY_WEAPON_VFX,
+                () -> TrailDefinitionLoader.INSTANCE, HnsCombatDomainSync::applyWeaponVfx);
+        registerDomain(PlayerVfxDefinition.class, HnsCombatDomainSync.CATEGORY_PLAYER_VFX,
+                () -> PlayerVfxLoader.INSTANCE, HnsCombatDomainSync::applyPlayerVfx);
+        registerDomain(WorldVfxDefinition.class, HnsCombatDomainSync.CATEGORY_WORLD_VFX,
+                () -> WorldVfxLoader.INSTANCE, HnsCombatDomainSync::applyWorldVfx);
+        registerDomain(RuneDefinition.class, HnsCombatDomainSync.CATEGORY_RUNES,
+                () -> RuneDefinitionLoader.INSTANCE, HnsCombatDomainSync::applyRunes);
+        registerDomain(Ability.class, HnsCombatDomainSync.CATEGORY_ABILITIES,
+                () -> AbilityLoader.INSTANCE, HnsCombatDomainSync::applyAbilities);
     }
 
-    private static boolean hasAnyKey(JsonObject json, String... keys) {
-        for (String key : keys) {
-            if (json.has(key)) {
-                return true;
-            }
-        }
-        return false;
+    private static <T extends ScriptableObject> void registerDomain(
+            Class<T> objectClass,
+            String syncCategory,
+            Supplier<HnsScriptReloadListener> loaderSupplier,
+            Consumer<ScriptSyncHelper.CategorySyncData> syncApplier
+    ) {
+        HnsAnnotationManager.registerAnnotatedClass(objectClass);
+        HnsObjectSchema<T> schema = HnsObjectSchema.of(objectClass);
+        ScriptDomainRegistry.register(new ScriptDomainDescriptor(
+                schema.getCanonicalRootType(),
+                syncCategory,
+                schema.getRootAliases(),
+                schema.getCapability(),
+                loaderSupplier,
+                syncApplier,
+                schema.getSyncOrder()
+        ));
     }
 }

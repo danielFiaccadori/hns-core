@@ -1,6 +1,9 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,15 +23,17 @@ public class MovesetData {
         return merged;
     }
 
-    public static MovesetData fromJson(JsonObject obj) {
-        MovesetData moveset = new MovesetData();
-        
-        for (String key : obj.keySet()) {
-            if (obj.get(key).isJsonObject()) {
-                moveset.actions.put(key, MovesetActionData.fromJson(obj.getAsJsonObject(key)));
+    @HnsPostLoad
+    private void bindActions(JsonObject obj) {
+        if (obj == null) {
+            return;
+        }
+        HnsComponentSchema<MovesetActionData> actionSchema = HnsComponentSchema.of(MovesetActionData.class);
+        for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+            if (entry.getValue() != null && entry.getValue().isJsonObject()) {
+                this.actions.put(entry.getKey(),
+                        actionSchema.instantiateAndPopulate(entry.getValue().getAsJsonObject(), null));
             }
         }
-        
-        return moveset;
     }
 }

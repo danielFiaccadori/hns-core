@@ -1,9 +1,9 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
+import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -11,7 +11,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Abstract base class for scriptable objects that represent or augment items.
@@ -42,13 +41,13 @@ public abstract class ItemScriptableObject extends CombatScriptableObject {
         }
 
         /**
-         * Deserializes a modifier from a key-value entry (where key is attribute ID).
+         * Parses a modifier from a key-value entry (where the key is the attribute ID).
          *
-         * @param key     The attribute ResourceLocation string.
-         * @param element The JsonElement defining value or full object.
-         * @return The parsed ScriptAttributeModifier, or null if invalid.
+         * @param key     The attribute {@link ResourceLocation} string.
+         * @param element The JSON element defining value or full modifier block.
+         * @return The parsed {@link ScriptAttributeModifier}, or {@code null} if invalid.
          */
-        public static ScriptAttributeModifier fromJson(String key, JsonElement element) {
+        public static ScriptAttributeModifier parseFromEntry(String key, JsonElement element) {
             boolean keySet = false;
             String cleanKey = key;
             if (cleanKey.startsWith("set ")) {
@@ -75,12 +74,12 @@ public abstract class ItemScriptableObject extends CombatScriptableObject {
         }
 
         /**
-         * Deserializes a modifier from a standard JsonObject.
+         * Parses a modifier from a standard {@link JsonObject}.
          *
-         * @param obj The JsonObject containing attribute, amount, operation, and slot.
-         * @return The parsed ScriptAttributeModifier, or null if invalid.
+         * @param obj The JSON object containing attribute, amount, operation, and slot.
+         * @return The parsed {@link ScriptAttributeModifier}, or {@code null} if invalid.
          */
-        public static ScriptAttributeModifier fromJson(JsonObject obj) {
+        public static ScriptAttributeModifier parseFromObject(JsonObject obj) {
             if (!obj.has("attribute")) return null;
             ResourceLocation attrId = ResourceLocation.parse(obj.get("attribute").getAsString());
             double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
@@ -137,101 +136,37 @@ public abstract class ItemScriptableObject extends CombatScriptableObject {
         public PresetAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
             super(attribute, amount, operation, slot);
         }
-
-        public static PresetAttributeModifier fromJson(String key, JsonElement element) {
-            ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(key, element);
-            return mod != null ? new PresetAttributeModifier(mod.attribute, mod.amount, mod.operation, mod.slot) : null;
-        }
-
-        public static PresetAttributeModifier fromJson(JsonObject obj) {
-            ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(obj);
-            return mod != null ? new PresetAttributeModifier(mod.attribute, mod.amount, mod.operation, mod.slot) : null;
-        }
     }
 
     /**
-     * Represents a single unique ability or passive effect displayed in item tooltips.
+     * @deprecated Use top-level {@link TooltipEntry} with {@code icon}, {@code title}, and {@code description} fields.
      */
-    public static class TooltipAbility {
-        public String icon;
-        public String abilityTitle;
-        public String abilityDescription;
-
+    @Deprecated
+    public static class TooltipAbility extends TooltipEntry {
         public TooltipAbility() {
         }
 
-        public TooltipAbility(String abilityTitle, String abilityDescription) {
-            this(null, abilityTitle, abilityDescription);
+        public TooltipAbility(String title, String description) {
+            super(null, title, description);
         }
 
-        public TooltipAbility(String icon, String abilityTitle, String abilityDescription) {
-            this.icon = icon;
-            this.abilityTitle = abilityTitle;
-            this.abilityDescription = abilityDescription;
-        }
-
-        /**
-         * Deserializes a TooltipAbility from a JsonObject.
-         *
-         * @param json The JsonObject containing abilityTitle, abilityDescription, and optional icon.
-         * @return The parsed TooltipAbility instance.
-         */
-        public static TooltipAbility fromJson(JsonObject json) {
-            TooltipAbility ability = new TooltipAbility();
-            if (json.has("icon") && !json.get("icon").isJsonNull()) {
-                ability.icon = json.get("icon").getAsString();
-            } else if (json.has("abilityIcon") && !json.get("abilityIcon").isJsonNull()) {
-                ability.icon = json.get("abilityIcon").getAsString();
-            }
-            if (json.has("abilityTitle") && !json.get("abilityTitle").isJsonNull()) {
-                ability.abilityTitle = json.get("abilityTitle").getAsString();
-            } else if (json.has("title") && !json.get("title").isJsonNull()) {
-                ability.abilityTitle = json.get("title").getAsString();
-            } else if (json.has("tooltipTitle") && !json.get("tooltipTitle").isJsonNull()) {
-                ability.abilityTitle = json.get("tooltipTitle").getAsString();
-            }
-            if (json.has("abilityDescription") && !json.get("abilityDescription").isJsonNull()) {
-                ability.abilityDescription = json.get("abilityDescription").getAsString();
-            } else if (json.has("description") && json.get("description").isJsonNull() == false && json.get("description").isJsonPrimitive()) {
-                ability.abilityDescription = json.get("description").getAsString();
-            } else if (json.has("text") && !json.get("text").isJsonNull()) {
-                ability.abilityDescription = json.get("text").getAsString();
-            } else if (json.has("tooltipDescription") && !json.get("tooltipDescription").isJsonNull()) {
-                ability.abilityDescription = json.get("tooltipDescription").getAsString();
-            }
-            return ability;
+        public TooltipAbility(String icon, String title, String description) {
+            super(icon, title, description);
         }
     }
 
     /**
-     * Custom tooltip metadata, lore, category titles, and special abilities for item tooltips.
+     * Custom tooltip metadata, lore, category titles, and attachable tooltip entries for item tooltips.
      */
     public static class TooltipData {
+        @HnsProperty("tooltipItemCategory")
         public String tooltipItemCategory = null;
+        @HnsProperty("tooltipItemDescription")
         public String tooltipItemDescription = null;
+        @HnsProperty("tooltipItemLore")
         public String tooltipItemLore = null;
-        public List<TooltipAbility> tooltipItemAbilities = new ArrayList<>();
-
-        /**
-         * Deserializes a TooltipData instance from a JsonObject.
-         *
-         * @param json The JsonObject containing tooltip fields.
-         * @return The parsed TooltipData instance.
-         */
-        public static TooltipData fromJson(JsonObject json) {
-            TooltipData data = new TooltipData();
-            if (json.has("tooltipItemCategory")) data.tooltipItemCategory = json.get("tooltipItemCategory").getAsString();
-            if (json.has("tooltipItemDescription")) data.tooltipItemDescription = json.get("tooltipItemDescription").getAsString();
-            if (json.has("tooltipItemLore")) data.tooltipItemLore = json.get("tooltipItemLore").getAsString();
-            if (json.has("tooltipItemAbilities")) {
-                for (JsonElement elem : json.getAsJsonArray("tooltipItemAbilities")) {
-                    if (elem.isJsonObject()) {
-                        data.tooltipItemAbilities.add(TooltipAbility.fromJson(elem.getAsJsonObject()));
-                    }
-                }
-            }
-            return data;
-        }
+        @HnsProperty(value = "tooltipItemAbilities", aliases = {"tooltipAbilities", "descriptions"})
+        public List<TooltipEntry> tooltipItemAbilities = new ArrayList<>();
     }
 
     public ItemCategory itemCategory = ItemCategory.WEAPON;
@@ -274,65 +209,12 @@ public abstract class ItemScriptableObject extends CombatScriptableObject {
     }
 
     /**
-     * Record-style getter for tooltip abilities.
+     * Record-style getter for tooltip entries.
      *
-     * @return List of tooltip abilities.
+     * @return List of tooltip entries.
      */
-    public List<TooltipAbility> tooltipAbilities() {
+    public List<TooltipEntry> tooltipAbilities() {
         return this.tooltipData != null ? this.tooltipData.tooltipItemAbilities : Collections.emptyList();
-    }
-
-    /**
-     * Helper method to parse common attributes from a JsonObject.
-     *
-     * @param json The root JsonObject.
-     */
-    protected void parseAttributesFromJson(JsonObject json) {
-        if (!json.has("attributes")) {
-            return;
-        }
-        JsonElement attrElem = json.get("attributes");
-        if (attrElem.isJsonArray()) {
-            for (JsonElement elem : attrElem.getAsJsonArray()) {
-                if (elem.isJsonObject()) {
-                    ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(elem.getAsJsonObject());
-                    if (mod != null) {
-                        this.attributes.add(mod);
-                    }
-                }
-            }
-        } else if (attrElem.isJsonObject()) {
-            JsonObject attrObj = attrElem.getAsJsonObject();
-            for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
-                ScriptAttributeModifier mod = ScriptAttributeModifier.fromJson(entry.getKey(), entry.getValue());
-                if (mod != null) {
-                    this.attributes.add(mod);
-                }
-            }
-        }
-    }
-
-    /**
-     * Helper method to parse tooltip data from a JsonObject.
-     *
-     * @param json The root JsonObject.
-     */
-    protected void parseTooltipFromJson(JsonObject json) {
-        if (json.has("tooltipData") && json.get("tooltipData").isJsonObject()) {
-            this.tooltipData = TooltipData.fromJson(json.getAsJsonObject("tooltipData"));
-        } else if (json.has("tooltipItemAbilities") || json.has("tooltipAbilities")) {
-            if (this.tooltipData == null) {
-                this.tooltipData = new TooltipData();
-            }
-            JsonArray arr = json.has("tooltipItemAbilities")
-                    ? json.getAsJsonArray("tooltipItemAbilities")
-                    : json.getAsJsonArray("tooltipAbilities");
-            for (JsonElement elem : arr) {
-                if (elem.isJsonObject()) {
-                    this.tooltipData.tooltipItemAbilities.add(TooltipAbility.fromJson(elem.getAsJsonObject()));
-                }
-            }
-        }
     }
 }
 

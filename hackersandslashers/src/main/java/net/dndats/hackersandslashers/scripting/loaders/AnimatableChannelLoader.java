@@ -41,7 +41,7 @@ public class AnimatableChannelLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, AnimatableChannelProfile> profiles = new ConcurrentHashMap<>();
 
     public AnimatableChannelLoader() {
-        super("vfx_channels", "animatable_channel", "animatable_channels", "scripts/vfx_channels", "scripting/vfx_channels");
+        super("scripts/vfx_channels", "animatable_channel");
         preloadBuiltins(this.profiles);
     }
 
@@ -180,11 +180,10 @@ public class AnimatableChannelLoader extends HnsScriptReloadListener {
                 if (json.isJsonObject()) {
                     JsonObject obj = json.getAsJsonObject();
                     ResourceLocation profileId = resolveProfileId(id, obj);
-                    AnimatableChannelProfile parsed = AnimatableChannelProfile.fromJson(obj);
-                    AnimatableChannelProfile withId = parsed.getId() != null
-                            ? parsed
-                            : new AnimatableChannelProfile(profileId.toString(), parsed.getTracks());
-                    loaded.put(profileId, withId);
+                    AnimatableChannelProfile parsed = net.dndats.hnscript.scripting.reflection.HnsObjectSchema
+                            .of(AnimatableChannelProfile.class)
+                            .fromJson(obj, profileId);
+                    loaded.put(profileId, parsed);
                 }
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("VFX_CHANNEL_PARSE", id.toString(),

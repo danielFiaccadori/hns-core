@@ -17,8 +17,8 @@ augment {
 
     tooltipItemAbilities = [
         {
-            abilityTitle = "&bDouble Strike"
-            abilityDescription = "&7Every 2th attack unleashes 2 rapid automatic echo strikes."
+            title = "&bDouble Strike"
+            description = "&7Every 2th attack unleashes 2 rapid automatic echo strikes."
         }
     ]
 }

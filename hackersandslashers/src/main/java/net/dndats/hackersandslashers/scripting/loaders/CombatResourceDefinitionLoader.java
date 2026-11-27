@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
@@ -30,7 +31,7 @@ public class CombatResourceDefinitionLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, CombatResourceDefinition> definitions = new ConcurrentHashMap<>();
 
     public CombatResourceDefinitionLoader() {
-        super("resources", "resource", "combat_resources");
+        super("scripts/resources", "resource");
     }
 
     @Nullable
@@ -68,9 +69,10 @@ public class CombatResourceDefinitionLoader extends HnsScriptReloadListener {
                     return;
                 }
                 ParsedHnsScript parsed = getParsedScript(rawId);
+                HnsObjectSchema<CombatResourceDefinition> schema = HnsObjectSchema.of(CombatResourceDefinition.class);
                 CombatResourceDefinition def = parsed != null
-                        ? CombatResourceDefinition.fromParsedScript(parsed, rawId)
-                        : CombatResourceDefinition.fromJson(json.getAsJsonObject(), rawId);
+                        ? schema.fromParsedScript(parsed, rawId)
+                        : schema.fromJson(json.getAsJsonObject(), rawId);
                 if (def != null && def.getId() != null) {
                     loaded.put(def.getId(), def);
                 }

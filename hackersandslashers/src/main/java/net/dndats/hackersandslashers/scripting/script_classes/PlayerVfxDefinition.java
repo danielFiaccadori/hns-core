@@ -1,18 +1,27 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonObject;
-import net.dndats.hnscript.scripting.components.SetupValidator;
+import net.dndats.hnscript.api.annotations.HnsObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Definition of a reusable player-attached Blockbench VFX ({@code player_vfx}) loaded from datapacks.
  * Supports single-model setups or multi-layer {@code layers} arrays, bone attachment ({@code rootBone}),
  * animation settings, transforms, render parameters, {@code param var} overrides, and visual-only events.
  */
+@HnsObject(
+        value = "player_vfx",
+        directory = "scripts/player_vfx",
+        capability = ScriptEventCapability.VISUAL_ONLY,
+        syncOrder = 80,
+        requireSetupBlock = true,
+        requireSetupId = false
+)
 public class PlayerVfxDefinition extends VisualEffectDefinition {
 
-    private final JsonObject payloadJson;
+    private JsonObject payloadJson;
 
     public PlayerVfxDefinition() {
         super();
@@ -29,16 +38,14 @@ public class PlayerVfxDefinition extends VisualEffectDefinition {
         return this.payloadJson.deepCopy();
     }
 
-    /**
-     * Parses a {@link PlayerVfxDefinition} from an interpreted {@code player_vfx} JSON/AST object.
-     * Requires a {@code setup} block defining either a {@code model} path or a {@code layers} array.
-     *
-     * @param fallbackId Resource identifier assigned by the datapack loader.
-     * @param obj        Root JSON object.
-     * @return Parsed {@link PlayerVfxDefinition}.
-     */
-    public static PlayerVfxDefinition fromJson(@Nullable ResourceLocation fallbackId, JsonObject obj) {
-        JsonObject setup = SetupValidator.requireSetupBlock(obj, "player_vfx");
+    @HnsPostLoad
+    private void buildAndValidatePayload(JsonObject obj) {
+        if (obj == null) {
+            return;
+        }
+        JsonObject setup = obj.has("setup") && obj.get("setup").isJsonObject()
+                ? obj.getAsJsonObject("setup")
+                : new JsonObject();
 
         boolean hasLayers = setup.has("layers") && setup.get("layers").isJsonArray();
         String model = readOptionalString(setup, obj, "model");
@@ -47,18 +54,6 @@ public class PlayerVfxDefinition extends VisualEffectDefinition {
                     "Missing required setup field 'model' or 'layers' array in player_vfx."
             );
         }
-
-        String configuredId = readOptionalString(setup, obj, "id");
-        ResourceLocation resolvedId = configuredId != null ? ResourceLocation.tryParse(configuredId) : fallbackId;
-        if (resolvedId == null) {
-            resolvedId = fallbackId;
-        }
-
-        JsonObject payload = buildMergedPayload(setup, obj);
-        PlayerVfxDefinition def = new PlayerVfxDefinition(resolvedId, payload);
-        def.populateLooseComponents(obj);
-        def.parseEventsFromJson(obj);
-        return def;
+        this.payloadJson = buildMergedPayload(setup, obj);
     }
 }
-

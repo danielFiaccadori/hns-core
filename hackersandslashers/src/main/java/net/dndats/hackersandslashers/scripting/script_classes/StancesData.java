@@ -6,6 +6,8 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManage
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.minecraft.world.entity.player.Player;
 import java.util.HashMap;
 import java.util.Map;
@@ -16,8 +18,13 @@ import java.util.Map;
 public class StancesData {
 
         public static class StanceAnimation {
+            @HnsProperty("third_person")
             public String thirdPerson;
+            @HnsProperty("first_person")
             public String firstPerson;
+
+            public StanceAnimation() {
+            }
 
             public StanceAnimation(String tp) {
                 this.thirdPerson = tp;
@@ -34,22 +41,23 @@ public class StancesData {
                 return thirdPerson;
             }
 
-            public static StanceAnimation fromJson(JsonElement json) {
-                if (json == null || json.isJsonNull()) return null;
-                if (json.isJsonPrimitive()) {
+            public boolean isEmpty() {
+                return (this.thirdPerson == null || this.thirdPerson.isBlank())
+                        && (this.firstPerson == null || this.firstPerson.isBlank());
+            }
+
+            @HnsPostLoad
+            private void onLoad(JsonElement json) {
+                if (json != null && json.isJsonPrimitive()) {
                     String anim = json.getAsString();
-                    return anim.isBlank() ? null : new StanceAnimation(anim);
-                } else if (json.isJsonObject()) {
-                    JsonObject obj = json.getAsJsonObject();
-                    String tp = obj.has("third_person") && !obj.get("third_person").isJsonNull()
-                            ? obj.get("third_person").getAsString()
-                            : null;
-                    String fp = obj.has("first_person") && !obj.get("first_person").isJsonNull()
-                            ? obj.get("first_person").getAsString()
-                            : null;
-                    return (tp == null && fp == null) ? null : new StanceAnimation(tp, fp);
+                    this.thirdPerson = anim != null && !anim.isBlank() ? anim : null;
                 }
-                return null;
+                if (this.thirdPerson != null && this.thirdPerson.isBlank()) {
+                    this.thirdPerson = null;
+                }
+                if (this.firstPerson != null && this.firstPerson.isBlank()) {
+                    this.firstPerson = null;
+                }
             }
 
             public StanceAnimation mergeWith(StanceAnimation fallback) {
@@ -62,49 +70,73 @@ public class StancesData {
         }
 
         /** Idle animation identifier. */
+        @HnsProperty("onIdle")
         public StanceAnimation onIdle;
-                /** Walking animation identifier. */
+        /** Walking animation identifier. */
+        @HnsProperty("onWalk")
         public StanceAnimation onWalk;
         /** Sprinting animation identifier. */
+        @HnsProperty("onSprint")
         public StanceAnimation onSprint;
         /** Jump animation identifier (with jump_start, jump_vertex, and jump_end instructions). */
+        @HnsProperty("onJump")
         public StanceAnimation onJump;
         /** Sneaking animation identifier. */
+        @HnsProperty("onSneak")
         public StanceAnimation onSneak;
         /** Dodge roll animation identifier. */
+        @HnsProperty("onRoll")
         public StanceAnimation onRoll;
         /** Dash animation identifier. */
+        @HnsProperty("onDash")
         public StanceAnimation onDash;
         /** Kick-off maneuver animation identifier. */
+        @HnsProperty("onKickOff")
         public StanceAnimation onKickOff;
         /** Air dash animation identifier. */
+        @HnsProperty("onAirDash")
         public StanceAnimation onAirDash;
         /** Air roll animation identifier. */
+        @HnsProperty("onAirRoll")
         public StanceAnimation onAirRoll;
         /** Obstacle vault animation identifier. */
+        @HnsProperty("onVault")
         public StanceAnimation onVault;
         /** Shield/weapon bash animation identifier. */
+        @HnsProperty("onBash")
         public StanceAnimation onBash;
         /** Parry animation identifier. */
+        @HnsProperty("onParry")
         public StanceAnimation onParry;
 
         /** Grapple hold animation identifier. */
+        @HnsProperty("onGrappleHold")
         public StanceAnimation onGrappleHold;
         /** Grapple move animation identifier. */
+        @HnsProperty("onGrappleMove")
         public StanceAnimation onGrappleMove;
         /** One-handed power attack charge animation identifier. */
+        @HnsProperty("onPowerCharge")
         public StanceAnimation onPowerCharge;
-        
+
+        @HnsProperty("onItemUse")
         public StanceAnimation onItemUse;
+        @HnsProperty("onItemRelease")
         public StanceAnimation onItemRelease;
+        @HnsProperty("onRightClickItem")
         public StanceAnimation onRightClickItem;
 
+        @HnsProperty("onUltimateStance")
         public Map<String, StanceAnimation> onUltimateStance = new HashMap<>();
-        
+
+        @HnsProperty("mounted")
         public Map<String, StanceAnimation> mounted = new HashMap<>();
 
+        @HnsProperty("oneHanded")
         public Map<String, StanceAnimation> oneHanded = new HashMap<>();
+        @HnsProperty("dualHanded")
         public Map<String, StanceAnimation> dualHanded = new HashMap<>();
+        @HnsProperty("twoHanded")
         public Map<String, StanceAnimation> twoHanded = new HashMap<>();
 
         private String getContextualAnim(Player player, boolean isFirstPerson, String key, StanceAnimation fallback) {
@@ -351,77 +383,42 @@ public class StancesData {
             return anim;
         }
 
-        /**
-         * Deserializes a {@link StancesData} instance from a JSON object.
-         *
-         * <p><b>Example:</b></p>
-         * <pre>{@code
-         * JsonObject stancesJson = json.getAsJsonObject("stances");
-         * StancesData stances = StancesData.fromJson(stancesJson);
-         * }</pre>
-         *
-         * @param json the JSON object containing stance animation keys
-         * @return the parsed {@link StancesData}
-         */
-        public static StancesData fromJson(JsonObject json) {
-            StancesData stances = new StancesData();
-            if (json.has("onIdle")) stances.onIdle = StanceAnimation.fromJson(json.get("onIdle"));
-            if (json.has("onWalk")) stances.onWalk = StanceAnimation.fromJson(json.get("onWalk"));
-            if (json.has("onSprint")) stances.onSprint = StanceAnimation.fromJson(json.get("onSprint"));
-            if (json.has("onJump")) stances.onJump = StanceAnimation.fromJson(json.get("onJump"));
-            if (json.has("onSneak")) stances.onSneak = StanceAnimation.fromJson(json.get("onSneak"));
-            if (json.has("onRoll")) stances.onRoll = StanceAnimation.fromJson(json.get("onRoll"));
-            if (json.has("onDash")) stances.onDash = StanceAnimation.fromJson(json.get("onDash"));
-            if (json.has("onKickOff")) stances.onKickOff = StanceAnimation.fromJson(json.get("onKickOff"));
-            if (json.has("onAirDash")) stances.onAirDash = StanceAnimation.fromJson(json.get("onAirDash"));
-            if (json.has("onAirRoll")) stances.onAirRoll = StanceAnimation.fromJson(json.get("onAirRoll"));
-            if (json.has("onVault")) stances.onVault = StanceAnimation.fromJson(json.get("onVault"));
-            if (json.has("onBash")) stances.onBash = StanceAnimation.fromJson(json.get("onBash"));
-            if (json.has("onParry")) stances.onParry = StanceAnimation.fromJson(json.get("onParry"));
+        @HnsPostLoad
+        private void pruneEmptyAnimations() {
+            this.onIdle = prune(this.onIdle);
+            this.onWalk = prune(this.onWalk);
+            this.onSprint = prune(this.onSprint);
+            this.onJump = prune(this.onJump);
+            this.onSneak = prune(this.onSneak);
+            this.onRoll = prune(this.onRoll);
+            this.onDash = prune(this.onDash);
+            this.onKickOff = prune(this.onKickOff);
+            this.onAirDash = prune(this.onAirDash);
+            this.onAirRoll = prune(this.onAirRoll);
+            this.onVault = prune(this.onVault);
+            this.onBash = prune(this.onBash);
+            this.onParry = prune(this.onParry);
+            this.onGrappleHold = prune(this.onGrappleHold);
+            this.onGrappleMove = prune(this.onGrappleMove);
+            this.onPowerCharge = prune(this.onPowerCharge);
+            this.onItemUse = prune(this.onItemUse);
+            this.onItemRelease = prune(this.onItemRelease);
+            this.onRightClickItem = prune(this.onRightClickItem);
+            pruneMap(this.onUltimateStance);
+            pruneMap(this.oneHanded);
+            pruneMap(this.dualHanded);
+            pruneMap(this.twoHanded);
+            pruneMap(this.mounted);
+        }
 
-            if (json.has("onGrappleHold")) stances.onGrappleHold = StanceAnimation.fromJson(json.get("onGrappleHold"));
-            if (json.has("onGrappleMove")) stances.onGrappleMove = StanceAnimation.fromJson(json.get("onGrappleMove"));
-            if (json.has("onPowerCharge")) stances.onPowerCharge = StanceAnimation.fromJson(json.get("onPowerCharge"));
-            
-            if (json.has("onItemUse")) stances.onItemUse = StanceAnimation.fromJson(json.get("onItemUse"));
-            if (json.has("onItemRelease")) stances.onItemRelease = StanceAnimation.fromJson(json.get("onItemRelease"));
-            if (json.has("onRightClickItem")) stances.onRightClickItem = StanceAnimation.fromJson(json.get("onRightClickItem"));
-            
-            if (json.has("onUltimateStance")) {
-                JsonObject stanceJson = json.getAsJsonObject("onUltimateStance");
-                for (Map.Entry<String, JsonElement> entry : stanceJson.entrySet()) {
-                    stances.onUltimateStance.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
-                }
-            }
-            
-            
-            if (json.has("oneHanded")) {
-                JsonObject obj = json.getAsJsonObject("oneHanded");
-                for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
-                    stances.oneHanded.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
-                }
-            }
-            if (json.has("dualHanded")) {
-                JsonObject obj = json.getAsJsonObject("dualHanded");
-                for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
-                    stances.dualHanded.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
-                }
-            }
-            if (json.has("twoHanded")) {
-                JsonObject obj = json.getAsJsonObject("twoHanded");
-                for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
-                    stances.twoHanded.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
-                }
-            }
+        private static StanceAnimation prune(StanceAnimation anim) {
+            return (anim != null && !anim.isEmpty()) ? anim : null;
+        }
 
-            if (json.has("mounted")) {
-                JsonObject mountedJson = json.getAsJsonObject("mounted");
-                for (Map.Entry<String, JsonElement> entry : mountedJson.entrySet()) {
-                    stances.mounted.put(entry.getKey(), StanceAnimation.fromJson(entry.getValue()));
-                }
+        private static void pruneMap(Map<String, StanceAnimation> map) {
+            if (map != null) {
+                map.values().removeIf(anim -> anim == null || anim.isEmpty());
             }
-            
-            return stances;
         }
 
         /**

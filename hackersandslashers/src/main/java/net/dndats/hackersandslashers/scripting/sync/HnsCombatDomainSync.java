@@ -1,7 +1,5 @@
 package net.dndats.hackersandslashers.scripting.sync;
 
-import net.dndats.hackersandslashers.scripting.sync.HnsCombatDomainSync;
-
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
@@ -14,7 +12,6 @@ import net.dndats.hackersandslashers.scripting.loaders.PlayerVfxLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
@@ -26,6 +23,8 @@ import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper.CategorySyncData;
 import net.minecraft.resources.ResourceLocation;
@@ -57,35 +56,11 @@ public final class HnsCombatDomainSync {
     }
 
     public static void applyCombatItems(CategorySyncData data) {
-        if (data == null) {
-            return;
-        }
-        CombatItemLoader.INSTANCE.items.clear();
-        ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-            CombatItem item = CombatItem.fromJson(parsed.rootObject());
-            item.populateFromParsedScript(parsed);
-            CombatItemLoader.INSTANCE.items.put(id, item);
-        }, (id, json) -> {
-            CombatItem item = CombatItem.fromJson(json);
-            CombatItemLoader.INSTANCE.items.put(id, item);
-        });
+        applySchemaMap(CombatItem.class, data, CombatItemLoader.INSTANCE.items, false);
     }
 
     public static void applyFightStyles(CategorySyncData data) {
-        if (data == null) {
-            return;
-        }
-        FightStyleLoader.INSTANCE.fightStyles.clear();
-        ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-            FightStyle style = FightStyle.fromJson(parsed.rootObject());
-            style.setId(id);
-            style.populateFromParsedScript(parsed);
-            FightStyleLoader.INSTANCE.fightStyles.put(id, style);
-        }, (id, json) -> {
-            FightStyle style = FightStyle.fromJson(json);
-            style.setId(id);
-            FightStyleLoader.INSTANCE.fightStyles.put(id, style);
-        });
+        applySchemaMap(FightStyle.class, data, FightStyleLoader.INSTANCE.fightStyles, true);
     }
 
     public static void applyAbilities(CategorySyncData data) {
@@ -94,47 +69,20 @@ public final class HnsCombatDomainSync {
         }
         AbilityLoader.INSTANCE.abilities.clear();
         AbilityLoader.INSTANCE.loadBuiltinFallbackAbilities();
-        ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-            Ability ability = AbilityLoader.createAbility(parsed.rootObject(), parsed, id);
-            AbilityLoader.INSTANCE.registerAbility(ability);
-        }, (id, json) -> {
-            Ability ability = AbilityLoader.createAbility(json, null, id);
-            AbilityLoader.INSTANCE.registerAbility(ability);
-        });
+        ScriptSyncHelper.forEachEntry(data,
+                (id, parsed) -> AbilityLoader.INSTANCE.registerAbility(
+                        AbilityLoader.createAbility(parsed.rootObject(), parsed, id)),
+                (id, json) -> AbilityLoader.INSTANCE.registerAbility(
+                        AbilityLoader.createAbility(json, null, id))
+        );
     }
 
     public static void applyPlayerVfx(CategorySyncData data) {
-        if (data == null) {
-            return;
-        }
-        PlayerVfxLoader.INSTANCE.playerVfx.clear();
-        ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-            PlayerVfxDefinition def = PlayerVfxDefinition.fromJson(id, parsed.rootObject());
-            def.setId(id);
-            def.populateFromParsedScript(parsed);
-            PlayerVfxLoader.INSTANCE.playerVfx.put(id, def);
-        }, (id, json) -> {
-            PlayerVfxDefinition def = PlayerVfxDefinition.fromJson(id, json);
-            def.setId(id);
-            PlayerVfxLoader.INSTANCE.playerVfx.put(id, def);
-        });
+        applySchemaMap(PlayerVfxDefinition.class, data, PlayerVfxLoader.INSTANCE.playerVfx, true);
     }
 
     public static void applyWorldVfx(CategorySyncData data) {
-        if (data == null) {
-            return;
-        }
-        WorldVfxLoader.INSTANCE.worldVfx.clear();
-        ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-            WorldVfxDefinition def = WorldVfxDefinition.fromJson(id, parsed.rootObject());
-            def.setId(id);
-            def.populateFromParsedScript(parsed);
-            WorldVfxLoader.INSTANCE.worldVfx.put(id, def);
-        }, (id, json) -> {
-            WorldVfxDefinition def = WorldVfxDefinition.fromJson(id, json);
-            def.setId(id);
-            WorldVfxLoader.INSTANCE.worldVfx.put(id, def);
-        });
+        applySchemaMap(WorldVfxDefinition.class, data, WorldVfxLoader.INSTANCE.worldVfx, true);
     }
 
     public static void applyRunes(CategorySyncData data) {
@@ -142,58 +90,30 @@ public final class HnsCombatDomainSync {
             return;
         }
         Set<ResourceLocation> syncedIds = new HashSet<>();
+        HnsObjectSchema<RuneDefinition> schema = HnsObjectSchema.of(RuneDefinition.class);
         ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
             syncedIds.add(id);
             RuneDefinition existing = RuneDefinitionLoader.INSTANCE.runes.get(id);
             if (existing != null) {
                 existing.populateFromParsedScript(parsed);
             } else {
-                RuneDefinition def = RuneDefinition.fromJson(id, parsed.rootObject());
-                def.populateFromParsedScript(parsed);
-                RuneDefinitionLoader.INSTANCE.runes.put(id, def);
+                RuneDefinitionLoader.INSTANCE.runes.put(id, schema.fromParsedScript(parsed, id));
             }
         }, (id, json) -> {
             syncedIds.add(id);
             if (!RuneDefinitionLoader.INSTANCE.runes.containsKey(id)) {
-                RuneDefinition def = RuneDefinition.fromJson(id, json);
-                RuneDefinitionLoader.INSTANCE.runes.put(id, def);
+                RuneDefinitionLoader.INSTANCE.runes.put(id, schema.fromJson(json, id));
             }
         });
         RuneDefinitionLoader.INSTANCE.runes.keySet().retainAll(syncedIds);
     }
 
     public static void applyWeaponVfx(CategorySyncData data) {
-        if (data == null) {
-            return;
-        }
-        TrailDefinitionLoader.INSTANCE.trails.clear();
-        ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-            TrailDefinition def = TrailDefinition.fromJson(parsed.rootObject());
-            def.setId(id);
-            def.populateFromParsedScript(parsed);
-            TrailDefinitionLoader.INSTANCE.trails.put(id, def);
-        }, (id, json) -> {
-            TrailDefinition def = TrailDefinition.fromJson(json);
-            def.setId(id);
-            TrailDefinitionLoader.INSTANCE.trails.put(id, def);
-        });
+        applySchemaMap(TrailDefinition.class, data, TrailDefinitionLoader.INSTANCE.trails, true);
     }
 
     public static void applyMoves(CategorySyncData data) {
-        if (data == null) {
-            return;
-        }
-        MoveDefinitionLoader.INSTANCE.moves.clear();
-        ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-            MoveDefinition move = MoveDefinition.fromJson(parsed.rootObject());
-            move.setId(id);
-            move.populateFromParsedScript(parsed);
-            MoveDefinitionLoader.INSTANCE.moves.put(id, move);
-        }, (id, json) -> {
-            MoveDefinition move = MoveDefinition.fromJson(json);
-            move.setId(id);
-            MoveDefinitionLoader.INSTANCE.moves.put(id, move);
-        });
+        applySchemaMap(MoveDefinition.class, data, MoveDefinitionLoader.INSTANCE.moves, true);
     }
 
     public static void applyMobModifiers(CategorySyncData data) {
@@ -201,29 +121,21 @@ public final class HnsCombatDomainSync {
             return;
         }
         Map<ResourceLocation, MobModifiersOverride> loaded = new HashMap<>();
-        ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-            MobModifiersOverride override = MobModifiersOverride.fromJson(parsed.rootObject());
-            override.setId(id);
-            override.populateFromParsedScript(parsed);
-            loaded.put(id, override);
-        }, (id, json) -> {
-            MobModifiersOverride override = MobModifiersOverride.fromJson(json);
-            override.setId(id);
-            loaded.put(id, override);
-        });
+        applySchemaMap(MobModifiersOverride.class, data, loaded, true);
         MobBehaviorOverrideLoader.INSTANCE.replaceAll(loaded);
     }
 
     public static void applyResources(CategorySyncData data) {
         Map<ResourceLocation, CombatResourceDefinition> loaded = new HashMap<>();
         if (data != null) {
+            HnsObjectSchema<CombatResourceDefinition> schema = HnsObjectSchema.of(CombatResourceDefinition.class);
             ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-                CombatResourceDefinition def = CombatResourceDefinition.fromParsedScript(parsed, id);
+                CombatResourceDefinition def = schema.fromParsedScript(parsed, id);
                 if (def != null && def.getId() != null) {
                     loaded.put(def.getId(), def);
                 }
             }, (id, json) -> {
-                CombatResourceDefinition def = CombatResourceDefinition.fromJson(json, id);
+                CombatResourceDefinition def = schema.fromJson(json, id);
                 if (def.getId() != null) {
                     loaded.put(def.getId(), def);
                 }
@@ -236,23 +148,48 @@ public final class HnsCombatDomainSync {
         Map<ResourceLocation, AnimatableChannelProfile> loaded = new HashMap<>();
         AnimatableChannelLoader.preloadBuiltins(loaded);
         if (data != null) {
+            HnsObjectSchema<AnimatableChannelProfile> schema = HnsObjectSchema.of(AnimatableChannelProfile.class);
             ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
                 JsonObject obj = parsed.rootObject();
                 ResourceLocation profileId = AnimatableChannelLoader.resolveProfileId(id, obj);
-                AnimatableChannelProfile profile = AnimatableChannelProfile.fromJson(obj);
-                AnimatableChannelProfile withId = profile.getId() != null
-                        ? profile
-                        : new AnimatableChannelProfile(profileId.toString(), profile.getTracks());
-                loaded.put(profileId, withId);
+                loaded.put(profileId, schema.fromParsedScript(parsed, profileId));
             }, (id, json) -> {
                 ResourceLocation profileId = AnimatableChannelLoader.resolveProfileId(id, json);
-                AnimatableChannelProfile profile = AnimatableChannelProfile.fromJson(json);
-                AnimatableChannelProfile withId = profile.getId() != null
-                        ? profile
-                        : new AnimatableChannelProfile(profileId.toString(), profile.getTracks());
-                loaded.put(profileId, withId);
+                loaded.put(profileId, schema.fromJson(json, profileId));
             });
         }
         HnsScriptReloadListener.replaceMapContents(AnimatableChannelLoader.INSTANCE.profiles, loaded);
+    }
+
+    private static <T extends ScriptableObject> void applySchemaMap(
+            Class<T> type,
+            CategorySyncData data,
+            Map<ResourceLocation, T> target,
+            boolean forceEntryId
+    ) {
+        if (data == null) {
+            return;
+        }
+        target.clear();
+        HnsObjectSchema<T> schema = HnsObjectSchema.of(type);
+        ScriptSyncHelper.forEachEntry(data,
+                (id, parsed) -> putSyncedEntry(target, id, schema.fromParsedScript(parsed, id), forceEntryId),
+                (id, json) -> putSyncedEntry(target, id, schema.fromJson(json, id), forceEntryId)
+        );
+    }
+
+    private static <T extends ScriptableObject> void putSyncedEntry(
+            Map<ResourceLocation, T> target,
+            ResourceLocation id,
+            T instance,
+            boolean forceEntryId
+    ) {
+        if (instance == null) {
+            return;
+        }
+        if (forceEntryId || instance.getId() == null) {
+            instance.setId(id);
+        }
+        target.put(id, instance);
     }
 }

@@ -83,6 +83,9 @@ public final class ScriptSyncHelper {
     }
 
     private static CategorySyncData captureLoader(HnsScriptReloadListener loader) {
+        if (loader == null) {
+            return new CategorySyncData();
+        }
         Map<String, String> hnsMap = new HashMap<>();
         loader.getRawHnsSourcesSnapshot().forEach((id, src) -> hnsMap.put(id.toString(), src));
 

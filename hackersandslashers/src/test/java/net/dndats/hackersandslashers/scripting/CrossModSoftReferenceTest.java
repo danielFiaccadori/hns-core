@@ -12,6 +12,7 @@ import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
 import net.minecraft.resources.ResourceLocation;
@@ -166,12 +167,14 @@ public class CrossModSoftReferenceTest {
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(combatItemHns, "fallback_blade.hns");
         Assertions.assertNotNull(parsed);
 
-        AbilitiesComponent original = AbilitiesComponent.fromJson(parsed.rootObject().get("abilities"));
+        AbilitiesComponent original = HnsComponentSchema.of(AbilitiesComponent.class)
+                .instantiateFromElement(parsed.rootObject().get("abilities"), null, null);
         Assertions.assertNotNull(original);
         Assertions.assertEquals(3, original.getEntries().size());
 
         // Round-trip via JSON array (simulating multiplayer sync serialization)
-        AbilitiesComponent synced = AbilitiesComponent.fromJson(original.toJsonArray());
+        AbilitiesComponent synced = HnsComponentSchema.of(AbilitiesComponent.class)
+                .instantiateFromElement(original.toJsonArray(), null, null);
         Assertions.assertNotNull(synced);
 
         AbilitiesComponent.AbilityEntry parryOrFallback = synced.getEntries().get(0);

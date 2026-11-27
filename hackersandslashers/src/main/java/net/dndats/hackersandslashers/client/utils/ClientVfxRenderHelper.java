@@ -1,9 +1,13 @@
 package net.dndats.hackersandslashers.client.utils;
 
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
+import net.dndats.hackersandslashers.mixin.accessor.BufferSourceAccessor;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -11,7 +15,10 @@ import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.SequencedMap;
+import java.util.Set;
 
 /**
  * Stateless client-side rendering helper shared across trails, world VFX entities,
@@ -20,7 +27,56 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 public final class ClientVfxRenderHelper {
 
+    private static final int DEFAULT_FIXED_VFX_BUFFER_BYTES = 64 * 1024;
+
     private ClientVfxRenderHelper() {
+    }
+
+    /**
+     * Ensures {@code renderType} has a dedicated {@link ByteBufferBuilder} inside {@code bufferSource}'s
+     * fixed buffer map so vanilla {@link MultiBufferSource.BufferSource} does not flush per-quad when
+     * multiple trail layers interleave, then returns its {@link VertexConsumer}.
+     */
+    public static VertexConsumer getBufferedVfxConsumer(MultiBufferSource.BufferSource bufferSource, RenderType renderType) {
+        ensureFixedBuffer(bufferSource, renderType, DEFAULT_FIXED_VFX_BUFFER_BYTES);
+        return bufferSource.getBuffer(renderType);
+    }
+
+    /**
+     * Registers a dedicated {@link ByteBufferBuilder} in {@code bufferSource} for {@code renderType} if absent.
+     */
+    public static void ensureFixedBuffer(MultiBufferSource bufferSource, RenderType renderType, int minCapacityBytes) {
+        if (bufferSource instanceof MultiBufferSource.BufferSource bs && renderType != null) {
+            try {
+                SequencedMap<RenderType, ByteBufferBuilder> fixed = ((BufferSourceAccessor) bs).getFixedBuffers();
+                if (fixed != null && !fixed.containsKey(renderType)) {
+                    SequencedMap<RenderType, ByteBufferBuilder> copy = new LinkedHashMap<>(fixed);
+                    copy.put(renderType, new ByteBufferBuilder(Math.max(renderType.bufferSize(), minCapacityBytes)));
+                    ((BufferSourceAccessor) bs).setFixedBuffers(copy);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /**
+     * Flushes all accumulated VFX render types in two ordered passes: distortion passes first
+     * (refracting only the pre-trail captured background), followed by surface/emissive passes on top.
+     */
+    public static void flushOrderedVfxBatches(MultiBufferSource.BufferSource bufferSource, Set<RenderType> usedRenderTypes) {
+        if (usedRenderTypes == null || usedRenderTypes.isEmpty()) {
+            return;
+        }
+        for (RenderType rt : usedRenderTypes) {
+            if (ModRenderTypes.isDistortionRenderType(rt)) {
+                bufferSource.endBatch(rt);
+            }
+        }
+        for (RenderType rt : usedRenderTypes) {
+            if (!ModRenderTypes.isDistortionRenderType(rt)) {
+                bufferSource.endBatch(rt);
+            }
+        }
     }
 
     /**

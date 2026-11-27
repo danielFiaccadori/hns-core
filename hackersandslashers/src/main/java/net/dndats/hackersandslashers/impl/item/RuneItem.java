@@ -22,7 +22,7 @@ public class RuneItem extends Item {
 
     /**
      * Resolves the display name of the augment dynamically based on its loaded RuneDefinition.
-     * Supports '&amp;' color codes identically to abilityTitle and abilityDescription.
+     * Supports '&amp;' color codes identically to tooltip entry title and description.
      *
      * @param stack The augment item stack.
      * @return The formatted display name component.

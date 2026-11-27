@@ -39,7 +39,7 @@ public class PlayerVfxTest {
     @Test
     @DisplayName("Verify BedrockGeoModelParser extracts only target VFX bone from katana_ultimate_slash.geo.json")
     public void testParseKatanaUltimateSlashGeo() throws Exception {
-        Path geoPath = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana/katana_ultimate_slash.geo.json");
+        Path geoPath = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/katana/katana_ultimate_slash.geo.json");
         Assertions.assertTrue(Files.exists(geoPath), "Expected katana_ultimate_slash.geo.json to exist on disk");
 
         byte[] bytes = Files.readAllBytes(geoPath);
@@ -144,7 +144,7 @@ public class PlayerVfxTest {
     @Test
     @DisplayName("Verify katana_ultimate.hns parses cleanly with attachPlayerVfx action")
     public void testKatanaUltimateScriptParsesWithAttachPlayerVfx() throws Exception {
-        Path hnsPath = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana/katana_ultimate.hns");
+        Path hnsPath = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/katana/katana_ultimate.hns");
         String content = Files.readString(hnsPath, StandardCharsets.UTF_8);
 
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(content, "katana_ultimate.hns");

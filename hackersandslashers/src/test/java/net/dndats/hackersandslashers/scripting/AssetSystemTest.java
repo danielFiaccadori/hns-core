@@ -298,10 +298,10 @@ public class AssetSystemTest {
             TestableAssetLoader testableLoader = new TestableAssetLoader();
             testableLoader.runReload(resourceManager);
 
-            // Real mod asset in data/hackersandslashers/ultimates/katana/
-            Assertions.assertNotNull(testableLoader.getSound(ResourceLocation.parse("hackersandslashers:ultimates/katana/katana_ultimate")));
+            // Real mod asset in data/hackersandslashers/scripts/ultimates/katana/
+            Assertions.assertNotNull(testableLoader.getSound(ResourceLocation.parse("hackersandslashers:scripts/ultimates/katana/katana_ultimate")));
             Assertions.assertNotNull(testableLoader.getSound(ResourceLocation.parse("hackersandslashers:katana_ultimate")));
-            Assertions.assertNotNull(testableLoader.getTexture(ResourceLocation.parse("hackersandslashers:ultimates/katana/katana_ultimate")));
+            Assertions.assertNotNull(testableLoader.getTexture(ResourceLocation.parse("hackersandslashers:scripts/ultimates/katana/katana_ultimate")));
 
             // Arbitrary non-standard subfolder & datapack root file
             Assertions.assertArrayEquals(customFx, testableLoader.getSound(ResourceLocation.parse("customns:arbitrary_fx/boom")));
@@ -410,9 +410,9 @@ public class AssetSystemTest {
     @DisplayName("Verify ResourceHelper.readBytes resolves built-in ultimate icons and synced AssetCache overrides")
     public void testUltimateIconResolutionAndAssetCacheFallback() {
         ResourceLocation greatswordIcon = ResourceHelper.resolvePath(
-                null, "data/hackersandslashers/ultimates/greatsword/greatsword_ultimate_icon.png");
+                null, "data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate_icon.png");
         ResourceLocation katanaIcon = ResourceHelper.resolvePath(
-                null, "data/hackersandslashers/ultimates/katana/katana_ultimate.png");
+                null, "data/hackersandslashers/scripts/ultimates/katana/katana_ultimate.png");
 
         Assertions.assertNotNull(greatswordIcon);
         Assertions.assertNotNull(katanaIcon);
@@ -424,7 +424,7 @@ public class AssetSystemTest {
         Assertions.assertTrue(greatswordBytes.length > 8 && katanaBytes.length > 8);
 
         byte[] overridePng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 1, 2, 3, 4};
-        ResourceLocation canonicalTexId = ResourceLocation.parse("hackersandslashers:ultimates/greatsword/greatsword_ultimate_icon");
+        ResourceLocation canonicalTexId = ResourceLocation.parse("hackersandslashers:scripts/ultimates/greatsword/greatsword_ultimate_icon");
         AssetCache.INSTANCE.populate(Map.of(), Map.of(canonicalTexId, overridePng), Map.of());
 
         Function<ResourceLocation, byte[]> cacheResolver = AssetCache.INSTANCE::resolveBytes;

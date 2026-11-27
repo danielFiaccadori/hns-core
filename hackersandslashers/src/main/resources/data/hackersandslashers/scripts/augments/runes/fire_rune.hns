@@ -17,8 +17,8 @@ augment {
 
     tooltipItemAbilities = [
         {
-            abilityTitle = "&cIgnition Strike"
-            abilityDescription = "&7Every 3rd attack ignites target entities for 4 seconds."
+            title = "&cIgnition Strike"
+            description = "&7Every 3rd attack ignites target entities for 4 seconds."
         }
     ]
 }

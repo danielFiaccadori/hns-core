@@ -22,6 +22,7 @@ import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
@@ -52,56 +53,56 @@ public class SetupAndComponentContractTest {
                     color_modifier = "#FFFFFF"
                 }
                 """, "bad_augment.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> RuneDefinition.fromJson(dummyId, missingAugment));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(RuneDefinition.class).fromJson(missingAugment, dummyId));
 
         JsonObject missingCombatItem = HnsExtensionInterpreter.interpret("""
                 combat_item {
                     weaponStyle = "SWORD"
                 }
                 """, "bad_item.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> CombatItem.fromJson(missingCombatItem));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(CombatItem.class).fromJson(missingCombatItem));
 
         JsonObject missingFightStyle = HnsExtensionInterpreter.interpret("""
                 fightstyle {
                     stances {}
                 }
                 """, "bad_style.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> FightStyle.fromJson(missingFightStyle));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(FightStyle.class).fromJson(missingFightStyle));
 
         JsonObject missingAbility = HnsExtensionInterpreter.interpret("""
                 ability {
                     id = "hackersandslashers:test_ability"
                 }
                 """, "bad_ability.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> Ability.fromJson(missingAbility));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(Ability.class).fromJson(missingAbility));
 
         JsonObject missingTrail = HnsExtensionInterpreter.interpret("""
                 weapon_vfx {
                     uvMode = "arc_progress"
                 }
                 """, "bad_weapon_vfx.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> TrailDefinition.fromJson(missingTrail));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(TrailDefinition.class).fromJson(missingTrail));
 
         JsonObject missingPlayerVfx = HnsExtensionInterpreter.interpret("""
                 player_vfx {
                     duration = 20
                 }
                 """, "bad_player_vfx.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> PlayerVfxDefinition.fromJson(dummyId, missingPlayerVfx));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(PlayerVfxDefinition.class).fromJson(missingPlayerVfx, dummyId));
 
         JsonObject missingWorldVfx = HnsExtensionInterpreter.interpret("""
                 world_vfx {
                     duration = 40
                 }
                 """, "bad_world_vfx.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> WorldVfxDefinition.fromJson(dummyId, missingWorldVfx));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(WorldVfxDefinition.class).fromJson(missingWorldVfx, dummyId));
 
         JsonObject missingMob = HnsExtensionInterpreter.interpret("""
                 mob_modifiers {
                     priority = 1
                 }
                 """, "bad_mob.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> MobModifiersOverride.fromJson(missingMob));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(MobModifiersOverride.class).fromJson(missingMob));
     }
 
     @Test
@@ -118,7 +119,7 @@ public class SetupAndComponentContractTest {
                     }
                 }
                 """, "no_type_augment.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> RuneDefinition.fromJson(runeId, noTypeAugment));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(RuneDefinition.class).fromJson(noTypeAugment, runeId));
 
         // CombatItem WEAPON without fightstyle
         JsonObject weaponNoStyle = HnsExtensionInterpreter.interpret("""
@@ -130,7 +131,7 @@ public class SetupAndComponentContractTest {
                     }
                 }
                 """, "weapon_no_style.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> CombatItem.fromJson(weaponNoStyle));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(CombatItem.class).fromJson(weaponNoStyle));
 
         // CombatItem TOOL without fightstyle should pass
         JsonObject toolNoStyle = HnsExtensionInterpreter.interpret("""
@@ -142,7 +143,7 @@ public class SetupAndComponentContractTest {
                     }
                 }
                 """, "tool_no_style.hns");
-        CombatItem toolItem = CombatItem.fromJson(toolNoStyle);
+        CombatItem toolItem = HnsObjectSchema.of(CombatItem.class).fromJson(toolNoStyle);
         Assertions.assertEquals(ItemCategory.TOOL, toolItem.itemCategory);
         Assertions.assertNull(toolItem.fightstyle);
 
@@ -158,7 +159,7 @@ public class SetupAndComponentContractTest {
                     }
                 }
                 """, "style_no_ult_key.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> FightStyle.fromJson(styleMissingUltKey));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(FightStyle.class).fromJson(styleMissingUltKey));
 
         // FightStyle with ultimate = null and nullable stances should pass
         JsonObject styleNullable = HnsExtensionInterpreter.interpret("""
@@ -179,7 +180,7 @@ public class SetupAndComponentContractTest {
                     }
                 }
                 """, "style_nullable.hns");
-        FightStyle validNullableStyle = FightStyle.fromJson(styleNullable);
+        FightStyle validNullableStyle = HnsObjectSchema.of(FightStyle.class).fromJson(styleNullable);
         Assertions.assertEquals(WeaponCategory.MELEE, validNullableStyle.weaponCategory);
         Assertions.assertEquals("SWORD", validNullableStyle.weaponStyle);
         Assertions.assertEquals(WeaponHandedness.ONE_HANDED, validNullableStyle.handedness);
@@ -226,7 +227,7 @@ public class SetupAndComponentContractTest {
                     tooltipItemCategory = "&eAgile Blade"
                 }
                 """, "loose_item.hns");
-        CombatItem item = CombatItem.fromJson(itemJson);
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(itemJson);
         Assertions.assertTrue(item.hasComponent(AttributesComponent.class));
         Assertions.assertTrue(item.hasComponent(WeaponAttributesComponent.class));
         Assertions.assertTrue(item.hasComponent(WeaponHandlingComponent.class));
@@ -252,17 +253,17 @@ public class SetupAndComponentContractTest {
 
         // 2. Augment with loose visuals/tooltip/attributes and toJson/fromJson round-trip
         String furyRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/augments/fragments/fury_fragment.hns"),
+                Path.of("src/main/resources/data/hackersandslashers/scripts/augments/fragments/fury_fragment.hns"),
                 StandardCharsets.UTF_8
         );
         JsonObject furyJson = HnsExtensionInterpreter.interpret(furyRaw, "fury_fragment.hns");
-        RuneDefinition fury = RuneDefinition.fromJson(ResourceLocation.parse("hackersandslashers:fury_fragment"), furyJson);
+        RuneDefinition fury = HnsObjectSchema.of(RuneDefinition.class).fromJson(furyJson, ResourceLocation.parse("hackersandslashers:fury_fragment"));
         Assertions.assertEquals(AugmentType.FRAGMENT, fury.getAugmentType());
         Assertions.assertTrue(fury.hasComponent(AttributesComponent.class));
         Assertions.assertTrue(fury.hasComponent(TooltipComponent.class));
         Assertions.assertTrue(fury.hasComponent(AugmentVisualsComponent.class));
 
-        RuneDefinition syncedFury = RuneDefinition.fromJson(fury.getId(), fury.toJson());
+        RuneDefinition syncedFury = HnsObjectSchema.of(RuneDefinition.class).fromJson(fury.toJson(), fury.getId());
         Assertions.assertEquals(fury.getName(), syncedFury.getName());
         Assertions.assertEquals(fury.getAugmentType(), syncedFury.getAugmentType());
         Assertions.assertEquals(fury.getColorModifier(), syncedFury.getColorModifier());
@@ -281,7 +282,7 @@ public class SetupAndComponentContractTest {
                     customPower = 12
                 }
                 """, "test_ult.hns");
-        Ability ult = Ability.fromParsedScript(parsedUlt);
+        Ability ult = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedUlt);
         Assertions.assertTrue(ult.hasComponent(AbilityActivationComponent.class));
         Assertions.assertTrue(ult.hasComponent(AbilityPropertiesComponent.class));
         Assertions.assertEquals(90, ult.getComponent(AbilityActivationComponent.class).getRequiredStylePoints());
@@ -292,10 +293,10 @@ public class SetupAndComponentContractTest {
                 Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/trail_slash.hns"),
                 StandardCharsets.UTF_8
         );
-        TrailDefinition slashTrail = TrailDefinition.fromJson(HnsExtensionInterpreter.interpret(slashTrailRaw, "trail_slash.hns"));
+        TrailDefinition slashTrail = HnsObjectSchema.of(TrailDefinition.class).fromJson(HnsExtensionInterpreter.interpret(slashTrailRaw, "trail_slash.hns"));
         Assertions.assertTrue(slashTrail.hasComponent(TrailExtrasComponent.class));
         Assertions.assertFalse(slashTrail.getImpactParticles().isEmpty());
-        TrailDefinition roundTrippedTrail = TrailDefinition.fromJson(slashTrail.toJson());
+        TrailDefinition roundTrippedTrail = HnsObjectSchema.of(TrailDefinition.class).fromJson(slashTrail.toJson());
         Assertions.assertFalse(roundTrippedTrail.getImpactParticles().isEmpty());
 
         // 5. MobModifiersOverride with setup + loose perception/combat/stances
@@ -316,7 +317,7 @@ public class SetupAndComponentContractTest {
                     }
                 }
                 """, "test_mob.hns");
-        MobModifiersOverride mob = MobModifiersOverride.fromJson(mobJson);
+        MobModifiersOverride mob = HnsObjectSchema.of(MobModifiersOverride.class).fromJson(mobJson);
         Assertions.assertEquals(2, mob.priority);
         Assertions.assertEquals(1, mob.modifiers.size());
         Assertions.assertTrue(mob.hasComponent(MobStancesComponent.class));

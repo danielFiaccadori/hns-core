@@ -35,6 +35,7 @@ import java.util.UUID;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
@@ -347,7 +348,7 @@ public class ClientPayloadHandler {
             if (message.customStepJson() != null && !message.customStepJson().isBlank()) {
                 try {
                     JsonObject obj = JsonParser.parseString(message.customStepJson()).getAsJsonObject();
-                    WeaponComboStep step = WeaponComboStep.fromJson(obj);
+                    WeaponComboStep step = HnsComponentSchema.of(WeaponComboStep.class).instantiateAndPopulate(obj, null);
                     ComboManager.executeCustomAttackStep(player, step);
                     return;
                 } catch (Exception e) {

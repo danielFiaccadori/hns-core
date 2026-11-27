@@ -8,13 +8,14 @@ import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.TooltipAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
 import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper.DamageModifierState;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.execution.HnsEventDispatcher;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -75,15 +76,15 @@ public class WeaponPassivesTest {
             CombatItem weapon = loadCombatItemFromDisk(entry.getKey());
             CombatItem mergedWithEmptyFallback = weapon.mergeWith(new CombatItem());
 
-            List<TooltipAbility> tooltips = AbilityHelper.resolveItemTooltipAbilities(mergedWithEmptyFallback);
+            List<TooltipEntry> tooltips = AbilityHelper.resolveItemTooltipAbilities(mergedWithEmptyFallback);
             Assertions.assertFalse(tooltips.isEmpty(), "Expected tooltip ability on " + entry.getKey());
             Assertions.assertTrue(
-                    tooltips.stream().anyMatch(t -> entry.getValue().equals(t.abilityTitle)),
+                    tooltips.stream().anyMatch(t -> entry.getValue().equals(t.title)),
                     "Expected '" + entry.getValue() + "' tooltip on " + entry.getKey() + ", found: "
-                            + tooltips.stream().map(t -> t.abilityTitle).toList()
+                            + tooltips.stream().map(t -> t.title).toList()
             );
             Assertions.assertTrue(
-                    tooltips.stream().noneMatch(t -> "Parry".equals(t.abilityTitle) || "Jump Attack".equals(t.abilityTitle)),
+                    tooltips.stream().noneMatch(t -> "Parry".equals(t.title) || "Jump Attack".equals(t.title)),
                     "Hidden structural abilities should remain hidden on " + entry.getKey()
             );
         }
@@ -142,7 +143,7 @@ public class WeaponPassivesTest {
     }
 
     private static Ability loadAbilityFromDisk(String name) throws IOException {
-        Path path = Path.of("src/main/resources/data/hackersandslashers/abilities/" + name + ".hns");
+        Path path = Path.of("src/main/resources/data/hackersandslashers/scripts/abilities/" + name + ".hns");
         String source = Files.readString(path, StandardCharsets.UTF_8);
         ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(source, name + ".hns");
         Assertions.assertNotNull(parsed, "Failed to parse ability script: " + path);
@@ -156,11 +157,11 @@ public class WeaponPassivesTest {
     }
 
     private static CombatItem loadCombatItemFromDisk(String name) throws IOException {
-        Path path = Path.of("src/main/resources/data/hackersandslashers/combat_items/" + name + ".hns");
+        Path path = Path.of("src/main/resources/data/hackersandslashers/scripts/combat_items/" + name + ".hns");
         String source = Files.readString(path, StandardCharsets.UTF_8);
         ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(source, name + ".hns");
         Assertions.assertNotNull(parsed, "Failed to parse combat_item script: " + path);
-        CombatItem item = CombatItem.fromJson(parsed.rootObject());
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(parsed.rootObject());
         item.setId(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, name));
         item.populateFromParsedScript(parsed);
         return item;

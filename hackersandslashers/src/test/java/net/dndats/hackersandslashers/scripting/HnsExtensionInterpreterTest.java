@@ -8,6 +8,7 @@ import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser.HnsParseException;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.scripting.parser.ScriptStatementParser;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
@@ -59,8 +60,8 @@ public class HnsExtensionInterpreterTest {
                     // Array without commas between objects
                     tooltipItemAbilities = [
                         {
-                            abilityTitle = "&cIgnition Strike"
-                            abilityDescription = "&7Every 3rd attack ignites target entities."
+                            title = "&cIgnition Strike"
+                            description = "&7Every 3rd attack ignites target entities."
                         }
                     ]
                     
@@ -93,7 +94,7 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertTrue(json.has("tooltipItemAbilities"));
         Assertions.assertEquals(1, json.getAsJsonArray("tooltipItemAbilities").size());
         JsonObject firstAbility = json.getAsJsonArray("tooltipItemAbilities").get(0).getAsJsonObject();
-        Assertions.assertEquals("&cIgnition Strike", firstAbility.get("abilityTitle").getAsString());
+        Assertions.assertEquals("&cIgnition Strike", firstAbility.get("title").getAsString());
 
         // Validate nested events
         JsonObject events = json.getAsJsonObject("events");
@@ -146,7 +147,7 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertEquals("&cFire Rune", fireRune.name());
         Assertions.assertEquals(0xFFFF0000, fireRune.colorModifier());
         Assertions.assertEquals(1, fireRune.tooltipAbilities().size());
-        Assertions.assertEquals("&cIgnition Strike", fireRune.tooltipAbilities().get(0).abilityTitle);
+        Assertions.assertEquals("&cIgnition Strike", fireRune.tooltipAbilities().get(0).title);
         Assertions.assertTrue(fireRune.hasComponent(AbilitiesComponent.class), "fire_rune should attach abilities via AbilitiesComponent");
 
         Ability ignitionStrike = AbilityLoader.INSTANCE.getAbility("hackersandslashers:ignition_strike");
@@ -231,13 +232,13 @@ public class HnsExtensionInterpreterTest {
             Assertions.assertNotNull(json, "Failed to parse " + file);
 
             if (file.toString().contains("combat_scripts") || file.toString().contains("combat_items")) {
-                CombatItem script = CombatItem.fromJson(json);
+                CombatItem script = HnsObjectSchema.of(CombatItem.class).fromJson(json);
                 Assertions.assertNotNull(script, "CombatItem should build for " + file);
             } else if (file.toString().contains("fightstyles")) {
-                FightStyle style = FightStyle.fromJson(json);
+                FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(json);
                 Assertions.assertNotNull(style, "FightStyle should build for " + file);
             } else if (file.toString().contains("augments") || file.toString().contains("runes")) {
-                RuneDefinition rune = RuneDefinition.fromJson(ResourceLocation.parse("hackersandslashers:fire_rune"), json);
+                RuneDefinition rune = HnsObjectSchema.of(RuneDefinition.class).fromJson(json, ResourceLocation.parse("hackersandslashers:fire_rune"));
                 Assertions.assertNotNull(rune, "RuneDefinition should build for " + file);
             }
         }
@@ -332,8 +333,8 @@ public class HnsExtensionInterpreterTest {
                     name = "&6Precision Fragment"
                     tooltipItemAbilities = [
                         {
-                            abilityTitle = "&7Precise Strike"
-                            abilityDescription = "&8Increases Critical Multiplier by &e+${crit_bonus * 100}%&8 while socketed."
+                            title = "&7Precise Strike"
+                            description = "&8Increases Critical Multiplier by &e+${crit_bonus * 100}%&8 while socketed."
                             damageText = "Base: ${base_damage}, Doubled: ${base_damage * 2}"
                         }
                     ]
@@ -346,7 +347,7 @@ public class HnsExtensionInterpreterTest {
         JsonArray abilities = root.getAsJsonArray("tooltipItemAbilities");
         Assertions.assertEquals(1, abilities.size());
         JsonObject firstAbility = abilities.get(0).getAsJsonObject();
-        Assertions.assertEquals("&8Increases Critical Multiplier by &e+25%&8 while socketed.", firstAbility.get("abilityDescription").getAsString());
+        Assertions.assertEquals("&8Increases Critical Multiplier by &e+25%&8 while socketed.", firstAbility.get("description").getAsString());
         Assertions.assertEquals("Base: 10, Doubled: 20", firstAbility.get("damageText").getAsString());
     }
 
@@ -404,7 +405,7 @@ public class HnsExtensionInterpreterTest {
         // Simulate network JSON round-trip for attached abilities
         JsonObject json = original.toJson();
         ResourceLocation id = original.getId();
-        RuneDefinition synced = RuneDefinition.fromJson(id, json);
+        RuneDefinition synced = HnsObjectSchema.of(RuneDefinition.class).fromJson(json, id);
         Assertions.assertTrue(synced.hasComponent(AbilitiesComponent.class), "Synced rune must deserialize AbilitiesComponent");
         Assertions.assertTrue(synced.getAttachedAbilityIds().contains(ResourceLocation.parse("hackersandslashers:ignition_strike")));
 
@@ -427,11 +428,11 @@ public class HnsExtensionInterpreterTest {
                 }
                 """;
         ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(inlineScript, "inline_test_rune.hns");
-        RuneDefinition inlineRune = RuneDefinition.fromJson(ResourceLocation.parse("hackersandslashers:inline_test_rune"), parsed.rootObject());
+        RuneDefinition inlineRune = HnsObjectSchema.of(RuneDefinition.class).fromParsedScript(parsed, ResourceLocation.parse("hackersandslashers:inline_test_rune"));
         inlineRune.populateFromParsedScript(parsed);
         Assertions.assertTrue(inlineRune.hasEventBlocks(), "Inline rune must have compiled event blocks");
 
-        RuneDefinition inlineSynced = RuneDefinition.fromJson(inlineRune.getId(), inlineRune.toJson());
+        RuneDefinition inlineSynced = HnsObjectSchema.of(RuneDefinition.class).fromJson(inlineRune.toJson(), inlineRune.getId());
         Assertions.assertFalse(inlineSynced.hasEventBlocks(), "JSON deserialized rune has no eventBlocks");
         inlineRune.setName(inlineSynced.name());
 
@@ -564,7 +565,7 @@ public class HnsExtensionInterpreterTest {
                 }
                 """;
         JsonObject styleJson = HnsExtensionInterpreter.interpret(styleScript, "sword.hns");
-        FightStyle style = FightStyle.fromJson(styleJson);
+        FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(styleJson);
         Assertions.assertNotNull(style);
         Assertions.assertNotNull(style.stances);
         Assertions.assertNotNull(style.moveset);
@@ -586,7 +587,7 @@ public class HnsExtensionInterpreterTest {
                 }
                 """;
         JsonObject itemJson = HnsExtensionInterpreter.interpret(itemScript, "sword_item.hns");
-        CombatItem item = CombatItem.fromJson(itemJson);
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(itemJson);
         Assertions.assertNotNull(item);
         Assertions.assertEquals("hackersandslashers:sword", item.fightstyle);
 
@@ -602,14 +603,14 @@ public class HnsExtensionInterpreterTest {
     @DisplayName("Verify that echo_rune attaches double_strike PassiveAbility and double_strike compiles onAttackRelease")
     public void testEchoRuneScriptParsing() {
         ParsedHnsScript parsedRune = HnsExtensionInterpreter.interpretScript(
-                getClass().getResourceAsStream("/data/hackersandslashers/augments/runes/echo_rune.hns"),
+                getClass().getResourceAsStream("/data/hackersandslashers/scripts/augments/runes/echo_rune.hns"),
                 "echo_rune"
         );
         Assertions.assertNotNull(parsedRune);
 
-        RuneDefinition def = RuneDefinition.fromJson(
-                ResourceLocation.fromNamespaceAndPath("hackersandslashers", "echo_rune"),
-                parsedRune.rootObject()
+        RuneDefinition def = HnsObjectSchema.of(RuneDefinition.class).fromParsedScript(
+                parsedRune,
+                ResourceLocation.fromNamespaceAndPath("hackersandslashers", "echo_rune")
         );
         def.populateFromParsedScript(parsedRune);
         Assertions.assertEquals("&bEcho Rune", def.name());
@@ -617,13 +618,13 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertTrue(def.getAttachedAbilityIds().contains(doubleStrikeId), "echo_rune must attach double_strike");
 
         ParsedHnsScript parsedPassive = HnsExtensionInterpreter.interpretScript(
-                getClass().getResourceAsStream("/data/hackersandslashers/abilities/double_strike.hns"),
+                getClass().getResourceAsStream("/data/hackersandslashers/scripts/abilities/double_strike.hns"),
                 "double_strike"
         );
         Assertions.assertNotNull(parsedPassive);
         Assertions.assertEquals("ability", parsedPassive.rootType());
 
-        Ability passive = Ability.fromParsedScript(parsedPassive);
+        Ability passive = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedPassive);
         Assertions.assertNotNull(passive);
         Assertions.assertTrue(passive.isPassive());
         Assertions.assertTrue(passive.hasEventBlocks());
@@ -659,7 +660,7 @@ public class HnsExtensionInterpreterTest {
                 }
                 """;
         JsonObject json = HnsExtensionInterpreter.interpret(script, "test_dagger.hns");
-        CombatItem item = CombatItem.fromJson(json);
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(json);
         Assertions.assertNotNull(item);
         Assertions.assertEquals(2, item.attributes.size());
 
@@ -692,7 +693,7 @@ public class HnsExtensionInterpreterTest {
                 }
                 """;
         JsonObject json = HnsExtensionInterpreter.interpret(script, "apply_to_test.hns");
-        CombatItem item = CombatItem.fromJson(json);
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(json);
         Assertions.assertNotNull(item);
         Assertions.assertNotNull(item.byIdentifier);
         Assertions.assertEquals(2, item.byIdentifier.size());
@@ -728,7 +729,7 @@ public class HnsExtensionInterpreterTest {
                 }
                 """;
         JsonObject customJson = HnsExtensionInterpreter.interpret(customScript, "custom_knife.hns");
-        CombatItem customItem = CombatItem.fromJson(customJson);
+        CombatItem customItem = HnsObjectSchema.of(CombatItem.class).fromJson(customJson);
         Assertions.assertNotNull(customItem);
         Assertions.assertEquals("KNIFE", customItem.weaponStyle);
     }
@@ -769,7 +770,7 @@ public class HnsExtensionInterpreterTest {
     @Test
     @DisplayName("Verify that all fightstyle .hns files parse successfully")
     public void testAllFightstyleScriptsParse() throws Exception {
-        Path fightstylesDir = Paths.get("src/main/resources/data/hackersandslashers/fightstyles");
+        Path fightstylesDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/fightstyles");
         try (Stream<Path> paths = Files.list(fightstylesDir)) {
             paths.filter(p -> p.toString().endsWith(".hns")).forEach(p -> {
                 try {
@@ -787,7 +788,7 @@ public class HnsExtensionInterpreterTest {
     @DisplayName("Verify that nested step/onPowerAttack events do not leak into root ScriptableObject eventBlocks")
     public void testNestedStepEventsDoNotLeakToRootEventBlocks() throws Exception {
         String swordContent = Files.readString(
-                Paths.get("src/main/resources/data/hackersandslashers/fightstyles/sword.hns"),
+                Paths.get("src/main/resources/data/hackersandslashers/scripts/fightstyles/sword.hns"),
                 StandardCharsets.UTF_8
         );
         ParsedHnsScript swordParsed = HnsExtensionInterpreter.interpretScript(swordContent, "sword.hns");
@@ -797,7 +798,7 @@ public class HnsExtensionInterpreterTest {
                 "sword.hns has no root-level events block, so nested step/power-attack events must not leak to root eventBlocks"
         );
 
-        FightStyle swordStyle = FightStyle.fromJson(swordParsed.rootObject());
+        FightStyle swordStyle = HnsObjectSchema.of(FightStyle.class).fromJson(swordParsed.rootObject());
         Assertions.assertNotNull(swordStyle);
         var attackAction = swordStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
         Assertions.assertNotNull(attackAction);

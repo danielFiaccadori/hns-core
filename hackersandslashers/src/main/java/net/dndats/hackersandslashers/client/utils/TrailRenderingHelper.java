@@ -478,10 +478,12 @@ public class TrailRenderingHelper {
 
         for (int layerIdx = 0; layerIdx < instance.layers.size(); layerIdx++) {
             TrailSystem.LayerState layer = instance.layers.get(layerIdx);
-            boolean recordDirect = shadersActive
-                    && (layer.hasTransparencyModifier()
-                    || layer.hasAnyEmissive()
-                    || layerIdx > firstDistortionLayer);
+            boolean recordDirect = DistortionDirectMeshHelper.shouldRecordDirect(
+                    shadersActive,
+                    layer.hasTransparencyModifier(),
+                    layer.hasAnyEmissive(),
+                    layerIdx > firstDistortionLayer
+            );
             float layerLifetime = instance.lifetime * layer.durationMultiplier();
             float age = now - instance.startTime;
             if (age < 0 || age > layerLifetime) continue;
@@ -551,7 +553,7 @@ public class TrailRenderingHelper {
                     packedOverlay = ClientVfxRenderHelper.encodeChannelOverlay(sampledAdditive, sampledGlow);
                 } else {
                     usedRenderTypes.add(renderType);
-                    consumer = bufferSource.getBuffer(renderType);
+                    consumer = ClientVfxRenderHelper.getBufferedVfxConsumer(bufferSource, renderType);
                     packedOverlay = ClientVfxRenderHelper.resolvePackedOverlay(renderType, sampledAdditive, sampledGlow);
                 }
 

@@ -386,7 +386,9 @@ public class ModRenderTypes extends RenderType {
      * @return True if the render type is a distortion pass.
      */
     public static boolean isDistortionRenderType(RenderType renderType) {
-        return renderType != null && renderType.name.startsWith("weapon_trail_distortion_");
+        return renderType != null
+                && (renderType.name.startsWith("weapon_trail_distortion_")
+                || renderType.name.startsWith("shockwave_distortion_"));
     }
 
     /**

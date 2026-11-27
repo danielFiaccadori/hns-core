@@ -1,10 +1,12 @@
 package net.dndats.hnscript.scripting.script_classes;
 
 import com.google.gson.JsonObject;
-import net.dndats.hnscript.HnScriptMod;
-import net.dndats.hnscript.scripting.components.SetupValidator;
+import net.dndats.hnscript.api.annotations.HnsObject;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,9 +15,19 @@ import org.jetbrains.annotations.Nullable;
  * Receives combat, defense, impact, and ability lifecycle events globally without requiring
  * attachment to a specific weapon item, fight style, or socketed rune.
  */
+@HnsObject(
+        value = "event_emitter",
+        aliases = {"event_emitters", "emitter", "emitters", "global_emitter"},
+        directory = "scripts/event_emitters",
+        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        syncOrder = 1000
+)
 public class EventEmitterDefinition extends ScriptableObject {
 
+    @HnsProperty(value = "priority", scope = PropertyScope.SETUP_THEN_ROOT, defaultInt = 0)
     public int priority = 0;
+
+    @HnsProperty(value = "enabled", scope = PropertyScope.SETUP_THEN_ROOT)
     public boolean enabled = true;
 
     public EventEmitterDefinition() {
@@ -42,10 +54,7 @@ public class EventEmitterDefinition extends ScriptableObject {
             ParsedHnsScript parsedScript,
             @Nullable ResourceLocation fallbackId
     ) {
-        JsonObject rootObj = parsedScript != null ? parsedScript.rootObject() : new JsonObject();
-        EventEmitterDefinition emitter = fromJson(rootObj, fallbackId);
-        emitter.populateFromParsedScript(parsedScript);
-        return emitter;
+        return HnsObjectSchema.of(EventEmitterDefinition.class).fromParsedScript(parsedScript, fallbackId);
     }
 
     /**
@@ -59,26 +68,7 @@ public class EventEmitterDefinition extends ScriptableObject {
             JsonObject rootObj,
             @Nullable ResourceLocation fallbackId
     ) {
-        JsonObject setup = SetupValidator.requireSetupBlock(rootObj, "EventEmitter");
-        String rawId = SetupValidator.requireNonBlankString(setup, "id", "EventEmitter");
-        String defaultNs = fallbackId != null ? fallbackId.getNamespace() : HnScriptMod.defaultNamespace();
-        ResourceLocation canonicalId = ScriptLibrary.resolveCanonicalResourceId(rawId, defaultNs);
-
-        EventEmitterDefinition emitter = new EventEmitterDefinition(canonicalId);
-        if (setup.has("priority") && setup.get("priority").isJsonPrimitive()) {
-            emitter.priority = setup.get("priority").getAsInt();
-        } else if (rootObj.has("priority") && rootObj.get("priority").isJsonPrimitive()) {
-            emitter.priority = rootObj.get("priority").getAsInt();
-        }
-
-        if (setup.has("enabled") && setup.get("enabled").isJsonPrimitive()) {
-            emitter.enabled = setup.get("enabled").getAsBoolean();
-        } else if (rootObj.has("enabled") && rootObj.get("enabled").isJsonPrimitive()) {
-            emitter.enabled = rootObj.get("enabled").getAsBoolean();
-        }
-
-        emitter.populateLooseComponents(rootObj);
-        return emitter;
+        return HnsObjectSchema.of(EventEmitterDefinition.class).fromJson(rootObj, fallbackId);
     }
 }
 

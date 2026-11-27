@@ -1,17 +1,15 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
-import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
-import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
-
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
-import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
+import net.dndats.hnscript.api.annotations.HnsObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
-import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,10 +18,19 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Data-driven {@code resource { ... }} definition loaded from {@code data/<ns>/resources/*.hns}.
+ * Data-driven {@code resource { ... }} definition loaded from {@code data/<ns>/scripts/resources/*.hns}.
  * Configures built-in resource overrides (such as {@code hackersandslashers:energy} and
  * {@code hackersandslashers:style}), cross-mod {@code redirectTo} rules, or brand new custom pools.
  */
+@HnsObject(
+        value = "resource",
+        aliases = {"resources", "combat_resource", "combat_resources"},
+        directory = "scripts/resources",
+        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        syncOrder = 20,
+        requireSetupBlock = true,
+        requireSetupId = true
+)
 public class CombatResourceDefinition extends ScriptableObject {
 
     /**
@@ -44,18 +51,38 @@ public class CombatResourceDefinition extends ScriptableObject {
         }
     }
 
-    private List<String> aliases = List.of();
+    @HnsProperty("aliases")
+    private List<String> aliases = new ArrayList<>();
+
+    @HnsProperty("enabled")
     private boolean enabled = true;
+
+    @HnsProperty(value = "max", aliases = {"maxValue"}, defaultDouble = 10.0)
     private double max = 10.0;
-    private double initial = 10.0;
+
+    @HnsProperty(value = "initial", aliases = {"initialValue"})
+    private double initial = Double.NaN;
+
+    @HnsProperty(value = "decayPerSecond", aliases = {"decay_per_second"})
     private double decayPerSecond = 0.0;
+
+    @HnsProperty(value = "decayDelayTicks", aliases = {"decay_delay_ticks"})
     private int decayDelayTicks = 0;
+
     @Nullable
+    @HnsProperty(value = "redirectTo", aliases = {"redirect_to"})
     private String redirectTo = null;
+
     @Nullable
+    @HnsProperty(value = "mirrorOf", aliases = {"mirror_of"})
     private String mirrorOf = null;
+
+    @HnsProperty(value = "conversionScale", aliases = {"conversion_scale"})
     private double conversionScale = 1.0;
+
+    @HnsProperty(value = "hideDefaultHud", aliases = {"hide_default_hud"})
     private boolean hideDefaultHud = false;
+
     private RegenerationConfig regeneration = RegenerationConfig.disabled();
     private JsonObject hudConfig = new JsonObject();
     private ResourceHudConfig hudSpec = ResourceHudConfig.none();
@@ -127,53 +154,46 @@ public class CombatResourceDefinition extends ScriptableObject {
         return this.hudSpec != null ? this.hudSpec : ResourceHudConfig.none();
     }
 
-    @Nullable
-    public static CombatResourceDefinition fromParsedScript(@Nullable ParsedHnsScript parsed, @Nullable ResourceLocation fallbackId) {
-        if (parsed == null) {
-            return null;
+    @HnsPostLoad
+    private void finalizeResourceDefinition(JsonObject rootObj) {
+        List<String> cleanAliases = new ArrayList<>();
+        if (this.aliases != null) {
+            for (String alias : this.aliases) {
+                if (alias != null && !alias.isBlank()) {
+                    cleanAliases.add(alias.trim());
+                }
+            }
         }
-        CombatResourceDefinition def = fromJson(parsed.rootObject(), fallbackId);
-        def.populateFromParsedScript(parsed);
-        return def;
-    }
-
-    public static CombatResourceDefinition fromJson(JsonObject rootObj, @Nullable ResourceLocation fallbackId) {
-        JsonObject setup = SetupValidator.requireSetupBlock(rootObj, "CombatResourceDefinition");
-        String rawId = SetupValidator.requireNonBlankString(setup, "id", "CombatResourceDefinition");
-        String defaultNs = fallbackId != null ? fallbackId.getNamespace() : HackersAndSlashers.MODID;
-        ResourceLocation id = resolveResourceLocation(rawId, defaultNs);
-
-        CombatResourceDefinition def = new CombatResourceDefinition(id);
-        def.aliases = Collections.unmodifiableList(readAliases(setup, rootObj));
-        def.enabled = readBoolean(true, setup, rootObj, "enabled");
-        def.max = Math.max(0.0, readDouble(10.0, setup, rootObj, "max", "maxValue"));
-        def.initial = Math.max(0.0, Math.min(def.max, readDouble(def.max, setup, rootObj, "initial", "initialValue")));
-        def.decayPerSecond = Math.max(0.0, readDouble(0.0, setup, rootObj, "decayPerSecond", "decay_per_second"));
-        def.decayDelayTicks = Math.max(0, readInt(0, setup, rootObj, "decayDelayTicks", "decay_delay_ticks"));
-        def.redirectTo = readOptionalString(setup, rootObj, "redirectTo", "redirect_to");
-        def.mirrorOf = readOptionalString(setup, rootObj, "mirrorOf", "mirror_of");
-        double scale = readDouble(1.0, setup, rootObj, "conversionScale", "conversion_scale");
-        def.conversionScale = (Double.isFinite(scale) && scale > 0.0) ? scale : 1.0;
-        def.hideDefaultHud = readBoolean(false, setup, rootObj, "hideDefaultHud", "hide_default_hud");
-
-        if (rootObj.has("regeneration") && rootObj.get("regeneration").isJsonObject()) {
-            def.regeneration = parseRegeneration(rootObj.getAsJsonObject("regeneration"));
+        this.aliases = Collections.unmodifiableList(cleanAliases);
+        this.max = Math.max(0.0, this.max);
+        this.initial = Double.isNaN(this.initial)
+                ? this.max
+                : Math.max(0.0, Math.min(this.max, this.initial));
+        this.decayPerSecond = Math.max(0.0, this.decayPerSecond);
+        this.decayDelayTicks = Math.max(0, this.decayDelayTicks);
+        this.redirectTo = (this.redirectTo != null && !this.redirectTo.isBlank()) ? this.redirectTo.trim() : null;
+        this.mirrorOf = (this.mirrorOf != null && !this.mirrorOf.isBlank()) ? this.mirrorOf.trim() : null;
+        if (!Double.isFinite(this.conversionScale) || this.conversionScale <= 0.0) {
+            this.conversionScale = 1.0;
         }
-        boolean isEnergy = "hackersandslashers:energy".equalsIgnoreCase(id.toString());
+
+        if (rootObj != null && rootObj.has("regeneration") && rootObj.get("regeneration").isJsonObject()) {
+            this.regeneration = parseRegeneration(rootObj.getAsJsonObject("regeneration"));
+        }
+
+        boolean isEnergy = this.id != null && "hackersandslashers:energy".equalsIgnoreCase(this.id.toString());
         ResourceHudType fallbackHudType = isEnergy ? ResourceHudType.PILLS : ResourceHudType.NONE;
         int defaultOrder = isEnergy ? 0 : 10;
-        if (rootObj.has("hud") && rootObj.get("hud").isJsonObject()) {
-            def.hudConfig = rootObj.getAsJsonObject("hud").deepCopy();
-            def.hudSpec = ResourceHudConfig.fromJson(
-                    def.hudConfig,
+        if (rootObj != null && rootObj.has("hud") && rootObj.get("hud").isJsonObject()) {
+            this.hudConfig = rootObj.getAsJsonObject("hud").deepCopy();
+            this.hudSpec = ResourceHudConfig.fromHudObject(
+                    this.hudConfig,
                     isEnergy ? ResourceHudType.PILLS : ResourceHudType.BAR,
                     defaultOrder
             );
         } else {
-            def.hudSpec = ResourceHudConfig.fromJson(null, fallbackHudType, defaultOrder);
+            this.hudSpec = ResourceHudConfig.fromHudObject(null, fallbackHudType, defaultOrder);
         }
-        def.parseEventsFromJson(rootObj);
-        return def;
     }
 
     public static ResourceLocation resolveResourceLocation(String rawId, String defaultNamespace) {
@@ -221,32 +241,6 @@ public class CombatResourceDefinition extends ScriptableObject {
                 pauseCharge,
                 Collections.unmodifiableList(effects)
         );
-    }
-
-    private static List<String> readAliases(JsonObject setup, JsonObject root) {
-        JsonElement elem = setup != null && setup.has("aliases") ? setup.get("aliases")
-                : (root != null && root.has("aliases") ? root.get("aliases") : null);
-        if (elem == null) {
-            return List.of();
-        }
-        List<String> list = new ArrayList<>();
-        if (elem.isJsonArray()) {
-            JsonArray arr = elem.getAsJsonArray();
-            for (JsonElement item : arr) {
-                if (item != null && item.isJsonPrimitive()) {
-                    String val = item.getAsString().trim();
-                    if (!val.isBlank()) {
-                        list.add(val);
-                    }
-                }
-            }
-        } else if (elem.isJsonPrimitive()) {
-            String val = elem.getAsString().trim();
-            if (!val.isBlank()) {
-                list.add(val);
-            }
-        }
-        return list;
     }
 
     @Nullable

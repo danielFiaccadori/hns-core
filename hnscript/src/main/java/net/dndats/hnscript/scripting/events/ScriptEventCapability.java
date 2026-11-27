@@ -4,16 +4,17 @@ import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Capability badge declaring whether a {@link net.dndats.hackersandslashers.scripting.script_classes.ScriptableObject}
+ * Capability badge declaring whether a Scriptable Object
  * can declare and receive event blocks, and which event/action categories are permitted.
  */
 public enum ScriptEventCapability {
+
     /**
      * Pure data, channel, or reusable library definitions that cannot declare or receive event blocks.
      */
     NONE,
     /**
-     * Visual-only definitions (such as weapon trails) limited to visual events and audiovisual actions.
+     * Visual-only definitions (such as weapon vfxes) limited to visual events and audiovisual actions.
      */
     VISUAL_ONLY,
     /**
@@ -49,4 +50,3 @@ public enum ScriptEventCapability {
         };
     }
 }
-

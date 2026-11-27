@@ -1,13 +1,15 @@
 package net.dndats.hackersandslashers.scripting.components;
 
-import net.dndats.hnscript.scripting.components.ScriptComponent;
-import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.utils.helper.HnsParserHelper;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -28,6 +30,11 @@ import java.util.stream.Collectors;
  * {@code |} fallback chains and {@code param var} overrides) to any {@link ScriptableObject}
  * such as runes, weapons, or fighting styles.
  */
+@HnsComponent(
+        value = "abilities",
+        aliases = {"attachedAbilities", "attached_abilities"},
+        scope = PropertyScope.ROOT_ONLY
+)
 public class AbilitiesComponent implements ScriptComponent {
 
     /**
@@ -84,14 +91,23 @@ public class AbilitiesComponent implements ScriptComponent {
         }
     }
 
-    private final List<AbilityEntry> entries;
-    private final List<ResourceLocation> abilityIds;
+    private List<AbilityEntry> entries;
+    private List<ResourceLocation> abilityIds;
+
+    public AbilitiesComponent() {
+        this.entries = Collections.emptyList();
+        this.abilityIds = Collections.emptyList();
+    }
 
     public AbilitiesComponent(Collection<ResourceLocation> abilityIds) {
         this(buildPlainEntries(abilityIds), true);
     }
 
     private AbilitiesComponent(List<AbilityEntry> rawEntries, boolean deduplicate) {
+        initEntries(rawEntries, deduplicate);
+    }
+
+    private void initEntries(@Nullable List<AbilityEntry> rawEntries, boolean deduplicate) {
         Map<ResourceLocation, AbilityEntry> ordered = new LinkedHashMap<>();
         if (rawEntries != null) {
             for (AbilityEntry entry : rawEntries) {
@@ -204,17 +220,15 @@ public class AbilitiesComponent implements ScriptComponent {
     }
 
     /**
-     * Parses an {@link AbilitiesComponent} from a JSON array of string IDs and/or
+     * Populates attached abilities from a JSON array of string IDs and/or
      * parameterized entry objects ({@code "id" { param = value }}), or a single entry.
-     *
-     * @param element The JSON element representing attached abilities.
-     * @return Populated {@link AbilitiesComponent}, or null if no valid entries were present.
      */
-    public static AbilitiesComponent fromJson(JsonElement element) {
+    @HnsPostLoad
+    public void parseFromElement(@Nullable JsonElement element) {
         if (element == null || element.isJsonNull()) {
-            return null;
+            initEntries(Collections.emptyList(), true);
+            return;
         }
-
         List<AbilityEntry> parsedEntries = new ArrayList<>();
         if (element.isJsonArray()) {
             JsonArray arr = element.getAsJsonArray();
@@ -224,8 +238,12 @@ public class AbilitiesComponent implements ScriptComponent {
         } else {
             addIfValidEntry(element, parsedEntries);
         }
+        initEntries(parsedEntries, true);
+    }
 
-        return parsedEntries.isEmpty() ? null : new AbilitiesComponent(parsedEntries, true);
+    @Override
+    public boolean isEmptyComponent() {
+        return this.entries.isEmpty();
     }
 
     private static void addIfValidEntry(JsonElement item, List<AbilityEntry> accumulator) {

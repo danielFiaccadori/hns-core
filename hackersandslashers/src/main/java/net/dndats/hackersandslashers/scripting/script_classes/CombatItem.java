@@ -2,13 +2,11 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
 import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
-import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponAttributesComponent;
@@ -17,10 +15,13 @@ import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponen
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
-import net.dndats.hnscript.utils.helper.ScriptIdHelper;
+import net.dndats.hnscript.api.annotations.HnsObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,8 +31,17 @@ import java.util.Map;
 
 /**
  * Represents the root data structure of a combat item or weapon configuration.
- * Loaded from datapacks under {@code data/<namespace>/combat_items/} (with fallback to {@code combat_scripts/}).
+ * Loaded from datapacks under {@code data/<namespace>/scripts/combat_items/}.
  */
+@HnsObject(
+        value = "combat_item",
+        aliases = {"combat_items", "combat_script", "weapon_stat", "preset", "combat_scripts"},
+        directory = "scripts/combat_items",
+        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        syncOrder = 30,
+        requireSetupBlock = true,
+        requireSetupId = false
+)
 public class CombatItem extends ItemScriptableObject {
 
     public static class WeaponAttributes {
@@ -39,60 +49,52 @@ public class CombatItem extends ItemScriptableObject {
          * Critical strike damage multiplier.
          * <p><b>Example:</b> {@code "criticalMultiplier": 1.5}</p>
          */
+        @HnsProperty("criticalMultiplier")
         public Float criticalMultiplier = null;
 
         /**
          * Percentage of target's armor ignored on hit (ranging from 0.0 to 1.0).
          * <p><b>Example:</b> {@code "armorPenetration": 0.2}</p>
          */
+        @HnsProperty("armorPenetration")
         public Float armorPenetration = null;
 
         /**
          * Base melee reach / attack distance in blocks.
          * <p><b>Example:</b> {@code "attackRange": 3.0}</p>
          */
+        @HnsProperty("attackRange")
         public Float attackRange = null;
 
         /**
          * Flat lethality bonus applied during armor calculation.
          * <p><b>Example:</b> {@code "lethality": 1.0}</p>
          */
+        @HnsProperty("lethality")
         public Float lethality = null;
 
         /**
          * Multiplier for bash knockback strength.
          * <p><b>Example:</b> {@code "bashKnockbackMultiplier": 0.3}</p>
          */
+        @HnsProperty("bashKnockbackMultiplier")
         public Float bashKnockbackMultiplier = null;
     }
 
     public static class ProgressionScalingData {
         public static class AttributeScalingConfig {
+            @HnsProperty(value = "increment_per_level", aliases = {"incrementPerLevel"})
             public float incrementPerLevel = 0.0f;
+
+            @HnsProperty("cap")
             public float cap = 0.0f;
-
-            public static AttributeScalingConfig fromJson(JsonObject json) {
-                AttributeScalingConfig config = new AttributeScalingConfig();
-                if (json.has("increment_per_level")) config.incrementPerLevel = json.get("increment_per_level").getAsFloat();
-                if (json.has("cap")) config.cap = json.get("cap").getAsFloat();
-                return config;
-            }
         }
 
+        @HnsProperty(value = "experience_curve", aliases = {"experienceCurve"})
         public String experienceCurve = "linear";
-        public Map<String, AttributeScalingConfig> attributes = new HashMap<>();
 
-        public static ProgressionScalingData fromJson(JsonObject json) {
-            ProgressionScalingData data = new ProgressionScalingData();
-            if (json.has("experience_curve")) data.experienceCurve = json.get("experience_curve").getAsString();
-            if (json.has("attributes")) {
-                JsonObject attrJson = json.getAsJsonObject("attributes");
-                for (String key : attrJson.keySet()) {
-                    data.attributes.put(key, AttributeScalingConfig.fromJson(attrJson.getAsJsonObject(key)));
-                }
-            }
-            return data;
-        }
+        @HnsProperty("attributes")
+        public Map<String, AttributeScalingConfig> attributes = new HashMap<>();
     }
 
     /**
@@ -129,17 +131,22 @@ public class CombatItem extends ItemScriptableObject {
      * Optional combat fight style referenced by this item (e.g. {@code "hackersandslashers:sword"}).
      * Inherits moveset combos and stance animations from the associated {@link FightStyle}.
      */
+    @HnsProperty(value = "fightstyle", scope = PropertyScope.SETUP_ONLY, scriptRef = true)
     public String fightstyle = null;
+
+    @HnsProperty(value = "ultimate", aliases = {"ultimate_ability"}, scope = PropertyScope.SETUP_THEN_ROOT, scriptRef = true)
     public ResourceLocation ultimateId = null;
 
     /**
      * Category of the weapon: {@code MELEE} or {@code RANGED}.
      */
+    @HnsProperty(value = "weaponCategory", scope = PropertyScope.SETUP_THEN_ROOT)
     public WeaponCategory weaponCategory = null;
 
     /**
      * Weapon combat style / archetype (e.g., {@code DAGGER}, {@code SWORD}, {@code KATANA}, {@code KNIFE}, etc.).
      */
+    @HnsProperty(value = "weaponStyle", scope = PropertyScope.SETUP_THEN_ROOT)
     public String weaponStyle = null;
 
     /**
@@ -162,6 +169,7 @@ public class CombatItem extends ItemScriptableObject {
     /**
      * Handedness requirement: {@code ONE_HANDED} or {@code TWO_HANDED}.
      */
+    @HnsProperty(value = "handedness", scope = PropertyScope.SETUP_ONLY, required = true)
     public WeaponHandedness handedness = null;
 
     /**
@@ -172,6 +180,7 @@ public class CombatItem extends ItemScriptableObject {
     /**
      * Moveset definitions containing attacks, animations, damage multipliers, and sound layers.
      */
+    @HnsProperty(value = "moveset", scope = PropertyScope.SETUP_THEN_ROOT)
     public MovesetData moveset = new MovesetData();
 
     /**
@@ -185,6 +194,7 @@ public class CombatItem extends ItemScriptableObject {
     public WeaponHandlingData handling = new WeaponHandlingData();
 
     /** Stance animation mappings for player actions with this weapon. */
+    @HnsProperty(value = "stances", scope = PropertyScope.SETUP_THEN_ROOT)
     public StancesData stances = null;
 
     /** Hitbox and visual trail override configuration. */
@@ -362,16 +372,25 @@ public class CombatItem extends ItemScriptableObject {
      * Data object defining camera handling parameters (momentum, sway, tilt).
      */
     public static class WeaponHandlingData {
+        @HnsProperty("weight")
         public float weight = 1.0f;
+        @HnsProperty("inertia_tilt")
         public float inertia_tilt = 0.0f;
+        @HnsProperty("weapon_inertia_tilt")
         public float weapon_inertia_tilt = 0.0f;
+        @HnsProperty("hand_inertia_tilt")
         public float hand_inertia_tilt = 0.0f;
+        @HnsProperty("momentum_speed")
         public float momentum_speed = 0.85f;
+        @HnsProperty("sway_amplitude")
         public float sway_amplitude = 0.15f;
+        @HnsProperty("sway_speed")
         public float sway_speed = 1.0f;
+        @HnsProperty("crouch_drop")
         public float crouch_drop = -1.5f;
 
         /** Optional weapon motion VFX override configured for movement/handling flourishes. */
+        @HnsProperty("weaponVfx")
         public WeaponTrailOverride weaponVfx = null;
 
         public WeaponHandlingData mergeWith(WeaponHandlingData fallback) {
@@ -389,24 +408,16 @@ public class CombatItem extends ItemScriptableObject {
             return merged;
         }
 
-        public static WeaponHandlingData fromJson(JsonObject json) {
-            WeaponHandlingData data = new WeaponHandlingData();
-            if (json.has("weight")) data.weight = json.get("weight").getAsFloat();
-            if (json.has("inertia_tilt")) {
-                data.inertia_tilt = json.get("inertia_tilt").getAsFloat();
-                data.weapon_inertia_tilt = data.inertia_tilt;
-                data.hand_inertia_tilt = data.inertia_tilt;
+        @HnsPostLoad
+        private void applyInertiaTiltDefaults(JsonObject json) {
+            if (json != null && json.has("inertia_tilt")) {
+                if (!json.has("weapon_inertia_tilt")) {
+                    this.weapon_inertia_tilt = this.inertia_tilt;
+                }
+                if (!json.has("hand_inertia_tilt")) {
+                    this.hand_inertia_tilt = this.inertia_tilt;
+                }
             }
-            if (json.has("weapon_inertia_tilt")) data.weapon_inertia_tilt = json.get("weapon_inertia_tilt").getAsFloat();
-            if (json.has("hand_inertia_tilt")) data.hand_inertia_tilt = json.get("hand_inertia_tilt").getAsFloat();
-            if (json.has("momentum_speed")) data.momentum_speed = json.get("momentum_speed").getAsFloat();
-            if (json.has("sway_amplitude")) data.sway_amplitude = json.get("sway_amplitude").getAsFloat();
-            if (json.has("sway_speed")) data.sway_speed = json.get("sway_speed").getAsFloat();
-            if (json.has("crouch_drop")) data.crouch_drop = json.get("crouch_drop").getAsFloat();
-            if (json.has("weaponVfx")) {
-                data.weaponVfx = WeaponTrailOverride.fromJson(json.get("weaponVfx"));
-            }
-            return data;
         }
     }
 
@@ -433,49 +444,34 @@ public class CombatItem extends ItemScriptableObject {
         return false;
     }
 
-    /**
-     * Deserializes a {@link CombatItem} instance from a JSON object.
-     *
-     * @param json the root JSON object
-     * @return the deserialized {@link CombatItem}
-     */
-    public static CombatItem fromJson(JsonObject json) {
-        JsonObject setup = SetupValidator.requireSetupBlock(json, "combat_item");
-        CombatItem item = new CombatItem();
+    @HnsPostLoad
+    private void finalizeCombatItem(JsonObject rootJson) {
+        JsonObject setup = (rootJson != null && rootJson.has("setup") && rootJson.get("setup").isJsonObject())
+                ? rootJson.getAsJsonObject("setup")
+                : new JsonObject();
 
-        parseTargets(setup, item);
-        boolean hasTargets = (item.byIdentifier != null && !item.byIdentifier.isEmpty())
-                || (item.byKeywords != null && !item.byKeywords.isEmpty());
+        this.itemCategory = ItemCategory.valueOf(
+                SetupValidator.requireNonBlankString(setup, "itemCategory", "combat_item").toUpperCase()
+        );
+
+        parseTargets(setup, this);
+        boolean hasTargets = (this.byIdentifier != null && !this.byIdentifier.isEmpty())
+                || (this.byKeywords != null && !this.byKeywords.isEmpty());
         if (!hasTargets) {
             throw new IllegalArgumentException(
                     "Missing required non-empty 'applyTo' (or 'target') inside 'setup' of combat_item."
             );
         }
 
-        item.itemCategory = ItemCategory.valueOf(
-                SetupValidator.requireNonBlankString(setup, "itemCategory", "combat_item").toUpperCase()
-        );
-        item.handedness = WeaponHandedness.valueOf(
-                SetupValidator.requireNonBlankString(setup, "handedness", "combat_item").toUpperCase()
-        );
-
-        if (item.itemCategory == ItemCategory.WEAPON) {
-            ResourceLocation resolvedStyle = ScriptIdHelper.resolveScriptId(
-                    SetupValidator.requireNonBlankString(setup, "fightstyle", "combat_item")
+        if (this.itemCategory == ItemCategory.WEAPON && (this.fightstyle == null || this.fightstyle.isBlank())) {
+            throw new IllegalArgumentException(
+                    "Missing required non-blank property 'fightstyle' inside 'setup' of combat_item."
             );
-            item.fightstyle = resolvedStyle != null ? resolvedStyle.toString() : null;
-        } else if (setup.has("fightstyle") && !setup.get("fightstyle").isJsonNull()) {
-            ResourceLocation resolvedStyle = ScriptIdHelper.resolveScriptId(setup.get("fightstyle").getAsString());
-            if (resolvedStyle != null) {
-                item.fightstyle = resolvedStyle.toString();
-            }
         }
 
-        parseOptionalSetupFields(setup, json, item);
-        item.populateLooseComponents(json);
-        item.parseEventsFromJson(json);
-
-        return item;
+        if (this.moveset == null) {
+            this.moveset = new MovesetData();
+        }
     }
 
     private static void parseTargets(JsonObject setup, CombatItem item) {
@@ -529,52 +525,5 @@ public class CombatItem extends ItemScriptableObject {
             }
         }
         return list;
-    }
-
-    private static void parseOptionalSetupFields(JsonObject setup, JsonObject rootJson, CombatItem item) {
-        String weaponCatStr = getOptionalString(setup, rootJson, "weaponCategory");
-        if (weaponCatStr != null) {
-            item.weaponCategory = WeaponCategory.valueOf(weaponCatStr.toUpperCase());
-        }
-
-        String weaponStyleStr = getOptionalString(setup, rootJson, "weaponStyle");
-        if (weaponStyleStr != null) {
-            item.weaponStyle = weaponStyleStr;
-        }
-
-        String rawUltimate = getOptionalString(setup, rootJson, "ultimate");
-        if (rawUltimate == null) {
-            rawUltimate = getOptionalString(setup, rootJson, "ultimate_ability");
-        }
-        if (rawUltimate != null) {
-            item.ultimateId = ScriptIdHelper.resolveScriptId(rawUltimate);
-        }
-
-        JsonObject movesetObj = getOptionalObject(setup, rootJson, "moveset");
-        if (movesetObj != null) {
-            item.moveset = MovesetData.fromJson(movesetObj);
-        }
-
-        JsonObject stancesObj = getOptionalObject(setup, rootJson, "stances");
-        if (stancesObj != null) {
-            item.stances = StancesData.fromJson(stancesObj);
-        }
-    }
-
-    private static String getOptionalString(JsonObject primary, JsonObject fallback, String key) {
-        JsonObject source = primary.has(key) ? primary : (fallback.has(key) ? fallback : null);
-        if (source == null || source.get(key).isJsonNull()) {
-            return null;
-        }
-        String value = source.get(key).getAsString().trim();
-        return value.isEmpty() ? null : value;
-    }
-
-    private static JsonObject getOptionalObject(JsonObject primary, JsonObject fallback, String key) {
-        JsonObject source = primary.has(key) ? primary : (fallback.has(key) ? fallback : null);
-        if (source == null || !source.get(key).isJsonObject()) {
-            return null;
-        }
-        return source.getAsJsonObject(key);
     }
 }

@@ -12,8 +12,8 @@ augment {
 
     tooltipItemAbilities = [
         {
-            abilityTitle = "&cFurious Might"
-            abilityDescription = "&7Increases Attack Damage by &c+25%&7 while socketed."
+            title = "&cFurious Might"
+            description = "&7Increases Attack Damage by &c+25%&7 while socketed."
         }
     ]
 

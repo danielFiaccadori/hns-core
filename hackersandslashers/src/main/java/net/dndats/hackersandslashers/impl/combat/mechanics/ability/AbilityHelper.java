@@ -16,7 +16,7 @@ import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.TooltipAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -205,21 +205,21 @@ public final class AbilityHelper {
      * attached {@link Ability} scripts and the item's ultimate ability.
      * Abilities without tooltip text (or with {@code showInTooltip = false}) remain hidden.
      */
-    public static List<TooltipAbility> resolveItemTooltipAbilities(@Nullable CombatItem combatItem) {
+    public static List<TooltipEntry> resolveItemTooltipAbilities(@Nullable CombatItem combatItem) {
         if (combatItem == null) {
             return List.of();
         }
 
-        List<TooltipAbility> result = new ArrayList<>();
+        List<TooltipEntry> result = new ArrayList<>();
         Set<String> manualTitles = new HashSet<>();
         if (combatItem.tooltipData != null && combatItem.tooltipData.tooltipItemAbilities != null) {
-            for (TooltipAbility manual : combatItem.tooltipData.tooltipItemAbilities) {
+            for (TooltipEntry manual : combatItem.tooltipData.tooltipItemAbilities) {
                 if (manual == null) {
                     continue;
                 }
                 result.add(manual);
-                if (manual.abilityTitle != null && !manual.abilityTitle.isBlank()) {
-                    manualTitles.add(manual.abilityTitle.trim());
+                if (manual.title != null && !manual.title.isBlank()) {
+                    manualTitles.add(manual.title.trim());
                 }
             }
         }
@@ -251,7 +251,7 @@ public final class AbilityHelper {
             ScriptableObject owner,
             Set<ResourceLocation> seenAbilityIds,
             Set<String> manualTitles,
-            List<TooltipAbility> out
+            List<TooltipEntry> out
     ) {
         for (AbilitiesComponent.AbilityEntry entry : AbilitiesComponent.getAttachedEntries(owner)) {
             Ability ability = entry.resolveActiveAbility();
@@ -271,17 +271,17 @@ public final class AbilityHelper {
             @Nullable Ability ability,
             @Nullable Map<String, Object> mergedParams,
             Set<String> manualTitles,
-            List<TooltipAbility> out
+            List<TooltipEntry> out
     ) {
         if (ability == null || !ability.shouldDisplayInTooltip()) {
             return;
         }
-        TooltipAbility generated = ability.toTooltipAbility(mergedParams);
+        TooltipEntry generated = ability.toTooltipEntry(mergedParams);
         if (generated == null) {
             return;
         }
-        if (generated.abilityTitle != null && !generated.abilityTitle.isBlank()
-                && manualTitles.contains(generated.abilityTitle.trim())) {
+        if (generated.title != null && !generated.title.isBlank()
+                && manualTitles.contains(generated.title.trim())) {
             return;
         }
         out.add(generated);

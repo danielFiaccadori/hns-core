@@ -20,6 +20,7 @@ import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
@@ -95,7 +96,7 @@ public class Phase1StabilityTest {
     @Test
     @DisplayName("AbilityLoader discovers datapack passive and active ability .hns files via HnsScriptReloadListener")
     public void testAbilityLoaderDiscoversDatapackAbilities(@TempDir Path tempPackRoot) throws Exception {
-        Path passivePath = tempPackRoot.resolve("data/custompack/abilities/blood_thirst.hns");
+        Path passivePath = tempPackRoot.resolve("data/custompack/scripts/abilities/blood_thirst.hns");
         Files.createDirectories(passivePath.getParent());
         Files.writeString(passivePath, """
                 ability {
@@ -111,7 +112,7 @@ public class Phase1StabilityTest {
                 }
                 """, StandardCharsets.UTF_8);
 
-        Path basicPath = tempPackRoot.resolve("data/custompack/abilities/quick_step.hns");
+        Path basicPath = tempPackRoot.resolve("data/custompack/scripts/abilities/quick_step.hns");
         Files.writeString(basicPath, """
                 ability {
                     setup {
@@ -200,7 +201,7 @@ public class Phase1StabilityTest {
 
         ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(fightStyleHns, "step_ast_test.hns");
         Assertions.assertNotNull(parsed);
-        FightStyle style = FightStyle.fromJson(parsed.rootObject());
+        FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(parsed.rootObject());
         WeaponComboStep step = style.moveset.actions
                 .get("hackersandslashers:hns_weapon_attack_event")
                 .oneHanded.get(0);
@@ -233,7 +234,7 @@ public class Phase1StabilityTest {
     @Test
     @DisplayName("MoveDefinitionLoader and MobBehaviorOverrideLoader load .hns scripts, preserve subpaths, and prefer higher priority")
     public void testMoveAndMobBehaviorHnsLoaders(@TempDir Path tempPackRoot) throws Exception {
-        Path movePath = tempPackRoot.resolve("data/custompack/moves/mobs/custom_lunge.hns");
+        Path movePath = tempPackRoot.resolve("data/custompack/scripts/moves/mobs/custom_lunge.hns");
         Files.createDirectories(movePath.getParent());
         Files.writeString(movePath, """
                 move {
@@ -243,7 +244,7 @@ public class Phase1StabilityTest {
                 }
                 """, StandardCharsets.UTF_8);
 
-        Path mobLowPath = tempPackRoot.resolve("data/custompack/mob_behavior_override/zombie.hns");
+        Path mobLowPath = tempPackRoot.resolve("data/custompack/scripts/mob_behavior_override/zombie.hns");
         Files.createDirectories(mobLowPath.getParent());
         Files.writeString(mobLowPath, """
                 mob_modifiers {
@@ -257,7 +258,7 @@ public class Phase1StabilityTest {
                 }
                 """, StandardCharsets.UTF_8);
 
-        Path mobHighPath = tempPackRoot.resolve("data/custompack/mob_modifiers/zombie.hns");
+        Path mobHighPath = tempPackRoot.resolve("data/custompack/scripts/mob_modifiers/zombie.hns");
         Files.createDirectories(mobHighPath.getParent());
         Files.writeString(mobHighPath, """
                 mob_modifiers {

@@ -5,6 +5,8 @@ import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -29,7 +31,7 @@ public class PlayerVfxLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, PlayerVfxDefinition> playerVfx = new ConcurrentHashMap<>();
 
     public PlayerVfxLoader() {
-        super("player_vfx", "player_vfx", "scripts/player_vfx", "vfx/player", "scripting/player_vfx");
+        super("scripts/player_vfx", "player_vfx");
     }
 
     /**
@@ -75,9 +77,12 @@ public class PlayerVfxLoader extends HnsScriptReloadListener {
         map.forEach((id, json) -> {
             try {
                 if (json.isJsonObject()) {
-                    PlayerVfxDefinition def = PlayerVfxDefinition.fromJson(id, json.getAsJsonObject());
+                    HnsObjectSchema<PlayerVfxDefinition> schema = HnsObjectSchema.of(PlayerVfxDefinition.class);
+                    ParsedHnsScript parsed = getParsedScript(id);
+                    PlayerVfxDefinition def = parsed != null
+                            ? schema.fromParsedScript(parsed, id)
+                            : schema.fromJson(json.getAsJsonObject(), id);
                     def.setId(id);
-                    def.populateFromParsedScript(getParsedScript(id));
                     loaded.put(id, def);
                 }
             } catch (Exception e) {

@@ -8,8 +8,8 @@ ability {
         type = "PASSIVE"
 
         description {
-            abilityTitle = "&6Power Thrust"
-            abilityDescription = "&7Basic attacks are faster, and power attacks deal more damage\n"
+            title = "&6Power Thrust"
+            description = "&7Basic attacks are faster, and power attacks deal more damage\n"
         }
 
         param var basic_multiplier = 0.75
@@ -29,10 +29,5 @@ ability {
             }
         }
 
-        onAttackStart {
-            modifyComboStep {
-                haste = 5
-            }
-        }
     }
 }

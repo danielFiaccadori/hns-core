@@ -1,11 +1,12 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -28,18 +29,23 @@ import java.util.List;
 public class WeaponHitboxData {
 
     /** Hitbox mesh start point override (model-space). Null = use full weapon bottom (heuristic). */
+    @HnsProperty("hitboxStart")
     public List<Float> hitboxStart;
 
     /** Hitbox mesh end point override (model-space). Null = use full weapon tip (heuristic). */
+    @HnsProperty("hitboxEnd")
     public List<Float> hitboxEnd;
 
     /** Nested trail visual data. Null = use heuristic blade detection for trail. */
+    @HnsComponent("visuals")
     public TrailVisualData visuals;
 
     /** Multiplier to extend the visual trail length and the physical hitbox reach. */
+    @HnsProperty("rangeMultiplier")
     public Float rangeMultiplier = null;
 
     /** Custom radius for the hitbox capsule (in blocks). Null = use default (0.3f). */
+    @HnsProperty("hitboxRadius")
     public Float hitboxRadius = null;
 
     /**
@@ -93,66 +99,12 @@ public class WeaponHitboxData {
         return new Vector3f(list.get(0), list.get(1), list.get(2));
     }
 
-    // --- JSON Parsing ---
-
-    public static WeaponHitboxData fromJson(JsonObject obj) {
-        WeaponHitboxData data = new WeaponHitboxData();
-
-        if (obj.has("hitboxStart")) {
-            data.hitboxStart = jsonArrayToFloatList(obj.getAsJsonArray("hitboxStart"));
+    @HnsPostLoad
+    private void resolveLegacyFlatVisuals(JsonObject obj) {
+        if (this.visuals == null && obj != null
+                && (obj.has("trailStart") || obj.has("trailEnd") || obj.has("trailRotation") || obj.has("trailThickness"))) {
+            this.visuals = HnsComponentSchema.of(TrailVisualData.class).instantiateAndPopulate(obj, null);
         }
-
-        if (obj.has("hitboxEnd")) {
-            data.hitboxEnd = jsonArrayToFloatList(obj.getAsJsonArray("hitboxEnd"));
-        }
-
-        if (obj.has("visuals")) {
-            data.visuals = TrailVisualData.fromJson(obj.getAsJsonObject("visuals"));
-        }
-
-        // Backward compatibility: if the JSON has trailStart/trailEnd at root level
-        // (old WeaponVisualData format), treat them as trail data
-        if (data.visuals == null && (obj.has("trailStart") || obj.has("trailEnd"))) {
-            data.visuals = new TrailVisualData();
-            if (obj.has("trailStart")) {
-                data.visuals.trailStart = jsonArrayToFloatList(obj.getAsJsonArray("trailStart"));
-            }
-            if (obj.has("trailEnd")) {
-                data.visuals.trailEnd = jsonArrayToFloatList(obj.getAsJsonArray("trailEnd"));
-            }
-            if (obj.has("trailRotation")) {
-                data.visuals.trailRotation = jsonArrayToFloatList(obj.getAsJsonArray("trailRotation"));
-            }
-            if (obj.has("trailThickness")) {
-                data.visuals.trailThickness = obj.get("trailThickness").getAsFloat();
-            }
-        }
-
-        if (obj.has("rangeMultiplier")) {
-            data.rangeMultiplier = obj.get("rangeMultiplier").getAsFloat();
-        }
-
-        if (obj.has("hitboxRadius")) {
-            data.hitboxRadius = obj.get("hitboxRadius").getAsFloat();
-        }
-
-        return data;
-    }
-
-    /**
-     * Creates a WeaponHitboxData from an old-format "visuals" JSON block
-     * that only contained trailStart/trailEnd. Used for backward compatibility.
-     */
-    public static WeaponHitboxData fromLegacyVisualsJson(JsonObject obj) {
-        return fromJson(obj);
-    }
-
-    private static List<Float> jsonArrayToFloatList(JsonArray array) {
-        List<Float> list = new ArrayList<>();
-        for (JsonElement element : array) {
-            list.add(element.getAsFloat());
-        }
-        return list;
     }
 
     // --- Inner class ---
@@ -162,36 +114,15 @@ public class WeaponHitboxData {
      * Only covers the blade portion, not the full weapon.
      */
     public static class TrailVisualData {
+        @HnsProperty("trailStart")
         public List<Float> trailStart;
+        @HnsProperty("trailEnd")
         public List<Float> trailEnd;
+        @HnsProperty("trailRotation")
         public List<Float> trailRotation;
+        @HnsProperty("trailThickness")
         public Float trailThickness;
 
-        public static TrailVisualData fromJson(JsonObject obj) {
-            TrailVisualData data = new TrailVisualData();
-            if (obj.has("trailStart")) {
-                data.trailStart = jsonArrayToFloatList(obj.getAsJsonArray("trailStart"));
-            }
-            if (obj.has("trailEnd")) {
-                data.trailEnd = jsonArrayToFloatList(obj.getAsJsonArray("trailEnd"));
-            }
-            if (obj.has("trailRotation")) {
-                data.trailRotation = jsonArrayToFloatList(obj.getAsJsonArray("trailRotation"));
-            }
-            if (obj.has("trailThickness")) {
-                data.trailThickness = obj.get("trailThickness").getAsFloat();
-            }
-            return data;
-        }
-
-        private static List<Float> jsonArrayToFloatList(JsonArray array) {
-            List<Float> list = new ArrayList<>();
-            for (JsonElement element : array) {
-                list.add(element.getAsFloat());
-            }
-            return list;
-        }
-        
         public Vector3f getTrailRotation() {
             if (trailRotation == null || trailRotation.size() < 3) return new Vector3f(0, 0, 0);
             return new Vector3f(trailRotation.get(0), trailRotation.get(1), trailRotation.get(2));

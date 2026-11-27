@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -173,8 +174,9 @@ public class VfxRenderParameters {
                     channelsId = resolved != null ? resolved.toString() : chObj.get("id").getAsString();
                     inlineChannels = null;
                 }
-                AnimatableChannelProfile parsedInline = AnimatableChannelProfile.fromJson(chObj);
-                if (!parsedInline.equals(AnimatableChannelProfile.EMPTY)) {
+                AnimatableChannelProfile parsedInline = HnsComponentSchema.of(AnimatableChannelProfile.class)
+                        .instantiateAndPopulate(chObj, null);
+                if (parsedInline != null && !parsedInline.isEmpty()) {
                     inlineChannels = fallback.inlineChannels != null
                             ? fallback.inlineChannels.mergeWith(parsedInline)
                             : parsedInline;
@@ -221,7 +223,7 @@ public class VfxRenderParameters {
                 : fallback.endScale;
 
         TrailColor color = obj.has("color") && !obj.get("color").isJsonNull()
-                ? TrailColor.fromJson(obj.get("color"))
+                ? HnsComponentSchema.of(TrailColor.class).instantiateFromElement(obj.get("color"), null, null)
                 : fallback.color;
 
         return new VfxRenderParameters(

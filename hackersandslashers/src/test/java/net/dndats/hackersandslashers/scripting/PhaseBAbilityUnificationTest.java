@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -67,7 +68,7 @@ public class PhaseBAbilityUnificationTest {
                 }
                 """;
         ParsedHnsScript parsedActive = HnsExtensionParser.parseScript(hybridActive, "style_dash.hns");
-        Ability active = Ability.fromParsedScript(parsedActive);
+        Ability active = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedActive);
         Assertions.assertNotNull(active);
         Assertions.assertEquals(AbilityType.ACTIVE, active.getType());
         Assertions.assertEquals(Ability.AbilityHudFrame.ABILITY, active.getHudFrame());
@@ -94,7 +95,7 @@ public class PhaseBAbilityUnificationTest {
                 }
                 """;
         ParsedHnsScript parsedUlt = HnsExtensionParser.parseScript(paramUltimate, "param_ult.hns");
-        Ability ult = Ability.fromParsedScript(parsedUlt);
+        Ability ult = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedUlt);
         Assertions.assertNotNull(ult);
         Assertions.assertTrue(ult.isUltimate());
         Assertions.assertEquals(Ability.AbilityHudFrame.ULTIMATE, ult.getHudFrame());
@@ -108,18 +109,18 @@ public class PhaseBAbilityUnificationTest {
     @Test
     @DisplayName("AbilityType inference handles omitted type cleanly from cost/cooldown/events")
     public void testAbilityTypeInferenceWhenOmitted() throws Exception {
-        Ability inferredPassive = Ability.fromParsedScript(HnsExtensionParser.parseScript("""
+        Ability inferredPassive = HnsObjectSchema.of(Ability.class).fromParsedScript(HnsExtensionParser.parseScript("""
                 ability { setup { id = "test:inferred_passive" } }
                 """, "inferred_passive.hns"));
         Assertions.assertTrue(inferredPassive.isPassive());
 
-        Ability inferredActive = Ability.fromParsedScript(HnsExtensionParser.parseScript("""
+        Ability inferredActive = HnsObjectSchema.of(Ability.class).fromParsedScript(HnsExtensionParser.parseScript("""
                 ability { setup { id = "test:inferred_active" cooldown = 25 } }
                 """, "inferred_active.hns"));
         Assertions.assertTrue(inferredActive.isActive());
         Assertions.assertEquals(25, inferredActive.getCooldownTicks());
 
-        Ability inferredUlt = Ability.fromParsedScript(HnsExtensionParser.parseScript("""
+        Ability inferredUlt = HnsObjectSchema.of(Ability.class).fromParsedScript(HnsExtensionParser.parseScript("""
                 ability {
                     setup { id = "test:inferred_ult" duration = 40 }
                     cost { stylePoints = 100 }
@@ -132,7 +133,7 @@ public class PhaseBAbilityUnificationTest {
     @Test
     @DisplayName("Unified AbilityLoader discovers PASSIVE, ACTIVE, and ULTIMATE across abilities/ and ultimates/ directories")
     public void testUnifiedLoaderDiscoversAbilitiesAndUltimates(@TempDir Path tempPackRoot) throws Exception {
-        Path passivePath = tempPackRoot.resolve("data/custompack/abilities/keen_edge.hns");
+        Path passivePath = tempPackRoot.resolve("data/custompack/scripts/abilities/keen_edge.hns");
         Files.createDirectories(passivePath.getParent());
         Files.writeString(passivePath, """
                 ability {
@@ -140,7 +141,7 @@ public class PhaseBAbilityUnificationTest {
                 }
                 """, StandardCharsets.UTF_8);
 
-        Path ultPath = tempPackRoot.resolve("data/custompack/ultimates/katana/tempest_cut.hns");
+        Path ultPath = tempPackRoot.resolve("data/custompack/scripts/ultimates/katana/tempest_cut.hns");
         Files.createDirectories(ultPath.getParent());
         Files.writeString(ultPath, """
                 ability {

@@ -1,48 +1,46 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.annotations.HnsObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import net.dndats.hnscript.scripting.components.SetupValidator;
-import net.dndats.hnscript.scripting.events.ScriptEventCapability;
-
 import java.util.ArrayList;
-import java.util.List;
-import com.google.gson.JsonElement;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Represents the root data structure of a mob behavior override JSON file.
- * These files are usually located under data/modid/mob_modifiers.
- *
- * <p><b>JSON Example:</b></p>
- * <pre>
- * {
- *   "priority": 10,
- *   "modifiers": ["hackersandslashers:agile", "hackersandslashers:cowardly"],
- *   "perception": {
- *     "visionRange": 32,
- *     "listeningRange": 16,
- *     "fieldOfView": 120,
- *     "visualAccuracy": 0.8,
- *     "auditiveAccuracy": 0.9,
- *     "packTactics": true,
- *     "hasTrueSight": false
- *   }
- * }
- * </pre>
+ * Represents the root data structure of a mob behavior override script/JSON file.
+ * Located under {@code data/<modid>/scripts/mob_modifiers/} or legacy {@code mob_behavior_override/}.
  */
+@HnsObject(
+        value = "mob_modifiers",
+        aliases = {"mob_modifier", "mob_behavior"},
+        directory = "scripts/mob_modifiers",
+        alternateDirectories = {"mob_behavior_override"},
+        capability = ScriptEventCapability.NONE,
+        syncOrder = 40,
+        requireSetupBlock = true,
+        requireSetupId = false
+)
 public class MobModifiersOverride extends ScriptableObject {
 
     public PerceptionConfig perception = new PerceptionConfig();
     public CombatConfig combat = new CombatConfig();
 
+    @HnsProperty(value = "priority", scope = PropertyScope.SETUP_ONLY, required = true)
     public Integer priority;
-    
+
     public Map<String, String> stances = new HashMap<>();
 
+    @HnsProperty(value = "modifiers", scope = PropertyScope.SETUP_ONLY, required = true)
     public List<String> modifiers = new ArrayList<>();
 
     @Override
@@ -51,10 +49,11 @@ public class MobModifiersOverride extends ScriptableObject {
     }
 
     public static class CombatConfig {
+        @HnsProperty("attack_range")
         public Float attackRange = null;
         public Integer parryStartTick = null;
         public Integer parryEndTick = null;
-        
+
         public List<WeaponComboStep> unarmedMoveset = new ArrayList<>();
         public List<WeaponComboStep> oneHandedSingle = new ArrayList<>();
         public List<WeaponComboStep> oneHandedDual = new ArrayList<>();
@@ -65,138 +64,90 @@ public class MobModifiersOverride extends ScriptableObject {
         public List<WeaponComboStep> moveset = new ArrayList<>();
 
         // Backward compatibility
+        @HnsProperty("windup_ticks")
         public Integer windupTicks = null;
 
         private static List<WeaponComboStep> parseMovesetArray(JsonArray arr) {
             List<WeaponComboStep> list = new ArrayList<>();
+            HnsComponentSchema<WeaponComboStep> stepSchema = HnsComponentSchema.of(WeaponComboStep.class);
             for (JsonElement el : arr) {
-                if (el.isJsonObject()) {
-                    list.add(WeaponComboStep.fromJson(el.getAsJsonObject()));
+                if (el != null && el.isJsonObject()) {
+                    list.add(stepSchema.instantiateAndPopulate(el.getAsJsonObject(), null));
                 }
             }
             return list;
         }
 
-        public static CombatConfig fromJson(JsonObject json) {
-            CombatConfig config = new CombatConfig();
-
-            if (json.has("windup_ticks")) {
-                config.windupTicks = json.get("windup_ticks").getAsInt();
+        @HnsPostLoad
+        private void parseNestedCombatBlocks(JsonObject json) {
+            if (json == null) {
+                return;
             }
-            if (json.has("attack_range")) {
-                config.attackRange = json.get("attack_range").getAsFloat();
-            }
-            if (json.has("parry_window")) {
+            if (json.has("parry_window") && json.get("parry_window").isJsonObject()) {
                 JsonObject parry = json.getAsJsonObject("parry_window");
-                if (parry.has("start_tick")) config.parryStartTick = parry.get("start_tick").getAsInt();
-                if (parry.has("end_tick")) config.parryEndTick = parry.get("end_tick").getAsInt();
+                if (parry.has("start_tick")) this.parryStartTick = parry.get("start_tick").getAsInt();
+                if (parry.has("end_tick")) this.parryEndTick = parry.get("end_tick").getAsInt();
             }
             if (json.has("moveset")) {
                 JsonElement movesetEl = json.get("moveset");
                 if (movesetEl.isJsonArray()) {
-                    config.unarmedMoveset = parseMovesetArray(movesetEl.getAsJsonArray());
-                    config.moveset = config.unarmedMoveset;
+                    this.unarmedMoveset = parseMovesetArray(movesetEl.getAsJsonArray());
+                    this.moveset = this.unarmedMoveset;
                 } else if (movesetEl.isJsonObject()) {
                     JsonObject movesetObj = movesetEl.getAsJsonObject();
                     for (String key : movesetObj.keySet()) {
                         JsonElement val = movesetObj.get(key);
                         if (key.equals("unarmed") && val.isJsonArray()) {
-                            config.unarmedMoveset = parseMovesetArray(val.getAsJsonArray());
-                            config.moveset = config.unarmedMoveset; // fallback default
+                            this.unarmedMoveset = parseMovesetArray(val.getAsJsonArray());
+                            this.moveset = this.unarmedMoveset;
                         } else if (key.equals("one_handed") && val.isJsonObject()) {
                             JsonObject oh = val.getAsJsonObject();
                             if (oh.has("single") && oh.get("single").isJsonArray()) {
-                                config.oneHandedSingle = parseMovesetArray(oh.getAsJsonArray("single"));
+                                this.oneHandedSingle = parseMovesetArray(oh.getAsJsonArray("single"));
                             }
                             if (oh.has("dual") && oh.get("dual").isJsonArray()) {
-                                config.oneHandedDual = parseMovesetArray(oh.getAsJsonArray("dual"));
+                                this.oneHandedDual = parseMovesetArray(oh.getAsJsonArray("dual"));
                             }
                         } else if (key.equals("two_handed") && val.isJsonArray()) {
-                            config.twoHanded = parseMovesetArray(val.getAsJsonArray());
+                            this.twoHanded = parseMovesetArray(val.getAsJsonArray());
                         } else if (val.isJsonArray()) {
-                            config.overrides.put(key, parseMovesetArray(val.getAsJsonArray()));
+                            this.overrides.put(key, parseMovesetArray(val.getAsJsonArray()));
                         }
                     }
                 }
             }
-
-            return config;
         }
     }
 
     public static class PerceptionConfig {
+        @HnsProperty("hasTrueSight")
         public Boolean hasTrueSight = null;
 
+        @HnsProperty("visualAccuracy")
         public Double visualAccuracy = null;
+        @HnsProperty("auditiveAccuracy")
         public Double auditiveAccuracy = null;
 
+        @HnsProperty("lightSensibility")
         public Float lightSensibility = null;
+        @HnsProperty("fieldOfView")
         public Integer fieldOfView = null;
 
+        @HnsProperty("listeningRange")
         public Integer listeningRange = null;
+        @HnsProperty("visionRange")
         public Integer visionRange = null;
 
+        @HnsProperty("packTactics")
         public Boolean packTactics = null;
+        @HnsProperty("canSearch")
         public Boolean canSearch = null;
+        @HnsProperty("canLookAround")
         public Boolean canLookAround = null;
+        @HnsProperty("canSwitchTargets")
         public Boolean canSwitchTargets = null;
 
+        @HnsProperty("rangedAttackRange")
         public Float rangedAttackRange = null;
-
-        public static PerceptionConfig fromJson(JsonObject json) {
-            PerceptionConfig config = new PerceptionConfig();
-
-            if (json.has("hasTrueSight")) {
-                config.hasTrueSight = json.get("hasTrueSight").getAsBoolean();
-            }
-            if (json.has("visualAccuracy")) {
-                config.visualAccuracy = json.get("visualAccuracy").getAsDouble();
-            }
-            if (json.has("auditiveAccuracy")) {
-                config.auditiveAccuracy = json.get("auditiveAccuracy").getAsDouble();
-            }
-            if (json.has("lightSensibility")) {
-                config.lightSensibility = json.get("lightSensibility").getAsFloat();
-            }
-            if (json.has("fieldOfView")) {
-                config.fieldOfView = json.get("fieldOfView").getAsInt();
-            }
-            if (json.has("listeningRange")) {
-                config.listeningRange = json.get("listeningRange").getAsInt();
-            }
-            if (json.has("visionRange")) {
-                config.visionRange = json.get("visionRange").getAsInt();
-            }
-            if (json.has("packTactics")) {
-                config.packTactics = json.get("packTactics").getAsBoolean();
-            }
-            if (json.has("canSearch")) {
-                config.canSearch = json.get("canSearch").getAsBoolean();
-            }
-            if (json.has("canLookAround")) {
-                config.canLookAround = json.get("canLookAround").getAsBoolean();
-            }
-            if (json.has("canSwitchTargets")) {
-                config.canSwitchTargets = json.get("canSwitchTargets").getAsBoolean();
-            }
-            if (json.has("rangedAttackRange")) {
-                config.rangedAttackRange = json.get("rangedAttackRange").getAsFloat();
-            }
-            return config;
-        }
-    }
-
-    public static MobModifiersOverride fromJson(JsonObject json) {
-        JsonObject setup = SetupValidator.requireSetupBlock(json, "mob_modifiers");
-
-        MobModifiersOverride override = new MobModifiersOverride();
-        override.priority = SetupValidator.requireInt(setup, "priority", "mob_modifiers");
-
-        JsonArray modifiers = SetupValidator.requireArray(setup, "modifiers", "mob_modifiers");
-        modifiers.forEach(element -> override.modifiers.add(element.getAsString()));
-
-        override.populateLooseComponents(json);
-        override.parseEventsFromJson(json);
-        return override;
     }
 }

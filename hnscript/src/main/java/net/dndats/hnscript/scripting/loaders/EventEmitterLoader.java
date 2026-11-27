@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Loads global {@code event_emitter} scripts from {@code data/<namespace>/event_emitters/}.
+ * Loads global {@code event_emitter} scripts from {@code data/<namespace>/scripts/event_emitters/}.
  * Stores definitions ordered from highest priority to lowest priority.
  */
 public class EventEmitterLoader extends HnsScriptReloadListener {
@@ -34,7 +34,7 @@ public class EventEmitterLoader extends HnsScriptReloadListener {
     private volatile List<EventEmitterDefinition> orderedEmitters = Collections.emptyList();
 
     public EventEmitterLoader() {
-        super("event_emitters", "event_emitter", "emitters", "global_emitters");
+        super("scripts/event_emitters", "event_emitter");
     }
 
     @Override

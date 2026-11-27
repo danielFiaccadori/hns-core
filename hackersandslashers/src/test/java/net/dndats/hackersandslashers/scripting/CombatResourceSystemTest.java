@@ -18,6 +18,8 @@ import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
@@ -73,8 +75,8 @@ public class CombatResourceSystemTest {
     @Test
     @DisplayName("Built-in base resources energy.hns and style.hns parse cleanly from disk and sync via ScriptSyncHelper")
     public void testBaseResourceScriptsAndSyncRoundtrip() throws Exception {
-        Path energyPath = Path.of("src/main/resources/data/hackersandslashers/resources/energy.hns");
-        Path stylePath = Path.of("src/main/resources/data/hackersandslashers/resources/style.hns");
+        Path energyPath = Path.of("src/main/resources/data/hackersandslashers/scripts/resources/energy.hns");
+        Path stylePath = Path.of("src/main/resources/data/hackersandslashers/scripts/resources/style.hns");
         Assertions.assertTrue(Files.exists(energyPath), "Missing energy.hns");
         Assertions.assertTrue(Files.exists(stylePath), "Missing style.hns");
 
@@ -86,10 +88,10 @@ public class CombatResourceSystemTest {
         Assertions.assertNotNull(energyParsed);
         Assertions.assertNotNull(styleParsed);
 
-        CombatResourceDefinition energyDef = CombatResourceDefinition.fromParsedScript(
+        CombatResourceDefinition energyDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
                 energyParsed, VanillaResourceProviders.ENERGY_ID
         );
-        CombatResourceDefinition styleDef = CombatResourceDefinition.fromParsedScript(
+        CombatResourceDefinition styleDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
                 styleParsed, VanillaResourceProviders.STYLE_ID
         );
 
@@ -125,7 +127,7 @@ public class CombatResourceSystemTest {
                     }
                 }
                 """;
-        CombatResourceDefinition bloodDef = CombatResourceDefinition.fromParsedScript(
+        CombatResourceDefinition bloodDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
                 HnsExtensionInterpreter.interpretScript(bloodHns, "blood_charges.hns"),
                 ResourceLocation.fromNamespaceAndPath("mineterra", "blood_charges")
         );
@@ -211,7 +213,7 @@ public class CombatResourceSystemTest {
                     }
                 }
                 """;
-        CombatResourceDefinition redirectDef = CombatResourceDefinition.fromParsedScript(
+        CombatResourceDefinition redirectDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
                 HnsExtensionInterpreter.interpretScript(redirectHns, "energy_redirect.hns"),
                 VanillaResourceProviders.ENERGY_ID
         );
@@ -269,7 +271,7 @@ public class CombatResourceSystemTest {
                 """;
         ParsedHnsScript parsedAbility = HnsExtensionInterpreter.interpretScript(abilityHns, "arcane_slash.hns");
         Assertions.assertNotNull(parsedAbility);
-        Ability ability = Ability.fromParsedScript(parsedAbility);
+        Ability ability = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedAbility);
         Assertions.assertNotNull(ability);
 
         ResourceCostSpec costSpec = ability.getCostSpec();
@@ -303,7 +305,7 @@ public class CombatResourceSystemTest {
                     }
                 }
                 """;
-        CombatResourceDefinition disabledDef = CombatResourceDefinition.fromParsedScript(
+        CombatResourceDefinition disabledDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
                 HnsExtensionInterpreter.interpretScript(disabledEnergyHns, "disabled_energy.hns"),
                 VanillaResourceProviders.ENERGY_ID
         );
@@ -330,8 +332,9 @@ public class CombatResourceSystemTest {
                 """;
         ParsedHnsScript parsedItem = HnsExtensionInterpreter.interpretScript(comboItemHns, "sword_cost.hns");
         Assertions.assertNotNull(parsedItem);
-        WeaponComboStep step = WeaponComboStep.fromJson(
-                parsedItem.rootObject().getAsJsonArray("combos").get(0).getAsJsonObject()
+        WeaponComboStep step = HnsComponentSchema.of(WeaponComboStep.class).instantiateAndPopulate(
+                parsedItem.rootObject().getAsJsonArray("combos").get(0).getAsJsonObject(),
+                null
         );
         Assertions.assertTrue(step.resolveEffectiveCostSpec().requireResource());
         Assertions.assertEquals(2.0f, step.energyCost, 0.001f);

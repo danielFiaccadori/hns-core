@@ -3,9 +3,14 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
-import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
+import net.dndats.hnscript.api.annotations.HnsObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -15,13 +20,27 @@ import java.util.Map;
 
 /**
  * Data model representing an augment (rune, fragment, or soul gem) definition loaded from datapacks.
- * Extends ItemScriptableObject to share attributes, tooltip metadata, and combat events.
+ * Extends {@link ItemScriptableObject} to share attributes, tooltip metadata, and combat events.
  */
+@HnsObject(
+        value = "augment",
+        aliases = {"rune", "fragment", "soul_gem", "augments"},
+        directory = "scripts/augments",
+        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        syncOrder = 100,
+        requireSetupBlock = true,
+        requireSetupId = false
+)
 public class RuneDefinition extends ItemScriptableObject {
 
     private AugmentType augmentType = AugmentType.RUNE;
+
+    @HnsProperty(value = "name", scope = PropertyScope.SETUP_ONLY, required = true)
     private String name;
+
+    @HnsProperty(value = "color_modifier", scope = PropertyScope.SETUP_ONLY, required = true)
     private int colorModifier = 0xFFFFFFFF;
+
     private String itemTexture;
     private String runeTooltipNameDecorator;
 
@@ -37,7 +56,7 @@ public class RuneDefinition extends ItemScriptableObject {
             int colorModifier,
             String itemTexture,
             String runeTooltipNameDecorator,
-            List<TooltipAbility> tooltipAbilities,
+            List<? extends TooltipEntry> tooltipAbilities,
             List<ScriptAttributeModifier> attributes,
             Map<String, Map<String, JsonObject>> events
     ) {
@@ -69,7 +88,7 @@ public class RuneDefinition extends ItemScriptableObject {
             int colorModifier,
             String itemTexture,
             String runeTooltipNameDecorator,
-            List<TooltipAbility> tooltipAbilities,
+            List<? extends TooltipEntry> tooltipAbilities,
             Map<String, Map<String, JsonObject>> events
     ) {
         this(id, AugmentType.RUNE, name, colorModifier, itemTexture, runeTooltipNameDecorator, tooltipAbilities, new ArrayList<>(), events);
@@ -246,27 +265,19 @@ public class RuneDefinition extends ItemScriptableObject {
         }
     }
 
-    /**
-     * Deserializes a RuneDefinition from a JsonObject.
-     *
-     * @param id   The identifier of the augment.
-     * @param json The JsonObject containing augment properties.
-     * @return A newly constructed RuneDefinition instance.
-     */
-    public static RuneDefinition fromJson(ResourceLocation id, JsonObject json) {
-        JsonObject setup = SetupValidator.requireSetupBlock(json, "augment");
+    @HnsPostLoad
+    private void validateAndResolveAugment(JsonObject json) {
+        JsonObject setup = (json != null && json.has("setup") && json.get("setup").isJsonObject())
+                ? json.getAsJsonObject("setup")
+                : new JsonObject();
         String rawType = SetupValidator.requireAnyNonBlankString(setup, "augment", "type", "augment_type");
+        this.augmentType = AugmentType.fromString(rawType);
 
-        RuneDefinition def = new RuneDefinition();
-        def.setId(id);
-        def.augmentType = AugmentType.fromString(rawType);
-        def.name = SetupValidator.requireNonBlankString(setup, "name", "augment");
-        def.colorModifier = parseColor(SetupValidator.requireNonBlankString(setup, "color_modifier", "augment"));
-
-        def.populateLooseComponents(json);
-        def.parseEventsFromJson(json);
-
-        return def;
+        if (this.name == null || this.name.isBlank()) {
+            throw new IllegalArgumentException("Missing required non-blank property 'name' in augment.");
+        }
+        String rawColor = SetupValidator.requireNonBlankString(setup, "color_modifier", "augment");
+        this.colorModifier = parseColor(rawColor);
     }
 
     /**
@@ -290,18 +301,11 @@ public class RuneDefinition extends ItemScriptableObject {
             json.addProperty("rune_tooltip_name_decorator", this.runeTooltipNameDecorator);
         }
 
-        List<TooltipAbility> abilities = tooltipAbilities();
+        List<TooltipEntry> abilities = tooltipAbilities();
         if (!abilities.isEmpty()) {
             JsonArray abilitiesArr = new JsonArray();
-            for (TooltipAbility ability : abilities) {
-                JsonObject abilityObj = new JsonObject();
-                if (ability.abilityTitle != null) {
-                    abilityObj.addProperty("abilityTitle", ability.abilityTitle);
-                }
-                if (ability.abilityDescription != null) {
-                    abilityObj.addProperty("abilityDescription", ability.abilityDescription);
-                }
-                abilitiesArr.add(abilityObj);
+            for (TooltipEntry entry : abilities) {
+                abilitiesArr.add(entry.toJson());
             }
             json.add("tooltipItemAbilities", abilitiesArr);
         }

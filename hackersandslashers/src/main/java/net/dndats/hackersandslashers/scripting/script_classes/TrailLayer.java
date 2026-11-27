@@ -6,6 +6,9 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,16 +27,32 @@ public class TrailLayer {
      * Configuration for animated particle spritesheets.
      */
     public static class TrailAnimationConfig {
-        public final int columns;
-        public final int rows;
-        public final int totalFrames;
-        public final boolean interpolate;
+        @HnsProperty("columns")
+        public int columns = 1;
+        @HnsProperty("rows")
+        public int rows = 1;
+        @HnsProperty("totalFrames")
+        public int totalFrames = 0;
+        @HnsProperty("interpolate")
+        public boolean interpolate = false;
+
+        public TrailAnimationConfig() {
+        }
 
         public TrailAnimationConfig(int columns, int rows, int totalFrames, boolean interpolate) {
             this.columns = Math.max(1, columns);
             this.rows = Math.max(1, rows);
             this.totalFrames = totalFrames > 0 ? totalFrames : (this.columns * this.rows);
             this.interpolate = interpolate;
+        }
+
+        @HnsPostLoad
+        private void normalizeFrames() {
+            this.columns = Math.max(1, this.columns);
+            this.rows = Math.max(1, this.rows);
+            if (this.totalFrames <= 0) {
+                this.totalFrames = this.columns * this.rows;
+            }
         }
 
         public JsonObject toJson() {
@@ -43,15 +62,6 @@ public class TrailLayer {
             obj.addProperty("totalFrames", totalFrames);
             obj.addProperty("interpolate", interpolate);
             return obj;
-        }
-
-        public static TrailAnimationConfig fromJson(JsonObject obj) {
-            if (obj == null) return null;
-            int columns = obj.has("columns") ? obj.get("columns").getAsInt() : 1;
-            int rows = obj.has("rows") ? obj.get("rows").getAsInt() : 1;
-            int totalFrames = obj.has("totalFrames") ? obj.get("totalFrames").getAsInt() : (columns * rows);
-            boolean interpolate = obj.has("interpolate") && obj.get("interpolate").getAsBoolean();
-            return new TrailAnimationConfig(columns, rows, totalFrames, interpolate);
         }
     }
 
@@ -101,7 +111,7 @@ public class TrailLayer {
             return animation;
         }
 
-        public static TrailParticleConfig fromJson(JsonObject obj, TrailLayer parent) {
+        public static TrailParticleConfig parseWithParent(JsonObject obj, TrailLayer parent) {
             ResourceLocation texture = obj.has("texture")
                     ? ResourceLocation.parse(obj.get("texture").getAsString())
                     : (parent.getTextures() != null && !parent.getTextures().isEmpty()
@@ -122,26 +132,30 @@ public class TrailLayer {
             }
             float density = obj.has("density") ? obj.get("density").getAsFloat() : 1.0f;
             TrailAnimationConfig animation = obj.has("animation")
-                    ? TrailAnimationConfig.fromJson(obj.getAsJsonObject("animation"))
+                    ? HnsComponentSchema.of(TrailAnimationConfig.class)
+                            .instantiateAndPopulate(obj.getAsJsonObject("animation"), null)
                     : parent.getAnimation();
             return new TrailParticleConfig(texture, renderParams, durationMultiplier, scaleMultiplier, density, animation);
         }
     }
 
-    private final String id;
-    private final List<ResourceLocation> textures;
-    private final VfxRenderParameters renderParameters;
-    private final float durationMultiplier;
-    private final String condition;
-    private final float scaleMultiplierX;
-    private final float scaleMultiplierZ;
-    private final List<TrailLayer> variants;
-    private final TrailAnimationConfig animation;
-    private final float airResistance;
-    private final boolean forwardMomentum;
+    private String id = "base";
+    private List<ResourceLocation> textures = new ArrayList<>();
+    private VfxRenderParameters renderParameters = VfxRenderParameters.defaults(AnimatableChannelLoader.DEFAULT_SHRINK_FADE_OUT_ID);
+    private float durationMultiplier = 1.0f;
+    private String condition = null;
+    private float scaleMultiplierX = 1.0f;
+    private float scaleMultiplierZ = 1.0f;
+    private List<TrailLayer> variants = null;
+    private TrailAnimationConfig animation = null;
+    private float airResistance = 0.0f;
+    private boolean forwardMomentum = false;
     private TrailParticleConfig particles;
     private TrailSparkConfig sparks;
     private TrailLayer firstPersonOverride;
+
+    public TrailLayer() {
+    }
 
     public TrailLayer(
             String id,
@@ -361,87 +375,76 @@ public class TrailLayer {
         return resolved != null ? resolved.getEffectiveLayer(isFirstPerson) : null;
     }
 
-    public static TrailLayer fromJson(JsonObject obj) {
-        String id = obj.has("id") ? obj.get("id").getAsString() : "base";
+    @HnsPostLoad
+    private void onLoad(JsonObject obj) {
+        if (obj == null) {
+            return;
+        }
+        this.id = obj.has("id") ? obj.get("id").getAsString() : "base";
 
-        List<ResourceLocation> textures = new ArrayList<>();
-        if (obj.has("textures")) {
-            JsonArray texArray = obj.getAsJsonArray("textures");
-            for (JsonElement element : texArray) {
-                textures.add(ResourceLocation.parse(element.getAsString()));
+        this.textures = new ArrayList<>();
+        if (obj.has("textures") && obj.get("textures").isJsonArray()) {
+            for (JsonElement element : obj.getAsJsonArray("textures")) {
+                this.textures.add(ResourceLocation.parse(element.getAsString()));
             }
         }
 
-        VfxRenderParameters renderParameters = VfxRenderParameters.fromContainerJson(
+        this.renderParameters = VfxRenderParameters.fromContainerJson(
                 obj, AnimatableChannelLoader.DEFAULT_SHRINK_FADE_OUT_ID
         );
-        float durationMultiplier = obj.has("durationMultiplier") ? obj.get("durationMultiplier").getAsFloat() : 1.0f;
-        String condition = obj.has("condition") ? obj.get("condition").getAsString() : null;
+        this.durationMultiplier = obj.has("durationMultiplier") ? obj.get("durationMultiplier").getAsFloat() : 1.0f;
+        this.condition = obj.has("condition") ? obj.get("condition").getAsString() : null;
 
-        float scaleMultiplierX = 1.0f;
-        float scaleMultiplierZ = 1.0f;
+        this.scaleMultiplierX = 1.0f;
+        this.scaleMultiplierZ = 1.0f;
         if (obj.has("scaleMultiplier")) {
             JsonElement scaleEl = obj.get("scaleMultiplier");
             if (scaleEl.isJsonArray()) {
                 JsonArray scaleArr = scaleEl.getAsJsonArray();
                 if (!scaleArr.isEmpty()) {
-                    scaleMultiplierX = scaleArr.get(0).getAsFloat();
-                    scaleMultiplierZ = scaleArr.size() > 1 ? scaleArr.get(1).getAsFloat() : scaleMultiplierX;
+                    this.scaleMultiplierX = scaleArr.get(0).getAsFloat();
+                    this.scaleMultiplierZ = scaleArr.size() > 1 ? scaleArr.get(1).getAsFloat() : this.scaleMultiplierX;
                 }
             } else if (scaleEl.isJsonPrimitive()) {
                 float val = scaleEl.getAsFloat();
-                scaleMultiplierX = val;
-                scaleMultiplierZ = val;
+                this.scaleMultiplierX = val;
+                this.scaleMultiplierZ = val;
             }
         }
 
-        TrailAnimationConfig animation = obj.has("animation") ? TrailAnimationConfig.fromJson(obj.getAsJsonObject("animation")) : null;
-        float airResistance = obj.has("airResistance") ? obj.get("airResistance").getAsFloat() : 0.0f;
-        boolean forwardMomentum = obj.has("momentum") && obj.get("momentum").getAsBoolean();
+        HnsComponentSchema<TrailAnimationConfig> animSchema = HnsComponentSchema.of(TrailAnimationConfig.class);
+        this.animation = obj.has("animation") && obj.get("animation").isJsonObject()
+                ? animSchema.instantiateAndPopulate(obj.getAsJsonObject("animation"), null)
+                : null;
+        this.airResistance = obj.has("airResistance") ? obj.get("airResistance").getAsFloat() : 0.0f;
+        this.forwardMomentum = obj.has("momentum") && obj.get("momentum").getAsBoolean();
 
-        List<TrailLayer> variants = null;
-        if (obj.has("variants")) {
-            variants = new ArrayList<>();
-            JsonArray varArray = obj.getAsJsonArray("variants");
-            for (JsonElement element : varArray) {
-                JsonObject merged = VfxRenderParameters.mergeLayerContainers(
-                        obj, element.getAsJsonObject(), "variants", "condition"
-                );
-                variants.add(TrailLayer.fromJson(merged));
+        HnsComponentSchema<TrailLayer> layerSchema = HnsComponentSchema.of(TrailLayer.class);
+        this.variants = null;
+        if (obj.has("variants") && obj.get("variants").isJsonArray()) {
+            this.variants = new ArrayList<>();
+            for (JsonElement element : obj.getAsJsonArray("variants")) {
+                if (element != null && element.isJsonObject()) {
+                    JsonObject merged = VfxRenderParameters.mergeLayerContainers(
+                            obj, element.getAsJsonObject(), "variants", "condition"
+                    );
+                    this.variants.add(layerSchema.instantiateAndPopulate(merged, null));
+                }
             }
         }
 
-        TrailLayer firstPersonOverride = null;
         if (obj.has("firstPerson") && obj.get("firstPerson").isJsonObject()) {
             JsonObject mergedFp = VfxRenderParameters.mergeLayerContainers(
                     obj, obj.getAsJsonObject("firstPerson"), "firstPerson", "variants"
             );
-            firstPersonOverride = TrailLayer.fromJson(mergedFp);
+            this.firstPersonOverride = layerSchema.instantiateAndPopulate(mergedFp, null);
         }
 
-        TrailLayer layer = new TrailLayer(
-                id,
-                textures,
-                renderParameters,
-                durationMultiplier,
-                condition,
-                scaleMultiplierX,
-                scaleMultiplierZ,
-                variants,
-                animation,
-                airResistance,
-                forwardMomentum
-        );
-        if (obj.has("particles")) {
-            layer.setParticles(TrailParticleConfig.fromJson(obj.getAsJsonObject("particles"), layer));
+        if (obj.has("particles") && obj.get("particles").isJsonObject()) {
+            this.particles = TrailParticleConfig.parseWithParent(obj.getAsJsonObject("particles"), this);
         }
-        if (obj.has("sparks")) {
-            layer.setSparks(TrailSparkConfig.fromJson(obj.getAsJsonObject("sparks"), layer));
+        if (obj.has("sparks") && obj.get("sparks").isJsonObject()) {
+            this.sparks = TrailSparkConfig.parseWithParent(obj.getAsJsonObject("sparks"), this);
         }
-        if (firstPersonOverride != null) {
-            layer.setFirstPersonOverride(firstPersonOverride);
-        }
-
-        return layer;
     }
 }

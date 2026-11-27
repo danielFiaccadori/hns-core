@@ -8,8 +8,8 @@ ability {
         type = "PASSIVE"
 
         description {
-            abilityTitle = "&6Vindication"
-            abilityDescription = "&7Power attacks break the guard and stagger\n&7enemies blocking with a weapon or shield.\n"
+            title = "&6Vindication"
+            description = "&7Power attacks break the guard and stagger\n&7enemies blocking with a weapon or shield.\n"
         }
 
         param var stagger_ticks = 40

@@ -1,11 +1,12 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
-import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
-
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -27,12 +28,18 @@ public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
     private final Map<ResourceLocation, MobModifiersOverride> finalOverrides = new ConcurrentHashMap<>();
 
     public MobBehaviorOverrideLoader() {
-        super("mob_behavior_override", "mob_modifiers", "mob_modifiers");
+        super("mob_behavior_override", "mob_modifiers", "scripts/mob_behavior_override", "scripts/mob_modifiers", "mob_modifiers");
     }
 
     @Override
     protected ResourceLocation resolveScriptId(ResourceLocation fileLocation, String baseDirectory) {
-        return resolveRelativeScriptId(fileLocation, baseDirectory);
+        return resolveRelativeScriptId(
+                fileLocation,
+                "scripts/mob_behavior_override",
+                "scripts/mob_modifiers",
+                "mob_behavior_override",
+                "mob_modifiers"
+        );
     }
 
     @Override
@@ -46,8 +53,9 @@ public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
             JsonObject existing,
             JsonObject candidate
     ) {
-        int existingPriority = MobModifiersOverride.fromJson(existing).priority;
-        int candidatePriority = MobModifiersOverride.fromJson(candidate).priority;
+        HnsObjectSchema<MobModifiersOverride> schema = HnsObjectSchema.of(MobModifiersOverride.class);
+        int existingPriority = schema.fromJson(existing).priority;
+        int candidatePriority = schema.fromJson(candidate).priority;
         return candidatePriority >= existingPriority;
     }
 
@@ -94,14 +102,17 @@ public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profilerFiller) {
         Map<ResourceLocation, MobModifiersOverride> candidates = new HashMap<>();
+        HnsObjectSchema<MobModifiersOverride> schema = HnsObjectSchema.of(MobModifiersOverride.class);
         resourceLocationJsonElementMap.forEach((fileId, json) -> {
             try {
                 if (!json.isJsonObject()) {
                     return;
                 }
-                MobModifiersOverride newOverride = MobModifiersOverride.fromJson(json.getAsJsonObject());
+                ParsedHnsScript parsed = getParsedScript(fileId);
+                MobModifiersOverride newOverride = parsed != null
+                        ? schema.fromParsedScript(parsed, fileId)
+                        : schema.fromJson(json.getAsJsonObject(), fileId);
                 newOverride.setId(fileId);
-                newOverride.populateFromParsedScript(getParsedScript(fileId));
                 HackersAndSlashers.LOGGER.info("Mob override loaded with priority {}", newOverride.priority);
 
                 MobModifiersOverride existingCandidate = candidates.get(fileId);

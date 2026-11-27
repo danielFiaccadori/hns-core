@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.minecraft.resources.ResourceLocation;
@@ -73,7 +74,7 @@ public class AbilityHierarchyTest {
         ParsedHnsScript parsedPassive = HnsExtensionParser.parseScript(passiveScript, "ember_aura.hns");
         Assertions.assertEquals("ability", parsedPassive.rootType());
 
-        Ability passive = Ability.fromParsedScript(parsedPassive);
+        Ability passive = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedPassive);
         Assertions.assertNotNull(passive);
         Assertions.assertTrue(passive.isPassive());
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:ember_aura"), passive.getId());
@@ -103,7 +104,7 @@ public class AbilityHierarchyTest {
         ParsedHnsScript parsedBasic = HnsExtensionParser.parseScript(activeScript, "guard_parry.hns");
         Assertions.assertEquals("ability", parsedBasic.rootType());
 
-        Ability basic = Ability.fromParsedScript(parsedBasic);
+        Ability basic = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedBasic);
         Assertions.assertNotNull(basic);
         Assertions.assertTrue(basic.isActive());
         Assertions.assertEquals("ability_1", basic.getKeybind());
@@ -134,7 +135,7 @@ public class AbilityHierarchyTest {
                 }
                 """;
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(weaponScript, "test_katana.hns");
-        CombatItem item = CombatItem.fromJson(parsed.rootObject());
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(parsed.rootObject());
         Assertions.assertTrue(item.hasComponent(AbilitiesComponent.class));
 
         Collection<ResourceLocation> attached = item.getAttachedAbilityIds();
@@ -169,7 +170,7 @@ public class AbilityHierarchyTest {
         Assertions.assertEquals(40.0, ((Number) parry.getStaticVariables().get("stagger_duration_ticks")).doubleValue());
         Assertions.assertEquals("hackersandslashers:hnsattack_one_handed_mace_slam", jumpAttack.getDeclaredParameters().get("attack"));
 
-        Path combatItemsDir = Paths.get("src/main/resources/data/hackersandslashers/combat_items");
+        Path combatItemsDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/combat_items");
         List<Path> combatItemFiles;
         try (Stream<Path> stream = Files.list(combatItemsDir)) {
             combatItemFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();

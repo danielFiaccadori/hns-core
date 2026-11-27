@@ -15,8 +15,8 @@ augment {
 
     tooltipItemAbilities = [
         {
-            abilityTitle = "&7Precise Strike"
-            abilityDescription = "&8Increases Critical Multiplier by &e+${additional_crit_multiplier * 100}%&8 while socketed."
+            title = "&7Precise Strike"
+            description = "&8Increases Critical Multiplier by &e+${additional_crit_multiplier * 100}%&8 while socketed."
         }
     ]
 

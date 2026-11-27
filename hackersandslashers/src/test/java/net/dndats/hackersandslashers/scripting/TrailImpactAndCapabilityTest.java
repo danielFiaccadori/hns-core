@@ -14,6 +14,7 @@ import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
@@ -133,7 +134,7 @@ public class TrailImpactAndCapabilityTest {
         Assertions.assertEquals("weapon_vfx", parsed.rootType());
         Assertions.assertTrue(parsed.eventBlocks().containsKey("onImpact"));
 
-        TrailDefinition trail = TrailDefinition.fromJson(parsed.rootObject());
+        TrailDefinition trail = HnsObjectSchema.of(TrailDefinition.class).fromJson(parsed.rootObject());
         trail.populateFromParsedScript(parsed);
         Assertions.assertTrue(trail.hasEventBlocks());
         Assertions.assertNotNull(trail.getEventBlocks().get("onImpact"));

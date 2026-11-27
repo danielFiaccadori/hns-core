@@ -1,6 +1,7 @@
 package net.dndats.hnscript.scripting.script_classes;
 
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.components.ScriptComponentRegistry;
@@ -132,7 +133,7 @@ public abstract class ScriptableObject {
         }
     }
 
-    protected void parseEventsFromJson(JsonObject json) {
+    public void parseEventsFromJson(JsonObject json) {
         if (json == null || !json.has("events") || !json.get("events").isJsonObject()) {
             return;
         }
@@ -197,11 +198,12 @@ public abstract class ScriptableObject {
         }
     }
 
-    protected void populateLooseComponents(JsonObject rootJson) {
+    public void populateLooseComponents(JsonObject rootJson) {
         ScriptComponentRegistry.populateLooseComponents(this, rootJson);
     }
 
     public ScriptEventCapability getEventCapability() {
-        return ScriptEventCapability.COMBAT_AND_VISUAL;
+        HnsObject meta = getClass().getAnnotation(HnsObject.class);
+        return meta != null ? meta.capability() : ScriptEventCapability.COMBAT_AND_VISUAL;
     }
 }

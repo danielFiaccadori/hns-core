@@ -11,6 +11,8 @@ import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.utils.TickScheduler;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
@@ -201,7 +203,7 @@ public class VisualSuiteTest {
         stepObj.addProperty("attack", "hackersandslashers:hnsattack_katana_ultimate");
         stepObj.addProperty("rootMotion", true);
 
-        WeaponComboStep step = WeaponComboStep.fromJson(stepObj);
+        WeaponComboStep step = HnsComponentSchema.of(WeaponComboStep.class).instantiateAndPopulate(stepObj, null);
         Assertions.assertNotNull(step);
         Assertions.assertEquals(Boolean.TRUE, step.isRootMotion);
 
@@ -210,7 +212,7 @@ public class VisualSuiteTest {
         moveObj.addProperty("animation", "hackersandslashers:hnsattack_katana_ultimate");
         moveObj.addProperty("rootMotion", true);
 
-        MoveDefinition move = MoveDefinition.fromJson(moveObj);
+        MoveDefinition move = HnsObjectSchema.of(MoveDefinition.class).fromJson(moveObj);
         Assertions.assertNotNull(move);
         Assertions.assertTrue(move.isRootMotion);
 
@@ -293,8 +295,8 @@ public class VisualSuiteTest {
 
         Assertions.assertEquals(13, trailFiles.size(), "All 13 base weapon_vfx in scripts/weapon_vfx (12 trails + charge_glint) must be present as .hns files");
 
-        Assertions.assertEquals("weapon_vfx", TrailDefinitionLoader.INSTANCE.getDirectory(),
-                "TrailDefinitionLoader primary directory must be 'weapon_vfx'");
+        Assertions.assertEquals("scripts/weapon_vfx", TrailDefinitionLoader.INSTANCE.getDirectory(),
+                "TrailDefinitionLoader primary directory must be 'scripts/weapon_vfx'");
         Assertions.assertEquals("weapon_vfx", TrailDefinitionLoader.INSTANCE.getExpectedRootType(),
                 "TrailDefinitionLoader expectedRootType must match 'weapon_vfx'");
 
@@ -305,17 +307,17 @@ public class VisualSuiteTest {
             Assertions.assertTrue(script.isType(TrailDefinitionLoader.INSTANCE.getExpectedRootType()),
                     "Script root type must match TrailDefinitionLoader.expectedRootType for " + trailFile);
 
-            TrailDefinition def = TrailDefinition.fromJson(script.rootObject());
+            TrailDefinition def = HnsObjectSchema.of(TrailDefinition.class).fromJson(script.rootObject());
             def.populateFromParsedScript(script);
             Assertions.assertNotNull(def, "TrailDefinition should deserialize cleanly for " + trailFile);
         }
 
-        Path gsUltimateTrail = Paths.get("src/main/resources/data/hackersandslashers/ultimates/greatsword/trail_greatsword_ultimate.hns");
+        Path gsUltimateTrail = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/greatsword/trail_greatsword_ultimate.hns");
         Assertions.assertTrue(Files.exists(gsUltimateTrail), "ultimates/greatsword/trail_greatsword_ultimate.hns must exist");
         ParsedHnsScript gsScript = HnsExtensionParser.parseScript(Files.readString(gsUltimateTrail), "trail_greatsword_ultimate.hns");
         Assertions.assertNotNull(gsScript);
         Assertions.assertTrue(gsScript.isType("weapon_vfx"));
-        TrailDefinition gsDef = TrailDefinition.fromJson(gsScript.rootObject());
+        TrailDefinition gsDef = HnsObjectSchema.of(TrailDefinition.class).fromJson(gsScript.rootObject());
         gsDef.populateFromParsedScript(gsScript);
         Assertions.assertTrue(gsDef.hasEventBlocks(), "trail_greatsword_ultimate must compile onImpact events");
         Assertions.assertTrue(gsDef.getEventBlocks().containsKey("onImpact"),
@@ -336,7 +338,7 @@ public class VisualSuiteTest {
         Assertions.assertNotNull(script);
         Assertions.assertTrue(script.isType("weapon_vfx"), "Script root type must be 'weapon_vfx'");
 
-        TrailDefinition def = TrailDefinition.fromJson(script.rootObject());
+        TrailDefinition def = HnsObjectSchema.of(TrailDefinition.class).fromJson(script.rootObject());
         def.setId(ResourceLocation.parse("hackersandslashers:charge_glint"));
         def.populateFromParsedScript(script);
         Assertions.assertNotNull(def);
@@ -407,7 +409,7 @@ public class VisualSuiteTest {
     @Test
     @DisplayName("Verify that actual katana_ultimate.hns on disk with afterTicks parses cleanly")
     public void testKatanaUltimateOnDiskParsesCleanly() throws Exception {
-        Path path = Paths.get("src/main/resources/data/hackersandslashers/ultimates/katana/katana_ultimate.hns");
+        Path path = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/katana/katana_ultimate.hns");
         Assertions.assertTrue(Files.exists(path), "katana_ultimate.hns must exist");
 
         String content = Files.readString(path);

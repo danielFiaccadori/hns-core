@@ -1,24 +1,37 @@
 package net.dndats.hackersandslashers.scripting.components;
 
-import net.dndats.hnscript.scripting.components.ScriptComponent;
-
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Component holding item scale overrides and 3D rendering offset values.
  */
+@HnsComponent(
+        value = "visual_transform",
+        targets = {CombatItem.class, FightStyle.class},
+        rootLevel = true,
+        scope = PropertyScope.ROOT_ONLY
+)
 public class VisualTransformComponent implements ScriptComponent {
 
-    private final List<Float> scaleOverride;
-    private final Float offsetX;
-    private final Float offsetY;
-    private final Float offsetZ;
+    @HnsProperty("scale_override")
+    private List<Float> scaleOverride;
+    @HnsProperty("offset_x")
+    private Float offsetX;
+    @HnsProperty("offset_y")
+    private Float offsetY;
+    @HnsProperty("offset_z")
+    private Float offsetZ;
+
+    public VisualTransformComponent() {
+    }
 
     public VisualTransformComponent(List<Float> scaleOverride, Float offsetX, Float offsetY, Float offsetZ) {
         this.scaleOverride = scaleOverride;
@@ -56,46 +69,6 @@ public class VisualTransformComponent implements ScriptComponent {
             item.offset_y = this.offsetY;
             item.offset_z = this.offsetZ;
         }
-    }
-
-    /**
-     * Parses a {@link VisualTransformComponent} from root-level transform fields.
-     *
-     * @param rootJson The root JSON object.
-     * @return The parsed component, or null if no transform fields exist.
-     */
-    public static VisualTransformComponent fromRootJson(JsonObject rootJson) {
-        if (rootJson == null) {
-            return null;
-        }
-
-        boolean hasTransform = rootJson.has("scale_override")
-                || rootJson.has("offset_x")
-                || rootJson.has("offset_y")
-                || rootJson.has("offset_z");
-
-        if (!hasTransform) {
-            return null;
-        }
-
-        List<Float> scaleOverride = null;
-        if (rootJson.has("scale_override")) {
-            JsonElement scaleElement = rootJson.get("scale_override");
-            if (scaleElement.isJsonArray()) {
-                scaleOverride = new ArrayList<>();
-                for (JsonElement e : scaleElement.getAsJsonArray()) {
-                    scaleOverride.add(e.getAsFloat());
-                }
-            } else if (scaleElement.isJsonPrimitive()) {
-                scaleOverride = List.of(scaleElement.getAsFloat());
-            }
-        }
-
-        Float offsetX = rootJson.has("offset_x") ? rootJson.get("offset_x").getAsFloat() : null;
-        Float offsetY = rootJson.has("offset_y") ? rootJson.get("offset_y").getAsFloat() : null;
-        Float offsetZ = rootJson.has("offset_z") ? rootJson.get("offset_z").getAsFloat() : null;
-
-        return new VisualTransformComponent(scaleOverride, offsetX, offsetY, offsetZ);
     }
 }
 

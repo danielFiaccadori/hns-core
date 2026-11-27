@@ -4,6 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.utils.helper.EasingHelper;
+import net.dndats.hnscript.api.annotations.HnsObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.util.Mth;
 
 import javax.annotation.Nullable;
@@ -20,7 +25,16 @@ import java.util.Map;
  * ({@code alpha}, {@code additive}, {@code glow}, {@code scale}), each defined by normalized
  * keyframes ({@code at} in {@code [0.0, 1.0]}) with per-segment easing curves.
  */
-public class AnimatableChannelProfile {
+@HnsObject(
+        value = "animatable_channel",
+        aliases = {"animatablechannel", "vfx_channel", "vfx_channels", "channel_profile"},
+        directory = "scripts/vfx_channels",
+        capability = ScriptEventCapability.NONE,
+        syncOrder = 10,
+        requireSetupBlock = false,
+        requireSetupId = false
+)
+public class AnimatableChannelProfile extends ScriptableObject {
 
     public static final String CHANNEL_ALPHA = "alpha";
     public static final String CHANNEL_ADDITIVE = "additive";
@@ -49,7 +63,7 @@ public class AnimatableChannelProfile {
             return obj;
         }
 
-        public static Keyframe fromJson(JsonObject obj) {
+        private static Keyframe parseKeyframe(JsonObject obj) {
             float at = obj.has("at") ? obj.get("at").getAsFloat() : 0.0f;
             float value = obj.has("value") ? obj.get("value").getAsFloat() : 1.0f;
             String easing = obj.has("easing") ? obj.get("easing").getAsString() : "linear";
@@ -61,12 +75,20 @@ public class AnimatableChannelProfile {
      * Pre-sorted scalar track backed by primitive arrays for allocation-free per-frame/per-vertex sampling.
      */
     public static final class ChannelTrack {
-        private final List<Keyframe> keyframes;
-        private final float[] times;
-        private final float[] values;
-        private final String[] easings;
+        private List<Keyframe> keyframes;
+        private float[] times;
+        private float[] values;
+        private String[] easings;
+
+        public ChannelTrack() {
+            initFromKeyframes(Collections.emptyList());
+        }
 
         public ChannelTrack(List<Keyframe> rawKeyframes) {
+            initFromKeyframes(rawKeyframes);
+        }
+
+        private void initFromKeyframes(@Nullable List<Keyframe> rawKeyframes) {
             if (rawKeyframes == null || rawKeyframes.isEmpty()) {
                 this.keyframes = Collections.emptyList();
                 this.times = new float[0];
@@ -150,7 +172,7 @@ public class AnimatableChannelProfile {
             return obj;
         }
 
-        public static ChannelTrack fromJson(JsonElement el) {
+        public static ChannelTrack parseElement(JsonElement el) {
             List<Keyframe> list = new ArrayList<>();
             if (el == null || el.isJsonNull()) {
                 return new ChannelTrack(list);
@@ -162,7 +184,7 @@ public class AnimatableChannelProfile {
             if (el.isJsonArray()) {
                 for (JsonElement item : el.getAsJsonArray()) {
                     if (item.isJsonObject()) {
-                        list.add(Keyframe.fromJson(item.getAsJsonObject()));
+                        list.add(Keyframe.parseKeyframe(item.getAsJsonObject()));
                     }
                 }
                 return new ChannelTrack(list);
@@ -172,7 +194,7 @@ public class AnimatableChannelProfile {
                 if (obj.has("keyframes") && obj.get("keyframes").isJsonArray()) {
                     for (JsonElement item : obj.getAsJsonArray("keyframes")) {
                         if (item.isJsonObject()) {
-                            list.add(Keyframe.fromJson(item.getAsJsonObject()));
+                            list.add(Keyframe.parseKeyframe(item.getAsJsonObject()));
                         }
                     }
                 } else if (obj.has("from") || obj.has("to")) {
@@ -189,23 +211,30 @@ public class AnimatableChannelProfile {
         }
     }
 
+    private Map<String, ChannelTrack> tracks;
     @Nullable
-    private final String id;
-    private final Map<String, ChannelTrack> tracks;
+    private ChannelTrack alphaTrack;
     @Nullable
-    private final ChannelTrack alphaTrack;
+    private ChannelTrack additiveTrack;
     @Nullable
-    private final ChannelTrack additiveTrack;
+    private ChannelTrack glowTrack;
     @Nullable
-    private final ChannelTrack glowTrack;
-    @Nullable
-    private final ChannelTrack scaleTrack;
+    private ChannelTrack scaleTrack;
+
+    public AnimatableChannelProfile() {
+        super();
+        applyTracks(Collections.emptyMap());
+    }
 
     public AnimatableChannelProfile(@Nullable String id, Map<String, ChannelTrack> tracks) {
-        this.id = id;
+        super(id != null && !id.isBlank() ? ScriptIdHelper.resolveScriptId(id) : null);
+        applyTracks(tracks);
+    }
+
+    private void applyTracks(@Nullable Map<String, ChannelTrack> rawTracks) {
         Map<String, ChannelTrack> safeTracks = new LinkedHashMap<>();
-        if (tracks != null) {
-            for (Map.Entry<String, ChannelTrack> entry : tracks.entrySet()) {
+        if (rawTracks != null) {
+            for (Map.Entry<String, ChannelTrack> entry : rawTracks.entrySet()) {
                 if (entry.getKey() != null && entry.getValue() != null) {
                     safeTracks.put(entry.getKey().toLowerCase(Locale.ROOT), entry.getValue());
                 }
@@ -216,11 +245,6 @@ public class AnimatableChannelProfile {
         this.additiveTrack = this.tracks.get(CHANNEL_ADDITIVE);
         this.glowTrack = this.tracks.get(CHANNEL_GLOW);
         this.scaleTrack = this.tracks.get(CHANNEL_SCALE);
-    }
-
-    @Nullable
-    public String getId() {
-        return this.id;
     }
 
     public Map<String, ChannelTrack> getTracks() {
@@ -308,30 +332,17 @@ public class AnimatableChannelProfile {
     public JsonObject toJson() {
         JsonObject root = new JsonObject();
         if (this.id != null) {
-            root.addProperty("id", this.id);
+            root.addProperty("id", this.id.toString());
         }
         root.add("channels", toChannelsJson());
         return root;
     }
 
-    /**
-     * Parses an {@link AnimatableChannelProfile} from either a full script root object
-     * ({@code { id, setup, channels { ... } }}) or a raw {@code channels { alpha { ... } ... }} block.
-     */
-    public static AnimatableChannelProfile fromJson(@Nullable JsonObject obj) {
+    @HnsPostLoad
+    private void bindChannels(@Nullable JsonObject obj) {
         if (obj == null) {
-            return EMPTY;
+            return;
         }
-        String id = obj.has("id") && obj.get("id").isJsonPrimitive()
-                ? obj.get("id").getAsString()
-                : null;
-        if (id == null && obj.has("setup") && obj.get("setup").isJsonObject()) {
-            JsonObject setup = obj.getAsJsonObject("setup");
-            if (setup.has("id") && setup.get("id").isJsonPrimitive()) {
-                id = setup.get("id").getAsString();
-            }
-        }
-
         JsonObject channelsBlock = obj.has("channels") && obj.get("channels").isJsonObject()
                 ? obj.getAsJsonObject("channels")
                 : obj;
@@ -342,12 +353,12 @@ public class AnimatableChannelProfile {
             if ("id".equalsIgnoreCase(key) || "setup".equalsIgnoreCase(key)) {
                 continue;
             }
-            ChannelTrack track = ChannelTrack.fromJson(entry.getValue());
+            ChannelTrack track = ChannelTrack.parseElement(entry.getValue());
             if (!track.getKeyframes().isEmpty()) {
                 parsedTracks.put(key.toLowerCase(Locale.ROOT), track);
             }
         }
-        return new AnimatableChannelProfile(id, parsedTracks);
+        applyTracks(parsedTracks);
     }
 
     /**
@@ -362,7 +373,10 @@ public class AnimatableChannelProfile {
         }
         Map<String, ChannelTrack> merged = new LinkedHashMap<>(this.tracks);
         merged.putAll(override.tracks);
-        return new AnimatableChannelProfile(override.id != null ? override.id : this.id, merged);
+        String resolvedId = override.id != null
+                ? override.id.toString()
+                : (this.id != null ? this.id.toString() : null);
+        return new AnimatableChannelProfile(resolvedId, merged);
     }
 }
 

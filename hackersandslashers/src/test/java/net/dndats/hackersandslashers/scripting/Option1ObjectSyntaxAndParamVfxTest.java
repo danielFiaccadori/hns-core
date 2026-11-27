@@ -7,6 +7,8 @@ import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
@@ -92,7 +94,7 @@ public class Option1ObjectSyntaxAndParamVfxTest {
                 """;
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(itemScript, "option1_item.hns");
         Assertions.assertNotNull(parsed);
-        CombatItem item = CombatItem.fromJson(parsed.rootObject());
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(parsed.rootObject());
         Assertions.assertEquals("hackersandslashers:greatsword", item.fightstyle);
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:greatsword_ultimate"), item.ultimateId);
         Assertions.assertNotNull(item.handling);
@@ -175,11 +177,11 @@ public class Option1ObjectSyntaxAndParamVfxTest {
     @Test
     @DisplayName("Greatsword Ultimate passes height-based scale params and trail_greatsword_ultimate scales dynamically with dropHeight")
     public void testGreatswordUltimateHeightScalingAndParamOverrides() throws Exception {
-        Path ultPath = Paths.get("src/main/resources/data/hackersandslashers/ultimates/greatsword/greatsword_ultimate.hns");
-        Path trailPath = Paths.get("src/main/resources/data/hackersandslashers/ultimates/greatsword/trail_greatsword_ultimate.hns");
+        Path ultPath = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate.hns");
+        Path trailPath = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/greatsword/trail_greatsword_ultimate.hns");
 
         ParsedHnsScript ultParsed = HnsExtensionParser.parseScript(Files.readString(ultPath), "greatsword_ultimate.hns");
-        Ability ultAbility = Ability.fromJson(ultParsed.rootObject());
+        Ability ultAbility = HnsObjectSchema.of(Ability.class).fromJson(ultParsed.rootObject());
         Assertions.assertNotNull(ultAbility);
         ultAbility.populateFromParsedScript(ultParsed);
 
@@ -206,14 +208,14 @@ public class Option1ObjectSyntaxAndParamVfxTest {
             }
         });
 
-        WeaponTrailOverride stepOverride = WeaponTrailOverride.fromJson(attackParams.get("weaponVfx"));
+        WeaponTrailOverride stepOverride = HnsComponentSchema.of(WeaponTrailOverride.class).instantiateFromElement(attackParams.get("weaponVfx"), null, null);
         Assertions.assertNotNull(stepOverride);
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:trail_greatsword_ultimate"), stepOverride.base_vfx);
         Assertions.assertEquals(4.0, ((Number) stepOverride.paramOverrides.get("scale")).doubleValue(), 0.001);
         Assertions.assertEquals(0.35, ((Number) stepOverride.paramOverrides.get("heightScaleFactor")).doubleValue(), 0.001);
 
         ParsedHnsScript trailParsed = HnsExtensionParser.parseScript(Files.readString(trailPath), "trail_greatsword_ultimate.hns");
-        TrailDefinition trailDef = TrailDefinition.fromJson(trailParsed.rootObject());
+        TrailDefinition trailDef = HnsObjectSchema.of(TrailDefinition.class).fromJson(trailParsed.rootObject());
         trailDef.setId(ResourceLocation.parse("hackersandslashers:trail_greatsword_ultimate"));
         trailDef.populateFromParsedScript(trailParsed);
 

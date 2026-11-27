@@ -1,10 +1,12 @@
 package net.dndats.hackersandslashers.scripting.components;
 
-import net.dndats.hnscript.scripting.components.ScriptComponent;
-
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 import java.util.ArrayList;
@@ -14,6 +16,7 @@ import java.util.Map;
 /**
  * Component storing attribute modifiers attachable to items, augments, or other scriptable objects.
  */
+@HnsComponent(value = "attributes", scope = PropertyScope.ROOT_ONLY)
 public class AttributesComponent implements ScriptComponent {
 
     private final List<ItemScriptableObject.ScriptAttributeModifier> modifiers;
@@ -51,24 +54,21 @@ public class AttributesComponent implements ScriptComponent {
     }
 
     /**
-     * Parses an {@link AttributesComponent} from an object map or array of modifier entries.
-     *
-     * @param element The JSON element representing attributes.
-     * @return The parsed component instance.
+     * Populates modifier entries from an object map or array of modifier declarations.
      */
-    public static AttributesComponent fromJson(JsonElement element) {
-        List<ItemScriptableObject.ScriptAttributeModifier> mods = new ArrayList<>();
+    @HnsPostLoad
+    public void parseFromElement(JsonElement element) {
+        this.modifiers.clear();
         if (element == null || element.isJsonNull()) {
-            return new AttributesComponent(mods);
+            return;
         }
-
         if (element.isJsonArray()) {
             for (JsonElement elem : element.getAsJsonArray()) {
                 if (elem.isJsonObject()) {
                     ItemScriptableObject.ScriptAttributeModifier mod =
-                            ItemScriptableObject.ScriptAttributeModifier.fromJson(elem.getAsJsonObject());
+                            ItemScriptableObject.ScriptAttributeModifier.parseFromObject(elem.getAsJsonObject());
                     if (mod != null) {
-                        mods.add(mod);
+                        this.modifiers.add(mod);
                     }
                 }
             }
@@ -76,13 +76,11 @@ public class AttributesComponent implements ScriptComponent {
             JsonObject attrObj = element.getAsJsonObject();
             for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
                 ItemScriptableObject.ScriptAttributeModifier mod =
-                        ItemScriptableObject.ScriptAttributeModifier.fromJson(entry.getKey(), entry.getValue());
+                        ItemScriptableObject.ScriptAttributeModifier.parseFromEntry(entry.getKey(), entry.getValue());
                 if (mod != null) {
-                    mods.add(mod);
+                    this.modifiers.add(mod);
                 }
             }
         }
-
-        return new AttributesComponent(mods);
     }
 }

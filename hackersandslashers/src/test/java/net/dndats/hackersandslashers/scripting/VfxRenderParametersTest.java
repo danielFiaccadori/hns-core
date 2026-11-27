@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
@@ -96,13 +97,13 @@ public class VfxRenderParametersTest {
                 }
                 """;
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(channelScript, "custom_emissive.hns");
-        AnimatableChannelProfile custom = AnimatableChannelProfile.fromJson(parsed.rootObject());
+        AnimatableChannelProfile custom = HnsObjectSchema.of(AnimatableChannelProfile.class).fromJson(parsed.rootObject());
         Assertions.assertEquals(0.5f, custom.sampleAlpha(0.5f), 0.0001f);
         Assertions.assertEquals(0.0f, custom.sampleAdditive(0.5f), 0.0001f);
         Assertions.assertEquals(1.0f, custom.sampleScale(0.5f), 0.0001f);
         Assertions.assertTrue(custom.hasAnyEmissive());
 
-        AnimatableChannelProfile roundTripped = AnimatableChannelProfile.fromJson(custom.toJson());
+        AnimatableChannelProfile roundTripped = HnsObjectSchema.of(AnimatableChannelProfile.class).fromJson(custom.toJson());
         Assertions.assertEquals(0.5f, roundTripped.sampleAlpha(0.5f), 0.0001f);
         Assertions.assertEquals(1.0f, roundTripped.sampleScale(0.5f), 0.0001f);
     }
@@ -245,15 +246,15 @@ public class VfxRenderParametersTest {
     @Test
     @DisplayName("Verify trail_slash bright_fade_out + motionBlur, trail variants, momentum, and all .hns VFX files")
     public void testAllMigratedHnsScriptsAndPresets() throws Exception {
-        // Parse all preset scripts in data/hackersandslashers/vfx_channels
-        Path channelDir = Path.of("src/main/resources/data/hackersandslashers/vfx_channels");
+        // Parse all preset scripts in data/hackersandslashers/scripts/vfx_channels
+        Path channelDir = Path.of("src/main/resources/data/hackersandslashers/scripts/vfx_channels");
         try (Stream<Path> paths = Files.list(channelDir)) {
             List<Path> channelFiles = paths.filter(p -> p.toString().endsWith(".hns")).toList();
             Assertions.assertFalse(channelFiles.isEmpty());
             for (Path file : channelFiles) {
                 String raw = Files.readString(file, StandardCharsets.UTF_8);
                 ParsedHnsScript parsed = HnsExtensionParser.parseScript(raw, file.getFileName().toString());
-                AnimatableChannelProfile profile = AnimatableChannelProfile.fromJson(parsed.rootObject());
+                AnimatableChannelProfile profile = HnsObjectSchema.of(AnimatableChannelProfile.class).fromJson(parsed.rootObject());
                 Assertions.assertNotNull(profile);
             }
         }
@@ -263,7 +264,7 @@ public class VfxRenderParametersTest {
                 Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/trail_slash.hns"),
                 StandardCharsets.UTF_8
         );
-        TrailDefinition slash = TrailDefinition.fromJson(HnsExtensionParser.parseScript(slashRaw, "trail_slash.hns").rootObject());
+        TrailDefinition slash = HnsObjectSchema.of(TrailDefinition.class).fromJson(HnsExtensionParser.parseScript(slashRaw, "trail_slash.hns").rootObject());
         TrailLayer baseDistortion = slash.getLayers().get(0);
         Assertions.assertEquals("base_distortion", baseDistortion.getId());
         Assertions.assertEquals(VfxTransparencyModifier.HAZE, baseDistortion.getTransparencyModifier());
@@ -278,7 +279,7 @@ public class VfxRenderParametersTest {
                 Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/trail_slash_pole.hns"),
                 StandardCharsets.UTF_8
         );
-        TrailDefinition pole = TrailDefinition.fromJson(HnsExtensionParser.parseScript(poleRaw, "trail_slash_pole.hns").rootObject());
+        TrailDefinition pole = HnsObjectSchema.of(TrailDefinition.class).fromJson(HnsExtensionParser.parseScript(poleRaw, "trail_slash_pole.hns").rootObject());
         TrailLayer impact = pole.getImpactParticle();
         Assertions.assertNotNull(impact);
         Assertions.assertEquals(2, impact.getVariants().size());
@@ -290,7 +291,7 @@ public class VfxRenderParametersTest {
                 Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/trail_thrust.hns"),
                 StandardCharsets.UTF_8
         );
-        TrailDefinition thrust = TrailDefinition.fromJson(HnsExtensionParser.parseScript(thrustRaw, "trail_thrust.hns").rootObject());
+        TrailDefinition thrust = HnsObjectSchema.of(TrailDefinition.class).fromJson(HnsExtensionParser.parseScript(thrustRaw, "trail_thrust.hns").rootObject());
         Assertions.assertTrue(thrust.getLayers().get(0).hasForwardMomentum());
 
         JsonObject sparkJson = new JsonObject();
@@ -298,7 +299,7 @@ public class VfxRenderParametersTest {
         JsonObject sparkRp = new JsonObject();
         sparkRp.addProperty("channels", "hackersandslashers:bright_fade_out");
         sparkJson.add("renderParameters", sparkRp);
-        TrailSparkConfig sparkCfg = TrailSparkConfig.fromJson(sparkJson, baseBright);
+        TrailSparkConfig sparkCfg = TrailSparkConfig.parseWithParent(sparkJson, baseBright);
         Assertions.assertEquals("hackersandslashers:bright_fade_out", sparkCfg.renderParameters.getChannelsId());
 
         // Parse every migrated weapon_vfx script cleanly and verify textureSmoothing = true is enabled on layers
@@ -306,7 +307,7 @@ public class VfxRenderParametersTest {
         try (Stream<Path> paths = Files.list(trailsDir)) {
             for (Path file : paths.filter(p -> p.toString().endsWith(".hns")).toList()) {
                 String raw = Files.readString(file, StandardCharsets.UTF_8);
-                TrailDefinition def = TrailDefinition.fromJson(HnsExtensionParser.parseScript(raw, file.getFileName().toString()).rootObject());
+                TrailDefinition def = HnsObjectSchema.of(TrailDefinition.class).fromJson(HnsExtensionParser.parseScript(raw, file.getFileName().toString()).rootObject());
                 Assertions.assertNotNull(def);
                 for (TrailLayer layer : def.getLayers()) {
                     Assertions.assertTrue(
@@ -332,7 +333,7 @@ public class VfxRenderParametersTest {
 
         // Verify katana_ultimate.hns attachPlayerVfx exposes renderParameters with channels
         String katanaRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/ultimates/katana/katana_ultimate.hns"),
+                Path.of("src/main/resources/data/hackersandslashers/scripts/ultimates/katana/katana_ultimate.hns"),
                 StandardCharsets.UTF_8
         );
         ParsedHnsScript katanaParsed = HnsExtensionParser.parseScript(katanaRaw, "katana_ultimate.hns");

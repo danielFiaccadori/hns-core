@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.VisualEffectDefinition;
@@ -89,7 +90,7 @@ public class PhaseAVisualUnificationTest {
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(combinedHns, "flame_vfx.hns");
         Assertions.assertTrue(parsed.isType("weapon_vfx"));
 
-        TrailDefinition def = TrailDefinition.fromJson(parsed.rootObject());
+        TrailDefinition def = HnsObjectSchema.of(TrailDefinition.class).fromJson(parsed.rootObject());
         ResourceLocation id = ResourceLocation.parse("testpack:flame_vfx");
         def.setId(id);
         def.populateFromParsedScript(parsed);
@@ -142,7 +143,7 @@ public class PhaseAVisualUnificationTest {
         Assertions.assertEquals(ScriptEventCapability.VISUAL_ONLY, ScriptEventCapability.forRootType(parsed.rootType()));
 
         ResourceLocation id = ResourceLocation.parse("testpack:aura_vfx");
-        PlayerVfxDefinition def = PlayerVfxDefinition.fromJson(id, parsed.rootObject());
+        PlayerVfxDefinition def = HnsObjectSchema.of(PlayerVfxDefinition.class).fromJson(parsed.rootObject(), id);
         def.setId(id);
         def.populateFromParsedScript(parsed);
         PlayerVfxLoader.INSTANCE.playerVfx.put(id, def);
@@ -187,7 +188,7 @@ public class PhaseAVisualUnificationTest {
         Assertions.assertTrue(parsed.isType("world_vfx"));
 
         ResourceLocation id = ResourceLocation.parse("testpack:ground_crater");
-        WorldVfxDefinition def = WorldVfxDefinition.fromJson(id, parsed.rootObject());
+        WorldVfxDefinition def = HnsObjectSchema.of(WorldVfxDefinition.class).fromJson(parsed.rootObject(), id);
         def.setId(id);
         def.populateFromParsedScript(parsed);
         WorldVfxLoader.INSTANCE.worldVfx.put(id, def);

@@ -29,7 +29,7 @@ import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.ScriptAttributeModifier;
-import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.TooltipAbility;
+import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
@@ -328,7 +328,7 @@ public class ClientHandler {
                 }
             }
 
-            List<TooltipAbility> resolvedTooltipAbilities = AbilityHelper.resolveItemTooltipAbilities(override);
+            List<TooltipEntry> resolvedTooltipAbilities = AbilityHelper.resolveItemTooltipAbilities(override);
             if (override != null && (override.tooltipData != null || !resolvedTooltipAbilities.isEmpty())) {
                 boolean addedSpacing = false;
 
@@ -350,17 +350,17 @@ public class ClientHandler {
                     event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(Component.empty())));
                     insertionIndex++;
 
-                    for (TooltipAbility ability : resolvedTooltipAbilities) {
-                        if (ability.icon != null && !ability.icon.isBlank()) {
+                    for (TooltipEntry entry : resolvedTooltipAbilities) {
+                        if (entry.icon != null && !entry.icon.isBlank()) {
                             event.getTooltipElements().add(insertionIndex, Either.right(new AbilityTooltipComponent(
-                                    ability.icon,
-                                    ability.abilityTitle,
-                                    ability.abilityDescription
+                                    entry.icon,
+                                    entry.title,
+                                    entry.description
                             )));
                             insertionIndex++;
                         } else {
-                            if (ability.abilityTitle != null) {
-                                for (String line : ability.abilityTitle.split("\n")) {
+                            if (entry.title != null) {
+                                for (String line : entry.title.split("\n")) {
                                     event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(
                                             Component.literal(line.replace('&', '§'))
                                                     .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_BOLD_FONT))
@@ -368,8 +368,8 @@ public class ClientHandler {
                                     insertionIndex++;
                                 }
                             }
-                            if (ability.abilityDescription != null) {
-                                for (String line : ability.abilityDescription.split("\n")) {
+                            if (entry.description != null) {
+                                for (String line : entry.description.split("\n")) {
                                     event.getTooltipElements().add(insertionIndex, Either.right(new CustomTextTooltipComponent(
                                             Component.literal(line.replace('&', '§'))
                                                     .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_NORMAL_FONT))
@@ -416,9 +416,9 @@ public class ClientHandler {
                 tooltipElements.add(insertionIndex, Either.right(new CustomTextTooltipComponent(Component.empty())));
                 insertionIndex++;
 
-                for (TooltipAbility ability : def.tooltipAbilities()) {
-                    if (ability.abilityTitle != null) {
-                        for (String line : ability.abilityTitle.split("\n")) {
+                for (TooltipEntry entry : def.tooltipAbilities()) {
+                    if (entry.title != null) {
+                        for (String line : entry.title.split("\n")) {
                             tooltipElements.add(insertionIndex, Either.right(new CustomTextTooltipComponent(
                                     Component.literal(line.replace('&', '§'))
                                             .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_BOLD_FONT))
@@ -426,8 +426,8 @@ public class ClientHandler {
                             insertionIndex++;
                         }
                     }
-                    if (ability.abilityDescription != null) {
-                        for (String line : ability.abilityDescription.split("\n")) {
+                    if (entry.description != null) {
+                        for (String line : entry.description.split("\n")) {
                             tooltipElements.add(insertionIndex, Either.right(new CustomTextTooltipComponent(
                                     Component.literal(line.replace('&', '§'))
                                             .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_NORMAL_FONT))

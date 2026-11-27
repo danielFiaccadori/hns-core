@@ -1,24 +1,23 @@
 # =====================================
-# Hackers & Slashers - Backstab (Dagger / Knife Passive Ability)
+# Hackers & Slashers - Clean Cuts (Katana Passive Ability)
 # =====================================
 
 ability {
     setup {
-        id = "hackersandslashers:backstab"
+        id = "hackersandslashers:clean_cuts"
         type = "PASSIVE"
 
         description {
-            abilityTitle = "&6Backstab"
-            abilityDescription = "&7Attacks from behind deals a critical hit\n"
+            title = "&6Clean Cuts"
+            description = "&7All power attacks deal a critical hit\n"
         }
 
-        param var crit_multiplier = 2.0
-        param var angle = 130.0
+        param var crit_multiplier = 1.25
     }
 
     events {
         onAttackHit {
-            if entity.isBehind(event.target, event.player, angle) {
+            if event.isPowerAttack {
                 modifyComboStep {
                     damage_multiplier = crit_multiplier
                     isCrit = true

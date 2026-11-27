@@ -35,7 +35,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, Ability> abilities = new ConcurrentHashMap<>();
 
     public AbilityLoader() {
-        super("abilities", "ability", "ultimates", "ultimate", "scripts/abilities", "scripts/ultimates", "scripting/ultimates");
+        super("scripts/abilities", "ability", "scripts/ultimates");
         loadBuiltinFallbackAbilities(this.abilities);
     }
 
@@ -54,9 +54,9 @@ public class AbilityLoader extends HnsScriptReloadListener {
     }
 
     private void preloadBuiltinEntry(String subPath, String idName, Map<ResourceLocation, Ability> target) {
-        InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/abilities/" + subPath + ".hns");
+        InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/scripts/abilities/" + subPath + ".hns");
         if (rawStream == null) {
-            rawStream = getClass().getResourceAsStream("/data/hackersandslashers/abilities/" + subPath + ".json");
+            rawStream = getClass().getResourceAsStream("/data/hackersandslashers/scripts/abilities/" + subPath + ".json");
         }
         if (rawStream == null) {
             return;
@@ -193,13 +193,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
      * @return Populated {@link Ability}.
      */
     public static Ability createAbility(JsonObject jsonObj, @Nullable ParsedHnsScript parsed, @Nullable ResourceLocation fallbackId) {
-        Ability ability = Ability.fromJson(jsonObj);
-        if (ability.getId() == null && fallbackId != null) {
-            ability.setId(fallbackId);
-        }
-        if (parsed != null) {
-            ability.populateFromParsedScript(parsed);
-        }
-        return ability;
+        return net.dndats.hnscript.scripting.reflection.HnsObjectSchema.of(Ability.class)
+                .fromJson(jsonObj, parsed, fallbackId);
     }
 }

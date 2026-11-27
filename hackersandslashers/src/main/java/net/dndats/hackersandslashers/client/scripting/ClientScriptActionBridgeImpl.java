@@ -15,6 +15,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.EnvelopmentManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hackersandslashers.utils.helper.ClientTickScheduler;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -83,7 +84,7 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
     @Override
     public boolean triggerCustomAttackStep(Player player, JsonObject stepObj) {
         try {
-            WeaponComboStep step = WeaponComboStep.fromJson(stepObj);
+            WeaponComboStep step = HnsComponentSchema.of(WeaponComboStep.class).instantiateAndPopulate(stepObj, null);
             return ComboManager.executeCustomAttackStep(player, step);
         } catch (Exception e) {
             HackersAndSlashers.LOGGER.error("Failed to parse custom attack step in triggerAutoAttack: {}", e.getMessage());

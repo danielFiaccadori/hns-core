@@ -1873,12 +1873,8 @@ public class TrailSystem {
     private static boolean hasActiveDistortionEffects() {
         for (List<TrailInstance> list : entityTrails.values()) {
             for (TrailInstance instance : list) {
-                if (instance.layers != null) {
-                    for (LayerState layer : instance.layers) {
-                        if (layer.hasTransparencyModifier()) {
-                            return true;
-                        }
-                    }
+                if (hasDistortionLayer(instance.layers) || hasDistortionLayer(instance.thicknessLayers)) {
+                    return true;
                 }
             }
         }
@@ -1893,15 +1889,23 @@ public class TrailSystem {
             }
         }
         for (ThrustTrailInstance t : thrustTrails) {
-            if (t.layers != null) {
-                for (LayerState layer : t.layers) {
-                    if (layer.hasTransparencyModifier()) {
-                        return true;
-                    }
-                }
+            if (hasDistortionLayer(t.layers)) {
+                return true;
             }
         }
         return ShockwaveDistortionHelper.hasActiveDistortion();
+    }
+
+    private static boolean hasDistortionLayer(List<LayerState> layers) {
+        if (layers == null) {
+            return false;
+        }
+        for (LayerState layer : layers) {
+            if (layer.hasTransparencyModifier()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @SubscribeEvent
@@ -1977,9 +1981,7 @@ public class TrailSystem {
             Matrix4f savedProjection = null;
 
             if (isLocalPlayerFp) {
-                for (RenderType rt : usedRenderTypes) {
-                    bufferSource.endBatch(rt);
-                }
+                ClientVfxRenderHelper.flushOrderedVfxBatches(bufferSource, usedRenderTypes);
                 usedRenderTypes.clear();
 
                 savedProjection = FirstPersonFovHelper.pushProjection(
@@ -2089,6 +2091,7 @@ public class TrailSystem {
                 boolean followYaw = instance.isMotionTrail || (instance.hitType != HitType.SLASH);
                 int subdivisions = 8;
                 int firstDistortionLayer = TrailRenderingHelper.findFirstDistortionLayerIndex(instance.layers);
+                int firstThickDistortionLayer = TrailRenderingHelper.findFirstDistortionLayerIndex(instance.thicknessLayers);
 
                 float bladeDist = rawPoints.get(0).arcDistance();
                 float refLength = Math.max(instance.expectedArcLength, instance.totalAccumulatedDistance);
@@ -2102,9 +2105,7 @@ public class TrailSystem {
 
                 boolean pushedViewSpace = false;
                 if (isLocalPlayerFp && instance.isViewSpace) {
-                    for (RenderType rt : usedRenderTypes) {
-                        bufferSource.endBatch(rt);
-                    }
+                    ClientVfxRenderHelper.flushOrderedVfxBatches(bufferSource, usedRenderTypes);
                     usedRenderTypes.clear();
                     double handFov = ((GameRendererAccessor) mc.gameRenderer).hackersandslashers$invokeGetFov(mc.gameRenderer.getMainCamera(), pt, false);
                     float zScale = shadersActive ? 0.125f : 1.0f;
@@ -2158,11 +2159,13 @@ public class TrailSystem {
 
                         for (int layerIdx = 0; layerIdx < instance.layers.size(); layerIdx++) {
                             LayerState layer = instance.layers.get(layerIdx);
-                            // With shaders, active distortion modifiers, emissive layers, and any layer after distortion are drawn at AFTER_LEVEL
-                            boolean recordDirect = shadersActive
-                                    && (layer.hasTransparencyModifier()
-                                    || layer.hasAnyEmissive()
-                                    || layerIdx > firstDistortionLayer);
+                            // Route distortion, post-distortion layers, and (under shaders) emissive layers through the unified multi-pass helper
+                            boolean recordDirect = DistortionDirectMeshHelper.shouldRecordDirect(
+                                    shadersActive,
+                                    layer.hasTransparencyModifier(),
+                                    layer.hasAnyEmissive(),
+                                    layerIdx > firstDistortionLayer
+                            );
                             float rot = layer.color().getGradientRotation();
                             List<Integer> colors = layer.color().getColors();
                             boolean isAutoColor = layer.color().getColorModifier() == null && (colors == null || colors.isEmpty() || (colors.size() == 1 && colors.get(0) == -1));
@@ -2251,7 +2254,7 @@ public class TrailSystem {
                                     overlay2 = ClientVfxRenderHelper.encodeChannelOverlay(add2, glow2);
                                 } else {
                                     usedRenderTypes.add(renderType);
-                                    consumer = bufferSource.getBuffer(renderType);
+                                    consumer = ClientVfxRenderHelper.getBufferedVfxConsumer(bufferSource, renderType);
                                     overlay1 = ClientVfxRenderHelper.resolvePackedOverlay(renderType, add1, glow1);
                                     overlay2 = ClientVfxRenderHelper.resolvePackedOverlay(renderType, add2, glow2);
                                 }
@@ -2301,7 +2304,7 @@ public class TrailSystem {
                                             edgeOverlay2 = overlay2;
                                         } else {
                                             usedRenderTypes.add(edgeRenderType);
-                                            edgeConsumer = bufferSource.getBuffer(edgeRenderType);
+                                            edgeConsumer = ClientVfxRenderHelper.getBufferedVfxConsumer(bufferSource, edgeRenderType);
                                             edgeOverlay1 = ClientVfxRenderHelper.resolvePackedOverlay(edgeRenderType, add1, glow1);
                                             edgeOverlay2 = ClientVfxRenderHelper.resolvePackedOverlay(edgeRenderType, add2, glow2);
                                         }
@@ -2355,7 +2358,8 @@ public class TrailSystem {
 
                         float thickness = instance.thickness != null ? instance.thickness : 0.0f;
                         if (thickness > 0.01f && instance.thicknessLayers != null && !instance.thicknessLayers.isEmpty()) {
-                            for (LayerState layer : instance.thicknessLayers) {
+                            for (int thickLayerIdx = 0; thickLayerIdx < instance.thicknessLayers.size(); thickLayerIdx++) {
+                                LayerState layer = instance.thicknessLayers.get(thickLayerIdx);
                                 float rot = layer.color().getGradientRotation();
                                 List<Integer> colors = layer.color().getColors();
                                 boolean isAutoColor = layer.color().getColorModifier() == null && (colors == null || colors.isEmpty() || (colors.size() == 1 && colors.get(0) == -1));
@@ -2416,7 +2420,12 @@ public class TrailSystem {
                                 float glow2 = layer.renderParameters().sampleGlow(ageRatio2);
                                 float maxAdd = Math.max(add1, add2);
                                 float maxGlow = Math.max(glow1, glow2);
-                                boolean recordThickDirect = shadersActive && (layer.hasTransparencyModifier() || layer.hasAnyEmissive());
+                                boolean recordThickDirect = DistortionDirectMeshHelper.shouldRecordDirect(
+                                        shadersActive,
+                                        layer.hasTransparencyModifier(),
+                                        layer.hasAnyEmissive(),
+                                        thickLayerIdx > firstThickDistortionLayer || firstDistortionLayer != Integer.MAX_VALUE
+                                );
 
                                 List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(layer.texture(), layer.renderParameters(), maxAdd, maxGlow);
                                 for (RenderType renderType : renderTypes) {
@@ -2429,7 +2438,7 @@ public class TrailSystem {
                                         overlay2 = ClientVfxRenderHelper.encodeChannelOverlay(add2, glow2);
                                     } else {
                                         usedRenderTypes.add(renderType);
-                                        consumer = bufferSource.getBuffer(renderType);
+                                        consumer = ClientVfxRenderHelper.getBufferedVfxConsumer(bufferSource, renderType);
                                         overlay1 = ClientVfxRenderHelper.resolvePackedOverlay(renderType, add1, glow1);
                                         overlay2 = ClientVfxRenderHelper.resolvePackedOverlay(renderType, add2, glow2);
                                     }
@@ -2462,9 +2471,7 @@ public class TrailSystem {
                     }
                 }
                 if (pushedViewSpace) {
-                    for (RenderType rt : usedRenderTypes) {
-                        bufferSource.endBatch(rt);
-                    }
+                    ClientVfxRenderHelper.flushOrderedVfxBatches(bufferSource, usedRenderTypes);
                     usedRenderTypes.clear();
                     RenderSystem.getModelViewStack().popMatrix();
                     RenderSystem.applyModelViewMatrix();
@@ -2473,9 +2480,7 @@ public class TrailSystem {
             }
 
             if (isLocalPlayerFp) {
-                for (RenderType rt : usedRenderTypes) {
-                    bufferSource.endBatch(rt);
-                }
+                ClientVfxRenderHelper.flushOrderedVfxBatches(bufferSource, usedRenderTypes);
                 usedRenderTypes.clear();
 
                 FirstPersonFovHelper.popProjection(mc, savedProjection);
@@ -2588,7 +2593,12 @@ public class TrailSystem {
 
             float sampledAdd = particle.layer.renderParameters().sampleAdditive(progress);
             float sampledGlow = particle.layer.renderParameters().sampleGlow(progress);
-            boolean recordDirectParticle = shadersActive && (particle.layer.hasTransparencyModifier() || particle.layer.hasAnyEmissive());
+            boolean recordDirectParticle = DistortionDirectMeshHelper.shouldRecordDirect(
+                    shadersActive,
+                    particle.layer.hasTransparencyModifier(),
+                    particle.layer.hasAnyEmissive(),
+                    false
+            );
             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.renderParameters(), sampledAdd, sampledGlow);
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
@@ -2598,7 +2608,7 @@ public class TrailSystem {
                     packedOverlay = ClientVfxRenderHelper.encodeChannelOverlay(sampledAdd, sampledGlow);
                 } else {
                     usedRenderTypes.add(renderType);
-                    consumer = bufferSource.getBuffer(renderType);
+                    consumer = ClientVfxRenderHelper.getBufferedVfxConsumer(bufferSource, renderType);
                     packedOverlay = ClientVfxRenderHelper.resolvePackedOverlay(renderType, sampledAdd, sampledGlow);
                 }
 
@@ -2667,7 +2677,12 @@ public class TrailSystem {
 
             float sparkAdd = spark.renderParameters.sampleAdditive(progress);
             float sparkGlow = spark.renderParameters.sampleGlow(progress);
-            boolean recordDirectSpark = shadersActive && (spark.renderParameters.hasTransparencyModifier() || spark.renderParameters.hasAnyEmissive());
+            boolean recordDirectSpark = DistortionDirectMeshHelper.shouldRecordDirect(
+                    shadersActive,
+                    spark.renderParameters.hasTransparencyModifier(),
+                    spark.renderParameters.hasAnyEmissive(),
+                    false
+            );
             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(spark.texture, spark.renderParameters, sparkAdd, sparkGlow);
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
@@ -2677,7 +2692,7 @@ public class TrailSystem {
                     packedOverlay = ClientVfxRenderHelper.encodeChannelOverlay(sparkAdd, sparkGlow);
                 } else {
                     usedRenderTypes.add(renderType);
-                    consumer = bufferSource.getBuffer(renderType);
+                    consumer = ClientVfxRenderHelper.getBufferedVfxConsumer(bufferSource, renderType);
                     packedOverlay = ClientVfxRenderHelper.resolvePackedOverlay(renderType, sparkAdd, sparkGlow);
                 }
 
@@ -2709,7 +2724,12 @@ public class TrailSystem {
 
             float surfAdd = particle.layer.renderParameters().sampleAdditive(progress);
             float surfGlow = particle.layer.renderParameters().sampleGlow(progress);
-            boolean recordDirectSurf = shadersActive && (particle.layer.hasTransparencyModifier() || particle.layer.hasAnyEmissive());
+            boolean recordDirectSurf = DistortionDirectMeshHelper.shouldRecordDirect(
+                    shadersActive,
+                    particle.layer.hasTransparencyModifier(),
+                    particle.layer.hasAnyEmissive(),
+                    false
+            );
             List<RenderType> renderTypes = ModRenderTypes.getTrailRenderTypes(particle.texture, particle.layer.renderParameters(), surfAdd, surfGlow);
             for (RenderType renderType : renderTypes) {
                 VertexConsumer consumer;
@@ -2719,7 +2739,7 @@ public class TrailSystem {
                     packedOverlay = ClientVfxRenderHelper.encodeChannelOverlay(surfAdd, surfGlow);
                 } else {
                     usedRenderTypes.add(renderType);
-                    consumer = bufferSource.getBuffer(renderType);
+                    consumer = ClientVfxRenderHelper.getBufferedVfxConsumer(bufferSource, renderType);
                     packedOverlay = ClientVfxRenderHelper.resolvePackedOverlay(renderType, surfAdd, surfGlow);
                 }
 
@@ -2779,9 +2799,7 @@ public class TrailSystem {
 
         ShockwaveDistortionHelper.render(poseStack, bufferSource, cameraPos, now, shadersActive, usedRenderTypes);
 
-        for (RenderType rt : usedRenderTypes) {
-            bufferSource.endBatch(rt);
-        }
+        ClientVfxRenderHelper.flushOrderedVfxBatches(bufferSource, usedRenderTypes);
 
         poseStack.popPose();
     }

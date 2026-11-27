@@ -7,6 +7,7 @@ import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.utils.helper.DefenseModificationHelper;
 import org.junit.jupiter.api.Assertions;
@@ -71,7 +72,7 @@ public class DefenseModificationTest {
     @Test
     @DisplayName("parry.hns executes modifyDefense cleanly and respects optional parry_animation param var")
     public void testParryAbilityExecutionAndSwordOverride() throws Exception {
-        String parrySource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/abilities/parry.hns"));
+        String parrySource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/abilities/parry.hns"));
         ParsedHnsScript parsedParry = HnsExtensionParser.parseScript(parrySource, "parry.hns");
         Assertions.assertNotNull(parsedParry);
         Assertions.assertEquals("", parsedParry.abilityParameters().get("parry_animation"));
@@ -130,9 +131,10 @@ public class DefenseModificationTest {
         Assertions.assertFalse(blockState.shouldCancelDefense());
 
         // Sword combat_item overrides parry_animation; sword fightstyle has no onParryHit stance field
-        String swordItemSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/combat_items/sword.hns"));
+        String swordItemSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/combat_items/sword.hns"));
         ParsedHnsScript parsedSwordItem = HnsExtensionParser.parseScript(swordItemSource, "sword.hns");
-        AbilitiesComponent swordAbilities = AbilitiesComponent.fromJson(parsedSwordItem.rootObject().get("abilities"));
+        AbilitiesComponent swordAbilities = HnsComponentSchema.of(AbilitiesComponent.class)
+                .instantiateFromElement(parsedSwordItem.rootObject().get("abilities"), null, null);
         Assertions.assertNotNull(swordAbilities);
         AbilitiesComponent.AbilityEntry parryEntry = swordAbilities.getEntries().stream()
                 .filter(e -> "hackersandslashers:parry".equals(e.abilityId().toString()))
@@ -141,11 +143,11 @@ public class DefenseModificationTest {
         Assertions.assertNotNull(parryEntry);
         Assertions.assertEquals("hackersandslashers:hns_one_handed_sword_parry_hit", parryEntry.parameters().get("parry_animation"));
 
-        String swordStyleSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/fightstyles/sword.hns"));
+        String swordStyleSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/fightstyles/sword.hns"));
         ParsedHnsScript parsedSwordStyle = HnsExtensionParser.parseScript(swordStyleSource, "fightstyle_sword.hns");
         var stancesJson = parsedSwordStyle.rootObject().getAsJsonObject("setup").getAsJsonObject("stances");
         Assertions.assertFalse(stancesJson.has("onParryHit"));
-        StancesData stances = StancesData.fromJson(stancesJson);
+        StancesData stances = HnsComponentSchema.of(StancesData.class).instantiateAndPopulate(stancesJson, null);
         Assertions.assertNotNull(stances.onParry);
     }
 }

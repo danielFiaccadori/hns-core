@@ -149,6 +149,20 @@ public class DistortionDirectMeshHelper {
     }
 
     /**
+     * Determines whether a VFX layer should be recorded into the multi-pass direct mesh queue.
+     * Used when external shaderpacks (Iris/Oculus) override RenderType shaders so distortion,
+     * emissive, and post-distortion layers execute cleanly at AFTER_LEVEL.
+     */
+    public static boolean shouldRecordDirect(
+            boolean shadersActive,
+            boolean hasTransparencyModifier,
+            boolean hasAnyEmissive,
+            boolean afterDistortion
+    ) {
+        return shadersActive && (hasTransparencyModifier || hasAnyEmissive || afterDistortion);
+    }
+
+    /**
      * Creates a recorder whose pass is resolved from the optional {@link VfxTransparencyModifier}.
      */
     public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, VfxTransparencyModifier transparencyModifier) {
@@ -252,6 +266,7 @@ public class DistortionDirectMeshHelper {
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(previousProjection, previousSorting);
 
+        RenderSystem.disableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
@@ -284,6 +299,7 @@ public class DistortionDirectMeshHelper {
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShader(() -> shader);
             RenderSystem.setShaderTexture(0, key.texture());
+            Minecraft.getInstance().getTextureManager().getTexture(key.texture()).setFilter(true, false);
             RenderSystem.setShaderTexture(1, capturedTexId);
             RenderSystem.setShaderTexture(2, DistortionFrameBufferHelper.getCapturedDepthTextureId());
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, key.opacity());

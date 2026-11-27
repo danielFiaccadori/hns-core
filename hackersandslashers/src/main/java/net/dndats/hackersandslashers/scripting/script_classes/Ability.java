@@ -1,14 +1,16 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
-import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
-
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
-import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
+import net.dndats.hnscript.api.annotations.HnsObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,6 +24,15 @@ import java.util.Map;
  * and {@code ULTIMATE}). Behavioral differences are driven polymorphically by {@link AbilityType} and
  * {@link AbilityActivationComponent}.
  */
+@HnsObject(
+        value = "ability",
+        aliases = {"abilities"},
+        directory = "scripts/abilities",
+        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        syncOrder = 110,
+        requireSetupBlock = true,
+        requireSetupId = true
+)
 public class Ability extends CombatScriptableObject {
 
     /**
@@ -35,11 +46,15 @@ public class Ability extends CombatScriptableObject {
 
     protected AbilityType abilityType = AbilityType.PASSIVE;
     @Nullable
-    protected ItemScriptableObject.TooltipAbility tooltipEntry = null;
+    protected TooltipEntry tooltipEntry = null;
+    @HnsProperty(value = "showInTooltip", aliases = {"tooltipVisible", "show_in_tooltip"})
     protected boolean showInTooltip = true;
+    @HnsProperty(value = "durationTicks", aliases = {"duration"})
     protected int durationTicks = 0;
     @Nullable
+    @HnsProperty(value = "keybind", aliases = {"defaultKeybind"})
     protected String keybind = null;
+    @HnsProperty(value = "cooldownTicks", aliases = {"cooldown", "cooldown_ticks"})
     protected int cooldownTicks = 0;
     protected int requiredStylePoints = 0;
     protected boolean consumeAllStyle = false;
@@ -171,15 +186,15 @@ public class Ability extends CombatScriptableObject {
         return this.keybind;
     }
 
-    private ItemScriptableObject.TooltipAbility ensureTooltipEntry() {
+    private TooltipEntry ensureTooltipEntry() {
         if (this.tooltipEntry == null) {
-            this.tooltipEntry = new ItemScriptableObject.TooltipAbility();
+            this.tooltipEntry = new TooltipEntry();
         }
         return this.tooltipEntry;
     }
 
     @Nullable
-    public ItemScriptableObject.TooltipAbility getTooltipEntry() {
+    public TooltipEntry getTooltipEntry() {
         return this.tooltipEntry;
     }
 
@@ -201,7 +216,7 @@ public class Ability extends CombatScriptableObject {
 
     @Nullable
     public String getTitle() {
-        return this.tooltipEntry != null ? this.tooltipEntry.abilityTitle : null;
+        return this.tooltipEntry != null ? this.tooltipEntry.title : null;
     }
 
     public void setTitle(@Nullable String title) {
@@ -209,12 +224,12 @@ public class Ability extends CombatScriptableObject {
         if (normalized == null && this.tooltipEntry == null) {
             return;
         }
-        ensureTooltipEntry().abilityTitle = normalized;
+        ensureTooltipEntry().title = normalized;
     }
 
     @Nullable
     public String getDescription() {
-        return this.tooltipEntry != null ? this.tooltipEntry.abilityDescription : null;
+        return this.tooltipEntry != null ? this.tooltipEntry.description : null;
     }
 
     public void setDescription(@Nullable String description) {
@@ -222,7 +237,7 @@ public class Ability extends CombatScriptableObject {
         if (normalized == null && this.tooltipEntry == null) {
             return;
         }
-        ensureTooltipEntry().abilityDescription = normalized;
+        ensureTooltipEntry().description = normalized;
     }
 
     public boolean isShowInTooltip() {
@@ -241,22 +256,22 @@ public class Ability extends CombatScriptableObject {
         if (!this.showInTooltip || this.tooltipEntry == null) {
             return false;
         }
-        return (this.tooltipEntry.abilityTitle != null && !this.tooltipEntry.abilityTitle.isBlank())
-                || (this.tooltipEntry.abilityDescription != null && !this.tooltipEntry.abilityDescription.isBlank());
+        return (this.tooltipEntry.title != null && !this.tooltipEntry.title.isBlank())
+                || (this.tooltipEntry.description != null && !this.tooltipEntry.description.isBlank());
     }
 
     /**
-     * Converts this ability into a {@link ItemScriptableObject.TooltipAbility} entry, substituting
-     * any {@code {param}} placeholders using {@code parameterValues}.
+     * Converts this ability into a {@link TooltipEntry}, substituting any {@code {param}} placeholders
+     * using {@code parameterValues}.
      */
     @Nullable
-    public ItemScriptableObject.TooltipAbility toTooltipAbility(@Nullable Map<String, Object> parameterValues) {
+    public TooltipEntry toTooltipEntry(@Nullable Map<String, Object> parameterValues) {
         if (!shouldDisplayInTooltip()) {
             return null;
         }
-        String resolvedTitle = interpolateTooltipPlaceholders(this.tooltipEntry.abilityTitle, parameterValues);
-        String resolvedDescription = interpolateTooltipPlaceholders(this.tooltipEntry.abilityDescription, parameterValues);
-        return new ItemScriptableObject.TooltipAbility(this.tooltipEntry.icon, resolvedTitle, resolvedDescription);
+        String resolvedTitle = interpolateTooltipPlaceholders(this.tooltipEntry.title, parameterValues);
+        String resolvedDescription = interpolateTooltipPlaceholders(this.tooltipEntry.description, parameterValues);
+        return new TooltipEntry(this.tooltipEntry.icon, resolvedTitle, resolvedDescription);
     }
 
     @Nullable
@@ -381,96 +396,76 @@ public class Ability extends CombatScriptableObject {
         }
     }
 
-    /**
-     * Deserializes a unified {@link Ability} from a root {@link JsonObject}.
-     * Requires a {@code setup} block with a non-blank {@code id}, resolves or infers {@link AbilityType},
-     * and extracts activation cost/cooldown components and combat events.
-     *
-     * @param json Root JSON representation.
-     * @return Populated {@link Ability} instance.
-     */
-    public static Ability fromJson(JsonObject json) {
-        JsonObject setup = SetupValidator.requireSetupBlock(json, "ability");
-        String rawId = SetupValidator.requireNonBlankString(setup, "id", "ability");
+    @HnsPostLoad
+    private void finalizeAbility(JsonObject json) {
+        if (json == null) {
+            return;
+        }
+        JsonObject setup = json.has("setup") && json.get("setup").isJsonObject()
+                ? json.getAsJsonObject("setup")
+                : null;
 
         AbilityType resolvedType = resolveAbilityType(setup, json);
-        Ability ability = new Ability(ResourceLocation.parse(rawId), resolvedType);
+        AbilityActivationComponent activation = getComponent(AbilityActivationComponent.class);
+        if (activation == null) {
+            setAbilityType(resolvedType);
+        } else {
+            this.abilityType = resolvedType;
+            if (this.abilityType == AbilityType.PASSIVE) {
+                this.keybind = null;
+            } else if (this.abilityType == AbilityType.ULTIMATE && (this.keybind == null || this.keybind.isBlank())) {
+                this.keybind = "ultimate";
+            }
+        }
+        setKeybind(this.keybind);
 
         JsonObject descriptionBlock = getOptionalObject(setup, json, "description");
         if (descriptionBlock == null) {
             descriptionBlock = getOptionalObject(setup, json, "tooltip");
         }
-
         if (descriptionBlock != null) {
-            ItemScriptableObject.TooltipAbility parsedBlock = ItemScriptableObject.TooltipAbility.fromJson(descriptionBlock);
+            TooltipEntry parsedBlock = HnsComponentSchema.of(TooltipEntry.class)
+                    .instantiateAndPopulate(descriptionBlock, null);
             if (parsedBlock.icon != null && !parsedBlock.icon.isBlank()) {
-                ability.setIcon(parsedBlock.icon);
+                setIcon(parsedBlock.icon);
             }
-            if (parsedBlock.abilityTitle != null && !parsedBlock.abilityTitle.isBlank()) {
-                ability.setTitle(parsedBlock.abilityTitle);
+            if (parsedBlock.title != null && !parsedBlock.title.isBlank()) {
+                setTitle(parsedBlock.title);
             }
-            if (parsedBlock.abilityDescription != null && !parsedBlock.abilityDescription.isBlank()) {
-                ability.setDescription(parsedBlock.abilityDescription);
+            if (parsedBlock.description != null && !parsedBlock.description.isBlank()) {
+                setDescription(parsedBlock.description);
             }
         }
 
         String icon = readOptionalString(setup, json, "icon", "abilityIcon");
-        if (icon != null && ability.getIcon() == null) {
-            ability.setIcon(icon);
+        if (icon != null && getIcon() == null) {
+            setIcon(icon);
         }
 
         String title = readOptionalString(setup, json, "title", "abilityTitle", "tooltipTitle");
-        if (title != null && ability.getTitle() == null) {
-            ability.setTitle(title);
+        if (title != null && getTitle() == null) {
+            setTitle(title);
         }
 
         String description = readOptionalString(setup, json, "description", "abilityDescription", "tooltipDescription");
-        if (description != null && ability.getDescription() == null) {
-            ability.setDescription(description);
+        if (description != null && getDescription() == null) {
+            setDescription(description);
         }
 
-        Boolean showInTooltip = readOptionalBoolean(setup, json, "showInTooltip", "tooltipVisible", "show_in_tooltip");
-        if (showInTooltip == null && descriptionBlock != null) {
-            showInTooltip = readOptionalBoolean(descriptionBlock, null, "showInTooltip", "visible", "enabled");
+        Boolean explicitTooltipToggle = readOptionalBoolean(setup, json, "showInTooltip", "tooltipVisible", "show_in_tooltip");
+        if (explicitTooltipToggle == null && descriptionBlock != null) {
+            Boolean nestedToggle = readOptionalBoolean(descriptionBlock, null, "showInTooltip", "visible", "enabled");
+            if (nestedToggle != null) {
+                setShowInTooltip(nestedToggle);
+            }
         }
-        if (showInTooltip != null) {
-            ability.setShowInTooltip(showInTooltip);
-        }
-
-        Integer duration = readOptionalInt(setup, json, "duration", "durationTicks");
-        if (duration != null) {
-            ability.setDurationTicks(duration);
-        }
-
-        String configuredKeybind = readOptionalString(setup, json, "keybind", "defaultKeybind");
-        if (configuredKeybind != null) {
-            ability.setKeybind(configuredKeybind);
-        }
-
-        Integer cooldown = readOptionalInt(setup, json, "cooldown", "cooldownTicks", "cooldown_ticks");
-        if (cooldown != null) {
-            ability.setCooldownTicks(cooldown);
-        }
-
-        ability.populateLooseComponents(json);
-        ability.parseEventsFromJson(json);
-        return ability;
     }
 
     /**
-     * Builds and populates a unified {@link Ability} from a compiled {@link ParsedHnsScript}.
-     *
-     * @param parsed Parsed HnScript AST container.
-     * @return Populated {@link Ability}, or {@code null} if {@code parsed} is null.
+     * Checks whether the given setup/root JSON declares or implies an {@link AbilityType#ULTIMATE}.
      */
-    @Nullable
-    public static Ability fromParsedScript(@Nullable ParsedHnsScript parsed) {
-        if (parsed == null) {
-            return null;
-        }
-        Ability ability = fromJson(parsed.rootObject());
-        ability.populateFromParsedScript(parsed);
-        return ability;
+    public static boolean isUltimateDeclaredOrInferred(@Nullable JsonObject setup, @Nullable JsonObject root) {
+        return resolveAbilityType(setup, root) == AbilityType.ULTIMATE;
     }
 
     private static AbilityType resolveAbilityType(JsonObject setup, JsonObject root) {

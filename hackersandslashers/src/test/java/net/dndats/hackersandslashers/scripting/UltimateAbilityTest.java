@@ -13,10 +13,12 @@ import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
+import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
 import net.dndats.hnscript.utils.helper.CombatEventParser;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
@@ -70,7 +72,7 @@ public class UltimateAbilityTest {
         Assertions.assertNotNull(parsed, "Parsed script should not be null");
         Assertions.assertEquals("ability", parsed.rootType());
 
-        Ability ult = Ability.fromParsedScript(parsed);
+        Ability ult = HnsObjectSchema.of(Ability.class).fromParsedScript(parsed);
         Assertions.assertNotNull(ult, "Ability should not be null");
         Assertions.assertTrue(ult.isUltimate());
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:crimson_slash"), ult.getId());
@@ -167,7 +169,7 @@ public class UltimateAbilityTest {
                 }
                 """;
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "katana_ultimate.hns");
-        Ability ult = Ability.fromParsedScript(parsed);
+        Ability ult = HnsObjectSchema.of(Ability.class).fromParsedScript(parsed);
         Assertions.assertNotNull(ult);
         Assertions.assertTrue(ult.isUltimate());
         Assertions.assertEquals("hackersandslashers:textures/gui/icons/katana_ultimate.png", ult.getIcon());
@@ -175,34 +177,47 @@ public class UltimateAbilityTest {
     }
 
     @Test
-    @DisplayName("Verify that TooltipAbility deserializes icon and integrates with tooltipItemAbilities")
+    @DisplayName("Verify that TooltipEntry deserializes icon, title, and description (plus legacy aliases)")
     public void testTooltipAbilityIcon() throws Exception {
-        String jsonStr = """
+        String genericJsonStr = """
                 {
                     "icon": "hackersandslashers:textures/gui/icons/double_strike.png",
-                    "abilityTitle": "&bDouble Strike",
-                    "abilityDescription": "&7Description here"
+                    "title": "&bDouble Strike",
+                    "description": "&7Description here"
                 }
                 """;
-        JsonObject json = JsonParser.parseString(jsonStr).getAsJsonObject();
-        ItemScriptableObject.TooltipAbility tooltipAbility = ItemScriptableObject.TooltipAbility.fromJson(json);
-        Assertions.assertEquals("hackersandslashers:textures/gui/icons/double_strike.png", tooltipAbility.icon);
-        Assertions.assertEquals("&bDouble Strike", tooltipAbility.abilityTitle);
+        TooltipEntry genericEntry = HnsComponentSchema.of(TooltipEntry.class)
+                .instantiateAndPopulate(JsonParser.parseString(genericJsonStr).getAsJsonObject(), null);
+        Assertions.assertEquals("hackersandslashers:textures/gui/icons/double_strike.png", genericEntry.icon);
+        Assertions.assertEquals("&bDouble Strike", genericEntry.title);
+        Assertions.assertEquals("&7Description here", genericEntry.description);
+
+        String legacyJsonStr = """
+                {
+                    "icon": "hackersandslashers:textures/gui/icons/double_strike.png",
+                    "abilityTitle": "&bLegacy Title",
+                    "abilityDescription": "&7Legacy Desc"
+                }
+                """;
+        TooltipEntry legacyEntry = HnsComponentSchema.of(TooltipEntry.class)
+                .instantiateAndPopulate(JsonParser.parseString(legacyJsonStr).getAsJsonObject(), null);
+        Assertions.assertEquals("&bLegacy Title", legacyEntry.title);
+        Assertions.assertEquals("&7Legacy Desc", legacyEntry.description);
     }
 
     @Test
     @DisplayName("Ability tooltip definitions resolve from abilities/ultimates while parry and jump_attack stay hidden by default")
     public void testAbilityDefinedTooltipsAndDefaultHiding() throws Exception {
         String greatswordRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/combat_items/greatsword.hns"),
+                Path.of("src/main/resources/data/hackersandslashers/scripts/combat_items/greatsword.hns"),
                 StandardCharsets.UTF_8);
         String greatswordUltRaw = Files.readString(
-                Path.of("src/main/resources/data/hackersandslashers/ultimates/greatsword/greatsword_ultimate.hns"),
+                Path.of("src/main/resources/data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate.hns"),
                 StandardCharsets.UTF_8);
 
-        CombatItem greatsword = CombatItem.fromJson(
+        CombatItem greatsword = HnsObjectSchema.of(CombatItem.class).fromJson(
                 HnsExtensionParser.parseScript(greatswordRaw, "greatsword.hns").rootObject());
-        Ability greatswordUlt = Ability.fromParsedScript(
+        Ability greatswordUlt = HnsObjectSchema.of(Ability.class).fromParsedScript(
                 HnsExtensionParser.parseScript(greatswordUltRaw, "greatsword_ultimate.hns"));
 
         Assertions.assertNotNull(greatswordUlt);
@@ -223,14 +238,14 @@ public class UltimateAbilityTest {
                         type = "PASSIVE"
                         description {
                             icon = "testpack:textures/gui/bleeding_edge.png"
-                            abilityTitle = "&cBleeding Edge"
-                            abilityDescription = "&7Applies bleed for &e{bleedStacks}x&7 stacks."
+                            title = "&cBleeding Edge"
+                            description = "&7Applies bleed for &e{bleedStacks}x&7 stacks."
                         }
                         param var bleedStacks = 2
                     }
                 }
                 """;
-        Ability bleedingPassive = Ability.fromParsedScript(
+        Ability bleedingPassive = HnsObjectSchema.of(Ability.class).fromParsedScript(
                 HnsExtensionParser.parseScript(bleedingPassiveHns, "bleeding_edge.hns"));
         Assertions.assertNotNull(bleedingPassive.getTooltipEntry());
 
@@ -240,14 +255,14 @@ public class UltimateAbilityTest {
                         id = "testpack:suppressed_passive"
                         type = "PASSIVE"
                         description {
-                            abilityTitle = "&7Internal"
-                            abilityDescription = "&7Should stay hidden"
+                            title = "&7Internal"
+                            description = "&7Should stay hidden"
                         }
                         showInTooltip = false
                     }
                 }
                 """;
-        Ability suppressed = Ability.fromParsedScript(
+        Ability suppressed = HnsObjectSchema.of(Ability.class).fromParsedScript(
                 HnsExtensionParser.parseScript(suppressedHns, "suppressed_passive.hns"));
         Assertions.assertFalse(suppressed.shouldDisplayInTooltip());
 
@@ -263,14 +278,14 @@ public class UltimateAbilityTest {
                     new AbilitiesComponent.AbilityEntry(suppressed.getId(), Map.of())
             )));
 
-            List<ItemScriptableObject.TooltipAbility> resolved = AbilityHelper.resolveItemTooltipAbilities(greatsword);
+            List<TooltipEntry> resolved = AbilityHelper.resolveItemTooltipAbilities(greatsword);
             Assertions.assertEquals(2, resolved.size(),
                     "Only bleeding_edge passive and greatsword_ultimate should appear; parry, jump_attack, and suppressed stay hidden");
-            Assertions.assertEquals("&cBleeding Edge", resolved.get(0).abilityTitle);
-            Assertions.assertEquals("&7Applies bleed for &e5x&7 stacks.", resolved.get(0).abilityDescription);
+            Assertions.assertEquals("&cBleeding Edge", resolved.get(0).title);
+            Assertions.assertEquals("&7Applies bleed for &e5x&7 stacks.", resolved.get(0).description);
             Assertions.assertEquals("testpack:textures/gui/bleeding_edge.png", resolved.get(0).icon);
-            Assertions.assertEquals("&bUltimate", resolved.get(1).abilityTitle);
-            Assertions.assertEquals("data/hackersandslashers/ultimates/greatsword/greatsword_ultimate_icon.png", resolved.get(1).icon);
+            Assertions.assertEquals("&bUltimate", resolved.get(1).title);
+            Assertions.assertEquals("data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate_icon.png", resolved.get(1).icon);
         } finally {
             AbilityLoader.INSTANCE.abilities.remove(bleedingPassive.getId());
             AbilityLoader.INSTANCE.abilities.remove(suppressed.getId());
@@ -302,11 +317,11 @@ public class UltimateAbilityTest {
                 """;
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "hitstop_probe.hns");
         Assertions.assertNotNull(parsed);
-        Ability parsedAbility = Ability.fromParsedScript(parsed);
+        Ability parsedAbility = HnsObjectSchema.of(Ability.class).fromParsedScript(parsed);
         Assertions.assertNotNull(parsedAbility);
         Assertions.assertNotNull(parsedAbility.getEventBlock("onAttackHit"));
 
-        Path critEmitterPath = Path.of("src/main/resources/data/hackersandslashers/event_emitters/critical_hits.hns");
+        Path critEmitterPath = Path.of("src/main/resources/data/hackersandslashers/scripts/event_emitters/critical_hits.hns");
         String critSource = Files.readString(critEmitterPath, StandardCharsets.UTF_8);
         ParsedHnsScript critParsed = HnsExtensionParser.parseScript(critSource, critEmitterPath.toString());
         Assertions.assertNotNull(critParsed);

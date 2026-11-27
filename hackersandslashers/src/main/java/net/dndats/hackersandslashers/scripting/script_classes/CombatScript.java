@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -17,8 +18,8 @@ public class CombatScript extends CombatItem {
         super(id);
     }
 
-    public static CombatScript fromJson(JsonObject json) {
-        CombatItem item = CombatItem.fromJson(json);
+    public static CombatScript copyFromJson(JsonObject json) {
+        CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(json);
         CombatScript script = new CombatScript();
         script.handling = item.handling;
         script.attributes = item.attributes;

@@ -148,7 +148,7 @@ public class ShockwaveDistortionHelper {
         } else {
             RenderType renderType = ModRenderTypes.getShockwaveDistortionRenderType(SHOCKWAVE_TEXTURE, intensity);
             usedRenderTypes.add(renderType);
-            consumer = bufferSource.getBuffer(renderType);
+            consumer = ClientVfxRenderHelper.getBufferedVfxConsumer(bufferSource, renderType);
         }
 
         float px = center.x() - (float) cameraPos.x();

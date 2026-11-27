@@ -11,6 +11,7 @@ import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.scripting.registry.ScriptDomainDescriptor;
 import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
@@ -89,7 +90,7 @@ public class PhaseCArchitectureGeneralizationTest {
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(moveHns, "custom_thrust.hns");
         Assertions.assertTrue(parsed.isType("move"));
 
-        MoveDefinition move = MoveDefinition.fromJson(parsed.rootObject());
+        MoveDefinition move = HnsObjectSchema.of(MoveDefinition.class).fromJson(parsed.rootObject());
         ResourceLocation moveId = ResourceLocation.parse("testpack:custom_thrust");
         move.setId(moveId);
         move.populateFromParsedScript(parsed);

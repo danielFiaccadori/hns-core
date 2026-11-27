@@ -1,12 +1,14 @@
 package net.dndats.hackersandslashers.scripting.components;
 
-import net.dndats.hnscript.scripting.components.ScriptComponent;
-
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,13 +17,40 @@ import java.util.List;
  * Component holding optional visual extensions for a {@link TrailDefinition}
  * (thickness layers, impact/terrain particles, UV mapping mode, and reference arc length).
  */
+@HnsComponent(
+        value = "trail_extras",
+        targets = {TrailDefinition.class},
+        rootLevel = true,
+        scope = PropertyScope.ROOT_ONLY
+)
 public class TrailExtrasComponent implements ScriptComponent {
 
-    private final List<TrailLayer> thicknessLayers;
-    private final List<TrailLayer> impactParticles;
-    private final List<TrailLayer> terrainSliceParticles;
-    private final TrailUvMode uvMode;
-    private final Float referenceLength;
+    @HnsProperty("thicknessLayers")
+    private List<TrailLayer> thicknessLayers = new ArrayList<>();
+
+    @HnsProperty("impactParticle")
+    private List<TrailLayer> singleImpactParticles = new ArrayList<>();
+
+    @HnsProperty("impactParticles")
+    private List<TrailLayer> multiImpactParticles = new ArrayList<>();
+
+    @HnsProperty("terrainSliceParticle")
+    private List<TrailLayer> singleTerrainSliceParticles = new ArrayList<>();
+
+    @HnsProperty("terrainSliceParticles")
+    private List<TrailLayer> multiTerrainSliceParticles = new ArrayList<>();
+
+    @HnsProperty("uvMode")
+    private TrailUvMode uvMode = TrailUvMode.ARC_PROGRESS;
+
+    @HnsProperty(value = "referenceLength", aliases = {"arcLength"})
+    private Float referenceLength;
+
+    private List<TrailLayer> impactParticles = new ArrayList<>();
+    private List<TrailLayer> terrainSliceParticles = new ArrayList<>();
+
+    public TrailExtrasComponent() {
+    }
 
     public TrailExtrasComponent(
             List<TrailLayer> thicknessLayers,
@@ -37,9 +66,50 @@ public class TrailExtrasComponent implements ScriptComponent {
         this.referenceLength = referenceLength;
     }
 
+    @HnsPostLoad
+    private void combineParticleLists() {
+        List<TrailLayer> mergedImpact = new ArrayList<>();
+        if (this.singleImpactParticles != null) {
+            mergedImpact.addAll(this.singleImpactParticles);
+        }
+        if (this.multiImpactParticles != null) {
+            mergedImpact.addAll(this.multiImpactParticles);
+        }
+        this.impactParticles = mergedImpact;
+
+        List<TrailLayer> mergedTerrain = new ArrayList<>();
+        if (this.singleTerrainSliceParticles != null) {
+            mergedTerrain.addAll(this.singleTerrainSliceParticles);
+        }
+        if (this.multiTerrainSliceParticles != null) {
+            mergedTerrain.addAll(this.multiTerrainSliceParticles);
+        }
+        this.terrainSliceParticles = mergedTerrain;
+
+        if (this.thicknessLayers == null) {
+            this.thicknessLayers = new ArrayList<>();
+        }
+        if (this.uvMode == null) {
+            this.uvMode = TrailUvMode.ARC_PROGRESS;
+        }
+    }
+
     @Override
     public String getComponentId() {
         return "trail_extras";
+    }
+
+    @Override
+    public void applyTo(ScriptableObject owner) {
+        if (owner instanceof TrailDefinition trail) {
+            trail.applyExtras(
+                    this.thicknessLayers,
+                    this.impactParticles,
+                    this.terrainSliceParticles,
+                    this.uvMode,
+                    this.referenceLength
+            );
+        }
     }
 
     public List<TrailLayer> getThicknessLayers() {
@@ -60,66 +130,5 @@ public class TrailExtrasComponent implements ScriptComponent {
 
     public Float getReferenceLength() {
         return this.referenceLength;
-    }
-
-    /**
-     * Parses loose trail visual extras from a {@link TrailDefinition} root JSON object.
-     *
-     * @param rootJson The root JSON object.
-     * @return The parsed component.
-     */
-    public static TrailExtrasComponent fromRootJson(JsonObject rootJson) {
-        List<TrailLayer> thicknessLayers = parseArrayLayers(rootJson, "thicknessLayers");
-        List<TrailLayer> impactParticles = parseLayerList(rootJson, "impactParticle", "impactParticles");
-        List<TrailLayer> terrainSliceParticles = parseLayerList(rootJson, "terrainSliceParticle", "terrainSliceParticles");
-        TrailUvMode uvMode = rootJson.has("uvMode") && !rootJson.get("uvMode").isJsonNull()
-                ? TrailUvMode.fromString(rootJson.get("uvMode").getAsString())
-                : TrailUvMode.ARC_PROGRESS;
-
-        Float referenceLength = null;
-        if (rootJson.has("referenceLength") && !rootJson.get("referenceLength").isJsonNull()) {
-            referenceLength = rootJson.get("referenceLength").getAsFloat();
-        } else if (rootJson.has("arcLength") && !rootJson.get("arcLength").isJsonNull()) {
-            referenceLength = rootJson.get("arcLength").getAsFloat();
-        }
-
-        return new TrailExtrasComponent(
-                thicknessLayers, impactParticles, terrainSliceParticles, uvMode, referenceLength
-        );
-    }
-
-    private static List<TrailLayer> parseArrayLayers(JsonObject obj, String key) {
-        List<TrailLayer> list = new ArrayList<>();
-        if (obj.has(key) && obj.get(key).isJsonArray()) {
-            for (JsonElement element : obj.getAsJsonArray(key)) {
-                if (element.isJsonObject()) {
-                    list.add(TrailLayer.fromJson(element.getAsJsonObject()));
-                }
-            }
-        }
-        return list;
-    }
-
-    private static List<TrailLayer> parseLayerList(JsonObject obj, String singleKey, String multiKey) {
-        List<TrailLayer> list = new ArrayList<>();
-        addLayersFromKey(obj, singleKey, list);
-        addLayersFromKey(obj, multiKey, list);
-        return list;
-    }
-
-    private static void addLayersFromKey(JsonObject obj, String key, List<TrailLayer> target) {
-        if (!obj.has(key) || obj.get(key).isJsonNull()) {
-            return;
-        }
-        JsonElement el = obj.get(key);
-        if (el.isJsonObject()) {
-            target.add(TrailLayer.fromJson(el.getAsJsonObject()));
-        } else if (el.isJsonArray()) {
-            for (JsonElement item : el.getAsJsonArray()) {
-                if (item.isJsonObject()) {
-                    target.add(TrailLayer.fromJson(item.getAsJsonObject()));
-                }
-            }
-        }
     }
 }

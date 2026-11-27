@@ -3,9 +3,13 @@ package net.dndats.hnscript.scripting.components;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hnscript.api.HnsBootstrapManager;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -25,6 +29,7 @@ public final class ScriptComponentRegistry {
     }
 
     private static final List<ComponentExtractor> EXTRACTORS = new CopyOnWriteArrayList<>();
+    private static final Set<Class<? extends ScriptComponent>> REGISTERED_CLASSES = ConcurrentHashMap.newKeySet();
 
     private ScriptComponentRegistry() {
     }
@@ -36,6 +41,43 @@ public final class ScriptComponentRegistry {
         if (extractor != null) {
             EXTRACTORS.add(extractor);
         }
+    }
+
+    /**
+     * Registers an {@link HnsComponent}-annotated {@link ScriptComponent} class for automatic extraction
+     * on matching {@link ScriptableObject} instances.
+     */
+    public static void registerComponentClass(Class<? extends ScriptComponent> componentClass) {
+        if (componentClass == null) {
+            return;
+        }
+        if (!ScriptComponent.class.isAssignableFrom(componentClass)) {
+            throw new IllegalArgumentException(
+                    "Class '" + componentClass.getName() + "' must implement ScriptComponent."
+            );
+        }
+        if (!componentClass.isAnnotationPresent(HnsComponent.class)) {
+            throw new IllegalArgumentException(
+                    "Class '" + componentClass.getName() + "' is missing required @HnsComponent annotation."
+            );
+        }
+        if (!REGISTERED_CLASSES.add(componentClass)) {
+            return;
+        }
+        HnsComponentSchema<? extends ScriptComponent> schema = HnsComponentSchema.of(componentClass);
+        registerExtractor((owner, rootJson) -> {
+            if (owner == null || owner.hasComponent(componentClass)) {
+                return null;
+            }
+            return schema.extractFromOwnerJson(owner, rootJson);
+        });
+    }
+
+    /**
+     * Returns whether the given {@link ScriptComponent} class has been registered in this registry.
+     */
+    public static boolean isComponentClassRegistered(Class<? extends ScriptComponent> componentClass) {
+        return componentClass != null && REGISTERED_CLASSES.contains(componentClass);
     }
 
     /**

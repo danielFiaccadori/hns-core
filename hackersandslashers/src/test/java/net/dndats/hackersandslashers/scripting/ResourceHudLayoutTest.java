@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProvid
 import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
 import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.minecraft.resources.ResourceLocation;
@@ -100,9 +101,9 @@ public class ResourceHudLayoutTest {
     @Test
     @DisplayName("Purple energy.hns (PILLS) and yellow energy_bar_test.hns (BAR) load and stack cleanly in order")
     public void testDualPreviewResourcesLoadAndOrder() throws Exception {
-        CombatResourceDefinition energyDef = CombatResourceDefinition.fromParsedScript(
+        CombatResourceDefinition energyDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
                 HnsExtensionInterpreter.interpretScript(
-                        Files.readString(Path.of("src/main/resources/data/hackersandslashers/resources/energy.hns")),
+                        Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/resources/energy.hns")),
                         "energy.hns"
                 ),
                 VanillaResourceProviders.ENERGY_ID
@@ -121,13 +122,13 @@ public class ResourceHudLayoutTest {
                     }
                 }
                 """;
-        CombatResourceDefinition barPreviewDef = CombatResourceDefinition.fromParsedScript(
+        CombatResourceDefinition barPreviewDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
                 HnsExtensionInterpreter.interpretScript(barPreviewScript, "energy_bar_test.hns"),
                 ResourceLocation.fromNamespaceAndPath("hackersandslashers", "energy_bar_test")
         );
-        CombatResourceDefinition styleDef = CombatResourceDefinition.fromParsedScript(
+        CombatResourceDefinition styleDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
                 HnsExtensionInterpreter.interpretScript(
-                        Files.readString(Path.of("src/main/resources/data/hackersandslashers/resources/style.hns")),
+                        Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/resources/style.hns")),
                         "style.hns"
                 ),
                 VanillaResourceProviders.STYLE_ID

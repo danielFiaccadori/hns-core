@@ -8,8 +8,8 @@ ability {
         type = "PASSIVE"
 
         description {
-            abilityTitle = "&6Brutal Strike"
-            abilityDescription = "&7Power attacks inflict stacking &9Slowness&7\n&7on hit targets.\n"
+            title = "&6Brutal Strike"
+            description = "&7Power attacks inflict stacking &9Slowness&7\n&7on hit targets.\n"
         }
 
         param var duration_ticks = 60

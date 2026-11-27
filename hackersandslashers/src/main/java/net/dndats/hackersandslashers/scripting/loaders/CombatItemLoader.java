@@ -5,6 +5,7 @@ import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -30,7 +31,7 @@ public class CombatItemLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, CombatItem> overrides = items;
 
     public CombatItemLoader() {
-        super("combat_items", "combat_item", "combat_scripts");
+        super("scripts/combat_items", "combat_item");
     }
 
     public CombatItem getItem(ResourceLocation id) {
@@ -63,13 +64,13 @@ public class CombatItemLoader extends HnsScriptReloadListener {
                          @NotNull ProfilerFiller profiler) {
         Map<ResourceLocation, CombatItem> newItems = new HashMap<>();
 
+        HnsObjectSchema<CombatItem> schema = HnsObjectSchema.of(CombatItem.class);
         map.forEach((id, json) -> {
             try {
-                CombatItem item = CombatItem.fromJson(json.getAsJsonObject());
                 ParsedHnsScript parsed = getParsedScript(id);
-                if (parsed != null) {
-                    item.populateFromParsedScript(parsed);
-                }
+                CombatItem item = parsed != null
+                        ? schema.fromParsedScript(parsed, id)
+                        : schema.fromJson(json.getAsJsonObject(), id);
                 newItems.put(id, item);
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("COMBAT_ITEM_PARSE", id.toString(), "Item parsing error: " + e.getMessage(), "Check combat item script syntax and field types.");

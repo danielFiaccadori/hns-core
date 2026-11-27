@@ -1,11 +1,14 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
-import net.dndats.hnscript.utils.helper.ScriptIdHelper;
+import net.dndats.hnscript.api.annotations.HnsObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.SetupValidator;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -15,63 +18,54 @@ import java.util.List;
  * Data model representing a combat fight style loaded from datapacks.
  * Overrides player stances and combo movesets when specific trigger items or tags are wielded.
  */
+@HnsObject(
+        value = "fightstyle",
+        aliases = {"fight_style", "fightstyles"},
+        directory = "scripts/fightstyles",
+        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        syncOrder = 60,
+        requireSetupBlock = true,
+        requireSetupId = false
+)
 public class FightStyle extends CombatScriptableObject {
 
+    @HnsProperty("trigger_items")
     public List<String> triggerItems = new ArrayList<>();
+
+    @HnsProperty("priority")
     public int priority = 0;
+
+    @HnsProperty(value = "stances", scope = PropertyScope.SETUP_ONLY, required = true)
     public StancesData stances;
+
+    @HnsProperty(value = "moveset", scope = PropertyScope.SETUP_ONLY, required = true)
     public MovesetData moveset;
+
+    @HnsProperty(value = "weaponCategory", scope = PropertyScope.SETUP_ONLY, required = true)
     public WeaponCategory weaponCategory = null;
+
+    @HnsProperty(value = "handedness", scope = PropertyScope.SETUP_ONLY, required = true)
     public WeaponHandedness handedness = null;
+
+    @HnsProperty(value = "weaponStyle", scope = PropertyScope.SETUP_ONLY, required = true)
     public String weaponStyle = null;
+
+    @HnsProperty(value = "ultimate", aliases = {"ultimate_ability"}, scope = PropertyScope.SETUP_ONLY, scriptRef = true)
     public ResourceLocation ultimateId = null;
 
     public FightStyle() {
         super();
     }
 
-    /**
-     * Deserializes a FightStyle from a JsonObject.
-     *
-     * @param json The JsonObject containing style configuration.
-     * @return The parsed FightStyle instance.
-     */
-    public static FightStyle fromJson(JsonObject json) {
-        JsonObject setup = SetupValidator.requireSetupBlock(json, "fightstyle");
-
-        FightStyle style = new FightStyle();
-        if (json.has("trigger_items")) {
-            json.getAsJsonArray("trigger_items").forEach(e -> style.triggerItems.add(e.getAsString()));
-        } else if (setup.has("trigger_items")) {
-            setup.getAsJsonArray("trigger_items").forEach(e -> style.triggerItems.add(e.getAsString()));
+    @HnsPostLoad
+    private void validateSetup(JsonObject rootJson) {
+        if (this.weaponStyle == null || this.weaponStyle.isBlank()) {
+            throw new IllegalArgumentException("Missing required non-blank property 'weaponStyle' in fightstyle.");
         }
-        if (json.has("priority") && !json.get("priority").isJsonNull()) {
-            style.priority = json.get("priority").getAsInt();
-        } else if (setup.has("priority") && !setup.get("priority").isJsonNull()) {
-            style.priority = setup.get("priority").getAsInt();
-        }
-
-        style.weaponCategory = WeaponCategory.valueOf(
-                SetupValidator.requireNonBlankString(setup, "weaponCategory", "fightstyle").toUpperCase()
-        );
-        style.weaponStyle = SetupValidator.requireNonBlankString(setup, "weaponStyle", "fightstyle");
-        style.handedness = WeaponHandedness.valueOf(
-                SetupValidator.requireNonBlankString(setup, "handedness", "fightstyle").toUpperCase()
-        );
-
+        JsonObject setup = (rootJson != null && rootJson.has("setup") && rootJson.get("setup").isJsonObject())
+                ? rootJson.getAsJsonObject("setup")
+                : new JsonObject();
         SetupValidator.requireKeyPresent(setup, "fightstyle", "ultimate", "ultimate_ability");
-        String ultimateKey = setup.has("ultimate") ? "ultimate" : "ultimate_ability";
-        JsonElement ultimateElem = setup.get(ultimateKey);
-        if (ultimateElem != null && !ultimateElem.isJsonNull()) {
-            style.ultimateId = ScriptIdHelper.resolveScriptId(ultimateElem.getAsString());
-        }
-
-        style.stances = StancesData.fromJson(SetupValidator.requireObject(setup, "stances", "fightstyle"));
-        style.moveset = MovesetData.fromJson(SetupValidator.requireObject(setup, "moveset", "fightstyle"));
-
-        style.populateLooseComponents(json);
-        style.parseEventsFromJson(json);
-        return style;
     }
 
     /**

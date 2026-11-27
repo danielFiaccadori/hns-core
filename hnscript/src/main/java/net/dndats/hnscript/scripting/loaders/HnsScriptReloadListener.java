@@ -7,7 +7,6 @@ import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hnscript.utils.helper.HnsParserHelper;
-import net.dndats.hnscript.utils.helper.ResourceHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -27,11 +26,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Abstract reload listener for Hackers 'n Slashers script systems.
- * Scans for .hns script files across any datapack directory based on declared root object types,
- * deriving the resource identifier purely from the simple filename.
- * Falls back to scanning legacy directory paths for .json files.
+ * Scans for {@code .hns} script files strictly inside {@code data/<namespace>/scripts/},
+ * matching declared root object types and deriving the default resource identifier from the filename.
+ * Falls back to scanning declared directories for legacy {@code .json} files when configured.
  */
 public abstract class HnsScriptReloadListener extends SimplePreparableReloadListener<Map<ResourceLocation, JsonElement>> {
+
+    public static final String SCRIPTS_ROOT_DIRECTORY = "scripts";
 
     private final String directory;
     private final String expectedRootType;
@@ -126,18 +127,48 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
 
     /**
      * Resolves a script ID relative to the scanned directory, preserving nested subfolder paths
-     * when the resource resides under {@code baseDirectory} and falling back to the simple filename otherwise.
+     * when the resource resides under any candidate prefix (including {@code scripts/<dir>})
+     * and falling back to the simple filename otherwise.
      *
      * @param fileLocation  Full resource path inside the datapack.
      * @param baseDirectory Primary directory prefix to strip if present.
      * @return Subpath-preserving resource identifier.
      */
     protected static ResourceLocation resolveRelativeScriptId(ResourceLocation fileLocation, String baseDirectory) {
+        return resolveRelativeScriptId(fileLocation, new String[]{baseDirectory});
+    }
+
+    /**
+     * Resolves a script ID relative to the first matching prefix among {@code baseDirectories}
+     * (checking both {@code scripts/<dir>} and {@code <dir>}), preserving nested subfolder paths.
+     *
+     * @param fileLocation    Full resource path inside the datapack.
+     * @param baseDirectories Candidate directory prefixes to strip.
+     * @return Subpath-preserving resource identifier.
+     */
+    protected static ResourceLocation resolveRelativeScriptId(ResourceLocation fileLocation, String... baseDirectories) {
         String stripped = HnsParserHelper.stripScriptExtension(fileLocation.getPath());
-        if (baseDirectory != null && !baseDirectory.isEmpty()) {
-            String prefix = baseDirectory.endsWith("/") ? baseDirectory : baseDirectory + "/";
-            if (stripped.startsWith(prefix)) {
-                return ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), stripped.substring(prefix.length()));
+        if (baseDirectories != null) {
+            for (String candidate : baseDirectories) {
+                if (candidate == null || candidate.isEmpty()) {
+                    continue;
+                }
+                String normalizedCandidate = candidate.endsWith("/") ? candidate : candidate + "/";
+                if (stripped.startsWith(normalizedCandidate)) {
+                    return ResourceLocation.fromNamespaceAndPath(
+                            fileLocation.getNamespace(),
+                            stripped.substring(normalizedCandidate.length())
+                    );
+                }
+                if (!normalizedCandidate.startsWith(SCRIPTS_ROOT_DIRECTORY + "/")) {
+                    String scriptsPrefixed = SCRIPTS_ROOT_DIRECTORY + "/" + normalizedCandidate;
+                    if (stripped.startsWith(scriptsPrefixed)) {
+                        return ResourceLocation.fromNamespaceAndPath(
+                                fileLocation.getNamespace(),
+                                stripped.substring(scriptsPrefixed.length())
+                        );
+                    }
+                }
             }
         }
         String simpleName = HnsParserHelper.extractSimpleFileName(fileLocation.getPath());
@@ -154,10 +185,10 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         Set<ResourceLocation> hnsLoadedIds = new HashSet<>();
         Set<ResourceLocation> seenFileLocations = new HashSet<>();
 
-        // 1. Scan for .hns files across all datapack directories when expectedRootType is declared
+        // 1. Scan for .hns files strictly inside data/<namespace>/scripts/ when expectedRootType is declared
         if (this.expectedRootType != null) {
-            Map<ResourceLocation, Resource> allHnsResources = ResourceHelper.listResourcesAcrossAllFolders(
-                    resourceManager, path -> HnsParserHelper.isHnsFile(path.getPath()));
+            Map<ResourceLocation, Resource> allHnsResources = resourceManager.listResources(
+                    SCRIPTS_ROOT_DIRECTORY, path -> HnsParserHelper.isHnsFile(path.getPath()));
 
             for (Map.Entry<ResourceLocation, Resource> entry : allHnsResources.entrySet()) {
                 ResourceLocation fileLocation = entry.getKey();

@@ -8,6 +8,7 @@ import net.dndats.hnscript.network.HnsNetworkHandler;
 import net.dndats.hnscript.network.S2C_PacketSyncHnsScripts;
 import net.dndats.hnscript.network.S2C_PacketSyncScriptVars;
 import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hnscript.scripting.registry.ScriptDomainDescriptor;
 import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
@@ -82,9 +83,14 @@ public class HnScriptMod {
 
     @SubscribeEvent
     public void onAddReloadListeners(AddReloadListenerEvent event) {
+        HnsBootstrapManager.ensureBootstrapped();
+        HnsAnnotationManager.scanAndRegisterAll();
         event.addListener(AssetLoader.INSTANCE);
         for (ScriptDomainDescriptor descriptor : ScriptDomainRegistry.getAllDescriptors()) {
-            event.addListener(descriptor.loader());
+            HnsScriptReloadListener loader = descriptor.loader();
+            if (loader != null) {
+                event.addListener(loader);
+            }
         }
     }
 

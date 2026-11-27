@@ -11,6 +11,7 @@ import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.minecraft.resources.ResourceLocation;
@@ -70,7 +71,7 @@ public class AbilityManagerTest {
                 """;
         ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(activeSkillHns, "arcane_step.hns");
         Assertions.assertNotNull(parsed);
-        Ability ability = Ability.fromParsedScript(parsed);
+        Ability ability = HnsObjectSchema.of(Ability.class).fromParsedScript(parsed);
         Assertions.assertNotNull(ability);
 
         Assertions.assertEquals(AbilityType.ACTIVE, ability.getType());
@@ -114,7 +115,7 @@ public class AbilityManagerTest {
                 }
                 """;
         ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(ultHns, "half_cost_ult.hns");
-        Ability ult = Ability.fromParsedScript(parsed);
+        Ability ult = HnsObjectSchema.of(Ability.class).fromParsedScript(parsed);
         Assertions.assertNotNull(ult);
         Assertions.assertEquals(AbilityType.ULTIMATE, ult.getType());
         Assertions.assertEquals(50, ult.getRequiredStylePoints());

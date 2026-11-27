@@ -1,15 +1,15 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
-import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
-
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
-import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hnscript.utils.helper.CombatEventParser;
 import net.dndats.hnscript.utils.helper.ResourceHelper;
@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading and caching custom augment (rune and fragment) definitions from datapacks.
- * Supports .hns scripts with fallback to legacy .json inside data/&lt;namespace&gt;/augments/runes and augments/fragments.
+ * Supports {@code .hns} scripts inside {@code data/<namespace>/scripts/augments/}.
  */
 public class RuneDefinitionLoader extends HnsScriptReloadListener {
 
@@ -36,7 +36,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, RuneDefinition> runes = new ConcurrentHashMap<>();
 
     public RuneDefinitionLoader() {
-        super("augments", "augment");
+        super("scripts/augments", "augment");
         loadBuiltinFallbackRunes(this.runes);
     }
 
@@ -51,19 +51,17 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     }
 
     private void preloadBuiltinEntry(String subPath, String idName, Map<ResourceLocation, RuneDefinition> target) {
-        InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/" + subPath + ".hns");
+        InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/scripts/augments/" + subPath + ".hns");
         if (rawStream == null) {
-            rawStream = getClass().getResourceAsStream("/data/hackersandslashers/augments/" + subPath + ".json");
+            rawStream = getClass().getResourceAsStream("/data/hackersandslashers/scripts/augments/" + subPath + ".json");
         }
 
         if (rawStream != null) {
             try (InputStream stream = rawStream) {
                 ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(stream, idName);
                 if (parsed != null) {
-                    JsonObject json = parsed.rootObject();
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idName);
-                    RuneDefinition def = RuneDefinition.fromJson(id, json);
-                    def.populateFromParsedScript(parsed);
+                    RuneDefinition def = HnsObjectSchema.of(RuneDefinition.class).fromParsedScript(parsed, id);
 
                     String itemTex = def.itemTexture();
                     if (itemTex != null && !ResourceHelper.isBase64Image(itemTex)) {
@@ -97,23 +95,11 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
         }
     }
 
-    /**
-     * Resolves an augment definition by its identifier.
-     *
-     * @param id The ResourceLocation identifier of the augment.
-     * @return The resolved definition or null if not found.
-     */
     public RuneDefinition getRune(ResourceLocation id) {
         if (id == null) return null;
         return runes.get(id);
     }
 
-    /**
-     * Resolves an augment definition by string ID.
-     *
-     * @param idString The identifier string.
-     * @return The resolved definition or null if not found.
-     */
     public static RuneDefinition getRune(String idString) {
         if (idString == null || idString.isEmpty()) return null;
         ResourceLocation id = idString.contains(":")
@@ -122,21 +108,10 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
         return INSTANCE.runes.get(id);
     }
 
-    /**
-     * Checks if an augment with the given ID exists.
-     *
-     * @param id The ResourceLocation of the augment.
-     * @return True if registered, false otherwise.
-     */
     public boolean hasRune(ResourceLocation id) {
         return runes.containsKey(id);
     }
 
-    /**
-     * Returns an unmodifiable view of all registered augments.
-     *
-     * @return Map of registered augments.
-     */
     public Map<ResourceLocation, RuneDefinition> getAllRunes() {
         return Collections.unmodifiableMap(runes);
     }
@@ -147,6 +122,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                          @NotNull ProfilerFiller profiler) {
         CombatEventParser.clearCache();
         Map<ResourceLocation, RuneDefinition> loaded = new HashMap<>();
+        HnsObjectSchema<RuneDefinition> schema = HnsObjectSchema.of(RuneDefinition.class);
 
         map.forEach((rawId, json) -> {
             try {
@@ -155,14 +131,13 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                     String path = normalizeAugmentPath(rawId.getPath());
 
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(rawId.getNamespace(), path);
-                    RuneDefinition def = RuneDefinition.fromJson(id, jsonObj);
                     ParsedHnsScript parsed = getParsedScript(rawId);
                     if (parsed == null) {
                         parsed = getParsedScript(id);
                     }
-                    if (parsed != null) {
-                        def.populateFromParsedScript(parsed);
-                    }
+                    RuneDefinition def = parsed != null
+                            ? schema.fromParsedScript(parsed, id)
+                            : schema.fromJson(jsonObj, id);
 
                     String itemTex = def.itemTexture();
                     if (itemTex != null && !ResourceHelper.isBase64Image(itemTex)) {

@@ -8,8 +8,8 @@ ability {
         type = "PASSIVE"
 
         description {
-            abilityTitle = "&6Reliable Blade"
-            abilityDescription = "&7Grants extra Style Points\n"
+            title = "&6Reliable Blade"
+            description = "&7Grants extra Style Points\n"
         }
 
         param var bonus_style = 5

@@ -99,9 +99,9 @@ public class TrailSparkConfig {
     }
 
     /**
-     * Deserializes spark emitter configuration from JSON, inheriting {@link VfxRenderParameters} from parent layer.
+     * Parses spark emitter configuration from JSON, inheriting {@link VfxRenderParameters} from {@code parent}.
      */
-    public static TrailSparkConfig fromJson(JsonObject obj, TrailLayer parent) {
+    public static TrailSparkConfig parseWithParent(JsonObject obj, TrailLayer parent) {
         ResourceLocation texture = obj.has("texture")
                 ? ResourceLocation.parse(obj.get("texture").getAsString())
                 : ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/particle/attack_spark.png");

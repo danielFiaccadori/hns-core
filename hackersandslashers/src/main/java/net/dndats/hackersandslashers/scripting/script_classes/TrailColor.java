@@ -3,17 +3,23 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class TrailColor {
-    private final List<Integer> colors;
-    private final float gradientRotation;
+    private List<Integer> colors;
+    private float gradientRotation;
     private Float time;
     private TrailColor next;
-    private final ColorModifier colorModifier;
-    private final List<Float> positions;
+    private ColorModifier colorModifier;
+    private List<Float> positions;
+
+    public TrailColor() {
+        this.colors = new ArrayList<>();
+        this.positions = new ArrayList<>();
+    }
 
     public static class ColorModifier {
         public final String type;
@@ -237,14 +243,32 @@ public class TrailColor {
     }
 
     /**
-     * Deserializes a TrailColor tree from JSON.
+     * Populates this {@link TrailColor} tree from a primitive, array, or keyframe JSON element.
      *
      * @param element The source JSON element.
-     * @return The parsed root TrailColor.
      */
-    public static TrailColor fromJson(JsonElement element) {
-        TrailColor root = parseNode(element);
+    @HnsPostLoad
+    private void populateFromElement(JsonElement element) {
+        if (element == null || element.isJsonNull()) {
+            this.colors = List.of(-1);
+            this.positions = List.of();
+            this.time = 0.0f;
+            return;
+        }
+        TrailColor parsed = parseNode(element);
+        this.colors = parsed.colors;
+        this.gradientRotation = parsed.gradientRotation;
+        this.time = parsed.time;
+        this.next = parsed.next;
+        this.colorModifier = parsed.colorModifier;
+        this.positions = parsed.positions;
+        normalizeKeyframeTimes(this);
+    }
 
+    /**
+     * Normalizes keyframe timestamps across the linked {@link TrailColor} chain when omitted.
+     */
+    public static void normalizeKeyframeTimes(TrailColor root) {
         int totalNodes = 0;
         TrailColor current = root;
         while (current != null) {
@@ -259,14 +283,12 @@ public class TrailColor {
                 if (totalNodes <= 1) {
                     current.setTime(0.0f);
                 } else {
-                    current.setTime(index / (float)(totalNodes - 1));
+                    current.setTime(index / (float) (totalNodes - 1));
                 }
             }
             index++;
             current = current.getNext();
         }
-
-        return root;
     }
 
     /**

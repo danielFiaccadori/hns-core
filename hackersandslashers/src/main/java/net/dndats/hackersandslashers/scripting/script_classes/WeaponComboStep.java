@@ -1,19 +1,21 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.events.CombatEventTrigger;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ScriptStatementParser;
 import net.dndats.hnscript.scripting.parser.ScriptSymbolTable;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.utils.helper.CombatEventParser;
 
 import java.util.ArrayList;
@@ -45,18 +47,39 @@ import java.util.Map;
  */
 public class WeaponComboStep {
 
+    @HnsProperty("required_level")
     public Integer requiredLevel = 0;
+
+    @HnsProperty("attack")
     public String moveId;
+
+    @HnsProperty("attack_crit")
     public String moveCritId;
+
     public HitType hitType = null;
     public Map<String, List<SoundLayer>> sounds = new HashMap<>();
+
+    @HnsProperty(value = "damage_multiplier", aliases = {"damageMultiplier"})
     public Float damageMultiplier;
+
+    @HnsProperty("knockback_multiplier")
     public Float knockbackMultiplier;
+
+    @HnsProperty("haste")
     public Float haste;
+
+    @HnsProperty("used_hand")
     public UsedHand usedHand;
+
+    @HnsProperty("weaponVfx")
     public WeaponTrailOverride weaponVfx;
+
+    @HnsProperty(value = "attack_range", aliases = {"mobAttackRange"})
     public Float mobAttackRange;
+
     public String chargeAnimation;
+
+    @HnsProperty("charge_animation_fp")
     public String chargeAnimationFp;
 
     /**
@@ -74,12 +97,23 @@ public class WeaponComboStep {
 
     // Power Attack / Grapple Attack specific attributes
     // chargeSound, releaseSound are now migrated to sounds map
+    @HnsProperty("dashImpulseStrength")
     public Float dashImpulseStrength;
+
+    @HnsProperty("jumpImpulseStrength")
     public Float jumpImpulseStrength;
+
+    @HnsProperty(value = "isRootMotion", aliases = {"rootMotion", "root_motion"})
     public Boolean isRootMotion = null;
+
     public static class MovespeedReductionData {
+        @HnsProperty("preAttack")
         public float preAttack = 0.0f;
+
+        @HnsProperty("duringAttack")
         public float duringAttack = 0.0f;
+
+        @HnsProperty("postAttack")
         public float postAttack = 0.0f;
 
         public static MovespeedReductionData defaultReduction() {
@@ -88,30 +122,38 @@ public class WeaponComboStep {
             return data;
         }
 
-        public static MovespeedReductionData fromJson(JsonElement el) {
-            MovespeedReductionData data = new MovespeedReductionData();
-            if (el.isJsonPrimitive()) {
-                data.duringAttack = el.getAsFloat();
-            } else if (el.isJsonObject()) {
-                JsonObject obj = el.getAsJsonObject();
-                if (obj.has("preAttack")) data.preAttack = obj.get("preAttack").getAsFloat();
-                if (obj.has("duringAttack")) data.duringAttack = obj.get("duringAttack").getAsFloat();
-                if (obj.has("postAttack")) data.postAttack = obj.get("postAttack").getAsFloat();
+        @HnsPostLoad
+        private void bindPrimitiveReduction(JsonElement el) {
+            if (el != null && el.isJsonPrimitive()) {
+                this.duringAttack = el.getAsFloat();
             }
-            return data;
         }
     }
 
+    @HnsProperty("attackMovespeedReduction")
     public MovespeedReductionData attackMovespeedReduction;
+
+    @HnsProperty("autoKickoff")
     public Boolean autoKickoff;
+
+    @HnsProperty("energyCost")
     public Float energyCost;
+
     public ResourceCostSpec costSpec = ResourceCostSpec.EMPTY;
+
+    @HnsProperty("tag")
     public String tag;
+
+    @HnsProperty(value = "respectCooldown", aliases = {"respect_cooldown"})
     public Boolean respectCooldown;
+
+    @HnsProperty(value = "isCrit", aliases = {"is_crit", "crit"})
     public Boolean isCrit = null;
+
     public Map<String, Map<String, JsonObject>> events = new HashMap<>();
     public transient Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
 
+    @HnsProperty("onPowerAttack")
     public WeaponComboStep onPowerAttack;
 
     /**
@@ -305,173 +347,95 @@ public class WeaponComboStep {
         }
     }
 
-    public static WeaponComboStep fromJson(JsonObject obj) {
-        WeaponComboStep step = new WeaponComboStep();
-        if (obj.has("required_level")) step.requiredLevel = obj.get("required_level").getAsInt();
-        if (obj.has("attack")) step.moveId = obj.get("attack").getAsString();
-        if (obj.has("attack_crit")) step.moveCritId = obj.get("attack_crit").getAsString();
-        if (obj.has("hitType")) {
-            step.hitType = HitType.fromString(obj.get("hitType").getAsString());
-        } else if (obj.has("hit_type")) {
-            step.hitType = HitType.fromString(obj.get("hit_type").getAsString());
+    @HnsPostLoad
+    private void onLoad(JsonObject obj) {
+        if (obj == null) {
+            return;
         }
-        if (obj.has("attack_sound") && obj.get("attack_sound").isJsonPrimitive()) {
-            String swingSound = obj.get("attack_sound").getAsString();
-            if (swingSound != null && !swingSound.isBlank()) {
-                List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new ArrayList<>());
-                swingSounds.add(new SoundLayer(swingSound.trim(), 1.0f, 1.0f));
-            }
+        if (obj.has("hitType") && obj.get("hitType").isJsonPrimitive()) {
+            this.hitType = HitType.fromString(obj.get("hitType").getAsString());
+        } else if (obj.has("hit_type") && obj.get("hit_type").isJsonPrimitive()) {
+            this.hitType = HitType.fromString(obj.get("hit_type").getAsString());
         }
 
-        if (obj.has("impact_sound") && obj.get("impact_sound").isJsonPrimitive()) {
-            String impactSound = obj.get("impact_sound").getAsString();
-            if (impactSound != null && !impactSound.isBlank()) {
-                List<SoundLayer> impactSounds = step.sounds.computeIfAbsent("impact", k -> new ArrayList<>());
-                impactSounds.add(new SoundLayer(impactSound.trim(), 1.0f, 1.0f));
-            }
-        }
+        SoundLayer.populateSoundLayers(obj, this.sounds);
 
-        if (obj.has("sounds")) {
-            JsonElement soundsEl = obj.get("sounds");
-            if (soundsEl.isJsonArray()) {
-                // Fallback for old swing sounds array
-                List<SoundLayer> swingSounds = step.sounds.computeIfAbsent("swing", k -> new ArrayList<>());
-                for (JsonElement el : soundsEl.getAsJsonArray()) {
-                    swingSounds.add(SoundLayer.fromJson(el.getAsJsonObject()));
-                }
-            } else if (soundsEl.isJsonObject()) {
-                // New format: "sounds": { "swing": [...], "impact": [...] }
-                JsonObject soundsObj = soundsEl.getAsJsonObject();
-                for (String key : soundsObj.keySet()) {
-                    List<SoundLayer> layerList = step.sounds.computeIfAbsent(key, k -> new ArrayList<>());
-                    JsonArray arr = soundsObj.getAsJsonArray(key);
-                    for (JsonElement el : arr) {
-                        layerList.add(SoundLayer.fromJson(el.getAsJsonObject()));
-                    }
-                }
-            }
-        }
-        if (obj.has("used_hand")) step.usedHand = UsedHand.valueOf(obj.get("used_hand").getAsString().toUpperCase());
-        if (obj.has("damage_multiplier")) step.damageMultiplier = obj.get("damage_multiplier").getAsFloat();
-        else if (obj.has("damageMultiplier")) step.damageMultiplier = obj.get("damageMultiplier").getAsFloat();
-        if (obj.has("knockback_multiplier")) step.knockbackMultiplier = obj.get("knockback_multiplier").getAsFloat();
-        if (obj.has("haste")) step.haste = obj.get("haste").getAsFloat();
-        if (obj.has("weaponVfx")) step.weaponVfx = WeaponTrailOverride.fromJson(obj.get("weaponVfx"));
-        if (obj.has("attack_range")) step.mobAttackRange = obj.get("attack_range").getAsFloat();
-        else if (obj.has("mobAttackRange")) step.mobAttackRange = obj.get("mobAttackRange").getAsFloat();
-        
         if (obj.has("charge_animation")) {
             JsonElement chargeElem = obj.get("charge_animation");
             if (chargeElem.isJsonPrimitive()) {
-                step.chargeAnimation = chargeElem.getAsString();
+                this.chargeAnimation = chargeElem.getAsString();
             } else if (chargeElem.isJsonObject()) {
                 JsonObject chargeObj = chargeElem.getAsJsonObject();
-                if (chargeObj.has("third_person")) step.chargeAnimation = chargeObj.get("third_person").getAsString();
-                if (chargeObj.has("first_person")) step.chargeAnimationFp = chargeObj.get("first_person").getAsString();
+                if (chargeObj.has("third_person")) this.chargeAnimation = chargeObj.get("third_person").getAsString();
+                if (chargeObj.has("first_person")) this.chargeAnimationFp = chargeObj.get("first_person").getAsString();
             }
         }
-        if (obj.has("charge_animation_fp")) {
-            step.chargeAnimationFp = obj.get("charge_animation_fp").getAsString();
+        if (obj.has("charge_animation_fp") && obj.get("charge_animation_fp").isJsonPrimitive()) {
+            this.chargeAnimationFp = obj.get("charge_animation_fp").getAsString();
         }
-        
-        if (obj.has("chargeSound")) {
-            List<SoundLayer> chargeSounds = step.sounds.computeIfAbsent("charge", k -> new ArrayList<>());
-            chargeSounds.add(new SoundLayer(obj.get("chargeSound").getAsString(), 1.0f, 1.0f));
-        }
-        if (obj.has("releaseSound")) {
-            List<SoundLayer> releaseSounds = step.sounds.computeIfAbsent("release", k -> new ArrayList<>());
-            releaseSounds.add(new SoundLayer(obj.get("releaseSound").getAsString(), 1.0f, 1.0f));
-        }
-        if (obj.has("dashImpulseStrength")) step.dashImpulseStrength = obj.get("dashImpulseStrength").getAsFloat();
-        if (obj.has("jumpImpulseStrength")) step.jumpImpulseStrength = obj.get("jumpImpulseStrength").getAsFloat();
-        if (obj.has("isRootMotion")) {
-            step.isRootMotion = obj.get("isRootMotion").getAsBoolean();
-        } else if (obj.has("rootMotion")) {
-            step.isRootMotion = obj.get("rootMotion").getAsBoolean();
-        } else if (obj.has("root_motion")) {
-            step.isRootMotion = obj.get("root_motion").getAsBoolean();
-        }
-        if (obj.has("attackMovespeedReduction")) step.attackMovespeedReduction = MovespeedReductionData.fromJson(obj.get("attackMovespeedReduction"));
-        if (obj.has("autoKickoff")) step.autoKickoff = obj.get("autoKickoff").getAsBoolean();
-        if (obj.has("energyCost")) step.energyCost = obj.get("energyCost").getAsFloat();
+
         if (obj.has("cost") && obj.get("cost").isJsonObject()) {
-            step.costSpec = ResourceCostSpec.fromCostJson(obj.getAsJsonObject("cost"));
-            if (step.energyCost == null) {
-                double extracted = step.costSpec.extractEnergyCost();
+            this.costSpec = ResourceCostSpec.fromCostJson(obj.getAsJsonObject("cost"));
+            if (this.energyCost == null) {
+                double extracted = this.costSpec.extractEnergyCost();
                 if (extracted > 0.0) {
-                    step.energyCost = (float) extracted;
+                    this.energyCost = (float) extracted;
                 }
             }
         }
-        if (obj.has("tag") && obj.get("tag").isJsonPrimitive()) step.tag = obj.get("tag").getAsString();
-        if (obj.has("respectCooldown") && obj.get("respectCooldown").isJsonPrimitive()) {
-            step.respectCooldown = obj.get("respectCooldown").getAsBoolean();
-        } else if (obj.has("respect_cooldown") && obj.get("respect_cooldown").isJsonPrimitive()) {
-            step.respectCooldown = obj.get("respect_cooldown").getAsBoolean();
-        }
-        if (obj.has("isCrit") && obj.get("isCrit").isJsonPrimitive()) {
-            step.isCrit = obj.get("isCrit").getAsBoolean();
-        } else if (obj.has("is_crit") && obj.get("is_crit").isJsonPrimitive()) {
-            step.isCrit = obj.get("is_crit").getAsBoolean();
-        } else if (obj.has("crit") && obj.get("crit").isJsonPrimitive()) {
-            step.isCrit = obj.get("crit").getAsBoolean();
-        }
-        
+
         if (obj.has("events") && obj.get("events").isJsonObject()) {
-            JsonObject eventsObj = obj.getAsJsonObject("events");
-            for (String eventName : eventsObj.keySet()) {
-                if (!eventsObj.get(eventName).isJsonObject()) {
-                    continue;
-                }
-                JsonObject eventActionsObj = eventsObj.getAsJsonObject(eventName);
-                Map<String, JsonObject> actions = new HashMap<>();
-                String hnsSource = null;
-                int hnsLine = 1;
-                int hnsCol = 1;
-                Map<String, String> serializedSymbols = new HashMap<>();
-                for (String actionName : eventActionsObj.keySet()) {
-                    JsonElement actionElem = eventActionsObj.get(actionName);
-                    if (HnsExtensionParser.HNS_EVENT_SOURCE_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
-                        hnsSource = actionElem.getAsString();
-                    } else if (HnsExtensionParser.HNS_EVENT_LINE_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
-                        hnsLine = actionElem.getAsInt();
-                    } else if (HnsExtensionParser.HNS_EVENT_COL_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
-                        hnsCol = actionElem.getAsInt();
-                    } else if (HnsExtensionParser.HNS_EVENT_SYMBOLS_KEY.equals(actionName) && actionElem.isJsonObject()) {
-                        JsonObject symObj = actionElem.getAsJsonObject();
-                        for (String varName : symObj.keySet()) {
-                            JsonElement kindElem = symObj.get(varName);
-                            if (kindElem != null && kindElem.isJsonPrimitive()) {
-                                serializedSymbols.put(varName, kindElem.getAsString());
-                            }
+            parseStepEvents(obj.getAsJsonObject("events"));
+        }
+
+        if (this.hitType == null && this.moveId != null) {
+            this.hitType = HitType.inferFromMoveId(this.moveId);
+        }
+    }
+
+    private void parseStepEvents(JsonObject eventsObj) {
+        for (String eventName : eventsObj.keySet()) {
+            if (!eventsObj.get(eventName).isJsonObject()) {
+                continue;
+            }
+            JsonObject eventActionsObj = eventsObj.getAsJsonObject(eventName);
+            Map<String, JsonObject> actions = new HashMap<>();
+            String hnsSource = null;
+            int hnsLine = 1;
+            int hnsCol = 1;
+            Map<String, String> serializedSymbols = new HashMap<>();
+            for (String actionName : eventActionsObj.keySet()) {
+                JsonElement actionElem = eventActionsObj.get(actionName);
+                if (HnsExtensionParser.HNS_EVENT_SOURCE_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
+                    hnsSource = actionElem.getAsString();
+                } else if (HnsExtensionParser.HNS_EVENT_LINE_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
+                    hnsLine = actionElem.getAsInt();
+                } else if (HnsExtensionParser.HNS_EVENT_COL_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
+                    hnsCol = actionElem.getAsInt();
+                } else if (HnsExtensionParser.HNS_EVENT_SYMBOLS_KEY.equals(actionName) && actionElem.isJsonObject()) {
+                    JsonObject symObj = actionElem.getAsJsonObject();
+                    for (String varName : symObj.keySet()) {
+                        JsonElement kindElem = symObj.get(varName);
+                        if (kindElem != null && kindElem.isJsonPrimitive()) {
+                            serializedSymbols.put(varName, kindElem.getAsString());
                         }
-                    } else if (actionElem != null && actionElem.isJsonObject()) {
-                        actions.put(actionName, actionElem.getAsJsonObject());
                     }
+                } else if (actionElem != null && actionElem.isJsonObject()) {
+                    actions.put(actionName, actionElem.getAsJsonObject());
                 }
-                step.events.put(eventName, actions);
-                if (hnsSource != null) {
-                    try {
-                        CombatEventTrigger trigger = CombatEventParser.parse(eventName);
-                        ScriptSymbolTable symbolTable = ScriptSymbolTable.fromSerializedKinds(serializedSymbols);
-                        ScriptEventBlock compiled = ScriptStatementParser.parseEventBlock(
-                                hnsSource, hnsLine, hnsCol, trigger, ScriptEventCapability.COMBAT_AND_VISUAL, symbolTable);
-                        step.getEventBlocks().put(eventName, compiled);
-                    } catch (HnsExtensionParser.HnsParseException e) {
-                        HackersAndSlashers.LOGGER.error("Failed to compile step event '{}': {}", eventName, e.getMessage());
-                    }
+            }
+            this.events.put(eventName, actions);
+            if (hnsSource != null) {
+                try {
+                    CombatEventTrigger trigger = CombatEventParser.parse(eventName);
+                    ScriptSymbolTable symbolTable = ScriptSymbolTable.fromSerializedKinds(serializedSymbols);
+                    ScriptEventBlock compiled = ScriptStatementParser.parseEventBlock(
+                            hnsSource, hnsLine, hnsCol, trigger, ScriptEventCapability.COMBAT_AND_VISUAL, symbolTable);
+                    getEventBlocks().put(eventName, compiled);
+                } catch (HnsExtensionParser.HnsParseException e) {
+                    HackersAndSlashers.LOGGER.error("Failed to compile step event '{}': {}", eventName, e.getMessage());
                 }
             }
         }
-        
-        if (obj.has("onPowerAttack") && obj.get("onPowerAttack").isJsonObject()) {
-            step.onPowerAttack = WeaponComboStep.fromJson(obj.getAsJsonObject("onPowerAttack"));
-        }
-        
-        if (step.hitType == null && step.moveId != null) {
-            step.hitType = HitType.inferFromMoveId(step.moveId);
-        }
-        
-        return step;
     }
 }

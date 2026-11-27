@@ -367,7 +367,7 @@ public class Phase3FeaturesTest {
         ActionExecutor.register("testEmitterRecord", (CombatContext ctx, ActionParams params) ->
                 dispatchOrder.add(params.getString("tag", "")));
 
-        Path lowPath = tempPackRoot.resolve("data/custompack/event_emitters/low_priority.hns");
+        Path lowPath = tempPackRoot.resolve("data/custompack/scripts/event_emitters/low_priority.hns");
         Files.createDirectories(lowPath.getParent());
         Files.writeString(lowPath, """
                 event_emitter {
@@ -383,7 +383,7 @@ public class Phase3FeaturesTest {
                 }
                 """, StandardCharsets.UTF_8);
 
-        Path highPath = tempPackRoot.resolve("data/custompack/event_emitters/high_priority.hns");
+        Path highPath = tempPackRoot.resolve("data/custompack/scripts/event_emitters/high_priority.hns");
         Files.writeString(highPath, """
                 event_emitter {
                     setup {

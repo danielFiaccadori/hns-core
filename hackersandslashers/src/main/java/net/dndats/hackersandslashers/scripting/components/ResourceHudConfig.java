@@ -57,7 +57,7 @@ public record ResourceHudConfig(
      * @param defaultOrder Fallback stack order when {@code order} is omitted.
      * @return Immutable {@link ResourceHudConfig}.
      */
-    public static ResourceHudConfig fromJson(
+    public static ResourceHudConfig fromHudObject(
             @Nullable JsonObject hudObj,
             ResourceHudType defaultType,
             int defaultOrder

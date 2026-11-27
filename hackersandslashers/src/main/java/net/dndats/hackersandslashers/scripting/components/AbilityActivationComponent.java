@@ -1,10 +1,12 @@
 package net.dndats.hackersandslashers.scripting.components;
 
-import net.dndats.hnscript.scripting.components.ScriptComponent;
-
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,14 +15,33 @@ import org.jetbrains.annotations.Nullable;
  * (cooldown ticks, combat energy cost, Style Points requirement, style consumption, and energy decay freeze).
  * Supports both nested {@code cost { ... }} blocks and flat root-level keys.
  */
+@HnsComponent(
+        value = "cost",
+        aliases = {"ability_activation"},
+        targets = {Ability.class},
+        rootLevel = true,
+        scope = PropertyScope.SETUP_THEN_ROOT,
+        presenceKeys = {
+                "cooldown", "cooldownTicks", "cooldown_ticks",
+                "requiredStylePoints", "required_style_points", "stylePoints", "style_points",
+                "consumeAllStyle", "consume_all_style",
+                "freezeEnergyDecay", "freeze_energy_decay",
+                "energyCost", "energy_cost", "energy",
+                "requireResource", "require_resource"
+        }
+)
 public class AbilityActivationComponent implements ScriptComponent {
 
-    private final int cooldownTicks;
-    private final int requiredStylePoints;
-    private final boolean consumeAllStyle;
-    private final boolean freezeEnergyDecay;
-    private final double energyCost;
-    private final ResourceCostSpec costSpec;
+    private int cooldownTicks;
+    private int requiredStylePoints;
+    private boolean consumeAllStyle;
+    private boolean freezeEnergyDecay;
+    private double energyCost;
+    private ResourceCostSpec costSpec;
+
+    public AbilityActivationComponent() {
+        this.costSpec = ResourceCostSpec.EMPTY;
+    }
 
     public AbilityActivationComponent(
             int cooldownTicks,
@@ -46,6 +67,45 @@ public class AbilityActivationComponent implements ScriptComponent {
         this.freezeEnergyDecay = freezeEnergyDecay;
         this.energyCost = Math.max(0.0, energyCost);
         this.costSpec = costSpec != null ? costSpec : ResourceCostSpec.EMPTY;
+    }
+
+    @HnsPostLoad
+    private void onLoad(@Nullable ScriptableObject owner, @Nullable JsonObject rootJson) {
+        if (rootJson == null) {
+            return;
+        }
+        JsonObject costObj = rootJson.has("cost") && rootJson.get("cost").isJsonObject()
+                ? rootJson.getAsJsonObject("cost")
+                : null;
+        JsonObject setupObj = rootJson.has("setup") && rootJson.get("setup").isJsonObject()
+                ? rootJson.getAsJsonObject("setup")
+                : null;
+
+        ResourceCostSpec parsedCostSpec = ResourceCostSpec.fromCostJson(costObj);
+
+        int cooldown = readInt(0, costObj, setupObj, rootJson, "cooldown", "cooldownTicks", "cooldown_ticks");
+        boolean isExplicitUltimate = (owner instanceof Ability ability && ability.isUltimate())
+                || Ability.isUltimateDeclaredOrInferred(setupObj, rootJson);
+        int defaultStyle = isExplicitUltimate ? 100 : 0;
+
+        int parsedStyleFromCost = parsedCostSpec.extractStyleCost();
+        int fallbackStyle = parsedStyleFromCost > 0 ? parsedStyleFromCost : defaultStyle;
+        int resolvedStyle = readInt(fallbackStyle, costObj, setupObj, rootJson,
+                "stylePoints", "style_points", "requiredStylePoints", "required_style_points");
+        boolean resolvedConsumeAll = readBoolean(isExplicitUltimate, costObj, setupObj, rootJson,
+                "consumeAllStyle", "consume_all_style");
+        boolean resolvedFreezeDecay = readBoolean(isExplicitUltimate, costObj, setupObj, rootJson,
+                "freezeEnergyDecay", "freeze_energy_decay");
+        double parsedEnergyFromCost = parsedCostSpec.extractEnergyCost();
+        double resolvedEnergy = readDouble(parsedEnergyFromCost, costObj, setupObj, rootJson,
+                "energy", "energyCost", "energy_cost");
+
+        this.cooldownTicks = Math.max(0, cooldown);
+        this.requiredStylePoints = Math.max(0, resolvedStyle);
+        this.consumeAllStyle = resolvedConsumeAll;
+        this.freezeEnergyDecay = resolvedFreezeDecay;
+        this.energyCost = Math.max(0.0, resolvedEnergy);
+        this.costSpec = parsedCostSpec != null ? parsedCostSpec : ResourceCostSpec.EMPTY;
     }
 
     public ResourceCostSpec getCostSpec() {
@@ -89,96 +149,6 @@ public class AbilityActivationComponent implements ScriptComponent {
             ability.setEnergyCost(this.energyCost);
             ability.setCostSpec(getCostSpec());
         }
-    }
-
-    /**
-     * Parses an {@link AbilityActivationComponent} from nested {@code cost { ... }}, {@code setup}, or root JSON keys.
-     *
-     * @param rootJson Root ability JSON object.
-     * @return Parsed component, or {@code null} if no activation cost keys are declared.
-     */
-    @Nullable
-    public static AbilityActivationComponent fromRootJson(@Nullable JsonObject rootJson) {
-        if (rootJson == null) {
-            return null;
-        }
-
-        JsonObject costObj = rootJson.has("cost") && rootJson.get("cost").isJsonObject()
-                ? rootJson.getAsJsonObject("cost")
-                : null;
-        JsonObject setupObj = rootJson.has("setup") && rootJson.get("setup").isJsonObject()
-                ? rootJson.getAsJsonObject("setup")
-                : null;
-
-        boolean hasCostBlock = costObj != null;
-        boolean hasRootKeys = hasAny(rootJson,
-                "cooldown", "cooldownTicks", "cooldown_ticks",
-                "requiredStylePoints", "required_style_points", "stylePoints", "style_points",
-                "consumeAllStyle", "consume_all_style",
-                "freezeEnergyDecay", "freeze_energy_decay",
-                "energyCost", "energy_cost")
-                || hasAny(setupObj,
-                "cooldown", "cooldownTicks", "cooldown_ticks",
-                "requiredStylePoints", "required_style_points", "stylePoints", "style_points",
-                "consumeAllStyle", "consume_all_style",
-                "freezeEnergyDecay", "freeze_energy_decay",
-                "energyCost", "energy_cost");
-
-        if (!hasCostBlock && !hasRootKeys) {
-            return null;
-        }
-
-        ResourceCostSpec parsedCostSpec = ResourceCostSpec.fromCostJson(costObj);
-
-        int cooldown = readInt(0, costObj, setupObj, rootJson, "cooldown", "cooldownTicks", "cooldown_ticks");
-        boolean isExplicitUltimate = isUltimateTypeDeclared(setupObj, rootJson);
-        int defaultStyle = isExplicitUltimate ? 100 : 0;
-        boolean defaultConsumeAll = isExplicitUltimate;
-        boolean defaultFreezeDecay = isExplicitUltimate;
-
-        int parsedStyleFromCost = parsedCostSpec.extractStyleCost();
-        int fallbackStyle = parsedStyleFromCost > 0 ? parsedStyleFromCost : defaultStyle;
-        int requiredStylePoints = readInt(fallbackStyle, costObj, setupObj, rootJson,
-                "stylePoints", "style_points", "requiredStylePoints", "required_style_points");
-        boolean consumeAllStyle = readBoolean(defaultConsumeAll, costObj, setupObj, rootJson,
-                "consumeAllStyle", "consume_all_style");
-        boolean freezeEnergyDecay = readBoolean(defaultFreezeDecay, costObj, setupObj, rootJson,
-                "freezeEnergyDecay", "freeze_energy_decay");
-        double parsedEnergyFromCost = parsedCostSpec.extractEnergyCost();
-        double energyCost = readDouble(parsedEnergyFromCost, costObj, setupObj, rootJson,
-                "energy", "energyCost", "energy_cost");
-
-        return new AbilityActivationComponent(
-                cooldown, requiredStylePoints, consumeAllStyle, freezeEnergyDecay, energyCost, parsedCostSpec
-        );
-    }
-
-    private static boolean isUltimateTypeDeclared(@Nullable JsonObject setupObj, JsonObject rootJson) {
-        String rawType = readString(setupObj, rootJson, "type", "activation", "abilityType");
-        return rawType != null && rawType.trim().toUpperCase().startsWith("ULTIMATE");
-    }
-
-    private static boolean hasAny(@Nullable JsonObject json, String... keys) {
-        if (json == null) {
-            return false;
-        }
-        for (String key : keys) {
-            if (json.has(key)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    @Nullable
-    private static String readString(@Nullable JsonObject primary, JsonObject fallback, String... keys) {
-        for (String key : keys) {
-            JsonElement elem = findElement(primary, null, fallback, key);
-            if (elem != null && elem.isJsonPrimitive()) {
-                return elem.getAsString();
-            }
-        }
-        return null;
     }
 
     private static int readInt(int fallbackValue, @Nullable JsonObject first, @Nullable JsonObject second, JsonObject third, String... keys) {

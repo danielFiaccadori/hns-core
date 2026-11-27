@@ -9,6 +9,8 @@ import net.dndats.hackersandslashers.scripting.script_classes.TrailColor;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -34,7 +36,7 @@ public class TrailDefinitionLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, TrailDefinition> trails = new ConcurrentHashMap<>();
 
     public TrailDefinitionLoader() {
-        super("weapon_vfx", "weapon_vfx", "scripts/weapon_vfx", "hackersandslashers/weapon_vfx", "scripting/weapon_vfx");
+        super("scripts/weapon_vfx", "weapon_vfx");
     }
 
     /**
@@ -89,9 +91,12 @@ public class TrailDefinitionLoader extends HnsScriptReloadListener {
         map.forEach((id, json) -> {
             try {
                 if (json.isJsonObject()) {
-                    TrailDefinition def = TrailDefinition.fromJson(json.getAsJsonObject());
+                    HnsObjectSchema<TrailDefinition> schema = HnsObjectSchema.of(TrailDefinition.class);
+                    ParsedHnsScript parsed = getParsedScript(id);
+                    TrailDefinition def = parsed != null
+                            ? schema.fromParsedScript(parsed, id)
+                            : schema.fromJson(json.getAsJsonObject(), id);
                     def.setId(id);
-                    def.populateFromParsedScript(getParsedScript(id));
                     loaded.put(id, def);
                 }
             } catch (Exception e) {

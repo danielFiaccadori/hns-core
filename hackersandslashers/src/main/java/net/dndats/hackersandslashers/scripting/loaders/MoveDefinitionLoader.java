@@ -1,11 +1,12 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
-import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
-
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
+import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -27,12 +28,12 @@ public class MoveDefinitionLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, MoveDefinition> moves = new ConcurrentHashMap<>();
 
     public MoveDefinitionLoader() {
-        super("moves", "move");
+        super("moves", "move", "scripts/moves");
     }
 
     @Override
     protected ResourceLocation resolveScriptId(ResourceLocation fileLocation, String baseDirectory) {
-        return resolveRelativeScriptId(fileLocation, baseDirectory);
+        return resolveRelativeScriptId(fileLocation, "scripts/moves", "moves");
     }
 
     /**
@@ -86,13 +87,16 @@ public class MoveDefinitionLoader extends HnsScriptReloadListener {
                          @NotNull ProfilerFiller profiler) {
 
         Map<ResourceLocation, MoveDefinition> loaded = new HashMap<>();
+        HnsObjectSchema<MoveDefinition> schema = HnsObjectSchema.of(MoveDefinition.class);
 
         map.forEach((id, json) -> {
             try {
                 if (json.isJsonObject()) {
-                    MoveDefinition move = MoveDefinition.fromJson(json.getAsJsonObject());
+                    ParsedHnsScript parsed = getParsedScript(id);
+                    MoveDefinition move = parsed != null
+                            ? schema.fromParsedScript(parsed, id)
+                            : schema.fromJson(json.getAsJsonObject(), id);
                     move.setId(id);
-                    move.populateFromParsedScript(getParsedScript(id));
                     loaded.put(id, move);
                 }
             } catch (Exception e) {

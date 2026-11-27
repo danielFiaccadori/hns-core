@@ -24,14 +24,22 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import java.util.*;
 import net.dndats.hackersandslashers.common.setup.ModTags;
 
-// ░█▀▀░▀█▀░█▀▀░█▀█░█░░░▀█▀░█░█░░░█▄█░█▀█░█▀█░█▀█░█▀▀░█▀▀░█▀▄
-// ░▀▀█░░█░░█▀▀░█▀█░█░░░░█░░█▀█░░░█░█░█▀█░█░█░█▀█░█░█░█▀▀░█▀▄
-// ░▀▀▀░░▀░░▀▀▀░▀░▀░▀▀▀░░▀░░▀░▀░░░▀░▀░▀░▀░▀░▀░▀░▀░▀▀▀░▀▀▀░▀░▀
-
-
-
-// I used the Pagga font for those titles!
-// at https://www.asciiart.eu/text-to-ascii-art
+//                                                              .---.
+//                                                               /  .  \
+//                                                              |\_/|   |
+//                                                              |   |  /|
+//   .----------------------------------------------------------------' |
+//  /  .-.                                                              |
+// |  /   \                                                             |
+// | |\_.  |                                                            |
+// |\|  | /|                                                            |
+// | `---' |                                                            |
+// |       |                                                            |
+// |       |                                                           /
+// |       |----------------------------------------------------------'
+// \       |
+//  \     /
+//   `---'
 
 public class StealthManager {
 
