@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "HOE"
         handedness = "ONE_HANDED"
-        ultimate = null
 
         stances {
                 onRoll = "hackersandslashers:roll_front"

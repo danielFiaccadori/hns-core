@@ -1757,7 +1757,7 @@ public class TrailSystem {
 
             float bladeLength = baseCopy.distance(tipCopy);
             float reach = bladeLength + 0.6f;
-            float defaultArcLength = (resolvedHitType == HitType.SLASH) ? (reach * 2.1f) : 3.0f;
+            float defaultArcLength = resolvedHitType.computeDefaultTrailArcLength(reach);
             TrailUvMode uvMode = def != null ? def.getUvMode() : TrailUvMode.ARC_PROGRESS;
             Float customRefLength = def != null ? def.getReferenceLength() : null;
             float initialExpectedArc = customRefLength != null ? customRefLength : Math.max(2.5f, defaultArcLength);
@@ -2088,7 +2088,7 @@ public class TrailSystem {
                     pointList.add(last);
                 }
 
-                boolean followYaw = instance.isMotionTrail || (instance.hitType != HitType.SLASH);
+                boolean followYaw = instance.isMotionTrail || !instance.hitType.locksTrailYaw();
                 int subdivisions = 8;
                 int firstDistortionLayer = TrailRenderingHelper.findFirstDistortionLayerIndex(instance.layers);
                 int firstThickDistortionLayer = TrailRenderingHelper.findFirstDistortionLayerIndex(instance.thicknessLayers);

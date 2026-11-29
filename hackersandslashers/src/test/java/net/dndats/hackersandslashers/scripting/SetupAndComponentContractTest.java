@@ -147,28 +147,13 @@ public class SetupAndComponentContractTest {
         Assertions.assertEquals(ItemCategory.TOOL, toolItem.itemCategory);
         Assertions.assertNull(toolItem.fightstyle);
 
-        // FightStyle missing ultimate key altogether should fail
-        JsonObject styleMissingUltKey = HnsExtensionInterpreter.interpret("""
-                fightstyle {
-                    setup {
-                        weaponCategory = "MELEE"
-                        weaponStyle = "SWORD"
-                        handedness = "ONE_HANDED"
-                        stances {}
-                        moveset {}
-                    }
-                }
-                """, "style_no_ult_key.hns");
-        Assertions.assertThrows(IllegalArgumentException.class, () -> HnsObjectSchema.of(FightStyle.class).fromJson(styleMissingUltKey));
-
-        // FightStyle with ultimate = null and nullable stances should pass
+        // FightStyle without ultimate key and with nullable stances should pass
         JsonObject styleNullable = HnsExtensionInterpreter.interpret("""
                 fightstyle {
                     setup {
                         weaponCategory = "MELEE"
                         weaponStyle = "SWORD"
                         handedness = "ONE_HANDED"
-                        ultimate = null
                         stances {
                             onIdle = null
                             onWalk {
@@ -184,7 +169,6 @@ public class SetupAndComponentContractTest {
         Assertions.assertEquals(WeaponCategory.MELEE, validNullableStyle.weaponCategory);
         Assertions.assertEquals("SWORD", validNullableStyle.weaponStyle);
         Assertions.assertEquals(WeaponHandedness.ONE_HANDED, validNullableStyle.handedness);
-        Assertions.assertNull(validNullableStyle.ultimateId);
         Assertions.assertNotNull(validNullableStyle.stances);
         Assertions.assertNull(validNullableStyle.stances.onIdle);
         Assertions.assertNull(validNullableStyle.stances.onWalk);

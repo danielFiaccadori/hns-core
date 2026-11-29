@@ -329,7 +329,7 @@ public class ParameterizedAbilityAndAttackInputTest {
     }
 
     @Test
-    @DisplayName("All 23 fightstyles have no passive abilities/grapple/jump/ultimate and all 14 slam combat_items attach jump_attack")
+    @DisplayName("All 23 fightstyles have no onPowerAttack/grapple/jump/ultimate and weapon combat_items attach parry, jump_attack, and power_attack")
     public void testMigratedFightStylesCleanAndValid() throws Exception {
         Path fightstylesDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/fightstyles");
         List<Path> styleFiles;
@@ -340,6 +340,7 @@ public class ParameterizedAbilityAndAttackInputTest {
 
         ResourceLocation jumpAttackId = ResourceLocation.parse("hackersandslashers:jump_attack");
         ResourceLocation parryId = ResourceLocation.parse("hackersandslashers:parry");
+        ResourceLocation powerAttackId = ResourceLocation.parse("hackersandslashers:power_attack");
 
         for (Path file : styleFiles) {
             String raw = Files.readString(file, StandardCharsets.UTF_8);
@@ -348,14 +349,20 @@ public class ParameterizedAbilityAndAttackInputTest {
             Assertions.assertFalse(raw.contains("hns_weapon_grapple_attack_event"), fileName + " must not contain grapple attack event");
             Assertions.assertFalse(raw.contains("hns_weapon_jump_attack_event"), fileName + " must not contain jump attack event");
             Assertions.assertFalse(raw.contains("hns_weapon_ultimate_attack_event"), fileName + " must not contain obsolete ultimate attack event");
+            Assertions.assertFalse(raw.contains("onPowerAttack"), fileName + " must not contain inline onPowerAttack block");
 
             ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(raw, fileName);
             Assertions.assertNotNull(parsed, "Failed to parse migrated fightstyle " + fileName);
             FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(parsed.rootObject());
             style.populateFromParsedScript(parsed);
 
-            Assertions.assertTrue(style.getAttachedAbilityIds().isEmpty(),
-                    "FightStyle " + fileName + " must not declare passive abilities directly");
+            if ("punches.hns".equals(fileName)) {
+                Assertions.assertEquals(List.of(powerAttackId), style.getAttachedAbilityIds(),
+                        "Unarmed fallback fightstyle punches.hns should attach power_attack");
+            } else {
+                Assertions.assertTrue(style.getAttachedAbilityIds().isEmpty(),
+                        "FightStyle " + fileName + " must not declare abilities directly (attach in combat_item)");
+            }
         }
 
         Path combatItemsDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/combat_items");
@@ -370,6 +377,12 @@ public class ParameterizedAbilityAndAttackInputTest {
                 "greatsword.hns", "hammer.hns", "katana.hns", "knife.hns",
                 "mace.hns", "pickaxe.hns", "rapier.hns", "scythe.hns",
                 "staff.hns", "sword.hns"
+        );
+        Set<String> expectedPowerAttackItems = Set.of(
+                "battleaxe.hns", "chakram.hns", "dagger.hns", "glaive.hns",
+                "greatsword.hns", "hammer.hns", "katana.hns", "knife.hns",
+                "mace.hns", "rapier.hns", "scythe.hns", "spear.hns",
+                "staff.hns", "sword.hns", "trident.hns"
         );
 
         for (Path file : itemFiles) {
@@ -388,6 +401,13 @@ public class ParameterizedAbilityAndAttackInputTest {
             } else {
                 Assertions.assertFalse(item.getAttachedAbilityIds().contains(jumpAttackId),
                         fileName + " should NOT attach hackersandslashers:jump_attack");
+            }
+            if (expectedPowerAttackItems.contains(fileName)) {
+                Assertions.assertTrue(item.getAttachedAbilityIds().contains(powerAttackId),
+                        fileName + " should attach hackersandslashers:power_attack");
+            } else {
+                Assertions.assertFalse(item.getAttachedAbilityIds().contains(powerAttackId),
+                        fileName + " should NOT attach hackersandslashers:power_attack");
             }
         }
     }

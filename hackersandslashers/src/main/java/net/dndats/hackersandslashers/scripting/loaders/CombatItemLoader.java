@@ -4,11 +4,13 @@ import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 
 import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hnscript.scripting.execution.PublicScriptRegistry;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -65,7 +67,7 @@ public class CombatItemLoader extends HnsScriptReloadListener {
         Map<ResourceLocation, CombatItem> newItems = new HashMap<>();
 
         HnsObjectSchema<CombatItem> schema = HnsObjectSchema.of(CombatItem.class);
-        map.forEach((id, json) -> {
+        HnsSoundHelper.withResourceManager(resourceManager, () -> map.forEach((id, json) -> {
             try {
                 ParsedHnsScript parsed = getParsedScript(id);
                 CombatItem item = parsed != null
@@ -75,9 +77,10 @@ public class CombatItemLoader extends HnsScriptReloadListener {
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("COMBAT_ITEM_PARSE", id.toString(), "Item parsing error: " + e.getMessage(), "Check combat item script syntax and field types.");
             }
-        });
+        }));
 
         replaceMapContents(items, newItems);
+        PublicScriptRegistry.replaceCategory("combat_item", items.values());
         ItemHelper.clearScriptCache();
         HackersAndSlashers.LOGGER.info("Loaded {} combat items from datapacks", items.size());
     }

@@ -1,8 +1,12 @@
 package net.dndats.hackersandslashers.impl.manager;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncRedirectedStyle;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.UUID;
@@ -53,7 +57,11 @@ public class FightStyleManager {
         if (player == null) {
             return false;
         }
-        return setRedirectedStyle(player.getUUID(), targetStyleId);
+        boolean applied = setRedirectedStyle(player.getUUID(), targetStyleId);
+        if (applied && player instanceof ServerPlayer sp && sp.connection != null) {
+            PacketDistributor.sendToPlayer(sp, new S2C_PacketSyncRedirectedStyle(targetStyleId.toString()));
+        }
+        return applied;
     }
 
     /**
@@ -108,6 +116,32 @@ public class FightStyleManager {
     public static void clearRedirectedStyle(Player player) {
         if (player == null) return;
         clearPlayer(player.getUUID());
+        if (player instanceof ServerPlayer sp && sp.connection != null) {
+            PacketDistributor.sendToPlayer(sp, new S2C_PacketSyncRedirectedStyle(""));
+        }
+    }
+
+    /**
+     * Applies a server-synced FightStyle redirection change locally on the client without emitting packets.
+     *
+     * @param player     Local player receiving the sync update.
+     * @param rawStyleId Redirected style ID string, or blank to clear redirection.
+     */
+    public static void applyClientSync(@Nullable Player player, @Nullable String rawStyleId) {
+        if (player == null) {
+            return;
+        }
+        if (rawStyleId == null || rawStyleId.isBlank()) {
+            clearPlayer(player.getUUID());
+            return;
+        }
+        ResourceLocation parsed = ResourceLocation.tryParse(rawStyleId.trim());
+        if (parsed == null) {
+            clearPlayer(player.getUUID());
+            return;
+        }
+        REDIRECTION_DEPTH.put(player.getUUID(), 1);
+        REDIRECTED_STYLES.put(player.getUUID(), parsed);
     }
 
     /**

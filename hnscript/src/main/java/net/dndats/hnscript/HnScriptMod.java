@@ -138,8 +138,10 @@ public class HnScriptMod {
         S2C_PacketSyncHnsScripts packet = new S2C_PacketSyncHnsScripts(compressedScripts);
 
         if (event.getPlayer() instanceof ServerPlayer singlePlayer) {
+            AssetLoader.INSTANCE.syncIfDirty(singlePlayer);
             PacketDistributor.sendToPlayer(singlePlayer, packet);
         } else if (event.getPlayerList() != null) {
+            AssetLoader.INSTANCE.syncIfDirty(null);
             for (ServerPlayer player : event.getPlayerList().getPlayers()) {
                 PacketDistributor.sendToPlayer(player, packet);
             }

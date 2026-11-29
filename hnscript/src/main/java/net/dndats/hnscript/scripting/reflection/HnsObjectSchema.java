@@ -17,6 +17,7 @@ import net.dndats.hnscript.scripting.reflection.HnsPropertyBinder.PropertyBindin
 import net.dndats.hnscript.scripting.registry.ScriptDomainDescriptor;
 import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -259,73 +260,82 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
                 ? resolvedId.getNamespace()
                 : defaultNs;
 
-        // 1. Bind @HnsProperty fields
-        for (PropertyBinding binding : this.propertyBindings) {
-            // Skip re-binding 'id' if it maps directly to ScriptableObject.id and was already resolved
-            if ("id".equals(binding.primaryKey()) && binding.field().getDeclaringClass() == ScriptableObject.class) {
-                continue;
-            }
-            HnsPropertyBinder.bindProperty(
-                    instance, binding, setupObj, rootJson, this.canonicalRootType, effectiveNs
-            );
-        }
+        ResourceLocation scriptSource = HnsSoundHelper.parseSourceLocation(
+                parsed != null ? parsed.sourceName() : null,
+                resolvedId != null ? resolvedId : fallbackId
+        );
 
-        // 2. Bind @HnsComponent fields and register ScriptComponents on the owner
-        for (ComponentFieldBinding compBinding : this.componentBindings) {
-            JsonElement found = HnsPropertyBinder.findElement(
-                    compBinding.allKeys(), compBinding.annotation().scope(), setupObj, rootJson
-            );
-            Object componentInstance = null;
-            if (found == null || found.isJsonNull()) {
-                if (compBinding.annotation().rootLevel() || compBinding.componentSchema().isRootLevel()) {
-                    componentInstance = compBinding.componentSchema().extractFromOwnerJson(instance, rootJson);
-                    if (componentInstance != null) {
-                        HnsPropertyBinder.setFieldValue(
-                                instance, compBinding.field(), componentInstance, this.canonicalRootType
-                        );
-                    }
+        final JsonObject resolvedSetupObj = setupObj;
+        return HnsSoundHelper.withScriptContext(scriptSource, HnsSoundHelper.currentResourceManager(), () -> {
+            // 1. Bind @HnsProperty fields
+            for (PropertyBinding binding : this.propertyBindings) {
+                // Skip re-binding 'id' if it maps directly to ScriptableObject.id and was already resolved
+                if ("id".equals(binding.primaryKey()) && binding.field().getDeclaringClass() == ScriptableObject.class) {
+                    continue;
                 }
-                if (componentInstance == null) {
-                    if (compBinding.annotation().required()) {
-                        throw new IllegalArgumentException(
-                                "Missing required component block '" + compBinding.primaryKey()
-                                        + "' in " + this.canonicalRootType + "."
-                        );
-                    }
-                    try {
-                        componentInstance = compBinding.field().get(instance);
-                    } catch (IllegalAccessException ignored) {
-                    }
-                }
-            } else {
-                componentInstance = compBinding.componentSchema().instantiateFromElement(
-                        found, instance, effectiveNs
-                );
-                HnsPropertyBinder.setFieldValue(
-                        instance, compBinding.field(), componentInstance, this.canonicalRootType
+                HnsPropertyBinder.bindProperty(
+                        instance, binding, resolvedSetupObj, rootJson, this.canonicalRootType, effectiveNs
                 );
             }
 
-            if (componentInstance instanceof ScriptComponent scriptComponent) {
-                instance.addComponent(scriptComponent);
+            // 2. Bind @HnsComponent fields and register ScriptComponents on the owner
+            for (ComponentFieldBinding compBinding : this.componentBindings) {
+                JsonElement found = HnsPropertyBinder.findElement(
+                        compBinding.allKeys(), compBinding.annotation().scope(), resolvedSetupObj, rootJson
+                );
+                Object componentInstance = null;
+                if (found == null || found.isJsonNull()) {
+                    if (compBinding.annotation().rootLevel() || compBinding.componentSchema().isRootLevel()) {
+                        componentInstance = compBinding.componentSchema().extractFromOwnerJson(instance, rootJson);
+                        if (componentInstance != null) {
+                            HnsPropertyBinder.setFieldValue(
+                                    instance, compBinding.field(), componentInstance, this.canonicalRootType
+                            );
+                        }
+                    }
+                    if (componentInstance == null) {
+                        if (compBinding.annotation().required()) {
+                            throw new IllegalArgumentException(
+                                    "Missing required component block '" + compBinding.primaryKey()
+                                            + "' in " + this.canonicalRootType + "."
+                            );
+                        }
+                        try {
+                            componentInstance = compBinding.field().get(instance);
+                        } catch (IllegalAccessException ignored) {
+                        }
+                    }
+                } else {
+                    componentInstance = compBinding.componentSchema().instantiateFromElement(
+                            found, instance, effectiveNs
+                    );
+                    HnsPropertyBinder.setFieldValue(
+                            instance, compBinding.field(), componentInstance, this.canonicalRootType
+                    );
+                }
+
+                if (componentInstance instanceof ScriptComponent scriptComponent) {
+                    instance.addComponent(scriptComponent);
+                }
             }
-        }
 
-        // 3. Populate loose components & event blocks
-        instance.populateLooseComponents(rootJson);
-        instance.parseEventsFromJson(rootJson);
-        if (parsed != null) {
-            instance.populateFromParsedScript(parsed);
-        }
+            // 3. Populate loose components, event blocks, and script-relative playSound parameters
+            instance.populateLooseComponents(rootJson);
+            instance.parseEventsFromJson(rootJson);
+            if (parsed != null) {
+                HnsSoundHelper.resolveEventBlockSounds(parsed, scriptSource, HnsSoundHelper.currentResourceManager());
+                instance.populateFromParsedScript(parsed);
+            }
 
-        // 4. Invoke @HnsPostLoad callbacks
-        if (!this.postLoadMethods.isEmpty()) {
-            HnsPropertyBinder.invokePostLoadMethods(
-                    instance, this.postLoadMethods, rootJson, parsed, this.canonicalRootType
-            );
-        }
+            // 4. Invoke @HnsPostLoad callbacks
+            if (!this.postLoadMethods.isEmpty()) {
+                HnsPropertyBinder.invokePostLoadMethods(
+                        instance, this.postLoadMethods, rootJson, parsed, this.canonicalRootType
+                );
+            }
 
-        return instance;
+            return instance;
+        });
     }
 
     @Nullable

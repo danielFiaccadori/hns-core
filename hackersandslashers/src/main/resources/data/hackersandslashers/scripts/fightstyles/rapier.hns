@@ -3,7 +3,6 @@ fightstyle {
         weaponCategory = "MELEE"
         weaponStyle = "RAPIER"
         handedness = "TWO_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {
@@ -15,7 +14,7 @@ fightstyle {
                 onSprint = "hackersandslashers:hns_rapier_sprint"
                 onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
                 onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
-                onParry = "hackersandslashers:parry_generic"
+                onParry = "hackersandslashers:hns_rapier_parry"
                 oneHanded {
                 }
                 dualHanded {
@@ -38,47 +37,9 @@ fightstyle {
                         {
                             attack = "hackersandslashers:hnsattack_rapier_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damage_multiplier = "0.5"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_rapier_thrust"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_rapier_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_rapier_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.9
-                                    duringAttack = 0.0
-                                    postAttack = 0.9
-                                }
-                                weaponVfx = trail_thrust
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.3]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -99,47 +60,9 @@ fightstyle {
                         {
                             attack = "hackersandslashers:hnsattack_rapier_rightswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damage_multiplier = "0.5"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_rapier_thrust"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_rapier_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_rapier_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.9
-                                    duringAttack = 0.0
-                                    postAttack = 0.9
-                                }
-                                weaponVfx = trail_thrust
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.3]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -160,47 +83,9 @@ fightstyle {
                         {
                             attack = "hackersandslashers:hnsattack_rapier_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damage_multiplier = "0.5"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_rapier_thrust"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_rapier_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_rapier_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.9
-                                    duringAttack = 0.0
-                                    postAttack = 0.9
-                                }
-                                weaponVfx = trail_thrust
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.3]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -221,47 +106,9 @@ fightstyle {
                         {
                             attack = "hackersandslashers:hnsattack_rapier_rightswing2"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damage_multiplier = "0.5"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_rapier_thrust"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_rapier_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_rapier_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.9
-                                    duringAttack = 0.0
-                                    postAttack = 0.9
-                                }
-                                weaponVfx = trail_thrust
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.3]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {

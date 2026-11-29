@@ -1,23 +1,15 @@
 package net.dndats.hackersandslashers.animations;
 
-import com.zigythebird.playeranim.animation.PlayerAnimationController;
-import com.zigythebird.playeranimcore.animation.AnimationData;
-import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
-import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
-import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.math.Vec3f;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
-import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
 
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 
@@ -29,15 +21,16 @@ import net.dndats.hackersandslashers.animations.modifiers.CameraHeightSyncModifi
 import net.dndats.hackersandslashers.animations.modifiers.CrouchPostureModifier;
 import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraModifier;
 import net.dndats.hackersandslashers.animations.modifiers.ProceduralDashLegModifier;
-import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 
-public class HnSPlayerAttackController extends PlayerAnimationController {
+/**
+ * Animation controller driving active melee/ability attack animations, vertical aim spine compensation,
+ * and fade-out alignment preservation on {@link PlayerAnimator#ATTACK_LAYER}.
+ */
+public class HnSPlayerAttackController extends HnSPlayerBaseController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
-    public ResourceLocation currentAnim = null;
-    public boolean isCancelling = false;
-    public int fadeOutTicks = 0;
+    public boolean fadeLocksBodyAlignment = false;
     public float smoothPitch = 0f;
 
     // ─── Aim-Following Tuning Constants ──────────────────────────────────────────
@@ -103,11 +96,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
     }
 
     public HnSPlayerAttackController(AbstractClientPlayer player) {
-        super(player, (controller, state, setter) -> {
-            if (!controller.isActive())
-                return PlayState.STOP;
-            return PlayState.CONTINUE;
-        });
+        super(player);
         // Spine Bending Modifier: This modifier dynamically adds Euler rotation offsets to the spine, legs, and arms
         // to make the character's body naturally lean into the aim pitch, applying smooth damping and constraints.
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
@@ -129,7 +118,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
 
             HitType activeHitType = CombatHelper.resolveActiveAttackHitType(player);
             if (activeHitType != null) {
-                if (activeHitType == HitType.SLAM) {
+                if (activeHitType.locksVerticalAim()) {
                     HnSPlayerAttackController.this.smoothPitch = 0f;
                     return Optional.of(new AdjustmentModifier.PartModifier(
                             Vec3f.ZERO,
@@ -200,7 +189,7 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
         this.addModifierLast(this.speedModifier);
         this.addModifierBefore(this.mirrorModifier);
 
-        this.addModifierLast(new BodyAlignmentModifier(player));
+        this.addModifierLast(new BodyAlignmentModifier(player, true, () -> this.isCancelling && this.fadeLocksBodyAlignment));
         this.addModifierLast(new RidingLegModifier(player));
         this.addModifierLast(new WeaponReachModifier(player));
         this.addModifierLast(new CrosshairAimModifier(player));
@@ -213,15 +202,15 @@ public class HnSPlayerAttackController extends PlayerAnimationController {
     }
 
     @Override
-    public boolean replaceAnimationWithFade(
-            AbstractFadeModifier fadeModifier,
-            ResourceLocation resourceLocation) {
-        if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
-            this.isCancelling = true;
-        } else {
-            this.isCancelling = false;
-            this.currentAnim = resourceLocation;
-        }
-        return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
+    protected void onCancelToIdle() {
+        HitType activeHitType = getPlayer() instanceof AbstractClientPlayer clientPlayer
+                ? CombatHelper.resolveActiveAttackHitType(clientPlayer)
+                : null;
+        this.fadeLocksBodyAlignment = activeHitType != null && activeHitType.locksBodyAlignment();
+    }
+
+    @Override
+    protected void onBeforePlayAnimation(ResourceLocation resourceLocation) {
+        this.fadeLocksBodyAlignment = false;
     }
 }

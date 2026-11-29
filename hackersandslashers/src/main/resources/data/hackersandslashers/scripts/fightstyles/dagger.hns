@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "DAGGER"
         handedness = "ONE_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {
@@ -45,32 +44,6 @@ fightstyle {
                             damage_multiplier = "1"
                             knockbackMultiplier = 0
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_dagger_stab"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_thrust
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -88,32 +61,6 @@ fightstyle {
                             damage_multiplier = "1"
                             knockbackMultiplier = 0
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_dagger_stab"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_thrust
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -132,39 +79,6 @@ fightstyle {
                             used_hand = "RIGHT"
                             damage_multiplier = "0.75"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_double_dagger_stab"
-                                hitType = "SLAM"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_dagger_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"
-                                }
-                                used_hand = "BOTH"
-                                damage_multiplier = 3
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = true
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -181,39 +95,6 @@ fightstyle {
                             used_hand = "LEFT"
                             damage_multiplier = "2"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_double_dagger_stab"
-                                hitType = "SLAM"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_dagger_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_dagger_power_attack_charge_fp"
-                                }
-                                used_hand = "BOTH"
-                                damage_multiplier = 3
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = true
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {

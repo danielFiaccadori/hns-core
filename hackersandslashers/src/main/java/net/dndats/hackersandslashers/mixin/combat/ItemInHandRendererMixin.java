@@ -227,12 +227,10 @@ public class ItemInHandRendererMixin {
             var analysis = WeaponAnalyzerCache.getAnalysis(stack);
             float weaponLength = analysis.modelLength * analysis.modelScale;
 
-            if (attackShape == HitType.SLASH
-                    || attackShape == HitType.SLAM
-                    || attackShape == HitType.ON_HIT) {
+            if (attackShape != null && attackShape.usesFirstPersonArcTrail()) {
 
                 boolean isTrailMirrored = false;
-                if (attackShape != HitType.SLAM) {
+                if (attackShape.supportsTrailMirroring()) {
                     isTrailMirrored = !swingDirection.equals(BladeTracker.SwingDirection.RIGHT);
                     if (isBothHands && isLeftHand) {
                         isTrailMirrored = !isTrailMirrored;
@@ -319,7 +317,7 @@ public class ItemInHandRendererMixin {
                         }
                         
                         var currentStep = PlayerHelper.lastComboStep(playerLocal);
-                        if (attackShape == HitType.SLAM && powerStep != null) {
+                        if ((attackShape == HitType.SLAM || attackShape == HitType.SPIN) && powerStep != null) {
                             trailOverride = powerStep.weaponVfx;
                         } else if (currentStep != null) {
                             trailOverride = currentStep.weaponVfx;

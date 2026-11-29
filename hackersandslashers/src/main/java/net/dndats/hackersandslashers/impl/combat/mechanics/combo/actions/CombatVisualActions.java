@@ -16,6 +16,7 @@ import net.dndats.hnscript.api.annotations.HnsAction;
 import net.dndats.hnscript.api.annotations.HnsParam;
 import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.events.ActionAudience;
+import net.dndats.hnscript.scripting.execution.HnsSoundManager;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -65,24 +66,7 @@ public final class CombatVisualActions {
             @HnsParam(value = "pitch", defaultDouble = 1.0) float pitch,
             @HnsParam(value = "volume", defaultDouble = 1.0) float volume
     ) {
-        Entity anchor = CombatActionSupport.resolveAnchorEntity(context, params);
-        if (anchor == null || soundStr == null) {
-            return;
-        }
-        ActionAudience audience = CombatActionSupport.resolveAudience(params);
-        if (audience == ActionAudience.SELF) {
-            if (anchor.level().isClientSide()) {
-                PlayerHelper.playLocalSoundOnly(anchor, soundStr, volume, pitch);
-            } else {
-                ServerPlayer self = CombatActionSupport.resolveSelfRecipient(context, anchor);
-                if (self != null) {
-                    JsonObject clientParams = CombatActionSupport.buildClientForwardParams(anchor, params.toJsonObject());
-                    PacketDistributor.sendToPlayer(self, new S2C_PacketTriggerClientScriptAction("playSound", clientParams.toString()));
-                }
-            }
-        } else {
-            PlayerHelper.playSoundById(anchor, soundStr, volume, pitch);
-        }
+        HnsSoundManager.playSoundAction(context, params, soundStr, pitch, volume);
     }
 
     @HnsAction(value = "spawnParticle", supportsAudience = true, visualSafe = true)
@@ -234,7 +218,8 @@ public final class CombatVisualActions {
     public static void playAnimation(
             CombatContext context,
             ActionParams params,
-            @HnsParam(value = "animation", aliases = {"name"}) String anim,
+            @HnsParam(value = "animation", aliases = {"name", "third_person"}) String anim,
+            @HnsParam(value = "firstPersonAnimation", aliases = {"first_person", "animationFp"}) String animFp,
             @HnsParam(value = "speed", defaultDouble = 1.0) float speed,
             @HnsParam(value = "mirror", defaultBoolean = false) boolean mirror,
             @HnsParam(value = "layer", defaultString = "") String layer
@@ -250,6 +235,12 @@ public final class CombatVisualActions {
                 PacketDistributor.sendToPlayer(sp, packet);
             } else {
                 PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, packet);
+            }
+        } else if (player.level().isClientSide()) {
+            ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
+            if (bridge != null) {
+                String serverAnim = audience == ActionAudience.SELF ? null : anim;
+                bridge.playClientAnimation(player, anim, animFp, serverAnim, speed, mirror, layer);
             }
         }
     }

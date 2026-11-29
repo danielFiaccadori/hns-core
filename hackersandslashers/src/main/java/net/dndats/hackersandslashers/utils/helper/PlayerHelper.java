@@ -1,13 +1,12 @@
 package net.dndats.hackersandslashers.utils.helper;
 
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlaySoundById;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
-import net.dndats.hnscript.utils.helper.ResourceHelper;
+import net.dndats.hnscript.scripting.execution.HnsSoundManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -82,7 +81,7 @@ public class PlayerHelper {
     // Custom sounds
 
     public static void playSoundById(Entity entity, String soundId, float volume, float pitch) {
-        playSoundInternal(entity, soundId, volume, pitch, false);
+        HnsSoundManager.playSound(entity, soundId, volume, pitch, false);
     }
 
     /**
@@ -90,43 +89,7 @@ public class PlayerHelper {
      * used for script actions scoped with {@code for self}.
      */
     public static void playLocalSoundOnly(Entity entity, String soundId, float volume, float pitch) {
-        playSoundInternal(entity, soundId, volume, pitch, true);
-    }
-
-    private static void playSoundInternal(Entity entity, String soundId, float volume, float pitch, boolean clientLocalOnly) {
-        if (entity == null || soundId == null || soundId.isEmpty()) return;
-
-        ResourceLocation soundLoc = ResourceHelper.resolveSoundLocation(soundId);
-        if (soundLoc == null) {
-            return;
-        }
-
-        SoundEvent soundEvent = SoundEvent.createVariableRangeEvent(soundLoc);
-
-        if (entity.level().isClientSide()) {
-            entity.level().playLocalSound(
-                    entity.getX(), entity.getY(), entity.getZ(),
-                    soundEvent,
-                    SoundSource.PLAYERS,
-                    volume,
-                    pitch,
-                    false
-            );
-
-            if (!clientLocalOnly) {
-                PacketDistributor.sendToServer(new C2S_PacketPlaySoundById(soundLoc.toString(), volume, pitch));
-            }
-
-        } else if (!clientLocalOnly) {
-            entity.level().playSound(
-                    null,
-                    entity.getX(), entity.getY(), entity.getZ(),
-                    soundEvent,
-                    SoundSource.PLAYERS,
-                    volume,
-                    pitch
-            );
-        }
+        HnsSoundManager.playSound(entity, soundId, volume, pitch, true);
     }
 
     // Server animations

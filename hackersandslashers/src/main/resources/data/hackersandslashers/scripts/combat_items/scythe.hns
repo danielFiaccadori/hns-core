@@ -11,6 +11,19 @@ combat_item {
     }
 
     abilities = [
+        power_attack {
+            attack = "hackersandslashers:hnsattack_dual_handed_scythe_spin"
+            hitType = "SLASH"
+            chargeAnimation = "hackersandslashers:charge_slicer"
+            usedHand = "RIGHT"
+            damageMultiplier = 2.0
+            weaponVfx = "trail_slash"
+            movespeedPre = 0.9
+            movespeedDuring = 0.9
+            hasImpulse = true
+            impulse = [0.0, 0.0, 1.2]
+            knockback = [0.0, 0.02, 0.1]
+        },
         parry,
         jump_attack {
             usedHand = "BOTH"

@@ -1,15 +1,11 @@
 package net.dndats.hackersandslashers.animations;
 
-import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
-import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.math.Vec3f;
-import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
@@ -18,20 +14,17 @@ import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraM
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 
-
-public class HnSPlayerActionController extends PlayerAnimationController {
+/**
+ * Animation controller managing charged power-attack holds, bashes, vault tilts, and action gestures
+ * on {@link PlayerAnimator#ACTION_LAYER}.
+ */
+public class HnSPlayerActionController extends HnSPlayerBaseController {
 
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
-    public ResourceLocation currentAnim = null;
-    public boolean isCancelling = false;
-    public int fadeOutTicks = 0;
 
     public HnSPlayerActionController(AbstractClientPlayer player) {
-        super(player, (controller, state, setter) -> {
-            if (!controller.isActive()) return PlayState.STOP;
-            return PlayState.CONTINUE;
-        });
+        super(player);
 
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
             if (this.isCancelling) return Optional.of(new AdjustmentModifier.PartModifier(
@@ -177,18 +170,5 @@ public class HnSPlayerActionController extends PlayerAnimationController {
 
             return bone;
         }
-    }
-
-    @Override
-    public boolean replaceAnimationWithFade(
-            AbstractFadeModifier fadeModifier,
-            ResourceLocation resourceLocation) {
-        if (resourceLocation != null && resourceLocation.getPath().equals("idle")) {
-            this.isCancelling = true;
-        } else {
-            this.isCancelling = false;
-            this.currentAnim = resourceLocation;
-        }
-        return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
     }
 }

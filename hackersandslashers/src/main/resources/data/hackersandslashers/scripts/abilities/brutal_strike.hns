@@ -9,24 +9,35 @@ ability {
 
         description {
             title = "&6Brutal Strike"
-            description = "&7Power attacks inflict stacking &9Slowness&7\n&7on hit targets.\n"
+            description = "&7Power attacks inflicts \n&7stacking &4hurt &7 marks on targets, slowing them.\n"
         }
 
-        param var duration_ticks = 60
+        public param var duration_ticks = 60
         param var max_amplifier = 3
     }
+
+    public local var stacks = 0
+    public local var last_hit_tick = -1.0
 
     events {
         onAttackHit {
             if event.isPowerAttack && event.target {
-                local var current_amp = entity.getEffectAmplifier(event.target, "minecraft:slowness")
-                local var next_amp = min(max_amplifier, current_amp + 1)
+                at target {
+                    if time.hasElapsed(last_hit_tick, duration_ticks) || !entity.hasEffect(event.target, "minecraft:slowness") {
+                        stacks = 0
+                    }
 
-                applyEffect {
-                    effect = "minecraft:slowness"
-                    target = "target"
-                    duration = duration_ticks
-                    amplifier = next_amp
+                    stacks += 1
+                    last_hit_tick = time.gameTime()
+
+                    local var next_amp = clamp(stacks - 1, 0, max_amplifier)
+                    applyEffect {
+                        effect = "minecraft:slowness"
+                        target = "target"
+                        duration = duration_ticks
+                        amplifier = next_amp
+                        visible = false
+                    }
                 }
             }
         }

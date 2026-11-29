@@ -102,6 +102,39 @@ public interface ScriptStatement {
     }
 
     /**
+     * Cross-script {@code public} variable assignment statement ({@code scriptId.varName = expression}).
+     */
+    record QualifiedAssignmentStatement(
+            String targetScriptId,
+            String variableName,
+            ScriptExpression expression
+    ) implements ScriptStatement {
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            Object evaluated = this.expression.evaluate(context);
+            context.setQualifiedVariable(this.targetScriptId, this.variableName, evaluated);
+        }
+    }
+
+    /**
+     * Cross-script {@code public} variable compound assignment statement ({@code scriptId.varName += expression}, etc.).
+     */
+    record QualifiedCompoundAssignmentStatement(
+            String targetScriptId,
+            String variableName,
+            ScriptExpression.BinaryOp operator,
+            ScriptExpression expression
+    ) implements ScriptStatement {
+        @Override
+        public void execute(ScriptExecutionContext context) {
+            Object current = context.getQualifiedVariable(this.targetScriptId, this.variableName);
+            Object rhs = this.expression.evaluate(context);
+            Object updated = ScriptExpression.BinaryExpression.apply(this.operator, current, rhs);
+            context.setQualifiedVariable(this.targetScriptId, this.variableName, updated);
+        }
+    }
+
+    /**
      * Early return statement terminating execution of the active event block or library function frame,
      * optionally returning an evaluated value from a library {@code func}.
      */
@@ -124,12 +157,12 @@ public interface ScriptStatement {
     final class ActionStatement implements ScriptStatement {
 
         private final String actionName;
-        private final Map<String, ScriptExpression> parameters;
+        private Map<String, ScriptExpression> parameters;
         @Nullable
         private final ActionAudience audience;
         private final boolean optional;
         @Nullable
-        private final ActionParams cachedConstantParams;
+        private ActionParams cachedConstantParams;
 
         public ActionStatement(String actionName, Map<String, ScriptExpression> parameters) {
             this(actionName, parameters, null, false);
@@ -162,6 +195,15 @@ public interface ScriptStatement {
 
         public Map<String, ScriptExpression> parameters() {
             return this.parameters;
+        }
+
+        /**
+         * Replaces this action's parameter expressions (e.g., after resolving script-relative asset paths)
+         * and refreshes the constant-folded {@link ActionParams} cache.
+         */
+        public void replaceParameters(@Nullable Map<String, ScriptExpression> updatedParams) {
+            this.parameters = updatedParams != null ? Collections.unmodifiableMap(updatedParams) : Collections.emptyMap();
+            this.cachedConstantParams = tryFoldConstantParams(this.parameters, this.audience);
         }
 
         @Nullable
@@ -369,7 +411,14 @@ public interface ScriptStatement {
             if (resolved == null) {
                 return;
             }
-            executeBlockStatements(this.statements, context.withSubject(resolved));
+            ScriptExecutionContext scopedContext = context.withSubject(resolved);
+            try {
+                executeBlockStatements(this.statements, scopedContext);
+            } finally {
+                if (scopedContext != context) {
+                    scopedContext.flushPersistentVariables();
+                }
+            }
         }
     }
 
@@ -416,7 +465,14 @@ public interface ScriptStatement {
                 if (context.isReturned()) {
                     break;
                 }
-                executeBlockStatements(this.statements, context.withSubject(candidate));
+                ScriptExecutionContext scopedContext = context.withSubject(candidate);
+                try {
+                    executeBlockStatements(this.statements, scopedContext);
+                } finally {
+                    if (scopedContext != context) {
+                        scopedContext.flushPersistentVariables();
+                    }
+                }
             }
         }
 

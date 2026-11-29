@@ -11,6 +11,22 @@ combat_item {
 
     abilities = [
         backstab,
+        power_attack {
+            attack = "hackersandslashers:hnsattack_knife_stab"
+            dualAttack = "hackersandslashers:hnsattack_double_knife_stab"
+            hitType = "ON_HIT"
+            chargeAnimation = "hackersandslashers:hns_knife_power_attack_charge"
+            chargeAnimationFp = "hackersandslashers:hns_knife_power_attack_charge_fp"
+            dualChargeAnimation = "hackersandslashers:hns_double_knife_power_attack_charge"
+            dualChargeAnimationFp = "hackersandslashers:hns_double_knife_power_attack_charge_fp"
+            usedHand = "RIGHT"
+            dualUsedHand = "BOTH"
+            damageMultiplier = 2.0
+            dualDamageMultiplier = 3.0
+            weaponVfx = "trail_slash"
+            movespeedDuring = 0.9
+            hasKnockback = false
+        },
         parry,
         jump_attack {
             dualAttack = "hackersandslashers:hnsattack_double_dagger_stab"

@@ -2,14 +2,11 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
-import net.dndats.hackersandslashers.scripting.enums.AbilityType;
-import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
@@ -83,14 +80,13 @@ public class DatapackValidatorHelper {
                 }
             }
 
-            validateUltimateReference("PRESET", presetId, preset.ultimateId);
             validateAttachedAbilities("PRESET", presetId, preset);
             validateMovesetActions("PRESET", presetId, preset.moveset, trailRegistry);
         }
     }
 
     /**
-     * Validates loaded fight styles against ultimate references, attached abilities, moves, and trails.
+     * Validates loaded fight styles against attached abilities, moves, and trails.
      */
     private static void validateFightStyles(@Nullable MinecraftServer server) {
         Optional<Registry<TrailDefinition>> trailRegistry = getTrailRegistry(server);
@@ -104,7 +100,6 @@ public class DatapackValidatorHelper {
                 continue;
             }
 
-            validateUltimateReference("FIGHT_STYLE", styleId, style.ultimateId);
             validateAttachedAbilities("FIGHT_STYLE", styleId, style);
             validateMovesetActions("FIGHT_STYLE", styleId, style.moveset, trailRegistry);
         }
@@ -146,23 +141,6 @@ public class DatapackValidatorHelper {
                         "References missing ability: " + entry.formatCandidateIds(),
                         "Ensure ability definition exists in data/<namespace>/abilities/ or data/<namespace>/ultimates/.");
             }
-        }
-    }
-
-    private static void validateUltimateReference(String category, ResourceLocation ownerId, @Nullable ResourceLocation ultimateId) {
-        if (ultimateId == null) {
-            return;
-        }
-        Ability resolved = AbilityLoader.INSTANCE.getAbility(ultimateId);
-        if (resolved == null) {
-            FancyLogger.recordDatapackError(category, ownerId.toString(),
-                    "References missing ultimate ability: " + ultimateId,
-                    "Ensure ultimate definition exists in data/<namespace>/ultimates/ or data/<namespace>/abilities/.");
-        } else if (resolved.getType() != AbilityType.ULTIMATE) {
-            FancyLogger.recordDatapackWarn(category, ownerId.toString(),
-                    "Ultimate reference '" + ultimateId + "' resolves to ability of type '"
-                            + resolved.getAbilityType() + "' instead of 'ultimate'.",
-                    "Set type = \"ULTIMATE\" in the ability setup block.");
         }
     }
 

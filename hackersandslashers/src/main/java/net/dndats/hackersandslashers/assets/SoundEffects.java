@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.dndats.hnscript.scripting.execution.HnsSoundManager;
 
 
 public class SoundEffects {
@@ -53,12 +53,12 @@ public class SoundEffects {
             float basePitch = 1.0f + (ThreadLocalRandom.current().nextFloat() - 0.5f) * 0.2f;
             for (SoundLayer layer : impactSounds) {
                 if (layer.sound != null && !layer.sound.isEmpty()) {
-                    ResourceLocation id = ResourceLocation.parse(layer.sound);
-                    SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id));
-                    entity.level().playSound(null,
-                            pos,
-                            soundEvent,
-                            SoundSource.PLAYERS, layer.volume * 0.5F, basePitch * layer.pitch
+                    HnsSoundManager.playSoundAt(
+                            entity,
+                            pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                            layer.sound,
+                            layer.volume * 0.5F,
+                            basePitch * layer.pitch
                     );
                 }
             }
@@ -72,14 +72,7 @@ public class SoundEffects {
             float basePitch = 1.0f + (ThreadLocalRandom.current().nextFloat() - 0.5f) * 0.2f;
             for (SoundLayer layer : impactSounds) {
                 if (layer.sound != null && !layer.sound.isEmpty()) {
-                    ResourceLocation id = ResourceLocation.parse(layer.sound);
-                    SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id));
-                    
-                    entity.level().playSound(null,
-                            entity.blockPosition(),
-                            soundEvent,
-                            SoundSource.PLAYERS, layer.volume * 0.5F, basePitch * layer.pitch
-                    );
+                    HnsSoundManager.playSound(entity, layer.sound, layer.volume * 0.5F, basePitch * layer.pitch, false);
                 }
             }
         }

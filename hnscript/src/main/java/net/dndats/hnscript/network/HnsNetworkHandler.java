@@ -33,5 +33,20 @@ public final class HnsNetworkHandler {
                 S2C_PacketSyncScriptVars.STREAM_CODEC,
                 S2C_PacketSyncScriptVars::handleData
         );
+        registrar.playToClient(
+                S2C_PacketFancyLoggerToast.TYPE,
+                S2C_PacketFancyLoggerToast.STREAM_CODEC,
+                S2C_PacketFancyLoggerToast::handleData
+        );
+        registrar.playToServer(
+                C2S_PacketPlaySound.TYPE,
+                C2S_PacketPlaySound.STREAM_CODEC,
+                C2S_PacketPlaySound::handleData
+        );
+        registrar.playToClient(
+                S2C_PacketPlaySound.TYPE,
+                S2C_PacketPlaySound.STREAM_CODEC,
+                S2C_PacketPlaySound::handleData
+        );
     }
 }

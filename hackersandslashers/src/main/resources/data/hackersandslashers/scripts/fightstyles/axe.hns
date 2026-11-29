@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "AXE"
         handedness = "ONE_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {

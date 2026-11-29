@@ -17,11 +17,13 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
@@ -42,6 +44,7 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
     private final Map<ResourceLocation, byte[]> soundAssets = new ConcurrentHashMap<>();
     private final Map<ResourceLocation, byte[]> textureAssets = new ConcurrentHashMap<>();
     private final Map<ResourceLocation, byte[]> modelAssets = new ConcurrentHashMap<>();
+    private volatile boolean dirtySinceSync = false;
 
     public static class PreparedAssets {
         final Map<ResourceLocation, byte[]> sounds = new HashMap<>();
@@ -84,13 +87,19 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
 
     public void registerSound(ResourceLocation id, byte[] bytes) {
         if (id != null && bytes != null) {
-            this.soundAssets.put(id, bytes);
+            byte[] existing = this.soundAssets.put(id, bytes);
+            if (existing == null || !Arrays.equals(existing, bytes)) {
+                this.dirtySinceSync = true;
+            }
         }
     }
 
     public void registerTexture(ResourceLocation id, byte[] bytes) {
         if (id != null && bytes != null) {
-            this.textureAssets.put(id, bytes);
+            byte[] existing = this.textureAssets.put(id, bytes);
+            if (existing == null || !Arrays.equals(existing, bytes)) {
+                this.dirtySinceSync = true;
+            }
         }
     }
 
@@ -147,7 +156,25 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
         HnScriptMod.LOGGER.info("Loaded {} sound assets, {} texture assets, and {} model/animation assets from datapacks",
                 this.soundAssets.size(), this.textureAssets.size(), this.modelAssets.size());
 
+        this.dirtySinceSync = false;
         syncToAll();
+    }
+
+    /**
+     * Synchronizes current assets to all connected players (or a specific player) if any script
+     * loader registered additional assets (e.g. script-relative {@code .ogg} or inline Base64 sounds)
+     * after {@link #apply} already completed.
+     */
+    public void syncIfDirty(@Nullable ServerPlayer targetPlayer) {
+        if (!this.dirtySinceSync) {
+            return;
+        }
+        this.dirtySinceSync = false;
+        if (targetPlayer != null) {
+            syncToPlayer(targetPlayer);
+        } else {
+            syncToAll();
+        }
     }
 
     /**

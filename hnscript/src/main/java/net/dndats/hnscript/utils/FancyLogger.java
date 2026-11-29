@@ -4,16 +4,15 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import net.dndats.hnscript.HnScriptMod;
-import net.minecraft.ChatFormatting;
+import net.dndats.hnscript.network.S2C_PacketFancyLoggerToast;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.Style;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -117,7 +116,9 @@ public class FancyLogger {
                     consoleBox, LOG_INTERVAL_MS / 1000, e);
 
             if (player instanceof ServerPlayer sp && player.hasPermissions(2)) {
-                sendFancyChatMessage(sp, errorId, null);
+                sendExceptionToast(sp, e, errorId, trace);
+            } else if (player == null) {
+                broadcastExceptionToastToOperators(e, errorId, trace);
             }
         }
     }
@@ -132,7 +133,9 @@ public class FancyLogger {
         HnScriptMod.LOGGER.error("{}\nStack trace:", consoleBox, e);
 
         if (player instanceof ServerPlayer sp && player.hasPermissions(2)) {
-            sendFancyChatMessage(sp, "DEV_MODE", trace);
+            sendExceptionToast(sp, e, "DEV_MODE", trace);
+        } else if (player == null) {
+            broadcastExceptionToastToOperators(e, "DEV_MODE", trace);
         }
     }
 
@@ -193,43 +196,81 @@ public class FancyLogger {
         return lastDot >= 0 ? fullClassName.substring(lastDot + 1) : fullClassName;
     }
 
-    private static void sendFancyChatMessage(ServerPlayer player, String errorId, @Nullable StackTraceElement trace) {
-        player.sendSystemMessage(Component.literal(""));
-        player.sendSystemMessage(
-                Component.literal("  ℹ Hello operator! ").withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
-                        .append(Component.literal("(" + HnScriptMod.MODID + ")")
-                                .withStyle(ChatFormatting.GRAY)));
-        player.sendSystemMessage(Component.literal(""));
+    private static S2C_PacketFancyLoggerToast buildExceptionToastPacket(
+            Exception e,
+            String errorId,
+            @Nullable StackTraceElement trace
+    ) {
+        String comment = getRandomWittyComment();
+        String context = trace != null
+                ? getSimpleClassName(trace.getClassName()) + " -> " + trace.getMethodName()
+                : "Unknown";
+        String location = trace != null
+                ? trace.getFileName() + ":" + trace.getLineNumber()
+                : "Unknown";
+        String errorName = e.getClass().getSimpleName();
+        String errorMsg = (e.getMessage() != null && !e.getMessage().isBlank()) ? e.getMessage() : "No message provided";
+        String compactSummary = trace != null
+                ? errorName + " @ " + location
+                : errorName + " (" + errorId + ")";
+        String signature = "EX|" + errorName + "|" + location + "|" + errorMsg;
 
-        if (isDevEnvironment() && trace != null) {
-            player.sendSystemMessage(Component.literal("  An error was detected in your DEV environment.")
-                    .withStyle(ChatFormatting.GRAY));
-
-            Component copyComponent = Component.literal("[CLICK TO COPY LOCATION]")
-                    .withStyle(Style.EMPTY
-                            .withColor(ChatFormatting.AQUA)
-                            .withUnderlined(true)
-                            .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD,
-                                    trace.getFileName() + ":" + trace.getLineNumber()))
-                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                    Component.literal("Copy " + trace.getFileName() + ":" + trace.getLineNumber()))));
-
-            player.sendSystemMessage(
-                    Component.literal("  Location: ").withStyle(ChatFormatting.GRAY).append(copyComponent));
-
-        } else {
-            player.sendSystemMessage(
-                    Component.literal("  I found an issue with the ID below: ").withStyle(ChatFormatting.GRAY));
-            player.sendSystemMessage(
-                    Component.literal("  Error ID: ").withStyle(ChatFormatting.GRAY)
-                            .append(Component.literal(errorId).withStyle(ChatFormatting.RED,
-                                    ChatFormatting.UNDERLINE)));
-            player.sendSystemMessage(Component.literal(""));
-            player.sendSystemMessage(Component.literal("  If possible, you can report us this error ❤ ")
-                    .withStyle(ChatFormatting.DARK_GRAY));
+        List<S2C_PacketFancyLoggerToast.ToastEntry> entries = new ArrayList<>();
+        entries.add(new S2C_PacketFancyLoggerToast.ToastEntry(
+                IssueSeverity.ERROR,
+                "ERROR",
+                errorName,
+                errorMsg,
+                null,
+                errorName + ": " + errorMsg
+        ));
+        entries.add(new S2C_PacketFancyLoggerToast.ToastEntry(
+                IssueSeverity.INFO,
+                "CONTEXT",
+                context,
+                trace != null ? "Location: " + location : null,
+                "Click to copy location to clipboard",
+                trace != null ? location : errorId
+        ));
+        if (errorId != null && !errorId.isBlank()) {
+            entries.add(new S2C_PacketFancyLoggerToast.ToastEntry(
+                    IssueSeverity.WARN,
+                    "ERROR ID",
+                    errorId,
+                    isDevEnvironment() ? "Development environment active" : "Report this ID if the issue persists",
+                    null,
+                    errorId
+            ));
         }
 
-        player.sendSystemMessage(Component.literal(""));
+        return new S2C_PacketFancyLoggerToast(
+                S2C_PacketFancyLoggerToast.ToastKind.EXCEPTION,
+                signature,
+                IssueSeverity.ERROR,
+                DEFAULT_BRAND + " EXCEPTION",
+                comment,
+                compactSummary,
+                List.copyOf(entries)
+        );
+    }
+
+    private static void sendExceptionToast(ServerPlayer player, Exception e, String errorId, @Nullable StackTraceElement trace) {
+        S2C_PacketFancyLoggerToast packet = buildExceptionToastPacket(e, errorId, trace);
+        PacketDistributor.sendToPlayer(player, packet);
+    }
+
+    private static void broadcastExceptionToastToOperators(Exception e, String errorId, @Nullable StackTraceElement trace) {
+        S2C_PacketFancyLoggerToast packet = buildExceptionToastPacket(e, errorId, trace);
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                if (sp.hasPermissions(2)) {
+                    PacketDistributor.sendToPlayer(sp, packet);
+                }
+            }
+        } else {
+            S2C_PacketFancyLoggerToast.HnsClientToastBridge.applyOnClient(packet);
+        }
     }
 
     private static int createErrorSignature(Exception e) {
@@ -377,7 +418,9 @@ public class FancyLogger {
         }
 
         if (player instanceof ServerPlayer sp && sp.hasPermissions(2)) {
-            sendDatapackReportChatMessage(sp, issues.size(), hasErrors);
+            sendDatapackReportToast(sp, issues, hasErrors);
+        } else if (player == null) {
+            broadcastDatapackReportToastToOperators(issues, hasErrors);
         }
     }
 
@@ -397,22 +440,69 @@ public class FancyLogger {
     public static void notifyOperatorIfIssues(Player player) {
         if (!lastReportedIssues.isEmpty() && player instanceof ServerPlayer sp && sp.hasPermissions(2)) {
             boolean hasErrors = lastReportedIssues.stream().anyMatch(i -> i.severity() == IssueSeverity.ERROR);
-            sendDatapackReportChatMessage(sp, lastReportedIssues.size(), hasErrors);
+            sendDatapackReportToast(sp, lastReportedIssues, hasErrors);
         }
     }
 
-    private static void sendDatapackReportChatMessage(ServerPlayer player, int issueCount, boolean hasErrors) {
-        ChatFormatting headerColor = hasErrors ? ChatFormatting.RED : ChatFormatting.GOLD;
-        player.sendSystemMessage(Component.literal(""));
-        player.sendSystemMessage(
-                Component.literal("  ⚠ [" + DEFAULT_CHAT_TAG + "] ").withStyle(headerColor, ChatFormatting.BOLD)
-                        .append(Component.literal("Datapack Diagnostics: Found " + issueCount + " issue(s)!")
-                                .withStyle(ChatFormatting.YELLOW))
+    private static S2C_PacketFancyLoggerToast buildDatapackReportToastPacket(List<DatapackIssue> issues, boolean hasErrors) {
+        long errorCount = issues.stream().filter(i -> i.severity() == IssueSeverity.ERROR).count();
+        long warnCount = issues.stream().filter(i -> i.severity() == IssueSeverity.WARN).count();
+
+        StringBuilder summary = new StringBuilder();
+        summary.append(issues.size()).append(issues.size() == 1 ? " issue (" : " issues (");
+        if (errorCount > 0) {
+            summary.append(errorCount).append(" ERR");
+            if (warnCount > 0) {
+                summary.append(", ");
+            }
+        }
+        if (warnCount > 0) {
+            summary.append(warnCount).append(" WARN");
+        }
+        if (errorCount == 0 && warnCount == 0) {
+            summary.append("INFO");
+        }
+        summary.append(")");
+
+        List<S2C_PacketFancyLoggerToast.ToastEntry> entries = new ArrayList<>(issues.size());
+        for (DatapackIssue issue : issues) {
+            String copyStr = "[" + issue.severity() + "] [" + issue.category() + "] " + issue.fileId() + " -> " + issue.message();
+            entries.add(new S2C_PacketFancyLoggerToast.ToastEntry(
+                    issue.severity(),
+                    issue.category(),
+                    issue.fileId(),
+                    issue.message(),
+                    issue.suggestion(),
+                    copyStr
+            ));
+        }
+
+        return new S2C_PacketFancyLoggerToast(
+                S2C_PacketFancyLoggerToast.ToastKind.DATAPACK_REPORT,
+                "DATAPACK_REPORT",
+                hasErrors ? IssueSeverity.ERROR : IssueSeverity.WARN,
+                DEFAULT_BRAND + " DIAGNOSTICS",
+                getRandomWittyComment(),
+                summary.toString(),
+                List.copyOf(entries)
         );
-        player.sendSystemMessage(
-                Component.literal("  Please check the server console for the full diagnostic report box.")
-                        .withStyle(ChatFormatting.GRAY)
-        );
-        player.sendSystemMessage(Component.literal(""));
+    }
+
+    private static void sendDatapackReportToast(ServerPlayer player, List<DatapackIssue> issues, boolean hasErrors) {
+        PacketDistributor.sendToPlayer(player, buildDatapackReportToastPacket(issues, hasErrors));
+    }
+
+    private static void broadcastDatapackReportToastToOperators(List<DatapackIssue> issues, boolean hasErrors) {
+        S2C_PacketFancyLoggerToast packet = buildDatapackReportToastPacket(issues, hasErrors);
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                if (sp.hasPermissions(2)) {
+                    PacketDistributor.sendToPlayer(sp, packet);
+                }
+            }
+        } else {
+            S2C_PacketFancyLoggerToast.HnsClientToastBridge.applyOnClient(packet);
+        }
     }
 }

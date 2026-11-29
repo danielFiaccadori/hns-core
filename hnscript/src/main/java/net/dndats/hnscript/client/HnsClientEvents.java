@@ -3,15 +3,22 @@ package net.dndats.hnscript.client;
 import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.client.assets.AssetCache;
 import net.dndats.hnscript.client.assets.VirtualSoundReloader;
+import net.dndats.hnscript.client.logger.FancyToastManager;
 import net.dndats.hnscript.client.utils.DynamicTextureManager;
+import net.dndats.hnscript.network.S2C_PacketFancyLoggerToast;
+import net.dndats.hnscript.network.S2C_PacketPlaySound;
 import net.dndats.hnscript.network.S2C_PacketSyncAssets;
 import net.dndats.hnscript.network.S2C_PacketSyncHnsScripts;
 import net.dndats.hnscript.network.S2C_PacketSyncScriptVars;
 import net.dndats.hnscript.scripting.execution.HnsClientSchedulerBridge;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hnscript.setup.HnsDataAttachments;
+import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -41,6 +48,14 @@ public final class HnsClientEvents {
         S2C_PacketSyncHnsScripts.HnsClientSyncBridge.register(HnsClientEvents::handleRemoteScriptSync);
         S2C_PacketSyncAssets.HnsClientAssetSyncBridge.register(HnsClientEvents::handleAssetSync);
         S2C_PacketSyncScriptVars.HnsClientVarSyncBridge.register(HnsClientEvents::handleScriptVarsSync);
+        S2C_PacketFancyLoggerToast.HnsClientToastBridge.register(FancyToastManager::enqueueToast);
+        S2C_PacketPlaySound.HnsClientPlaySoundBridge.register(HnsClientEvents::handlePlaySoundSync);
+        HnsSoundHelper.registerClientAssetRegistrar((id, bytes) -> {
+            if (AssetCache.INSTANCE.getSound(id) == null) {
+                AssetCache.INSTANCE.putSound(id, bytes);
+                VirtualSoundReloader.refreshSounds();
+            }
+        });
     }
 
     private HnsClientEvents() {
@@ -102,6 +117,33 @@ public final class HnsClientEvents {
             return;
         }
         player.getData(HnsDataAttachments.PLAYER_SCRIPT_DATA).applySync(message.fullSnapshot(), message.entries());
+    }
+
+    private static void handlePlaySoundSync(S2C_PacketPlaySound message) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || message == null || message.soundId() == null || message.soundId().isBlank()) {
+            return;
+        }
+        ResourceLocation soundLoc = HnsSoundHelper.resolveAndRegisterSound(message.soundId(), null, null);
+        if (soundLoc == null) {
+            return;
+        }
+        Entity anchor = message.anchorEntityId() >= 0 ? mc.level.getEntity(message.anchorEntityId()) : mc.player;
+        if (anchor == null) {
+            anchor = mc.player;
+        }
+        if (anchor == null) {
+            return;
+        }
+        SoundEvent event = SoundEvent.createVariableRangeEvent(soundLoc);
+        mc.level.playLocalSound(
+                anchor.getX(), anchor.getY(), anchor.getZ(),
+                event,
+                SoundSource.PLAYERS,
+                message.volume(),
+                message.pitch(),
+                false
+        );
     }
 
     private static void handleAssetSync(S2C_PacketSyncAssets message, List<Runnable> hooks) {

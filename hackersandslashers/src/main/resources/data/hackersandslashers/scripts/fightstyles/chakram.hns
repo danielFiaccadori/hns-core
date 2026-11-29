@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "CHAKRAM"
         handedness = "TWO_HANDED"
-        ultimate = null
 
         stances {
                 onIdle = "hackersandslashers:hns_dagger_idle"
@@ -33,50 +32,6 @@ fightstyle {
                             damage_multiplier = "1.0"
                             haste = "2.5"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_chakram_throw"
-                                hitType = "SLASH"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_throw
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.02, 0.1]
-                                        }
-                                    }
-                                }
-                                sounds {
-                                    swing = [
-                                        {
-                                            sound = "hackersandslashers:blade_throw_recall"
-                                            volume = 1.0
-                                            pitch = 1.0
-                                        }
-                                    ]
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -100,50 +55,6 @@ fightstyle {
                             damage_multiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_chakram_throw"
-                                hitType = "SLASH"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_throw
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.02, 0.1]
-                                        }
-                                    }
-                                }
-                                sounds {
-                                    swing = [
-                                        {
-                                            sound = "hackersandslashers:blade_throw_recall"
-                                            volume = 1.0
-                                            pitch = 1.0
-                                        }
-                                    ]
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -170,50 +81,6 @@ fightstyle {
                             damage_multiplier = "0.75"
                             haste = "2.5"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_chakram_throw"
-                                hitType = "SLASH"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_throw
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.02, 0.1]
-                                        }
-                                    }
-                                }
-                                sounds {
-                                    swing = [
-                                        {
-                                            sound = "hackersandslashers:blade_throw_recall"
-                                            volume = 1.0
-                                            pitch = 1.0
-                                        }
-                                    ]
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -238,50 +105,6 @@ fightstyle {
                             used_hand = "LEFT"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_chakram_throw"
-                                hitType = "SLASH"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_throw
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.02, 0.1]
-                                        }
-                                    }
-                                }
-                                sounds {
-                                    swing = [
-                                        {
-                                            sound = "hackersandslashers:blade_throw_recall"
-                                            volume = 1.0
-                                            pitch = 1.0
-                                        }
-                                    ]
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {

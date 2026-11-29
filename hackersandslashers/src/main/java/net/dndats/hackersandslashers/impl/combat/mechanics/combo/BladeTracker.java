@@ -310,7 +310,7 @@ public class BladeTracker {
         }
         
         Player player = ClientUtils.getClientPlayer();
-        if (player != null && currentShape == HitType.SLASH) {
+        if (player != null && currentShape != null && currentShape.supportsSweepingEdge()) {
             int sweepLevel = player.getMainHandItem().getEnchantmentLevel(player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SWEEPING_EDGE));
             if (sweepLevel > 0) {
                 triggerSweepingEdge(player, sweepLevel);

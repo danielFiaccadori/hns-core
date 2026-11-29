@@ -1,11 +1,12 @@
 package net.dndats.hackersandslashers.animations;
 
+import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
-import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.animations.modifiers.ShortestPathFadeModifier;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
@@ -103,14 +104,12 @@ public class DynamicAnimationHandler {
      * @param player The client player whose idle animations should be refreshed.
      */
     public static void restartIdleAnimation(AbstractClientPlayer player) {
-        var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
-
         var poseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER);
         if (poseLayer instanceof IHnSPoseController poseCtrl && poseCtrl.getCurrentPoseAnim() != null) {
             ResourceLocation anim = poseCtrl.getCurrentPoseAnim();
             Float unsheatheEnd = AnimationTimelineCache.getUnsheatheEndTime(anim.toString());
             float startTicks = (unsheatheEnd != null) ? (unsheatheEnd * 20.0f) : 0.0f;
-            poseCtrl.replaceAnimationWithFade(fade, anim, startTicks);
+            poseCtrl.replaceAnimationWithFade(ShortestPathFadeModifier.fadeIn(5, EasingType.EASE_IN_OUT_QUAD), anim, startTicks);
         }
 
         var fpPoseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.FIRST_PERSON_POSE_LAYER);
@@ -118,7 +117,7 @@ public class DynamicAnimationHandler {
             ResourceLocation anim = fpPoseCtrl.getCurrentPoseAnim();
             Float unsheatheEnd = AnimationTimelineCache.getUnsheatheEndTime(anim.toString());
             float startTicks = (unsheatheEnd != null) ? (unsheatheEnd * 20.0f) : 0.0f;
-            fpPoseCtrl.replaceAnimationWithFade(fade, anim, startTicks);
+            fpPoseCtrl.replaceAnimationWithFade(ShortestPathFadeModifier.fadeIn(5, EasingType.EASE_IN_OUT_QUAD), anim, startTicks);
         }
     }
 
@@ -225,9 +224,18 @@ public class DynamicAnimationHandler {
                 animPathTp = stances.getOnIdle(player, false);
                 animPathFp = stances.getOnIdle(player, true);
             } else if (isCharging) {
-                String chargeFp = ComboManager.resolveChargeAnimation(player, customIdle, true);
+                String chargeFp = (state.scriptedFirstPersonOverride != null && !state.scriptedFirstPersonOverride.isBlank())
+                        ? state.scriptedFirstPersonOverride
+                        : ComboManager.resolveChargeAnimation(player, customIdle, true);
                 animPathTp = stances.getOnIdle(player, false);
                 animPathFp = chargeFp != null ? chargeFp : stances.getOnIdle(player, true);
+            } else if (state != null
+                    && state.scriptedFirstPersonOverride != null
+                    && !state.scriptedFirstPersonOverride.isBlank()
+                    && state.attackSlowdownTicks == 0
+                    && isLayerActiveForOverride(player, state.scriptedFirstPersonSourceLayer)) {
+                animPathTp = stances.getOnIdle(player, false);
+                animPathFp = state.scriptedFirstPersonOverride;
             } else if (isUsingItem) {
                 animPathTp = stances.getOnItemUse(player, false) != null ? stances.getOnItemUse(player, false) : "idle";
                 animPathFp = stances.getOnItemUse(player, true) != null ? stances.getOnItemUse(player, true) : stances.getOnIdle(player, true);
@@ -413,8 +421,7 @@ public class DynamicAnimationHandler {
         ResourceLocation targetAnimFp = animPathFp == null ? null : (animPathFp.contains(":") ? ResourceLocation.parse(animPathFp) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPathFp));
 
         int fadeTicks = 5;
-        var fade = AbstractFadeModifier.standardFadeIn(fadeTicks, EasingType.EASE_IN_OUT_QUAD);
-        
+
         // ─── THIRD PERSON LAYER ───
         boolean isDefaultIdleTp = animPathTp.equals("idle");
         poseLayer.combatModifier.enabled = !isDefaultIdleTp;
@@ -448,7 +455,7 @@ public class DynamicAnimationHandler {
                 startTicks = (unsheatheStart != null) ? (unsheatheStart * 20.0f) : 0.0f;
             }
 
-            var actualFade = AbstractFadeModifier.standardFadeIn(currentFadeTicks, EasingType.EASE_IN_OUT_QUAD);
+            var actualFade = ShortestPathFadeModifier.fadeIn(currentFadeTicks, EasingType.EASE_IN_OUT_QUAD);
             poseLayer.replaceAnimationWithFade(actualFade, targetAnimTp, startTicks);
         }
         
@@ -468,9 +475,9 @@ public class DynamicAnimationHandler {
             fpPoseLayer.speedModifier.setDynamicSpeed(isPlayingFpJump ? poseLayer.speedModifier.getDynamicSpeed() : 1.0F);
             
             if (itemChanged || !targetAnimFp.equals(fpPoseLayer.getCurrentPoseAnim())) {
-                var actualFade = (fpPoseLayer.getCurrentPoseAnim() == null) 
-                        ? AbstractFadeModifier.standardFadeIn(0, EasingType.LINEAR)
-                        : fade;
+                var actualFade = (fpPoseLayer.getCurrentPoseAnim() == null)
+                        ? ShortestPathFadeModifier.fadeIn(0, EasingType.LINEAR)
+                        : ShortestPathFadeModifier.fadeIn(fadeTicks, EasingType.EASE_IN_OUT_QUAD);
 
                 fpPoseLayer.setLastMainHandItem(mainHand.copy());
                 fpPoseLayer.setCurrentPoseAnim(targetAnimFp);
@@ -498,67 +505,48 @@ public class DynamicAnimationHandler {
     private static void sanitizeOrphanedLayers(AbstractClientPlayer player) {
         // ACTION_LAYER: Should only be active during bash, charge, or ground slam
         var actionLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ACTION_LAYER);
-        if (actionLayer instanceof HnSPlayerActionController actCtrl) {
-            if (actCtrl.isActive()) {
-                if (actCtrl.currentAnim == null) {
-                    if (actCtrl.fadeOutTicks > 0) {
-                        actCtrl.fadeOutTicks--;
-                    } else {
-                        actCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                        actCtrl.setFirstPersonMode(FirstPersonMode.NONE);
-                        actCtrl.stop();
-                    }
-                } else if (actCtrl.currentAnim.getPath().contains("charge") && !CombatHelper.isChargingAttack(player)) {
-                    Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
-                }
+        if (actionLayer instanceof HnSPlayerActionController actCtrl && actCtrl.isActive()) {
+            if (actCtrl.currentAnim == null) {
+                actCtrl.stepOrphanedFadeOut();
+            } else if (actCtrl.currentAnim.getPath().contains("charge") && !CombatHelper.isChargingAttack(player)) {
+                Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
             }
         }
 
         // DEFENSE_LAYER: Should only be active while parrying
         var defenseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.DEFENSE_LAYER);
         if (defenseLayer instanceof HnSPlayerDefenseController defCtrl) {
-            if (defCtrl.isActive() && defCtrl.currentAnim == null) {
-                if (defCtrl.fadeOutTicks > 0) {
-                    defCtrl.fadeOutTicks--;
-                } else {
-                    defCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                    defCtrl.setFirstPersonMode(FirstPersonMode.NONE);
-                    defCtrl.stop();
-                }
-            }
+            defCtrl.stepOrphanedFadeOut();
         }
 
         // ATTACK_LAYER: Should only be active during attack cooldown
         var attackLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
-        if (attackLayer instanceof HnSPlayerAttackController atkCtrl) {
-            if (player == Minecraft.getInstance().player) {
-                ClientCombatState state = ComboManager.getState(player);
-                boolean hasNoActiveAttack = state.currentMoveId == null && state.attackSlowdownTicks <= 0;
-                if (atkCtrl.isActive() && atkCtrl.currentAnim == null && hasNoActiveAttack) {
-                    if (atkCtrl.fadeOutTicks > 0) {
-                        atkCtrl.fadeOutTicks--;
-                    } else {
-                        atkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                        atkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
-                        atkCtrl.stop();
-                    }
-                }
+        if (attackLayer instanceof HnSPlayerAttackController atkCtrl && player == Minecraft.getInstance().player) {
+            ClientCombatState state = ComboManager.getState(player);
+            if (state.currentMoveId == null && state.attackSlowdownTicks <= 0) {
+                atkCtrl.stepOrphanedFadeOut();
             }
         }
 
         // PARKOUR_LAYER: Should only be active during dodge/roll/dash
         var parkourLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
         if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
-            if (pkCtrl.isActive() && pkCtrl.currentAnim == null) {
-                if (pkCtrl.fadeOutTicks > 0) {
-                    pkCtrl.fadeOutTicks--;
-                } else {
-                    pkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                    pkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
-                    pkCtrl.stop();
-                }
-            }
+            pkCtrl.stepOrphanedFadeOut();
         }
+    }
+
+    private static boolean isLayerActiveForOverride(AbstractClientPlayer player, ResourceLocation layerId) {
+        if (player == null || layerId == null) {
+            return false;
+        }
+        var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId);
+        if (!(layer instanceof PlayerAnimationController ctrl) || !ctrl.isActive()) {
+            return false;
+        }
+        if (ctrl instanceof HnSPlayerActionController actCtrl) {
+            return actCtrl.currentAnim != null && !actCtrl.currentAnim.getPath().equals("idle");
+        }
+        return true;
     }
 
     /**

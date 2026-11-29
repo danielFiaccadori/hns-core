@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
+import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 
 import java.util.ArrayList;
@@ -33,17 +34,23 @@ public class SoundLayer {
     }
 
     /**
-     * Extracts {@code sounds} arrays/maps as well as shorthand scalar sound keys
-     * ({@code attack_sound}, {@code impact_sound}, etc.) into {@code target}.
+     * Extracts {@code sounds} blocks, arrays, scalar strings, and shorthand keys
+     * ({@code attack_sound}, {@code swingSound}, {@code impact_sound}, etc.) into {@code target},
+     * resolving each entry through the unified {@link HnsSoundHelper} channel.
      */
     public static void populateSoundLayers(JsonObject source, Map<String, List<SoundLayer>> target) {
         if (source == null || target == null) {
             return;
         }
         addScalarSound(source, "attack_sound", "swing", target);
+        addScalarSound(source, "swingSound", "swing", target);
+        addScalarSound(source, "swing_sound", "swing", target);
         addScalarSound(source, "impact_sound", "impact", target);
+        addScalarSound(source, "impactSound", "impact", target);
         addScalarSound(source, "chargeSound", "charge", target);
+        addScalarSound(source, "charge_sound", "charge", target);
         addScalarSound(source, "releaseSound", "release", target);
+        addScalarSound(source, "release_sound", "release", target);
 
         if (!source.has("sounds") || source.get("sounds").isJsonNull()) {
             return;
@@ -53,23 +60,53 @@ public class SoundLayer {
         if (soundsEl.isJsonArray()) {
             List<SoundLayer> swingSounds = target.computeIfAbsent("swing", k -> new ArrayList<>());
             for (JsonElement el : soundsEl.getAsJsonArray()) {
-                if (el != null && el.isJsonObject()) {
-                    swingSounds.add(schema.instantiateAndPopulate(el.getAsJsonObject(), null));
-                }
+                addLayerElement(el, schema, swingSounds);
             }
+        } else if (soundsEl.isJsonPrimitive() && soundsEl.getAsJsonPrimitive().isString()) {
+            addLayerElement(soundsEl, schema, target.computeIfAbsent("swing", k -> new ArrayList<>()));
         } else if (soundsEl.isJsonObject()) {
             JsonObject soundsObj = soundsEl.getAsJsonObject();
+            if (soundsObj.has("sound")) {
+                addLayerElement(soundsObj, schema, target.computeIfAbsent("swing", k -> new ArrayList<>()));
+                return;
+            }
             for (String key : soundsObj.keySet()) {
                 JsonElement layerElem = soundsObj.get(key);
-                if (layerElem == null || !layerElem.isJsonArray()) {
+                if (layerElem == null || layerElem.isJsonNull()) {
                     continue;
                 }
                 List<SoundLayer> layerList = target.computeIfAbsent(key, k -> new ArrayList<>());
-                for (JsonElement el : layerElem.getAsJsonArray()) {
-                    if (el != null && el.isJsonObject()) {
-                        layerList.add(schema.instantiateAndPopulate(el.getAsJsonObject(), null));
+                if (layerElem.isJsonArray()) {
+                    for (JsonElement el : layerElem.getAsJsonArray()) {
+                        addLayerElement(el, schema, layerList);
                     }
+                } else {
+                    addLayerElement(layerElem, schema, layerList);
                 }
+            }
+        }
+    }
+
+    private static void addLayerElement(
+            JsonElement elem,
+            HnsComponentSchema<SoundLayer> schema,
+            List<SoundLayer> targetList
+    ) {
+        if (elem == null || elem.isJsonNull()) {
+            return;
+        }
+        if (elem.isJsonPrimitive() && elem.getAsJsonPrimitive().isString()) {
+            String resolved = HnsSoundHelper.resolveSoundString(elem.getAsString());
+            if (resolved != null && !resolved.isBlank()) {
+                targetList.add(new SoundLayer(resolved, 1.0f, 1.0f));
+            }
+            return;
+        }
+        if (elem.isJsonObject()) {
+            SoundLayer layer = schema.instantiateAndPopulate(elem.getAsJsonObject(), null);
+            if (layer.sound != null && !layer.sound.isBlank()) {
+                layer.sound = HnsSoundHelper.resolveSoundString(layer.sound);
+                targetList.add(layer);
             }
         }
     }
@@ -80,11 +117,12 @@ public class SoundLayer {
             String layerKey,
             Map<String, List<SoundLayer>> target
     ) {
-        if (source.has(jsonKey) && source.get(jsonKey).isJsonPrimitive()) {
-            String soundId = source.get(jsonKey).getAsString();
-            if (soundId != null && !soundId.isBlank()) {
+        if (source.has(jsonKey) && source.get(jsonKey).isJsonPrimitive() && source.get(jsonKey).getAsJsonPrimitive().isString()) {
+            String rawSound = source.get(jsonKey).getAsString();
+            String resolved = HnsSoundHelper.resolveSoundString(rawSound);
+            if (resolved != null && !resolved.isBlank()) {
                 target.computeIfAbsent(layerKey, k -> new ArrayList<>())
-                        .add(new SoundLayer(soundId.trim(), 1.0f, 1.0f));
+                        .add(new SoundLayer(resolved.trim(), 1.0f, 1.0f));
             }
         }
     }

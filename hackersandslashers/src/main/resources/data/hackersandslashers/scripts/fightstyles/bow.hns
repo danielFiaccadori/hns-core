@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "RANGED"
         weaponStyle = "BOW"
         handedness = "TWO_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {

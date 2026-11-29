@@ -68,7 +68,6 @@ public class Option1ObjectSyntaxAndParamVfxTest {
                     setup {
                         fightstyle = greatsword
                         weaponStyle = "GREATSWORD"
-                        ultimate = greatsword_ultimate
                         applyTo {
                             byKeywords = ["sword"]
                         }
@@ -76,6 +75,7 @@ public class Option1ObjectSyntaxAndParamVfxTest {
                         itemCategory = "WEAPON"
                     }
                     abilities = [
+                        greatsword_ultimate,
                         parry,
                         jump_attack {
                             usedHand = "BOTH"
@@ -96,7 +96,7 @@ public class Option1ObjectSyntaxAndParamVfxTest {
         Assertions.assertNotNull(parsed);
         CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(parsed.rootObject());
         Assertions.assertEquals("hackersandslashers:greatsword", item.fightstyle);
-        Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:greatsword_ultimate"), item.ultimateId);
+        Assertions.assertTrue(item.getAttachedAbilityIds().contains(ResourceLocation.parse("hackersandslashers:greatsword_ultimate")));
         Assertions.assertNotNull(item.handling);
         Assertions.assertNotNull(item.handling.weaponVfx);
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:trail_slash"), item.handling.weaponVfx.base_vfx);

@@ -12,8 +12,11 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.event.EventResult;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.animations.modifiers.ShortestPathFadeModifier;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -130,9 +133,17 @@ public class PlayerAnimator {
      * Plays a player animation on the specified or automatically resolved layer across client or server.
      */
     public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
+        playAnimation(world, player, animationId, null, speed, shouldMirror, explicitLayer);
+    }
+
+    /**
+     * Plays a player animation on the specified or automatically resolved layer across client or server,
+     * optionally pairing a dedicated first-person animation variant on {@link #FIRST_PERSON_POSE_LAYER}.
+     */
+    public static void playAnimation(LevelAccessor world, Player player, String animationId, @Nullable String firstPersonAnimationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
         try {
             if (world.isClientSide()) {
-                playClientAnimation(player, animationId, speed, shouldMirror, explicitLayer);
+                playClientAnimation(player, animationId, firstPersonAnimationId, speed, shouldMirror, explicitLayer);
             } else {
                 playServerAnimation(world, player, animationId, speed, shouldMirror);
             }
@@ -172,9 +183,10 @@ public class PlayerAnimator {
     /**
      * Configures and triggers the animation on the appropriate client PAL controller layer.
      */
-    private static void playClientAnimation(Player player, String animationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
+    private static void playClientAnimation(Player player, String animationId, @Nullable String firstPersonAnimationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
         if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
 
+        boolean hasFirstPersonVariant = firstPersonAnimationId != null && !firstPersonAnimationId.isBlank();
         boolean isDefenseAnim;
         boolean isDash;
         boolean isVault;
@@ -210,13 +222,21 @@ public class PlayerAnimator {
             targetLayer = isParkour ? PARKOUR_LAYER : (isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : (isPoseActionAnim ? POSE_ACTION_LAYER : ATTACK_LAYER)));
         }
 
+        String resolvedAnimationId = animationId;
+        boolean routeFirstPersonThroughPoseLayer = hasFirstPersonVariant && (isActionAnim || isPoseActionAnim || isParkour || animationId.contains("charge"));
+        if (hasFirstPersonVariant && !routeFirstPersonThroughPoseLayer && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+            resolvedAnimationId = firstPersonAnimationId;
+        }
+
+        clearScriptedFirstPersonOverrideIfOwnedBy(clientPlayer, targetLayer);
+
         if (isParkour) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
             cancelLayerSafe(clientPlayer, POSE_LAYER);
         } else if (isActionAnim) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
-            if (!animationId.contains("charge")) {
+            if (!animationId.contains("charge") && !routeFirstPersonThroughPoseLayer) {
                 cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
             }
             cancelLayerSafe(clientPlayer, POSE_LAYER);
@@ -237,6 +257,14 @@ public class PlayerAnimator {
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
         }
 
+        if (routeFirstPersonThroughPoseLayer) {
+            ClientCombatState combatState = ComboManager.getState(clientPlayer);
+            if (combatState != null) {
+                combatState.scriptedFirstPersonOverride = firstPersonAnimationId;
+                combatState.scriptedFirstPersonSourceLayer = targetLayer;
+            }
+        }
+
         var animationLayer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, targetLayer);
 
         if (!(animationLayer instanceof PlayerAnimationController controller)) return;
@@ -254,9 +282,9 @@ public class PlayerAnimator {
             parkourCtrl.mirrorModifier.enabled = false;
         }
 
-        ResourceLocation animLoc = animationId.contains(":")
-                ? ResourceLocation.parse(animationId)
-                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
+        ResourceLocation animLoc = resolvedAnimationId.contains(":")
+                ? ResourceLocation.parse(resolvedAnimationId)
+                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, resolvedAnimationId);
 
         stripVisualRootMotion(PlayerAnimResources.getAnimation(animLoc));
 
@@ -279,11 +307,22 @@ public class PlayerAnimator {
                 .setShowArmor(false).setShowRightArm(showRight).setShowLeftArm(showLeft));
 
         int fadeLen = animationId.contains("sheathe") ? 5 : 3;
-        AbstractFadeModifier fade = AbstractFadeModifier.standardFadeIn(fadeLen, EasingType.EASE_IN_CUBIC);
-        FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge"), isParkour);
+        AbstractFadeModifier fade = ShortestPathFadeModifier.fadeIn(fadeLen, EasingType.EASE_IN_CUBIC);
+        FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge") || routeFirstPersonThroughPoseLayer, isParkour);
 
         controller.setFirstPersonMode(firstPersonMode);
         controller.replaceAnimationWithFade(fade, animLoc);
+    }
+
+    private static void clearScriptedFirstPersonOverrideIfOwnedBy(Player player, @Nullable ResourceLocation layerId) {
+        if (layerId == null) {
+            return;
+        }
+        ClientCombatState combatState = ComboManager.getState(player);
+        if (combatState != null && layerId.equals(combatState.scriptedFirstPersonSourceLayer)) {
+            combatState.scriptedFirstPersonOverride = null;
+            combatState.scriptedFirstPersonSourceLayer = null;
+        }
     }
 
     /**
@@ -308,42 +347,19 @@ public class PlayerAnimator {
      * Safely resets and fades out a specific animation layer on a client player.
      */
     private static void cancelLayerSafe(AbstractClientPlayer player, ResourceLocation layerId) {
+        clearScriptedFirstPersonOverrideIfOwnedBy(player, layerId);
         var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId);
-        if (layer instanceof PlayerAnimationController controller) {
-            // Reset currentAnim tracking so checks like enforceSprintCancellation
-            // and DynamicAnimationHandler don't see a stale animation
-            if (controller instanceof HnSPlayerActionController actCtrl) {
-                actCtrl.currentAnim = null;
-                actCtrl.fadeOutTicks = 5;
-            } else if (controller instanceof HnSPlayerPoseActionController poseActCtrl) {
-                poseActCtrl.currentAnim = null;
-                poseActCtrl.fadeOutTicks = 5;
-            } else if (controller instanceof HnSPlayerDefenseController defCtrl) {
-                defCtrl.currentAnim = null;
-                defCtrl.fadeOutTicks = 5;
-            } else if (controller instanceof HnSPlayerParkourController pkCtrl) {
-                pkCtrl.currentAnim = null;
-                pkCtrl.fadeOutTicks = 0;
-                pkCtrl.setFirstPersonConfiguration(new FirstPersonConfiguration().setShowArmor(false));
-                pkCtrl.setFirstPersonMode(FirstPersonMode.NONE);
-                pkCtrl.stop();
-                return;
-            } else if (controller instanceof HnSPlayerAttackController atkCtrl) {
-                atkCtrl.currentAnim = null;
-                atkCtrl.fadeOutTicks = 5;
-            } else if (controller instanceof HnSPlayerPoseController poseCtrl) {
-                poseCtrl.currentPoseAnim = null;
-                poseCtrl.resetJumpCycle();
-            } else if (controller instanceof HnSPlayerFirstPersonPoseController fpPoseCtrl) {
-                fpPoseCtrl.currentPoseAnim = null;
-                fpPoseCtrl.setFirstPersonMode(FirstPersonMode.NONE);
-                fpPoseCtrl.stop();
+        if (layer instanceof HnSPlayerBaseController baseController) {
+            baseController.prepareForCancel(5);
+            if (baseController.shouldStopImmediatelyOnCancel()) {
+                baseController.stopAndResetFirstPerson();
                 return;
             }
-
-            // Fade to idle.json (a 0.1s no-keyframe animation) for smooth visual transition.
-            // We don't pass null because PAL doesn't support fade transitions with null.
-            var fade = AbstractFadeModifier.standardFadeIn(5, EasingType.EASE_IN_OUT_QUAD);
+            AbstractFadeModifier fade = ShortestPathFadeModifier.fadeIn(5, EasingType.EASE_IN_OUT_QUAD);
+            ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
+            baseController.replaceAnimationWithFade(fade, idleLoc);
+        } else if (layer instanceof PlayerAnimationController controller) {
+            AbstractFadeModifier fade = ShortestPathFadeModifier.fadeIn(5, EasingType.EASE_IN_OUT_QUAD);
             ResourceLocation idleLoc = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "idle");
             controller.replaceAnimationWithFade(fade, idleLoc);
         }

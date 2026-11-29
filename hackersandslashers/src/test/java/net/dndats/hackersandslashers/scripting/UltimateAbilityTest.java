@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
+import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
@@ -11,6 +12,7 @@ import net.dndats.hnscript.scripting.events.CombatEventTrigger;
 import net.dndats.hnscript.scripting.events.EventDomain;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
@@ -30,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class UltimateAbilityTest {
 
@@ -139,19 +142,20 @@ public class UltimateAbilityTest {
     }
 
     @Test
-    @DisplayName("Verify that FightStyle and CombatItem correctly preserve ultimateId field")
+    @DisplayName("Verify that FightStyle and CombatItem preserve attached Ultimate abilities across conversion and mergeWith")
     public void testUltimateBinding() {
         ResourceLocation ultId = ResourceLocation.parse("hackersandslashers:test_ult");
 
         FightStyle style = new FightStyle();
-        style.ultimateId = ultId;
+        style.addComponent(new AbilitiesComponent(List.of(ultId)));
 
         CombatItem converted = style.toCombatItem();
-        Assertions.assertEquals(ultId, converted.ultimateId);
+        Assertions.assertTrue(converted.getAttachedAbilityIds().contains(ultId));
 
         CombatItem customItem = new CombatItem();
+        customItem.addComponent(new AbilitiesComponent(List.of(ultId)));
         CombatItem merged = customItem.mergeWith(converted);
-        Assertions.assertEquals(ultId, merged.ultimateId);
+        Assertions.assertTrue(merged.getAttachedAbilityIds().contains(ultId));
     }
 
     @Test
@@ -221,6 +225,8 @@ public class UltimateAbilityTest {
                 HnsExtensionParser.parseScript(greatswordUltRaw, "greatsword_ultimate.hns"));
 
         Assertions.assertNotNull(greatswordUlt);
+        Assertions.assertTrue(greatsword.getAttachedAbilityIds().contains(greatswordUlt.getId()),
+                "greatsword.hns should attach greatsword_ultimate via abilities");
         Assertions.assertEquals("&bUltimate", greatswordUlt.getTitle());
         Assertions.assertTrue(greatswordUlt.shouldDisplayInTooltip());
 
@@ -275,6 +281,7 @@ public class UltimateAbilityTest {
                     new AbilitiesComponent.AbilityEntry(ResourceLocation.parse("hackersandslashers:parry"), Map.of()),
                     new AbilitiesComponent.AbilityEntry(ResourceLocation.parse("hackersandslashers:jump_attack"), Map.of()),
                     new AbilitiesComponent.AbilityEntry(bleedingPassive.getId(), Map.of("bleedStacks", 5)),
+                    new AbilitiesComponent.AbilityEntry(greatswordUlt.getId(), Map.of()),
                     new AbilitiesComponent.AbilityEntry(suppressed.getId(), Map.of())
             )));
 
@@ -326,5 +333,110 @@ public class UltimateAbilityTest {
         ParsedHnsScript critParsed = HnsExtensionParser.parseScript(critSource, critEmitterPath.toString());
         Assertions.assertNotNull(critParsed);
         Assertions.assertTrue(critParsed.eventBlocks().containsKey("onAttackHit"));
+    }
+
+    @Test
+    @DisplayName("power_attack passive, rapier fightstyle, rapier_ultimate, and redirected flurry style parse cleanly and swap hold listeners")
+    public void testPowerAttackDecouplingAndRapierUltimateRedirect() throws Exception {
+        Path powerAttackPath = Path.of("src/main/resources/data/hackersandslashers/scripts/abilities/power_attack.hns");
+        Path rapierItemPath = Path.of("src/main/resources/data/hackersandslashers/scripts/combat_items/rapier.hns");
+        Path rapierStylePath = Path.of("src/main/resources/data/hackersandslashers/scripts/fightstyles/rapier.hns");
+        Path rapierUltPath = Path.of("src/main/resources/data/hackersandslashers/scripts/ultimates/rapier/rapier_ultimate.hns");
+        Path rapierUltStylePath = Path.of("src/main/resources/data/hackersandslashers/scripts/ultimates/rapier/rapier_ultimate_style.hns");
+
+        Ability powerAttack = HnsObjectSchema.of(Ability.class).fromParsedScript(
+                HnsExtensionParser.parseScript(Files.readString(powerAttackPath, StandardCharsets.UTF_8), powerAttackPath.toString()));
+        CombatItem rapierItem = HnsObjectSchema.of(CombatItem.class).fromParsedScript(
+                HnsExtensionParser.parseScript(Files.readString(rapierItemPath, StandardCharsets.UTF_8), rapierItemPath.toString()));
+        FightStyle rapierStyle = HnsObjectSchema.of(FightStyle.class).fromParsedScript(
+                HnsExtensionParser.parseScript(Files.readString(rapierStylePath, StandardCharsets.UTF_8), rapierStylePath.toString()));
+        Ability rapierUltimate = HnsObjectSchema.of(Ability.class).fromParsedScript(
+                HnsExtensionParser.parseScript(Files.readString(rapierUltPath, StandardCharsets.UTF_8), rapierUltPath.toString()));
+        FightStyle rapierUltStyle = HnsObjectSchema.of(FightStyle.class).fromParsedScript(
+                HnsExtensionParser.parseScript(Files.readString(rapierUltStylePath, StandardCharsets.UTF_8), rapierUltStylePath.toString()));
+
+        Assertions.assertNotNull(powerAttack);
+        Assertions.assertTrue(powerAttack.isPassive());
+        Assertions.assertFalse(powerAttack.shouldDisplayInTooltip());
+        Assertions.assertNotNull(powerAttack.getEventBlock("onAttackHoldStart"));
+        Assertions.assertNotNull(powerAttack.getEventBlock("onAttackHolding"));
+        Assertions.assertNotNull(powerAttack.getEventBlock("onAttackHoldRelease"));
+        Assertions.assertNotNull(powerAttack.getEventBlock("onAttackRelease"));
+        Assertions.assertNotNull(powerAttack.getEventBlock("onAttackHit"));
+
+        Assertions.assertNotNull(rapierItem);
+        Assertions.assertTrue(rapierItem.getAttachedAbilityIds().contains(ResourceLocation.parse("hackersandslashers:rapier_ultimate")));
+        Assertions.assertTrue(rapierItem.getAttachedAbilityIds().contains(ResourceLocation.parse("hackersandslashers:power_attack")));
+
+        Assertions.assertNotNull(rapierStyle);
+        Assertions.assertTrue(rapierStyle.getAttachedAbilityIds().isEmpty());
+        Assertions.assertTrue(rapierStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded
+                .stream().noneMatch(step -> step.onPowerAttack != null));
+
+        Assertions.assertNotNull(rapierUltimate);
+        Assertions.assertTrue(rapierUltimate.isUltimate());
+        Assertions.assertEquals(100, rapierUltimate.getDurationTicks());
+        Assertions.assertEquals(100, rapierUltimate.getRequiredStylePoints());
+        Assertions.assertNotNull(rapierUltimate.getTooltipEntry());
+        Assertions.assertEquals("data/hackersandslashers/scripts/ultimates/rapier/rapier_ultimate_icon.png",
+                rapierUltimate.getTooltipEntry().icon);
+        Assertions.assertNotNull(rapierUltimate.getEventBlock("onAbilityCast"));
+        Assertions.assertNotNull(rapierUltimate.getEventBlock("onAbilityEnd"));
+
+        Assertions.assertNotNull(rapierUltStyle);
+        Assertions.assertTrue(rapierUltStyle.hasEventBlocks());
+        Assertions.assertNotNull(rapierUltStyle.getEventBlock("onAttackHoldStart"));
+        Assertions.assertNotNull(rapierUltStyle.getEventBlock("onAttackHolding"));
+        var ultSteps = rapierUltStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded;
+        Assertions.assertFalse(ultSteps.isEmpty());
+        for (int i = 0; i < ultSteps.size(); i++) {
+            Assertions.assertTrue(ultSteps.get(i).moveId.startsWith("hackersandslashers:hnsattack_rapier_fast_thrust"));
+            Assertions.assertEquals(1.0f, ultSteps.get(i).haste);
+        }
+
+        // Verify generic hold & release event triggers resolve cleanly in CombatEventRegistry
+        CombatEventTrigger holdStart = CombatEventParser.parse("onAttackHoldStart");
+        CombatEventTrigger holdDuring = CombatEventParser.parse("onAttackHolding");
+        CombatEventTrigger holdRelease = CombatEventParser.parse("onAttackHoldRelease");
+        Assertions.assertNotNull(holdStart);
+        Assertions.assertNotNull(holdDuring);
+        Assertions.assertNotNull(holdRelease);
+        Assertions.assertTrue(holdStart.matches(CombatEventRegistry.CHARGE, EventPhase.PRE));
+        Assertions.assertTrue(holdDuring.matches(CombatEventRegistry.CHARGE, EventPhase.DURING));
+        Assertions.assertTrue(holdRelease.matches(CombatEventRegistry.CHARGE, EventPhase.POST));
+        Assertions.assertTrue(CombatEventRegistry.ATTACK.hasParameter(EventPhase.POST, "attackTag"));
+        Assertions.assertTrue(CombatEventRegistry.ATTACK.hasParameter(EventPhase.POST, "isPowerAttack"));
+        Assertions.assertTrue(CombatEventRegistry.CHARGE.hasParameter(EventPhase.PRE, "energy"));
+        Assertions.assertTrue(CombatEventRegistry.CHARGE.hasParameter(EventPhase.PRE, "isDualWielding"));
+
+        // Verify FightStyleManager redirection & null-safe dispatcher fallback
+        ResourceLocation ultStyleId = ResourceLocation.parse("hackersandslashers:rapier_ultimate_style");
+        FightStyle prevUltStyle = FightStyleLoader.INSTANCE.getStyle(ultStyleId);
+        Ability prevPowerAttack = AbilityLoader.INSTANCE.getAbility(powerAttack.getId());
+        AbilityLoader.INSTANCE.registerAbility(powerAttack);
+        FightStyleLoader.INSTANCE.fightStyles.put(ultStyleId, rapierUltStyle);
+
+        UUID playerUuid = UUID.randomUUID();
+        FightStyleManager.clearPlayer(playerUuid);
+
+        try {
+            Assertions.assertFalse(CombatEventDispatcher.hasScriptedHoldListeners(null, null));
+            Assertions.assertTrue(FightStyleManager.setRedirectedStyle(playerUuid, ultStyleId));
+            Assertions.assertEquals(ultStyleId, FightStyleManager.getRedirectedStyle(playerUuid));
+            FightStyleManager.clearPlayer(playerUuid);
+            Assertions.assertNull(FightStyleManager.getRedirectedStyle(playerUuid));
+        } finally {
+            FightStyleManager.clearPlayer(playerUuid);
+            if (prevUltStyle != null) {
+                FightStyleLoader.INSTANCE.fightStyles.put(ultStyleId, prevUltStyle);
+            } else {
+                FightStyleLoader.INSTANCE.fightStyles.remove(ultStyleId);
+            }
+            if (prevPowerAttack != null) {
+                AbilityLoader.INSTANCE.registerAbility(prevPowerAttack);
+            } else {
+                AbilityLoader.INSTANCE.abilities.remove(powerAttack.getId());
+            }
+        }
     }
 }

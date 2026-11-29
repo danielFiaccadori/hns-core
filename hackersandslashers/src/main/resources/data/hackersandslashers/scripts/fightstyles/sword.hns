@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "SWORD"
         handedness = "ONE_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {
@@ -69,37 +68,6 @@ fightstyle {
                             damage_multiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_sword_thrust"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_sword_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_sword_power_attack_charge_fp"
-                                }
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_thrust
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -124,37 +92,6 @@ fightstyle {
                             knockbackMultiplier = "2.0"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_sword_thrust"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_sword_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_sword_power_attack_charge_fp"
-                                }
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_thrust
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -181,37 +118,6 @@ fightstyle {
                             damage_multiplier = "0.75"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_sword_thrust"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_sword_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_sword_power_attack_charge_fp"
-                                }
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_thrust
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -236,37 +142,6 @@ fightstyle {
                             used_hand = "LEFT"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_sword_thrust"
-                                hitType = "THRUST"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_sword_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_sword_power_attack_charge_fp"
-                                }
-                                damage_multiplier = "2.0"
-                                used_hand = "LEFT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {

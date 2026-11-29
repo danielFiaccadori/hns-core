@@ -28,7 +28,11 @@ public class AnimationHelper {
     }
 
     public static void playAnimation(Player player, String clientAnimationKey, String serverAnimationKey, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
-        PlayerAnimator.playAnimation(player.level(), player, clientAnimationKey, speed, shouldMirror, explicitLayer);
+        playAnimation(player, clientAnimationKey, null, serverAnimationKey, speed, shouldMirror, explicitLayer);
+    }
+
+    public static void playAnimation(Player player, String clientAnimationKey, @Nullable String firstPersonAnimationKey, String serverAnimationKey, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
+        PlayerAnimator.playAnimation(player.level(), player, clientAnimationKey, firstPersonAnimationKey, speed, shouldMirror, explicitLayer);
         if (serverAnimationKey != null) {
             PacketDistributor.sendToServer(new C2S_PacketServerPlayAnimation(serverAnimationKey, speed, shouldMirror));
         }

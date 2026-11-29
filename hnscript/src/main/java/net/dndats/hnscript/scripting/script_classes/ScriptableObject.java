@@ -12,8 +12,10 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Base abstract class for all scriptable data objects loaded from .hns or .json definitions.
@@ -26,6 +28,7 @@ public abstract class ScriptableObject {
     protected final Map<String, Object> staticVariables = new HashMap<>();
     protected final Map<String, Object> initialLocalVariables = new HashMap<>();
     protected final Map<String, Object> persistentVariables = new HashMap<>();
+    protected final Set<String> publicVariables = new HashSet<>();
     protected final Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
     protected final Map<String, Map<String, JsonObject>> events = new HashMap<>();
     protected transient Map<Class<? extends ScriptComponent>, ScriptComponent> components = new LinkedHashMap<>();
@@ -71,6 +74,14 @@ public abstract class ScriptableObject {
 
     public Map<String, Object> persistentVariables() {
         return this.persistentVariables;
+    }
+
+    public Set<String> getPublicVariables() {
+        return this.publicVariables;
+    }
+
+    public Set<String> publicVariables() {
+        return this.publicVariables;
     }
 
     public Map<String, Object> getDeclaredParameters() {
@@ -127,6 +138,9 @@ public abstract class ScriptableObject {
         }
         if (script.persistentVariables() != null) {
             this.persistentVariables.putAll(script.persistentVariables());
+        }
+        if (script.publicVariables() != null) {
+            this.publicVariables.addAll(script.publicVariables());
         }
         if (script.eventBlocks() != null) {
             this.eventBlocks.putAll(script.eventBlocks());

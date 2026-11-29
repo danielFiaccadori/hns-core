@@ -11,6 +11,17 @@ combat_item {
 
     abilities = [
         smash_attack,
+        power_attack {
+            attack = "hackersandslashers:hnsattack_mace_slam"
+            hitType = "SLAM"
+            chargeAnimation = "hackersandslashers:hns_mace_power_attack_charge"
+            usedHand = "BOTH"
+            damageMultiplier = 2.0
+            weaponVfx = "trail_smash"
+            impactSound = "hackersandslashers:mace_impact"
+            movespeedDuring = 0.9
+            knockback = [0.0, 0.05, 0.45]
+        },
         parry,
         jump_attack {
             haste = 1.5

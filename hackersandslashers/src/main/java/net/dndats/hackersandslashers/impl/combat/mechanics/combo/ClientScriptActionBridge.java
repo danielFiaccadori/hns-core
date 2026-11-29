@@ -106,6 +106,47 @@ public interface ClientScriptActionBridge {
     void scheduleClientTicks(Runnable action, int ticks);
 
     /**
+     * Configures the local movement slowdown ratio applied while holding attack input.
+     */
+    default void setHoldSlowdown(Player player, float reduction) {
+    }
+
+    /**
+     * Checks whether the local client camera is currently in first-person perspective.
+     */
+    default boolean isFirstPerson() {
+        return false;
+    }
+
+    /**
+     * Plays a client-initiated player animation on the requested layer (and syncs to server).
+     */
+    default void playClientAnimation(
+            Player player,
+            String clientAnimationId,
+            @Nullable String serverAnimationId,
+            float speed,
+            boolean mirror,
+            @Nullable String layer
+    ) {
+        playClientAnimation(player, clientAnimationId, null, serverAnimationId, speed, mirror, layer);
+    }
+
+    /**
+     * Plays a client-initiated player animation with optional first-person variant on the requested layer (and syncs to server).
+     */
+    default void playClientAnimation(
+            Player player,
+            String thirdPersonAnimationId,
+            @Nullable String firstPersonAnimationId,
+            @Nullable String serverAnimationId,
+            float speed,
+            boolean mirror,
+            @Nullable String layer
+    ) {
+    }
+
+    /**
      * Registry holder storing the active client-side bridge instance when running on {@code Dist.CLIENT}.
      */
     final class Holder {

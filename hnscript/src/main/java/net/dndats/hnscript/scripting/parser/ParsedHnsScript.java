@@ -5,12 +5,13 @@ import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 
 import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Represents the parsed output of an .hns script file.
  * Encapsulates the root object type, the root JsonObject payload, static constants,
  * initial local variables, persistent variable declarations, compiled event blocks,
- * and optional ability parameter declarations.
+ * optional ability parameter declarations, and {@code public}-qualified variable names.
  */
 public record ParsedHnsScript(
         String rootType,
@@ -20,27 +21,35 @@ public record ParsedHnsScript(
         Map<String, Object> initialLocalVariables,
         Map<String, Object> persistentVariables,
         Map<String, ScriptEventBlock> eventBlocks,
-        Map<String, Object> abilityParameters
+        Map<String, Object> abilityParameters,
+        Set<String> publicVariables
 ) {
 
     public ParsedHnsScript(String rootType, JsonObject rootObject) {
-        this(rootType, rootObject, "", Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap());
+        this(rootType, rootObject, "", Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptySet());
     }
 
     public ParsedHnsScript(String rootType, JsonObject rootObject, Map<String, Object> staticVariables) {
-        this(rootType, rootObject, "", staticVariables, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap());
+        this(rootType, rootObject, "", staticVariables, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptySet());
     }
 
     public ParsedHnsScript(String rootType, JsonObject rootObject, Map<String, Object> staticVariables,
                            Map<String, Object> initialLocalVariables, Map<String, Object> persistentVariables,
                            Map<String, ScriptEventBlock> eventBlocks) {
-        this(rootType, rootObject, "", staticVariables, initialLocalVariables, persistentVariables, eventBlocks, Collections.emptyMap());
+        this(rootType, rootObject, "", staticVariables, initialLocalVariables, persistentVariables, eventBlocks, Collections.emptyMap(), Collections.emptySet());
     }
 
     public ParsedHnsScript(String rootType, JsonObject rootObject, String sourceName,
                            Map<String, Object> staticVariables, Map<String, Object> initialLocalVariables,
                            Map<String, Object> persistentVariables, Map<String, ScriptEventBlock> eventBlocks) {
-        this(rootType, rootObject, sourceName, staticVariables, initialLocalVariables, persistentVariables, eventBlocks, Collections.emptyMap());
+        this(rootType, rootObject, sourceName, staticVariables, initialLocalVariables, persistentVariables, eventBlocks, Collections.emptyMap(), Collections.emptySet());
+    }
+
+    public ParsedHnsScript(String rootType, JsonObject rootObject, String sourceName,
+                           Map<String, Object> staticVariables, Map<String, Object> initialLocalVariables,
+                           Map<String, Object> persistentVariables, Map<String, ScriptEventBlock> eventBlocks,
+                           Map<String, Object> abilityParameters) {
+        this(rootType, rootObject, sourceName, staticVariables, initialLocalVariables, persistentVariables, eventBlocks, abilityParameters, Collections.emptySet());
     }
 
     /**

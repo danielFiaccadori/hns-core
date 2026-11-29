@@ -150,6 +150,9 @@ public class WeaponComboStep {
     @HnsProperty(value = "isCrit", aliases = {"is_crit", "crit"})
     public Boolean isCrit = null;
 
+    @HnsProperty(value = "isPowerAttack", aliases = {"is_power_attack", "power"})
+    public Boolean isPowerAttack = null;
+
     public Map<String, Map<String, JsonObject>> events = new HashMap<>();
     public transient Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
 
@@ -217,6 +220,7 @@ public class WeaponComboStep {
         resolved.tag = this.tag;
         resolved.respectCooldown = this.respectCooldown;
         resolved.isCrit = this.isCrit;
+        resolved.isPowerAttack = this.isPowerAttack;
         resolved.events = this.events;
         resolved.eventBlocks = this.eventBlocks;
         resolved.onPowerAttack = this.onPowerAttack;
@@ -265,6 +269,7 @@ public class WeaponComboStep {
         copy.tag = this.tag;
         copy.respectCooldown = this.respectCooldown;
         copy.isCrit = this.isCrit;
+        copy.isPowerAttack = this.isPowerAttack;
         copy.events = this.events;
         copy.eventBlocks = this.eventBlocks;
         copy.onPowerAttack = this.onPowerAttack;
@@ -314,7 +319,7 @@ public class WeaponComboStep {
             this.usedHand = UsedHand.valueOf(rawHand.trim().toUpperCase(Locale.ROOT));
         }
         Double range = params.getFirstDouble("attack_range", "mobAttackRange");
-        if (range != null && Double.isFinite(range)) {
+        if (range != null && Double.isFinite(range) && range > 0.0) {
             this.mobAttackRange = range.floatValue();
         }
         Double dash = params.getFirstDouble("dashImpulseStrength", "dash_impulse_strength");
@@ -344,6 +349,9 @@ public class WeaponComboStep {
         }
         if (params.has("isCrit") || params.has("is_crit") || params.has("crit") || params.has("critical")) {
             this.isCrit = params.getFirstBoolean(false, "isCrit", "is_crit", "crit", "critical");
+        }
+        if (params.has("isPowerAttack") || params.has("is_power_attack") || params.has("power")) {
+            this.isPowerAttack = params.getFirstBoolean(false, "isPowerAttack", "is_power_attack", "power");
         }
     }
 
@@ -390,6 +398,15 @@ public class WeaponComboStep {
 
         if (this.hitType == null && this.moveId != null) {
             this.hitType = HitType.inferFromMoveId(this.moveId);
+        }
+        if (this.isPowerAttack == null) {
+            if (obj.has("isPowerAttack") && obj.get("isPowerAttack").isJsonPrimitive()) {
+                this.isPowerAttack = obj.get("isPowerAttack").getAsBoolean();
+            } else if (obj.has("is_power_attack") && obj.get("is_power_attack").isJsonPrimitive()) {
+                this.isPowerAttack = obj.get("is_power_attack").getAsBoolean();
+            } else if (obj.has("power") && obj.get("power").isJsonPrimitive()) {
+                this.isPowerAttack = obj.get("power").getAsBoolean();
+            }
         }
     }
 

@@ -10,6 +10,16 @@ combat_item {
     }
 
     abilities = [
+        power_attack {
+            attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
+            hitType = "SLAM"
+            chargeAnimation = "hackersandslashers:charge_slicer"
+            usedHand = "RIGHT"
+            damageMultiplier = 2.0
+            weaponVfx = "trail_slash"
+            movespeedDuring = 0.9
+            knockback = [0.0, -0.65, 0.05]
+        },
         parry,
         jump_attack {
             usedHand = "BOTH"

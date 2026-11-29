@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "SCYTHE"
         handedness = "TWO_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {
@@ -43,41 +42,6 @@ fightstyle {
                                 duringAttack = 0.9
                                 postAttack = 0.0
                             }
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_dual_handed_scythe_spin"
-                                hitType = "SLASH"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.9
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.02, 0.1]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -105,42 +69,6 @@ fightstyle {
                                 preAttack = 0.9
                                 duringAttack = 0.9
                                 postAttack = 0.0
-                            }
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_dual_handed_scythe_spin"
-                                hitType = "SLASH"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                haste = "1"
-                                attackMovespeedReduction {
-                                    preAttack = 0.9
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.02, 0.1]
-                                        }
-                                    }
-                                }
                             }
                             events {
                                 onAttackHit {

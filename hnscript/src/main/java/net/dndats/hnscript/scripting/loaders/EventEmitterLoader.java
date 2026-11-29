@@ -2,6 +2,7 @@ package net.dndats.hnscript.scripting.loaders;
 
 import com.google.gson.JsonElement;
 import net.dndats.hnscript.HnScriptMod;
+import net.dndats.hnscript.scripting.execution.PublicScriptRegistry;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.script_classes.EventEmitterDefinition;
 import net.dndats.hnscript.utils.FancyLogger;
@@ -80,6 +81,7 @@ public class EventEmitterLoader extends HnsScriptReloadListener {
         if (replacement != null) {
             this.emitters.putAll(replacement);
         }
+        PublicScriptRegistry.replaceCategory("event_emitter", this.emitters.values());
         rebuildOrderedList();
     }
 
@@ -91,6 +93,7 @@ public class EventEmitterLoader extends HnsScriptReloadListener {
             return;
         }
         this.emitters.put(emitter.getId(), emitter);
+        PublicScriptRegistry.replaceCategory("event_emitter", this.emitters.values());
         rebuildOrderedList();
     }
 

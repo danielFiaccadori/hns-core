@@ -11,6 +11,27 @@ combat_item {
 
     abilities = [
         backstab,
+        power_attack {
+            attack = "hackersandslashers:hnsattack_dagger_stab"
+            dualAttack = "hackersandslashers:hnsattack_double_dagger_stab"
+            hitType = "THRUST"
+            dualHitType = "SLAM"
+            chargeAnimation = "hackersandslashers:hns_one_handed_dagger_power_attack_charge"
+            chargeAnimationFp = "hackersandslashers:hns_one_handed_dagger_power_attack_charge_fp"
+            dualChargeAnimation = "hackersandslashers:hns_dagger_power_attack_charge"
+            dualChargeAnimationFp = "hackersandslashers:hns_dagger_power_attack_charge_fp"
+            usedHand = "RIGHT"
+            dualUsedHand = "BOTH"
+            damageMultiplier = 2.0
+            dualDamageMultiplier = 3.0
+            weaponVfx = "trail_thrust"
+            dualWeaponVfx = "trail_slash"
+            movespeedDuring = 0.9
+            dualHasImpulse = true
+            dualImpulse = [0.0, 0.0, 1.2]
+            dualFollowCursorDirection = true
+            hasKnockback = false
+        },
         parry
     ]
 

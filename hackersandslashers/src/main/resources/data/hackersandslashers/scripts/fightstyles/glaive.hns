@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "GLAIVE"
         handedness = "TWO_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {
@@ -40,35 +39,6 @@ fightstyle {
                             damage_multiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
-                                hitType = "SLAM"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                haste = 1
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, -0.65, 0.05]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -92,35 +62,6 @@ fightstyle {
                             damage_multiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
-                                hitType = "SLAM"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                haste = 1
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, -0.65, 0.05]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -144,35 +85,6 @@ fightstyle {
                             damage_multiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
-                                hitType = "SLAM"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                haste = 1
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, -0.65, 0.05]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -196,35 +108,6 @@ fightstyle {
                             damage_multiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
-                                hitType = "SLAM"
-                                charge_animation = "hackersandslashers:charge_slicer"
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                haste = 1
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, -0.65, 0.05]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {

@@ -1,28 +1,21 @@
 package net.dndats.hackersandslashers.animations;
 
-import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
-import com.zigythebird.playeranimcore.enums.PlayState;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.resources.ResourceLocation;
-import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
-
 import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraModifier;
-import net.dndats.hackersandslashers.animations.modifiers.RollAngleWrapModifier;
 import net.dndats.hackersandslashers.animations.modifiers.ProceduralDashLegModifier;
+import net.dndats.hackersandslashers.animations.modifiers.RollAngleWrapModifier;
+import net.minecraft.client.player.AbstractClientPlayer;
 
-public class HnSPlayerParkourController extends PlayerAnimationController {
+/**
+ * Animation controller responsible for rolls, dashes, vaults, and kick-off parkour maneuvers
+ * on {@link PlayerAnimator#PARKOUR_LAYER}.
+ */
+public class HnSPlayerParkourController extends HnSPlayerBaseController {
 
     public final MirrorModifier mirrorModifier;
-    public ResourceLocation currentAnim = null;
-    public boolean isCancelling = false;
-    public int fadeOutTicks = 0;
 
     public HnSPlayerParkourController(AbstractClientPlayer player) {
-        super(player, (controller, state, setter) -> {
-            if (!controller.isActive()) return PlayState.STOP;
-            return PlayState.CONTINUE;
-        });
+        super(player);
 
         this.mirrorModifier = new MirrorModifier();
         this.mirrorModifier.enabled = false;
@@ -35,14 +28,8 @@ public class HnSPlayerParkourController extends PlayerAnimationController {
     }
 
     @Override
-    public boolean replaceAnimationWithFade(
-            AbstractFadeModifier fadeModifier,
-            ResourceLocation resourceLocation) {
-        // Only track real animations, not the idle.json cancel placeholder
-        if (resourceLocation != null && !resourceLocation.getPath().equals("idle")) {
-            this.currentAnim = resourceLocation;
-        }
-        return super.replaceAnimationWithFade(fadeModifier, resourceLocation);
+    public boolean shouldStopImmediatelyOnCancel() {
+        return true;
     }
 }
 

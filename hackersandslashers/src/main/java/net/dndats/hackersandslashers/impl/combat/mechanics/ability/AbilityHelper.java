@@ -85,14 +85,6 @@ public final class AbilityHelper {
                     nextAutoSlotIdx = collectFromOwner(fightStyle, true, seenIds, resolved, nextAutoSlotIdx);
                 }
             }
-
-            if (combatItem.ultimateId != null && seenIds.add(combatItem.ultimateId)) {
-                Ability ult = AbilityLoader.INSTANCE.getAbility(combatItem.ultimateId);
-                if (ult != null && ult.isActiveTriggerable()) {
-                    String bind = ult.getKeybind() != null ? ult.getKeybind() : "ultimate";
-                    resolved.add(new ResolvedAbility(ult, null, true, bind));
-                }
-            }
         }
 
         PlayerRuneData runeData = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
@@ -123,6 +115,27 @@ public final class AbilityHelper {
         for (ResolvedAbility candidate : resolveTriggerableAbilities(player)) {
             if (candidate.effectiveKeybind() != null && candidate.effectiveKeybind().equalsIgnoreCase(normalized)) {
                 return candidate;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Resolves the active Ultimate {@link Ability} equipped via {@code abilities} on the player's
+     * weapon, fightstyle, or socketed runes.
+     */
+    @Nullable
+    public static Ability resolveEquippedUltimate(@Nullable Player player) {
+        if (player == null) {
+            return null;
+        }
+        ResolvedAbility boundUlt = findAbilityByKeybind(player, "ultimate");
+        if (boundUlt != null && boundUlt.ability() != null && boundUlt.ability().isUltimate()) {
+            return boundUlt.ability();
+        }
+        for (ResolvedAbility candidate : resolveTriggerableAbilities(player)) {
+            if (candidate != null && candidate.ability() != null && candidate.ability().isUltimate()) {
+                return candidate.ability();
             }
         }
         return null;
@@ -234,14 +247,6 @@ public final class AbilityHelper {
             if (linkedStyle != null) {
                 collectTooltipAbilitiesFromOwner(linkedStyle, seenAbilityIds, manualTitles, result);
             }
-        }
-
-        ResourceLocation resolvedUltimateId = combatItem.ultimateId != null
-                ? combatItem.ultimateId
-                : (linkedStyle != null ? linkedStyle.ultimateId : null);
-        if (resolvedUltimateId != null && seenAbilityIds.add(resolvedUltimateId)) {
-            Ability ultimate = AbilityLoader.INSTANCE.getAbility(resolvedUltimateId);
-            appendAbilityTooltipIfVisible(ultimate, null, manualTitles, result);
         }
 
         return result;

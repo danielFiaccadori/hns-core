@@ -9,10 +9,9 @@ ability {
 
         description {
             title = "&6Power Thrust"
-            description = "&7Basic attacks are faster, and power attacks deal more damage\n"
+            description = "&7Basic attacks are faster, but deals half the damage\n, and power attacks deal more damage\n"
         }
 
-        param var basic_multiplier = 0.75
         param var power_multiplier = 1.35
     }
 
@@ -21,10 +20,6 @@ ability {
             if event.isPowerAttack {
                 modifyComboStep {
                     damage_multiplier = power_multiplier
-                }
-            } else {
-                modifyComboStep {
-                    damage_multiplier = basic_multiplier
                 }
             }
         }

@@ -10,6 +10,19 @@ combat_item {
     }
 
     abilities = [
+        power_attack {
+            attack = "hackersandslashers:hnsattack_one_handed_chakram_throw"
+            hitType = "SLASH"
+            chargeAnimation = "hackersandslashers:charge_slicer"
+            usedHand = "RIGHT"
+            damageMultiplier = 2.0
+            weaponVfx = "trail_throw"
+            swingSound = "hackersandslashers:blade_throw_recall"
+            movespeedDuring = 0.9
+            hasImpulse = true
+            impulse = [0.0, 0.0, 1.2]
+            knockback = [0.0, 0.02, 0.1]
+        },
         parry,
         jump_attack {
             usedHand = "BOTH"

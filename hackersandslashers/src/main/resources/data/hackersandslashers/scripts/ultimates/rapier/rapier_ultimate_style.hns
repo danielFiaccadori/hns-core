@@ -1,0 +1,135 @@
+# =====================================
+# Hackers & Slashers - Rapier Ultimate Redirected FightStyle
+# =====================================
+
+fightstyle {
+    setup {
+        weaponCategory = "MELEE"
+        weaponStyle = "RAPIER"
+        handedness = "TWO_HANDED"
+
+        stances {
+            onIdle {
+                third_person = "hackersandslashers:hns_rapier_idle_ult"
+                first_person = "hackersandslashers:hns_rapier_idle_ult_fp"
+            }
+            onDash = "hackersandslashers:hns_rapier_dash"
+            onWalk = "hackersandslashers:hns_rapier_walk"
+            onSprint = "hackersandslashers:hns_rapier_sprint"
+            onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
+            onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
+            onParry = "hackersandslashers:hns_rapier_parry"
+            oneHanded {
+            }
+            dualHanded {
+            }
+            twoHanded {
+            }
+            onRoll = "hackersandslashers:roll_front"
+            mounted {
+                onIdle = "hackersandslashers:two_handed_mounted_idle"
+                onWalk = "hackersandslashers:two_handed_mounted_walk"
+                onSprint = "hackersandslashers:two_handed_mounted_sprint"
+            }
+            onAirDash = "hackersandslashers:hns_rapier_dash"
+            onAirRoll = "hackersandslashers:roll_front"
+        }
+
+        moveset {
+            "hackersandslashers:hns_weapon_attack_event" {
+                oneHanded = [
+                    {
+                        attack = "hackersandslashers:hnsattack_rapier_fast_thrust1"
+                        hitType = "THRUST"
+                        damage_multiplier = "0.3"
+                        haste = "1.0"
+                        weaponVfx = trail_thrust
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.5
+                                    volume = 0.5
+                                }
+                            ]
+                        }
+                    }
+                    {
+                        attack = "hackersandslashers:hnsattack_rapier_fast_thrust2"
+                        hitType = "THRUST"
+                        damage_multiplier = "0.3"
+                        haste = "1.0"
+                        weaponVfx = trail_thrust
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.5
+                                    volume = 0.5
+                                }
+                            ]
+                        }
+                    }
+                    {
+                        attack = "hackersandslashers:hnsattack_rapier_fast_thrust3"
+                        hitType = "THRUST"
+                        damage_multiplier = "0.3"
+                        haste = "1.0"
+                        weaponVfx = trail_thrust
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.5
+                                    volume = 0.5
+                                }
+                            ]
+                        }
+                    }
+                ]
+                dualHanded = []
+            }
+            "hackersandslashers:hns_weapon_mounted_attack_event" {
+                oneHanded = [
+                    {
+                        attack = "hackersandslashers:hnsattack_rapier_fast_thrust"
+                        hitType = "THRUST"
+                        damage_multiplier = "1.0"
+                        haste = "1.0"
+                        weaponVfx = trail_thrust
+                        sounds {
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    }
+
+    events {
+        onAttackHoldStart {
+            if event.isUltimateActive {
+                performAttack {
+                    respectCooldown = true
+                }
+                consumeInput
+            }
+        }
+
+        onAttackHolding {
+            if event.isUltimateActive {
+                performAttack {
+                    respectCooldown = true
+                    intervalTicks = 1
+                }
+                consumeInput
+            }
+        }
+    }
+}

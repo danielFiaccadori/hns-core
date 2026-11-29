@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "TRIDENT"
         handedness = "ONE_HANDED"
-        ultimate = null
 
         stances {
                 onIdle = "hackersandslashers:hns_one_handed_idle"
@@ -33,29 +32,6 @@ fightstyle {
                             damage_multiplier = "1"
                             haste = "1.25"
                             weaponVfx = trail_thrust
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_one_handed_trident_strong_thrust"
-                                hitType = "THRUST"
-                                haste = "1.75"
-                                charge_animation = "hackersandslashers:charge_generic_oh"
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {

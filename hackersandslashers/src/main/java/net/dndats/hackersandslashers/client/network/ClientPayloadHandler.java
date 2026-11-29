@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -419,5 +420,12 @@ public class ClientPayloadHandler {
         }
         CustomResourcesData data = player.getData(ModDataAttachments.CUSTOM_RESOURCES);
         data.replaceAllValues(message.resources());
+    }
+
+    public static void handle(S2C_PacketSyncRedirectedStyle message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && message != null) {
+            FightStyleManager.applyClientSync(player, message.styleId());
+        }
     }
 }

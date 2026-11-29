@@ -202,6 +202,11 @@ public final class CombatGameplayActions {
         executeCustomAttackOrTrigger(context, params, true);
     }
 
+    @HnsAction(value = "consumeInput", aliases = {"cancelDefault"})
+    public static void consumeInput() {
+        CombatEventDispatcher.consumeCurrentAttackInput();
+    }
+
     @HnsAction("applyAttributeModifier")
     public static void applyAttributeModifier(
             CombatContext context,

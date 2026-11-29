@@ -134,9 +134,6 @@ public class CombatItem extends ItemScriptableObject {
     @HnsProperty(value = "fightstyle", scope = PropertyScope.SETUP_ONLY, scriptRef = true)
     public String fightstyle = null;
 
-    @HnsProperty(value = "ultimate", aliases = {"ultimate_ability"}, scope = PropertyScope.SETUP_THEN_ROOT, scriptRef = true)
-    public ResourceLocation ultimateId = null;
-
     /**
      * Category of the weapon: {@code MELEE} or {@code RANGED}.
      */
@@ -243,7 +240,6 @@ public class CombatItem extends ItemScriptableObject {
         merged.offset_z = this.offset_z != null ? this.offset_z : fallback.offset_z;
 
         merged.fightstyle = this.fightstyle != null ? this.fightstyle : fallback.fightstyle;
-        merged.ultimateId = this.ultimateId != null ? this.ultimateId : fallback.ultimateId;
         merged.weaponCategory = this.weaponCategory != null ? this.weaponCategory : fallback.weaponCategory;
         merged.weaponStyle = this.weaponStyle != null ? this.weaponStyle : fallback.weaponStyle;
         merged.byIdentifier = this.byIdentifier != null ? this.byIdentifier : fallback.byIdentifier;
@@ -316,6 +312,10 @@ public class CombatItem extends ItemScriptableObject {
         if (!fallback.getPersistentVariables().isEmpty() || !this.getPersistentVariables().isEmpty()) {
             merged.getPersistentVariables().putAll(fallback.getPersistentVariables());
             merged.getPersistentVariables().putAll(this.getPersistentVariables());
+        }
+        if (!fallback.getPublicVariables().isEmpty() || !this.getPublicVariables().isEmpty()) {
+            merged.getPublicVariables().addAll(fallback.getPublicVariables());
+            merged.getPublicVariables().addAll(this.getPublicVariables());
         }
         if (!fallback.getEventBlocks().isEmpty() || !this.getEventBlocks().isEmpty()) {
             merged.getEventBlocks().putAll(fallback.getEventBlocks());

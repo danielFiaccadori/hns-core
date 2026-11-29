@@ -10,6 +10,7 @@ import net.dndats.hnscript.scripting.ast.ScriptExpression.BuiltinCallExpression;
 import net.dndats.hnscript.scripting.ast.ScriptExpression.EventParameterExpression;
 import net.dndats.hnscript.scripting.ast.ScriptExpression.LibraryCallExpression;
 import net.dndats.hnscript.scripting.ast.ScriptExpression.LiteralExpression;
+import net.dndats.hnscript.scripting.ast.ScriptExpression.QualifiedVariableExpression;
 import net.dndats.hnscript.scripting.ast.ScriptExpression.UnaryExpression;
 import net.dndats.hnscript.scripting.ast.ScriptExpression.UnaryOp;
 import net.dndats.hnscript.scripting.ast.ScriptExpression.VariableExpression;
@@ -21,6 +22,8 @@ import net.dndats.hnscript.scripting.ast.ScriptStatement.CompoundAssignmentState
 import net.dndats.hnscript.scripting.ast.ScriptStatement.ElseIfBranch;
 import net.dndats.hnscript.scripting.ast.ScriptStatement.IfStatement;
 import net.dndats.hnscript.scripting.ast.ScriptStatement.LibraryCallStatement;
+import net.dndats.hnscript.scripting.ast.ScriptStatement.QualifiedAssignmentStatement;
+import net.dndats.hnscript.scripting.ast.ScriptStatement.QualifiedCompoundAssignmentStatement;
 import net.dndats.hnscript.scripting.ast.ScriptStatement.ReturnStatement;
 import net.dndats.hnscript.scripting.ast.ScriptStatement.SpatialFilter;
 import net.dndats.hnscript.scripting.ast.ScriptStatement.SpatialScopeStatement;
@@ -32,6 +35,7 @@ import net.dndats.hnscript.scripting.events.ActionAudience;
 import net.dndats.hnscript.scripting.events.CombatEventTrigger;
 import net.dndats.hnscript.scripting.events.EventParameterSpec;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
 import net.dndats.hnscript.utils.helper.HnsStringHelper;
 import org.jetbrains.annotations.Nullable;
@@ -262,6 +266,8 @@ public final class ScriptStatementParser {
             return parseSrsStatement();
         } else if (isKeyword("afterTicks")) {
             return parseAfterTicksStatement();
+        } else if (isKeyword("public") || isKeyword("private")) {
+            throw error("Visibility modifiers ('public' / 'private') can only be declared at file or root object scope, not inside event blocks");
         } else if (isKeyword("param")) {
             return parseParamDeclaration();
         } else if (isKeyword("var") || isKeyword("local") || isKeyword("persistent") || isKeyword("static")) {
@@ -584,7 +590,11 @@ public final class ScriptStatementParser {
         if (compoundOp != null) {
             validateWritableIdentifier(identifier);
             if (identifier.contains(".")) {
-                throw error("Cannot assign to dotted identifier '" + identifier + "'");
+                QualifiedVariableRef ref = requireWritableQualifiedVariable(identifier);
+                advance(2); // consume operator (+=, -=, *=, /=, %=)
+                skipWhitespaceAndComments();
+                ScriptExpression rhs = parseExpression();
+                return new QualifiedCompoundAssignmentStatement(ref.scriptId(), ref.varName(), compoundOp, rhs);
             }
             ScriptSymbolTable.VariableKind declaredKind = this.symbolTable.resolve(identifier);
             if (declaredKind == null) {
@@ -602,7 +612,11 @@ public final class ScriptStatementParser {
         if (pos < length && (peek() == '=' || peek() == ':')) {
             validateWritableIdentifier(identifier);
             if (identifier.contains(".")) {
-                throw error("Cannot assign to dotted identifier '" + identifier + "'");
+                QualifiedVariableRef ref = requireWritableQualifiedVariable(identifier);
+                advance(); // consume '='
+                skipWhitespaceAndComments();
+                ScriptExpression expr = parseExpression();
+                return new QualifiedAssignmentStatement(ref.scriptId(), ref.varName(), expr);
             }
             ScriptSymbolTable.VariableKind declaredKind = this.symbolTable.resolve(identifier);
             if (declaredKind == null) {
@@ -1119,13 +1133,24 @@ public final class ScriptStatementParser {
             return new EventParameterExpression(paramName);
         }
 
-        if (ident.contains(".") && !ident.contains(":")) {
-            if (pos < length && peek() == '(') {
+        if (ident.contains(".")) {
+            if (!ident.contains(":") && pos < length && peek() == '(') {
                 return parseLibraryCallExpression(ident, false, false);
             }
-            if (this.allowIdentObjectLiterals && pos < length && peek() == '{') {
+            if (!ident.contains(":") && this.allowIdentObjectLiterals && pos < length && peek() == '{') {
                 return parseLibraryCallExpression(ident, true, false);
             }
+            QualifiedVariableRef ref = trySplitQualifiedVariable(ident);
+            if (ref != null) {
+                if (ScriptLibraryLoader.INSTANCE.getLibrary(ref.scriptId()) != null) {
+                    throw new HnsExtensionParser.HnsParseException(
+                            "Library member '" + ident + "' must be called as a function (e.g. '" + ident + "(...)')",
+                            identLine, identCol);
+                }
+                return new QualifiedVariableExpression(ref.scriptId(), ref.varName());
+            }
+            throw new HnsExtensionParser.HnsParseException(
+                    "Invalid dotted identifier '" + ident + "'", identLine, identCol);
         }
         if (pos < length && peek() == '(') {
             ScriptBuiltins.BuiltinSpec builtin = ScriptBuiltins.getSpec(ident);
@@ -1406,6 +1431,40 @@ public final class ScriptStatementParser {
         for (int i = 0; i < count; i++) {
             advance();
         }
+    }
+
+    private record QualifiedVariableRef(String scriptId, String varName) {
+    }
+
+    @Nullable
+    private static QualifiedVariableRef trySplitQualifiedVariable(String identifier) {
+        if (identifier == null) {
+            return null;
+        }
+        int dotIdx = identifier.indexOf('.');
+        if (dotIdx <= 0 || dotIdx >= identifier.length() - 1) {
+            return null;
+        }
+        if (identifier.indexOf('.', dotIdx + 1) >= 0) {
+            return null;
+        }
+        String scriptId = identifier.substring(0, dotIdx);
+        String varName = identifier.substring(dotIdx + 1);
+        if ("event".equalsIgnoreCase(scriptId) || varName.contains(":")) {
+            return null;
+        }
+        return new QualifiedVariableRef(scriptId, varName);
+    }
+
+    private QualifiedVariableRef requireWritableQualifiedVariable(String identifier) throws HnsExtensionParser.HnsParseException {
+        QualifiedVariableRef ref = trySplitQualifiedVariable(identifier);
+        if (ref == null) {
+            throw error("Cannot assign to invalid dotted identifier '" + identifier + "'");
+        }
+        if (ScriptLibraryLoader.INSTANCE.getLibrary(ref.scriptId()) != null) {
+            throw error("Cannot assign to library '" + ref.scriptId() + "'");
+        }
+        return ref;
     }
 
     private void validateWritableIdentifier(String identifier) throws HnsExtensionParser.HnsParseException {

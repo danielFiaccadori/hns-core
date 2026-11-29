@@ -60,6 +60,7 @@ public class NetworkHandler {
         addPayload(S2C_PacketApplyAttributeModifier.TYPE, S2C_PacketApplyAttributeModifier.STREAM_CODEC, S2C_PacketApplyAttributeModifier::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketTriggerClientScriptAction.TYPE, S2C_PacketTriggerClientScriptAction.STREAM_CODEC, S2C_PacketTriggerClientScriptAction::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncCombatResource.TYPE, S2C_PacketSyncCombatResource.STREAM_CODEC, S2C_PacketSyncCombatResource::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSyncRedirectedStyle.TYPE, S2C_PacketSyncRedirectedStyle.STREAM_CODEC, S2C_PacketSyncRedirectedStyle::handleData, NetworkDirection.TO_CLIENT);
 
         // Register C2S packets
         addPayload(C2S_PacketConsumeAttackCharge.TYPE, C2S_PacketConsumeAttackCharge.STREAM_CODEC, C2S_PacketConsumeAttackCharge::handleData, NetworkDirection.TO_SERVER);

@@ -4,6 +4,7 @@ import java.util.Locale;
 
 public enum HitType {
     SLASH(3.0, 1.0, 1.5, 1.0, RootMotionBehavior.CAMERA_RELATIVE),
+    SPIN(3.0, 1.0, 3.0, 0.0, RootMotionBehavior.GROUNDED_REALISTIC),
     THRUST(0.5, 0.5, 3.0, 2.0, RootMotionBehavior.CAMERA_RELATIVE),
     SLAM(0.7, 0.7, 2.0, 1.5, RootMotionBehavior.GROUNDED_REALISTIC),
     ON_HIT(0, 0, 0, 0, RootMotionBehavior.CAMERA_RELATIVE),
@@ -48,6 +49,59 @@ public enum HitType {
         return this.rootMotionBehavior == RootMotionBehavior.GROUNDED_REALISTIC;
     }
 
+    /**
+     * Returns whether vertical camera pitch adjustment on player torso bones is disabled for this hit type.
+     */
+    public boolean locksVerticalAim() {
+        return this == SLAM || this == SPIN;
+    }
+
+    /**
+     * Returns whether head-yaw body alignment is suppressed so the animation's own body rotation stays clean.
+     */
+    public boolean locksBodyAlignment() {
+        return this == SLAM || this == SPIN;
+    }
+
+    /**
+     * Returns whether rendered swing trail ribbons stay anchored in horizontal world yaw rather than rotating with the camera.
+     */
+    public boolean locksTrailYaw() {
+        return this == SLASH || this == SPIN;
+    }
+
+    /**
+     * Returns whether first-person weapon rendering generates swing arc ribbons for this hit type.
+     */
+    public boolean usesFirstPersonArcTrail() {
+        return this == SLASH || this == SPIN || this == SLAM || this == ON_HIT;
+    }
+
+    /**
+     * Returns whether swing trail rendering mirrors texture orientation according to swing direction.
+     */
+    public boolean supportsTrailMirroring() {
+        return this == SLASH || this == SPIN || this == ON_HIT;
+    }
+
+    /**
+     * Returns whether attacks of this hit type can trigger the vanilla Sweeping Edge sweep effect.
+     */
+    public boolean supportsSweepingEdge() {
+        return this == SLASH || this == SPIN;
+    }
+
+    /**
+     * Computes the default UV reference arc length for weapon trails based on the strike geometry and weapon reach.
+     */
+    public float computeDefaultTrailArcLength(float reach) {
+        return switch (this) {
+            case SPIN -> reach * 6.0f;
+            case SLASH -> reach * 2.1f;
+            default -> 3.0f;
+        };
+    }
+
     public static HitType fromString(String hitTypeStr) {
         if (hitTypeStr == null) return SLASH;
         String upper = hitTypeStr.toUpperCase(Locale.ROOT).trim();
@@ -71,6 +125,9 @@ public enum HitType {
     public static HitType inferFromMoveId(String moveId) {
         if (moveId == null) return SLASH;
         String lower = moveId.toLowerCase(Locale.ROOT);
+        if (lower.contains("spin") || lower.contains("whirlwind")) {
+            return SPIN;
+        }
         if (lower.contains("thrust") || lower.contains("stab") || lower.contains("pierce")) {
             return THRUST;
         }

@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "MACE"
         handedness = "TWO_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {
@@ -37,44 +36,6 @@ fightstyle {
                             damage_multiplier = "1"
                             haste = "1"
                             weaponVfx = trail_smash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_mace_slam"
-                                hitType = "SLAM"
-                                charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
-                                used_hand = "BOTH"
-                                damage_multiplier = 2
-                                haste = 1
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_smash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                                sounds {
-                                    impact = [
-                                        {
-                                            sound = "hackersandslashers:mace_impact"
-                                            pitch = 1.0
-                                            volume = 1.0
-                                        }
-                                    ]
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -98,44 +59,6 @@ fightstyle {
                             damage_multiplier = "1"
                             haste = "1"
                             weaponVfx = trail_smash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_mace_slam"
-                                hitType = "SLAM"
-                                charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
-                                used_hand = "BOTH"
-                                damage_multiplier = 2
-                                haste = 1
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_smash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                                sounds {
-                                    impact = [
-                                        {
-                                            sound = "hackersandslashers:mace_impact"
-                                            pitch = 1.0
-                                            volume = 1.0
-                                        }
-                                    ]
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {

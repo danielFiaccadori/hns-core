@@ -4,10 +4,12 @@ import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
+import net.dndats.hnscript.scripting.execution.PublicScriptRegistry;
 import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.utils.FancyLogger;
+import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -89,7 +91,7 @@ public class MoveDefinitionLoader extends HnsScriptReloadListener {
         Map<ResourceLocation, MoveDefinition> loaded = new HashMap<>();
         HnsObjectSchema<MoveDefinition> schema = HnsObjectSchema.of(MoveDefinition.class);
 
-        map.forEach((id, json) -> {
+        HnsSoundHelper.withResourceManager(resourceManager, () -> map.forEach((id, json) -> {
             try {
                 if (json.isJsonObject()) {
                     ParsedHnsScript parsed = getParsedScript(id);
@@ -102,9 +104,10 @@ public class MoveDefinitionLoader extends HnsScriptReloadListener {
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("MOVE_PARSE", id.toString(), "Script/JSON parsing error: " + e.getMessage(), "Check move syntax and field types.");
             }
-        });
+        }));
 
         replaceMapContents(moves, loaded);
+        PublicScriptRegistry.replaceCategory("move", moves.values());
         HackersAndSlashers.LOGGER.info("Loaded {} custom moves.", moves.size());
     }
 }

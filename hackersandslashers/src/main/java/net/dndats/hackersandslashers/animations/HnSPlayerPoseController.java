@@ -1,25 +1,10 @@
 package net.dndats.hackersandslashers.animations;
 
-import com.zigythebird.playeranim.animation.PlayerAnimationController;
-import com.zigythebird.playeranimcore.animation.layered.AnimationSnapshot;
-import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
-import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
-import com.zigythebird.playeranimcore.bones.AdvancedBoneSnapshot;
-import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.enums.PlayState;
-import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
-import net.dndats.hackersandslashers.utils.helper.ItemHelper;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.NotNull;
-import net.minecraft.world.phys.Vec3;
-
-import java.util.HashMap;
-import java.util.Map;
 
 import net.dndats.hackersandslashers.animations.modifiers.CameraAimModifier;
 import net.dndats.hackersandslashers.animations.modifiers.CombatAlignmentModifier;
@@ -31,7 +16,11 @@ import net.dndats.hackersandslashers.animations.modifiers.SprintArmBobModifier;
 import net.dndats.hackersandslashers.animations.modifiers.RidingLegModifier;
 import net.dndats.hackersandslashers.animations.modifiers.CrouchPostureModifier;
 
-public class HnSPlayerPoseController extends PlayerAnimationController implements IHnSPoseController {
+/**
+ * Third-person pose controller driving weapon idle, movement, jump cycle, and breathing stances
+ * on {@link PlayerAnimator#POSE_LAYER}.
+ */
+public class HnSPlayerPoseController extends HnSPlayerBaseController implements IHnSPoseController {
 
     public final MirrorModifier mirrorModifier;
     public final CombatAlignmentModifier combatModifier;
@@ -158,31 +147,12 @@ public class HnSPlayerPoseController extends PlayerAnimationController implement
     }
 
     /**
-     * Replaces the currently playing animation with a fade transition,
-     * starting playback from a designated tick offset.
-     *
-     * @param fadeModifier The fade modifier to apply to the transition.
-     * @param newAnimation The resource location of the target animation.
-     * @param startAnimFromTicks The tick offset from which the new animation should start.
-     * @return True if the animation was successfully scheduled, false otherwise.
+     * Resets pose animation tracking and jump-cycle state prior to fading out to {@code idle}.
      */
     @Override
-    public boolean replaceAnimationWithFade(
-            AbstractFadeModifier fadeModifier,
-            ResourceLocation newAnimation,
-            float startAnimFromTicks) {
-        if (newAnimation == null) {
-            stop();
-            return false;
-        }
-        if (this.isActive()) {
-            Map<String, AdvancedBoneSnapshot> snapshots = new HashMap<>();
-            for (PlayerAnimBone bone : this.activeBones.values()) {
-                snapshots.put(bone.getName(), new AdvancedBoneSnapshot(bone));
-            }
-            fadeModifier.setTransitionAnimation(new AnimationSnapshot(snapshots));
-            this.addModifierLast(fadeModifier);
-        }
-        return this.triggerAnimation(newAnimation, startAnimFromTicks);
+    public void prepareForCancel(int defaultFadeOutTicks) {
+        super.prepareForCancel(defaultFadeOutTicks);
+        this.currentPoseAnim = null;
+        resetJumpCycle();
     }
 }

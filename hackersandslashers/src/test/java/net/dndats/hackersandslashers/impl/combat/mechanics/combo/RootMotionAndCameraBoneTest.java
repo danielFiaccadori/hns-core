@@ -2,7 +2,13 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.zigythebird.playeranimcore.animation.AnimationData;
+import com.zigythebird.playeranimcore.animation.layered.IAnimation;
+import com.zigythebird.playeranimcore.animation.layered.ModifierLayer;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
+import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraModifier;
+import net.dndats.hackersandslashers.animations.modifiers.ShortestPathFadeModifier;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
@@ -58,8 +64,24 @@ public class RootMotionAndCameraBoneTest {
         Assertions.assertTrue(HitType.THRUST.followsCameraPitch());
         Assertions.assertTrue(HitType.ON_HIT.followsCameraPitch());
         Assertions.assertFalse(HitType.SLAM.followsCameraPitch());
+        Assertions.assertFalse(HitType.SPIN.followsCameraPitch());
         Assertions.assertTrue(HitType.SLAM.usesGroundedJumpPhysics());
+        Assertions.assertTrue(HitType.SPIN.usesGroundedJumpPhysics());
         Assertions.assertFalse(HitType.SLASH.usesGroundedJumpPhysics());
+
+        Assertions.assertTrue(HitType.SPIN.locksVerticalAim());
+        Assertions.assertTrue(HitType.SPIN.locksBodyAlignment());
+        Assertions.assertTrue(HitType.SPIN.locksTrailYaw());
+        Assertions.assertTrue(HitType.SPIN.usesFirstPersonArcTrail());
+        Assertions.assertTrue(HitType.SPIN.supportsTrailMirroring());
+        Assertions.assertTrue(HitType.SPIN.supportsSweepingEdge());
+        Assertions.assertEquals(18.0f, HitType.SPIN.computeDefaultTrailArcLength(3.0f), 1.0E-4f);
+        Assertions.assertEquals(6.3f, HitType.SLASH.computeDefaultTrailArcLength(3.0f), 1.0E-4f);
+        Assertions.assertEquals(3.0f, HitType.SLAM.computeDefaultTrailArcLength(3.0f), 1.0E-4f);
+
+        Assertions.assertEquals(HitType.SPIN, HitType.fromString("spin"));
+        Assertions.assertEquals(HitType.SPIN, HitType.inferFromMoveId("hackersandslashers:hnsattack_battleaxe_spin_rightswing"));
+        Assertions.assertEquals(HitType.SPIN, HitType.inferFromMoveId("hackersandslashers:whirlwind_slash"));
 
         Assertions.assertEquals(HitType.SLAM, HitType.fromString("smash"));
         Assertions.assertEquals(HitType.SLAM, HitType.fromString("BLUNT"));
@@ -201,5 +223,68 @@ public class RootMotionAndCameraBoneTest {
         Assertions.assertEquals(1.0f, fullOffset.x, 1.0E-4f);
         Assertions.assertEquals(0.0f, fullOffset.y, 1.0E-4f);
         Assertions.assertEquals(0.0f, fullOffset.z, 1.0E-4f);
+    }
+
+    @Test
+    @DisplayName("ShortestPathFadeModifier wraps multi-turn body rotations across 2*PI to prevent reverse rewind during fade")
+    public void testShortestPathFadeWrapsSpinRotations() {
+        // 397.5 deg -> 0 deg must wrap to +37.5 deg -> 0 deg (not -397.5 deg rewind)
+        float aligned = ShortestPathFadeModifier.alignAngleToShortestPath(
+                (float) Math.toRadians(397.5),
+                0.0f
+        );
+        Assertions.assertEquals(37.5, Math.toDegrees(aligned), 1.0E-3);
+
+        // -350 deg -> 0 deg wraps to +10 deg
+        float negAligned = ShortestPathFadeModifier.alignAngleToShortestPath(
+                (float) Math.toRadians(-350.0),
+                0.0f
+        );
+        Assertions.assertEquals(10.0, Math.toDegrees(negAligned), 1.0E-3);
+
+        // Full PAL ModifierLayer transition from 397.5 deg Y-spin + 350 deg X-roll + -340 deg Z-tilt into 0 deg idle
+        IAnimation spinAnim = new StubAngleAnimation(
+                (float) Math.toRadians(350.0),
+                (float) Math.toRadians(397.5),
+                (float) Math.toRadians(-340.0)
+        );
+        IAnimation idleAnim = new StubAngleAnimation(0.0f, 0.0f, 0.0f);
+        ModifierLayer<IAnimation> layer = new ModifierLayer<>(spinAnim);
+        ShortestPathFadeModifier fade = ShortestPathFadeModifier.fadeIn(4, EasingType.LINEAR);
+        layer.replaceAnimationWithFade(fade, idleAnim);
+        layer.setupAnim(new AnimationData(0, 0.0f));
+        layer.tick(new AnimationData(0, 0.0f));
+        layer.tick(new AnimationData(0, 0.0f));
+        layer.setupAnim(new AnimationData(0, 0.0f)); // progress = 2 / 4 = 0.5
+
+        PlayerAnimBone result = layer.get3DTransform(new PlayerAnimBone("body"));
+        Assertions.assertEquals(-5.0, Math.toDegrees(result.getRotX()), 1.0E-2);
+        Assertions.assertEquals(18.75, Math.toDegrees(result.getRotY()), 1.0E-2);
+        Assertions.assertEquals(10.0, Math.toDegrees(result.getRotZ()), 1.0E-2);
+    }
+
+    private record StubAngleAnimation(float bodyRotX, float bodyRotY, float bodyRotZ) implements IAnimation {
+        @Override
+        public boolean isActive() {
+            return true;
+        }
+
+        @Override
+        public void tick(AnimationData state) {
+        }
+
+        @Override
+        public void setupAnim(AnimationData state) {
+        }
+
+        @Override
+        public PlayerAnimBone get3DTransform(PlayerAnimBone bone) {
+            if ("body".equals(bone.getName())) {
+                bone.setRotX(this.bodyRotX);
+                bone.setRotY(this.bodyRotY);
+                bone.setRotZ(this.bodyRotZ);
+            }
+            return bone;
+        }
     }
 }

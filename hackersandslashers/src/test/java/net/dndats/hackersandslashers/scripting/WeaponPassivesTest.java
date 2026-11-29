@@ -99,9 +99,9 @@ public class WeaponPassivesTest {
         CombatItem rapier = new CombatItem(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "rapier"));
         rapier.addComponent(new AbilitiesComponent(List.of(powerThrust.getId())));
 
-        // Basic attack with Rapier -> 0.75x damage, non-crit
+        // Basic attack with Rapier (no passive penalty when basic branch is absent) -> 1.0x damage, non-crit
         DamageModifierState basicState = dispatchHitForPassive(powerThrust, false);
-        Assertions.assertEquals(7.5f, basicState.applyTo(10.0f, false, 1.85f, 1.0f, 100.0f), 0.001f);
+        Assertions.assertEquals(10.0f, basicState.applyTo(10.0f, false, 1.85f, 1.0f, 100.0f), 0.001f);
         Assertions.assertFalse(basicState.isForceCritical());
 
         // Power attack with Rapier -> 1.35x damage, non-crit

@@ -34,6 +34,20 @@ public final class CombatMovementActions {
     private CombatMovementActions() {
     }
 
+    @HnsAction(value = "setHoldSlowdown", aliases = {"holdSlowdown"})
+    public static void setHoldSlowdown(
+            CombatContext context,
+            @HnsParam(value = "reduction", aliases = {"slowdown", "amount"}, defaultDouble = 0.0) float reduction
+    ) {
+        Player player = CombatActionSupport.resolvePlayerActor(context);
+        if (player != null && player.level().isClientSide()) {
+            ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
+            if (bridge != null) {
+                bridge.setHoldSlowdown(player, reduction);
+            }
+        }
+    }
+
     @HnsAction("applyImpulse")
     public static void applyImpulse(
             CombatContext context,

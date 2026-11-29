@@ -3,12 +3,14 @@ package net.dndats.hnscript.scripting.loaders;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hnscript.HnScriptMod;
+import net.dndats.hnscript.scripting.execution.PublicScriptRegistry;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hnscript.utils.FancyLogger;
+import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -63,40 +65,42 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
         Map<ResourceLocation, T> loaded = new HashMap<>();
         String errorCategory = this.schema.getCanonicalRootType().toUpperCase(Locale.ROOT) + "_LOAD_ERROR";
 
-        for (Map.Entry<ResourceLocation, JsonElement> entry : object.entrySet()) {
-            ResourceLocation fileId = entry.getKey();
-            JsonElement element = entry.getValue();
-            if (element == null || !element.isJsonObject()) {
-                continue;
-            }
-            try {
-                ParsedHnsScript parsed = getParsedScript(fileId);
-                T instance = parsed != null
-                        ? this.schema.fromParsedScript(parsed, fileId)
-                        : this.schema.fromJson(element.getAsJsonObject(), fileId);
-
-                if (instance != null) {
-                    ResourceLocation canonicalId = instance.getId() != null ? instance.getId() : fileId;
-                    if (instance.getId() == null) {
-                        instance.setId(canonicalId);
-                    }
-                    loaded.put(canonicalId, instance);
+        HnsSoundHelper.withResourceManager(resourceManager, () -> {
+            for (Map.Entry<ResourceLocation, JsonElement> entry : object.entrySet()) {
+                ResourceLocation fileId = entry.getKey();
+                JsonElement element = entry.getValue();
+                if (element == null || !element.isJsonObject()) {
+                    continue;
                 }
-            } catch (Exception e) {
-                FancyLogger.recordDatapackError(
-                        errorCategory,
-                        fileId.toString(),
-                        e.getMessage(),
-                        "Verify " + this.schema.getCanonicalRootType() + " script syntax and required properties."
-                );
-                HnScriptMod.LOGGER.error(
-                        "Failed to load {} script {}:",
-                        this.schema.getCanonicalRootType(),
-                        fileId,
-                        e
-                );
+                try {
+                    ParsedHnsScript parsed = getParsedScript(fileId);
+                    T instance = parsed != null
+                            ? this.schema.fromParsedScript(parsed, fileId)
+                            : this.schema.fromJson(element.getAsJsonObject(), fileId);
+
+                    if (instance != null) {
+                        ResourceLocation canonicalId = instance.getId() != null ? instance.getId() : fileId;
+                        if (instance.getId() == null) {
+                            instance.setId(canonicalId);
+                        }
+                        loaded.put(canonicalId, instance);
+                    }
+                } catch (Exception e) {
+                    FancyLogger.recordDatapackError(
+                            errorCategory,
+                            fileId.toString(),
+                            e.getMessage(),
+                            "Verify " + this.schema.getCanonicalRootType() + " script syntax and required properties."
+                    );
+                    HnScriptMod.LOGGER.error(
+                            "Failed to load {} script {}:",
+                            this.schema.getCanonicalRootType(),
+                            fileId,
+                            e
+                    );
+                }
             }
-        }
+        });
 
         replaceAll(loaded);
         HnScriptMod.LOGGER.info(
@@ -157,6 +161,7 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
             this.parsedScripts.put(canonicalId, parsed);
             this.rawHnsSources.put(canonicalId, rawHnsSource);
             this.objects.put(canonicalId, instance);
+            PublicScriptRegistry.replaceCategory("annotated_" + this.schema.getCanonicalRootType(), this.objects.values());
         }
         return instance;
     }
@@ -181,6 +186,7 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
             }
             this.rawJsonSources.put(canonicalId, rawJsonSource);
             this.objects.put(canonicalId, instance);
+            PublicScriptRegistry.replaceCategory("annotated_" + this.schema.getCanonicalRootType(), this.objects.values());
         }
         return instance;
     }
@@ -190,6 +196,7 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
      */
     public void replaceAll(@Nullable Map<ResourceLocation, T> incoming) {
         replaceMapContents(this.objects, incoming != null ? incoming : Map.of());
+        PublicScriptRegistry.replaceCategory("annotated_" + this.schema.getCanonicalRootType(), this.objects.values());
     }
 
     /**
@@ -198,6 +205,7 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
     public void register(@Nullable T instance) {
         if (instance != null && instance.getId() != null) {
             this.objects.put(instance.getId(), instance);
+            PublicScriptRegistry.replaceCategory("annotated_" + this.schema.getCanonicalRootType(), this.objects.values());
         }
     }
 
@@ -209,6 +217,7 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
         this.parsedScripts.clear();
         this.rawHnsSources.clear();
         this.rawJsonSources.clear();
+        PublicScriptRegistry.replaceCategory("annotated_" + this.schema.getCanonicalRootType(), Collections.emptyList());
     }
 
     /**

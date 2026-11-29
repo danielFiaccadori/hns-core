@@ -1,15 +1,12 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
-import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
-import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,22 +47,15 @@ public class FightStyle extends CombatScriptableObject {
     @HnsProperty(value = "weaponStyle", scope = PropertyScope.SETUP_ONLY, required = true)
     public String weaponStyle = null;
 
-    @HnsProperty(value = "ultimate", aliases = {"ultimate_ability"}, scope = PropertyScope.SETUP_ONLY, scriptRef = true)
-    public ResourceLocation ultimateId = null;
-
     public FightStyle() {
         super();
     }
 
     @HnsPostLoad
-    private void validateSetup(JsonObject rootJson) {
+    private void validateSetup() {
         if (this.weaponStyle == null || this.weaponStyle.isBlank()) {
             throw new IllegalArgumentException("Missing required non-blank property 'weaponStyle' in fightstyle.");
         }
-        JsonObject setup = (rootJson != null && rootJson.has("setup") && rootJson.get("setup").isJsonObject())
-                ? rootJson.getAsJsonObject("setup")
-                : new JsonObject();
-        SetupValidator.requireKeyPresent(setup, "fightstyle", "ultimate", "ultimate_ability");
     }
 
     /**
@@ -81,7 +71,6 @@ public class FightStyle extends CombatScriptableObject {
         item.weaponCategory = this.weaponCategory != null ? this.weaponCategory : WeaponCategory.MELEE;
         item.weaponStyle = this.weaponStyle != null ? this.weaponStyle : "SWORD";
         item.handedness = this.handedness != null ? this.handedness : WeaponHandedness.ONE_HANDED;
-        item.ultimateId = this.ultimateId;
         item.getEvents().putAll(this.events);
         item.copyComponentsFrom(this);
         return item;

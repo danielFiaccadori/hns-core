@@ -30,7 +30,8 @@ public record C2S_PacketConsumeUltimateAttack(int maxComboSize, boolean isLastAt
         if (context.flow().isServerbound()) {
             context.enqueueWork(() -> {
                 if (context.player() instanceof ServerPlayer player) {
-                    if (AbilityManager.isUltimateActive(player)) {
+                    // Timed ultimate abilities manage their own duration and Style consumption via AbilityManager.
+                    if (AbilityManager.isUltimateActive(player) && AbilityManager.getActiveUltimate(player) == null) {
                         byte currentStyle = StyleResourceHelper.getStylePoints(player);
 
                         if (message.isLastAttack() || message.maxComboSize() <= 0) {

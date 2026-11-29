@@ -11,6 +11,7 @@ import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.utils.helper.HnsParserHelper;
+import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -271,7 +272,11 @@ public class AbilitiesComponent implements ScriptComponent {
                 if ("id".equals(entry.getKey())) {
                     continue;
                 }
-                params.put(entry.getKey(), HnsParserHelper.jsonElementToJavaObject(entry.getValue()));
+                Object val = HnsParserHelper.jsonElementToJavaObject(entry.getValue());
+                if (val instanceof String str && HnsSoundHelper.isSoundParameterKey(entry.getKey())) {
+                    val = HnsSoundHelper.resolveSoundString(str);
+                }
+                params.put(entry.getKey(), val);
             }
             accumulator.add(new AbilityEntry(candidates.get(0), candidates, params));
         }

@@ -11,6 +11,7 @@ import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
+import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -392,7 +393,13 @@ public class Ability extends CombatScriptableObject {
     public void populateFromParsedScript(ParsedHnsScript script) {
         super.populateFromParsedScript(script);
         if (script != null && script.abilityParameters() != null) {
-            this.declaredParameters.putAll(script.abilityParameters());
+            for (Map.Entry<String, Object> entry : script.abilityParameters().entrySet()) {
+                Object val = entry.getValue();
+                if (val instanceof String str && HnsSoundHelper.isSoundParameterKey(entry.getKey())) {
+                    val = HnsSoundHelper.resolveSoundString(str);
+                }
+                this.declaredParameters.put(entry.getKey(), val);
+            }
         }
     }
 

@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "RANGED"
         weaponStyle = "CROSSBOW"
         handedness = "ONE_HANDED"
-        ultimate = null
 
         stances {
                 mounted {

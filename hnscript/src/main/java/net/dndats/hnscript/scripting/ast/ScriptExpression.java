@@ -91,6 +91,17 @@ public interface ScriptExpression {
     }
 
     /**
+     * Cross-script {@code public} variable reference expression ({@code scriptId.varName}).
+     */
+    record QualifiedVariableExpression(String targetScriptId, String variableName) implements ScriptExpression {
+        @Override
+        @Nullable
+        public Object evaluate(ScriptExecutionContext context) {
+            return context.getQualifiedVariable(this.targetScriptId, this.variableName);
+        }
+    }
+
+    /**
      * Event parameter reference expression resolving a read-only parameter emitted by the
      * active combat event (written as {@code event.<param>} in HnScript).
      */

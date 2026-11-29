@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hnscript.scripting.execution.PublicScriptRegistry;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
@@ -181,6 +182,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
         }
 
         replaceMapContents(runes, loaded);
+        PublicScriptRegistry.replaceCategory("augment", runes.values());
         HackersAndSlashers.LOGGER.info("Loaded {} augment definitions from datapacks", runes.size());
     }
 

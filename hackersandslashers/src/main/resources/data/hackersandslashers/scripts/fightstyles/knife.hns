@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "DAGGER"
         handedness = "ONE_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {
@@ -44,32 +43,6 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_knife_stab"
-                                hitType = "ON_HIT"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_knife_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_knife_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -85,32 +58,6 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_knife_stab"
-                                hitType = "ON_HIT"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_knife_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_knife_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -126,32 +73,6 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_knife_stab"
-                                hitType = "ON_HIT"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_knife_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_knife_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -167,32 +88,6 @@ fightstyle {
                             hitType = "SLASH"
                             damage_multiplier = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_knife_stab"
-                                hitType = "ON_HIT"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_knife_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_knife_power_attack_charge_fp"
-                                }
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -211,32 +106,6 @@ fightstyle {
                             used_hand = "RIGHT"
                             damage_multiplier = "2"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_double_knife_stab"
-                                hitType = "ON_HIT"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_double_knife_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_double_knife_power_attack_charge_fp"
-                                }
-                                used_hand = "BOTH"
-                                damage_multiplier = 3
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -253,32 +122,6 @@ fightstyle {
                             used_hand = "LEFT"
                             damage_multiplier = "0.75"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_double_knife_stab"
-                                hitType = "ON_HIT"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_double_knife_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_double_knife_power_attack_charge_fp"
-                                }
-                                used_hand = "BOTH"
-                                damage_multiplier = 3
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -295,32 +138,6 @@ fightstyle {
                             used_hand = "RIGHT"
                             damage_multiplier = "0.75"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_double_knife_stab"
-                                hitType = "ON_HIT"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_double_knife_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_double_knife_power_attack_charge_fp"
-                                }
-                                used_hand = "BOTH"
-                                damage_multiplier = 3
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {
@@ -337,32 +154,6 @@ fightstyle {
                             used_hand = "LEFT"
                             damage_multiplier = "0.75"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_double_knife_stab"
-                                hitType = "ON_HIT"
-                                charge_animation {
-                                    third_person = "hackersandslashers:hns_double_knife_power_attack_charge"
-                                    first_person = "hackersandslashers:hns_double_knife_power_attack_charge_fp"
-                                }
-                                used_hand = "BOTH"
-                                damage_multiplier = 3
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                }
-                            }
                             sounds {
                                 impact = [
                                     {

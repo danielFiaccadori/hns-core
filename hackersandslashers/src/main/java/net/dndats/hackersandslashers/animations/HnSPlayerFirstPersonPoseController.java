@@ -1,26 +1,19 @@
 package net.dndats.hackersandslashers.animations;
 
-import com.zigythebird.playeranim.animation.PlayerAnimationController;
-import com.zigythebird.playeranimcore.animation.layered.AnimationSnapshot;
-import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
-import com.zigythebird.playeranimcore.bones.AdvancedBoneSnapshot;
-import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import net.dndats.hackersandslashers.client.utils.ShaderHelper;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.HashMap;
-import java.util.Map;
-
 /**
  * First-person pose controller responsible for driving weapon-specific
- * first-person stance animations, camera offsets, and inertial sway.
+ * first-person stance animations, camera offsets, and inertial sway
+ * on {@link PlayerAnimator#FIRST_PERSON_POSE_LAYER}.
  * Automatically yields to third-person layers during shader shadow passes
  * to render accurate player shadows.
  */
-public class HnSPlayerFirstPersonPoseController extends PlayerAnimationController implements IHnSPoseController {
+public class HnSPlayerFirstPersonPoseController extends HnSPlayerBaseController implements IHnSPoseController {
     public ResourceLocation currentPoseAnim = null;
     public ItemStack lastMainHandItem = ItemStack.EMPTY;
     public final DynamicAttackSpeedModifier speedModifier;
@@ -86,32 +79,14 @@ public class HnSPlayerFirstPersonPoseController extends PlayerAnimationControlle
         this.lastMainHandItem = stack;
     }
 
-    /**
-     * Replaces the currently playing animation with a fade transition,
-     * starting playback from a designated tick offset.
-     *
-     * @param fadeModifier The fade modifier to apply to the transition.
-     * @param newAnimation The resource location of the target animation.
-     * @param startAnimFromTicks The tick offset from which the new animation should start.
-     * @return True if the animation was successfully scheduled, false otherwise.
-     */
     @Override
-    public boolean replaceAnimationWithFade(
-            AbstractFadeModifier fadeModifier,
-            ResourceLocation newAnimation,
-            float startAnimFromTicks) {
-        if (newAnimation == null) {
-            stop();
-            return false;
-        }
-        if (this.isActive()) {
-            Map<String, AdvancedBoneSnapshot> snapshots = new HashMap<>();
-            for (PlayerAnimBone bone : this.activeBones.values()) {
-                snapshots.put(bone.getName(), new AdvancedBoneSnapshot(bone));
-            }
-            fadeModifier.setTransitionAnimation(new AnimationSnapshot(snapshots));
-            this.addModifierLast(fadeModifier);
-        }
-        return this.triggerAnimation(newAnimation, startAnimFromTicks);
+    public void prepareForCancel(int defaultFadeOutTicks) {
+        super.prepareForCancel(defaultFadeOutTicks);
+        this.currentPoseAnim = null;
+    }
+
+    @Override
+    public boolean shouldStopImmediatelyOnCancel() {
+        return true;
     }
 }

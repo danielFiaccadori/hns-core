@@ -11,6 +11,17 @@ combat_item {
 
     abilities = [
         reliable_blade,
+        power_attack {
+            attack = "hackersandslashers:hnsattack_sword_thrust"
+            hitType = "THRUST"
+            chargeAnimation = "hackersandslashers:hns_sword_power_attack_charge"
+            chargeAnimationFp = "hackersandslashers:hns_sword_power_attack_charge_fp"
+            usedHand = "RIGHT"
+            damageMultiplier = 2.0
+            weaponVfx = "trail_thrust"
+            movespeedDuring = 0.9
+            knockback = [0.0, 0.05, 0.45]
+        },
         parry {
             parry_animation = "hackersandslashers:hns_one_handed_sword_parry_hit"
         },

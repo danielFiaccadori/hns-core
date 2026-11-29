@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.scripting;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
@@ -16,10 +17,13 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.EnvelopmentMana
 import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
+import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
 import net.dndats.hackersandslashers.utils.helper.ClientTickScheduler;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -27,6 +31,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -118,6 +123,50 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
     @Override
     public void scheduleClientTicks(Runnable action, int ticks) {
         ClientTickScheduler.schedule(action, ticks);
+    }
+
+    @Override
+    public void setHoldSlowdown(Player player, float reduction) {
+        if (player == null) {
+            return;
+        }
+        ClientCombatState state = ComboManager.getState(player);
+        if (state != null) {
+            state.holdMovespeedReduction = Mth.clamp(reduction, 0.0f, 1.0f);
+        }
+    }
+
+    @Override
+    public boolean isFirstPerson() {
+        return Minecraft.getInstance().options.getCameraType().isFirstPerson();
+    }
+
+    @Override
+    public void playClientAnimation(
+            Player player,
+            String thirdPersonAnimationId,
+            @Nullable String firstPersonAnimationId,
+            @Nullable String serverAnimationId,
+            float speed,
+            boolean mirror,
+            @Nullable String layer
+    ) {
+        if (player == null || thirdPersonAnimationId == null || thirdPersonAnimationId.isBlank()) {
+            return;
+        }
+        ResourceLocation explicitLayer = null;
+        if (layer != null && !layer.isBlank()) {
+            String normalized = layer.trim().toUpperCase(Locale.ROOT);
+            explicitLayer = switch (normalized) {
+                case "ACTION", "ACTION_LAYER" -> PlayerAnimator.ACTION_LAYER;
+                case "ATTACK", "ATTACK_LAYER" -> PlayerAnimator.ATTACK_LAYER;
+                case "DEFENSE", "DEFENSE_LAYER" -> PlayerAnimator.DEFENSE_LAYER;
+                case "PARKOUR", "PARKOUR_LAYER" -> PlayerAnimator.PARKOUR_LAYER;
+                default -> null;
+            };
+        }
+        String serverAnim = (serverAnimationId != null && !serverAnimationId.isBlank()) ? serverAnimationId : thirdPersonAnimationId;
+        AnimationHelper.playAnimation(player, thirdPersonAnimationId, firstPersonAnimationId, serverAnim, speed, mirror, explicitLayer);
     }
 }
 

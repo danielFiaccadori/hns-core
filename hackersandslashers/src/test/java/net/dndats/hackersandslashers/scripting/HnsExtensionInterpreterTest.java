@@ -805,10 +805,60 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertFalse(attackAction.oneHanded.isEmpty());
         var firstStep = attackAction.oneHanded.get(0);
         Assertions.assertTrue(firstStep.events.containsKey("onAttackHit"));
-        Assertions.assertFalse(firstStep.events.containsKey("onCharging"));
-        Assertions.assertNotNull(firstStep.onPowerAttack);
-        Assertions.assertTrue(firstStep.onPowerAttack.events.containsKey("onCharging"));
-        Assertions.assertTrue(firstStep.onPowerAttack.events.containsKey("onAttackHit"));
+        Assertions.assertNull(firstStep.onPowerAttack);
+
+        String legacyStepScript = """
+                fightstyle {
+                    setup {
+                        weaponCategory = "MELEE"
+                        weaponStyle = "SWORD"
+                        handedness = "ONE_HANDED"
+                        stances {}
+                        moveset {
+                            "hackersandslashers:hns_weapon_attack_event" {
+                                oneHanded = [
+                                    {
+                                        attack = "hackersandslashers:hnsattack_sword_slash1"
+                                        onPowerAttack {
+                                            attack = "hackersandslashers:hnsattack_sword_thrust"
+                                            events {
+                                                onCharging {
+                                                    applyEnvelopment {
+                                                        envelopment = charge_glint
+                                                        durationTicks = 19
+                                                    }
+                                                }
+                                                onAttackHit {
+                                                    knockback {
+                                                        strength = [0.0, 0.05, 0.45]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        events {
+                                            onAttackHit {
+                                                knockback {
+                                                    strength = [0.0, 0.02, 0.1]
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+                """;
+        ParsedHnsScript legacyParsed = HnsExtensionInterpreter.interpretScript(legacyStepScript, "legacy_step.hns");
+        Assertions.assertNotNull(legacyParsed);
+        Assertions.assertTrue(legacyParsed.eventBlocks().isEmpty());
+        FightStyle legacyStyle = HnsObjectSchema.of(FightStyle.class).fromJson(legacyParsed.rootObject());
+        var legacyStep = legacyStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded.get(0);
+        Assertions.assertTrue(legacyStep.events.containsKey("onAttackHit"));
+        Assertions.assertFalse(legacyStep.events.containsKey("onCharging"));
+        Assertions.assertNotNull(legacyStep.onPowerAttack);
+        Assertions.assertTrue(legacyStep.onPowerAttack.events.containsKey("onCharging"));
+        Assertions.assertTrue(legacyStep.onPowerAttack.events.containsKey("onAttackHit"));
 
         String mixedScript = """
                 fightstyle {

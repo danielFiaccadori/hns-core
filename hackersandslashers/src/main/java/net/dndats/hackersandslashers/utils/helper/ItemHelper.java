@@ -404,9 +404,6 @@ public class ItemHelper {
                     if (finalStats.handedness == null && fightStyle.handedness != null) {
                         finalStats.handedness = fightStyle.handedness;
                     }
-                    if (finalStats.ultimateId == null && fightStyle.ultimateId != null) {
-                        finalStats.ultimateId = fightStyle.ultimateId;
-                    }
                 }
             }
         }

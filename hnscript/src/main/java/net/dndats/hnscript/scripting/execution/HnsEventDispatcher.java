@@ -173,10 +173,12 @@ public final class HnsEventDispatcher {
                 level,
                 actionContext,
                 sourceKey,
+                owner.getId() != null ? owner.getId().toString() : null,
                 owner.getEventBlocks(),
                 effectiveStatics,
                 owner.getInitialLocalVariables(),
                 owner.getPersistentVariables(),
+                owner.getPublicVariables(),
                 domain,
                 phase,
                 cadencePredicate
@@ -202,12 +204,51 @@ public final class HnsEventDispatcher {
             EventPhase phase,
             @Nullable CadencePredicate cadencePredicate
     ) {
+        executeMatchingBlocks(
+                player,
+                target,
+                weapon,
+                level,
+                actionContext,
+                sourceKey,
+                null,
+                blocksMap,
+                staticVars,
+                initialVars,
+                persistentDefaults,
+                Collections.emptySet(),
+                domain,
+                phase,
+                cadencePredicate
+        );
+    }
+
+    /**
+     * Matches event triggers against the active domain and phase, evaluates cadence filters,
+     * exposes {@code public} variable metadata, and executes matching statement blocks.
+     */
+    public static void executeMatchingBlocks(
+            @Nullable Player player,
+            @Nullable Entity target,
+            @Nullable ItemStack weapon,
+            @Nullable Level level,
+            @Nullable HnsActionContext actionContext,
+            String sourceKey,
+            @Nullable String publicScope,
+            @Nullable Map<String, ScriptEventBlock> blocksMap,
+            @Nullable Map<String, Object> staticVars,
+            @Nullable Map<String, Object> initialVars,
+            @Nullable Map<String, Object> persistentDefaults,
+            @Nullable Set<String> publicVarNames,
+            EventDomain domain,
+            EventPhase phase,
+            @Nullable CadencePredicate cadencePredicate
+    ) {
         if (blocksMap == null || blocksMap.isEmpty() || domain == null || phase == null) {
             return;
         }
 
         CadencePredicate activeCadence = cadencePredicate != null ? cadencePredicate : STANDALONE_CADENCE;
-        Set<String> persistentVarNames = persistentDefaults != null ? persistentDefaults.keySet() : Collections.emptySet();
         Level resolvedLevel = level != null ? level : (player != null ? player.level() : (target != null ? target.level() : null));
 
         for (Map.Entry<String, ScriptEventBlock> entry : blocksMap.entrySet()) {
@@ -228,26 +269,13 @@ public final class HnsEventDispatcher {
                     resolvedLevel,
                     actionContext,
                     sourceKey,
+                    publicScope,
                     actionContext != null ? actionContext.parameters() : Collections.emptyMap(),
                     staticVars,
-                    persistentVarNames
+                    initialVars,
+                    persistentDefaults,
+                    publicVarNames
             );
-
-            if (initialVars != null) {
-                for (Map.Entry<String, Object> initEntry : initialVars.entrySet()) {
-                    if (scriptContext.getVariable(initEntry.getKey()) == null) {
-                        scriptContext.setVariable(initEntry.getKey(), initEntry.getValue());
-                    }
-                }
-            }
-
-            if (persistentDefaults != null) {
-                for (Map.Entry<String, Object> persistEntry : persistentDefaults.entrySet()) {
-                    if (scriptContext.getVariable(persistEntry.getKey()) == null) {
-                        scriptContext.setVariable(persistEntry.getKey(), persistEntry.getValue());
-                    }
-                }
-            }
 
             entry.getValue().execute(scriptContext);
         }

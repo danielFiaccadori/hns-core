@@ -3,11 +3,11 @@ package net.dndats.hackersandslashers.client.gui;
 import com.mojang.blaze3d.platform.Window;
 import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.handlers.keybinds.DefenseKeybindHandler;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.DefenseManager;
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
-import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.utils.helper.CombatHudHelper;
@@ -91,8 +91,8 @@ public class CombatHudManager {
         float parryProgress = maxParryCd <= 0 ? 1.0f : Math.clamp((float) curParryCd / maxParryCd, 0.0f, 1.0f);
 
         // 3. Resolve Ultimate
-        boolean hasUltimate = (override != null && override.ultimateId != null);
-        Ability ultimate = hasUltimate ? AbilityLoader.INSTANCE.getAbility(override.ultimateId) : null;
+        Ability ultimate = AbilityHelper.resolveEquippedUltimate(player);
+        boolean hasUltimate = (ultimate != null);
 
         // 4. Resolve High-Density Masked Textures
         MaskedTexture powerAttackIcon = CombatHudHelper.getMaskedTexture(

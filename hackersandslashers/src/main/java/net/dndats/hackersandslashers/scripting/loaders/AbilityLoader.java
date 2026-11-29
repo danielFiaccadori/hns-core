@@ -6,10 +6,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
+import net.dndats.hnscript.scripting.execution.PublicScriptRegistry;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hnscript.utils.FancyLogger;
+import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -37,6 +40,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
     public AbilityLoader() {
         super("scripts/abilities", "ability", "scripts/ultimates");
         loadBuiltinFallbackAbilities(this.abilities);
+        PublicScriptRegistry.replaceCategory("ability", this.abilities.values());
     }
 
     /**
@@ -44,6 +48,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
      */
     public void loadBuiltinFallbackAbilities() {
         loadBuiltinFallbackAbilities(this.abilities);
+        PublicScriptRegistry.replaceCategory("ability", this.abilities.values());
     }
 
     private void loadBuiltinFallbackAbilities(Map<ResourceLocation, Ability> target) {
@@ -51,6 +56,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
         preloadBuiltinEntry("double_strike", "double_strike", target);
         preloadBuiltinEntry("parry", "parry", target);
         preloadBuiltinEntry("jump_attack", "jump_attack", target);
+        preloadBuiltinEntry("power_attack", "power_attack", target);
     }
 
     private void preloadBuiltinEntry(String subPath, String idName, Map<ResourceLocation, Ability> target) {
@@ -143,6 +149,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
     public void registerAbility(@Nullable Ability ability) {
         if (ability != null && ability.getId() != null) {
             this.abilities.put(ability.getId(), ability);
+            PublicScriptRegistry.replaceCategory("ability", this.abilities.values());
         }
     }
 
@@ -151,36 +158,39 @@ public class AbilityLoader extends HnsScriptReloadListener {
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
         Map<ResourceLocation, Ability> loaded = new HashMap<>();
-        loadBuiltinFallbackAbilities(loaded);
+        HnsSoundHelper.withResourceManager(resourceManager, () -> {
+            loadBuiltinFallbackAbilities(loaded);
 
-        map.forEach((rawId, json) -> {
-            try {
-                if (!json.isJsonObject()) {
-                    return;
-                }
-                JsonObject jsonObj = json.getAsJsonObject();
-                String path = rawId.getPath();
-                if (path.contains("/")) {
-                    path = path.substring(path.lastIndexOf('/') + 1);
-                }
-                ResourceLocation cleanId = ResourceLocation.fromNamespaceAndPath(rawId.getNamespace(), path);
+            map.forEach((rawId, json) -> {
+                try {
+                    if (!json.isJsonObject()) {
+                        return;
+                    }
+                    JsonObject jsonObj = json.getAsJsonObject();
+                    String path = rawId.getPath();
+                    if (path.contains("/")) {
+                        path = path.substring(path.lastIndexOf('/') + 1);
+                    }
+                    ResourceLocation cleanId = ResourceLocation.fromNamespaceAndPath(rawId.getNamespace(), path);
 
-                ParsedHnsScript parsed = getParsedScript(rawId);
-                if (parsed == null) {
-                    parsed = getParsedScript(cleanId);
-                }
+                    ParsedHnsScript parsed = getParsedScript(rawId);
+                    if (parsed == null) {
+                        parsed = getParsedScript(cleanId);
+                    }
 
-                Ability ability = createAbility(jsonObj, parsed, cleanId);
-                if (ability != null && ability.getId() != null) {
-                    loaded.put(ability.getId(), ability);
+                    Ability ability = createAbility(jsonObj, parsed, cleanId);
+                    if (ability != null && ability.getId() != null) {
+                        loaded.put(ability.getId(), ability);
+                    }
+                } catch (Exception e) {
+                    FancyLogger.recordDatapackError("ABILITY_PARSE", rawId.toString(),
+                            "Ability parsing error: " + e.getMessage(), "Check ability script syntax.");
                 }
-            } catch (Exception e) {
-                FancyLogger.recordDatapackError("ABILITY_PARSE", rawId.toString(),
-                        "Ability parsing error: " + e.getMessage(), "Check ability script syntax.");
-            }
+            });
         });
 
         replaceMapContents(this.abilities, loaded);
+        PublicScriptRegistry.replaceCategory("ability", this.abilities.values());
         HackersAndSlashers.LOGGER.info("Loaded {} unified abilities from datapacks", this.abilities.size());
     }
 
@@ -193,7 +203,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
      * @return Populated {@link Ability}.
      */
     public static Ability createAbility(JsonObject jsonObj, @Nullable ParsedHnsScript parsed, @Nullable ResourceLocation fallbackId) {
-        return net.dndats.hnscript.scripting.reflection.HnsObjectSchema.of(Ability.class)
+        return HnsObjectSchema.of(Ability.class)
                 .fromJson(jsonObj, parsed, fallbackId);
     }
 }

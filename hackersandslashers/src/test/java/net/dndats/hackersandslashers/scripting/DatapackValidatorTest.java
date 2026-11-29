@@ -90,14 +90,10 @@ public class DatapackValidatorTest {
     }
 
     @Test
-    @DisplayName("Validator detects missing abilities, missing/non-ultimate ultimates, missing fightstyles, and fightstyle step moves")
+    @DisplayName("Validator detects missing abilities, missing fightstyles, and fightstyle step moves")
     public void testReportsBrokenCrossReferences() {
-        ResourceLocation passiveId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "passive_probe");
-        AbilityLoader.INSTANCE.registerAbility(new Ability(passiveId, AbilityType.PASSIVE));
-
         CombatItem brokenWeapon = new CombatItem(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "broken_blade"));
         brokenWeapon.fightstyle = "hackersandslashers:ghost_style";
-        brokenWeapon.ultimateId = passiveId; // Non-ultimate type warning
         brokenWeapon.addComponent(new AbilitiesComponent(List.of(
                 ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "missing_passive")
         )));
@@ -105,7 +101,6 @@ public class DatapackValidatorTest {
 
         FightStyle brokenStyle = new FightStyle();
         brokenStyle.setId(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "broken_style"));
-        brokenStyle.ultimateId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "missing_ult");
         brokenStyle.addComponent(new AbilitiesComponent(List.of(
                 ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "missing_style_ability")
         )));
@@ -141,9 +136,7 @@ public class DatapackValidatorTest {
         List<DatapackIssue> issues = FancyLogger.getLastReportedIssues();
 
         Assertions.assertTrue(hasIssue(issues, IssueSeverity.ERROR, "PRESET", "missing fightstyle: hackersandslashers:ghost_style"));
-        Assertions.assertTrue(hasIssue(issues, IssueSeverity.WARN, "PRESET", "instead of 'ultimate'"));
         Assertions.assertTrue(hasIssue(issues, IssueSeverity.ERROR, "PRESET", "missing ability: hackersandslashers:missing_passive"));
-        Assertions.assertTrue(hasIssue(issues, IssueSeverity.ERROR, "FIGHT_STYLE", "missing ultimate ability: hackersandslashers:missing_ult"));
         Assertions.assertTrue(hasIssue(issues, IssueSeverity.ERROR, "FIGHT_STYLE", "missing ability: hackersandslashers:missing_style_ability"));
         Assertions.assertTrue(hasIssue(issues, IssueSeverity.ERROR, "FIGHT_STYLE", "has no 'attack' property defined"));
         Assertions.assertTrue(hasIssue(issues, IssueSeverity.WARN, "FIGHT_STYLE", "unregistered weapon_vfx: hackersandslashers:missing_vfx"));
@@ -174,7 +167,6 @@ public class DatapackValidatorTest {
 
         FightStyle style = new FightStyle();
         style.setId(validStyleId);
-        style.ultimateId = validUlt;
         WeaponComboStep validStep = new WeaponComboStep();
         validStep.moveId = validMoveId.toString();
         validStep.weaponVfx = new WeaponTrailOverride();
@@ -187,10 +179,10 @@ public class DatapackValidatorTest {
 
         CombatItem weapon = new CombatItem(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "valid_blade"));
         weapon.fightstyle = "valid_style";
-        weapon.ultimateId = validUlt;
-        // Fallback chain: first ID absent, second ID present -> must validate cleanly
+        // Fallback chain: first ID absent, second ID present, plus attached ultimate -> must validate cleanly
         weapon.addComponent(AbilitiesComponent.ofEntries(List.of(
-                new AbilitiesComponent.AbilityEntry(missingPrimary, List.of(missingPrimary, validPassive), Map.of())
+                new AbilitiesComponent.AbilityEntry(missingPrimary, List.of(missingPrimary, validPassive), Map.of()),
+                new AbilitiesComponent.AbilityEntry(validUlt, Map.of())
         )));
         CombatItemLoader.INSTANCE.overrides.put(weapon.getId(), weapon);
 

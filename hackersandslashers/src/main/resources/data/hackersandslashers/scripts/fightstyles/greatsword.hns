@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "GREATSWORD"
         handedness = "TWO_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {
@@ -46,40 +45,6 @@ fightstyle {
                                 duringAttack = 0.9
                                 postAttack = 0.0
                             }
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_two_handed_greatsword_thrust"
-                                hitType = "THRUST"
-                                charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
-                                damage_multiplier = "2.0"
-                                used_hand = "RIGHT"
-                                attackMovespeedReduction {
-                                    preAttack = 0.9
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyEnvelopment {
-                                            envelopment = sharpness
-                                            durationTicks = 7
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                                weaponVfx = trail_slash
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -107,39 +72,6 @@ fightstyle {
                                 preAttack = 0.9
                                 duringAttack = 0.9
                                 postAttack = 0.0
-                            }
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_two_handed_greatsword_thrust"
-                                hitType = "THRUST"
-                                charge_animation = "hackersandslashers:hns_mace_power_attack_charge"
-                                damage_multiplier = "2.0"
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyEnvelopment {
-                                            envelopment = sharpness
-                                            durationTicks = 7
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.05, 0.45]
-                                        }
-                                    }
-                                }
-                                attackMovespeedReduction {
-                                    preAttack = 0.9
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
                             }
                             events {
                                 onAttackHit {

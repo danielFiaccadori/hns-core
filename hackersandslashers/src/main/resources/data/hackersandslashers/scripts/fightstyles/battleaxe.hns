@@ -1,9 +1,8 @@
-fightstyle {
+﻿fightstyle {
     setup {
         weaponCategory = "MELEE"
         weaponStyle = "BATTLEAXE"
         handedness = "TWO_HANDED"
-        ultimate = null
 
         stances {
                 onIdle {
@@ -39,47 +38,11 @@ fightstyle {
                 "hackersandslashers:hns_weapon_attack_event" {
                     oneHanded = [
                         {
-                            attack = "hackersandslashers:hnsattack_dual_handed_smash_rightswing"
+                            attack = "hackersandslashers:hnsattack_battleaxe_rightswing"
                             hitType = "SLASH"
-                            attack_crit = "hackersandslashers:hnsattack_battleaxe_slam_crit"
                             damage_multiplier = "1"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_dual_handed_leftswing_spin"
-                                hitType = "SLASH"
-                                charge_animation = "hackersandslashers:charge_side"
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.02, 0.1]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {
@@ -88,6 +51,11 @@ fightstyle {
                                 }
                             }
                             sounds {
+                                swing = [
+                                    {
+                                        sound = "hackersandslashers:battleaxe_swing"
+                                    }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -98,47 +66,11 @@ fightstyle {
                             }
                         }
                         {
-                            attack = "hackersandslashers:hnsattack_dual_handed_smash_leftswing"
+                            attack = "hackersandslashers:hnsattack_battleaxe_leftswing"
                             hitType = "SLASH"
-                            attack_crit = "hackersandslashers:hnsattack_battleaxe_slam_crit"
                             damage_multiplier = "1"
                             haste = "1"
                             weaponVfx = trail_slash
-                            onPowerAttack {
-                                energyCost = 2.0
-                                attack = "hackersandslashers:hnsattack_dual_handed_leftswing_spin"
-                                hitType = "SLASH"
-                                charge_animation = "hackersandslashers:charge_side"
-                                used_hand = "RIGHT"
-                                damage_multiplier = 2
-                                attackMovespeedReduction {
-                                    preAttack = 0.0
-                                    duringAttack = 0.9
-                                    postAttack = 0.0
-                                }
-                                weaponVfx = trail_slash
-                                events {
-                                    onCharging {
-                                        applyEnvelopment {
-                                            envelopment = charge_glint
-                                            durationTicks = 19
-                                            intervalTicks = 19
-                                        }
-                                    }
-                                    onAttackRelease {
-                                        applyImpulse {
-                                            xyz = [0.0, 0.0, 1.2]
-                                            followCursorDirection = false
-                                            canPassThroughTargets = false
-                                        }
-                                    }
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.02, 0.1]
-                                        }
-                                    }
-                                }
-                            }
                             events {
                                 onAttackHit {
                                     knockback {

@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep.MovespeedReductionData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
@@ -28,6 +29,8 @@ public class ClientCombatState {
     public int pressStartTick = -1;
     public int chargeAnimStartTick = -1;
     public String pendingChargeAnim = null;
+    public String scriptedFirstPersonOverride = null;
+    public ResourceLocation scriptedFirstPersonSourceLayer = null;
     public boolean isPowerAttackCharging = false;
     public final Map<String, Integer> chargingActionTimers = new HashMap<>();
     public WeaponComboStep currentChargingStep = null;
@@ -43,6 +46,7 @@ public class ClientCombatState {
     public float currentPowerAttackMultiplier = 1.0f;
     public MovespeedReductionData currentAttackMovespeedReduction = null;
     public float currentLerpedMovespeedReduction = 0.0f;
+    public float holdMovespeedReduction = 0.0f;
     public float energyConsumedDuringCharge = 0.0f;
 
     public Float pendingDashImpulse = null;
@@ -146,7 +150,10 @@ public class ClientCombatState {
         pressStartTick = -1;
         chargeAnimStartTick = -1;
         pendingChargeAnim = null;
+        scriptedFirstPersonOverride = null;
+        scriptedFirstPersonSourceLayer = null;
         isPowerAttackCharging = false;
+        holdMovespeedReduction = 0.0f;
         energyConsumedDuringCharge = 0.0f;
         pendingTarget = null;
         attachedBonePath = null;

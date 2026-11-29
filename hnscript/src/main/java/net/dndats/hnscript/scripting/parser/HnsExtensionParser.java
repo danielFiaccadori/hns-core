@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -72,6 +73,7 @@ public final class HnsExtensionParser {
     private final Map<String, Object> persistentVariables = new HashMap<>();
     private final Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
     private final Map<String, Object> abilityParameters = new LinkedHashMap<>();
+    private final Set<String> publicVariables = new LinkedHashSet<>();
     private String currentRootType = null;
     private boolean insideAbilitySetup = false;
     private boolean inRawJson = false;
@@ -157,16 +159,17 @@ public final class HnsExtensionParser {
                 break;
             }
 
-            // Check for file-scope static variable declaration: static var <name> = <val> or var <name> = <val>
+            // Check for file-scope static variable declaration: [public|private] static var <name> = <val> or [public|private] var <name> = <val>
+            Boolean rootPublic = tryConsumeVisibilityModifier();
             if (isKeyword("static") && isFollowedByKeyword(6, "var")) {
                 advance(6);
                 skipWhitespaceAndComments(false);
                 advance(3);
-                parseVariableInto(this.staticVariables, true);
+                parseVariableInto(this.staticVariables, true, Boolean.TRUE.equals(rootPublic));
                 continue;
             } else if (isKeyword("var")) {
                 advance(3);
-                parseVariableInto(this.staticVariables, true);
+                parseVariableInto(this.staticVariables, true, Boolean.TRUE.equals(rootPublic));
                 continue;
             } else if (isKeyword("local") || isKeyword("persistent") || isKeyword("param")) {
                 throw error("Cannot declare 'local var', 'persistent var', or 'param var' in file root scope. Only 'static var' or 'var' are allowed outside root objects.");
@@ -220,7 +223,8 @@ public final class HnsExtensionParser {
                 this.initialLocalVariables,
                 this.persistentVariables,
                 this.eventBlocks,
-                this.abilityParameters
+                this.abilityParameters,
+                this.publicVariables
         );
     }
 
@@ -264,7 +268,9 @@ public final class HnsExtensionParser {
                     return obj;
                 }
 
-                // Check for variable declarations inside object
+                // Check for variable declarations inside object ([public|private] static|local|persistent|param|var)
+                Boolean memberPublic = tryConsumeVisibilityModifier();
+                boolean isPublic = Boolean.TRUE.equals(memberPublic);
                 if (isKeyword("static") && isFollowedByKeyword(6, "var")) {
                     if (this.objectDepth > 1) {
                         throw error("'static var' must be declared at the top level of the file or root object, not inside nested blocks");
@@ -272,27 +278,36 @@ public final class HnsExtensionParser {
                     advance(6);
                     skipWhitespaceAndComments(false);
                     advance(3);
-                    parseVariableInto(this.staticVariables, true);
+                    parseVariableInto(this.staticVariables, true, isPublic);
                     continue;
                 }
                 if (isKeyword("local") && isFollowedByKeyword(5, "var")) {
+                    if (isPublic && this.objectDepth > 1 && !this.insideAbilitySetup) {
+                        throw error("'public' variables can only be declared at file root or top-level object scope");
+                    }
                     advance(5);
                     skipWhitespaceAndComments(false);
                     advance(3);
-                    parseVariableInto(this.initialLocalVariables, false);
+                    parseVariableInto(this.initialLocalVariables, false, isPublic);
                     continue;
                 }
                 if (isKeyword("persistent") && isFollowedByKeyword(10, "var")) {
+                    if (isPublic && this.objectDepth > 1 && !this.insideAbilitySetup) {
+                        throw error("'public' variables can only be declared at file root or top-level object scope");
+                    }
                     advance(10);
                     skipWhitespaceAndComments(false);
                     advance(3);
-                    parseVariableInto(this.persistentVariables, false);
+                    parseVariableInto(this.persistentVariables, false, isPublic);
                     continue;
                 }
                 if (isKeyword("var")) {
+                    if (isPublic && this.objectDepth > 1 && !this.insideAbilitySetup) {
+                        throw error("'public' variables can only be declared at file root or top-level object scope");
+                    }
                     advance(3);
                     // Inside object scope, 'var' is inferred as local var
-                    parseVariableInto(this.initialLocalVariables, false);
+                    parseVariableInto(this.initialLocalVariables, false, isPublic);
                     continue;
                 }
                 if (isKeyword("param")) {
@@ -305,7 +320,7 @@ public final class HnsExtensionParser {
                         throw error("Expected 'var' after 'param'");
                     }
                     advance(3);
-                    parseAbilityParamInto();
+                    parseAbilityParamInto(isPublic);
                     continue;
                 }
 
@@ -383,7 +398,7 @@ public final class HnsExtensionParser {
         }
     }
 
-    private void parseVariableInto(Map<String, Object> targetMap, boolean staticOnly) throws HnsParseException {
+    private void parseVariableInto(Map<String, Object> targetMap, boolean staticOnly, boolean isPublic) throws HnsParseException {
         skipWhitespaceAndComments(false);
         ParsedKey varKey = readKey();
         String varName = varKey.name();
@@ -410,6 +425,9 @@ public final class HnsExtensionParser {
         ScriptExpression expr = ScriptStatementParser.parseExpression(exprSource, exprLine, exprCol, null, symTable);
         Object evaluated = HnsStringHelper.normalizeConstantValue(expr.evaluate(createCompileTimeContext(!staticOnly)), exprSource);
         targetMap.put(varName, evaluated);
+        if (isPublic) {
+            this.publicVariables.add(varName);
+        }
 
         skipWhitespaceAndComments(false);
         if (pos < length && (peek() == ';' || peek() == ',')) {
@@ -417,7 +435,7 @@ public final class HnsExtensionParser {
         }
     }
 
-    private void parseAbilityParamInto() throws HnsParseException {
+    private void parseAbilityParamInto(boolean isPublic) throws HnsParseException {
         skipWhitespaceAndComments(false);
         ParsedKey paramKey = readKey();
         String paramName = paramKey.name();
@@ -452,6 +470,9 @@ public final class HnsExtensionParser {
             advance();
         }
         this.abilityParameters.put(paramName, defaultValue);
+        if (isPublic) {
+            this.publicVariables.add(paramName);
+        }
     }
 
     private JsonObject parseEventsBlock(boolean registerRootBlocks, ScriptEventCapability capability) throws HnsParseException {
@@ -994,6 +1015,29 @@ public final class HnsExtensionParser {
             return Character.isWhitespace(next) || next == '/' || next == '#';
         }
         return true;
+    }
+
+    @Nullable
+    private Boolean tryConsumeVisibilityModifier() throws HnsParseException {
+        if (isKeyword("public") && isFollowedByAnyDeclarationKeyword(6)) {
+            advance(6);
+            skipWhitespaceAndComments(false);
+            return Boolean.TRUE;
+        }
+        if (isKeyword("private") && isFollowedByAnyDeclarationKeyword(7)) {
+            advance(7);
+            skipWhitespaceAndComments(false);
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
+    private boolean isFollowedByAnyDeclarationKeyword(int offset) {
+        return isFollowedByKeyword(offset, "var")
+                || isFollowedByKeyword(offset, "local")
+                || isFollowedByKeyword(offset, "persistent")
+                || isFollowedByKeyword(offset, "static")
+                || isFollowedByKeyword(offset, "param");
     }
 
     private boolean isFollowedByKeyword(int offset, String kw) {
