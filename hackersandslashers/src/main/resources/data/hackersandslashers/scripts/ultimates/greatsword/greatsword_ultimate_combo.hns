@@ -1,0 +1,125 @@
+﻿fightstyle {
+    setup {
+        weaponCategory = "MELEE"
+        weaponStyle = "GREATSWORD"
+        handedness = "TWO_HANDED"
+
+        stances {
+                onIdle {
+                    third_person = "hackersandslashers:hns_greatsword_idle"
+                    first_person = "hackersandslashers:hns_greatsword_idle_fp"
+                }
+                onWalk = "hackersandslashers:dual_handed_walk"
+                onJump = "hackersandslashers:hns_greatsword_jump"
+                onSprint = "hackersandslashers:dual_handed_sprint"
+                onDash = "hackersandslashers:hns_greatsword_dash"
+                onBash = "hackersandslashers:bash"
+                onParry = "hackersandslashers:hns_greatsword_parry"
+                mounted {
+                    onIdle = "hackersandslashers:two_handed_mounted_idle"
+                    onWalk = "hackersandslashers:two_handed_mounted_walk"
+                    onSprint = "hackersandslashers:two_handed_mounted_sprint"
+                }
+                oneHanded {
+                }
+                dualHanded {
+                }
+                onRoll = "hackersandslashers:roll_front"
+                twoHanded {
+                }
+                onAirDash = "hackersandslashers:hns_greatsword_dash"
+                onAirRoll = "hackersandslashers:roll_front"
+            }
+
+        moveset {
+                "hackersandslashers:hns_weapon_attack_event" {
+                    oneHanded = [
+                        {
+                            attack = "hackersandslashers:hnsattack_greatsword_rightswing_ult"
+                            hitType = "SLASH"
+                            damage_multiplier = "1"
+                            haste = "1"
+                            weaponVfx = trail_greatsword_ultimate
+                            attackMovespeedReduction {
+                                preAttack = 0.9
+                                duringAttack = 0.9
+                                postAttack = 0.0
+                            }
+                            events {
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, 0.02, 0.1]
+                                    }
+                                }
+                            }
+                            sounds {
+                                impact = [
+                                    {
+                                        sound = "hackersandslashers:impact"
+                                        pitch = 1.0
+                                        volume = 1.0
+                                    }
+                                ]
+                            }
+                        }
+                        {
+                            attack = "hackersandslashers:hnsattack_greatsword_leftswing_ult"
+                            hitType = "SLASH"
+                            damage_multiplier = "1"
+                            haste = "1"
+                            weaponVfx = trail_greatsword_ultimate
+                            attackMovespeedReduction {
+                                preAttack = 0.9
+                                duringAttack = 0.9
+                                postAttack = 0.0
+                            }
+                            events {
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, 0.02, 0.1]
+                                    }
+                                }
+                            }
+                            sounds {
+                                impact = [
+                                    {
+                                        sound = "hackersandslashers:impact"
+                                        pitch = 1.0
+                                        volume = 1.0
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                    dualHanded = []
+                }
+                "hackersandslashers:hns_weapon_mounted_attack_event" {
+                    oneHanded = [
+                        {
+                            attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
+                            hitType = "SLASH"
+                            damage_multiplier = "1.0"
+                            haste = "0.8"
+                            weaponVfx = trail_slash
+                            events {
+                                onAttackHit {
+                                    knockback {
+                                        strength = [0.0, 0.02, 0.1]
+                                    }
+                                }
+                            }
+                            sounds {
+                                impact = [
+                                    {
+                                        sound = "hackersandslashers:impact"
+                                        pitch = 1.0
+                                        volume = 1.0
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+    }
+}
